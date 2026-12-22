@@ -41,14 +41,7 @@ internal class VerseTextPlacements(
     ): VersePosition? = getShownVerses()
         .filter { (key, _) -> key.first == chapter }
         .minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
-        ?.let { (key, placement) ->
-            placement.getOffset(positionInRoot)?.let { offset ->
-                VersePosition(
-                    verseNumber = key.second,
-                    offset = offset,
-                )
-            }
-        }
+        ?.getPositionOrNull(positionInRoot)
 
     // Why: a stroke belongs to the verse it starts on; one from the title, a gap or the margin has none.
     fun getStrokeStart(
@@ -61,14 +54,10 @@ internal class VerseTextPlacements(
                 maxDistance = maxDistance,
             )
         }.minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
-        ?.let { (key, placement) ->
-            placement.getOffset(positionInRoot)?.let { offset ->
-                val start = VersePosition(
-                    verseNumber = key.second,
-                    offset = offset,
-                )
+        ?.let { verse ->
+            verse.getPositionOrNull(positionInRoot)?.let { start ->
                 PhraseSelection(
-                    chapter = key.first,
+                    chapter = verse.key.first,
                     start = start,
                     end = start,
                 )
@@ -102,5 +91,14 @@ internal class VerseTextPlacements(
                     verseNumber = key.second,
                 ) in shownKeys
             }
+    }
+
+    private fun Map.Entry<Pair<ChapterRef, Int>, VerseTextPlacement>.getPositionOrNull(
+        positionInRoot: Offset,
+    ): VersePosition? = value.getOffset(positionInRoot)?.let { offset ->
+        VersePosition(
+            verseNumber = key.second,
+            offset = offset,
+        )
     }
 }

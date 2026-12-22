@@ -10,10 +10,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.text.TextLayoutResult
 
+private const val VERSE = "WEB Gn 1:3"
+
 // Why: the row merges its number and its words, and only the words' own node answers for where a word is.
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.verseText(verse: String): SemanticsNodeInteraction = onAllNodes(
-    matcher = hasText(verse) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+internal fun ComposeUiTest.verseText(): SemanticsNodeInteraction = onAllNodes(
+    matcher = hasText(VERSE) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
     useUnmergedTree = true,
 ).onFirst()
 

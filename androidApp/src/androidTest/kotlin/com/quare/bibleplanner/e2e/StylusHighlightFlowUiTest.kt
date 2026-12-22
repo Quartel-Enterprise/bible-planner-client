@@ -91,9 +91,9 @@ internal class StylusHighlightFlowUiTest {
     fun `GIVEN a chapter WHEN a stylus goes up over the verses THEN the text does not scroll`() = runComposeUiTest {
         // Given
         prepareScenario(window = E2eWindow.PORTRAIT)
-        val verse = verseText(VERSE).fetchSemanticsNode()
+        val verse = verseText().fetchSemanticsNode()
         val before = verse.positionInRoot
-        val start = verseText(VERSE).getPointInWord(offset = 1)
+        val start = verseText().getPointInWord(offset = 1)
 
         // When
         verse.strokeWithStylus(
@@ -108,7 +108,7 @@ internal class StylusHighlightFlowUiTest {
         awaitText(HIGHLIGHTED)
         assertEquals(
             expected = before,
-            actual = verseText(VERSE).fetchSemanticsNode().positionInRoot,
+            actual = verseText().fetchSemanticsNode().positionInRoot,
         )
     }
 
@@ -132,7 +132,7 @@ internal class StylusHighlightFlowUiTest {
     fun `GIVEN a short verse WHEN a stroke starts in the space after it THEN highlights nothing`() = runComposeUiTest {
         // Given
         prepareScenario(window = E2eWindow.PORTRAIT)
-        val verse = verseText(VERSE)
+        val verse = verseText()
         val afterTheText = verse.getPointInWord(offset = VERSE.length - 1) + Offset(
             x = with(density) { 60.dp.toPx() },
             y = 0f,
@@ -164,9 +164,9 @@ internal class StylusHighlightFlowUiTest {
                 x = with(density) { 10.dp.toPx() },
                 y = 0f,
             )
-            verseText(VERSE).fetchSemanticsNode().strokeWithStylus(
-                from = verseText(VERSE).getPointBelowOffset(offset = "WEB".length) + besideTheDot,
-                to = verseText(VERSE).getPointBelowOffset(offset = "WEB Gn".length) + besideTheDot,
+            verseText().fetchSemanticsNode().strokeWithStylus(
+                from = verseText().getPointBelowOffset(offset = "WEB".length) + besideTheDot,
+                to = verseText().getPointBelowOffset(offset = "WEB Gn".length) + besideTheDot,
             )
 
             // Then
@@ -175,15 +175,15 @@ internal class StylusHighlightFlowUiTest {
         }
 
     private fun ComposeUiTest.holdTheFirstWord() {
-        val verse = verseText(VERSE)
+        val verse = verseText()
         val point = verse.getPointInWord(offset = 1)
         verse.fetchSemanticsNode().pressStylus(at = point)
         awaitText("“WEB”")
-        verseText(VERSE).fetchSemanticsNode().liftStylus(at = point)
+        verseText().fetchSemanticsNode().liftStylus(at = point)
     }
 
     private fun ComposeUiTest.strokeOverTheFirstTwoWords(isCancelled: Boolean = false) {
-        val verse = verseText(VERSE)
+        val verse = verseText()
         verse.fetchSemanticsNode().strokeWithStylus(
             from = verse.getPointInWord(offset = 1),
             to = verse.getPointInWord(offset = SECOND_WORD_OFFSET),
@@ -192,7 +192,7 @@ internal class StylusHighlightFlowUiTest {
     }
 
     private fun ComposeUiTest.tapTheFirstWord() {
-        val verse = verseText(VERSE)
+        val verse = verseText()
         verse.fetchSemanticsNode().tapWithStylus(at = verse.getPointInWord(offset = 1))
     }
 

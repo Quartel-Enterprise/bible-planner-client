@@ -113,9 +113,9 @@ internal class PhraseHighlightFlowUiTest {
             holdTheFirstWord()
 
             // When
-            val handle = verseText(VERSE).getPointBelowOffset(offset = "WEB".length)
-            val nextWordEnd = verseText(VERSE).getPointBelowOffset(offset = "WEB Gn".length)
-            verseText(VERSE).performTouchInput {
+            val handle = verseText().getPointBelowOffset(offset = "WEB".length)
+            val nextWordEnd = verseText().getPointBelowOffset(offset = "WEB Gn".length)
+            verseText().performTouchInput {
                 down(handle)
                 moveTo(handle + (nextWordEnd - handle) / 2f)
                 moveTo(nextWordEnd)
@@ -177,31 +177,31 @@ internal class PhraseHighlightFlowUiTest {
     }
 
     private fun ComposeUiTest.holdTheFirstWord() {
-        val point = verseText(VERSE).getPointInWord(offset = 1)
-        verseText(VERSE).performTouchInput { longClick(point) }
+        val point = verseText().getPointInWord(offset = 1)
+        verseText().performTouchInput { longClick(point) }
         awaitText("“WEB”")
     }
 
     // Why: aimed again after the hold, since the panel that opens may move the verse.
     private fun ComposeUiTest.holdTheFirstWordAndSlideToTheSecond() {
-        val start = verseText(VERSE).getPointInWord(offset = 1)
-        verseText(VERSE).performTouchInput {
+        val start = verseText().getPointInWord(offset = 1)
+        verseText().performTouchInput {
             down(start)
             advanceEventTime(HOLD_MILLIS)
             move()
         }
         awaitText("“WEB”")
         waitForIdle()
-        val end = verseText(VERSE).getPointInWord(offset = SECOND_WORD_OFFSET)
-        verseText(VERSE).performTouchInput {
+        val end = verseText().getPointInWord(offset = SECOND_WORD_OFFSET)
+        verseText().performTouchInput {
             moveTo(end)
             up()
         }
     }
 
     private fun ComposeUiTest.tapWord(offset: Int) {
-        val point = verseText(VERSE).getPointInWord(offset = offset)
-        verseText(VERSE).performTouchInput { click(point) }
+        val point = verseText().getPointInWord(offset = offset)
+        verseText().performTouchInput { click(point) }
     }
 
     private suspend fun Koin.highlightTheFirstWord() {
