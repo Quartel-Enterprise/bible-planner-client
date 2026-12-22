@@ -1,0 +1,117 @@
+import PencilKit
+import Shared
+import SwiftUI
+
+/// Turns the shared strokes of a handwritten note into PencilKit's and back (see `docs/architecture/note-drawing-format.md`).
+///
+/// Close, not exact: PencilKit rounds what it keeps. So a canvas sends back the shared stroke each of its strokes came
+/// from, and converts only what was drawn since (`NoteStrokeLedger`).
+enum NoteStrokeConverter {
+    /// The marker's color, the one Android draws with too.
+    static let markerColor: any HighlightColor = HighlightColorPreset(preset: PresetHighlightColor.yellow)
+
+    /// Why black and not the label color: PencilKit keeps a color as it looks in the light theme and turns black into
+    /// white by itself in the dark one. A dynamic color would be frozen in the theme of the moment, then turned.
+    private static let themeInk = PlatformColor.black
+    private static let themeMarkerOpacity: CGFloat = 0.3
+    private static let averageForce = 1.0
+    private static let uprightAltitude = Double.pi / 2
+
+    static func ink(tool: NoteStrokeTool, color: (any HighlightColor)?) -> PKInk {
+        if tool == .marker {
+            let marker = ReadHighlight.background(color).map { PlatformColor($0) }
+            return PKInk(.marker, color: marker ?? themeInk.withAlphaComponent(themeMarkerOpacity))
+        }
+        return PKInk(.pen, color: color.map { PlatformColor(ReadHighlight.swatch($0)) } ?? themeInk)
+    }
+
+    /// `seed` and `creationDate` tell the stroke apart once PencilKit hands it back.
+    static func pencilStroke(from stroke: NoteStroke, seed: UInt32, creationDate: Date) -> PKStroke {
+        // Points sampled on the line serve as control points: a few points apart, the curve they give stays on them.
+        let points = stroke.strokePoints.map { point in
+            let width = point.tipWidth?.doubleValue ?? stroke.lineWidth
+            return PKStrokePoint(
+                location: CGPoint(x: point.positionX, y: point.positionY),
+                timeOffset: TimeInterval(point.timeOffsetMillis) / 1000,
+                size: CGSize(width: width, height: point.tipHeight?.doubleValue ?? width),
+                opacity: point.tipOpacity?.doubleValue ?? 1,
+                force: point.touchForce?.doubleValue ?? averageForce,
+                azimuth: point.penAzimuth?.doubleValue ?? 0,
+                altitude: point.penAltitude?.doubleValue ?? uprightAltitude
+            )
+        }
+        return PKStroke(
+            ink: ink(tool: stroke.strokeTool, color: stroke.inkColor),
+            path: PKStrokePath(controlPoints: points, creationDate: creationDate),
+            randomSeed: seed
+        )
+    }
+
+    /// The color comes from the tool, not from the ink: PencilKit gives back a color it has already resolved.
+    static func noteStroke(from stroke: PKStroke, lineWidth: Double) -> NoteStroke {
+        let isMarker = stroke.ink.inkType == .marker
+        return NoteStroke(
+            strokeTool: isMarker ? .marker : .pen,
+            inkColor: isMarker ? markerColor : nil,
+            lineWidth: lineWidth,
+            curveKind: .splineControlPoints,
+            strokePoints: stroke.path.map { point in
+                let location = point.location.applying(stroke.transform)
+                return NoteStrokePoint(
+                    positionX: location.x,
+                    positionY: location.y,
+                    timeOffsetMillis: Int64((point.timeOffset * 1000).rounded()),
+                    tipWidth: KotlinDouble(value: point.size.width),
+                    tipHeight: KotlinDouble(value: point.size.height),
+                    tipOpacity: KotlinDouble(value: point.opacity),
+                    touchForce: KotlinDouble(value: point.force),
+                    penAzimuth: KotlinDouble(value: point.azimuth),
+                    penAltitude: KotlinDouble(value: point.altitude)
+                )
+            }
+        )
+    }
+}
+
+/// Remembers the shared stroke behind each stroke on a canvas, so a stroke nobody touched is sent back as it came and
+/// a drawing doesn't wear down as it goes from one device to another.
+struct NoteStrokeLedger {
+    /// What PencilKit keeps of a stroke through an edit, an undo and a redo.
+    struct Key: Hashable {
+        let seed: UInt32
+        let creationDate: Date
+
+        init(_ stroke: PKStroke) {
+            seed = stroke.randomSeed
+            creationDate = stroke.path.creationDate
+        }
+    }
+
+    private var noteStrokes: [Key: NoteStroke] = [:]
+    private var nextSeed: UInt32 = 0
+
+    /// The shared strokes as PencilKit's, remembered.
+    mutating func pencilDrawing(from strokes: [NoteStroke]) -> PKDrawing {
+        PKDrawing(strokes: strokes.map { stroke in
+            nextSeed += 1
+            let pencilStroke = NoteStrokeConverter.pencilStroke(
+                from: stroke,
+                seed: nextSeed,
+                creationDate: Date(timeIntervalSinceReferenceDate: TimeInterval(nextSeed))
+            )
+            noteStrokes[Key(pencilStroke)] = stroke
+            return pencilStroke
+        })
+    }
+
+    /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool in hand, which drew the new ones.
+    mutating func noteStrokes(from drawing: PKDrawing, lineWidth: Double) -> [NoteStroke] {
+        drawing.strokes.map { stroke in
+            let key = Key(stroke)
+            if let known = noteStrokes[key] { return known }
+            let converted = NoteStrokeConverter.noteStroke(from: stroke, lineWidth: lineWidth)
+            noteStrokes[key] = converted
+            return converted
+        }
+    }
+}
