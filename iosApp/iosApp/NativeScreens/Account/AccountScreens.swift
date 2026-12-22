@@ -59,7 +59,7 @@ enum AccountScreens {
             onUserDismiss: model.close,
             onDispose: model.clear
         )
-        model.screenController = screen.viewController
+        model.screenController = { [weak screen] in screen?.viewController }
         return screen
     }
 
@@ -101,7 +101,7 @@ enum AccountScreens {
             },
             onDispose: model.clear
         )
-        model.screenController = screen.viewController
+        model.screenController = { [weak screen] in screen?.viewController }
         return screen
     }
 

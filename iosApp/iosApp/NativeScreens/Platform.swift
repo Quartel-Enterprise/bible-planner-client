@@ -128,6 +128,17 @@ extension View {
         #endif
     }
 
+    /// The navigation title of a screen the root presents as a sheet. On the Mac it also names the sheet's window:
+    /// SwiftUI gives that window only a title that changes while it shows, so one there from the start would leave it
+    /// "Untitled".
+    func sheetNavigationTitle(_ title: String) -> some View {
+        #if os(iOS)
+        navigationTitle(title)
+        #else
+        modifier(SheetNavigationTitle(title: title))
+        #endif
+    }
+
     func largeNavigationTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.large)
@@ -396,6 +407,22 @@ func makePageController(
 }
 
 #if os(macOS)
+private struct SheetNavigationTitle: ViewModifier {
+    let title: String
+    @Environment(\.setSheetWindowTitle) private var setSheetWindowTitle
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .onChange(of: title, initial: true) { setSheetWindowTitle?(title) }
+    }
+}
+
+extension EnvironmentValues {
+    /// Names the window of the sheet the screen is in (`SheetHostingController.sheet`), nil outside one.
+    @Entry var setSheetWindowTitle: ((String) -> Void)?
+}
+
 /// Whether a page sits under the one on top. The root keeps a covered page in the window, hidden, rather than taking
 /// it out: a hosting view that fed the window's toolbar, left and came back crashes AppKit (SwiftUI removes a toolbar
 /// observer it registered on a toolbar since replaced). A hidden view still feeds the bar, so the page's `pageBar`
