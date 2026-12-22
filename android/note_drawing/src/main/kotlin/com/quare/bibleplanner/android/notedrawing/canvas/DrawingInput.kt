@@ -6,7 +6,6 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.ink.brush.Brush
@@ -103,8 +102,6 @@ private fun PointerEvent.findStrokeInputs(
         pixelsPerUnit = pixelsPerUnit,
     )
 }
-
-private fun PointerInputChange.isPen(): Boolean = type == PointerType.Stylus
 
 private class DrawingPointer(
     val composeId: PointerId,

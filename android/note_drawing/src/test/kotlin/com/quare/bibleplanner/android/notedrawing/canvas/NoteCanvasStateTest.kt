@@ -191,6 +191,22 @@ internal class NoteCanvasStateTest {
     }
 
     @Test
+    fun `GIVEN an eraser pass WHEN a newer stored drawing arrives before it lifts THEN sends what it erased`() {
+        // Given
+        prepareScenario(initialDrawing = createNoteDrawing(firstStroke))
+        state.startErase()
+        state.onDrawingReceived(createNoteDrawing(firstStroke, secondStroke))
+
+        // When
+        state.eraseStrokes { it === secondStroke }
+        state.finishErase()
+
+        // Then
+        assertEquals(listOf(firstStroke), sentDrawings.single().strokes)
+        assertEquals(listOf(firstStroke), state.noteDrawing?.strokes)
+    }
+
+    @Test
     fun `GIVEN steps the view model gave back as one WHEN the drawing is emptied later THEN empties the canvas`() {
         // Given
         prepareScenario(initialDrawing = null)

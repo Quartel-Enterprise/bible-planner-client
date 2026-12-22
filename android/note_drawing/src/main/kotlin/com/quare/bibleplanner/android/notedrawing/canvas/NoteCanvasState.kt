@@ -119,7 +119,8 @@ class NoteCanvasState internal constructor(
             return
         }
         sentDrawings.clear()
-        drawingBeforeErase = null
+        // Why: a pass still under way goes on over the drawing that arrived, so what it erases from it is still sent.
+        drawingBeforeErase = drawingBeforeErase?.let { receivedDrawing }
         if (receivedDrawing == null) {
             // Why: the clear asks first, but what it took can still be undone while the editor is open.
             noteDrawing?.let(::addUndoStep)
