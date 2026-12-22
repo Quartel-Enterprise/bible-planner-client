@@ -103,9 +103,11 @@ class JsReadChapter internal constructor(
 
 /*
  * Why: highlight is the HighlightColor key, a preset ("yellow") or a custom hue and lightness ("c:200:60") whose leading
- * zeros carry the saturation as HighlightColor.fromKey reads them, null when the verse isn't highlighted. hasNoteIcon is true on the first verse a note covers, where its icon goes. isSelected is
- * true while the verse is in the selection the verse selection panel acts on. highlightRanges are the phrases painted
- * over the verse's own color, in order and never overlapping, and selectedPhrase what the selected phrase takes of it.
+ * zeros carry the saturation as HighlightColor.fromKey reads them, null when the verse isn't highlighted. hasNoteIcon
+ * is true on the first verse a note covers, where its icon goes, and isNoteHandwritten when that note has something
+ * written by hand, which has an icon of its own. isSelected is true while the verse is in the selection the verse
+ * selection panel acts on. highlightRanges are the phrases painted over the verse's own color, in order and never
+ * overlapping, and selectedPhrase what the selected phrase takes of it.
  */
 class JsReadVerse internal constructor(
     val number: Int,
@@ -113,6 +115,7 @@ class JsReadVerse internal constructor(
     val text: String,
     val highlight: String?,
     val hasNoteIcon: Boolean,
+    val isNoteHandwritten: Boolean,
     val isSelected: Boolean,
     val highlightRanges: Array<JsReadHighlightRange>,
     val selectedPhrase: JsReadPhraseSpan?,

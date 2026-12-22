@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.core.provider.room.db
 
-import androidx.room3.Room
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.quare.bibleplanner.core.provider.room.dao.HIGHLIGHT_BOOK_ID
 import com.quare.bibleplanner.core.provider.room.dao.HIGHLIGHT_CHAPTER
@@ -11,8 +9,6 @@ import com.quare.bibleplanner.core.provider.room.dao.highlightRange
 import com.quare.bibleplanner.core.provider.room.dao.wholeVerseHighlight
 import com.quare.bibleplanner.core.provider.room.entity.VerseHighlightEntity
 import kotlinx.coroutines.test.runTest
-import java.io.File
-import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,24 +41,21 @@ internal class Migration24To25Test {
     )
     private val stored = listOf(synced, pending, syncedRemoval, pendingRemoval)
 
-    private lateinit var directory: File
+    private lateinit var migration: MigrationTestDatabase
     private lateinit var database: AppDatabase
 
     @BeforeTest
     fun setUp() {
-        directory = createTempDirectory("migration-24-to-25").toFile()
-        val file = File(directory, "version24.db")
-        createVersion24Database(file)
-        database = Room
-            .databaseBuilder<AppDatabase>(name = file.absolutePath)
-            .setDriver(BundledSQLiteDriver())
-            .build()
+        migration = MigrationTestDatabase(
+            version = 24,
+            insertRows = { connection -> stored.forEach { connection.insertVersion24Highlight(it) } },
+        )
+        database = migration.database
     }
 
     @AfterTest
     fun tearDown() {
-        database.close()
-        directory.deleteRecursively()
+        migration.close()
     }
 
     @Test
@@ -124,14 +117,6 @@ internal class Migration24To25Test {
             verseNumbers = stored.map { it.verseNumber },
         ).sortedBy { it.verseNumber }
 
-    private fun createVersion24Database(file: File) {
-        val connection = BundledSQLiteDriver().open(file.absolutePath)
-        version24Statements().forEach(connection::execSQL)
-        stored.forEach { highlight -> connection.insertVersion24Highlight(highlight) }
-        connection.execSQL("PRAGMA user_version = 24")
-        connection.close()
-    }
-
     private fun SQLiteConnection.insertVersion24Highlight(highlight: VerseHighlightEntity) {
         val color = highlight.color?.let { "'$it'" } ?: "NULL"
         val pendingFlag = if (highlight.isPendingSync) 1 else 0
@@ -141,34 +126,5 @@ internal class Migration24To25Test {
                 "'${highlight.bookId}', ${highlight.chapterNumber}, ${highlight.verseNumber}, $color, " +
                 "${highlight.updatedAtEpochMillis}, $pendingFlag)",
         )
-    }
-
-    /*
-     * The tables and indices of the exported schema, then Room's own setup queries. Gradle runs the tests from the
-     * module's folder. Read with a regex because no JSON library is on this test classpath.
-     */
-    private fun version24Statements(): List<String> {
-        val schema = File(SCHEMA_PATH).readText()
-        var tableName = ""
-        val createStatements = Regex("\"(tableName|createSql)\": \"([^\"]*)\"").findAll(schema).mapNotNull { match ->
-            val (key, value) = match.destructured
-            if (key == "tableName") {
-                tableName = value
-                null
-            } else {
-                value.replace(
-                    oldValue = "\${TABLE_NAME}",
-                    newValue = tableName,
-                )
-            }
-        }
-        val setupQueries = Regex("\"([^\"]+)\"")
-            .findAll(schema.substringAfter("\"setupQueries\":"))
-            .map { it.groupValues[1] }
-        return createStatements.toList() + setupQueries
-    }
-
-    private companion object {
-        const val SCHEMA_PATH = "schemas/com.quare.bibleplanner.core.provider.room.db.AppDatabase/24.json"
     }
 }

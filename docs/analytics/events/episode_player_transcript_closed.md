@@ -6,7 +6,7 @@ The transcript panel of the episode player was closed.
 
 ## When it fires
 
-Tap on the transcript panel's close button.
+Tap on the transcript panel's close button, or press of the `R` key while it is open, on the web, the Mac, and an iPad, an iPhone or an Android device with a keyboard, or its entry in the Mac's and the iPad's Episode menu.
 
 ## Trigger source
 

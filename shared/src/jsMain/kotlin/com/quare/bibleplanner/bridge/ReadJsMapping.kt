@@ -162,6 +162,7 @@ private fun VerseUiModel.toJs(): JsReadVerse = JsReadVerse(
     text = text,
     highlight = highlightColor?.key,
     hasNoteIcon = noteMark?.position?.hasIcon == true,
+    isNoteHandwritten = noteMark?.isHandwritten == true,
     isSelected = isSelected,
     highlightRanges = highlightRanges
         .map { range ->

@@ -7,3 +7,5 @@
 "sync_status_bringing_data" = "Trayendo tus datos…";
 "sync_status_all_set" = "Todo listo";
 "sync_status_failed" = "Aún no pudimos traer todos tus datos. Seguiremos intentándolo.";
+"mobile_app_callout_title" = "Llévalo en tu teléfono";
+"mobile_app_callout_dismiss" = "Descartar";

@@ -9,6 +9,8 @@ import Shared
 @main
 struct iOSApp: App {
     private let nativeScreenFactory: SwiftUINativeScreenFactory
+    /// The menu's language, which the window follows for it as the screens follow theirs.
+    @State private var localization = NativeLocalization.current()
 
     init() {
         AppCheckConfiguration.configure()
@@ -72,6 +74,7 @@ struct iOSApp: App {
         WindowGroup {
             ContentView(nativeScreenFactory: nativeScreenFactory)
             .hidingStatusBarForStoreScreenshots()
+            .followingAppLanguage($localization)
             .onOpenURL { url in
                 // The Google sign-in the login sheet starts comes back through the app's Google URL scheme.
                 if GIDSignIn.sharedInstance.handle(url) { return }
@@ -90,6 +93,7 @@ struct iOSApp: App {
                 }
             }
         }
+        .commands { EpisodePlayerCommands(localization: localization) }
     }
 }
 

@@ -35,6 +35,13 @@ kotlin {
             implementation(project.dependencies.platform(libs.supabase.bom))
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
+            implementation(libs.supabase.storage)
+
+            // Files
+            implementation(libs.kotlinx.io.core)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
@@ -45,6 +52,10 @@ kotlin {
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.koin.android)
         }
 
         commonTest.dependencies {

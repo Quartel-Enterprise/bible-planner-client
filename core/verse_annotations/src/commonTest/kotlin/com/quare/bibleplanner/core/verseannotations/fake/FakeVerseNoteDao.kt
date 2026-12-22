@@ -1,12 +1,15 @@
 package com.quare.bibleplanner.core.verseannotations.fake
 
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
+import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 internal class FakeVerseNoteDao(
     initialNotes: List<VerseNoteEntity> = emptyList(),
@@ -95,18 +98,20 @@ internal class FakeVerseNoteDao(
         bookId: String,
         chapterNumber: Int,
         text: String,
+        drawingUpdatedAt: Long?,
         isDeleted: Boolean,
         remoteUpdatedAt: Long,
     ): Int {
         var changedRows = 0
         notes.value = notes.value.map { note ->
-            if (note.id == noteId && !note.isPendingSync && note.updatedAtEpochMillis < remoteUpdatedAt) {
+            if (note.id == noteId && !note.isPendingSync && note.isBehind(remoteUpdatedAt)) {
                 changedRows++
                 note.copy(
                     bibleVersionId = bibleVersionId,
                     bookId = bookId,
                     chapterNumber = chapterNumber,
                     text = text,
+                    drawingUpdatedAtEpochMillis = drawingUpdatedAt,
                     isDeleted = isDeleted,
                     updatedAtEpochMillis = remoteUpdatedAt,
                 )
@@ -115,6 +120,41 @@ internal class FakeVerseNoteDao(
             }
         }
         return changedRows
+    }
+
+    override fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?> = notes.map { currentNotes ->
+        currentNotes.find { it.id == noteId && !it.isDeleted }?.drawingUpdatedAtEpochMillis
+    }
+
+    override fun getNoteDrawingStatesFlow(): Flow<List<VerseNoteDrawingState>> = notes.map(::toDrawingStates)
+
+    override suspend fun getNoteDrawingStates(): List<VerseNoteDrawingState> = toDrawingStates(notes.value)
+
+    override suspend fun getNoteDrawingState(noteId: String): VerseNoteDrawingState? =
+        notes.value.find { it.id == noteId }?.let { note ->
+            VerseNoteDrawingState(
+                id = note.id,
+                drawingUpdatedAtEpochMillis = note.drawingUpdatedAtEpochMillis,
+                isDeleted = note.isDeleted,
+                updatedAtEpochMillis = note.updatedAtEpochMillis,
+            )
+        }
+
+    override suspend fun clearDeletedNoteDrawing(
+        noteId: String,
+        expectedUpdatedAt: Long,
+    ) {
+        notes.value = notes.value.map { note ->
+            if (note.id == noteId && note.isDeleted && note.updatedAtEpochMillis == expectedUpdatedAt) {
+                note.copy(
+                    drawingUpdatedAtEpochMillis = null,
+                    updatedAtEpochMillis = expectedUpdatedAt + 1,
+                    isPendingSync = true,
+                )
+            } else {
+                note
+            }
+        }
     }
 
     override suspend fun insertNoteVerses(verses: List<VerseNoteVerseEntity>) {
@@ -131,6 +171,22 @@ internal class FakeVerseNoteDao(
         notes.value = emptyList()
         verses.value = emptyList()
     }
+
+    private fun VerseNoteEntity.isBehind(remoteUpdatedAt: Long): Boolean = updatedAtEpochMillis < remoteUpdatedAt ||
+        (updatedAtEpochMillis == remoteUpdatedAt && drawingUpdatedAtEpochMillis == UNKNOWN_DRAWING_UPDATED_AT)
+
+    private fun VerseNoteEntity.toKnownDrawing(): Long? =
+        drawingUpdatedAtEpochMillis.takeUnless { it == UNKNOWN_DRAWING_UPDATED_AT }
+
+    private fun toDrawingStates(currentNotes: List<VerseNoteEntity>): List<VerseNoteDrawingState> =
+        currentNotes.map { note ->
+            VerseNoteDrawingState(
+                id = note.id,
+                drawingUpdatedAtEpochMillis = note.toKnownDrawing(),
+                isDeleted = note.isDeleted,
+                updatedAtEpochMillis = note.updatedAtEpochMillis,
+            )
+        }
 
     private fun VerseNoteEntity.withVerses(allVerses: List<VerseNoteVerseEntity>): VerseNoteWithVerses =
         VerseNoteWithVerses(

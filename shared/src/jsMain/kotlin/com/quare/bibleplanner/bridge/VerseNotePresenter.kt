@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.feature.verse.addnote.presentation.VerseNoteViewModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import org.koin.core.parameter.parametersOf
@@ -19,7 +20,8 @@ class JsVerseNoteRoute internal constructor(
  * Why: TypeScript can't use the BookId or a Kotlin List, so the editor crosses as plain values. bookId is the BookId
  * name and verseNumbers the verses as the other UIs write them ("1-3, 5"); quote is the passage's text, empty until it
  * loads, and isPhraseQuote whether that is a phrase of the verses alone; text is the note, empty until a stored one
- * loads, then what the user typed.
+ * loads, then what the user typed. drawing is what was written by hand on another device, null while drawingStatus is
+ * "none", "not_downloaded" or "unsupported" and set when it is "ready".
  */
 class JsVerseNoteState internal constructor(
     val bookId: String,
@@ -31,6 +33,9 @@ class JsVerseNoteState internal constructor(
     val isSaveEnabled: Boolean,
     val isExisting: Boolean,
     val isDeleteConfirmationVisible: Boolean,
+    val drawing: JsNoteDrawing?,
+    val drawingStatus: String,
+    val isClearDrawingConfirmationVisible: Boolean,
 )
 
 /*
@@ -43,6 +48,9 @@ class VerseNotePresenter(
     private val holder = ViewModelHolder(VerseNoteViewModel::class) {
         KoinPlatform.getKoin().get { parametersOf(route.route) }
     }
+
+    // Why: each keystroke sends the state again, and the drawing, which only a clear changes here, is long to map.
+    private var mappedDrawing: Pair<NoteDrawing, JsNoteDrawing>? = null
 
     fun observeState(onChange: (JsVerseNoteState) -> Unit): JsWatch {
         val watch = holder.viewModel.stateWatcher.observe { state ->
@@ -57,6 +65,9 @@ class VerseNotePresenter(
                     isSaveEnabled = state.isSaveEnabled,
                     isExisting = state.isExisting,
                     isDeleteConfirmationVisible = state.isDeleteConfirmationVisible,
+                    drawing = state.noteDrawing?.let(::toJsDrawing),
+                    drawingStatus = state.drawingStatus.toJsKey(),
+                    isClearDrawingConfirmationVisible = state.isClearDrawingConfirmationVisible,
                 ),
             )
         }
@@ -83,6 +94,18 @@ class VerseNotePresenter(
         send(VerseNoteUiEvent.OnDeleteCancel)
     }
 
+    fun handleClearDrawingClick() {
+        send(VerseNoteUiEvent.OnClearDrawingClick)
+    }
+
+    fun handleClearDrawingConfirm() {
+        send(VerseNoteUiEvent.OnClearDrawingConfirm)
+    }
+
+    fun handleClearDrawingCancel() {
+        send(VerseNoteUiEvent.OnClearDrawingCancel)
+    }
+
     fun handleDismiss() {
         send(VerseNoteUiEvent.OnDismiss)
     }
@@ -90,6 +113,10 @@ class VerseNotePresenter(
     fun dispose() {
         holder.clear()
     }
+
+    private fun toJsDrawing(noteDrawing: NoteDrawing): JsNoteDrawing =
+        mappedDrawing?.takeIf { (source, _) -> source === noteDrawing }?.second
+            ?: noteDrawing.toJs().also { mapped -> mappedDrawing = noteDrawing to mapped }
 
     private fun send(event: VerseNoteUiEvent) {
         holder.viewModel.onEvent(event)

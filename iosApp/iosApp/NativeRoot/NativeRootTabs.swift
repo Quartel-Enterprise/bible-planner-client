@@ -72,6 +72,8 @@ final class NativeRootTabsModel {
     var isCovered = false
     /// The signed in account's photo, which the Profile tab shows instead of its symbol.
     let profilePhoto = ProfileTabPhoto()
+    /// Whether the callout to get the phone app shows at the end of the Mac's sidebar; a phone never lists it.
+    private(set) var isMobileAppCalloutVisible = false
     /// The root's mini player over the tabs, which their content keeps clear of as safe area.
     private(set) var miniPlayerInset: CGFloat = 0
     /// The mini player's model, for the tab bar's accessory (`ListeningMiniPlayerTabAccessory`).
@@ -118,6 +120,16 @@ final class NativeRootTabsModel {
                 },
             ]
         }
+        #if os(macOS)
+        // Only the Mac's sidebar draws the callout, so a phone keeps no watch on it.
+        connection.watch { viewModel in
+            [
+                viewModel.mobileAppCalloutWatcher.observe { [weak self] isVisible in
+                    self?.isMobileAppCalloutVisible = isVisible.boolValue
+                },
+            ]
+        }
+        #endif
         onTabShown(selected)
     }
 
@@ -128,6 +140,16 @@ final class NativeRootTabsModel {
         }
         show(tab)
         connection.viewModel?.onEvent(event: MainScreenUiEventBottomNavItemClicked(route: tab.destination))
+    }
+
+    /// A click on the sidebar's callout: the ViewModel opens the sheet with the code and the stores.
+    func openMobileApp() {
+        connection.viewModel?.onEvent(event: MainScreenUiEventMobileAppCalloutClicked.shared)
+    }
+
+    /// The callout's X: the ViewModel hides it for good, and the Profile tab keeps a row that opens the same sheet.
+    func dismissMobileAppCallout() {
+        connection.viewModel?.onEvent(event: MainScreenUiEventMobileAppCalloutDismissed.shared)
     }
 
     func screen(for tab: RootTab) -> any NativeScreen {
@@ -240,6 +262,15 @@ struct NativeRootTabsView: View {
         // The Mac's tabs in the sidebar, the Mac's counterpart of a navigation rail, as in Blitz Split, instead of
         // segments in the toolbar.
         .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarBottomBar {
+            if model.isMobileAppCalloutVisible {
+                MobileAppSidebarCallout(
+                    strings: strings,
+                    onOpen: model.openMobileApp,
+                    onDismiss: model.dismissMobileAppCallout
+                )
+            }
+        }
         // Under a page the tabs stay in the window with their state, and their `pageBar`s leave the window's bar to it.
         .environment(\.isPageCovered, model.isCovered)
         #else
@@ -290,6 +321,48 @@ struct NativeRootTabsView: View {
         )
     }
 }
+
+#if os(macOS)
+/// The callout at the end of the Mac's sidebar, the one place every tab shows without taking room from its content:
+/// it opens the sheet to get the phone app, and its X hides it for good. Two buttons side by side, so each has its own
+/// name for VoiceOver. The sidebar is narrow, so the invitation alone shows, on up to two lines.
+private struct MobileAppSidebarCallout: View {
+    let strings: NativeRootText
+    let onOpen: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 2) {
+            Button(action: onOpen) {
+                Text(strings.text("mobile_app_callout_title"))
+                    .font(.callout.weight(.medium))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings.text("mobile_app_callout_dismiss"))
+            .help(strings.text("mobile_app_callout_dismiss"))
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 6)
+        .padding(.vertical, 8)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
+    }
+}
+#endif
 
 #if os(iOS)
 /// Hosts a tab's screen, built when its view is first needed; the model keeps and disposes it.

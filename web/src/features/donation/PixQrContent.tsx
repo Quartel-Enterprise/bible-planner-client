@@ -13,9 +13,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useMessages } from '@/i18n/I18nProvider'
+import { pngDataUrl } from '@/lib/bytes'
 import { useOnce } from '@/lib/useOnce'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { pngDataUrl, shareQrCode } from './share'
+import { shareQrCode } from './share'
 
 /** The events the dialog sends: PixQrPresenter's handle methods, or a test's fake. */
 export interface PixQrEvents {

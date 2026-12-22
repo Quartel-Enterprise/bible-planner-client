@@ -305,6 +305,14 @@ private struct ProfileList: View {
                 subtitle: strings.text("release_notes_subtitle"),
                 action: { model.select(.releaseNotes) }
             )
+            if state.isMobileAppRowVisible {
+                ProfileRow(
+                    title: strings.text("get_mobile_app_option"),
+                    systemImage: "iphone",
+                    subtitle: strings.text("get_mobile_app_subtitle"),
+                    action: { model.select(.getMobileApp) }
+                )
+            }
         }
     }
 

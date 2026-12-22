@@ -32,6 +32,7 @@ internal class AnnotatedPassageUseCasesTest {
         chapter = testChapter,
         verseNumbers = listOf(16),
         text = "Amor",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = 0L,
         updatedAtEpochMillis = 0L,
     )

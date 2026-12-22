@@ -116,6 +116,7 @@ struct MacApp: App {
                 }
                 .keyboardShortcut("-", modifiers: .command)
             }
+            EpisodePlayerCommands(localization: localization)
         }
     }
 }

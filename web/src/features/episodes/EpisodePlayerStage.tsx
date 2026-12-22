@@ -57,16 +57,8 @@ function useStageControls(isPlaying: boolean, isHeld: boolean) {
   return { isShown: !isHidden || !isPlaying || hasFocus || isHeld, show, hide, setHasFocus }
 }
 
-/** How long the "-10" or "+10" of a double click and the "Autoplay is on" of the switch stay over the picture. */
-const SKIP_FEEDBACK_MS = 700
+/** How long the "Autoplay is on" of the switch stays over the picture. */
 const AUTOPLAY_FEEDBACK_MS = 1500
-
-/** The seconds a run of double clicks on one side skipped, shown on that side until they stop. */
-interface SkipFeedback {
-  readonly side: 'back' | 'forward'
-  readonly seconds: number
-  readonly id: number
-}
 
 /** What the stage shows with "Audio only" on: the episode's cover, dimmed, and the words saying so. */
 function AudioOnlyCover({ player }: { player: EpisodePlayer }) {
@@ -130,12 +122,14 @@ export function EpisodePlayerStage({
 }) {
   const { episodePlayer: strings } = useMessages()
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const { fullScreen, theater } = actions
+  const { fullScreen, theater, skipFeedback } = actions
+  const skippedSeconds = skipFeedback.run?.seconds ?? 0
   const isTheater = theater?.isOn === true
   const isCovered = isShowingStatusOverlay(player)
   // Why: the menu opens outside the stage, so neither the pointer leaving for it nor the countdown hides the controls.
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const openPanel = !isTouch && isSheetKey(player.openSheet) ? player.openSheet : null
+  const openPanel =
+    !isTouch && isSheetKey(player.openSheet) && player.openSheet !== 'shortcuts' ? player.openSheet : null
   // Why: a slider held still, or dragged past the stage's edge, keeps the controls it belongs to.
   const [isDragging, setIsDragging] = useState(false)
   const controls = useStageControls(player.status === 'playing', isMenuOpen || openPanel !== null || isDragging)
@@ -156,17 +150,7 @@ export function EpisodePlayerStage({
   const lastMoveAt = useRef(Number.NEGATIVE_INFINITY)
   const elements = player.isAudioOnly ? [] : (player.frame?.elements ?? [])
   const isSkippable = canSkip(player.status)
-  const [skipFeedback, setSkipFeedback] = useState<SkipFeedback | null>(null)
   const [autoPlayFeedback, setAutoPlayFeedback] = useState<{ isOn: boolean; id: number } | null>(null)
-  useEffect(() => {
-    if (skipFeedback === null) return
-    const timer = window.setTimeout(() => {
-      setSkipFeedback(null)
-    }, SKIP_FEEDBACK_MS)
-    return () => {
-      window.clearTimeout(timer)
-    }
-  }, [skipFeedback])
   useEffect(() => {
     if (autoPlayFeedback === null) return
     const timer = window.setTimeout(() => {
@@ -206,8 +190,11 @@ export function EpisodePlayerStage({
         <div
           role="region"
           aria-label={player.title}
+          data-episode-stage
+          // Why: a click on the picture focuses it, so Up and Down change the volume there and scroll the page elsewhere.
+          tabIndex={-1}
           className={cn(
-            '@container relative aspect-video w-full overflow-hidden bg-episode-stage select-none',
+            '@container relative aspect-video w-full overflow-hidden bg-episode-stage outline-none select-none',
             fullScreen.isFullScreen ? 'max-w-[calc(100vh*16/9)]' : 'md:rounded-xl',
             // Why: a wide and short window would push the bar under its edge, so the video stops at the window's height.
             isTheater && 'max-w-[calc(max(100svh-var(--header-height,3.5rem)-4rem,20rem)*16/9)]',
@@ -266,17 +253,18 @@ export function EpisodePlayerStage({
             if (side === null || !isSkippable) return
             if (side === 'back') events.handleSkipBackwardClick()
             else events.handleSkipForwardClick()
-            setSkipFeedback((previous) => ({
-              side,
-              seconds: (previous?.side === side ? previous.seconds : 0) + SKIP_SECONDS,
-              id: (previous?.id ?? 0) + 1,
-            }))
+            skipFeedback.show(side === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)
           }}
           onFocus={(event) => {
             const isFromPress = isPressing.current
             isPressing.current = false
             // Why: the settings hold the controls while they are open, and closing them takes their focus with no blur.
             if (event.target.closest('[role="dialog"]')) return
+            // Why: the picture's own focus comes from a click, never from the keyboard moving through the controls.
+            if (event.target === event.currentTarget) {
+              controls.setHasFocus(false)
+              return
+            }
             if (!isFromPress) controls.setHasFocus(true)
           }}
           onBlur={(event) => {
@@ -384,18 +372,18 @@ export function EpisodePlayerStage({
               isFocusReturned={() => isPanelFromKeyboard.current}
             />
           )}
-          {skipFeedback !== null && (
+          {skipFeedback.run !== null && (
             <p
-              key={skipFeedback.id}
+              key={skipFeedback.run.id}
               aria-hidden
               className={cn(
                 'pointer-events-none absolute inset-y-0 flex w-1/3 items-center justify-center gap-1 text-xl font-bold text-white tabular-nums drop-shadow-md animate-in fade-in duration-150',
-                skipFeedback.side === 'back' ? 'left-0' : 'right-0',
+                skippedSeconds < 0 ? 'left-0' : 'right-0',
               )}
             >
-              {skipFeedback.side === 'back' && <ChevronsLeft aria-hidden className="size-6" />}
-              {skipFeedback.side === 'back' ? `-${String(skipFeedback.seconds)}` : `+${String(skipFeedback.seconds)}`}
-              {skipFeedback.side === 'forward' && <ChevronsRight aria-hidden className="size-6" />}
+              {skippedSeconds < 0 && <ChevronsLeft aria-hidden className="size-6" />}
+              {skippedSeconds < 0 ? String(skippedSeconds) : `+${String(skippedSeconds)}`}
+              {skippedSeconds > 0 && <ChevronsRight aria-hidden className="size-6" />}
             </p>
           )}
           {/* Why: always there, so a screen reader announces the text when it changes rather than miss a filled one. */}
