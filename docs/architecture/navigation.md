@@ -24,7 +24,8 @@ With the pane closed the study opens over the text as a page, as on a phone.
 
 The selected verses' panel takes the pane's area whether the pane is open or not, and gives it back when the selection
 ends. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own until they do.
-The Apple root still shows the pane from its 700 points and has no button for it.
+The Apple root still allows a pane from its 700 points and has no button for it yet, so there it stays closed and the
+study opens over the text.
 
 ### Wide dialogs
 

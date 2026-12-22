@@ -44,7 +44,7 @@ internal class StudyPanelScene(
     override val previousEntries: List<NavEntry<NavKey>>,
     private val foldSplit: StudyPanelFoldSplit?,
     initialReadingFraction: Float,
-    readingFractionRange: ClosedFloatingPointRange<Float>,
+    private val readingFractionRange: ClosedFloatingPointRange<Float>,
     onReadingFractionCommit: (Float) -> Unit,
 ) : Scene<NavKey> {
     override val entries: List<NavEntry<NavKey>> = listOf(mainEntry, detailEntry)
@@ -67,6 +67,7 @@ internal class StudyPanelScene(
         }
     }
 
+    // Why: a saved drag keeps the scene, while new limits come from a resized window, whose panes need laying out again.
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
@@ -77,14 +78,16 @@ internal class StudyPanelScene(
             mainEntry == other.mainEntry &&
             detailEntry == other.detailEntry &&
             previousEntries == other.previousEntries &&
-            foldSplit == other.foldSplit
+            foldSplit == other.foldSplit &&
+            readingFractionRange == other.readingFractionRange
     }
 
     override fun hashCode(): Int = key.hashCode() * 31 +
         mainEntry.hashCode() * 31 +
         detailEntry.hashCode() * 31 +
         previousEntries.hashCode() * 31 +
-        foldSplit.hashCode()
+        foldSplit.hashCode() * 31 +
+        readingFractionRange.hashCode()
 
     override fun toString(): String = "StudyPanelScene(key=$key, mainEntry=$mainEntry, detailEntry=$detailEntry, " +
         "previousEntries=$previousEntries, foldSplit=$foldSplit)"
