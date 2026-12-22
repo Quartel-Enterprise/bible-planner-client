@@ -1,5 +1,5 @@
 import { LoaderCircle, MonitorPlay } from 'lucide-react'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import { FrameHeader } from '@/components/FrameHeader'
@@ -18,16 +18,20 @@ import { EpisodePictureInPictureStage } from './EpisodePictureInPictureStage'
 import { EpisodePlayerDrawer } from './EpisodePlayerSheets'
 import { EpisodePlayerStage } from './EpisodePlayerStage'
 import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
-import { toggleEpisodeMute } from './episodeVolume'
+import { EpisodeShortcutsDialog } from './EpisodeShortcutsDialog'
+import { canSetVolume } from './episodeVolume'
 import { EpisodeWatchDetails } from './EpisodeWatchDetails'
 import { EpisodeWatchSeriesSection, EpisodeWatchSideCard } from './EpisodeWatchSeries'
 import { exitFullScreen } from './fullScreen'
 import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
-import { canSkip, isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
+import { isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
+import { supportedShortcuts } from './playerShortcuts'
 import type { FullScreen, StageActions } from './stageActions'
 import { useEpisodePictureInPicture } from './useEpisodePictureInPicture'
+import { useEscapeForPanel } from './useEscapeForPanel'
 import { usePlayerShortcuts } from './usePlayerShortcuts'
+import { useSkipFeedback } from './useSkipFeedback'
 
 /** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
@@ -231,43 +235,24 @@ export function EpisodePlayerContent({ state, events }: Props) {
           }
         : null,
     onMinimize: minimize,
+    skipFeedback: useSkipFeedback(),
   }
-  usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), {
-    onPlayPause: () => {
-      events.handlePlayPauseClick()
-    },
-    onSkipBackward: () => {
-      events.handleSkipBackwardClick()
-    },
-    onSkipForward: () => {
-      events.handleSkipForwardClick()
-    },
-    letters: {
-      f: () => {
-        if (fullScreen.isSupported) fullScreen.toggle()
-      },
-      c: () => {
-        if (player) events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
-      },
-      m: () => {
-        toggleEpisodeMute(events)
-      },
-      t: () => {
-        actions.theater?.toggle()
-      },
-      r: () => {
-        exitFullScreen()
-        if (player?.isTranscriptOpen) events.handleTranscriptClose()
-        else events.handleTranscriptOpen()
-      },
-      i: () => {
-        exitFullScreen()
-        minimize()
-      },
-    },
-  })
+  const isSheetOpen = isSheetKey(openSheet)
+  const [hasVolume] = useState(canSetVolume)
+  const playerShortcuts = player?.shortcuts
+  const hasTheater = actions.theater !== null
+  // Why: the page renders ten times a second, while the shortcuts only change with the layout.
+  const shortcuts = useMemo(
+    () =>
+      playerShortcuts
+        ? supportedShortcuts(playerShortcuts, { hasFullScreen: fullScreen.isSupported, hasTheater, hasVolume })
+        : [],
+    [playerShortcuts, fullScreen.isSupported, hasTheater, hasVolume],
+  )
+  usePlayerShortcuts({ player: isTop && !isSheetOpen ? (player ?? null) : null, shortcuts, events, actions })
+  useEscapeForPanel(fullScreen.isFullScreen && isSheetOpen)
   // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
-  const celebrationCount = isTop && !isSheetKey(openSheet) ? player?.pendingCelebrationEpisodeCount : null
+  const celebrationCount = isTop && !isSheetOpen ? player?.pendingCelebrationEpisodeCount : null
   useEffect(() => {
     if (celebrationCount != null) exitFullScreen()
   }, [celebrationCount])
@@ -304,11 +289,27 @@ export function EpisodePlayerContent({ state, events }: Props) {
           <LoadingPlayer />
         )}
       </main>
-      {player && isTouch && isSheetKey(openSheet) && <EpisodePlayerDrawer sheet={openSheet} player={player} events={events} />}
+      {player && isTouch && isSheetKey(openSheet) && openSheet !== 'shortcuts' && (
+        <EpisodePlayerDrawer sheet={openSheet} player={player} events={events} />
+      )}
+      {player && openSheet === 'shortcuts' && (
+        <EpisodeShortcutsDialog
+          shortcuts={shortcuts}
+          isFullScreen={fullScreen.isFullScreen}
+          onDismiss={() => {
+            events.handleSheetDismiss()
+          }}
+        />
+      )}
       {player &&
         pictureInPicture &&
         createPortal(
-          <EpisodePictureInPictureStage player={player} events={events} keySource={pictureInPicture} />,
+          <EpisodePictureInPictureStage
+            player={player}
+            shortcuts={shortcuts}
+            events={events}
+            keySource={pictureInPicture}
+          />,
           pictureInPicture.document.body,
         )}
       {/* Why: the next episode's countdown waits until the person closes the celebration. */}

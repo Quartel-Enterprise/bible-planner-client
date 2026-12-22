@@ -84,5 +84,7 @@ sealed interface EpisodePlayerUiState {
         val shareLinkAtPosition: String?,
         // Why: the episode count to celebrate once this episode completed the series, until the person closes it.
         val pendingCelebrationEpisodeCount: Int?,
+        // Why: every shortcut with its keys; each platform offers and lists the ones it can do in the layout on screen.
+        val shortcuts: List<EpisodePlayerShortcutUiModel>,
     ) : EpisodePlayerUiState
 }

@@ -49,6 +49,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerPlaybackUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedSwitchUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
@@ -251,12 +252,6 @@ class EpisodePlayerViewModel internal constructor(
 
     override fun handleEvent(event: EpisodePlayerUiEvent) {
         when (event) {
-            EpisodePlayerUiEvent.OnSkipForwardClick -> playbackController.skipForward()
-
-            EpisodePlayerUiEvent.OnSkipBackwardClick -> playbackController.skipBackward()
-
-            is EpisodePlayerUiEvent.OnSeek -> playbackController.seekTo(event.positionSeconds.seconds)
-
             is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(event.lineNumber)
 
             is EpisodePlayerUiEvent.OnTimelinePartsToggle,
@@ -336,15 +331,13 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnVisibleChange -> isVisible.value = event.isVisible
 
-            EpisodePlayerUiEvent.OnPlayPauseClick,
-            is EpisodePlayerUiEvent.OnPictureInPictureChange,
-            is EpisodePlayerUiEvent.OnPictureInPictureControlClick,
-            -> playbackControls.onEvent(
+            is EpisodePlayerPlaybackUiEvent -> playbackControls.onEvent(
                 event = event,
                 session = currentSessionOrNull(),
                 bookId = bookId,
                 episodeNumber = localState.value.episodeNumber,
-                playNext = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) },
+                state = uiState.value,
+                send = ::onEvent,
             )
 
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)

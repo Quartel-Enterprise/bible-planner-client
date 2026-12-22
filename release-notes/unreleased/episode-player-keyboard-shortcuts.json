@@ -1,0 +1,28 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "mac",
+        "web"
+      ],
+      "text": {
+        "en": "The episode player now has more keyboard shortcuts, such as the arrows to skip 5 seconds and F for full screen. Press ? to see them all.",
+        "pt": "O player de episódios agora tem mais atalhos de teclado, como as setas para pular 5 segundos e F para a tela cheia. Aperte ? para ver todos.",
+        "es": "El reproductor de episodios ahora tiene más atajos de teclado, como las flechas para saltar 5 segundos y F para la pantalla completa. Presiona ? para verlos todos."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "text": {
+        "en": "With a keyboard connected, you can now control the episode player with its keys: space to play or pause, the arrows to skip 5 seconds, and more. Press ? to see them all.",
+        "pt": "Com um teclado conectado, agora você controla o player de episódios pelas teclas: espaço para reproduzir ou pausar, setas para pular 5 segundos e muito mais. Aperte ? para ver todas.",
+        "es": "Con un teclado conectado, ahora puedes controlar el reproductor de episodios con las teclas: espacio para reproducir o pausar, flechas para saltar 5 segundos y mucho más. Presiona ? para verlas todas."
+      }
+    }
+  ]
+}

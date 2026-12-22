@@ -8,6 +8,8 @@ import SwiftUI
 struct EpisodePlayerSettingsSheet: View {
     let sheet: EpisodePlayerSheetKind
     let state: EpisodePlayerUiStateLoaded
+    /// The keys that work in the player's layout, for the list of them.
+    let shortcuts: [EpisodePlayerShortcutUiModel]
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -22,8 +24,9 @@ struct EpisodePlayerSettingsSheet: View {
             }
         }
         .environment(\.locale, strings.locale)
+        .onEscapeKey { onEvent(EpisodePlayerUiEventOnSheetDismiss.shared) }
         .presentationDetents([.medium, .large])
-        .macSheet(idealHeight: 360)
+        .macSheet(idealHeight: sheet == .shortcuts ? 560 : 360)
     }
 
     private var title: String {
@@ -32,6 +35,7 @@ struct EpisodePlayerSettingsSheet: View {
         case .audioLanguage: strings.text("audio_language")
         case .speed: strings.text("speed")
         case .sleepTimer: strings.text("sleep_timer")
+        case .shortcuts: strings.text("shortcuts")
         }
     }
 
@@ -69,6 +73,8 @@ struct EpisodePlayerSettingsSheet: View {
                         .monospacedDigit()
                 }
             }
+        case .shortcuts:
+            EpisodePlayerShortcutsList(shortcuts: shortcuts, strings: strings)
         }
     }
 

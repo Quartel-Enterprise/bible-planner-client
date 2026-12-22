@@ -22,6 +22,7 @@ import com.quare.bibleplanner.android.designsystem.list.SegmentedListDefaults
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListRow
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
@@ -29,6 +30,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 @Composable
 internal fun EpisodePlayerSheetsContent(
     state: EpisodePlayerUiState.Loaded,
+    shortcuts: List<EpisodePlayerShortcutUiModel>,
     isWide: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
@@ -57,6 +59,11 @@ internal fun EpisodePlayerSheetsContent(
         EpisodePlayerSheet.SETTINGS -> EpisodePlayerSettingsSheet(
             state = state,
             onEvent = onEvent,
+            onDismiss = onDismiss,
+        )
+
+        EpisodePlayerSheet.SHORTCUTS -> EpisodePlayerShortcutsSheet(
+            shortcuts = shortcuts,
             onDismiss = onDismiss,
         )
     }

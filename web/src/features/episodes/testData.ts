@@ -22,6 +22,7 @@ import type {
   EpisodeLinkShareSource,
   EpisodePictureInPictureControl,
   EpisodePlayerSheetKey,
+  EpisodePlayerShortcut,
   EpisodeSpeedChangeSource,
   EpisodePlayerState,
   EpisodeScene,
@@ -225,6 +226,31 @@ export function aNext(overrides: Partial<EpisodeNext> = {}): EpisodeNext {
   return { number: 4, title: 'The flood', firstChapter: 6, lastChapter: 9, durationMinutes: 18, isLocked: false, ...overrides }
 }
 
+/** The shared EpisodePlayerShortcut's entries with their default keys. */
+const playerShortcuts: readonly EpisodePlayerShortcut[] = [
+  { shortcut: 'play_pause', group: 'playback', keys: ['space', 'k'] },
+  { shortcut: 'skip_backward_short', group: 'playback', keys: ['left'], skippedSeconds: -5 },
+  { shortcut: 'skip_forward_short', group: 'playback', keys: ['right'], skippedSeconds: 5 },
+  { shortcut: 'skip_backward', group: 'playback', keys: ['j'], skippedSeconds: -10 },
+  { shortcut: 'skip_forward', group: 'playback', keys: ['l'], skippedSeconds: 10 },
+  { shortcut: 'seek_to_start', group: 'playback', keys: ['home'] },
+  { shortcut: 'seek_to_end', group: 'playback', keys: ['end'] },
+  { shortcut: 'seek_to_percent', group: 'playback', keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { shortcut: 'slower', group: 'playback', keys: ['<'] },
+  { shortcut: 'faster', group: 'playback', keys: ['>'] },
+  { shortcut: 'previous_episode', group: 'playback', keys: ['shift+p'] },
+  { shortcut: 'next_episode', group: 'playback', keys: ['shift+n'] },
+  { shortcut: 'full_screen', group: 'picture_and_sound', keys: ['f'] },
+  { shortcut: 'theater_mode', group: 'picture_and_sound', keys: ['t'] },
+  { shortcut: 'minimize', group: 'picture_and_sound', keys: ['i'] },
+  { shortcut: 'subtitles', group: 'picture_and_sound', keys: ['c'] },
+  { shortcut: 'transcript', group: 'picture_and_sound', keys: ['r'] },
+  { shortcut: 'mute', group: 'picture_and_sound', keys: ['m'] },
+  { shortcut: 'volume_up', group: 'picture_and_sound', keys: ['up'] },
+  { shortcut: 'volume_down', group: 'picture_and_sound', keys: ['down'] },
+  { shortcut: 'shortcuts_list', group: 'picture_and_sound', keys: ['?'] },
+]
+
 export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
   return {
     bookId: 'GEN',
@@ -282,6 +308,7 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     vote: null,
     shareLinkAtPosition: 'https://www.bibleplanner.app/e/genesis/1?t=65&lang=en',
     pendingCelebrationEpisodeCount: null,
+    shortcuts: playerShortcuts,
     ...overrides,
   }
 }
@@ -296,6 +323,8 @@ export function fakePlayerEvents() {
     handleSkipForwardClick: vi.fn<() => void>(),
     handleSkipBackwardClick: vi.fn<() => void>(),
     handleSeek: vi.fn<(positionSeconds: number) => void>(),
+    handleShortcutPress: vi.fn<(shortcut: string, isRepeat: boolean) => void>(),
+    handleShortcutPercentPress: vi.fn<(percent: number) => void>(),
     handleTranscriptLineClick: vi.fn<(lineNumber: number) => void>(),
     handleTimelinePartClick: vi.fn<(lineNumber: number) => void>(),
     handleTimelinePartsToggle: vi.fn<(isExpanded: boolean) => void>(),

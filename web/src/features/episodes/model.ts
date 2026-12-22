@@ -324,7 +324,7 @@ export interface EpisodeNext {
 
 /**
  * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
- * lower case ("no_connection"), openSheet "settings", "audio_language", "speed" or "sleep_timer",
+ * lower case ("no_connection"), openSheet "settings", "audio_language", "speed", "sleep_timer" or "shortcuts",
  * language and languages locale tags, and the times are seconds.
  */
 export interface EpisodePlayer {
@@ -392,6 +392,20 @@ export interface EpisodePlayer {
   readonly shareLinkAtPosition: string | null | undefined
   /** The episode count to celebrate once this episode completed the series, until the person closes it. */
   readonly pendingCelebrationEpisodeCount: number | null | undefined
+  /** Every shortcut of the player with its keys; the page picks the ones its layout can do. The same array on each tick. */
+  readonly shortcuts: readonly EpisodePlayerShortcut[]
+}
+
+/**
+ * A shortcut: shortcut is an EpisodePlayerShortcutKey, group "playback" or "picture_and_sound", and keys are named by the
+ * character they type ("k", "shift+n", "?") or, for one that types nothing, by its name ("space", "left").
+ * skippedSeconds is how far the key skips, back when negative, or null for a key that doesn't.
+ */
+export interface EpisodePlayerShortcut {
+  readonly shortcut: string
+  readonly group: string
+  readonly keys: readonly string[]
+  readonly skippedSeconds?: number | null
 }
 
 /** The episode no longer plays; title is null until its series loads. */
@@ -411,8 +425,8 @@ export interface EpisodePlayerState {
 /** Where a speed change came from, as EpisodeSpeedChangeSource's keys. */
 export type EpisodeSpeedChangeSource = 'preset' | 'step' | 'slider'
 
-/** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
-export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer'
+/** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings, the choices it opens, and the list of keys. */
+export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer' | 'shortcuts'
 
 /** How a link left the page and where from, as EpisodeLinkShareMethod's and EpisodeLinkShareSource's values. */
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
@@ -427,6 +441,10 @@ export interface EpisodePlayerEvents {
   handleSkipForwardClick(): void
   handleSkipBackwardClick(): void
   handleSeek(positionSeconds: number): void
+  /** A key: the page does the full screen, the mini player and the volume itself, and the shared player all the rest. */
+  handleShortcutPress(shortcut: string, isRepeat: boolean): void
+  /** A digit's key: percent from 0 to 90. */
+  handleShortcutPercentPress(percent: number): void
   handleTranscriptLineClick(lineNumber: number): void
   /** A part of "In this episode": it plays from the start of its line. */
   handleTimelinePartClick(lineNumber: number): void
