@@ -24,4 +24,6 @@ object NativeVerseReferences {
         startVerse: Int,
         endVerse: Int,
     ): String = (startVerse..endVerse).toList().toVerseNumbersLabel()
+
+    fun getVerseNumbersLabel(verseNumbers: List<Int>): String = verseNumbers.toVerseNumbersLabel()
 }

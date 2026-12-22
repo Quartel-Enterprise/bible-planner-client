@@ -145,8 +145,10 @@ struct ReadListeningVerseRow: View {
     let verse: VerseUiModel
     let style: ReadTextStyle
     let isNoteMarkShown: Bool
+    var isNoteInMargin = false
     let flashOpacity: Double
     let strings: ReadText
+    var onHeadingHeightChange: ((CGFloat) -> Void)?
 
     var body: some View {
         let mark = model.listeningMark(for: chapter)
@@ -155,6 +157,7 @@ struct ReadListeningVerseRow: View {
             verse: verse,
             style: style,
             isNoteMarkShown: isNoteMarkShown,
+            isNoteInMargin: isNoteInMargin,
             flashOpacity: flashOpacity,
             isListening: isListening,
             spokenWord: isListening ? mark.span : nil,
@@ -164,7 +167,8 @@ struct ReadListeningVerseRow: View {
             },
             onNoteTap: { noteMark in
                 model.send(ReadUiEventOnNoteIconClick(chapter: chapter.chapter, noteMark: noteMark))
-            }
+            },
+            onHeadingHeightChange: onHeadingHeightChange
         )
     }
 }

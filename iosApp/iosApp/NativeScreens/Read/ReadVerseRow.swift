@@ -12,6 +12,8 @@ struct ReadVerseRow: View {
     let verse: VerseUiModel
     let style: ReadTextStyle
     let isNoteMarkShown: Bool
+    /// The Mac's margin shows the notes themselves: the mark leaves its room empty, so no line of the text moves.
+    var isNoteInMargin = false
     let flashOpacity: Double
     let isListening: Bool
     /// The word being read, in the heading or the verse text; only on the verse being read.
@@ -19,6 +21,8 @@ struct ReadVerseRow: View {
     let strings: ReadText
     let onTap: () -> Void
     let onNoteTap: (VerseNoteMarkUiModel) -> Void
+    /// Hears how much of the row the section heading takes over the verse.
+    var onHeadingHeightChange: ((CGFloat) -> Void)?
 
     var body: some View {
         let noteMark = isNoteMarkShown ? verse.noteMark : nil
@@ -34,6 +38,7 @@ struct ReadVerseRow: View {
                     .padding(.bottom, 2)
                     .textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeadingHeightChange?($0) }
             }
             Button(action: onTap) {
                 verseLine
@@ -47,9 +52,10 @@ struct ReadVerseRow: View {
             .accessibilityHint(strings.text(verse.isSelected ? "deselect_verse_hint" : "select_verse_hint"))
             .accessibilityAddTraits(verse.isSelected ? .isSelected : [])
             .overlay(alignment: .topTrailing) {
-                if let noteMark {
+                if let noteMark, !isNoteInMargin {
                     ReadNoteMark(
                         position: noteMark.position,
+                        isHandwritten: noteMark.isHandwritten,
                         iconTop: Self.verticalPadding + (style.lineHeight - ReadNoteMark.iconSize) / 2,
                         strings: strings,
                         onTap: { onNoteTap(noteMark) }
@@ -127,6 +133,7 @@ struct ReadNoteMark: View {
     private static let lastBarEndInset: CGFloat = 6
 
     let position: VerseNoteMarkPosition
+    let isHandwritten: Bool
     let iconTop: CGFloat
     let strings: ReadText
     let onTap: () -> Void
@@ -142,7 +149,7 @@ struct ReadNoteMark: View {
                         .padding(.bottom, position.isLinkedBelow ? 0 : Self.lastBarEndInset)
                 }
                 if position.hasIcon {
-                    Image(systemName: "note.text")
+                    Image(systemName: isHandwritten ? "pencil.line" : "note.text")
                         .font(.system(size: Self.iconSize * 0.8))
                         .foregroundStyle(Color.accentColor.opacity(0.85))
                         .frame(width: Self.iconSize + 6, height: Self.iconSize + 6)
@@ -157,5 +164,6 @@ struct ReadNoteMark: View {
         // Only the verse a note starts at announces it; the bar below repeats the same action.
         .accessibilityHidden(!position.hasIcon)
         .accessibilityLabel(strings.text("open_note"))
+        .accessibilityValue(isHandwritten ? VerseNoteText(localization: strings.localization).text("handwritten") : "")
     }
 }
