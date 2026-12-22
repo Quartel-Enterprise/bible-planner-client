@@ -89,14 +89,18 @@ final class NoteCanvasModel: NSObject {
     /// would drop the undo and the stroke under the Pencil. A state older than what was last sent is skipped, since the
     /// one with it is on its way.
     func receiveWhileWriting(_ drawing: NoteDrawing?) {
-        if !sentDrawings.isEmpty, !sentDrawings.contains(where: { $0 === drawing }) { return }
+        guard sentDrawings.isEmpty else {
+            // What was sent after this one is still on its way.
+            if sentDrawings.contains(where: { $0 === drawing }) { receive(drawing) }
+            return
+        }
+        guard drawing !== receivedDrawing else { return }
         if let drawing, let receivedDrawing, drawing.isSameWritingAs(other: receivedDrawing) {
             self.receivedDrawing = drawing
-            sentDrawings = []
             return
         }
         // Cleared or deleted somewhere else, which is not for this canvas to undo.
-        if drawing == nil, sentDrawings.isEmpty, receivedDrawing != nil {
+        if drawing == nil {
             discardStrokes()
         } else {
             receive(drawing)

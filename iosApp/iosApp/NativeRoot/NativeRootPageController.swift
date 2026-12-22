@@ -30,7 +30,6 @@ final class NativeRootPageController: PlatformViewController {
     private var isPanelBeside = false
     /// The share of the width the main screen keeps beside its study, nil until the person drags the divider.
     private var savedReadingFraction: CGFloat?
-    /// Whether an iPhone Duo's hinge is the line between the two panes, so there is nothing to drag.
     private var dragStartFraction: CGFloat = 0
     /// While the user drags the divider, the page keeps the drag's share instead of the committed one a render brings.
     private var draggedFraction: CGFloat?

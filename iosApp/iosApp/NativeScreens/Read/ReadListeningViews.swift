@@ -95,7 +95,9 @@ struct ReadListeningFollower: View {
             }
             #if os(iOS)
             // Scrolling on would drag the margin from under the Pencil. The back-to-verse chip follows again.
-            .onChange(of: noteMargin.strokeCount) { follow.isFollowing = false }
+            .onChange(of: noteMargin.strokeCount) {
+                if model.listeningVerseID(in: state) != nil { follow.isFollowing = false }
+            }
             #endif
             .onChange(of: follow.backToVerseRequest) {
                 if let verseID = model.listeningVerseID(in: state) {
