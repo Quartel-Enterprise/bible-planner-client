@@ -93,7 +93,7 @@ internal fun ReadTopBar(
             if (isStudyPaneToggleShown) {
                 StudyPaneToggleButton(
                     isOpen = isChapterStudyBeside,
-                    onToggle = { isOpen -> onEvent(ReadUiEvent.OnStudyPaneToggleClick(isOpen)) },
+                    onEvent = onEvent,
                 )
             }
         },

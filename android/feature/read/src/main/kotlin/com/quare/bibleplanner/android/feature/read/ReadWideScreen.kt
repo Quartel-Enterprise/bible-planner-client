@@ -349,7 +349,7 @@ private fun ReadWideHeader(
             if (isStudyPaneToggleShown) {
                 StudyPaneToggleButton(
                     isOpen = isChapterStudyBeside,
-                    onToggle = { isOpen -> onEvent(ReadUiEvent.OnStudyPaneToggleClick(isOpen)) },
+                    onEvent = onEvent,
                 )
             }
         }

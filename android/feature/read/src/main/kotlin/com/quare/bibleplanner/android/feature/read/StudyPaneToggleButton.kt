@@ -7,15 +7,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 
 @Composable
 internal fun StudyPaneToggleButton(
     isOpen: Boolean,
-    onToggle: (Boolean) -> Unit,
+    onEvent: (ReadUiEvent) -> Unit,
 ) {
     IconToggleButton(
         checked = isOpen,
-        onCheckedChange = onToggle,
+        onCheckedChange = { isChecked -> onEvent(ReadUiEvent.OnStudyPaneToggleClick(isChecked)) },
         colors = IconButtonDefaults.iconToggleButtonColors(
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,

@@ -192,6 +192,18 @@ internal class BackStackControllerTest {
     }
 
     @Test
+    fun `GIVEN a study opened by hand in the pane WHEN navigating to the companion of its chapter THEN keeps it`() {
+        // Given
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute))
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute), backStack)
+    }
+
+    @Test
     fun `GIVEN a selection over a study opened by hand WHEN navigating to the companion THEN keeps the stack`() {
         // Given
         prepareScenario(
