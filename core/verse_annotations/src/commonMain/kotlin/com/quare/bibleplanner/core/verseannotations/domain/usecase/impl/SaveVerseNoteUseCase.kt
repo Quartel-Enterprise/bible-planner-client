@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.repository.NoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseNoteRepository
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
+import kotlinx.coroutines.flow.first
 import kotlin.uuid.Uuid
 
 internal class SaveVerseNoteUseCase(
@@ -28,7 +29,8 @@ internal class SaveVerseNoteUseCase(
             drawing.strokes.any { stroke -> stroke.strokePoints.isNotEmpty() }
         }
         val isDrawingKept = drawingEdit == NoteDrawingEdit.Keep && existingNote?.hasDrawing == true
-        if (trimmedText.isEmpty() && newDrawing == null && !isDrawingKept) {
+        val isEmptied = trimmedText.isEmpty() && newDrawing == null && !isDrawingKept
+        if (isEmptied && !isDrawingUnseen(existingNote, drawingEdit)) {
             noteId?.let { verseNoteRepository.delete(it) }
             return SaveVerseNoteResult.SAVED
         }
@@ -63,6 +65,17 @@ internal class SaveVerseNoteUseCase(
         )
         return SaveVerseNoteResult.SAVED
     }
+
+    // Why: a note of an older version may have a drawing only the account knows of, and deleting the note would take it.
+    private suspend fun isDrawingUnseen(
+        existingNote: VerseNote?,
+        drawingEdit: NoteDrawingEdit,
+    ): Boolean = existingNote != null &&
+        drawingEdit == NoteDrawingEdit.Keep &&
+        !noteDrawingRepository
+            .observeDrawing(existingNote.id)
+            .first()
+            .drawingStatus.isEditable
 
     // Why: only once the row names the new drawing (or none), so an interrupted save still shows the previous one.
     private suspend fun dropReplacedDrawing(

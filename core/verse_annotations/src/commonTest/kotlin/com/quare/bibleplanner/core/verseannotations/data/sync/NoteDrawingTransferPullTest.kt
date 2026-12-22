@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 internal class NoteDrawingTransferPullTest {
     private lateinit var transfer: NoteDrawingTransfer
@@ -220,6 +221,38 @@ internal class NoteDrawingTransferPullTest {
         )
     }
 
+    @Test
+    fun `GIVEN files without a row WHEN a long time passed THEN deletes them and keeps the marker of a known note`() =
+        runTest {
+            // Given
+            val marker = drawingFile(
+                noteId = "note-1",
+                updatedAt = DRAWN - 1,
+                status = NoteDrawingFileStatus.PENDING_REMOVAL,
+            )
+            prepareScenario(
+                notes = listOf(note("note-1")),
+                files = listOf(
+                    marker,
+                    marker.copy(noteId = "unknown"),
+                    pending(
+                        noteId = "interrupted",
+                        updatedAt = DRAWN,
+                    ),
+                ),
+                now = DRAWN + 2.days.inWholeMilliseconds,
+            )
+
+            // When
+            transfer.deleteOutdatedFiles()
+
+            // Then
+            assertEquals(
+                expected = listOf(marker),
+                actual = fileStore.fetchFiles(),
+            )
+        }
+
     private fun note(id: String): VerseNoteEntity = drawnNoteEntity(
         id = id,
         drawingUpdatedAt = DRAWN,
@@ -246,6 +279,7 @@ internal class NoteDrawingTransferPullTest {
         objects: Map<String, String> = emptyMap(),
         files: List<NoteDrawingFile> = emptyList(),
         store: NoteDrawingFileStore = PersistentNoteDrawingFileStore(),
+        now: Long = DRAWN,
     ) {
         account = FakeNoteDrawingAccount(objects = objects)
         requests = NoteDrawingSyncRequests()
@@ -261,6 +295,7 @@ internal class NoteDrawingTransferPullTest {
             verseNoteDao = FakeVerseNoteDao(initialNotes = notes),
             fileStore = fileStore,
             requests = requests,
+            now = now,
         )
     }
 

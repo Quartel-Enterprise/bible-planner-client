@@ -6,7 +6,7 @@ What was written by hand in a note was cleared from the canvas.
 
 ## When it fires
 
-The user confirms the clear dialog.
+The user confirms the clear dialog and there is something to clear; a second tap on the button logs nothing.
 
 ## Trigger source
 

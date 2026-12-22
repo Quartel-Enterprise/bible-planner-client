@@ -19,12 +19,30 @@ internal class NoteStrokeMapper {
             x = points.map { it.positionX.toUnits(LENGTH_SCALE) }.toDeltas(),
             y = points.map { it.positionY.toUnits(LENGTH_SCALE) }.toDeltas(),
             timeOffsets = points.map { it.timeOffsetMillis.toInt() }.toDeltas(),
-            tipWidths = points.toColumnOrNull(LENGTH_SCALE, NoteStrokePoint::tipWidth),
-            tipHeights = points.toColumnOrNull(LENGTH_SCALE, NoteStrokePoint::tipHeight),
-            tipOpacities = points.toColumnOrNull(RATIO_SCALE, NoteStrokePoint::tipOpacity),
-            touchForces = points.toColumnOrNull(RATIO_SCALE, NoteStrokePoint::touchForce),
-            azimuths = points.toColumnOrNull(RATIO_SCALE, NoteStrokePoint::penAzimuth),
-            altitudes = points.toColumnOrNull(RATIO_SCALE, NoteStrokePoint::penAltitude),
+            tipWidths = points.toColumnOrNull(
+                scale = LENGTH_SCALE,
+                getValue = NoteStrokePoint::tipWidth,
+            ),
+            tipHeights = points.toColumnOrNull(
+                scale = LENGTH_SCALE,
+                getValue = NoteStrokePoint::tipHeight,
+            ),
+            tipOpacities = points.toColumnOrNull(
+                scale = RATIO_SCALE,
+                getValue = NoteStrokePoint::tipOpacity,
+            ),
+            touchForces = points.toColumnOrNull(
+                scale = RATIO_SCALE,
+                getValue = NoteStrokePoint::touchForce,
+            ),
+            azimuths = points.toColumnOrNull(
+                scale = RATIO_SCALE,
+                getValue = NoteStrokePoint::penAzimuth,
+            ),
+            altitudes = points.toColumnOrNull(
+                scale = RATIO_SCALE,
+                getValue = NoteStrokePoint::penAltitude,
+            ),
         )
     }
 

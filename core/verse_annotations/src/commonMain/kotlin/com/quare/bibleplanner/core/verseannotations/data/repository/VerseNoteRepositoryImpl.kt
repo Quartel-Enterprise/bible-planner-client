@@ -41,20 +41,32 @@ internal class VerseNoteRepositoryImpl(
             note = stamped,
             isPendingSync = true,
         )
+        // Why: a note that keeps or brings a drawing names it, so only one without needs to know what was there.
+        val previousState = if (entity.drawingUpdatedAtEpochMillis == null) {
+            verseNoteDao.getNoteDrawingState(note.id)
+        } else {
+            null
+        }
+        val previousDrawing = previousState?.drawingUpdatedAtEpochMillis
+        // Why: the note shows no drawing while nobody knows of one, and saving that as none would erase the account's.
+        val unknownDrawing = previousDrawing?.takeIf { it == UNKNOWN_DRAWING_UPDATED_AT }
         verseNoteDao.upsertNote(
             note = entity.copy(
-                drawingUpdatedAtEpochMillis = entity.drawingUpdatedAtEpochMillis ?: findUnknownDrawing(note.id),
+                drawingUpdatedAtEpochMillis = entity.drawingUpdatedAtEpochMillis ?: unknownDrawing,
             ),
             verses = verseNoteEntityMapper.toVerseEntities(stamped),
         )
+        /*
+         * Why: a note deleted elsewhere while it was open comes back without its drawing, and its row no longer asks
+         * anyone to remove the account's copy.
+         */
+        if (previousState?.isDeleted == true && previousDrawing != null && unknownDrawing == null) {
+            noteDrawingRepository.clear(
+                noteId = note.id,
+                clearedAtEpochMillis = stamped.updatedAtEpochMillis,
+            )
+        }
     }
-
-    // Why: the note shows no drawing while nobody knows of one, and saving that as none would erase it in the account.
-    private suspend fun findUnknownDrawing(noteId: String): Long? = verseNoteDao
-        .getNoteById(noteId)
-        ?.note
-        ?.drawingUpdatedAtEpochMillis
-        ?.takeIf { it == UNKNOWN_DRAWING_UPDATED_AT }
 
     override suspend fun delete(noteId: String) {
         verseNoteDao.markNoteDeleted(

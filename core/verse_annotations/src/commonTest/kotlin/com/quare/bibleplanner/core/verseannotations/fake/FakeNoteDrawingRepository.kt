@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 // Why: drawings holds each note's versions by their timestamp, like the files the real one keeps.
 internal class FakeNoteDrawingRepository(
     private val isTooLarge: Boolean = false,
+    private val emptyStatus: NoteDrawingStatus = NoteDrawingStatus.NONE,
 ) : NoteDrawingRepository {
     val drawings = MutableStateFlow(emptyMap<String, Map<Long, NoteDrawing>>())
     var clearedNoteIds: List<String> = emptyList()
@@ -19,7 +20,7 @@ internal class FakeNoteDrawingRepository(
     override fun observeDrawing(noteId: String): Flow<NoteDrawingContent> = drawings.map { current ->
         val drawing = current[noteId]?.entries?.maxByOrNull { it.key }?.value
         NoteDrawingContent(
-            drawingStatus = if (drawing == null) NoteDrawingStatus.NONE else NoteDrawingStatus.READY,
+            drawingStatus = if (drawing == null) emptyStatus else NoteDrawingStatus.READY,
             drawing = drawing,
         )
     }

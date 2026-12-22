@@ -25,6 +25,7 @@ internal class FakeMarginNoteStore(
     val requests = mutableListOf<SaveNoteRequest>()
     var saveResult = SaveVerseNoteResult.SAVED
     var pendingSave: CompletableDeferred<Unit>? = null
+    var saveFailure: Throwable? = null
     val noteCount: Int
         get() = storedNotes.size
 
@@ -50,6 +51,7 @@ internal class FakeMarginNoteStore(
             drawingEdit = drawingEdit,
         )
         pendingSave?.await()
+        saveFailure?.let { failure -> throw failure }
         if (saveResult == SaveVerseNoteResult.SAVED && noteId != null) {
             write(
                 noteId = noteId,

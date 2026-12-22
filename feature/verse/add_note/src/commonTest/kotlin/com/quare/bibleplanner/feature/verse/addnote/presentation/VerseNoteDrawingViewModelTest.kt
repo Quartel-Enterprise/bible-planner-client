@@ -352,6 +352,20 @@ internal class VerseNoteDrawingViewModelTest {
         }
 
     @Test
+    fun `GIVEN the clear confirmation WHEN confirming twice THEN tracks one clear`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(content = storedContent)
+        viewModel.onEvent(VerseNoteUiEvent.OnClearDrawingClick)
+
+        // When
+        repeat(2) { viewModel.onEvent(VerseNoteUiEvent.OnClearDrawingConfirm) }
+        runCurrent()
+
+        // Then
+        assertEquals(1, trackedEvents.count { it.name == "verse_note_clear_confirmed" })
+    }
+
+    @Test
     fun `GIVEN the clear confirmation WHEN cancelling THEN keeps the drawing`() = viewModelStore.runTest {
         // Given
         prepareScenario(content = storedContent)
