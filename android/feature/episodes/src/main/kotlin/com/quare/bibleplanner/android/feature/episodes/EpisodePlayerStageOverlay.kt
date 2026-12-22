@@ -56,11 +56,6 @@ private const val GRADIENT_END_ALPHA = 0.4f
 private const val OUTLINE_ALPHA = 0.4f
 private val kickerIconSize = 16.dp
 
-// Why: loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.
-// Why: nothing to skip in while the episode loads or after it failed.
-internal val EpisodePlayerStatus.canSkip: Boolean
-    get() = this != EpisodePlayerStatus.FAILED && this != EpisodePlayerStatus.LOADING
-
 internal fun getSubtitlesToggleIcon(isEnabled: Boolean): ImageVector = if (isEnabled) {
     Icons.Rounded.ClosedCaption
 } else {
@@ -74,6 +69,7 @@ internal fun getSubtitlesToggleLabel(isEnabled: Boolean): Int = if (isEnabled) {
     R.string.episode_player_subtitles_off
 }
 
+// Why: loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.
 internal fun EpisodePlayerUiState.Loaded.isShowingStatusOverlay(): Boolean = status == EpisodePlayerStatus.FAILED ||
     status == EpisodePlayerStatus.ENDED ||
     (status == EpisodePlayerStatus.LOADING && frame == null)

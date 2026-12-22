@@ -69,4 +69,5 @@ internal fun profileUiState(accountStatusModel: AccountStatusModel): ProfileUiSt
     isCheckingForUpdate = false,
     isPrivacyOptionsVisible = false,
     isRatingStoreChooserVisible = false,
+    isMobileAppRowVisible = false,
 )

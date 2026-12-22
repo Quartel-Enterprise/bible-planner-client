@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
@@ -20,6 +21,9 @@ internal class ChapterListeningSettingsRepositoryImpl(
     private val wordHighlightEnabledKey = booleanPreferencesKey("listening_word_highlight_enabled")
     private val episodeAutoPlayEnabledKey = booleanPreferencesKey("episode_autoplay_enabled")
     private val episodeTheaterModeEnabledKey = booleanPreferencesKey("episode_theater_mode_enabled")
+
+    // Why: each entry is a shortcut and its keys, "play_pause space k"; no key has a space in its name.
+    private val episodeShortcutKeysKey = stringSetPreferencesKey("episode_shortcut_keys")
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = dataStore.data.map { preferences ->
         ChapterListeningSettingsModel(
@@ -72,5 +76,27 @@ internal class ChapterListeningSettingsRepositoryImpl(
             key = episodeTheaterModeEnabledKey,
             value = isEnabled,
         )
+    }
+
+    override fun observeEpisodeShortcutKeys(): Flow<Map<String, List<String>>> = dataStore.data
+        .map { preferences ->
+            preferences[episodeShortcutKeysKey].orEmpty().associate { entry ->
+                val words = entry.split(KEY_SEPARATOR)
+                words.first() to words.drop(1)
+            }
+        }.distinctUntilChanged()
+
+    override suspend fun setEpisodeShortcutKeys(keys: Map<String, List<String>>) {
+        dataStore.write(
+            key = episodeShortcutKeysKey,
+            value = keys
+                .map { (shortcut, shortcutKeys) ->
+                    (listOf(shortcut) + shortcutKeys).joinToString(KEY_SEPARATOR)
+                }.toSet(),
+        )
+    }
+
+    private companion object {
+        const val KEY_SEPARATOR = " "
     }
 }

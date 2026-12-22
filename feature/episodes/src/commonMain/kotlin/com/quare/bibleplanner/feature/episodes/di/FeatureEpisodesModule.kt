@@ -29,6 +29,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutEditor
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutKeysResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
@@ -42,6 +44,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgres
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
+import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodeVolumeInPlayer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
@@ -67,6 +70,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodeLanguagePicker)
     factoryOf(::EpisodePlayerSavedSettings)
+    factoryOf(::EpisodePlayerShortcutEditor)
+    factory { EpisodePlayerShortcutKeysResolver(isEpisodeVolumeInPlayer) }
     factoryOf(::EpisodePlayerLineSeeker)
     factoryOf(::SeriesProgressSummarizer)
     factoryOf(::ContinueEpisodeSelector)

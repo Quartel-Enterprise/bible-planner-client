@@ -74,6 +74,7 @@ internal fun samplePassage(
                 chapter = chapter,
                 verseNumbers = verseNumbers,
                 text = text,
+                drawingUpdatedAtEpochMillis = null,
                 createdAtEpochMillis = updatedAt,
                 updatedAtEpochMillis = updatedAt,
             )

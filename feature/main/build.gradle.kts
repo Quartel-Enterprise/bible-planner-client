@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.chapterListening)
+            implementation(projects.core.mobileApp)
             implementation(projects.core.model)
             api(projects.core.presentation)
             implementation(projects.core.profile)

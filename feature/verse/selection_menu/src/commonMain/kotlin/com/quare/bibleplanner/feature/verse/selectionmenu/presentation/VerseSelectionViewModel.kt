@@ -93,6 +93,7 @@ class VerseSelectionViewModel internal constructor(
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),
+        handwrittenNoteIds = emptySet(),
     )
 
     val uiAction: SharedFlow<VerseSelectionUiAction>

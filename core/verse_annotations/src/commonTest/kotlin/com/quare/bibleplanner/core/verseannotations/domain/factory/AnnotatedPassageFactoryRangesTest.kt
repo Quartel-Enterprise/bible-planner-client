@@ -243,6 +243,7 @@ internal class AnnotatedPassageFactoryRangesTest {
         chapter = chapter,
         verseNumbers = verseNumbers.toList(),
         text = "Reflexão",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = 0L,
         updatedAtEpochMillis = 0L,
     )

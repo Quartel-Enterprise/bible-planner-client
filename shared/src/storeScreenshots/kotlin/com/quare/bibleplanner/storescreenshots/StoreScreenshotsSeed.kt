@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEvent
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
+import com.quare.bibleplanner.core.mobileapp.domain.usecase.DismissMobileAppCallout
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -18,6 +19,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCas
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.SetThemeOption
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighlightColor
@@ -74,6 +76,8 @@ internal class StoreScreenshotsSeed(
         koin.get<SetSelectedVersion>()(versionId)
         koin.get<SetThemeOption>()(if (run.isDark) Theme.DARK else Theme.LIGHT)
         koin.get<PlanRepository>().setSelectedReadingPlan(ReadingPlanType.BOOKS)
+        // Why: the Mac's and the web's shots show the app, not the sidebar's invitation to get the phone app.
+        koin.get<DismissMobileAppCallout>()()
         val today = clock.getDeviceTimestamp()
         val planStart = today - reader.readDays.days.inWholeMilliseconds
         koin.get<SetPlanStartTimeUseCase>()(SetPlanStartTimeUseCase.Strategy.SpecificTime(planStart))
@@ -154,6 +158,7 @@ internal class StoreScreenshotsSeed(
             chapter = chapter,
             verseNumbers = listOf(NOTED_VERSE),
             text = getSampleNote(language),
+            drawingEdit = NoteDrawingEdit.Keep,
         )
     }
 

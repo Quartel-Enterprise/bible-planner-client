@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.model)
             implementation(projects.core.provider.analytics)
+            implementation(projects.core.utils)
             implementation(projects.core.verseAnnotations)
 
             // Koin
@@ -27,9 +28,13 @@ kotlin {
             implementation(libs.koin.core.viewmodel)
 
             implementation(libs.kotlinx.coroutines.core)
+
+            // Logger
+            implementation(libs.kermit)
         }
 
         commonTest.dependencies {
+            implementation(projects.core.presentation.testing)
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }

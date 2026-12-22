@@ -32,7 +32,7 @@ function MinimizeButton({ actions }: { actions: StageActions }) {
   return (
     <StageIconButton
       label={strings.minimize}
-      shortcut="I"
+      shortcut="minimize"
       onClick={() => {
         exitFullScreen()
         actions.onMinimize()
@@ -56,7 +56,7 @@ function SubtitlesButton({
   return (
     <StageIconButton
       label={player.isSubtitlesEnabled ? strings.subtitlesOn : strings.subtitlesOff}
-      shortcut="C"
+      shortcut="subtitles"
       className={className}
       onClick={() => {
         events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
@@ -73,7 +73,7 @@ function FullScreenButton({ fullScreen, className }: { fullScreen: FullScreen; c
   return (
     <StageIconButton
       label={fullScreen.isFullScreen ? strings.exitFullScreen : strings.fullScreen}
-      shortcut="F"
+      shortcut="full_screen"
       className={className}
       onClick={fullScreen.toggle}
     >
@@ -330,7 +330,7 @@ export function StageBar({
               {theater !== null && (
                 <StageIconButton
                   label={theater.isOn ? strings.exitTheaterMode : strings.theaterMode}
-                  shortcut="T"
+                  shortcut="theater_mode"
                   className={BAR_BUTTON}
                   onClick={theater.toggle}
                 >

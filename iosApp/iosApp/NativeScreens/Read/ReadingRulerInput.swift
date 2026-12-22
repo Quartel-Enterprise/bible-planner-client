@@ -28,7 +28,7 @@ struct ReadingRulerKeys: View {
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            .background(KeyMonitor(scope: .page, onKey: handle))
+            .background(WindowKeyMonitor(scope: .page, onKey: handle))
         #endif
     }
 

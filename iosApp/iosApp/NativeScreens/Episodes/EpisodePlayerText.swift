@@ -17,12 +17,13 @@ enum EpisodePlayerStatusKind: String {
     }
 }
 
-/// The gear's sheet (SETTINGS) and the ones its settings with a value open.
+/// The gear's sheet (SETTINGS), the ones its settings with a value open, and the list of the player's keys.
 enum EpisodePlayerSheetKind: String, Identifiable {
     case settings = "SETTINGS"
     case audioLanguage = "AUDIO_LANGUAGE"
     case speed = "SPEED"
     case sleepTimer = "SLEEP_TIMER"
+    case shortcuts = "SHORTCUTS"
 
     init?(_ sheet: EpisodePlayerSheet?) {
         guard let sheet else { return nil }
@@ -39,6 +40,7 @@ enum EpisodePlayerSheetKind: String, Identifiable {
         case .audioLanguage: .audioLanguage
         case .speed: .speed
         case .sleepTimer: .sleepTimer
+        case .shortcuts: .shortcuts
         }
     }
 }
@@ -96,6 +98,11 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
     static let table = "EpisodePlayer"
 
     let localization: NativeLocalization
+
+    /// The shortcut's name in the list and in the app's menu.
+    func shortcut(_ shortcut: EpisodePlayerShortcut) -> String {
+        text("shortcut_\(shortcut.key)")
+    }
 
     /// "12:05", in whole minutes and seconds as the Android player shows them, past an hour too.
     func clock(_ seconds: Double) -> String {

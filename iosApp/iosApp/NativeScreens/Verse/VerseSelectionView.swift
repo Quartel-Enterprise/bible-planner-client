@@ -30,7 +30,7 @@ struct VerseSelectionView: View {
         }
         .environment(\.locale, localization.locale)
         #if os(macOS)
-        .background(KeyMonitor(scope: .window, onKey: copyWithCommandC))
+        .background(WindowKeyMonitor(scope: .window, onKey: copyWithCommandC))
         #endif
         .task {
             // Runs on the main actor, which Kotlin suspend functions called from Swift require.

@@ -93,6 +93,8 @@ interface NativeScreenFactory {
 
     fun createPixQrScreen(): NativeSheetScreen
 
+    fun createMobileAppScreen(): NativeSheetScreen
+
     fun createAccountDetailsScreen(): NativeSheetScreen
 
     fun createRenameDeviceScreen(route: RenameDeviceNavRoute): NativeSheetScreen

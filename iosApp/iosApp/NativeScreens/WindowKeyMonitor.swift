@@ -1,14 +1,17 @@
 import SwiftUI
 
 #if os(macOS)
-/// Listens to the key presses of the window it is in for as long as it is shown.
-struct KeyMonitor: NSViewRepresentable {
-    /// Where the keys may be going for the view to hear them. A text with the focus always keeps its own.
+/// Listens to the key presses of the window it is in for as long as it is shown. The reading ruler, the episode player
+/// and the panel of a selection use it.
+struct WindowKeyMonitor: NSViewRepresentable {
+    /// Where the keys may be going for the view to hear them. A text field with the focus always keeps its own.
     enum Scope {
         /// The window, or the page the view is drawn in, but not a control of it.
         case page
+        /// The same, and a control of the page that isn't a text field: `onKey` then leaves it the keys it uses.
+        case pageWithControls
         /// Anywhere in the window while the view shows: a list or a button with the focus too, as the sidebar has it
-        /// until something else takes it.
+        /// until something else takes it. A text that is selected keeps its own.
         case window
     }
 
@@ -54,13 +57,18 @@ struct KeyMonitor: NSViewRepresentable {
         }
 
         private var hasTheKeys: Bool {
-            guard let window, !isHiddenOrHasHiddenAncestor else { return false }
-            guard let responder = window.firstResponder, responder !== window else { return true }
-            guard let view = responder as? NSView, !view.copiesText else { return false }
+            if scope == .window, isHiddenOrHasHiddenAncestor { return false }
+            guard let window, let responder = window.firstResponder, responder !== window else { return true }
+            guard let view = responder as? NSView, !(view is NSText), !(view is NSTextField) else { return false }
             switch scope {
-            case .page: return !(view is NSControl) && page.map { view.isDescendant(of: $0) } ?? false
-            case .window: return true
+            case .page: return !(view is NSControl) && isInPage(view)
+            case .pageWithControls: return isInPage(view)
+            case .window: return !view.copiesText
             }
+        }
+
+        private func isInPage(_ view: NSView) -> Bool {
+            page.map { view.isDescendant(of: $0) } ?? false
         }
 
         /// The SwiftUI page the view is drawn in, which shares the window with the pane beside it.
