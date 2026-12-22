@@ -318,9 +318,10 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   Core Text off the main actor; the closest system design stands in only while a font loads or when its file fails to.
   The text's scroll position lives in `Read/ReaderScroll`, not in the reader's own `@State`: SwiftUI reports the
   topmost row at each verse and the offset on every frame of a scroll, and a state the reader's body reads there
-  rebuilds the whole screen each time, which a finger feels as a scroll that sticks. The body reads only what changes what it draws, the
-  chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and `ReaderScrollPosition` binds the
-  position in a modifier of its own. Keep a value that changes with the scroll out of the body in the same way.
+  rebuilds the whole screen each time, which a finger feels as a scroll that sticks. The body reads only what changes
+  what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
+  `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
+  the body in the same way.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish

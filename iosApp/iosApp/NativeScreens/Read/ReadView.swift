@@ -389,7 +389,9 @@ private struct ReadContent: View {
         guard request.hasChapters else { return }
         if scroll.topItem == nil {
             // An explicit position keeps the text in place while vertical reading adds the chapter before above it.
-            scroll.topItem = .header(ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber))
+            scroll.topItem = .header(
+                ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber)
+            )
         }
         guard let focus = state.verseFocus else { return }
         let chapter = ReadChapterKey(bookId: focus.bookId, chapterNumber: focus.chapterNumber)
