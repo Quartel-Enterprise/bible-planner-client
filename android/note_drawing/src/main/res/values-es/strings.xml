@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="note_canvas_description">Área de escritura</string>
+    <string name="note_canvas_hint">Escribe con el dedo o con el lápiz.</string>
+    <string name="note_canvas_pen">Bolígrafo</string>
+    <string name="note_canvas_marker">Marcador</string>
+    <string name="note_canvas_eraser">Borrador</string>
+    <string name="note_canvas_undo">Deshacer</string>
+    <string name="note_canvas_redo">Rehacer</string>
+    <string name="note_canvas_clear">Borrar todo</string>
+    <string name="note_canvas_not_downloaded">Lo escrito a mano aún no ha llegado a este dispositivo. Conéctate a internet para verlo.</string>
+    <string name="note_canvas_unsupported">Esta escritura a mano se hizo en una versión más nueva de la app. Actualiza la app para verla.</string>
+    <string name="note_drawing_description">Nota escrita a mano</string>
+</resources>

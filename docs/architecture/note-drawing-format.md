@@ -93,6 +93,11 @@ from the pressure.
 - Read every stroke through `NoteStroke.toSampledPoints()`: it returns `samples` as they are and follows the curve of a
   `spline`, with the same formula PencilKit uses.
 - A batch refuses a repeated position and time, a time that goes back, and a value present in only some of the inputs.
+- Force and angles are stored only for a stylus. A finger reports a pressure too, but the screen makes it up, and stored it
+  would come back as a pen pressed hard.
+- An empty canvas takes the size of the view, in dp, at its first stroke. Drawn on again in a taller view, the canvas keeps
+  its width and `canvas_height` grows to the height shown, so what is written below the old bottom stays on the canvas.
+- `:android:note_drawing` holds the converter, the canvas and the read-only preview.
 
 ## Keep the strokes nobody touched
 

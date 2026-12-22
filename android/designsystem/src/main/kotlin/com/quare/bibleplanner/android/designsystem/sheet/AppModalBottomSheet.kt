@@ -29,7 +29,8 @@ private val horizontalPadding = 16.dp
 
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
- * through it too, and a second tap while the sheet leaves does not pop the screen below.
+ * through it too, and a second tap while the sheet leaves does not pop the screen below. A header action takes the place
+ * of the close button, except in the card at the side, which has nothing else to close it by touch.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,10 +40,12 @@ fun AppModalBottomSheet(
     subtitle: String? = null,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     snackbarHostState: SnackbarHostState? = null,
+    headerAction: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
     content: @Composable ColumnScope.(sheetCloseGuard: SheetCloseGuard) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onClose = { sheetCloseGuard.close(onDismiss) }
+    val hasCloseButton = headerAction == null || LocalSheetForm.current == SheetForm.SIDE_CARD
     // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
     val scrollState = rememberScrollState()
     SheetOrSidePanel(
@@ -66,7 +69,8 @@ fun AppModalBottomSheet(
                 SheetHeader(
                     title = title,
                     subtitle = subtitle,
-                    onClose = onClose,
+                    onClose = onClose.takeIf { hasCloseButton },
+                    action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
                 )
                 content(sheetCloseGuard)
             }
@@ -84,7 +88,8 @@ fun AppModalBottomSheet(
 private fun SheetHeader(
     title: String,
     subtitle: String?,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
+    action: (@Composable () -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -111,6 +116,7 @@ private fun SheetHeader(
                 )
             }
         }
-        SheetCloseButton(onClick = onClose)
+        action?.invoke()
+        onClose?.let { safeOnClose -> SheetCloseButton(onClick = safeOnClose) }
     }
 }

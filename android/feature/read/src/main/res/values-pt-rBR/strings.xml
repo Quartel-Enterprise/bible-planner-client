@@ -40,6 +40,7 @@
     <string name="read_mark_as_read">Marcar como Lido</string>
     <string name="read_next_chapter">Próximo</string>
     <string name="read_open_verse_note">Abrir anotação</string>
+    <string name="read_open_handwritten_verse_note">Abrir anotação escrita à mão</string>
     <string name="read_paused_progress">Pausado %1$s%%</string>
     <string name="read_previous_chapter">Anterior</string>
     <string name="read_reader_appearance">Aparência da leitura</string>

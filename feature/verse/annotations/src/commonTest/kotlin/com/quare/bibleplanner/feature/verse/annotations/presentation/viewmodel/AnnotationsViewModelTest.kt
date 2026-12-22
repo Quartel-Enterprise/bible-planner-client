@@ -33,6 +33,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -1028,6 +1029,7 @@ internal class AnnotationsViewModelTest {
             setSelectedVersion = { versionId -> selectedVersionIds += versionId },
             shouldBlockAddVerseNote = { addVerseNoteBlockedAnswer.await() },
             getMaxFreeVerseNotesAmount = { MAX_FREE_VERSE_NOTES },
+            observeNoteDrawing = { emptyFlow() },
             navigator = navigator,
             platform = Platform.Android,
             contentFactory = AnnotationsContentFactory(

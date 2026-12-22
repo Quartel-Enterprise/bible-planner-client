@@ -118,6 +118,7 @@ include(":feature:verse:selection_menu")
 include(":feature:verse:annotations")
 include(":android:designsystem")
 include(":android:navigation")
+include(":android:note_drawing")
 include(":android:screenshots:testing")
 // Why: every native screen is its own module under android/feature, found here so that adding one edits no shared file.
 file("android/feature")

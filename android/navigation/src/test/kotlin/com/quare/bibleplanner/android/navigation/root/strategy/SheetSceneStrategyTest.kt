@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategyScope
 import com.quare.bibleplanner.android.navigation.root.scene.SheetScene
+import com.quare.bibleplanner.android.navigation.root.scene.SheetWindowShape
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
@@ -25,7 +26,7 @@ internal class SheetSceneStrategyTest {
         key = ReaderAppearanceNavRoute,
         metadata = getSheetPane(),
     )
-    private val strategy = SheetSceneStrategy(isLandscape = { false })
+    private val strategy = SheetSceneStrategy(windowShape = { SheetWindowShape.PORTRAIT })
 
     @Test
     fun `GIVEN a sheet on top WHEN calculating THEN overlays it on the entries below`() {
