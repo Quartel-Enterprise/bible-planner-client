@@ -11,7 +11,8 @@ struct NoteDrawingView: View {
         case content
     }
 
-    private static let markerOpacity = 0.4
+    /// Of a marker's color, on a canvas too.
+    static let markerOpacity = 0.4
 
     let drawing: NoteDrawing
     var fit: Fit = .canvas

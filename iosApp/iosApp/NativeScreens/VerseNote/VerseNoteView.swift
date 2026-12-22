@@ -13,8 +13,7 @@ final class VerseNoteScreenModel {
     @ObservationIgnored private var isTextEdited = false
     #if os(iOS)
     /// The writing surface, made the first time the handwriting page shows; it keeps its undo while the text shows.
-    @ObservationIgnored private(set) lazy var canvas = makeCanvas()
-    @ObservationIgnored private var hasCanvas = false
+    @ObservationIgnored private var canvas: NoteCanvasModel?
     #endif
 
     init(route: VerseNoteNavRoute) {
@@ -55,25 +54,24 @@ final class VerseNoteScreenModel {
             text = state.text
         }
         #if os(iOS)
-        if hasCanvas {
-            canvas.receive(state.noteDrawing)
-        }
+        canvas?.receive(state.noteDrawing)
         #endif
     }
 
     #if os(iOS)
     /// Brings the tool picker back after an alert took its place. The typed text has no canvas on screen to focus.
     func refocusCanvas() {
-        if hasCanvas { canvas.takeFocus() }
+        canvas?.takeFocus()
     }
 
-    private func makeCanvas() -> NoteCanvasModel {
+    func canvasForWriting() -> NoteCanvasModel {
+        if let canvas { return canvas }
         let canvas = NoteCanvasModel()
         canvas.onDrawingChange = { [weak self] drawing in
             self?.send(VerseNoteUiEventOnDrawingChange(noteDrawing: drawing))
         }
         canvas.receive(state?.noteDrawing)
-        hasCanvas = true
+        self.canvas = canvas
         return canvas
     }
     #endif
@@ -91,6 +89,8 @@ struct VerseNoteView: View {
     @FocusState private var isEditorFocused: Bool
     /// The confirmation the user already answered, so it doesn't come back before the ViewModel closes it.
     @State private var isDeleteAnswered = false
+    /// The sheet is on its way out, so nothing takes the focus back.
+    @State private var isDeleteConfirmed = false
 
     var body: some View {
         let strings = VerseNoteText(localization: localization)
@@ -115,6 +115,7 @@ struct VerseNoteView: View {
         .alert(deleteTitle(strings), isPresented: deleteBinding) {
             Button(strings.text("delete_confirm"), role: .destructive) {
                 isDeleteAnswered = true
+                isDeleteConfirmed = true
                 model.send(VerseNoteUiEventOnDeleteConfirm.shared)
             }
             Button(strings.text("delete_cancel"), role: .cancel) {
@@ -128,12 +129,14 @@ struct VerseNoteView: View {
             guard !isVisible else { return }
             isDeleteAnswered = false
             #if os(iOS)
-            model.refocusCanvas()
+            if !isDeleteConfirmed { model.refocusCanvas() }
             #endif
         }
+        #if os(macOS)
         .onAppear { isEditorFocused = true }
         // The drawing arrives with the note, and the form rebuilds the field under its header, which drops the focus.
         .onChange(of: isDrawingShown) { isEditorFocused = true }
+        #endif
         .environment(\.locale, localization.locale)
         .task {
             // Runs on the main actor, which Kotlin suspend functions called from Swift require.
@@ -154,17 +157,22 @@ struct VerseNoteView: View {
         if let state = model.state {
             VerseNotePages(
                 state: state,
-                canvas: { model.canvas },
+                canvas: model.canvasForWriting,
                 reference: reference(state),
                 strings: strings,
                 onEvent: model.send
             ) {
-                // Each time it shows: the field is a new one once the note loads and after a look at the handwriting.
+                // Each time it shows, since the field is then a new one, but not while the note loads: it may turn out
+                // to be handwritten, and the keyboard would come up only to go away.
                 form(strings)
-                    .onAppear { isEditorFocused = true }
+                    .onAppear { isEditorFocused = isPageKnown(state) }
+                    .onChange(of: isPageKnown(state)) { _, isKnown in
+                        if isKnown { isEditorFocused = true }
+                    }
             }
         } else {
-            form(strings)
+            // Something for the title and the buttons to stand on until the first state.
+            Color.clear
         }
         #else
         form(strings)
@@ -223,6 +231,11 @@ struct VerseNoteView: View {
     #if os(iOS)
     /// An iPad's text fields turn a Pencil's handwriting into typed text by themselves.
     private var isPencilHintShown: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Whether the note said if it has handwriting, which chooses the page it opens on.
+    private func isPageKnown(_ state: VerseNoteUiState) -> Bool {
+        state.isDrawingEditable || state.drawingStatus != .none
+    }
     #endif
 
     /// The text needs its own name only under the drawing, which the iPhone and iPad sheet doesn't show.

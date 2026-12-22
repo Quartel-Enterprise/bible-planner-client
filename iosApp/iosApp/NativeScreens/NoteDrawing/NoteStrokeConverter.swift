@@ -14,16 +14,17 @@ enum NoteStrokeConverter {
     /// Why black and not the label color: PencilKit keeps a color as it looks in the light theme and turns black into
     /// white by itself in the dark one. A dynamic color would be frozen in the theme of the moment, then turned.
     private static let themeInk = PlatformColor.black
-    private static let themeMarkerOpacity: CGFloat = 0.3
     private static let averageForce = 1.0
-    /// Between the points of a piece of a cut stroke, in canvas units: close enough that the line stays smooth.
-    private static let pieceStep: CGFloat = 2
+    /// Between the points of a piece of a cut stroke, in canvas units: close enough that the line stays smooth, and
+    /// not so close that a note grows as it is erased. A wide line hides a longer step.
+    private static let shortestPieceStep = 4.0
+    private static let pieceStepPerWidth = 0.5
     private static let uprightAltitude = Double.pi / 2
 
     static func ink(tool: NoteStrokeTool, color: (any HighlightColor)?) -> PKInk {
         if tool == .marker {
-            let marker = ReadHighlight.background(color).map { PlatformColor($0) }
-            return PKInk(.marker, color: marker ?? themeInk.withAlphaComponent(themeMarkerOpacity))
+            let marker = color.map { PlatformColor(ReadHighlight.swatch($0)) } ?? themeInk
+            return PKInk(.marker, color: marker.withAlphaComponent(NoteDrawingView.markerOpacity))
         }
         return PKInk(.pen, color: color.map { PlatformColor(ReadHighlight.swatch($0)) } ?? themeInk)
     }
@@ -65,15 +66,19 @@ enum NoteStrokeConverter {
                 ),
             ]
         }
+        let step = max(shortestPieceStep, (source?.lineWidth ?? lineWidth) * pieceStepPerWidth)
         return stroke.maskedPathRanges.map { range in
-            noteStroke(
+            // The steps stop short of the cut, so its edge is added.
+            let points = Array(stroke.path.interpolatedPoints(in: range, by: .distance(step)))
+                + [stroke.path.interpolatedPoint(at: range.upperBound)]
+            return noteStroke(
                 from: stroke,
-                points: Array(stroke.path.interpolatedPoints(in: range, by: .distance(pieceStep))),
+                points: points,
                 curveKind: .samples,
                 lineWidth: lineWidth,
                 source: source
             )
-        }.filter { !$0.strokePoints.isEmpty }
+        }
     }
 
     /// The color comes from the tool, or from the stroke it came from, not from the ink: PencilKit gives back a color
@@ -138,9 +143,11 @@ struct NoteStrokeLedger {
     private var noteStrokes: [Key: [NoteStroke]] = [:]
     private var nextSeed: UInt32 = 0
 
-    /// The shared strokes as PencilKit's, remembered.
+    /// The shared strokes as PencilKit's, remembered in place of the ones before: a new drawing leaves nothing to undo
+    /// back to them.
     mutating func pencilDrawing(from strokes: [NoteStroke]) -> PKDrawing {
-        PKDrawing(strokes: strokes.map { stroke in
+        noteStrokes = [:]
+        return PKDrawing(strokes: strokes.map { stroke in
             nextSeed += 1
             let pencilStroke = NoteStrokeConverter.pencilStroke(
                 from: stroke,
