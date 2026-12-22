@@ -68,7 +68,7 @@ final class ReadScreenModel {
 
     func setWideLayout(_ isWide: Bool) {
         self.isWide = isWide
-        send(ReadUiEventOnWidthClassChanged(isWide: isWide))
+        send(ReadUiEventOnStudyPaneSupportChanged(support: isWide ? .toggleable : .unavailable))
     }
 
     /// The bottom bar's height in points, home indicator included, or zero while vertical reading or a wide layout

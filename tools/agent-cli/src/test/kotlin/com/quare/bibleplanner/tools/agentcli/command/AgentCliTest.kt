@@ -1,15 +1,18 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.tools.agentcli.fake.DayScreenViewModel
 import com.quare.bibleplanner.tools.agentcli.fake.createAgentCliFixture
 import com.quare.bibleplanner.tools.agentcli.session.AgentSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,6 +31,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AgentCliTest {
+    private val isStudyPaneOpen = MutableStateFlow(false)
     private lateinit var trackedRoutes: List<NavKey>
     private lateinit var cli: AgentCli
     private lateinit var session: AgentSession
@@ -151,6 +155,111 @@ internal class AgentCliTest {
         assertEquals(
             expected = JsonPrimitive(true),
             actual = send("state DayScreenViewModel.isWide").result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a wide window WHEN opening a screen THEN tells it the study pane can be opened and closed`() = runTest {
+        // Given
+        prepareScenario(isWide = true)
+
+        // When
+        send("open DayNavRoute {\"dayNumber\": 2, \"weekNumber\": 1, \"readingPlanType\": \"BOOKS\"}")
+
+        // Then
+        assertEquals(
+            expected = JsonPrimitive("TOGGLEABLE"),
+            actual = send("state DayScreenViewModel.studyPaneSupport").result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reader on a wide window WHEN the study pane opens and closes THEN its study comes and goes`() =
+        runTest {
+            // Given
+            prepareScenario(isWide = true)
+            openGenesisReader()
+            val closedStack = session.stack
+
+            // When
+            isStudyPaneOpen.value = true
+            runCurrent()
+            val openStack = session.stack
+            isStudyPaneOpen.value = false
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = closedStack + ChapterStudyNavRoute(
+                    bookId = "GEN",
+                    chapterNumber = 1,
+                    isCompanion = true,
+                ),
+                actual = openStack,
+            )
+            assertEquals(
+                expected = closedStack,
+                actual = session.stack,
+            )
+        }
+
+    @Test
+    fun `GIVEN a pane kept open WHEN the session starts THEN the first reader already has its study`() = runTest {
+        // Given
+        isStudyPaneOpen.value = true
+        prepareScenario(isWide = true)
+
+        // When
+        openGenesisReader()
+
+        // Then
+        assertEquals(
+            expected = ChapterStudyNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                isCompanion = true,
+            ),
+            actual = session.stack.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a day on screen WHEN another page covers it and goes THEN tells the screen each time`() = runTest {
+        // Given
+        prepareScenario()
+        send("open DayNavRoute {\"dayNumber\": 2, \"weekNumber\": 1, \"readingPlanType\": \"BOOKS\"}")
+        val dayViewModel = session.topEntry.viewModels
+            .single()
+            .viewModel as DayScreenViewModel
+        val isShownFirst = dayViewModel.isShown.value
+
+        // When
+        openGenesisReader()
+        val isShownUnderReader = dayViewModel.isShown.value
+        send("back")
+
+        // Then
+        assertEquals(
+            expected = listOf(true, false, true),
+            actual = listOf(isShownFirst, isShownUnderReader, dayViewModel.isShown.value),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reader on a narrow window WHEN the study pane is kept open THEN shows no study`() = runTest {
+        // Given
+        prepareScenario()
+        openGenesisReader()
+        val stack = session.stack
+
+        // When
+        isStudyPaneOpen.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = stack,
+            actual = session.stack,
         )
     }
 
@@ -481,10 +590,18 @@ internal class AgentCliTest {
         )
     }
 
+    private suspend fun openGenesisReader() {
+        send(
+            "open ReadNavRoute {\"bookId\": \"GEN\", \"chapterNumber\": 1, \"isChapterRead\": false, " +
+                "\"isFromBookDetails\": false, \"targetVerseNumbers\": []}",
+        )
+    }
+
     private suspend fun TestScope.prepareScenario(isWide: Boolean = false) {
         val fixture = createAgentCliFixture(
             mainDispatcher = StandardTestDispatcher(testScheduler),
             isWide = isWide,
+            isStudyPaneOpen = isStudyPaneOpen,
         )
         cli = fixture.cli
         session = fixture.session

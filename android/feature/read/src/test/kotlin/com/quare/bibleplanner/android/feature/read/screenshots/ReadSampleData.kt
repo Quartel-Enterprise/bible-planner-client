@@ -191,6 +191,7 @@ private fun createReadUiState(
     verseFocus = null,
     isOpeningChapterStudy = false,
     isChapterStudyBeside = false,
+    isStudyPaneToggleShown = false,
     chapterStudyBadge = null,
     chapterStudyBadges = emptyList(),
 )

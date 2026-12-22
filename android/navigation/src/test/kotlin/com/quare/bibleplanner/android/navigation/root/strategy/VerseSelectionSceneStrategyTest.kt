@@ -49,7 +49,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN a selection panel over the reader WHEN calculating THEN keeps the reader under the panel`() {
         // Given
-        prepareScenario(isWide = false)
+        prepareScenario(isBeside = false)
 
         // When
         val scene = calculate(listOf(homeEntry, readerEntry, selectionEntry))
@@ -64,7 +64,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN a selection over a chapter study beside the reader WHEN calculating THEN replaces the study`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
 
         // When
         val scene = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry, selectionEntry))
@@ -79,7 +79,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN a selection panel over a chapter study with no reader under it WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
 
         // When
         val withHome = calculate(listOf(homeEntry, chapterStudyEntry, selectionEntry))
@@ -93,7 +93,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN fewer than two entries WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
 
         // When
         val fromEmpty = calculate(emptyList())
@@ -107,7 +107,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN a top entry that is not the selection panel WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
 
         // When
         val scene = calculate(listOf(readerEntry, entry(key = ThemeNavRoute)))
@@ -119,7 +119,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN a selection panel over an entry that is not the reader WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
 
         // When
         val scene = calculate(listOf(homeEntry, selectionEntry))
@@ -131,7 +131,7 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN the same entries WHEN calculating twice THEN builds equal scenes`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
         val first = calculate(listOf(readerEntry, selectionEntry))
 
         // When
@@ -146,9 +146,9 @@ internal class VerseSelectionSceneStrategyTest {
     @Test
     fun `GIVEN the window width changes WHEN calculating THEN builds a different scene`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isBeside = true)
         val wide = calculate(listOf(readerEntry, selectionEntry))
-        prepareScenario(isWide = false)
+        prepareScenario(isBeside = false)
 
         // When
         val narrow = calculate(listOf(readerEntry, selectionEntry))
@@ -170,7 +170,7 @@ internal class VerseSelectionSceneStrategyTest {
         content = {},
     )
 
-    private fun prepareScenario(isWide: Boolean) {
-        strategy = VerseSelectionSceneStrategy(isWide = isWide)
+    private fun prepareScenario(isBeside: Boolean) {
+        strategy = VerseSelectionSceneStrategy(isBeside = isBeside)
     }
 }

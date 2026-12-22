@@ -33,6 +33,7 @@ internal class ReadUiStateMapper {
         verseFocus = null,
         isOpeningChapterStudy = false,
         isChapterStudyBeside = false,
+        isStudyPaneToggleShown = false,
         chapterStudyBadge = null,
         chapterStudyBadges = emptyList(),
     )
@@ -77,6 +78,7 @@ internal class ReadUiStateMapper {
         verseFocus = null,
         isOpeningChapterStudy = false,
         isChapterStudyBeside = false,
+        isStudyPaneToggleShown = false,
         chapterStudyBadge = null,
         chapterStudyBadges = emptyList(),
     )

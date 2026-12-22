@@ -541,6 +541,8 @@ internal class ReadChapterStudyBadgeLoaderTest {
                 chapterStudyGenerationCoordinator = FakeChapterStudyGenerationCoordinator(),
                 prepareRewardedUnlockOffer = { error("unused") },
                 studyUnlockResultStore = StudyUnlockResultStore(),
+                observeStudyPaneOpen = { error("unused") },
+                setStudyPaneOpen = { error("unused") },
             ),
         )
         emittedBadges = mutableListOf<ReadChapterStudyBadgesUiModel>().also { collected ->
