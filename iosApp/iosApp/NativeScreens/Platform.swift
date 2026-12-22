@@ -17,6 +17,7 @@ typealias PlatformPanGestureRecognizer = UIPanGestureRecognizer
 typealias PlatformEdgeInsets = UIEdgeInsets
 typealias PlatformImage = UIImage
 typealias PlatformFont = UIFont
+typealias PlatformColor = UIColor
 #else
 typealias PlatformViewController = NSViewController
 typealias PlatformHostingController<Content: View> = NSHostingController<Content>
@@ -25,6 +26,7 @@ typealias PlatformPanGestureRecognizer = NSPanGestureRecognizer
 typealias PlatformEdgeInsets = NSEdgeInsets
 typealias PlatformImage = NSImage
 typealias PlatformFont = NSFont
+typealias PlatformColor = NSColor
 
 /// A view whose origin is its top left corner, as UIKit's, so the root lays its views out from the top down on both.
 final class FlippedView: NSView {

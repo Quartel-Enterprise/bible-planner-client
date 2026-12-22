@@ -1414,6 +1414,14 @@ A Mac has no pen, so its verse note sheet shows the drawing over the text and of
 lazy list, which drops what a row draws once the row leaves the screen, so every row a note runs beside draws its own
 slice of it (`ReadNoteMarginLayout`). The margin is laid out from the reader's own width, so the root needs no flag for it.
 
+An iPhone and an iPad write with PencilKit (`#if os(iOS)`). `VerseNotePages` switches between the typed text and
+`VerseNoteHandwritingEditor`; `NoteCanvasModel` owns the `PKCanvasView`, its undo and the system's tool picker, limited to
+the pen, marker and eraser the shared format stores. The canvas reports each change and ignores the ViewModel's echo of
+it, so writing never waits for the state. `NoteStrokeConverter` goes between PencilKit's strokes and the shared ones, and
+`NoteStrokeLedger` sends back untouched the strokes nobody changed. The sheet (`NativePresentationStyle.writingSheet`) has
+a limited width on an iPad, stands at the side of an iPhone in landscape from iOS 27 on, and takes the lower half of an
+iPhone Duo standing half open while the person writes by hand.
+
 ### The macOS target
 
 The JVM desktop app, since removed, was replaced on the Mac by a native SwiftUI app that shares the iOS app's screens (step 4). Its

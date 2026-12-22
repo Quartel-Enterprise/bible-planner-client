@@ -11,9 +11,6 @@ struct VerseNoteHandwritingSection: View {
     let strings: VerseNoteText
     let onEvent: (VerseNoteUiEvent) -> Void
 
-    /// The confirmation the user already answered, so it doesn't come back before the ViewModel closes it.
-    @State private var isClearAnswered = false
-
     var body: some View {
         Section {
             if let drawing = state.noteDrawing {
@@ -36,21 +33,7 @@ struct VerseNoteHandwritingSection: View {
             Text(hint)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .alert(strings.text("clear_drawing_title"), isPresented: clearBinding) {
-            Button(strings.text("clear_drawing_confirm"), role: .destructive) {
-                isClearAnswered = true
-                onEvent(VerseNoteUiEventOnClearDrawingConfirm.shared)
-            }
-            Button(strings.text("delete_cancel"), role: .cancel) {
-                isClearAnswered = true
-                onEvent(VerseNoteUiEventOnClearDrawingCancel.shared)
-            }
-        } message: {
-            Text(strings.text("clear_drawing_body"))
-        }
-        .onChange(of: state.isClearDrawingConfirmationVisible) { _, isVisible in
-            if !isVisible { isClearAnswered = false }
-        }
+        .clearDrawingAlert(state: state, strings: strings, onEvent: onEvent)
     }
 
     private var hint: String {
@@ -59,15 +42,6 @@ struct VerseNoteHandwritingSection: View {
         case .unsupported: strings.text("handwritten_unsupported")
         default: strings.text("handwritten_read_only_mac")
         }
-    }
-
-    private var clearBinding: Binding<Bool> {
-        Binding(
-            get: { state.isClearDrawingConfirmationVisible && !isClearAnswered },
-            set: { isShowing in
-                if !isShowing { isClearAnswered = true }
-            }
-        )
     }
 }
 #endif

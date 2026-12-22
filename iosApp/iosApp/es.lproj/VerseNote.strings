@@ -4,7 +4,7 @@
 "edit_title" = "Editar nota";
 "delete" = "Eliminar nota";
 "delete_title" = "¿Eliminar la nota de %1$@?";
-"delete_body" = "El texto de esta nota se eliminará. Los versículos siguen disponibles en la lectura.";
+"delete_body" = "Esta nota se eliminará, con todo lo que hay escrito en ella. Los versículos siguen disponibles en la lectura.";
 "delete_confirm" = "Eliminar";
 "delete_cancel" = "Cancelar";
 "save" = "Guardar";
@@ -21,3 +21,12 @@
 "text_label" = "Texto";
 "margin_title" = "Margen · solo lectura";
 "margin_verses" = "v. %@";
+"mode_label" = "Cómo escribir la nota";
+"mode_handwriting" = "A mano";
+"canvas_label" = "Área de escritura";
+"canvas_hint_phone" = "Escribe con el dedo.";
+"canvas_hint_pad" = "Escribe con el Apple Pencil o con el dedo.";
+"undo" = "Deshacer";
+"redo" = "Rehacer";
+"drawing_too_large" = "Este dibujo es demasiado grande para guardarlo. Borra una parte e inténtalo de nuevo.";
+"pencil_text_hint" = "Escribe con el Apple Pencil directamente en el campo: tu letra se convierte en texto.";

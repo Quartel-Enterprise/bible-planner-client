@@ -4,7 +4,7 @@
 "edit_title" = "Edit note";
 "delete" = "Delete note";
 "delete_title" = "Delete the note on %1$@?";
-"delete_body" = "The text of this note will be deleted. The verses stay available in the reader.";
+"delete_body" = "This note will be deleted, with everything written in it. The verses stay available in the reader.";
 "delete_confirm" = "Delete";
 "delete_cancel" = "Cancel";
 "save" = "Save";
@@ -21,3 +21,12 @@
 "text_label" = "Text";
 "margin_title" = "Margin · read-only";
 "margin_verses" = "v. %@";
+"mode_label" = "How to write the note";
+"mode_handwriting" = "By hand";
+"canvas_label" = "Writing area";
+"canvas_hint_phone" = "Write with your finger.";
+"canvas_hint_pad" = "Write with Apple Pencil or your finger.";
+"undo" = "Undo";
+"redo" = "Redo";
+"drawing_too_large" = "This drawing is too big to save. Erase part of it and try again.";
+"pencil_text_hint" = "Write with Apple Pencil right in the field: your handwriting becomes typed text.";
