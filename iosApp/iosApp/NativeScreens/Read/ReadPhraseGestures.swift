@@ -275,6 +275,8 @@ private struct PhraseMouseGestures: ViewModifier {
         /// Nothing for a drag that began off the words, which selects nothing.
         var words: (chapter: ChapterRef, position: VersePosition)?
         var isSet = false
+        /// The end last sent: the pointer moves many times over one character, which changes no phrase.
+        var end: VersePosition?
     }
 
     /// A hand that clicks moves the mouse a little.
@@ -323,6 +325,8 @@ private struct PhraseMouseGestures: ViewModifier {
                       let end = placements.position(in: ReadChapterKey(start.chapter), closestTo: value.location)
                 else { return }
                 PhraseMouseDrag.shared.isActive = true
+                guard end != origin.end else { return }
+                origin.end = end
                 onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: start.chapter, start: start.position, end: end))
             }
     }
@@ -330,6 +334,7 @@ private struct PhraseMouseGestures: ViewModifier {
     private func end() {
         origin.words = nil
         origin.isSet = false
+        origin.end = nil
         PhraseMouseDrag.shared.isActive = false
     }
 }

@@ -46,7 +46,10 @@ struct VerseSelectionView: View {
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
               event.charactersIgnoringModifiers?.lowercased() == "c", model.state != nil
         else { return false }
-        model.send(VerseSelectionUiEventOnCopyClick.shared)
+        // A key held down repeats, which would copy the same words again and again.
+        if !event.isARepeat {
+            model.send(VerseSelectionUiEventOnCopyClick.shared)
+        }
         return true
     }
     #endif
