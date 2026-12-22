@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { RouteAlertDialog } from '@/components/RouteAlertDialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
@@ -9,7 +10,6 @@ import { bookName } from '@/lib/format'
 import { useEchoedText } from '@/lib/useEchoedText'
 import { useOnce } from '@/lib/useOnce'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { ConfirmationDialog } from './ConfirmationDialog'
 import { HandwritingSection } from './HandwritingSection'
 import type { BookNames, VerseNoteEvents, VerseNoteState } from './model'
 
@@ -118,21 +118,23 @@ export function VerseNoteContent({
           </div>
         </DialogFooter>
       </DialogContent>
-      <ConfirmationDialog
-        isOpen={isTop && state.isDeleteConfirmationVisible}
-        title={strings.deleteTitle(reference)}
-        body={hasHandwriting ? strings.deleteBodyWithHandwriting : strings.deleteBody}
-        cancelLabel={strings.cancel}
-        confirmLabel={strings.deleteConfirm}
-        onCancel={() => {
-          events.handleDeleteCancel()
-        }}
-        onConfirm={() => {
-          answer(() => {
-            events.handleDeleteConfirm()
-          })
-        }}
-      />
+      {state.isDeleteConfirmationVisible && (
+        <RouteAlertDialog
+          isDestructive
+          title={strings.deleteTitle(reference)}
+          description={hasHandwriting ? strings.deleteBodyWithHandwriting : strings.deleteBody}
+          cancelLabel={strings.cancel}
+          confirmLabel={strings.deleteConfirm}
+          onCancel={() => {
+            events.handleDeleteCancel()
+          }}
+          onConfirm={() => {
+            answer(() => {
+              events.handleDeleteConfirm()
+            })
+          }}
+        />
+      )}
     </Dialog>
   )
 }

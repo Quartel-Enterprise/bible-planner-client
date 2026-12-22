@@ -112,8 +112,6 @@ interface VerseProps {
   verse: ReadVerse
   settings: ReaderSettings
   isFlashing: boolean
-  /** Whether the verse's note is in the margin beside it. */
-  hasMargin: boolean
   /** Set while the narration reads this verse: the word being read in it, or null between words. */
   listening: ListeningMark | null
   events: ReadEvents
@@ -140,7 +138,6 @@ const VerseRow = memo(function VerseRow({
   verse,
   settings,
   isFlashing,
-  hasMargin,
   listening,
   events,
 }: VerseProps) {
@@ -211,9 +208,10 @@ const VerseRow = memo(function VerseRow({
             variant="ghost"
             size="icon"
             aria-label={verse.isNoteHandwritten ? strings.openHandwrittenNote : strings.openNote}
-            // Why: the margin shows the note instead; the mark keeps its place, since the margin gives way while the
-            // verse selection panel is beside the text, and the lines must not move under what is being selected.
-            className={cn('ml-1 size-7 align-middle text-primary hover:text-primary', hasMargin && 'invisible')}
+            // Why: the margin shows the note instead, once its notes arrive; the mark keeps its place, since the margin
+            // gives way while the verse selection panel is beside the text, and the lines must not move under what is
+            // being selected.
+            className="ml-1 size-7 align-middle text-primary group-has-data-note-margin/chapter:invisible hover:text-primary"
             onClick={() => {
               events.handleNoteClick(bookId, chapterNumber, verse.number)
             }}
@@ -304,7 +302,7 @@ export const ChapterSection = memo(function ChapterSection({
     <section
       data-chapter-key={chapterKey(chapter)}
       aria-label={chapterTitle(chapter, bookNames, strings)}
-      className="relative"
+      className="group/chapter relative"
     >
       <ChapterHeader
         chapter={chapter}
@@ -319,7 +317,6 @@ export const ChapterSection = memo(function ChapterSection({
             chapterNumber={chapter.chapterNumber}
             verse={verse}
             settings={settings}
-            hasMargin={Margin !== null}
             isFlashing={flashingVerses.has(verseElementId(chapter, verse.number))}
             // Why: only the verse being read gets the mark, so a new word draws that verse alone again.
             listening={listeningMark?.verseNumber === verse.number ? listeningMark : null}

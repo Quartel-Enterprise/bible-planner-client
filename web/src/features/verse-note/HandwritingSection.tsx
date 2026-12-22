@@ -1,6 +1,6 @@
 import { Eraser } from 'lucide-react'
 
-import { ConfirmationDialog } from './ConfirmationDialog'
+import { RouteAlertDialog } from '@/components/RouteAlertDialog'
 import { Button } from '@/components/ui/button'
 import { NoteDrawingImage } from '@/features/note-drawing/NoteDrawingImage'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -53,19 +53,21 @@ export function HandwritingSection({
           {strings.clear}
         </Button>
       </div>
-      <ConfirmationDialog
-        isOpen={state.isClearDrawingConfirmationVisible}
-        title={strings.clearTitle}
-        body={strings.clearBody}
-        cancelLabel={strings.cancel}
-        confirmLabel={strings.clearConfirm}
-        onCancel={() => {
-          events.handleClearDrawingCancel()
-        }}
-        onConfirm={() => {
-          events.handleClearDrawingConfirm()
-        }}
-      />
+      {state.isClearDrawingConfirmationVisible && (
+        <RouteAlertDialog
+          isDestructive
+          title={strings.clearTitle}
+          description={strings.clearBody}
+          cancelLabel={strings.cancel}
+          confirmLabel={strings.clearConfirm}
+          onCancel={() => {
+            events.handleClearDrawingCancel()
+          }}
+          onConfirm={() => {
+            events.handleClearDrawingConfirm()
+          }}
+        />
+      )}
     </div>
   )
 }

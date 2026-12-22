@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { aDrawing } from '@/features/note-drawing/testData'
 import { verseElementId } from './format'
 import type { MarginNote } from './model'
-import { NoteMargin } from './NoteMargin'
+import { NoteMargin, type ChapterMargin } from './NoteMargin'
 import { ReadContent } from './ReadContent'
 import { aChapter, aState, aVerse, bookNames, fakeEvents, someSettings } from './testData'
 import { marginWidth } from './useMarginWidth'
@@ -89,7 +89,7 @@ describe('NoteMargin', () => {
     { place: 'scrolled past', top: -300, scrolls: [40, -40] },
     { place: 'reaching the lower half of the window', top: -20, height: 700, scrolls: [] },
     { place: 'whose start is on screen', top: 10, scrolls: [] },
-  ])('scrolls by the room its notes take only for a chapter $place', ({ top, height = 100, scrolls }) => {
+  ])('scrolls by the room its notes take only for a chapter $place', async ({ top, height = 100, scrolls }) => {
     layOut()
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       return new DOMRect(0, top, 600, this.style.minHeight === '' ? height : height + 40)
@@ -103,8 +103,27 @@ describe('NoteMargin', () => {
     const { rerender } = render(tree([aMarginNote()]))
     rerender(tree([aMarginNote({ text: 'Changed' })]))
     rerender(tree([]))
+    await Promise.resolve()
 
     expect(scrollBy.mock.calls).toEqual(scrolls.map((change) => [{ top: change, behavior: 'instant' }]))
+  })
+
+  it('leaves the page where it is when its chapter goes away', async () => {
+    layOut()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, -300, 600, this.style.minHeight === '' ? 100 : 140)
+    })
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const { unmount } = render(
+      <section>
+        <NoteMargin chapter={chapter} notes={[aMarginNote()]} onNoteClick={() => {}} />
+      </section>,
+    )
+    scrollBy.mockClear()
+    unmount()
+    await Promise.resolve()
+
+    expect(scrollBy).not.toHaveBeenCalled()
   })
 
   it('finds its verses in its own chapter while a covered reader has the same one', () => {
@@ -147,11 +166,17 @@ describe('NoteMargin', () => {
 })
 
 describe('the reader', () => {
-  const Margin = () => <aside>Notes</aside>
+  const Margin = () => <aside data-note-margin>Notes</aside>
+  /** Whether the mark's chapter holds a margin with notes, which is what hides it. */
+  const isMarkHidden = () => {
+    const mark = screen.getByLabelText('Open note')
+    expect(mark.className).toContain('group-has-data-note-margin/chapter:invisible')
+    return mark.closest('.group\\/chapter')?.querySelector('[data-note-margin]') != null
+  }
   const noted = aChapter({ verses: [aVerse({ hasNoteIcon: true })] })
 
   /** Lays the text's right edge out this far from what holds it. */
-  function renderReader(freeRoom: number, settings = someSettings()) {
+  function renderReader(freeRoom: number, settings = someSettings(), ShownMargin: ChapterMargin = Margin) {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -168,7 +193,7 @@ describe('the reader', () => {
         state={aState({ chapters: [noted], settings })}
         bookNames={bookNames}
         events={fakeEvents()}
-        Margin={Margin}
+        Margin={ShownMargin}
       />,
     )
   }
@@ -182,14 +207,20 @@ describe('the reader', () => {
     renderReader(260)
 
     expect(screen.getByText('Notes')).toBeTruthy()
-    expect(screen.getByLabelText('Open note').className).toContain('invisible')
+    expect(isMarkHidden()).toBe(true)
+  })
+
+  it('keeps the marks until the margin has notes to show', () => {
+    renderReader(260, someSettings(), () => null)
+
+    expect(isMarkHidden()).toBe(false)
   })
 
   it('keeps them behind the marks when there is none', () => {
     renderReader(200)
 
     expect(screen.queryByText('Notes')).toBeNull()
-    expect(screen.getByLabelText('Open note').className).not.toContain('invisible')
+    expect(isMarkHidden()).toBe(false)
   })
 
   it('leaves the margin out while the marks are off or the ruler is on', () => {

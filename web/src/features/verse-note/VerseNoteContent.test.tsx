@@ -124,10 +124,16 @@ describe('VerseNoteContent', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
     expect(events.handleDeleteClick).toHaveBeenCalledOnce()
-    rerender(aNote({ isExisting: true, text: 'Stored', isSaveEnabled: true, isDeleteConfirmationVisible: true }))
+    const showConfirmation = (isDeleteConfirmationVisible: boolean) => {
+      rerender(aNote({ isExisting: true, text: 'Stored', isSaveEnabled: true, isDeleteConfirmationVisible }))
+    }
+    showConfirmation(true)
     const confirmation = screen.getByRole('alertdialog', { name: 'Delete the note on John 3:16-17?' })
     expect(confirmation.textContent).toContain('The text of this note will be deleted.')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    showConfirmation(false)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    showConfirmation(true)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 

@@ -83,7 +83,11 @@ function useNotesBesideVerses(chapter: ReadChapter, notes: readonly MarginNote[]
     const section = listRef.current?.closest('section')
     if (!hasNotes || !section) return
     return () => {
-      setSectionMinHeight(section, '')
+      // Why: only once React is done, to tell a margin that went from a chapter that did, which must not move the page.
+      queueMicrotask(() => {
+        const isMarginGone = section.isConnected && !section.querySelector('[data-note-margin]')
+        if (isMarginGone) setSectionMinHeight(section, '')
+      })
     }
   }, [hasNotes])
   return listRef
@@ -106,7 +110,11 @@ export function NoteMargin({
   const listRef = useNotesBesideVerses(chapter, notes)
   if (notes.length === 0) return null
   return (
-    <aside aria-label={strings.margin} className="absolute top-0 left-full ml-6 w-(--note-margin-width) font-sans">
+    <aside
+      data-note-margin
+      aria-label={strings.margin}
+      className="absolute top-0 left-full ml-6 w-(--note-margin-width) font-sans"
+    >
       <p
         aria-hidden
         className="absolute top-12 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
