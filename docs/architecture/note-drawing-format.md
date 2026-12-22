@@ -56,7 +56,7 @@ The file holds what is left on the canvas. What an eraser took is simply not the
 A new optional field doesn't need a new version, because an unknown one is ignored. Anything that makes version 1 draw
 the wrong thing does.
 
-## PencilKit (iPhone, iPad, Mac)
+## PencilKit (iPhone, iPad)
 
 `PKStrokePath` keeps the control points of a uniform cubic B-spline, so a stroke is stored as `spline`, point by point,
 and comes back unchanged.
@@ -99,6 +99,11 @@ from the pressure.
 Turning a stroke into the platform's own and back is close, not exact, and doing it on every save would wear a drawing
 down as it goes from one device to another. A canvas keeps the `NoteStroke` each of its strokes came from, sends those
 back as they were, and converts only what was drawn since.
+
+## SwiftUI, read-only
+
+`NoteDrawingView` (`iosApp/iosApp/NativeScreens/NoteDrawing`) draws `NoteStroke.toSampledPoints()` itself, without
+PencilKit: the Mac only shows drawings, and a list row or a margin needs no canvas.
 
 ## Web
 

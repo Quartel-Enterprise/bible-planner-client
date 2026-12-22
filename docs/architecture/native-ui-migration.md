@@ -1374,6 +1374,14 @@ only what they type, as `VerseNoteViewModel` does for a note that loads late. A 
 like the shared sheet's close button, and the delete confirmation is a system alert. The free notes limit stays where
 it is: the screen that opens the editor sends the Compose warning route instead when the limit is reached.
 
+Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
+with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.
+A Mac has no pen, so its verse note sheet shows the drawing over the text and offers only to clear it
+(`VerseNoteHandwritingSection`). Its reader also has a margin (`ReadNoteMargin*`): with the study pane closed and room for
+220 points beside the text, each verse's notes show next to it, read-only, and the verse's own mark hides. The text is a
+lazy list, which drops what a row draws once the row leaves the screen, so every row a note runs beside draws its own
+slice of it (`ReadNoteMarginLayout`). The margin is laid out from the reader's own width, so the root needs no flag for it.
+
 ### The macOS target
 
 The JVM desktop app, since removed, was replaced on the Mac by a native SwiftUI app that shares the iOS app's screens (step 4). Its

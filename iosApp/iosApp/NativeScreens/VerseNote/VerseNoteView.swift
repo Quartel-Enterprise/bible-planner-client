@@ -19,9 +19,14 @@ final class VerseNoteScreenModel {
         }
     }
 
-    /// Typed text that isn't blank, as the shared Save button asks.
+    /// Typed text that isn't blank, as the shared Save button asks. The Mac shows the note's drawing, so there a note
+    /// with one can be saved with no text.
     var canSave: Bool {
+        #if os(macOS)
+        state?.isSaveEnabled == true
+        #else
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        #endif
     }
 
     func edit(_ newText: String) {
@@ -72,6 +77,11 @@ struct VerseNoteView: View {
             Form {
                 if let state = model.state {
                     passageSection(state: state)
+                    #if os(macOS)
+                    if state.drawingStatus != .none {
+                        VerseNoteHandwritingSection(state: state, strings: strings, onEvent: model.send)
+                    }
+                    #endif
                 }
                 Section {
                     TextField(
@@ -85,6 +95,10 @@ struct VerseNoteView: View {
                     .lineLimit(6...)
                     .frame(minHeight: editorMinHeight, alignment: .top)
                     .focused($isEditorFocused)
+                } header: {
+                    if isDrawingShown {
+                        Text(strings.text("text_label"))
+                    }
                 }
                 if model.state?.isExisting == true {
                     Section {
@@ -141,6 +155,15 @@ struct VerseNoteView: View {
                 dlog("Failed to load the book names: \(error)", tag: "VERSE_NOTE")
             }
         }
+    }
+
+    /// The text needs its own name only under the drawing, which the iPhone and iPad sheet doesn't show.
+    private var isDrawingShown: Bool {
+        #if os(macOS)
+        model.state.map { $0.drawingStatus != .none } ?? false
+        #else
+        false
+        #endif
     }
 
     private func passageSection(state: VerseNoteUiState) -> some View {

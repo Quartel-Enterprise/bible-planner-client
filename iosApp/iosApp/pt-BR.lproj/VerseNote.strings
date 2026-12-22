@@ -10,3 +10,14 @@
 "save" = "Salvar";
 "placeholder" = "Escreva sua reflexão, oração ou observação sobre este trecho…";
 "phrase_reference" = "%1$@ · trecho";
+"handwritten" = "Escrito à mão";
+"handwritten_read_only_mac" = "Escrito à mão em outro aparelho. Neste Mac dá para ver e apagar; para escrever, use o teclado.";
+"handwritten_not_downloaded" = "Escrito à mão em outro aparelho, mas ainda não chegou a este. Aparece aqui quando houver internet e a sua conta estiver conectada.";
+"handwritten_unsupported" = "Escrito à mão em uma versão mais nova do Bible Planner. Atualize o app para ver.";
+"clear_drawing" = "Limpar escrita";
+"clear_drawing_title" = "Limpar o que foi escrito?";
+"clear_drawing_body" = "Os traços desta anotação são apagados. O texto digitado continua.";
+"clear_drawing_confirm" = "Limpar";
+"text_label" = "Texto";
+"margin_title" = "Margem · só leitura";
+"margin_verses" = "v. %@";
