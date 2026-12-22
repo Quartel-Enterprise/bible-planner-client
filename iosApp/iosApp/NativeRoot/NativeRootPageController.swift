@@ -23,13 +23,18 @@ final class NativeRootPageController: PlatformViewController {
     private let trailingPaneSeparator = SeparatorLineView()
     /// Whether another page covers this one (the Mac), which hides the book beside the list and its separator.
     private var isCovered = false
-    private var isWide = false
-    private var readingFraction: CGFloat = 0.4
-    private var fractionRange: ClosedRange<CGFloat> = 0.3...0.6
+    /// Whether the verse selection panel sits beside the main screen, not over its bottom.
+    private var isPanelBeside = false
+    /// The share of the width the main screen keeps beside its study, nil until the person drags the divider.
+    private var savedReadingFraction: CGFloat?
+    /// Whether an iPhone Duo's hinge is the line between the two panes, so there is nothing to drag.
+    private var isSplitAtHinge = false
     private var dragStartFraction: CGFloat = 0
     /// While the user drags the divider, the page keeps the drag's share instead of the committed one a render brings.
-    private var isDraggingDivider = false
+    private var draggedFraction: CGFloat?
     private let divider = PaneDividerView()
+    /// The main screen's share of a page this wide, from the share kept (or dragged to), within what each pane needs.
+    private let readingFraction: (_ savedFraction: CGFloat?, _ width: CGFloat) -> CGFloat
     private let onReadingFractionCommit: (CGFloat) -> Void
 
     /// `content` stands in for the main entry's screen: the tab bar for the main route, or the page of a route the
@@ -37,10 +42,12 @@ final class NativeRootPageController: PlatformViewController {
     init(
         main: RootEntryRecord,
         content: PlatformViewController?,
+        readingFraction: @escaping (_ savedFraction: CGFloat?, _ width: CGFloat) -> CGFloat,
         onReadingFractionCommit: @escaping (CGFloat) -> Void
     ) {
         self.main = main
         mainController = content ?? main.screen?.viewController ?? PlatformHostingController(rootView: EmptyView())
+        self.readingFraction = readingFraction
         self.onReadingFractionCommit = onReadingFractionCommit
         super.init(nibName: nil, bundle: nil)
     }
@@ -58,7 +65,7 @@ final class NativeRootPageController: PlatformViewController {
     /// How much of the page's bottom its screens cover with a bar or the narrow verse selection panel, which the
     /// root's snackbar and background study card stay above.
     var bottomOverlayHeight: CGFloat {
-        let panelHeight = isWide ? 0 : panel?.panelHeight ?? 0
+        let panelHeight = isPanelBeside ? 0 : panel?.panelHeight ?? 0
         return max(main.bottomOverlayHeight, detail?.bottomOverlayHeight ?? 0, panelHeight)
     }
 
@@ -150,20 +157,19 @@ final class NativeRootPageController: PlatformViewController {
         panel: RootEntryRecord?,
         trailingPane: RootEntryRecord? = nil,
         trailingPaneWidth: CGFloat = 0,
-        isWide: Bool,
-        readingFraction: CGFloat,
-        fractionRange: ClosedRange<CGFloat>
+        isPanelBeside: Bool,
+        savedReadingFraction: CGFloat?,
+        isSplitAtHinge: Bool
     ) {
         loadViewIfNeeded()
         self.detail = detail
         self.panel = panel
         self.trailingPane = trailingPane
         self.trailingPaneWidth = trailingPaneWidth
-        self.isWide = isWide
-        if !isDraggingDivider {
-            self.readingFraction = readingFraction
-        }
-        self.fractionRange = fractionRange
+        self.isPanelBeside = isPanelBeside
+        self.savedReadingFraction = savedReadingFraction
+        self.isSplitAtHinge = isSplitAtHinge
+        divider.isDraggable = !isSplitAtHinge
         panel?.onPanelHeightChange = { [weak self] in self?.view.invalidateLayout() }
         // Screens that left this page (a study no longer beside its reader) go, unless another page took them already.
         let kept = [
@@ -213,13 +219,13 @@ final class NativeRootPageController: PlatformViewController {
         }
         let detailController = detail?.screen?.viewController
         let panelController = panel?.screen?.viewController
-        // On wide windows the panel takes the study's place beside the reader.
-        let sideController = isWide ? (panelController ?? detailController) : nil
+        // The panel takes the study's place beside the reader, or the place a closed study pane would have.
+        let sideController = isPanelBeside ? (panelController ?? detailController) : detailController
         divider.isHidden = sideController == nil
         detailController?.view.isHidden = detailController !== sideController
         if let sideController {
             panelController?.view.isHidden = panelController !== sideController
-            let mainWidth = (bounds.width * readingFraction).rounded()
+            let mainWidth = mainPaneWidth(in: bounds.width)
             let sideX = mainWidth + PaneDividerView.width
             setFrame(of: mainController.view, CGRect(x: 0, y: 0, width: mainWidth, height: bounds.height))
             setFrame(of: divider, CGRect(x: mainWidth, y: 0, width: PaneDividerView.width, height: bounds.height))
@@ -235,6 +241,13 @@ final class NativeRootPageController: PlatformViewController {
         // At least a point until SwiftUI reports its height, so the hosted view is laid out to measure.
         let height = min(max(panel.panelHeight, 1), bounds.height * 0.9)
         panelController.view.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+    }
+
+    private func mainPaneWidth(in width: CGFloat) -> CGFloat {
+        if isSplitAtHinge {
+            return ((width - PaneDividerView.width) / 2).rounded()
+        }
+        return (width * (draggedFraction ?? readingFraction(savedReadingFraction, width))).rounded()
     }
 
     /// Lays the panes out left to right, mirrored for a right-to-left language as Compose's `Row` does.
@@ -257,15 +270,16 @@ final class NativeRootPageController: PlatformViewController {
         let sign: CGFloat = view.isRightToLeft ? -1 : 1
         switch gesture.state {
         case .began:
-            isDraggingDivider = true
-            dragStartFraction = readingFraction
+            dragStartFraction = readingFraction(savedReadingFraction, width)
+            draggedFraction = dragStartFraction
         case .changed:
             let fraction = dragStartFraction + sign * gesture.translation(in: view).x / width
-            readingFraction = min(max(fraction, fractionRange.lowerBound), fractionRange.upperBound)
+            draggedFraction = readingFraction(fraction, width)
             view.invalidateLayout()
         case .ended, .cancelled, .failed:
-            isDraggingDivider = false
-            onReadingFractionCommit(readingFraction)
+            guard let fraction = draggedFraction else { return }
+            draggedFraction = nil
+            onReadingFractionCommit(fraction)
         default:
             break
         }
@@ -313,6 +327,17 @@ private final class SeparatorLineView: PlatformView {
 /// The handle between the two panes, which the user drags to share the width, as `StudyPanelScene`'s divider.
 private final class PaneDividerView: PlatformView {
     static let width: CGFloat = 20
+
+    /// Whether the user can move it; the line a hinge draws between the panes stays where it is, with no grip.
+    var isDraggable = true {
+        didSet {
+            guard isDraggable != oldValue else { return }
+            grip.isHidden = !isDraggable
+            #if os(iOS)
+            isUserInteractionEnabled = isDraggable
+            #endif
+        }
+    }
 
     private let line = PlatformView()
     private let grip = PlatformView()

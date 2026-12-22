@@ -20,7 +20,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 
@@ -33,6 +32,8 @@ import org.koin.mp.KoinPlatform
  * exactly one of these; dispose() stops it.
  */
 class NativeRootNavigation(
+    // Why: in points, the pane's width until the person drags the divider; an iPad's is wider than a Mac's.
+    private val defaultStudyPaneWidth: Float,
     screenFactory: NativeScreenFactory,
 ) {
     private val koin = KoinPlatform.getKoin()
@@ -46,6 +47,8 @@ class NativeRootNavigation(
         NativeRootSize(
             isWide = false,
             fitsWideDialog = false,
+            isSelectionBeside = false,
+            studyPaneSupport = StudyPaneSupport.UNAVAILABLE,
         ),
     )
     private val isStudyPaneShown = MutableStateFlow(false)
@@ -61,17 +64,11 @@ class NativeRootNavigation(
         scope = scope,
     )
 
-    // Why: the share of the width the reader keeps beside its study, which the user drags and the app keeps.
-    val readingFractionWatcher: FlowWatcher<Float> = FlowWatcher(
-        flow = panelHolder.viewModel.savedReadingFraction.map { savedFraction ->
-            savedFraction ?: DayStudyPanelRatio.DEFAULT
-        },
+    // Why: the share of the width the person gave the reader beside its study; nothing until they drag the divider.
+    val savedReadingFractionWatcher: FlowWatcher<Float> = FlowWatcher(
+        flow = panelHolder.viewModel.savedReadingFraction.filterNotNull(),
         scope = scope,
     )
-
-    val minReadingFraction: Float = DayStudyPanelRatio.MIN
-
-    val maxReadingFraction: Float = MAX_READING_FRACTION
 
     init {
         scope.hostBackStack(
@@ -95,7 +92,7 @@ class NativeRootNavigation(
                 .filterNotNull()
                 .collect { isOpen ->
                     updateStudyPane(
-                        isWide = size.value.isWide,
+                        support = size.value.studyPaneSupport,
                         isPaneOpen = isOpen,
                     )
                 }
@@ -103,29 +100,51 @@ class NativeRootNavigation(
     }
 
     /*
-     * Why: wide is wider than 700 points, which is also where the study may sit beside the reader while its pane is
-     * open; a window too narrow for the pane drops the study in it. A window that is wide and tall enough also draws
-     * the day as a dialog.
+     * Why: wide is wider than 700 points. Whether the study may sit beside the reader is StudyPaneSupport's rule, asked
+     * with the room the pages have (a Mac's sidebar left out); a window too small for the pane drops the study in it. A
+     * window that is wide and tall enough also draws the day as a dialog.
      */
     fun onLayoutChange(
+        width: Float,
+        height: Float,
         isWide: Boolean,
         fitsWideDialog: Boolean,
+        isSplitByVerticalHinge: Boolean,
     ) {
+        val support = StudyPaneSupport.getForWindow(
+            width = width,
+            height = height,
+            isSplitByVerticalHinge = isSplitByVerticalHinge,
+        )
         updateStudyPane(
-            isWide = isWide,
+            support = support,
             isPaneOpen = panelHolder.viewModel.isStudyPaneOpen.value == true,
         )
         size.value = NativeRootSize(
             isWide = isWide,
             fitsWideDialog = fitsWideDialog,
+            isSelectionBeside = support.isSelectionBeside(
+                isWide = isWide,
+                height = height,
+            ),
+            studyPaneSupport = support,
         )
     }
 
+    // Why: also what keeps a drag in range, handed the fraction the divider was dragged to.
+    fun getReadingFraction(
+        savedFraction: Float?,
+        windowWidth: Float,
+    ): Float = DayStudyPanelRatio.getReadingFraction(
+        savedFraction = savedFraction,
+        windowWidth = windowWidth,
+        defaultPaneWidth = defaultStudyPaneWidth,
+    )
+
     private fun updateStudyPane(
-        isWide: Boolean,
+        support: StudyPaneSupport,
         isPaneOpen: Boolean,
     ) {
-        val support = if (isWide) StudyPaneSupport.TOGGLEABLE else StudyPaneSupport.UNAVAILABLE
         val isShown = support.isPaneShown(isPaneOpen)
         if (isShown == isStudyPaneShown.value) return
         backStack.updateLayout(
@@ -175,6 +194,8 @@ class NativeRootNavigation(
             entries = entries,
             pages = layout.pages,
             overlays = layout.overlays,
+            isSelectionBeside = size.isSelectionBeside,
+            studyPaneSupport = size.studyPaneSupport,
             isWide = size.isWide,
             isStudyPaneShown = isStudyPaneShown,
         )
@@ -195,10 +216,5 @@ class NativeRootNavigation(
                 )
             }
         }
-    }
-
-    private companion object {
-        // Why: the divider's limit on Apple's windows, narrower than the shared one until they place the pane by width.
-        const val MAX_READING_FRACTION = 0.6f
     }
 }

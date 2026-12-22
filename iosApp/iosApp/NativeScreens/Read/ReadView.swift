@@ -497,7 +497,23 @@ private struct ReadContent: View {
                 studyProgress
             }
             moreOptionsMenu
+            if state.isStudyPaneToggleShown {
+                studyPaneToggle
+            }
         }
+    }
+
+    /// Opens and closes the pane beside the text, in the tint while it is open.
+    private var studyPaneToggle: some View {
+        let isOpen = state.isChapterStudyBeside
+        return Button {
+            model.send(ReadUiEventOnStudyPaneToggleClick(isOpen: !isOpen))
+        } label: {
+            Label(strings.text("side_panel"), systemImage: "sidebar.trailing")
+                .foregroundStyle(isOpen ? Color.accentColor : Color.primary)
+        }
+        .help(strings.text("side_panel"))
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 
     private var versionButton: some View {

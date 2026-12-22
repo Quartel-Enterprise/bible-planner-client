@@ -23,9 +23,13 @@ is the answer each host gives `AppBackStack.updateLayout`, which adds the compan
 With the pane closed the study opens over the text as a page, as on a phone.
 
 The selected verses' panel takes the pane's area whether the pane is open or not, and gives it back when the selection
-ends. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own until they do.
-The Apple root still allows a pane from its 700 points and has no button for it yet, so there it stays closed and the
-study opens over the text.
+ends; `StudyPaneSupport.isSelectionBeside` also keeps it beside the text on a phone on its side, which is too short for a
+panel over the bottom. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own
+until they do (400 dp on Android, 380 points on an iPad, 300 on a Mac).
+
+On Apple devices the root measures the room its pages have, so the Mac's sidebar doesn't count, and an open iPhone Duo
+held on its side is the fold that always shows the pane, split at the hinge with nothing to drag. The root hands the
+rule's answer to the reader (`StudyPaneSupportAware`), whose toolbar shows the button.
 
 ### Wide dialogs
 

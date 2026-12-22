@@ -1,6 +1,11 @@
 import Shared
 import SwiftUI
 
+/// A screen that a study pane can sit beside, which the root tells what the window has room for.
+protocol StudyPaneSupportAware: AnyObject {
+    func onStudyPaneSupportChange(_ support: StudyPaneSupport)
+}
+
 /// One entry of the shared back stack as the SwiftUI root shows it, with the screen built for it once.
 final class RootEntryRecord {
     let entry: NativeRootEntry
@@ -18,6 +23,7 @@ final class RootEntryRecord {
     var onBottomOverlayHeightChange: (() -> Void)?
 
     private var isWide: Bool
+    private var studyPaneSupport: StudyPaneSupport?
 
     init(entry: NativeRootEntry, isWide: Bool) {
         self.entry = entry
@@ -43,6 +49,14 @@ final class RootEntryRecord {
         guard isWide != self.isWide else { return }
         self.isWide = isWide
         wideLayoutAware?.onWideLayoutChange(isWide: isWide)
+    }
+
+    /// Tells the reader whether a study pane can sit beside it here, and whether the person may close it, once per
+    /// change.
+    func updateStudyPaneSupport(_ support: StudyPaneSupport) {
+        guard support != studyPaneSupport else { return }
+        studyPaneSupport = support
+        (screen as? StudyPaneSupportAware)?.onStudyPaneSupportChange(support)
     }
 
     private var wideLayoutAware: (any NativeWideLayoutAware)? {
