@@ -14,9 +14,9 @@ interface VerseHighlightRangeRepository {
     fun observeVersionPhrases(bibleVersionId: String): Flow<List<VersePhraseHighlights>>
 
     // Why: verses without ranges are left out.
-    suspend fun getPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights>
+    suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights>
 
-    suspend fun getVerseTexts(
+    suspend fun loadVerseTexts(
         chapter: ChapterRef,
         verseNumbers: IntRange,
     ): Map<Int, String>

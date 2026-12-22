@@ -15,7 +15,7 @@ internal class ApplyHighlightColorUseCase(
         color: HighlightColor,
     ): Boolean {
         val currentColors = verseHighlightRepository.getColors(refs)
-        val phrases = verseHighlightRangeRepository.getPhrases(refs)
+        val phrases = verseHighlightRangeRepository.loadPhrases(refs)
         val isAlreadyApplied = refs.isNotEmpty() && refs.all { ref ->
             val shownColor = currentColors[ref] ?: phrases[ref]?.displacedHighlight?.color
             shownColor?.key == color.key

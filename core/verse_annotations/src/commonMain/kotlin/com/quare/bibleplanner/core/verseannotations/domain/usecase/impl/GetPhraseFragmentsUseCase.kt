@@ -14,7 +14,7 @@ internal class GetPhraseFragmentsUseCase(
         val verseNumbers = listOf(selection.start.verseNumber, selection.end.verseNumber)
         return phraseFragmentFactory.create(
             selection = selection,
-            textByVerse = verseHighlightRangeRepository.getVerseTexts(
+            textByVerse = verseHighlightRangeRepository.loadVerseTexts(
                 chapter = selection.chapter,
                 verseNumbers = verseNumbers.min()..verseNumbers.max(),
             ),

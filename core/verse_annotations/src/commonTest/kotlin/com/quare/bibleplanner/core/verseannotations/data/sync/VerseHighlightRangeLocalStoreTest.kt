@@ -137,6 +137,21 @@ internal class VerseHighlightRangeLocalStoreTest {
     }
 
     @Test
+    fun `GIVEN a remote range with a negative start WHEN applying it THEN ignores it`() = runTest {
+        // Given
+        prepareScenario(initialRows = listOf(syncedRow))
+
+        // When
+        localStore.applyRemote(remoteDto().copy(startOffset = -1))
+
+        // Then
+        assertEquals(
+            expected = listOf(syncedRow),
+            actual = dao.rows.value,
+        )
+    }
+
+    @Test
     fun `GIVEN a pending local range WHEN applying a remote one THEN keeps the local range`() = runTest {
         // Given
         prepareScenario(initialRows = listOf(pendingRow))

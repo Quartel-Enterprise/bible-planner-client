@@ -157,7 +157,7 @@ internal class VerseHighlightRangeRepositoryReadTest {
         )
 
         // When
-        val phrases = repository.getPhrases(listOf(verseRef(1)))
+        val phrases = repository.loadPhrases(listOf(verseRef(1)))
 
         // Then
         assertEquals(
@@ -182,7 +182,7 @@ internal class VerseHighlightRangeRepositoryReadTest {
             )
 
             // When
-            val phrases = repository.getPhrases(listOf(verseRef(1), verseRef(2), verseRef(3)))
+            val phrases = repository.loadPhrases(listOf(verseRef(1), verseRef(2), verseRef(3)))
 
             // Then
             assertEquals(
@@ -206,7 +206,7 @@ internal class VerseHighlightRangeRepositoryReadTest {
             )
 
             // When
-            val phrases = repository.getPhrases(listOf(verseRef(1)))
+            val phrases = repository.loadPhrases(listOf(verseRef(1)))
 
             // Then
             assertEquals(
@@ -238,7 +238,7 @@ internal class VerseHighlightRangeRepositoryReadTest {
         )
 
         // When
-        val phrases = repository.getPhrases(listOf(verseRef(1)))
+        val phrases = repository.loadPhrases(listOf(verseRef(1)))
 
         // Then
         assertEquals(
@@ -270,7 +270,7 @@ internal class VerseHighlightRangeRepositoryReadTest {
             )
 
             // When
-            val texts = repository.getVerseTexts(
+            val texts = repository.loadVerseTexts(
                 chapter = chapter,
                 verseNumbers = 2..4,
             )

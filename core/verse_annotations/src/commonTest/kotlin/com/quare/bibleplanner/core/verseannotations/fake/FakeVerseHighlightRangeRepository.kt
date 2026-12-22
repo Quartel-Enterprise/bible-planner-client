@@ -32,10 +32,10 @@ internal class FakeVerseHighlightRangeRepository(
     override fun observeVersionPhrases(bibleVersionId: String): Flow<List<VersePhraseHighlights>> =
         phrases.map { current -> current.filter { it.ref.chapter.bibleVersionId == bibleVersionId } }
 
-    override suspend fun getPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
+    override suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
         phrases.value.filter { it.ref in refs }.associateBy { it.ref }
 
-    override suspend fun getVerseTexts(
+    override suspend fun loadVerseTexts(
         chapter: ChapterRef,
         verseNumbers: IntRange,
     ): Map<Int, String> {

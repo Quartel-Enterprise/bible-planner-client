@@ -13,7 +13,6 @@ import com.quare.bibleplanner.core.verseannotations.domain.factory.HighlightRang
 import com.quare.bibleplanner.core.verseannotations.domain.factory.VersePhraseHighlightsFactory
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
-import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
@@ -47,10 +46,10 @@ internal class VerseHighlightRangeRepositoryImpl(
             .distinctUntilChanged()
             .map(::toPhrases)
 
-    override suspend fun getPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
+    override suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
         toPhrases(getStoredRanges(refs)).associateBy(VersePhraseHighlights::ref)
 
-    override suspend fun getVerseTexts(
+    override suspend fun loadVerseTexts(
         chapter: ChapterRef,
         verseNumbers: IntRange,
     ): Map<Int, String> = verseHighlightRangeDao
@@ -76,33 +75,35 @@ internal class VerseHighlightRangeRepositoryImpl(
             )
             val storedByRef = getStoredRanges(refs).toRangesByRef()
             val textByRef = getTexts(refs)
-            val changes = fragments.flatMap { fragment ->
+            val changes = fragments.groupBy(PhraseFragment::ref).flatMap { (ref, verseFragments) ->
+                val text = textByRef[ref] ?: return@flatMap emptyList()
                 // Why: a text that changed since the phrase was selected has other words at its offsets.
-                val text = textByRef[fragment.ref]
-                    ?.takeIf {
-                        it.startsWith(
-                            prefix = fragment.quote,
-                            startIndex = fragment.startOffset,
-                        )
-                    }
-                    ?: return@flatMap emptyList()
-                val stored = storedByRef[fragment.ref].orEmpty()
+                val matching = verseFragments.filter { fragment ->
+                    text.startsWith(
+                        prefix = fragment.quote,
+                        startIndex = fragment.startOffset,
+                    )
+                }
+                if (matching.isEmpty()) return@flatMap emptyList()
+                val stored = storedByRef[ref].orEmpty()
                 val current = createPhrases(
-                    ref = fragment.ref,
+                    ref = ref,
                     stored = stored,
                 ).ranges
                 getChanges(
                     stored = stored,
-                    target = getEditedRanges(
-                        text = text,
-                        current = current,
-                        fragment = fragment,
-                        color = color,
-                        now = now,
-                    ),
+                    target = matching.fold(current) { ranges, fragment ->
+                        getEditedRanges(
+                            text = text,
+                            current = ranges,
+                            fragment = fragment,
+                            color = color,
+                            now = now,
+                        )
+                    },
                     now = now,
                 ).also { verseChanges ->
-                    if (verseChanges.isNotEmpty()) previousRangesByVerse[fragment.ref] = current
+                    if (verseChanges.isNotEmpty()) previousRangesByVerse[ref] = current
                 }
             }
             upsert(changes)
@@ -160,17 +161,22 @@ internal class VerseHighlightRangeRepositoryImpl(
     /*
      * Why: the offsets of a displaced range mean nothing in the verse's current text, and a new range starting at the
      * same one would overwrite it, so before an edit its colour becomes the verse highlight it is already shown as.
+     * A verse colour only a newer version of the app knows is neither overwritten nor shown, so there the range stays.
      */
     private suspend fun keepDisplacedColors(
         refs: List<VerseRef>,
         now: Long,
     ) {
-        val stored = getStoredRanges(refs)
-        val displaced = stored.filter(::isDisplaced)
-        if (displaced.isEmpty()) return
+        val stored = getStoredRanges(refs).filter(::isDisplaced)
+        if (stored.isEmpty()) return
+        val colorKeyByRef = loadVerseColorKeys(refs)
+        val displaced = stored.filter { range ->
+            colorKeyByRef[verseHighlightRangeMapper.toVerseRef(range.range)]
+                ?.let { colorKey -> HighlightColor.fromKey(colorKey) != null }
+                ?: true
+        }
         val displacedHighlights = toPhrases(displaced).mapNotNull(VersePhraseHighlights::displacedHighlight)
-        val coloredRefs = loadRefsWithVerseColor(displacedHighlights.map(VerseHighlight::ref))
-        val kept = displacedHighlights.filter { highlight -> highlight.ref !in coloredRefs }
+        val kept = displacedHighlights.filter { highlight -> highlight.ref !in colorKeyByRef }
         verseHighlightDao.upsertHighlights(
             kept.map { highlight ->
                 verseHighlightMapper.toPendingEntity(
@@ -186,7 +192,7 @@ internal class VerseHighlightRangeRepositoryImpl(
         )
     }
 
-    private suspend fun loadRefsWithVerseColor(refs: List<VerseRef>): Set<VerseRef> = refs
+    private suspend fun loadVerseColorKeys(refs: List<VerseRef>): Map<VerseRef, String> = refs
         .groupBy(VerseRef::chapter)
         .flatMap { (chapter, chapterRefs) ->
             verseHighlightDao
@@ -195,14 +201,15 @@ internal class VerseHighlightRangeRepositoryImpl(
                     bookId = chapter.bookId.name,
                     chapterNumber = chapter.chapterNumber,
                     verseNumbers = chapterRefs.map(VerseRef::verseNumber),
-                ).filter { highlight -> highlight.color != null }
-                .map { highlight ->
-                    VerseRef(
-                        chapter = chapter,
-                        verseNumber = highlight.verseNumber,
-                    )
+                ).mapNotNull { highlight ->
+                    highlight.color?.let { colorKey ->
+                        VerseRef(
+                            chapter = chapter,
+                            verseNumber = highlight.verseNumber,
+                        ) to colorKey
+                    }
                 }
-        }.toSet()
+        }.toMap()
 
     private fun getEditedRanges(
         text: String,
@@ -234,16 +241,17 @@ internal class VerseHighlightRangeRepositoryImpl(
 
     /*
      * Why: rows that already say the same are left alone; re-marking them pending would cost a push and a realtime
-     * broadcast per device. A range whose colour this version doesn't know isn't shown, so it isn't removed either.
+     * broadcast per device. A range whose colour this version doesn't know isn't shown, so it isn't removed either, nor
+     * is a displaced one, which the edit didn't reach.
      */
     private fun getChanges(
         stored: List<VerseHighlightRangeWithText>,
         target: List<VerseHighlightRange>,
         now: Long,
     ): List<VerseHighlightRangeRow> {
-        val known = stored.map(VerseHighlightRangeWithText::range).filter { entity ->
-            verseHighlightRangeMapper.toDomainOrNull(entity) != null
-        }
+        val known = stored
+            .filter { verseHighlightRangeMapper.toDomainOrNull(it.range) != null && !isDisplaced(it) }
+            .map(VerseHighlightRangeWithText::range)
         val targetRows = target.map { range ->
             verseHighlightRangeMapper.toPendingEntity(
                 range = range,
@@ -296,7 +304,7 @@ internal class VerseHighlightRangeRepositoryImpl(
         .groupBy(VerseRef::chapter)
         .flatMap { (chapter, chapterRefs) ->
             val verseNumbers = chapterRefs.map(VerseRef::verseNumber)
-            getVerseTexts(
+            loadVerseTexts(
                 chapter = chapter,
                 verseNumbers = verseNumbers.min()..verseNumbers.max(),
             ).map { (verseNumber, text) ->

@@ -402,6 +402,73 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
         }
 
     @Test
+    fun `GIVEN a displaced range on a verse with an unknown color WHEN painting a phrase THEN keeps both`() = runTest {
+        // Given
+        val unknownHighlight = verseHighlightEntity(color = UNKNOWN_COLOR)
+        prepareScenario(
+            initialRows = listOf(displacedRow()),
+            initialHighlights = listOf(unknownHighlight),
+        )
+
+        // When
+        repository.updateColor(
+            fragments = listOf(fragment("terra")),
+            color = yellow,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(unknownHighlight),
+            actual = highlightDao.rows.value,
+        )
+        assertEquals(
+            expected = setOf(displacedRow(), pendingRow("terra")),
+            actual = rangeDao.rows.value.toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN two phrases of the same verse WHEN painting them together THEN keeps both and the ranges before`() =
+        runTest {
+            // Given
+            val before = row(
+                quote = "criou os céus",
+                color = green.key,
+            )
+            prepareScenario(initialRows = listOf(before))
+
+            // When
+            val previous = repository.updateColor(
+                fragments = listOf(fragment("criou"), fragment("terra")),
+                color = yellow,
+            )
+
+            // Then
+            assertEquals(
+                expected = setOf(
+                    pendingRow("criou"),
+                    pendingRow(
+                        quote = "os céus",
+                        color = green.key,
+                    ),
+                    pendingRow("terra"),
+                ),
+                actual = rangeDao.rows.value.toSet(),
+            )
+            assertEquals(
+                expected = mapOf(
+                    verseRef(1) to listOf(
+                        range(
+                            quote = "criou os céus",
+                            color = green,
+                        ),
+                    ),
+                ),
+                actual = previous,
+            )
+        }
+
+    @Test
     fun `GIVEN a range in a color this version does not know WHEN clearing over it THEN keeps its row`() = runTest {
         // Given
         val unknown = row(

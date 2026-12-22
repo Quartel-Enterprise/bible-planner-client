@@ -17,7 +17,7 @@ internal class TogglePhraseHighlightUseCase(
         fragments: List<PhraseFragment>,
         color: HighlightColor,
     ): PhraseHighlightEdit {
-        val phrases = verseHighlightRangeRepository.getPhrases(fragments.map(PhraseFragment::ref))
+        val phrases = verseHighlightRangeRepository.loadPhrases(fragments.map(PhraseFragment::ref))
         val isAlreadyApplied = fragments.isNotEmpty() && fragments.all { fragment ->
             fragment.getActiveColorOrNull(phrases[fragment.ref]?.ranges.orEmpty())?.key == color.key
         }
