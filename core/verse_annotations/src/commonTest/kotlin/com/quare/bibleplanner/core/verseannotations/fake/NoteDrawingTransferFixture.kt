@@ -16,6 +16,7 @@ internal fun createNoteDrawingTransfer(
     verseNoteDao: VerseNoteDao = FakeVerseNoteDao(),
     fileStore: NoteDrawingFileStore = InMemoryNoteDrawingFileStore(),
     requests: NoteDrawingSyncRequests = NoteDrawingSyncRequests(),
+    now: Long = 0L,
 ): NoteDrawingTransfer = NoteDrawingTransfer(
     verseNoteDao = verseNoteDao,
     fileStore = fileStore,
@@ -23,6 +24,7 @@ internal fun createNoteDrawingTransfer(
     codec = NoteDrawingCodec(NoteStrokeMapper()),
     syncTimestampMapper = SyncTimestampMapper(),
     requests = requests,
+    currentTimestampProvider = { now },
 )
 
 internal fun createNoteDrawingRemoteStore(supabase: RecordingSupabaseClient): NoteDrawingRemoteStore =

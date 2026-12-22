@@ -37,10 +37,10 @@ sealed interface VerseNoteUiEvent : UiEvent {
         )
     }
 
+    // Why: a second tap as the dialog leaves clears nothing, and must not count as another clear.
     data object OnClearDrawingConfirm : VerseNoteUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.VERSE_NOTE_CLEAR_CONFIRMED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.VERSE_NOTE_CLEAR_CONFIRMED,
         )
     }
 

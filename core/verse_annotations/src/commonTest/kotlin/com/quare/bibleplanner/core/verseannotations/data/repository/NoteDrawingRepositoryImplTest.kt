@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.verseannotations.data.repository
 
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.verseannotations.data.datasource.InMemoryNoteDrawingFileStore
 import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteDrawingCodec
 import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteStrokeMapper
@@ -37,6 +38,40 @@ internal class NoteDrawingRepositoryImplTest {
     fun `GIVEN a note without a drawing WHEN observing it THEN there is none`() = runTest {
         // Given
         prepareScenario(drawingUpdatedAt = null)
+
+        // When
+        val content = repository.observeDrawing(NOTE_ID).first()
+
+        // Then
+        assertEquals(
+            expected = emptyContent(NoteDrawingStatus.NONE),
+            actual = content,
+        )
+    }
+
+    @Test
+    fun `GIVEN a note whose drawing is unknown WHEN observing it with an account THEN can not be drawn over`() =
+        runTest {
+            // Given
+            prepareScenario(drawingUpdatedAt = UNKNOWN_DRAWING_UPDATED_AT)
+
+            // When
+            val content = repository.observeDrawing(NOTE_ID).first()
+
+            // Then
+            assertEquals(
+                expected = emptyContent(NoteDrawingStatus.NOT_DOWNLOADED),
+                actual = content,
+            )
+        }
+
+    @Test
+    fun `GIVEN a note whose drawing is unknown WHEN observing it signed out THEN there is none`() = runTest {
+        // Given
+        prepareScenario(
+            drawingUpdatedAt = UNKNOWN_DRAWING_UPDATED_AT,
+            isSignedOut = true,
+        )
 
         // When
         val content = repository.observeDrawing(NOTE_ID).first()
@@ -246,6 +281,7 @@ internal class NoteDrawingRepositoryImplTest {
     private suspend fun TestScope.prepareScenario(
         drawingUpdatedAt: Long?,
         files: Map<NoteDrawingFile, String> = emptyMap(),
+        isSignedOut: Boolean = false,
     ) {
         requests = NoteDrawingSyncRequests()
         fileStore = InMemoryNoteDrawingFileStore()
@@ -268,6 +304,7 @@ internal class NoteDrawingRepositoryImplTest {
             fileStore = fileStore,
             codec = NoteDrawingCodec(NoteStrokeMapper()),
             requests = requests,
+            isSignedOut = { isSignedOut },
             dispatcher = StandardTestDispatcher(testScheduler),
         )
     }

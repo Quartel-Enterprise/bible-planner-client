@@ -67,8 +67,10 @@ internal class NoteDrawingSynchronizer(
     // Why: a failure propagates, so a logout stops before it erases a drawing the account doesn't have yet.
     override suspend fun pushPendingOnce() {
         val userId = getAuthenticatedUserId() ?: return
-        transfer.uploadPending(userId)
+        // Why: the removals don't depend on the uploads, so one that fails lets them go before it is reported.
+        val uploaded = suspendRunCatching { transfer.uploadPending(userId) }
         transfer.removePending(userId)
+        uploaded.getOrThrow()
     }
 
     // Why: the notes' synchronizer brings the rows, and the loop above reacts to them.

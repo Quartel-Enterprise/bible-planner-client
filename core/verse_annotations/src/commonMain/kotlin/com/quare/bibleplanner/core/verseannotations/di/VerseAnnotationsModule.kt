@@ -125,6 +125,7 @@ val verseAnnotationsModule = module {
             fileStore = get(),
             codec = get(),
             requests = get(),
+            isSignedOut = get(),
             dispatcher = ioDispatcher,
         )
     }

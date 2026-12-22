@@ -123,12 +123,22 @@ internal class FakeVerseNoteDao(
     }
 
     override fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?> = notes.map { currentNotes ->
-        currentNotes.find { it.id == noteId && !it.isDeleted }?.toKnownDrawing()
+        currentNotes.find { it.id == noteId && !it.isDeleted }?.drawingUpdatedAtEpochMillis
     }
 
     override fun getNoteDrawingStatesFlow(): Flow<List<VerseNoteDrawingState>> = notes.map(::toDrawingStates)
 
     override suspend fun getNoteDrawingStates(): List<VerseNoteDrawingState> = toDrawingStates(notes.value)
+
+    override suspend fun getNoteDrawingState(noteId: String): VerseNoteDrawingState? =
+        notes.value.find { it.id == noteId }?.let { note ->
+            VerseNoteDrawingState(
+                id = note.id,
+                drawingUpdatedAtEpochMillis = note.drawingUpdatedAtEpochMillis,
+                isDeleted = note.isDeleted,
+                updatedAtEpochMillis = note.updatedAtEpochMillis,
+            )
+        }
 
     override suspend fun clearDeletedNoteDrawing(
         noteId: String,

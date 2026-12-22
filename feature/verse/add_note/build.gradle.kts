@@ -28,6 +28,9 @@ kotlin {
             implementation(libs.koin.core.viewmodel)
 
             implementation(libs.kotlinx.coroutines.core)
+
+            // Logger
+            implementation(libs.kermit)
         }
 
         commonTest.dependencies {

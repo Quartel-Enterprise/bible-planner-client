@@ -1,9 +1,12 @@
 package com.quare.bibleplanner.core.verseannotations.data.repository
 
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.verseannotations.data.datasource.NoteDrawingFileStore
 import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteDrawingCodec
 import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFile
+import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFileListing
 import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFileStatus
 import com.quare.bibleplanner.core.verseannotations.data.sync.NoteDrawingSyncRequests
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
@@ -17,12 +20,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class NoteDrawingRepositoryImpl(
     private val verseNoteDao: VerseNoteDao,
     private val fileStore: NoteDrawingFileStore,
     private val codec: NoteDrawingCodec,
     private val requests: NoteDrawingSyncRequests,
+    private val isSignedOut: IsSignedOut,
     private val dispatcher: CoroutineDispatcher,
 ) : NoteDrawingRepository {
     private val drawingStatuses = listOf(
@@ -30,28 +36,51 @@ internal class NoteDrawingRepositoryImpl(
         NoteDrawingFileStatus.STORED,
     )
 
+    // Why: a margin watches a note per verse, and one listing of the folder answers all of them until a file changes.
+    private val filesMutex = Mutex()
+    private var listedFiles: NoteDrawingFileListing? = null
+
     // Why: the strokes are read only when this drawing changed or arrived, not on every file of another note.
     override fun observeDrawing(noteId: String): Flow<NoteDrawingContent> = combine(
         verseNoteDao.getNoteDrawingUpdatedAtFlow(noteId),
         fileStore.revision,
-    ) { drawingUpdatedAt, _ ->
+    ) { drawingUpdatedAt, revision ->
         drawingUpdatedAt to (
-            drawingUpdatedAt != null && fileStore.fetchFiles().any { file ->
+            drawingUpdatedAt != null && fetchFiles(revision).any { file ->
                 file.isDrawingOf(noteId) && file.updatedAtEpochMillis == drawingUpdatedAt
             }
         )
     }.distinctUntilChanged()
         .map { (drawingUpdatedAt, _) ->
-            if (drawingUpdatedAt == null) {
-                createEmptyContent(NoteDrawingStatus.NONE)
-            } else {
-                readOrNull(
+            when (drawingUpdatedAt) {
+                null -> createEmptyContent(NoteDrawingStatus.NONE)
+
+                UNKNOWN_DRAWING_UPDATED_AT -> createEmptyContent(getUnknownDrawingStatus())
+
+                else -> readOrNull(
                     noteId = noteId,
                     drawingUpdatedAtEpochMillis = drawingUpdatedAt,
                 )?.let(codec::decode) ?: createEmptyContent(NoteDrawingStatus.NOT_DOWNLOADED)
             }
         }.onStart { requests.addNote(noteId) }
         .flowOn(dispatcher)
+
+    /*
+     * Why: until the account answers, a note of an older version may have a drawing this device never saw, and strokes
+     * over it would replace it. Without an account there is nobody to have made one, so the note can be drawn on.
+     */
+    private suspend fun getUnknownDrawingStatus(): NoteDrawingStatus =
+        if (isSignedOut()) NoteDrawingStatus.NONE else NoteDrawingStatus.NOT_DOWNLOADED
+
+    private suspend fun fetchFiles(revision: Int): List<NoteDrawingFile> = filesMutex.withLock {
+        listedFiles?.takeIf { it.revision == revision }?.files
+            ?: fileStore.fetchFiles().also { files ->
+                listedFiles = NoteDrawingFileListing(
+                    revision = revision,
+                    files = files,
+                )
+            }
+    }
 
     override suspend fun save(
         noteId: String,

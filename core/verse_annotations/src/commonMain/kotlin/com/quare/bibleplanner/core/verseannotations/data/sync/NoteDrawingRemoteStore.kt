@@ -17,7 +17,10 @@ internal class NoteDrawingRemoteStore(
         text: String,
     ) {
         bucketApi.upload(
-            path = getPath(userId, noteId),
+            path = getPath(
+                userId = userId,
+                noteId = noteId,
+            ),
             data = text.encodeToByteArray(),
         ) {
             upsert = true
@@ -31,7 +34,12 @@ internal class NoteDrawingRemoteStore(
         noteId: String,
         drawingUpdatedAtEpochMillis: Long,
     ): String = bucketApi
-        .downloadAuthenticated(getPath(userId, noteId)) {
+        .downloadAuthenticated(
+            getPath(
+                userId = userId,
+                noteId = noteId,
+            ),
+        ) {
             cacheNonce = drawingUpdatedAtEpochMillis.toString()
         }.decodeToString()
 
@@ -39,7 +47,14 @@ internal class NoteDrawingRemoteStore(
         userId: String,
         noteIds: List<String>,
     ) {
-        bucketApi.delete(noteIds.map { noteId -> getPath(userId, noteId) })
+        bucketApi.delete(
+            noteIds.map { noteId ->
+                getPath(
+                    userId = userId,
+                    noteId = noteId,
+                )
+            },
+        )
     }
 
     suspend fun fetchStates(

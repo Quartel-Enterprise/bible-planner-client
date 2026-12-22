@@ -132,10 +132,8 @@ interface VerseNoteDao {
         remoteUpdatedAt: Long,
     ): Int
 
-    @Query(
-        "SELECT NULLIF(drawingUpdatedAtEpochMillis, $UNKNOWN_DRAWING_UPDATED_AT) FROM verse_notes " +
-            "WHERE id = :noteId AND isDeleted = 0",
-    )
+    // Why: brings the unknown marker as it is, since not knowing of a drawing isn't the same as there being none.
+    @Query("SELECT drawingUpdatedAtEpochMillis FROM verse_notes WHERE id = :noteId AND isDeleted = 0")
     fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?>
 
     @Query(
@@ -149,6 +147,12 @@ interface VerseNoteDao {
             "isDeleted, updatedAtEpochMillis FROM verse_notes",
     )
     suspend fun getNoteDrawingStates(): List<VerseNoteDrawingState>
+
+    // Why: brings a deleted note too, and the unknown marker as it is: what a save is about to write over.
+    @Query(
+        "SELECT id, drawingUpdatedAtEpochMillis, isDeleted, updatedAtEpochMillis FROM verse_notes WHERE id = :noteId",
+    )
+    suspend fun getNoteDrawingState(noteId: String): VerseNoteDrawingState?
 
     /*
      * Why: one millisecond past the deletion is enough for the server to take it, and a note another device revived

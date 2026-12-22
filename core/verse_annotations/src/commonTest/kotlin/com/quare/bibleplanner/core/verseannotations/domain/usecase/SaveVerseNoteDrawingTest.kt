@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
 import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseNoteRepository
@@ -59,6 +60,28 @@ internal class SaveVerseNoteDrawingTest {
         assertEquals(
             expected = mapOf(note.id to mapOf(NOW to newDrawing)),
             actual = drawings.drawings.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a note whose drawing nobody saw here WHEN emptying its text THEN keeps the note`() = runTest {
+        // Given
+        prepareScenario(
+            existingNote = existingNote().copy(drawingUpdatedAtEpochMillis = null),
+            emptyStatus = NoteDrawingStatus.NOT_DOWNLOADED,
+        )
+        drawings.drawings.value = emptyMap()
+
+        // When
+        save(
+            text = "",
+            drawingEdit = NoteDrawingEdit.Keep,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(""),
+            actual = notes.notes.value.map { it.text },
         )
     }
 
@@ -307,9 +330,13 @@ internal class SaveVerseNoteDrawingTest {
     private fun prepareScenario(
         existingNote: VerseNote?,
         isTooLarge: Boolean = false,
+        emptyStatus: NoteDrawingStatus = NoteDrawingStatus.NONE,
     ) {
         notes = FakeVerseNoteRepository(initialNotes = listOfNotNull(existingNote))
-        drawings = FakeNoteDrawingRepository(isTooLarge = isTooLarge)
+        drawings = FakeNoteDrawingRepository(
+            isTooLarge = isTooLarge,
+            emptyStatus = emptyStatus,
+        )
         existingNote?.let { note ->
             drawings.drawings.value = mapOf(note.id to mapOf<Long, NoteDrawing>(OLD to oldDrawing))
         }
