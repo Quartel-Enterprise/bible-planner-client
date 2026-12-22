@@ -92,8 +92,14 @@ internal fun EpisodePlayerSettingsSheet(
             isChecked = state.isAudioOnly,
             onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled)) },
         )
-        // Why: the keys are changed by pressing them, so without a keyboard there is nothing to do there.
-        if (LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY) {
+        /*
+         * Why: the keys are changed by pressing them, so without a keyboard there is nothing to do there; one folded
+         * away behind a tablet's cover still reports its type, but not as shown.
+         */
+        val configuration = LocalConfiguration.current
+        val hasKeyboard = configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
+            configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+        if (hasKeyboard) {
             SettingValueRow(
                 icon = Icons.Rounded.Keyboard,
                 title = stringResource(R.string.episode_player_shortcuts),

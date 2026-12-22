@@ -32,10 +32,14 @@ export function useNewShortcutKey(edit: EpisodePlayerShortcutEdit | null | undef
       const isOnAction = event.target instanceof Element && event.target.closest(`[${EDIT_ACTIONS}]`) !== null
       if (isOnAction && (event.key === 'Enter' || event.key === ' ')) return
       event.stopImmediatePropagation()
-      if (!event.metaKey && (!event.ctrlKey || event.getModifierState('AltGraph'))) event.preventDefault()
+      const isTaken = !event.metaKey && (!event.ctrlKey || event.getModifierState('AltGraph'))
+      if (isTaken) event.preventDefault()
       if (event.repeat) return
-      // Why: Firefox clicks the focused button as Space is let go, which would start another change.
-      window.addEventListener('keyup', preventDefault, { capture: true, once: true })
+      /*
+       * Why: Firefox clicks the focused button as Space is let go, which would start another change. Only then, or a
+       * key whose release never comes (a command that took the window away) would leave it to swallow a later one.
+       */
+      if (isTaken && event.key === ' ') window.addEventListener('keyup', preventDefault, { capture: true, once: true })
       if (event.key === 'Escape') player.handleShortcutEditCancelClick()
       else if (event.key === 'Enter' && current?.refusal === 'conflict') player.handleShortcutReplaceClick()
       else player.handleShortcutNewKeyPress(pressedKey(event))

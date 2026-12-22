@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // Why: the player's keys, kept on the device, and the one the person is changing in their list.
 internal class EpisodePlayerShortcutEditor(
@@ -24,6 +26,9 @@ internal class EpisodePlayerShortcutEditor(
 ) {
     val edit: StateFlow<EpisodePlayerShortcutEditUiModel?>
         field = MutableStateFlow<EpisodePlayerShortcutEditUiModel?>(null)
+
+    // Why: a change reads the saved keys and writes them back, so two in a row mustn't interleave and lose the first.
+    private val writeMutex = Mutex()
 
     fun observeShortcuts(): Flow<List<EpisodePlayerShortcutUiModel>> =
         observeEpisodeShortcutKeys().map(keysResolver::resolve)
@@ -44,7 +49,7 @@ internal class EpisodePlayerShortcutEditor(
 
             EpisodePlayerShortcutEditUiEvent.OnRestoreDefaultsClick -> {
                 close()
-                setEpisodeShortcutKeys(emptyMap())
+                writeMutex.withLock { setEpisodeShortcutKeys(emptyMap()) }
             }
         }
     }
@@ -129,14 +134,16 @@ internal class EpisodePlayerShortcutEditor(
         isReplacement: Boolean,
     ) {
         close()
-        setEpisodeShortcutKeys(
-            keysResolver.createChange(
-                changedKeys = observeEpisodeShortcutKeys().first(),
-                shortcut = current.shortcut,
-                previousKey = current.key,
-                newKey = key,
-            ),
-        )
+        writeMutex.withLock {
+            setEpisodeShortcutKeys(
+                keysResolver.createChange(
+                    changedKeys = observeEpisodeShortcutKeys().first(),
+                    shortcut = current.shortcut,
+                    previousKey = current.key,
+                    newKey = key,
+                ),
+            )
+        }
         trackEvent(
             name = AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_CHANGED,
             params = mapOf(

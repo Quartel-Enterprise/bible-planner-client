@@ -153,6 +153,11 @@ private struct EpisodePlayerNewKey: View {
             .onAppear { isFocused = true }
             .onKeyPress(phases: .down) { press in
                 guard press.key != .tab else { return .ignored }
+                // Escape reaches this box before the sheet's own shortcut, so it ends the change here.
+                if press.key == .escape {
+                    onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared)
+                    return .handled
+                }
                 if press.key == .return, isConflict {
                     onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
                     return .handled
