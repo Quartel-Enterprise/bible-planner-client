@@ -29,13 +29,15 @@ struct ReadNoteMarginSlice: Identifiable, Equatable {
     let note: MarginNoteUiModel
     /// The note's top from the row's: negative in the rows below the one it starts at.
     let offset: CGFloat
+    /// Whether the note's top is beside this row, which is true of one row only.
+    let isStart: Bool
 
     var id: String {
         note.noteId
     }
 
     static func == (lhs: ReadNoteMarginSlice, rhs: ReadNoteMarginSlice) -> Bool {
-        lhs.note === rhs.note && lhs.offset == rhs.offset
+        lhs.note === rhs.note && lhs.offset == rhs.offset && lhs.isStart == rhs.isStart
     }
 }
 
@@ -74,7 +76,15 @@ struct ReadNoteMarginLayout {
                 }
             }
             if !reaching.isEmpty {
-                slices[row] = reaching.map { ReadNoteMarginSlice(note: $0.note, offset: $0.top) }
+                // The last row makes room for every note that runs past it.
+                let end = row == rows.last ? .infinity : rowHeights[row] ?? .infinity
+                slices[row] = reaching.map { reached in
+                    ReadNoteMarginSlice(
+                        note: reached.note,
+                        offset: reached.top,
+                        isStart: reached.top >= 0 && reached.top < end
+                    )
+                }
             }
             guard let height = rowHeights[row] else {
                 // A row the list never showed, as above a verse the reader opened at: what is above it is unknown.

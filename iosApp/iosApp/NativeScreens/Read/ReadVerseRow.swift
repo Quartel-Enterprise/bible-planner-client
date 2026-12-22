@@ -70,6 +70,10 @@ struct ReadVerseRow: View {
                     .animation(.easeInOut(duration: 0.3), value: isListening)
             )
         }
+        // Another Bible version may have no heading here, and a heading that is gone tells no height.
+        .onChange(of: verse.heading == nil, initial: true) { _, isMissing in
+            if isMissing { onHeadingHeightChange?(0) }
+        }
     }
 
     private var accessibilityValue: String {

@@ -49,6 +49,8 @@ final class ReadNoteMarginModel {
     }
 
     func setHeadingHeight(_ height: CGFloat, for row: ReadItemID) {
+        // Most verses have no heading and say so with a 0, which changes nothing.
+        guard headingHeights[row, default: 0] != height else { return }
         set(height, in: \.headingHeights, for: row, chapter: row.chapter)
     }
 
