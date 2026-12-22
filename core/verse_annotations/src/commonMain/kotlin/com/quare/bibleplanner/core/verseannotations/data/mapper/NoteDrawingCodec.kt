@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.verseannotations.data.dto.NoteDrawingHeaderDt
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteStrokePoint
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
@@ -29,12 +30,22 @@ internal class NoteDrawingCodec(
         NoteDrawingDto(
             version = VERSION,
             updatedAtEpochMillis = updatedAtEpochMillis,
-            canvasWidth = drawing.canvasWidth,
-            canvasHeight = drawing.canvasHeight,
+            canvasWidth = drawing.canvasWidth.orExtentOf(drawing) { it.positionX },
+            canvasHeight = drawing.canvasHeight.orExtentOf(drawing) { it.positionY },
             // Why: a stroke without points draws nothing and no platform can rebuild it.
             strokes = drawing.strokes.filter { it.strokePoints.isNotEmpty() }.map(noteStrokeMapper::toDto),
         ),
     )
+
+    // Why: a canvas not laid out yet may report no real size, which JSON can't hold; the strokes still show where it ends.
+    private fun Double.orExtentOf(
+        drawing: NoteDrawing,
+        getPosition: (NoteStrokePoint) -> Double,
+    ): Double = takeIf { it.isFinite() } ?: drawing.strokes
+        .flatMap { it.strokePoints }
+        .map(getPosition)
+        .filter { it.isFinite() }
+        .maxOrNull() ?: 0.0
 
     // Why: null when the text isn't a drawing at all, such as an error page a proxy answered with.
     fun decodeUpdatedAt(text: String): Long? =

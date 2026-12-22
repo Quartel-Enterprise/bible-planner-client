@@ -68,7 +68,8 @@ class VerseNoteViewModel internal constructor(
                 inputMode = VerseNoteInputMode.TEXT,
                 noteDrawing = null,
                 drawingStatus = NoteDrawingStatus.NONE,
-                isDrawingEditable = true,
+                // Why: until the stored note says whether it has a drawing, strokes could replace one unseen.
+                isDrawingEditable = route.noteId == null,
                 isDrawingTooLarge = false,
                 isSaveEnabled = false,
                 isExisting = noteId != null,

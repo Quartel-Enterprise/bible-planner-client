@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityM
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.fake.FakeNoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteDao
+import com.quare.bibleplanner.core.verseannotations.fake.noteDrawing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -22,6 +23,7 @@ internal class VerseNoteRepositoryImplTest {
     )
     private lateinit var repository: VerseNoteRepositoryImpl
     private lateinit var dao: FakeVerseNoteDao
+    private lateinit var drawings: FakeNoteDrawingRepository
 
     @Test
     fun `GIVEN stored notes WHEN observing a chapter THEN emits its live notes with their verses in order`() = runTest {
@@ -225,6 +227,26 @@ internal class VerseNoteRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN notes with drawings WHEN deleting one THEN drops its files only`() = runTest {
+        // Given
+        prepareScenario(initialNotes = listOf(noteEntity(id = "note-1"), noteEntity(id = "note-2")))
+        val versions = mapOf(OLD_TIMESTAMP to noteDrawing())
+        drawings.drawings.value = mapOf(
+            "note-1" to versions,
+            "note-2" to versions,
+        )
+
+        // When
+        repository.delete("note-1")
+
+        // Then
+        assertEquals(
+            expected = mapOf("note-2" to versions),
+            actual = drawings.drawings.value.filterValues { it.isNotEmpty() },
+        )
+    }
+
+    @Test
     fun `GIVEN stored notes WHEN observing a version THEN emits every live note of it`() = runTest {
         // Given
         prepareScenario(
@@ -302,11 +324,12 @@ internal class VerseNoteRepositoryImplTest {
             initialNotes = initialNotes,
             initialVerses = initialVerses,
         )
+        drawings = FakeNoteDrawingRepository()
         repository = VerseNoteRepositoryImpl(
             verseNoteDao = dao,
             verseNoteEntityMapper = VerseNoteEntityMapper(),
             currentTimestampProvider = { NOW },
-            noteDrawingRepository = FakeNoteDrawingRepository(),
+            noteDrawingRepository = drawings,
         )
     }
 

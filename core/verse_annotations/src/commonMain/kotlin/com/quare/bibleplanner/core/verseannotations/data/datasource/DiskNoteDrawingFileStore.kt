@@ -37,8 +37,13 @@ internal class DiskNoteDrawingFileStore(
     }
 
     override suspend fun readOrNull(file: NoteDrawingFile): String? = onDisk {
-        val path = toPath(file)
-        if (SystemFileSystem.exists(path)) SystemFileSystem.source(path).buffered().use { it.readString() } else null
+        // Why: an id that can't name a file has no drawing here, and must not end the flow of the other notes.
+        val path = if (noteIdRegex.matches(file.noteId)) toPath(file) else null
+        if (path != null && SystemFileSystem.exists(path)) {
+            SystemFileSystem.source(path).buffered().use { it.readString() }
+        } else {
+            null
+        }
     }
 
     // Why: written beside its place and moved there whole, so an app killed halfway never leaves half a drawing.

@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.provider.room.createInMemoryDatabase
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
+import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -238,6 +239,180 @@ internal class VerseNoteDaoTest {
         )
     }
 
+    @Test
+    fun `GIVEN live and deleted notes with a drawing WHEN observing its timestamp THEN only the live one has it`() =
+        runTest {
+            // Given
+            dao.upsertNote(
+                note(
+                    updatedAt = 10L,
+                    drawingUpdatedAt = 5L,
+                ),
+            )
+            dao.upsertNote(
+                note(
+                    id = "deleted",
+                    updatedAt = 10L,
+                    drawingUpdatedAt = 5L,
+                    isDeleted = true,
+                ),
+            )
+
+            // When
+            val timestamps = listOf(NOTE_ID, "deleted", "missing").map { noteId ->
+                dao.getNoteDrawingUpdatedAtFlow(noteId).first()
+            }
+
+            // Then
+            assertEquals(
+                expected = listOf(5L, null, null),
+                actual = timestamps,
+            )
+        }
+
+    @Test
+    fun `GIVEN live and deleted notes WHEN reading the drawing states THEN tells both`() = runTest {
+        // Given
+        dao.upsertNote(
+            note(
+                updatedAt = 10L,
+                drawingUpdatedAt = 5L,
+            ),
+        )
+        dao.upsertNote(
+            note(
+                id = "deleted",
+                updatedAt = 20L,
+                isDeleted = true,
+            ),
+        )
+
+        // When
+        val states = dao.getNoteDrawingStates()
+
+        // Then
+        assertEquals(
+            expected = setOf(
+                VerseNoteDrawingState(
+                    id = NOTE_ID,
+                    drawingUpdatedAtEpochMillis = 5L,
+                    isDeleted = false,
+                    updatedAtEpochMillis = 10L,
+                ),
+                VerseNoteDrawingState(
+                    id = "deleted",
+                    drawingUpdatedAtEpochMillis = null,
+                    isDeleted = true,
+                    updatedAtEpochMillis = 20L,
+                ),
+            ),
+            actual = states.toSet(),
+        )
+        assertEquals(
+            expected = states,
+            actual = dao.getNoteDrawingStatesFlow().first(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a deleted note with a drawing WHEN clearing it THEN moves the row one millisecond as pending`() =
+        runTest {
+            // Given
+            val deleted = note(
+                updatedAt = 10L,
+                isPendingSync = false,
+                drawingUpdatedAt = 5L,
+                isDeleted = true,
+            )
+            dao.upsertNote(deleted)
+
+            // When
+            dao.clearDeletedNoteDrawing(
+                noteId = NOTE_ID,
+                expectedUpdatedAt = 10L,
+            )
+
+            // Then
+            assertEquals(
+                expected = deleted.copy(
+                    drawingUpdatedAtEpochMillis = null,
+                    updatedAtEpochMillis = 11L,
+                    isPendingSync = true,
+                ),
+                actual = dao.getNoteById(NOTE_ID)?.note,
+            )
+        }
+
+    @Test
+    fun `GIVEN a live note and one changed since WHEN clearing their drawings THEN leaves both`() = runTest {
+        // Given
+        val live = note(
+            updatedAt = 10L,
+            drawingUpdatedAt = 5L,
+        )
+        val changed = note(
+            id = "changed",
+            updatedAt = 11L,
+            drawingUpdatedAt = 5L,
+            isDeleted = true,
+        )
+        val notes = listOf(live, changed)
+        notes.forEach { dao.upsertNote(it) }
+
+        // When
+        notes.forEach { note ->
+            dao.clearDeletedNoteDrawing(
+                noteId = note.id,
+                expectedUpdatedAt = 10L,
+            )
+        }
+
+        // Then
+        assertEquals(
+            expected = notes,
+            actual = notes.map { dao.getNoteById(it.id)?.note },
+        )
+    }
+
+    @Test
+    fun `GIVEN synced notes WHEN applying newer remote ones THEN bring the remote drawing or its absence`() = runTest {
+        // Given
+        val local = listOf(
+            note(
+                id = "drawn",
+                updatedAt = 10L,
+                isPendingSync = false,
+            ),
+            note(
+                id = "cleared",
+                updatedAt = 10L,
+                isPendingSync = false,
+                drawingUpdatedAt = 5L,
+            ),
+        )
+        local.forEach { dao.upsertNote(it) }
+
+        // When
+        listOf(20L, null)
+            .zip(local) { drawingUpdatedAt, note ->
+                note.copy(
+                    updatedAtEpochMillis = 20L,
+                    drawingUpdatedAtEpochMillis = drawingUpdatedAt,
+                )
+            }.forEach { remote ->
+                dao.applyRemoteNote(
+                    note = remote,
+                    verses = emptyList(),
+                )
+            }
+
+        // Then
+        assertEquals(
+            expected = listOf(20L, null),
+            actual = local.map { dao.getNoteById(it.id)?.note?.drawingUpdatedAtEpochMillis },
+        )
+    }
+
     private fun verses(vararg numbers: Int): List<VerseNoteVerseEntity> = numbers.mapIndexed { index, number ->
         VerseNoteVerseEntity(
             noteId = NOTE_ID,
@@ -251,14 +426,16 @@ internal class VerseNoteDaoTest {
         id: String = NOTE_ID,
         isPendingSync: Boolean = true,
         text: String = "A note",
+        drawingUpdatedAt: Long? = null,
+        isDeleted: Boolean = false,
     ): VerseNoteEntity = VerseNoteEntity(
         id = id,
         bibleVersionId = VERSION_ID,
         bookId = BOOK_ID,
         chapterNumber = CHAPTER,
         text = text,
-        drawingUpdatedAtEpochMillis = null,
-        isDeleted = false,
+        drawingUpdatedAtEpochMillis = drawingUpdatedAt,
+        isDeleted = isDeleted,
         createdAtEpochMillis = 1L,
         updatedAtEpochMillis = updatedAt,
         isPendingSync = isPendingSync,

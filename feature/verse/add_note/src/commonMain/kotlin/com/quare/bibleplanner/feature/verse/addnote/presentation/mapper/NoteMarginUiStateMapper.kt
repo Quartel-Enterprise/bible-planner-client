@@ -12,20 +12,17 @@ internal class NoteMarginUiStateMapper {
         drafts: Map<String, MarginDrawingDraft>,
     ): NoteMarginUiState {
         val storedNotes = notes.map { note ->
-            val draft = drafts[note.verseNote.id]?.takeIf { it.isShownOver(note) }
+            val draft = drafts[note.verseNote.id]?.takeUnless { it.hasLanded(note.verseNote) }
             if (draft == null) note.toUiModel() else note.toUiModel().withDraft(draft)
         }
         val storedIds = notes.map { it.verseNote.id }.toSet()
         val newNotes = drafts.values
-            .filter { it.noteId !in storedIds && it.baseVersion == null && it.noteDrawing.strokes.isNotEmpty() }
+            .filter { it.noteId !in storedIds && it.isNewNote && it.noteDrawing.strokes.isNotEmpty() }
             .map(::createNewNote)
         return NoteMarginUiState(
             marginNotes = (storedNotes + newNotes).sortedBy { it.verseNumbers.min() },
         )
     }
-
-    private fun MarginDrawingDraft.isShownOver(note: MarginNote): Boolean =
-        !isSaved || note.verseNote.drawingUpdatedAtEpochMillis == baseVersion
 
     private fun MarginNote.toUiModel(): MarginNoteUiModel = MarginNoteUiModel(
         noteId = verseNote.id,

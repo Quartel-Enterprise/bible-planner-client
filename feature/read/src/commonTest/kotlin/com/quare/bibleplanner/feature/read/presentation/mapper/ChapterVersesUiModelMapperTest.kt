@@ -232,6 +232,43 @@ internal class ChapterVersesUiModelMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a note written by hand WHEN mapping THEN marks only its verses as handwritten`() {
+        // Given
+        prepareScenario()
+        val verses = (1..3).map { number ->
+            verse(
+                number = number,
+                versions = listOf(ESV),
+            )
+        }
+        val annotations = noAnnotations.copy(
+            noteIdByVerse = mapOf(
+                1 to "drawn-note",
+                2 to "drawn-note",
+                3 to "typed-note",
+            ),
+            noteVerseNumbersById = mapOf(
+                "drawn-note" to listOf(1, 2),
+                "typed-note" to listOf(3),
+            ),
+            handwrittenNoteIds = setOf("drawn-note"),
+        )
+
+        // When
+        val result = mapper.map(
+            versesWithTexts = verses,
+            versionId = ESV,
+            annotations = annotations,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(true, true, false),
+            actual = result.map { it.noteMark?.isHandwritten },
+        )
+    }
+
     private fun verse(
         number: Int,
         versions: List<String>,

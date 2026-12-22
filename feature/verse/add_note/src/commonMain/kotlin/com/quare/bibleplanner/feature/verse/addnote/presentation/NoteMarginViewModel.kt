@@ -58,6 +58,7 @@ class NoteMarginViewModel internal constructor(
     private val saveDelay: Duration = 1.seconds
     private val drafts = MutableStateFlow(emptyMap<String, MarginDrawingDraft>())
     private val saveJobs = mutableMapOf<String, Job>()
+    private val newNoteIdByVerse = mutableMapOf<Int, String>()
 
     // Why: the free limit counts the notes already written, so two new ones must not be checked side by side.
     private val saveMutex = Mutex()
@@ -106,7 +107,7 @@ class NoteMarginViewModel internal constructor(
     }
 
     private fun updateDrawing(event: NoteMarginUiEvent.OnDrawingChange) {
-        val noteId = event.noteId ?: findNewNoteId(event.verseNumber) ?: Uuid.random().toString()
+        val noteId = event.noteId ?: findNewNoteId(event.verseNumber) ?: createNewNoteId(event.verseNumber)
         // Why: drawing over one that hasn't arrived, or that this version can't read, would replace it unseen.
         if (uiState.value.marginNotes.any { it.noteId == noteId && !it.isDrawingEditable }) return
         val storedNote = findNote(noteId)
@@ -117,8 +118,9 @@ class NoteMarginViewModel internal constructor(
                     noteId = noteId,
                     verseNumber = event.verseNumber,
                     noteDrawing = event.noteDrawing,
-                    baseVersion = storedNote?.verseNote?.drawingUpdatedAtEpochMillis,
+                    isNewNote = storedNote == null,
                     isSaved = false,
+                    savedAt = null,
                     isTooLarge = false,
                 )
             )
@@ -131,11 +133,16 @@ class NoteMarginViewModel internal constructor(
         }
     }
 
-    // Why: until the first save lands, every stroke beside the same verse still arrives without an id.
-    private fun findNewNoteId(verseNumber: Int): String? = drafts.value.values
-        .find { draft ->
-            draft.baseVersion == null && draft.verseNumber == verseNumber && findNote(draft.noteId) == null
-        }?.noteId
+    /*
+     * Why: the canvas learns a new note's id only once the note is listed, so strokes still arrive without one until
+     * then. A note since deleted no longer counts, and the verse starts another.
+     */
+    private fun findNewNoteId(verseNumber: Int): String? =
+        newNoteIdByVerse[verseNumber]?.takeIf { noteId -> noteId in drafts.value || findNote(noteId) != null }
+
+    private fun createNewNoteId(verseNumber: Int): String = Uuid.random().toString().also { noteId ->
+        newNoteIdByVerse[verseNumber] = noteId
+    }
 
     private fun findNote(noteId: String): MarginNote? = notes.value.find { it.verseNote.id == noteId }
 
@@ -143,7 +150,11 @@ class NoteMarginViewModel internal constructor(
         saveMutex.withLock {
             val draft = drafts.value[noteId]?.takeUnless { it.isSaved } ?: return
             val storedNote = getVerseNote(noteId)
-            if (storedNote == null && draft.noteDrawing.strokes.isNotEmpty() && shouldBlockAddVerseNote()) {
+            if (storedNote == null && draft.noteDrawing.strokes.isEmpty()) {
+                drafts.update { current -> if (current[noteId] == draft) current - noteId else current }
+                return
+            }
+            if (storedNote == null && shouldBlockAddVerseNote()) {
                 blockNewNote(draft)
                 return
             }
@@ -162,6 +173,7 @@ class NoteMarginViewModel internal constructor(
                 draft = draft,
                 result = result,
                 isExisting = storedNote != null,
+                savedAt = getVerseNote(noteId)?.updatedAtEpochMillis,
             )
         }
     }
@@ -171,6 +183,7 @@ class NoteMarginViewModel internal constructor(
         draft: MarginDrawingDraft,
         result: SaveVerseNoteResult,
         isExisting: Boolean,
+        savedAt: Long?,
     ) {
         val isSaved = result == SaveVerseNoteResult.SAVED
         drafts.update { current ->
@@ -178,6 +191,7 @@ class NoteMarginViewModel internal constructor(
                 current + (
                     draft.noteId to draft.copy(
                         isSaved = isSaved,
+                        savedAt = savedAt,
                         isTooLarge = !isSaved,
                     )
                 )
@@ -205,10 +219,7 @@ class NoteMarginViewModel internal constructor(
     // Why: a draft kept past its note's arrival would bring the note back on screen after someone deletes it.
     private fun dropLandedDrafts() {
         drafts.update { current ->
-            current.filterValues { draft ->
-                val storedNote = findNote(draft.noteId)?.verseNote
-                !draft.isSaved || storedNote == null || storedNote.drawingUpdatedAtEpochMillis == draft.baseVersion
-            }
+            current.filterValues { draft -> !draft.hasLanded(findNote(draft.noteId)?.verseNote) }
         }
     }
 
