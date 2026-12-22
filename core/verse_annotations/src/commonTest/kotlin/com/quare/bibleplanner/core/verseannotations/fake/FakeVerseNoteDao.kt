@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.verseannotations.fake
 
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
@@ -103,7 +104,7 @@ internal class FakeVerseNoteDao(
     ): Int {
         var changedRows = 0
         notes.value = notes.value.map { note ->
-            if (note.id == noteId && !note.isPendingSync && note.updatedAtEpochMillis < remoteUpdatedAt) {
+            if (note.id == noteId && !note.isPendingSync && note.isBehind(remoteUpdatedAt)) {
                 changedRows++
                 note.copy(
                     bibleVersionId = bibleVersionId,
@@ -122,7 +123,7 @@ internal class FakeVerseNoteDao(
     }
 
     override fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?> = notes.map { currentNotes ->
-        currentNotes.find { it.id == noteId && !it.isDeleted }?.drawingUpdatedAtEpochMillis
+        currentNotes.find { it.id == noteId && !it.isDeleted }?.toKnownDrawing()
     }
 
     override fun getNoteDrawingStatesFlow(): Flow<List<VerseNoteDrawingState>> = notes.map(::toDrawingStates)
@@ -161,11 +162,17 @@ internal class FakeVerseNoteDao(
         verses.value = emptyList()
     }
 
+    private fun VerseNoteEntity.isBehind(remoteUpdatedAt: Long): Boolean = updatedAtEpochMillis < remoteUpdatedAt ||
+        (updatedAtEpochMillis == remoteUpdatedAt && drawingUpdatedAtEpochMillis == UNKNOWN_DRAWING_UPDATED_AT)
+
+    private fun VerseNoteEntity.toKnownDrawing(): Long? =
+        drawingUpdatedAtEpochMillis.takeUnless { it == UNKNOWN_DRAWING_UPDATED_AT }
+
     private fun toDrawingStates(currentNotes: List<VerseNoteEntity>): List<VerseNoteDrawingState> =
         currentNotes.map { note ->
             VerseNoteDrawingState(
                 id = note.id,
-                drawingUpdatedAtEpochMillis = note.drawingUpdatedAtEpochMillis,
+                drawingUpdatedAtEpochMillis = note.toKnownDrawing(),
                 isDeleted = note.isDeleted,
                 updatedAtEpochMillis = note.updatedAtEpochMillis,
             )

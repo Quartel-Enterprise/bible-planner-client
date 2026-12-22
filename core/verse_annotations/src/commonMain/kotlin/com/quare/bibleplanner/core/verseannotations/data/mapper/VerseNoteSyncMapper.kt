@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.core.verseannotations.data.mapper
 
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
+import com.quare.bibleplanner.core.verseannotations.data.dto.UNKNOWN_DRAWING
 import com.quare.bibleplanner.core.verseannotations.data.dto.VerseNoteDto
 
 internal class VerseNoteSyncMapper(
@@ -19,10 +21,13 @@ internal class VerseNoteSyncMapper(
         chapterNumber = relation.note.chapterNumber,
         verseNumbers = relation.verses.sortedBy { it.position }.map { it.verseNumber },
         text = relation.note.text,
-        drawingUpdatedAt = relation.note.drawingUpdatedAtEpochMillis?.let(syncTimestampMapper::toIso),
+        drawingUpdatedAt = relation.note.drawingUpdatedAtEpochMillis?.let(::toDrawingUpdatedAt),
         isDeleted = relation.note.isDeleted,
         updatedAt = syncTimestampMapper.toIso(relation.note.updatedAtEpochMillis),
     )
+
+    private fun toDrawingUpdatedAt(epochMillis: Long): String =
+        if (epochMillis == UNKNOWN_DRAWING_UPDATED_AT) UNKNOWN_DRAWING else syncTimestampMapper.toIso(epochMillis)
 
     /*
      * Why: the remote row has no creation stamp, so an unseen note uses its update time;

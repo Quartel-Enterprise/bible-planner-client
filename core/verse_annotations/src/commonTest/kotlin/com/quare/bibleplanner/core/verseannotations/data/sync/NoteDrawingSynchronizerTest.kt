@@ -200,6 +200,47 @@ internal class NoteDrawingSynchronizerTest {
     }
 
     @Test
+    fun `GIVEN a drawing asked for that never came WHEN a screen asks again THEN tries again`() = runTest {
+        // Given
+        prepareScenario(files = emptyList())
+        requests.addNote(NOTE_ID)
+        runPushLoop()
+        advanceTimeBy(1.hours)
+        account.objects[OBJECT_PATH] = drawingText(DRAWN)
+
+        // When
+        requests.addNote(NOTE_ID)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(stored),
+            actual = fileStore.fetchFiles(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a drawing going up WHEN a screen asks for another THEN goes up only once`() = runTest {
+        // Given
+        prepareScenario(files = listOf(pending))
+        account.onStorageRequest = { requests.addNote("note-2") }
+
+        // When
+        runPushLoop()
+        advanceTimeBy(1.hours)
+
+        // Then
+        assertEquals(
+            expected = 1,
+            actual = account.storageRequests.size,
+        )
+        assertEquals(
+            expected = listOf(stored),
+            actual = fileStore.fetchFiles(),
+        )
+    }
+
+    @Test
     fun `GIVEN a failing upload WHEN flushing before a logout THEN fails and keeps the drawing`() = runTest {
         // Given
         prepareScenario(files = listOf(pending))
@@ -245,12 +286,14 @@ internal class NoteDrawingSynchronizerTest {
     fun `GIVEN files of every kind WHEN clearing the local data THEN deletes them all`() = runTest {
         // Given
         prepareScenario(files = listOf(pending, stored, file(NoteDrawingFileStatus.PENDING_REMOVAL)))
+        requests.addNote(NOTE_ID)
 
         // When
         synchronizer.clearLocal()
 
         // Then
         assertTrue(fileStore.fetchFiles().isEmpty())
+        assertTrue(requests.noteIds.value.isEmpty())
     }
 
     @Test

@@ -45,6 +45,16 @@ internal class NoteDrawingRemoteStore(
     suspend fun fetchStates(
         userId: String,
         noteIds: List<String>,
+    ): List<VerseNoteStateDto> = noteIds.chunked(MAX_IDS_PER_REQUEST).flatMap { ids ->
+        fetchStatesOf(
+            userId = userId,
+            noteIds = ids,
+        )
+    }
+
+    private suspend fun fetchStatesOf(
+        userId: String,
+        noteIds: List<String>,
     ): List<VerseNoteStateDto> = supabaseClient
         .from(TABLE)
         .select(Columns.list(ID_COLUMN, UPDATED_AT_COLUMN)) {
@@ -64,5 +74,8 @@ internal class NoteDrawingRemoteStore(
         const val ID_COLUMN = "id"
         const val USER_ID_COLUMN = "user_id"
         const val UPDATED_AT_COLUMN = "updated_at"
+
+        // Why: the ids go in the address, and a login after weeks offline may bring more than one takes.
+        const val MAX_IDS_PER_REQUEST = 50
     }
 }

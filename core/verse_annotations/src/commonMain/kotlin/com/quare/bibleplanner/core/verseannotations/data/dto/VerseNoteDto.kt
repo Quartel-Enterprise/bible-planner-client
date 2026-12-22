@@ -3,6 +3,9 @@ package com.quare.bibleplanner.core.verseannotations.data.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+// Why: stands for a drawing only the account knows about; the row then goes up without the column, which keeps it there.
+internal const val UNKNOWN_DRAWING = "unknown"
+
 // Why: the passage is payload, not identity, so editing a note's verses keeps the same id.
 @Serializable
 internal data class VerseNoteDto(

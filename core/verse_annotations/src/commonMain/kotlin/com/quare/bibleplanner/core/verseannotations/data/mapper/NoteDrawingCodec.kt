@@ -41,11 +41,14 @@ internal class NoteDrawingCodec(
     private fun Double.orExtentOf(
         drawing: NoteDrawing,
         getPosition: (NoteStrokePoint) -> Double,
-    ): Double = takeIf { it.isFinite() } ?: drawing.strokes
+    ): Double = takeIf { it.isUsableSize() } ?: drawing.strokes
         .flatMap { it.strokePoints }
         .map(getPosition)
-        .filter { it.isFinite() }
-        .maxOrNull() ?: 0.0
+        .filter { it.isUsableSize() }
+        .maxOrNull() ?: 1.0
+
+    // Why: a screen divides by the canvas to scale the drawing, so zero is no size either.
+    private fun Double.isUsableSize(): Boolean = isFinite() && this > 0.0
 
     // Why: null when the text isn't a drawing at all, such as an error page a proxy answered with.
     fun decodeUpdatedAt(text: String): Long? =

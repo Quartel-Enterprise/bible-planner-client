@@ -690,6 +690,51 @@ internal class NoteMarginViewModelTest {
         assertEquals(listOf("margin_note_clicked"), trackedEvents.map { it.name })
     }
 
+    @Test
+    fun `GIVEN strokes not saved yet WHEN tapping their note THEN saves them before the editor opens`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(notes = listOf(typedMarginNote()))
+            draw(
+                drawing = secondDrawing,
+                noteId = EXISTING_NOTE_ID,
+            )
+
+            // When
+            viewModel.onEvent(NoteMarginUiEvent.OnNoteClick(EXISTING_NOTE_ID))
+            runCurrent()
+            val requestsWhenOpening = noteStore.requests.size
+            restPen()
+
+            // Then
+            assertEquals(1, requestsWhenOpening)
+            assertEquals(NoteDrawingEdit.Replace(secondDrawing), noteStore.requests.single().drawingEdit)
+            assertEquals(1, commands.size)
+        }
+
+    @Test
+    fun `GIVEN strokes not saved yet WHEN their note is deleted THEN does not bring it back`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                notes = listOf(typedMarginNote()),
+                maxNotes = 0,
+            )
+            draw(
+                drawing = secondDrawing,
+                noteId = EXISTING_NOTE_ID,
+            )
+
+            // When
+            noteStore.deleteAllAndPublish()
+            restPen()
+
+            // Then
+            assertTrue(noteStore.requests.isEmpty())
+            assertTrue(marginNotes.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
     private fun draw(
         drawing: NoteDrawing,
         noteId: String? = null,

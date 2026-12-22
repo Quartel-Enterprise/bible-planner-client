@@ -9,12 +9,21 @@ internal class NoteDrawingSyncRequests {
     val noteIds: StateFlow<Set<String>>
         field = MutableStateFlow(emptySet<String>())
 
+    // Why: opening the same note again asks for its drawing again, which the set alone can't tell.
+    val downloadCount: StateFlow<Int>
+        field = MutableStateFlow(0)
+
     // Why: a clear leaves its file after the note's row changed, so the row alone would wake the sync too early.
     val removalCount: StateFlow<Int>
         field = MutableStateFlow(0)
 
     fun addNote(noteId: String) {
         noteIds.update { it + noteId }
+        downloadCount.update(Int::inc)
+    }
+
+    fun clearNotes() {
+        noteIds.value = emptySet()
     }
 
     fun requestRemoval() {

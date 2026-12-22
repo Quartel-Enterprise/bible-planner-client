@@ -297,15 +297,16 @@ internal class NoteDrawingCodecTest {
                     ),
                 ),
             ),
-        ).copy(canvasWidth = Double.NaN)
+        )
+        val sizes = listOf(Double.NaN, 0.0)
 
         // When
-        val content = roundTrip(drawing)
+        val storedSizes = sizes.map { size -> roundTrip(drawing.copy(canvasWidth = size)).drawing?.canvasWidth }
 
         // Then
         assertEquals(
-            expected = 12.0,
-            actual = content.drawing?.canvasWidth,
+            expected = listOf<Double?>(12.0, 12.0),
+            actual = storedSizes,
         )
     }
 

@@ -1,18 +1,24 @@
 package com.quare.bibleplanner.core.verseannotations.data.sync
 
 import com.quare.bibleplanner.core.provider.supabase.testing.FakeRealtime
+import com.quare.bibleplanner.core.verseannotations.data.dto.UNKNOWN_DRAWING
 import com.quare.bibleplanner.core.verseannotations.data.dto.VerseNoteDto
 import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFileStatus
 import com.quare.bibleplanner.core.verseannotations.fake.FakeNoteDrawingAccount
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteDao
 import com.quare.bibleplanner.core.verseannotations.fake.PersistentNoteDrawingFileStore
+import com.quare.bibleplanner.core.verseannotations.fake.createNoteDrawingRemoteStore
 import com.quare.bibleplanner.core.verseannotations.fake.createNoteDrawingTransfer
 import com.quare.bibleplanner.core.verseannotations.fake.drawingFile
 import com.quare.bibleplanner.core.verseannotations.fake.drawingText
 import com.quare.bibleplanner.core.verseannotations.fake.drawnNoteEntity
+import io.ktor.http.HttpMethod
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -74,6 +80,56 @@ internal class VerseNoteRemoteStoreDrawingsTest {
             actual = Json.decodeFromString<List<VerseNoteDto>>(request.body),
         )
         assertTrue(account.objects.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a note whose drawing is unknown WHEN upserting it with others THEN its row leaves the column out`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            remoteStore.upsert(
+                listOf(
+                    dto,
+                    dto.copy(
+                        id = "note-2",
+                        drawingUpdatedAt = UNKNOWN_DRAWING,
+                    ),
+                ),
+            )
+
+            // Then
+            val rowsByRequest = account.supabase.requests
+                .filter { it.path == ROWS_PATH && it.method == HttpMethod.Post }
+                .map { request -> Json.parseToJsonElement(request.body).jsonArray.map { it.jsonObject } }
+            assertEquals(
+                expected = listOf(listOf("note-1"), listOf("note-2")),
+                actual = rowsByRequest.map { rows -> rows.map { it.getValue("id").jsonPrimitive.content } },
+            )
+            assertEquals(
+                expected = listOf(true, false),
+                actual = rowsByRequest.map { rows -> "drawing_updated_at" in rows.single() },
+            )
+        }
+
+    @Test
+    fun `GIVEN more notes than an address takes WHEN fetching their states THEN asks in parts`() = runTest {
+        // Given
+        prepareScenario()
+        val noteDrawingRemoteStore = createNoteDrawingRemoteStore(account.supabase)
+
+        // When
+        noteDrawingRemoteStore.fetchStates(
+            userId = "user-1",
+            noteIds = List(120) { index -> "note-$index" },
+        )
+
+        // Then
+        assertEquals(
+            expected = 3,
+            actual = account.supabase.requests.count { it.path == ROWS_PATH },
+        )
     }
 
     private suspend fun prepareScenario() {

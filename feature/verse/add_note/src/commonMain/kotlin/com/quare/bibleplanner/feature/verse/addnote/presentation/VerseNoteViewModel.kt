@@ -171,7 +171,7 @@ class VerseNoteViewModel internal constructor(
     }
 
     private fun openClearConfirmation() {
-        if (uiState.value.drawingStatus == NoteDrawingStatus.NONE) return
+        if (!canClearDrawing()) return
         trackEvent(
             name = AnalyticsEventNames.VERSE_NOTE_CLEAR_OPENED,
             params = emptyMap(),
@@ -179,8 +179,12 @@ class VerseNoteViewModel internal constructor(
         uiState.update { it.copy(isClearDrawingConfirmationVisible = true) }
     }
 
+    // Why: one this version can't read, or that hasn't arrived, would be erased without anyone having seen it.
+    private fun canClearDrawing(): Boolean = uiState.value.drawingStatus == NoteDrawingStatus.READY
+
     // Why: like erasing the text, it only reaches the note on save, so leaving without saving keeps the drawing.
     private fun clearDrawing() {
+        if (!canClearDrawing()) return
         isDrawingEdited = true
         uiState.update { state ->
             state

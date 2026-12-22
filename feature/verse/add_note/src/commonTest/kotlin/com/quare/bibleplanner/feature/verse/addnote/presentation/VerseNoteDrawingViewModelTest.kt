@@ -303,6 +303,23 @@ internal class VerseNoteDrawingViewModelTest {
     }
 
     @Test
+    fun `GIVEN a drawing nobody could see WHEN clearing THEN neither asks nor erases it`() = viewModelStore.runTest {
+        listOf(NoteDrawingStatus.UNSUPPORTED, NoteDrawingStatus.NOT_DOWNLOADED).forEach { status ->
+            // Given
+            prepareScenario(content = drawingContent(status))
+
+            // When
+            viewModel.onEvent(VerseNoteUiEvent.OnClearDrawingClick)
+            viewModel.onEvent(VerseNoteUiEvent.OnClearDrawingConfirm)
+
+            // Then
+            assertEquals(status, state.drawingStatus)
+            assertFalse(state.isClearDrawingConfirmationVisible)
+            assertFalse(state.isDrawingEditable)
+        }
+    }
+
+    @Test
     fun `GIVEN a drawing WHEN tapping clear THEN asks first and keeps it`() = viewModelStore.runTest {
         // Given
         prepareScenario(content = storedContent)

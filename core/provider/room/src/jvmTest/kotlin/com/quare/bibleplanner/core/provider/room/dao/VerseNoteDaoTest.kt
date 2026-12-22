@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.room.dao
 
 import com.quare.bibleplanner.core.provider.room.createInMemoryDatabase
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
@@ -12,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class VerseNoteDaoTest {
@@ -373,6 +375,45 @@ internal class VerseNoteDaoTest {
             actual = notes.map { dao.getNoteById(it.id)?.note },
         )
     }
+
+    @Test
+    fun `GIVEN notes an older version synced WHEN the same remote ones come again THEN learn of their drawings`() =
+        runTest {
+            // Given
+            val unknown = note(
+                updatedAt = 10L,
+                isPendingSync = false,
+                drawingUpdatedAt = UNKNOWN_DRAWING_UPDATED_AT,
+            )
+            dao.upsertNote(unknown)
+            dao.upsertNote(
+                unknown.copy(
+                    id = "pending",
+                    isPendingSync = true,
+                ),
+            )
+            val drawingBefore = dao.getNoteDrawingUpdatedAtFlow(NOTE_ID).first()
+
+            // When
+            listOf(NOTE_ID, "pending").forEach { id ->
+                dao.applyRemoteNote(
+                    note = unknown.copy(
+                        id = id,
+                        drawingUpdatedAtEpochMillis = 9L,
+                    ),
+                    verses = emptyList(),
+                )
+            }
+
+            // Then
+            assertNull(drawingBefore)
+            assertEquals(
+                expected = listOf(9L, UNKNOWN_DRAWING_UPDATED_AT),
+                actual = listOf(NOTE_ID, "pending").map { id ->
+                    dao.getNoteById(id)?.note?.drawingUpdatedAtEpochMillis
+                },
+            )
+        }
 
     @Test
     fun `GIVEN synced notes WHEN applying newer remote ones THEN bring the remote drawing or its absence`() = runTest {

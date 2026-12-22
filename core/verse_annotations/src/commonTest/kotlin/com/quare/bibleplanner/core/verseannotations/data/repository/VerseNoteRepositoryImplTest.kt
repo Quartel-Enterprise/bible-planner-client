@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.verseannotations.data.repository
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityMapper
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 internal class VerseNoteRepositoryImplTest {
@@ -225,6 +227,30 @@ internal class VerseNoteRepositoryImplTest {
             actual = dao.notes.value,
         )
     }
+
+    @Test
+    fun `GIVEN a note whose drawing is unknown WHEN editing its text THEN keeps it unknown for the account`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialNotes = listOf(
+                    noteEntity(id = "note-1").copy(drawingUpdatedAtEpochMillis = UNKNOWN_DRAWING_UPDATED_AT),
+                ),
+            )
+            val shownNote = requireNotNull(repository.getNote("note-1"))
+
+            // When
+            repository.upsert(shownNote.copy(text = "Edited"))
+
+            // Then
+            assertFalse(shownNote.hasDrawing)
+            assertEquals(
+                expected = UNKNOWN_DRAWING_UPDATED_AT,
+                actual = dao.notes.value
+                    .single()
+                    .drawingUpdatedAtEpochMillis,
+            )
+        }
 
     @Test
     fun `GIVEN notes with drawings WHEN deleting one THEN drops its files only`() = runTest {

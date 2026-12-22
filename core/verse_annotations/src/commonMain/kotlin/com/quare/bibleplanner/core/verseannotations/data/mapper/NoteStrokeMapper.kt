@@ -72,8 +72,8 @@ internal class NoteStrokeMapper {
         ?.map { value -> value.toUnits(scale) }
         ?.toDeltas()
 
-    // Why: roundToInt throws on NaN, which one bad reading of a digitizer must not turn into a note that can't be saved.
-    private fun Double.toUnits(scale: Double): Int = if (isNaN()) 0 else (this * scale).roundToInt()
+    // Why: roundToInt throws on NaN and an infinite value has no place on the canvas, which one bad reading of a digitizer must not turn into a note that can't be saved.
+    private fun Double.toUnits(scale: Double): Int = if (isFinite()) (this * scale).roundToInt() else 0
 
     private fun List<Int>.toDeltas(): List<Int> = mapIndexed { index, value ->
         if (index == 0) value else value - this[index - 1]

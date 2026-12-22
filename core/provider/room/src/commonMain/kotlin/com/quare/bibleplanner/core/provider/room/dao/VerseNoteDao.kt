@@ -6,6 +6,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
@@ -80,6 +81,7 @@ interface VerseNoteDao {
     /*
      * Why: LWW on the note row; its verses are replaced only when that row changed, or a
      * rejected remote update would still overwrite the local passage.
+     * The same version is taken once more while the drawing is unknown: only the account can tell.
      */
     @Transaction
     suspend fun applyRemoteNote(
@@ -115,7 +117,9 @@ interface VerseNoteDao {
             "chapterNumber = :chapterNumber, text = :text, " +
             "drawingUpdatedAtEpochMillis = :drawingUpdatedAt, isDeleted = :isDeleted, " +
             "updatedAtEpochMillis = :remoteUpdatedAt " +
-            "WHERE id = :noteId AND isPendingSync = 0 AND updatedAtEpochMillis < :remoteUpdatedAt",
+            "WHERE id = :noteId AND isPendingSync = 0 AND (updatedAtEpochMillis < :remoteUpdatedAt " +
+            "OR (updatedAtEpochMillis = :remoteUpdatedAt " +
+            "AND drawingUpdatedAtEpochMillis = $UNKNOWN_DRAWING_UPDATED_AT))",
     )
     suspend fun updateRemoteNote(
         noteId: String,
@@ -128,13 +132,22 @@ interface VerseNoteDao {
         remoteUpdatedAt: Long,
     ): Int
 
-    @Query("SELECT drawingUpdatedAtEpochMillis FROM verse_notes WHERE id = :noteId AND isDeleted = 0")
+    @Query(
+        "SELECT NULLIF(drawingUpdatedAtEpochMillis, $UNKNOWN_DRAWING_UPDATED_AT) FROM verse_notes " +
+            "WHERE id = :noteId AND isDeleted = 0",
+    )
     fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?>
 
-    @Query("SELECT id, drawingUpdatedAtEpochMillis, isDeleted, updatedAtEpochMillis FROM verse_notes")
+    @Query(
+        "SELECT id, NULLIF(drawingUpdatedAtEpochMillis, $UNKNOWN_DRAWING_UPDATED_AT) AS drawingUpdatedAtEpochMillis, " +
+            "isDeleted, updatedAtEpochMillis FROM verse_notes",
+    )
     fun getNoteDrawingStatesFlow(): Flow<List<VerseNoteDrawingState>>
 
-    @Query("SELECT id, drawingUpdatedAtEpochMillis, isDeleted, updatedAtEpochMillis FROM verse_notes")
+    @Query(
+        "SELECT id, NULLIF(drawingUpdatedAtEpochMillis, $UNKNOWN_DRAWING_UPDATED_AT) AS drawingUpdatedAtEpochMillis, " +
+            "isDeleted, updatedAtEpochMillis FROM verse_notes",
+    )
     suspend fun getNoteDrawingStates(): List<VerseNoteDrawingState>
 
     /*

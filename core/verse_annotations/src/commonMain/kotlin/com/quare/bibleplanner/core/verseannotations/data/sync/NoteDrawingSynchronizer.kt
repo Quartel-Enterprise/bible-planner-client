@@ -8,10 +8,14 @@ import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.verseannotations.data.datasource.NoteDrawingFileStore
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -37,13 +41,27 @@ internal class NoteDrawingSynchronizer(
     }
 
     override suspend fun runPushLoop() {
-        combine(
-            verseNoteDao.getNoteDrawingStatesFlow().distinctUntilChanged(),
-            requests.noteIds,
-            requests.removalCount,
-            networkConnectivityObserver.observe(),
-        ) { _, _, _, isOnline -> isOnline }
-            .collectLatest { isOnline -> if (isOnline) reconcileWithRetries() }
+        networkConnectivityObserver
+            .observe()
+            .distinctUntilChanged()
+            .collectLatest { isOnline -> if (isOnline) reconcileOnChanges() }
+    }
+
+    // Why: a change waits for the pass under way, or opening another note would cut an upload short every time.
+    private suspend fun reconcileOnChanges() {
+        coroutineScope {
+            val wakeUps = Channel<Unit>(Channel.CONFLATED)
+            launch {
+                combine(
+                    verseNoteDao.getNoteDrawingStatesFlow().distinctUntilChanged(),
+                    requests.downloadCount,
+                    requests.removalCount,
+                ) { _, _, _ -> }.collect { wakeUps.send(Unit) }
+            }
+            for (wakeUp in wakeUps) {
+                reconcileWithRetries(wakeUps)
+            }
+        }
     }
 
     // Why: a failure propagates, so a logout stops before it erases a drawing the account doesn't have yet.
@@ -61,14 +79,16 @@ internal class NoteDrawingSynchronizer(
     override suspend fun fetchSnapshot(): FetchedSnapshot = FetchedSnapshot {}
 
     override suspend fun clearLocal() {
+        requests.clearNotes()
         fileStore.deleteAll()
     }
 
     /*
      * Why: a drawing its own device hasn't uploaded yet may stay missing for days, so a download gives up after a few
-     * tries and waits for the next change; an upload or a removal is this device's debt and goes on.
+     * tries and waits for the next change; an upload or a removal is this device's debt and goes on. A change ends the
+     * wait between tries and starts the count again.
      */
-    private suspend fun reconcileWithRetries() {
+    private suspend fun reconcileWithRetries(wakeUps: ReceiveChannel<Unit>) {
         var backoff = initialBackoff
         var attempts = 0
         while (true) {
@@ -81,8 +101,13 @@ internal class NoteDrawingSynchronizer(
             val isDownloadOver = suspendRunCatching { transfer.downloadMissing(userId) }.getOrDefault(false) ||
                 attempts >= MAX_DOWNLOAD_ATTEMPTS
             if (pushed.isSuccess && isDownloadOver) return
-            delay(backoff)
-            backoff = (backoff * BACKOFF_FACTOR).coerceAtMost(maxBackoff)
+            val isWokenUp = withTimeoutOrNull(backoff) { wakeUps.receive() } != null
+            if (isWokenUp) {
+                backoff = initialBackoff
+                attempts = 0
+            } else {
+                backoff = (backoff * BACKOFF_FACTOR).coerceAtMost(maxBackoff)
+            }
         }
     }
 

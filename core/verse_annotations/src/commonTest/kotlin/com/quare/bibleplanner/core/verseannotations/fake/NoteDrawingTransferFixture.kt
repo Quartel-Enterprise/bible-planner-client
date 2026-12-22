@@ -19,11 +19,14 @@ internal fun createNoteDrawingTransfer(
 ): NoteDrawingTransfer = NoteDrawingTransfer(
     verseNoteDao = verseNoteDao,
     fileStore = fileStore,
-    remoteStore = NoteDrawingRemoteStore(
-        bucketApi = supabase.client.storage.from("note-drawings"),
-        supabaseClient = supabase.client,
-    ),
+    remoteStore = createNoteDrawingRemoteStore(supabase),
     codec = NoteDrawingCodec(NoteStrokeMapper()),
     syncTimestampMapper = SyncTimestampMapper(),
     requests = requests,
 )
+
+internal fun createNoteDrawingRemoteStore(supabase: RecordingSupabaseClient): NoteDrawingRemoteStore =
+    NoteDrawingRemoteStore(
+        bucketApi = supabase.client.storage.from("note-drawings"),
+        supabaseClient = supabase.client,
+    )

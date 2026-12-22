@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.room.db
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
@@ -42,7 +43,7 @@ internal class Migration25To26Test {
     }
 
     @Test
-    fun `GIVEN notes of version 25 WHEN migrating THEN keeps each one with its verses and no drawing`() = runTest {
+    fun `GIVEN notes of version 25 WHEN migrating THEN keeps each one and doesnt know its drawing`() = runTest {
         // When
         val notes = stored.map { database.verseNoteDao().getNoteById(it.note.id) }
 
@@ -79,7 +80,7 @@ internal class Migration25To26Test {
             bookId = "GEN",
             chapterNumber = 1,
             text = "A note",
-            drawingUpdatedAtEpochMillis = null,
+            drawingUpdatedAtEpochMillis = UNKNOWN_DRAWING_UPDATED_AT,
             isDeleted = isDeleted,
             createdAtEpochMillis = 10L,
             updatedAtEpochMillis = 20L,

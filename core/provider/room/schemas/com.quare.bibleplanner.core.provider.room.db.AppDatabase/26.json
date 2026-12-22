@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 26,
-    "identityHash": "f5c3283941d8ba876b42a091533ec9dc",
+    "identityHash": "0163f8c205c3ba999b5d380e33d51a3b",
     "entities": [
       {
         "tableName": "books",
@@ -1250,7 +1250,7 @@
       },
       {
         "tableName": "verse_notes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bibleVersionId` TEXT NOT NULL, `bookId` TEXT NOT NULL, `chapterNumber` INTEGER NOT NULL, `text` TEXT NOT NULL, `drawingUpdatedAtEpochMillis` INTEGER, `isDeleted` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `isPendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `bibleVersionId` TEXT NOT NULL, `bookId` TEXT NOT NULL, `chapterNumber` INTEGER NOT NULL, `text` TEXT NOT NULL, `drawingUpdatedAtEpochMillis` INTEGER DEFAULT -1, `isDeleted` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `isPendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1285,7 +1285,8 @@
           {
             "fieldPath": "drawingUpdatedAtEpochMillis",
             "columnName": "drawingUpdatedAtEpochMillis",
-            "affinity": "INTEGER"
+            "affinity": "INTEGER",
+            "defaultValue": "-1"
           },
           {
             "fieldPath": "isDeleted",
@@ -2005,7 +2006,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f5c3283941d8ba876b42a091533ec9dc')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0163f8c205c3ba999b5d380e33d51a3b')"
     ]
   }
 }

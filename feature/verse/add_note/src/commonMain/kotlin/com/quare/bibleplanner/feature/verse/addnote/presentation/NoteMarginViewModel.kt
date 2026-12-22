@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.verseannotations.domain.model.MarginNote
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetMaxFreeVerseNotesAmount
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterMarginNotes
@@ -150,7 +151,8 @@ class NoteMarginViewModel internal constructor(
         saveMutex.withLock {
             val draft = drafts.value[noteId]?.takeUnless { it.isSaved } ?: return
             val storedNote = getVerseNote(noteId)
-            if (storedNote == null && draft.noteDrawing.strokes.isEmpty()) {
+            // Why: strokes on a note someone has just deleted must not bring it back without its text.
+            if (storedNote == null && (!draft.isNewNote || draft.noteDrawing.strokes.isEmpty())) {
                 drafts.update { current -> if (current[noteId] == draft) current - noteId else current }
                 return
             }
@@ -243,14 +245,28 @@ class NoteMarginViewModel internal constructor(
     }
 
     private fun openNote(noteId: String) {
-        val note = findNote(noteId)?.verseNote ?: return
+        viewModelScope.launch {
+            saveUnsavedStrokes(noteId)
+            getVerseNote(noteId)?.let(::navigateToNote)
+        }
+    }
+
+    // Why: the editor reads the stored drawing, and strokes saved after it opened would overwrite what is done there.
+    private suspend fun saveUnsavedStrokes(noteId: String) {
+        val draft = drafts.value[noteId] ?: return
+        if (draft.isSaved || draft.isTooLarge) return
+        saveJobs[noteId]?.cancel()
+        applicationScope.launch { saveDraft(noteId) }.join()
+    }
+
+    private fun navigateToNote(note: VerseNote) {
         navigator.navigate(
             VerseNoteNavRoute(
                 bibleVersionId = chapter.bibleVersionId,
                 bookId = chapter.bookId.name,
                 chapterNumber = chapter.chapterNumber,
                 verseNumbers = note.verseNumbers,
-                noteId = noteId,
+                noteId = note.id,
             ),
         )
     }
