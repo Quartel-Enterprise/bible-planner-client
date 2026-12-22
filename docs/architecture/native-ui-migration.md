@@ -351,6 +351,13 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   a verse's words, and a handle's drag, which only receives a touch beside a handle and is the only one the scroll and
   the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
   VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
+- An Apple Pencil highlights without selecting (`Read/PencilHighlightGesture.swift`, iOS): `PencilStrokeRecognizer` only
+  takes touches of the pencil type and begins once the Pencil moves, so a tap and a hold of it stay a finger's. The
+  scroll waits for it and stays still during the stroke, SwiftUI's own recognizer doesn't wait, and it waits for the
+  swipe back from the screen's edge. It sends where the stroke began and ended (`OnStylusStroke`), and until then
+  `PencilStrokeMark` marks the words the shared `findWordsInVerse` gives, the ones the highlight will cover. The mark is
+  drawn over the words and not in their text, whose layout would change under the Pencil. A finger's tap or hold that
+  shares the screen with a stroke is taken for the resting hand and selects nothing.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish

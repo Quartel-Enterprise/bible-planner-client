@@ -155,6 +155,7 @@ struct ReadListeningVerseRow: View {
         let mark = model.listeningMark(for: chapter)
         let isListening = mark.verseNumber == verse.number
         ReadVerseRow(
+            chapter: chapter.chapter,
             verse: verse,
             style: style,
             isNoteMarkShown: isNoteMarkShown,
@@ -163,6 +164,7 @@ struct ReadListeningVerseRow: View {
             spokenWord: isListening ? mark.span : nil,
             phraseEdges: phraseEdges,
             placement: placement,
+            pencilStroke: placements.pencilStroke,
             strings: strings,
             onTap: {
                 model.send(ReadUiEventOnVerseClick(chapter: chapter.chapter, verseNumber: verse.number))

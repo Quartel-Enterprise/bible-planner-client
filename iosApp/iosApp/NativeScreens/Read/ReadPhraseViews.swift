@@ -66,7 +66,8 @@ struct PhraseHandles: View {
 /// How the reader paints parts of a verse: a highlight in its own color, and the selected phrase in the accent, or
 /// under a dotted line where a color already shows which words they are.
 enum ReadPhraseStyle {
-    private static let selectionOpacity = 0.25
+    /// The selected phrase's words, and those a Pencil's stroke is about to highlight.
+    static let selectionTint = Color.accentColor.opacity(0.25)
 
     static func apply(to text: inout AttributedString, verse: VerseUiModel) {
         for range in verse.highlightRanges {
@@ -79,7 +80,7 @@ enum ReadPhraseStyle {
         let runs = text[words].runs.map { (range: $0.range, isPlain: $0.backgroundColor == nil) }
         for run in runs {
             if run.isPlain {
-                text[run.range].backgroundColor = Color.accentColor.opacity(selectionOpacity)
+                text[run.range].backgroundColor = selectionTint
             } else {
                 text[run.range].underlineStyle = Text.LineStyle(pattern: .dot)
             }

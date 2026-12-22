@@ -12,6 +12,7 @@ struct ReadVerseRow: View {
     private static let noteMarkWidth: CGFloat = 40
     private static let listeningOpacity = 0.12
 
+    let chapter: ChapterRef
     let verse: VerseUiModel
     let style: ReadTextStyle
     let isNoteMarkShown: Bool
@@ -23,6 +24,7 @@ struct ReadVerseRow: View {
     let phraseEdges: ReadPhraseEdges
     /// Kept up to date with where the words are, for the touches on them.
     let placement: VerseTextPlacement
+    let pencilStroke: PencilStroke
     let strings: ReadText
     let onTap: () -> Void
     let onNoteTap: (VerseNoteMarkUiModel) -> Void
@@ -141,6 +143,17 @@ struct ReadVerseRow: View {
                     if !phraseEdges.isEmpty, let layout = layouts.first?.layout {
                         PhraseHandles(edges: phraseEdges, layout: layout, text: verse.text)
                     }
+                    #if os(iOS)
+                    if let layout = layouts.first?.layout {
+                        PencilStrokeMark(
+                            stroke: pencilStroke,
+                            chapter: chapter,
+                            verseNumber: verse.number,
+                            text: verse.text,
+                            layout: layout
+                        )
+                    }
+                    #endif
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: VerseTextPlacements.space) } action: { frame in

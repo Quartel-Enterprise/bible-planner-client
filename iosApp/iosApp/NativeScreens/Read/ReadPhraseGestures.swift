@@ -3,7 +3,7 @@ import SwiftUI
 
 extension View {
     /// Selecting a phrase with a finger, on the whole text: a tap or a hold on a verse's words, a hold that goes on as a
-    /// drag, and a drag of a handle. A Mac's pointer keeps selecting whole verses, through each row's button.
+    /// drag, and a drag of a handle; and the strokes of an Apple Pencil, which highlight. A Mac's pointer keeps selecting whole verses, through each row's button.
     func readPhraseGestures(
         placements: VerseTextPlacements,
         selection: PhraseSelectionUiModel?,
@@ -15,6 +15,9 @@ extension View {
             .gesture(VerseTextTapGesture(context: context))
             .gesture(VerseTextHoldGesture(context: context))
             .gesture(PhraseHandleGesture(context: context))
+            .gesture(PencilHighlightGesture(context: context))
+            // A stroke whose text went away under it would leave its mark on the next one.
+            .onDisappear(perform: placements.pencilStroke.clear)
             .coordinateSpace(VerseTextPlacements.space)
         #else
         return coordinateSpace(VerseTextPlacements.space)
@@ -29,7 +32,7 @@ extension View {
  * would keep the text's buttons from firing: each only answers for touches on the words or on a handle.
  */
 
-private struct PhraseGestureContext {
+struct PhraseGestureContext {
     let placements: VerseTextPlacements
     let selection: PhraseSelectionUiModel?
     let onEvent: (any ReadUiEvent) -> Void
@@ -55,20 +58,20 @@ private struct PhraseGestureContext {
     }
 }
 
-private struct PhraseHandleGrab {
+struct PhraseHandleGrab {
     let handle: PhraseHandle
     let chapter: ChapterRef
     let fingerToLine: CGPoint
 }
 
-private enum PhraseHandleReach {
+enum PhraseHandleReach {
     /// The dot itself, which a tap doesn't go through.
     static let dot: CGFloat = 14
     /// The room around it a drag may start from.
     static let drag: CGFloat = 26
 }
 
-private class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
+class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
     let converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter
     var context: PhraseGestureContext
 
@@ -82,19 +85,21 @@ private class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
 private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
     /// The words the touch began on.
     private(set) var touched: (chapter: ChapterRef, position: VersePosition)?
+    private var isPencil = false
+    private var touchStart: TimeInterval = 0
 
     /// A touch that stops the text while it still scrolls is only that.
-    func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        var view = touch.view
-        while let current = view {
-            if let scroll = current as? UIScrollView, scroll.isDecelerating || scroll.isDragging { return false }
-            view = current.superview
-        }
-        return true
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        isPencil = touch.type == .pencil
+        touchStart = touch.timestamp
+        guard let scroll = gestureRecognizer.view?.enclosingScrollView else { return true }
+        return !scroll.isDecelerating && !scroll.isDragging
     }
 
     /// Whether the touch is on words, and no closer than `handleReach` to a handle.
     func beginsOnWords(handleReach: CGFloat) -> Bool {
+        // The hand that rests on the screen while the Pencil highlights picks no verse.
+        guard isPencil || !context.placements.pencilStroke.wasDown(since: touchStart) else { return false }
         let point = converter.localLocation
         touched = context.handle(at: point, reach: handleReach) == nil ? context.placements.words(at: point) : nil
         return touched != nil
