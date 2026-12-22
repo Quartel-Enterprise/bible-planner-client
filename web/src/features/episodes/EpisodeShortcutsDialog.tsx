@@ -122,7 +122,11 @@ function ShortcutRow({
     ? slots.map((slot, index) => (
         <EditableKey key={index} shortcut={shortcut} slot={slot} isWaiting={index === waiting} events={events} />
       ))
-    : shortcutCaps(shortcut, strings).map((caps) => <KeyCapsText key={caps.caps.join()} {...caps} />)
+    : shortcutCaps(shortcut, strings).map((caps) => (
+        <span key={caps.caps.join()} className="px-1">
+          <KeyCapsText {...caps} />
+        </span>
+      ))
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b py-1 last:border-b-0">
       <dt className="text-sm">{strings.shortcutNames[shortcut.shortcut as EpisodePlayerShortcutKey]}</dt>
