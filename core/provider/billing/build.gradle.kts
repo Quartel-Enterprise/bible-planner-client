@@ -69,8 +69,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.user)
-            implementation(libs.kotlinx.datetime)
-            implementation(projects.core.date)
             implementation(projects.core.utils)
             implementation(projects.core.provider.dataStore)
         }

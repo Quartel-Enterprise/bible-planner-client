@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.data.datasource
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfig
 import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_APP_USER_ID
 import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_MONTHLY_PRODUCT_ID
@@ -22,20 +21,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.time.Instant
 
 internal class RevenueCatSubscriberDecodingTest {
     private val statusMapper = SubscriptionStatusMapper(
-        localDateTimeProvider = LocalDateTimeProvider { timestamp ->
-            Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
-        },
         proPlanTypeMapper = ProPlanTypeMapper(),
         proEntitlementMapper = ProEntitlementMapper(EpochMillisMapper()),
         epochMillisMapper = EpochMillisMapper(),

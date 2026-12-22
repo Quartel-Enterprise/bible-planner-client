@@ -125,8 +125,8 @@ internal class ContactSupportViewModelTest {
                     SubscriptionStatus.Pro(
                         planType = ProPlanType.UNKNOWN,
                         productIdentifier = "unknown_product",
-                        purchaseDate = null,
-                        expirationDate = null,
+                        purchaseTimestamp = null,
+                        expirationTimestamp = null,
                         willRenew = true,
                         store = PurchaseStore.PLAY_STORE,
                         managementUrl = null,
