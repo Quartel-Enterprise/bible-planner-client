@@ -14,6 +14,8 @@ struct VerseTextLayout {
 
     private struct Line {
         let bounds: CGRect
+        /// Where its paragraph ends, before the line break, which no glyph draws.
+        let paragraphEnd: Int
         /// In reading order.
         let glyphs: [Glyph]
     }
@@ -55,11 +57,18 @@ struct VerseTextLayout {
                     maxX: bounds.maxX
                 )
             }
+            let nextParagraph = paragraph + 1
             lines.append(
-                Line(bounds: line.typographicBounds.rect, glyphs: glyphs.sorted { $0.offset < $1.offset })
+                Line(
+                    bounds: line.typographicBounds.rect,
+                    paragraphEnd: paragraphStarts.indices.contains(nextParagraph)
+                        ? paragraphStarts[nextParagraph] - 1
+                        : text.utf16.count,
+                    glyphs: glyphs.sorted { $0.offset < $1.offset }
+                )
             )
         }
-        self.lines = Self.measured(lines, textLength: text.utf16.count)
+        self.lines = Self.measured(lines)
     }
 
     /// The place between two characters closest to `point`, on the line closest to it.
@@ -91,16 +100,17 @@ struct VerseTextLayout {
     }
 
     /// Each glyph reaches the one after it, which counts the characters a ligature draws as one.
-    private static func measured(_ lines: [Line], textLength: Int) -> [Line] {
-        var nextOffset = textLength
+    private static func measured(_ lines: [Line]) -> [Line] {
+        var nextOffset = Int.max
         var measured: [Line] = []
         for line in lines.reversed() {
             var glyphs = line.glyphs
+            nextOffset = min(nextOffset, line.paragraphEnd)
             for index in glyphs.indices.reversed() {
                 glyphs[index].length = max(1, nextOffset - glyphs[index].offset)
                 nextOffset = glyphs[index].offset
             }
-            measured.append(Line(bounds: line.bounds, glyphs: glyphs))
+            measured.append(Line(bounds: line.bounds, paragraphEnd: line.paragraphEnd, glyphs: glyphs))
         }
         return measured.reversed()
     }

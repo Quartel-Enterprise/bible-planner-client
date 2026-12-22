@@ -270,10 +270,11 @@ private struct ReadContent: View {
                     }
                 }
                 .scrollTargetLayout()
-                .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
                 .frame(maxWidth: readingColumnMaxWidth)
                 .padding(.horizontal, horizontalPadding)
                 .frame(maxWidth: .infinity)
+                // Outside the margins, which a handle at a line's end reaches into.
+                .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
                 // The chapter's end scrolls clear of the ruler's floating bar.
                 .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
             }

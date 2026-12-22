@@ -9,6 +9,10 @@ final class VerseTextPlacement {
     var layout: Text.Layout?
     var text = ""
 
+    var isMeasured: Bool {
+        layout != nil && !frame.isEmpty
+    }
+
     func offset(closestTo point: CGPoint) -> Int? {
         layout.map { VerseTextLayout($0, text: text) }?.offset(closestTo: point.relative(to: frame.origin))
     }
@@ -62,7 +66,8 @@ final class VerseTextPlacements {
     /// The place in `chapter`'s words closest to `point`, wherever it is, so a drag never stalls between two verses.
     func position(in chapter: ReadChapterKey, closestTo point: CGPoint) -> VersePosition? {
         let closest = placements
-            .filter { $0.key.chapter == chapter }
+            // Why: a row just added is still at zero, so it would be the closest to a finger above the first verse.
+            .filter { $0.key.chapter == chapter && $0.value.placement.isMeasured }
             .min { $0.value.placement.frame.verticalDistance(to: point) < $1.value.placement.frame.verticalDistance(to: point) }
         guard let closest, let offset = closest.value.placement.offset(closestTo: point) else { return nil }
         return VersePosition(verseNumber: closest.key.verseNumber, offset: Int32(offset))

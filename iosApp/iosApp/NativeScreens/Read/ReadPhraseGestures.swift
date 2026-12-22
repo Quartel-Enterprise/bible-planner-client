@@ -11,7 +11,8 @@ extension View {
     ) -> some View {
         #if os(iOS)
         let context = PhraseGestureContext(placements: placements, selection: selection, onEvent: onEvent)
-        return gesture(VerseTextTapGesture(context: context))
+        return contentShape(Rectangle())
+            .gesture(VerseTextTapGesture(context: context))
             .gesture(VerseTextHoldGesture(context: context))
             .gesture(PhraseHandleGesture(context: context))
             .coordinateSpace(VerseTextPlacements.space)
