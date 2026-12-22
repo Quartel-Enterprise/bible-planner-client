@@ -108,6 +108,21 @@ struct WideButtonLabel: View {
     }
 }
 
+/// The label of a button inside a list row. On iOS a list styles every label in it as a row's: the symbol in the
+/// tint, which vanishes on a filled button of that same tint, and in a column of its own, away from the text.
+struct RowButtonLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == RowButtonLabelStyle {
+    static var rowButton: RowButtonLabelStyle { RowButtonLabelStyle() }
+}
+
 extension View {
     /// A sheet's or a study screen's main button: the one filled control, a large capsule in the tint.
     func sheetMainButtonStyle() -> some View {

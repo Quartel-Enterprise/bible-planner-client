@@ -11,6 +11,7 @@ import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgres
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.series
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -25,6 +26,10 @@ internal class ObserveBookSeriesUseCaseTest {
     private val genesisSeries = series(
         bookId = BookId.GEN,
         episodes = listOf(episode(0), episode(1)),
+    )
+    private val savedSeries = series(
+        bookId = BookId.GEN,
+        episodes = listOf(episode(0)),
     )
     private lateinit var progressRepository: FakeEpisodeProgressRepository
     private lateinit var emissions: MutableList<BookSeriesModel>
@@ -121,14 +126,81 @@ internal class ObserveBookSeriesUseCaseTest {
         )
     }
 
+    @Test
+    fun `GIVEN a saved series WHEN the published one is still loading THEN only emits Loading`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                result = EpisodeSeriesResultModel.Success(genesisSeries),
+                savedResult = EpisodeSeriesResultModel.Success(savedSeries),
+                fetchGate = CompletableDeferred(),
+            )
+
+            // When
+            val observed = emissions.toList()
+
+            // Then
+            assertEquals(listOf<BookSeriesModel>(BookSeriesModel.Loading), observed)
+        }
+
+    @Test
+    fun `GIVEN a saved series WHEN the published one comes THEN never emits the saved one`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            result = EpisodeSeriesResultModel.Success(genesisSeries),
+            savedResult = EpisodeSeriesResultModel.Success(savedSeries),
+        )
+
+        // When
+        val observed = emissions.toList()
+
+        // Then
+        assertEquals(
+            listOf(
+                BookSeriesModel.Loading,
+                BookSeriesModel.Loaded(
+                    EpisodeSeriesProgressModel(
+                        series = genesisSeries,
+                        progress = emptyList(),
+                    ),
+                ),
+            ),
+            observed,
+        )
+    }
+
+    @Test
+    fun `GIVEN a saved series WHEN the fetch fails THEN emits the failure and not the saved one`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                result = EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION),
+                savedResult = EpisodeSeriesResultModel.Success(savedSeries),
+            )
+
+            // When
+            val observed = emissions.toList()
+
+            // Then
+            assertEquals(
+                listOf(BookSeriesModel.Loading, BookSeriesModel.Failed(EpisodeFailureModel.NO_CONNECTION)),
+                observed,
+            )
+        }
+
     private fun TestScope.prepareScenario(
         result: EpisodeSeriesResultModel,
         savedProgress: List<EpisodeProgressModel> = emptyList(),
+        savedResult: EpisodeSeriesResultModel? = null,
+        fetchGate: CompletableDeferred<Unit>? = null,
     ) {
         progressRepository = FakeEpisodeProgressRepository()
         progressRepository.progressOf(BookId.GEN).value = savedProgress
+        val episodesRepository = FakeEpisodesRepository(mapOf(BookId.GEN to result))
+        episodesRepository.fetchGate = fetchGate
+        savedResult?.let { saved -> episodesRepository.savedResults[BookId.GEN] = saved }
         val useCase = ObserveBookSeriesUseCase(
-            episodesRepository = FakeEpisodesRepository(mapOf(BookId.GEN to result)),
+            episodesRepository = episodesRepository,
             progressRepository = progressRepository,
         )
         emissions = mutableListOf()

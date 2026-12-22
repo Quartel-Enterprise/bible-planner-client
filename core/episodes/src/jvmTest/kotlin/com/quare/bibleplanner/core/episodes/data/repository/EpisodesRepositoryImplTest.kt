@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeCatalogStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
@@ -24,10 +25,12 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
+import com.quare.bibleplanner.core.episodes.fake.FaultyPreferencesDataStore
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
@@ -45,8 +48,14 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -68,6 +77,7 @@ internal class EpisodesRepositoryImplTest {
     private var now = start
     private var userId: String? = null
     private var isPro = true
+    private val catalogDataStore = FaultyPreferencesDataStore()
     private lateinit var repository: EpisodesRepositoryImpl
     private lateinit var requests: MutableList<RecordedRequest>
 
@@ -1201,6 +1211,21 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN no connection and a downloaded series WHEN getting the published series THEN fails`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { throw IOException("offline") },
+            offlineSource = genesisOfflineSource(),
+        )
+
+        // When
+        val result = repository.fetchPublishedSeries(BookId.GEN)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
+    }
+
+    @Test
     fun `GIVEN no connection and a downloaded series WHEN getting the catalog THEN fails with the downloaded series`() =
         runTest {
             // Given
@@ -1417,8 +1442,359 @@ internal class EpisodesRepositoryImplTest {
         )
     }
 
-    private fun withMediaBaseUrl(response: String): String =
-        response.replaceFirst("{", """{"media_base_url": "$MEDIA_ORIGIN/", """)
+    @Test
+    fun `GIVEN a catalog fetched in an earlier session WHEN finding a saved series THEN answers it without asking`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            val fetched = repository.fetchSeries(BookId.GEN)
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(saved)
+            assertEquals(fetched, saved)
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a saved catalog without the book WHEN finding its saved series THEN it is not published`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        val saved = repository.findSavedSeriesOrNull(BookId.EXO)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.NotPublished, saved)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN nothing ever saved WHEN finding a saved series THEN answers null without asking`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+        // Then
+        assertNull(saved)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a saved catalog naming a book in another case WHEN finding its saved series THEN answers it`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse("Genesis")) }))
+            repository.fetchCatalog()
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+            // Then
+            assertEquals(BookId.GEN, assertIs<EpisodeSeriesResultModel.Success>(saved).series.bookId)
+        }
+
+    @Test
+    fun `GIVEN only one book fetched on its own WHEN finding a saved series in a new session THEN answers null`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes(catalog = { respondServerError() }))
+            assertIs<EpisodeSeriesResultModel.Success>(repository.fetchSeries(BookId.GEN))
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+            // Then
+            assertNull(saved)
+        }
+
+    @Test
+    fun `GIVEN a saved catalog WHEN a new one is fetched THEN it replaces the saved one`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse("exodus")) }))
+        val updatingRepository = repository
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        updatingRepository.fetchCatalog()
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.NotPublished, repository.findSavedSeriesOrNull(BookId.GEN))
+        assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.EXO))
+    }
+
+    @Test
+    fun `GIVEN a saved catalog and no connection WHEN fetching the catalog THEN the saved one stays`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = { throw IOException("offline") })
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertIs<EpisodeCatalogResultModel.Failed>(result)
+        assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+    }
+
+    @Test
+    fun `GIVEN a saved catalog and a server error WHEN fetching the catalog THEN the saved one stays`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes(catalog = { respondServerError() }))
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertIs<EpisodeCatalogResultModel.Failed>(result)
+        assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+    }
+
+    @Test
+    fun `GIVEN a saved catalog naming the media origin WHEN finding a series in a new session THEN has its pictures`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = { respondJson(withMediaBaseUrl(withCover(catalogResponse("genesis")))) },
+                ),
+            )
+            repository.fetchCatalog()
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+            // Then
+            val series = assertIs<EpisodeSeriesResultModel.Success>(saved).series
+            assertEquals("$MEDIA_ORIGIN/podcasts/genesis/00/v1/cover.webp", series.coverUrl)
+            assertEquals(genesisThumbnailUrls(), thumbnailUrls(series))
+        }
+
+    @Test
+    fun `GIVEN a newer origin learned in this session WHEN finding a saved series THEN its cover is there`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = {
+                    respondJson(
+                        withMediaBaseUrl(
+                            response = withCover(catalogResponse("genesis")),
+                            origin = "https://old-media.bibleplanner.app",
+                        ),
+                    )
+                },
+            ),
+        )
+        repository.fetchCatalog()
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = { respondServerError() },
+                series = {
+                    respondJson(withMediaBaseUrl("""{"series": ${readFixture("genesis-series.json")}}"""))
+                },
+            ),
+        )
+        repository.fetchSeries(BookId.EXO)
+
+        // When
+        val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+        // Then
+        val series = assertIs<EpisodeSeriesResultModel.Success>(saved).series
+        assertEquals("$MEDIA_ORIGIN/podcasts/genesis/00/v1/cover.webp", series.coverUrl)
+    }
+
+    @Test
+    fun `GIVEN a saved series already read WHEN getting the series THEN still asks the function`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse()) }))
+        repository.findSavedSeriesOrNull(BookId.GEN)
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+        assertEquals(listOf("""{"action":"catalog"}"""), functionRequests().map(RecordedRequest::body))
+    }
+
+    @Test
+    fun `GIVEN a saved series already read WHEN getting the catalog THEN still asks the function`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse("exodus")) }))
+        repository.findSavedSeriesOrNull(BookId.GEN)
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+        assertEquals(listOf(BookId.EXO), series.map(EpisodeSeriesModel::bookId))
+        assertEquals(1, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN a data store that fails to read WHEN finding a saved series THEN answers null`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        prepareScenario(respond = respondEpisodes())
+        catalogDataStore.readError = IOException("broken disk")
+
+        // When
+        val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+        // Then
+        assertNull(saved)
+    }
+
+    @Test
+    fun `GIVEN a data store that fails to write WHEN fetching the catalog THEN succeeds and is known this session`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            catalogDataStore.writeError = IOException("full disk")
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+            assertEquals(listOf(BookId.GEN), series.map(EpisodeSeriesModel::bookId))
+            assertEquals(
+                EpisodeSeriesResultModel.Success(series.single()),
+                repository.findSavedSeriesOrNull(BookId.GEN),
+            )
+        }
+
+    @Test
+    fun `GIVEN a write that never ends WHEN fetching the catalog THEN answers it and its series are available`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            catalogDataStore.writeGate = CompletableDeferred()
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+            assertEquals(listOf(BookId.GEN), series.map(EpisodeSeriesModel::bookId))
+            assertEquals(EpisodeSeriesResultModel.Success(series.single()), repository.fetchSeries(BookId.GEN))
+            assertEquals(1, functionRequests().size)
+            assertEquals(1, catalogDataStore.writeAttempts)
+        }
+
+    @Test
+    fun `GIVEN a caller cancelled after its answer WHEN the slow write ends THEN a new session finds the catalog`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            val writeGate = CompletableDeferred<Unit>()
+            catalogDataStore.writeGate = writeGate
+            val fetchingRepository = repository
+            val answered = CompletableDeferred<Unit>()
+            val caller = launch {
+                fetchingRepository.fetchCatalog()
+                answered.complete(Unit)
+                awaitCancellation()
+            }
+            answered.await()
+            caller.cancelAndJoin()
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            writeGate.complete(Unit)
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a catalog that could not be saved WHEN the same one is fetched again THEN a new session finds it`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            catalogDataStore.writeError = IOException("full disk")
+            repository.fetchCatalog()
+            catalogDataStore.writeError = null
+            advanceClock(5.minutes)
+            val fetchingRepository = repository
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            fetchingRepository.fetchCatalog()
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+        }
+
+    @Test
+    fun `GIVEN a catalog fetched 5 minutes ago WHEN the same one is fetched again THEN does not write it again`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchCatalog()
+            advanceClock(5.minutes)
+
+            // When
+            repository.fetchCatalog()
+
+            // Then
+            assertEquals(2, functionRequests().size)
+            assertEquals(1, catalogDataStore.writeAttempts)
+        }
+
+    @Test
+    fun `GIVEN a saved catalog WHEN finding the saved series of several books THEN reads the data store once`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchCatalog()
+            prepareScenario(respond = { throw IOException("offline") })
+
+            // When
+            val genesis = repository.findSavedSeriesOrNull(BookId.GEN)
+            val exodus = repository.findSavedSeriesOrNull(BookId.EXO)
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(genesis)
+            assertEquals(EpisodeSeriesResultModel.NotPublished, exodus)
+            assertEquals(1, catalogDataStore.readAttempts)
+        }
+
+    private fun withMediaBaseUrl(
+        response: String,
+        origin: String = MEDIA_ORIGIN,
+    ): String = response.replaceFirst("{", """{"media_base_url": "$origin/", """)
+
+    private fun withCover(response: String): String =
+        response.replaceFirst(""""episodeCount"""", """"cover": "00/v1/cover.webp", "episodeCount"""")
+
+    private fun MockRequestHandleScope.respondServerError(): HttpResponseData = respondJson(
+        content = """{"error":"internal"}""",
+        status = HttpStatusCode.InternalServerError,
+    )
 
     private fun thumbnailUrls(series: EpisodeSeriesModel): Map<Int, Map<Language, String?>> =
         series.episodes.associate { episode ->
@@ -1595,6 +1971,13 @@ internal class EpisodesRepositoryImplTest {
                 languageMapper = languageMapper,
             ),
             offlineSource = offlineSource,
+            catalogStore = EpisodeCatalogStore(
+                dataStore = catalogDataStore,
+                json = json,
+                mediaOrigin = mediaOrigin,
+                dispatcher = Dispatchers.Unconfined,
+            ),
+            applicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)),
             currentTimestampProvider = { now },
             getAuthenticatedUserId = { userId },
             observeIsProUser = { flowOf(isPro) },
