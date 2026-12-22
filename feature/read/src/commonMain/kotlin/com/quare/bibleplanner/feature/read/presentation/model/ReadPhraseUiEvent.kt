@@ -52,6 +52,7 @@ sealed interface ReadPhraseUiEvent : ReadUiEvent {
 
     // Why: sent as the handle moves, so it is not a click; what the user does with the phrase is what gets counted.
     data class OnPhraseHandleMove(
+        val chapter: ChapterRef,
         val handle: PhraseHandle,
         val position: VersePosition,
     ) : ReadPhraseUiEvent {

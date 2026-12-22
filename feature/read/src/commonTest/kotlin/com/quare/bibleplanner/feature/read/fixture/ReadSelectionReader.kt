@@ -114,9 +114,11 @@ internal class ReadSelectionReader(
     fun moveHandle(
         handle: PhraseHandle,
         position: VersePosition,
+        movedChapter: ChapterRef = chapter,
     ) {
         onEvent(
             ReadPhraseUiEvent.OnPhraseHandleMove(
+                chapter = movedChapter,
                 handle = handle,
                 position = position,
             ),
