@@ -14,14 +14,16 @@ struct NoteDrawingView: View {
     private static let markerOpacity = 0.4
 
     let drawing: NoteDrawing
+    let strings: VerseNoteText
     var fit: Fit = .canvas
+    /// Shared by the views that draw the same drawing; without one, the view keeps its own.
+    var shapes: NoteDrawingShapeCache?
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var cache = Cache()
-    @State private var localization = NativeLocalization.current()
+    @State private var ownShapes = NoteDrawingShapeCache()
 
     var body: some View {
-        let shape = cache.shape(for: drawing)
+        let shape = (shapes ?? ownShapes).shape(for: drawing)
         let viewBox = shape.viewBox(fit)
         Canvas { context, size in
             let scale = size.width / viewBox.width
@@ -33,7 +35,7 @@ struct NoteDrawingView: View {
         }
         .aspectRatio(viewBox.width / viewBox.height, contentMode: .fit)
         .accessibilityElement()
-        .accessibilityLabel(VerseNoteText(localization: localization).text("handwritten"))
+        .accessibilityLabel(strings.text("handwritten"))
         .accessibilityAddTraits(.isImage)
     }
 
@@ -65,19 +67,19 @@ struct NoteDrawingView: View {
             )
         }
     }
+}
 
-    /// Keeps the drawing's paths while the drawing stays the same: reading every point from the shared code is slow.
-    private final class Cache {
-        private var drawing: NoteDrawing?
-        private var shape: NoteDrawingShape?
+/// Keeps the drawing's paths while the drawing stays the same: reading every point from the shared code is slow.
+final class NoteDrawingShapeCache {
+    private var drawing: NoteDrawing?
+    private var shape: NoteDrawingShape?
 
-        func shape(for drawing: NoteDrawing) -> NoteDrawingShape {
-            if let shape, self.drawing === drawing { return shape }
-            let shape = NoteDrawingShape(drawing)
-            self.drawing = drawing
-            self.shape = shape
-            return shape
-        }
+    func shape(for drawing: NoteDrawing) -> NoteDrawingShape {
+        if let shape, self.drawing === drawing { return shape }
+        let shape = NoteDrawingShape(drawing)
+        self.drawing = drawing
+        self.shape = shape
+        return shape
     }
 }
 
@@ -86,15 +88,15 @@ struct NoteDrawingView: View {
 struct NoteDrawingPreview: View {
     let drawing: NoteDrawing?
     let status: NoteDrawingStatus
+    let strings: VerseNoteText
     var fit: NoteDrawingView.Fit = .canvas
-
-    @State private var localization = NativeLocalization.current()
+    var shapes: NoteDrawingShapeCache?
 
     var body: some View {
         if let drawing {
-            NoteDrawingView(drawing: drawing, fit: fit)
+            NoteDrawingView(drawing: drawing, strings: strings, fit: fit, shapes: shapes)
         } else if status != .none {
-            Label(VerseNoteText(localization: localization).text("handwritten"), systemImage: "pencil.line")
+            Label(strings.text("handwritten"), systemImage: "pencil.line")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

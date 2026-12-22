@@ -74,7 +74,7 @@ struct AnnotationRow: View {
                             .lineLimit(noteLineLimit)
                     }
                     if note.hasDrawing {
-                        AnnotationNoteDrawing(noteId: note.id)
+                        AnnotationNoteDrawing(noteId: note.id, strings: VerseNoteText(localization: strings.localization))
                             .id(note.id)
                     }
                 }
@@ -112,21 +112,30 @@ struct AnnotationRow: View {
 /// A note's handwriting, small. It reads the drawing only while the row is on screen: that is also what downloads one
 /// that hasn't arrived.
 private struct AnnotationNoteDrawing: View {
-    private static let maxWidth: CGFloat = 220
-    private static let maxHeight: CGFloat = 72
+    /// The same for every drawing, and while one loads, so the rows below don't move when it arrives.
+    private static let size = CGSize(width: 220, height: 72)
 
     let noteId: String
+    let strings: VerseNoteText
 
     @State private var source: AnnotationNoteDrawingSource?
 
     var body: some View {
-        NoteDrawingPreview(
-            drawing: source?.content?.drawing,
-            status: source?.content?.drawingStatus ?? .notDownloaded,
-            fit: .content
-        )
-        .frame(maxWidth: Self.maxWidth, maxHeight: Self.maxHeight, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if let drawing = source?.content?.drawing {
+                NoteDrawingView(drawing: drawing, strings: strings, fit: .content)
+                    .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+            } else if source?.isLoading ?? true {
+                Color.clear
+                    .frame(width: Self.size.width, height: Self.size.height)
+            } else {
+                NoteDrawingPreview(
+                    drawing: nil,
+                    status: source?.content?.drawingStatus ?? .notDownloaded,
+                    strings: strings
+                )
+            }
+        }
         .padding(.top, 4)
         .onAppear {
             if source == nil {
@@ -148,6 +157,10 @@ private final class AnnotationNoteDrawingSource {
     @ObservationIgnored private let drawing: NativeNoteDrawing?
     @ObservationIgnored private var watch: (any Watch)?
 
+    var isLoading: Bool {
+        content == nil && drawing != nil
+    }
+
     init(noteId: String) {
         // Koin only fails here on a wiring bug; the row then says there is a drawing without showing it.
         drawing = try? NativeNoteDrawing(noteId: noteId)
@@ -156,8 +169,14 @@ private final class AnnotationNoteDrawingSource {
         }
     }
 
+    deinit {
+        // SwiftUI can drop a row without telling it that it disappeared.
+        clear()
+    }
+
     func clear() {
         watch?.cancel()
+        watch = nil
         drawing?.clear()
     }
 }

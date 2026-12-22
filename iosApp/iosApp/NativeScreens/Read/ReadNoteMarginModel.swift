@@ -3,33 +3,45 @@ import Observation
 import Shared
 import SwiftUI
 
+/// The notes one row draws. Each row has its own, so a note that moves redraws only the rows it is beside.
+@Observable
+final class ReadNoteMarginRowNotes {
+    fileprivate(set) var slices: [ReadNoteMarginSlice] = []
+}
+
 /// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text.
 @Observable
 final class ReadNoteMarginModel {
-    private(set) var slices: [ReadItemID: [ReadNoteMarginSlice]] = [:]
     /// The chapters with notes in the margin, whose verses need no mark for them.
     private(set) var chaptersWithNotes: Set<ReadChapterKey> = []
     /// How far each chapter's notes reach past its last row, which then ends lower.
     private(set) var overflows: [ReadChapterKey: CGFloat] = [:]
 
+    @ObservationIgnored private var rowNotes: [ReadItemID: ReadNoteMarginRowNotes] = [:]
     @ObservationIgnored private var margins: [ReadChapterKey: ChapterMargin] = [:]
     @ObservationIgnored private var rows: [ReadChapterKey: [ReadItemID]] = [:]
     // Kept while the margin is hidden: a row tells its height only as it changes.
     @ObservationIgnored private var rowHeights: [ReadItemID: CGFloat] = [:]
     @ObservationIgnored private var headingHeights: [ReadItemID: CGFloat] = [:]
     @ObservationIgnored private var noteHeights: [String: CGFloat] = [:]
+    /// One for each note, whose rows all draw the same drawing.
+    @ObservationIgnored private var drawingShapes: [String: NoteDrawingShapeCache] = [:]
 
     /// Follows the notes of `chapters`, whose text is `rows`, and lets go of those of any other.
     func show(_ chapters: [ReadChapterUiModel], rows: [ReadRow]) {
         self.rows = Dictionary(grouping: rows.map(\.id).filter { $0.chapter != nil }) { $0.chapter! }
         let refs = Dictionary(chapters.map { (ReadChapterKey($0), $0.chapter) }, uniquingKeysWith: { first, _ in first })
-        for (key, margin) in margins where refs[key].map({ !$0.isEqual(margin.chapter) }) ?? true {
+        for (key, margin) in margins where refs[key] == nil {
             margin.connection.clear()
             margins[key] = nil
+            forget(margin.notes)
             layOut(key)
         }
+        if !chapters.isEmpty {
+            forgetRows(outside: refs)
+        }
         for (key, chapter) in refs {
-            if margins[key] == nil {
+            if margins[key].map({ !chapter.isEqual($0.chapter) }) ?? true {
                 follow(chapter, as: key)
             }
             layOut(key)
@@ -38,6 +50,20 @@ final class ReadNoteMarginModel {
 
     func hide() {
         show([], rows: [])
+    }
+
+    func notes(beside row: ReadItemID) -> ReadNoteMarginRowNotes {
+        if let notes = rowNotes[row] { return notes }
+        let notes = ReadNoteMarginRowNotes()
+        rowNotes[row] = notes
+        return notes
+    }
+
+    func drawingShapes(of note: MarginNoteUiModel) -> NoteDrawingShapeCache {
+        if let shapes = drawingShapes[note.noteId] { return shapes }
+        let shapes = NoteDrawingShapeCache()
+        drawingShapes[note.noteId] = shapes
+        return shapes
     }
 
     func open(_ note: MarginNoteUiModel, in chapter: ReadChapterKey) {
@@ -71,37 +97,63 @@ final class ReadNoteMarginModel {
         }
     }
 
+    private func forget(_ notes: [MarginNoteUiModel]) {
+        for note in notes {
+            noteHeights[note.noteId] = nil
+            drawingShapes[note.noteId] = nil
+        }
+    }
+
+    /// Their rows are gone, and tell their heights again if they come back.
+    private func forgetRows(outside chapters: [ReadChapterKey: ChapterRef]) {
+        func isLoaded(_ row: ReadItemID) -> Bool {
+            row.chapter.map { chapters[$0] != nil } ?? false
+        }
+        rowHeights = rowHeights.filter { isLoaded($0.key) }
+        headingHeights = headingHeights.filter { isLoaded($0.key) }
+        rowNotes = rowNotes.filter { isLoaded($0.key) }
+    }
+
+    /// In place of the same chapter in another Bible version, whose notes stay until this one's are read: without them
+    /// the text would move to the middle and back.
     private func follow(_ chapter: ChapterRef, as key: ReadChapterKey) {
+        let previous = margins[key]
+        previous?.connection.clear()
         let connection = ViewModelConnection { try NativeViewModels.shared.createNoteMargin(chapter: chapter) }
-        margins[key] = ChapterMargin(chapter: chapter, connection: connection)
+        margins[key] = ChapterMargin(chapter: chapter, connection: connection, notes: previous?.notes ?? [])
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in
-                    self?.margins[key]?.notes = state.marginNotes
-                    self?.layOut(key)
+                    guard let self, state.isLoaded else { return }
+                    let noteIds = Set(state.marginNotes.map(\.noteId))
+                    forget(margins[key]?.notes.filter { !noteIds.contains($0.noteId) } ?? [])
+                    margins[key]?.notes = state.marginNotes
+                    layOut(key)
                 },
             ]
         }
     }
 
-    /// Writes only what changed, since every row on screen reads this.
+    /// Writes only what changed, since the rows on screen read it.
     private func layOut(_ chapter: ReadChapterKey) {
-        let notes = margins[chapter]?.notes ?? []
+        let marginNotes = margins[chapter]?.notes ?? []
         let chapterRows = rows[chapter] ?? []
         let layout = ReadNoteMarginLayout(
-            rows: notes.isEmpty ? [] : chapterRows,
-            notes: notes,
+            rows: marginNotes.isEmpty ? [] : chapterRows,
+            notes: marginNotes,
             rowHeights: rowHeights,
             headingHeights: headingHeights,
             noteHeights: noteHeights
         )
-        var newSlices = slices.filter { $0.key.chapter != chapter }
-        newSlices.merge(layout.slices) { _, new in new }
-        if newSlices != slices {
-            slices = newSlices
+        for row in Set(layout.slices.keys).union(rowNotes.keys.filter { $0.chapter == chapter }) {
+            let slices = layout.slices[row] ?? []
+            let rowNotes = notes(beside: row)
+            if rowNotes.slices != slices {
+                rowNotes.slices = slices
+            }
         }
-        if chaptersWithNotes.contains(chapter) == notes.isEmpty {
-            if notes.isEmpty {
+        if chaptersWithNotes.contains(chapter) == marginNotes.isEmpty {
+            if marginNotes.isEmpty {
                 chaptersWithNotes.remove(chapter)
             } else {
                 chaptersWithNotes.insert(chapter)
@@ -115,7 +167,7 @@ final class ReadNoteMarginModel {
     private struct ChapterMargin {
         let chapter: ChapterRef
         let connection: ViewModelConnection<NoteMarginViewModel>
-        var notes: [MarginNoteUiModel] = []
+        var notes: [MarginNoteUiModel]
     }
 }
 
