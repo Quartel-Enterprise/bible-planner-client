@@ -141,6 +141,8 @@ internal class SubscriptionDetailsViewModelTest {
         effectiveTimestamp = expirationDate.toTimestampIn(TimeZone.UTC),
     )
     private val isOnline = MutableStateFlow(true)
+    private val timeZoneChanges = MutableSharedFlow<Unit>()
+    private var deviceTimeZone: TimeZone = TimeZone.UTC
     private val storeSheet = CompletableDeferred<Unit>()
     private val tracked = mutableListOf<Pair<String, Map<String, Any>>>()
     private val commands = mutableListOf<NavigationCommand>()
@@ -300,13 +302,42 @@ internal class SubscriptionDetailsViewModelTest {
             prepareScenario(
                 status = playMonthly,
                 pendingChange = pendingAnnual,
-                deviceTimeZone = tokyo,
+                timeZone = tokyo,
             )
 
             // When
             val state = loadedState()
 
             // Then
+            assertEquals(
+                expected = listOf(
+                    LocalDateTime.parse("2026-01-10T18:30"),
+                    LocalDateTime.parse("2027-01-10T18:30"),
+                    LocalDateTime.parse("2027-01-10T18:30"),
+                ),
+                actual = listOf(
+                    state.purchaseDate,
+                    state.expirationDate,
+                    state.pendingChange?.effectiveDate,
+                ),
+            )
+        }
+
+    @Test
+    fun `GIVEN the details are open WHEN the device moves to another time zone THEN shows the dates in the new zone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playMonthly,
+                pendingChange = pendingAnnual,
+            )
+
+            // When
+            deviceTimeZone = TimeZoneContext.System.get("Asia/Tokyo")
+            timeZoneChanges.emit(Unit)
+
+            // Then
+            val state = loadedState()
             assertEquals(
                 expected = listOf(
                     LocalDateTime.parse("2026-01-10T18:30"),
@@ -1988,8 +2019,9 @@ internal class SubscriptionDetailsViewModelTest {
         changeResult: Result<PlanChangeOutcome> = Result.success(PlanChangeOutcome.APPLIED),
         undoResult: Result<Unit> = Result.success(Unit),
         isStoreSheetOpen: Boolean = false,
-        deviceTimeZone: TimeZone = TimeZone.UTC,
+        timeZone: TimeZone = TimeZone.UTC,
     ) {
+        deviceTimeZone = timeZone
         statusFlow = MutableStateFlow(status)
         val navigator = Navigator()
         backgroundScope.launch { navigator.commands.collect(commands::add) }
@@ -2014,6 +2046,7 @@ internal class SubscriptionDetailsViewModelTest {
             observePendingPlanChange = ObservePendingPlanChange {
                 MutableStateFlow(pendingChange)
             },
+            observeTimeZoneChanges = { timeZoneChanges },
             networkConnectivityObserver = NetworkConnectivityObserver { connectivity },
             trackEvent = TrackEvent { name, params -> tracked += name to params },
         )

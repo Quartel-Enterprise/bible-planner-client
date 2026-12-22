@@ -40,6 +40,7 @@ kotlin {
         }
 
         androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
             implementation(libs.koin.android)
             implementation(libs.play.services.time)
         }
