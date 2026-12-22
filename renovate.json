@@ -155,7 +155,7 @@
       ]
     },
     {
-      "description": "@js-joda/core is the exact version kotlinx-datetime's JS target resolves to within its range: bumped by hand with kotlinx-datetime, never to npm's latest.",
+      "description": "@js-joda/core is the exact version kotlinx-datetime's JS target resolves to within its range: bumped by hand when a kotlinx-datetime bump or a refreshed Kotlin lock moves it, never to npm's latest.",
       "matchManagers": [
         "npm"
       ],
