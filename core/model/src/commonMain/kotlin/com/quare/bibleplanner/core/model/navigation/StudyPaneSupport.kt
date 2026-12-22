@@ -11,15 +11,11 @@ enum class StudyPaneSupport {
 
     // Why: the pane shows only while the person keeps it open.
     TOGGLEABLE,
-
-    // Why: the hinge splits the window in two whatever the person chose, and with no margin page a half would be empty.
-    ALWAYS_SHOWN,
     ;
 
     fun isPaneShown(isPaneOpen: Boolean): Boolean = when (this) {
         UNAVAILABLE -> false
         TOGGLEABLE -> isPaneOpen
-        ALWAYS_SHOWN -> true
     }
 
     companion object {
@@ -33,11 +29,12 @@ enum class StudyPaneSupport {
             width: Float,
             height: Float,
             isSplitByVerticalHinge: Boolean,
-            // Why: a UI that draws the notes' margin fills the half the study leaves, so there the study can close.
-            hasMarginPage: Boolean = false,
         ): StudyPaneSupport = when {
-            isSplitByVerticalHinge -> if (hasMarginPage) TOGGLEABLE else ALWAYS_SHOWN
+            // Why: the notes' margin fills the half after the hinge once the study closes, so no half is left empty.
+            isSplitByVerticalHinge -> TOGGLEABLE
+
             width >= MIN_WINDOW_WIDTH && height >= MIN_WINDOW_HEIGHT -> TOGGLEABLE
+
             else -> UNAVAILABLE
         }
     }
