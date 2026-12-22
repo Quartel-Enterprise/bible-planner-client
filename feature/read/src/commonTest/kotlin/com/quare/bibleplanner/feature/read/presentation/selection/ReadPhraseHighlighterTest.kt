@@ -269,6 +269,27 @@ internal class ReadPhraseHighlighterTest {
     }
 
     @Test
+    fun `GIVEN an undo WHEN the reader closes the notice right after the tap THEN still takes the highlight back`() =
+        runTest {
+            // Given
+            prepareScenario(lastColor = green)
+            highlighter.highlight(listOf(firstWords))
+            runCurrent()
+
+            // When
+            highlighter.undo()
+            highlighter.dismissNotice()
+            runCurrent()
+
+            // Then
+            assertTrue(phraseHighlights.getHighlightedQuotes().isEmpty())
+            assertEquals(
+                expected = undoneEvent,
+                actual = trackedEvents.last(),
+            )
+        }
+
+    @Test
     fun `GIVEN a dismissed notice WHEN undoing THEN the highlight stays`() = runTest {
         // Given
         prepareScenario(lastColor = green)
