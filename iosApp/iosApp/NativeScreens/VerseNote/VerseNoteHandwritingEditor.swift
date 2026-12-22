@@ -86,6 +86,12 @@ struct VerseNoteHandwritingEditor: View {
                 .labelStyle(.iconOnly)
                 .disabled(!canvas.canRedo)
             Spacer()
+            if state.isExisting {
+                Button(strings.text("delete"), systemImage: "trash", role: .destructive) {
+                    onEvent(VerseNoteUiEventOnDeleteClick.shared)
+                }
+                .labelStyle(.iconOnly)
+            }
             Button(strings.text("clear_drawing_confirm")) {
                 onEvent(VerseNoteUiEventOnClearDrawingClick.shared)
             }
