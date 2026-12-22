@@ -48,4 +48,5 @@
 "phrase_highlighted" = "Phrase highlighted";
 "phrase_highlight_undo" = "Undo";
 "phrase_hint" = "Hold a word to highlight just a phrase.";
+"phrase_hint_mouse" = "Drag over the text to highlight just a phrase.";
 "phrase_hint_dismiss" = "Got it";

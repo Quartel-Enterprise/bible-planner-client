@@ -145,6 +145,7 @@ final class NativeRootController: PlatformViewController {
         pagesView.frame = view.bounds
         pagesView.autoresizingMask = [.width, .height]
         view.addSubview(pagesView)
+        PhraseMouseDrag.shared.onEnd = { [weak self] in self?.renderAfterLayout() }
         #endif
         addOverlays()
         observeLifecycle()

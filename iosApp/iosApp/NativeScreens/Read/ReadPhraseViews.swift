@@ -116,9 +116,9 @@ struct ReadPhraseNotices: View {
                 .padding(.top, 10)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if isHintShown, Self.isHoldingSupported {
+            if isHintShown {
                 ReadPhraseNoticeCard(
-                    text: strings.text("phrase_hint"),
+                    text: hint,
                     actionTitle: strings.text("phrase_hint_dismiss"),
                     action: { onEvent(ReadPhraseUiEventOnPhraseHintDismissClick.shared) }
                 )
@@ -136,12 +136,12 @@ struct ReadPhraseNotices: View {
         }
     }
 
-    /// The hint tells to hold a word, which a Mac's pointer doesn't do.
-    private static var isHoldingSupported: Bool {
+    /// A finger holds a word, and a Mac's mouse drags over the text.
+    private var hint: String {
         #if os(iOS)
-        true
+        strings.text("phrase_hint")
         #else
-        false
+        strings.text("phrase_hint_mouse")
         #endif
     }
 }

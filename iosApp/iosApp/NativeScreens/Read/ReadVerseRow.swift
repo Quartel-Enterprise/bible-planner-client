@@ -5,8 +5,8 @@ import SwiftUI
 /// (highlight, note, share, copy); a note over it shows at the trailing edge. While the narration reads it, it is
 /// tinted and the word being read is marked.
 ///
-/// On iOS the words answer to `readPhraseGestures`, on the whole text, which select a phrase of the verse too; the row's
-/// own tap is its number's. A Mac's row is one button.
+/// The words answer to `readPhraseGestures`, on the whole text, which select a phrase of the verse too; the row's own tap
+/// is its number's.
 struct ReadVerseRow: View {
     private static let verticalPadding = VerseTextPlacements.verticalReach
     private static let noteMarkWidth: CGFloat = 40
@@ -70,27 +70,26 @@ struct ReadVerseRow: View {
     }
 
     /// The verse as one element that selects it whole, for VoiceOver too, which can't hold a word to pick a phrase.
-    @ViewBuilder
     private func verseTarget(trailingInset: CGFloat) -> some View {
-        let line = verseLine
+        verseLine
             .padding(.trailing, trailingInset)
-        #if os(iOS)
-        line
             // Behind the words, whose own shape keeps their touches from it.
             .background {
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture(perform: onTap)
+                    .onTapGesture(perform: selectWholeVerse)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, onTap)
-        #else
-        Button(action: onTap) {
-            line.contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+            .selectedWithKeys(onSelect: onTap)
+    }
+
+    private func selectWholeVerse() {
+        #if os(macOS)
+        NSApp.endTextSelection()
         #endif
+        onTap()
     }
 
     private var accessibilityValue: String {
@@ -140,7 +139,7 @@ struct ReadVerseRow: View {
                     placement.text = text
                 }
                 .overlayPreferenceValue(Text.LayoutKey.self, alignment: .topLeading) { layouts in
-                    if !phraseEdges.isEmpty, let layout = layouts.first?.layout {
+                    if Self.showsPhraseHandles, !phraseEdges.isEmpty, let layout = layouts.first?.layout {
                         PhraseHandles(edges: phraseEdges, layout: layout, text: verse.text)
                     }
                     #if os(iOS)
@@ -162,7 +161,17 @@ struct ReadVerseRow: View {
                 // Inside the words' shape, so the gap between two verses is theirs and not the whole verse's tap.
                 .padding(.vertical, Self.verticalPadding)
                 .contentShape(Rectangle())
+                .textPointer()
         }
+    }
+
+    /// A mouse drags over the words again, or clicks where the phrase should end, so on a Mac there is nothing to hold.
+    private static var showsPhraseHandles: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
     }
 
     /// A highlight hugs the words on every line, like a marker, instead of filling the whole row.
@@ -180,6 +189,32 @@ struct ReadVerseRow: View {
             ListeningWordStyle.apply(spokenWord.range(in: verse.text, isTextUntrimmed: true), to: &text)
         }
         return text
+    }
+}
+
+private extension View {
+    /// With the Mac's keyboard navigation on, a verse takes the focus as a button does, and Space or Return selects it.
+    @ViewBuilder
+    func selectedWithKeys(onSelect: @escaping () -> Void) -> some View {
+        #if os(macOS)
+        focusable(interactions: .activate)
+            .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                onSelect()
+                return .handled
+            }
+        #else
+        self
+        #endif
+    }
+
+    /// The I-beam over words a Mac's mouse can drag over.
+    @ViewBuilder
+    func textPointer() -> some View {
+        #if os(macOS)
+        pointerStyle(.horizontalText)
+        #else
+        self
+        #endif
     }
 }
 

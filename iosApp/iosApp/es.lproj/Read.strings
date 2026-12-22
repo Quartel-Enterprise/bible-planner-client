@@ -48,4 +48,5 @@
 "phrase_highlighted" = "Fragmento resaltado";
 "phrase_highlight_undo" = "Deshacer";
 "phrase_hint" = "Mantén pulsada una palabra para resaltar solo un fragmento.";
+"phrase_hint_mouse" = "Arrastra sobre el texto para resaltar solo un fragmento.";
 "phrase_hint_dismiss" = "Entendido";
