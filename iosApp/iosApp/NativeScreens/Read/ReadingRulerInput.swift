@@ -28,7 +28,7 @@ struct ReadingRulerKeys: View {
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            .background(KeyMonitor(onKey: handle))
+            .background(KeyMonitor(scope: .page, onKey: handle))
         #endif
     }
 
@@ -52,67 +52,6 @@ struct ReadingRulerKeys: View {
     }
     #endif
 }
-
-#if os(macOS)
-/// Listens to the key presses of the window it is in for as long as it is shown.
-private struct KeyMonitor: NSViewRepresentable {
-    let onKey: (NSEvent) -> Bool
-
-    func makeNSView(context: Context) -> MonitorView {
-        MonitorView(onKey: onKey)
-    }
-
-    func updateNSView(_ view: MonitorView, context: Context) {
-        view.onKey = onKey
-    }
-
-    final class MonitorView: NSView {
-        var onKey: (NSEvent) -> Bool
-        private var monitor: Any?
-
-        init(onKey: @escaping (NSEvent) -> Bool) {
-            self.onKey = onKey
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) is not supported")
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if let monitor {
-                NSEvent.removeMonitor(monitor)
-                self.monitor = nil
-            }
-            guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, event.window === self.window, self.hasReaderTheKeys else { return event }
-                return self.onKey(event) ? nil : event
-            }
-        }
-
-        /// Whether the keys go to the reader: to the window, or to the reader's own page and not a control in it.
-        private var hasReaderTheKeys: Bool {
-            guard let window, let responder = window.firstResponder else { return true }
-            if responder === window { return true }
-            guard let view = responder as? NSView, !(view is NSControl), !(view is NSText) else { return false }
-            return readerPage.map { view === $0 || view.isDescendant(of: $0) } ?? false
-        }
-
-        /// The SwiftUI page the reader is drawn in, which a window beside a study pane shares with other pages.
-        private var readerPage: NSView? {
-            var view = superview
-            while let current = view {
-                if String(describing: type(of: current)).contains("HostingView") { return current }
-                view = current.superview
-            }
-            return nil
-        }
-    }
-}
-#endif
 
 #if os(iOS)
 /// Reports the size of the window the reader is drawn in, as it lays out: a rotation and a fold both change it.

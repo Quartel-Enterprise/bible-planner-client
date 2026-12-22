@@ -10,6 +10,17 @@
         "pt": "Destaque só um trecho do versículo: segure uma palavra, arraste até onde ele vai e toque em uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho.",
         "es": "Resalta solo un fragmento del versículo: mantén pulsada una palabra, arrastra hasta donde llega y toca un color. Anotar, compartir y copiar también funcionan solo con el fragmento."
       }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Highlight just a phrase of a verse: drag over the words and pick a color. Notes, sharing and copying work on the phrase too, and ⌘C copies it.",
+        "pt": "Destaque só um trecho do versículo: arraste sobre as palavras e escolha uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho, e ⌘C copia.",
+        "es": "Resalta solo un fragmento del versículo: arrastra sobre las palabras y elige un color. Anotar, compartir y copiar también funcionan solo con el fragmento, y ⌘C lo copia."
+      }
     }
   ]
 }

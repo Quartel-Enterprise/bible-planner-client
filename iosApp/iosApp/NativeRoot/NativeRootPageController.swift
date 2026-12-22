@@ -162,6 +162,10 @@ final class NativeRootPageController: PlatformViewController {
         fractionRange: ClosedRange<CGFloat>
     ) {
         loadViewIfNeeded()
+        #if os(macOS)
+        // One that opens while the mouse still drags over the text waits for the drag to end (`PhraseMouseDrag`).
+        let panel = PhraseMouseDrag.shared.isActive && panel !== self.panel ? nil : panel
+        #endif
         self.detail = detail
         self.panel = panel
         self.trailingPane = trailingPane
