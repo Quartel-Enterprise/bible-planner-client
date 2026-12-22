@@ -240,10 +240,10 @@ final class NativeRootPageController: PlatformViewController {
         detailController?.view.isHidden = detailController !== sideController
         if let sideController {
             panelController?.view.isHidden = panelController !== sideController
-            let mainWidth = mainPaneWidth(in: bounds.width)
-            let sideX = mainWidth + PaneDividerView.width
+            let (mainWidth, gap) = splitPanes(in: bounds.width)
+            let sideX = mainWidth + gap
             setFrame(of: mainController.view, CGRect(x: 0, y: 0, width: mainWidth, height: bounds.height))
-            setFrame(of: divider, CGRect(x: mainWidth, y: 0, width: PaneDividerView.width, height: bounds.height))
+            setFrame(of: divider, CGRect(x: mainWidth, y: 0, width: gap, height: bounds.height))
             setFrame(
                 of: sideController.view,
                 CGRect(x: sideX, y: 0, width: max(bounds.width - sideX, 0), height: bounds.height)
@@ -258,11 +258,16 @@ final class NativeRootPageController: PlatformViewController {
         panelController.view.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
     }
 
-    private func mainPaneWidth(in width: CGFloat) -> CGFloat {
-        if isSplitAtHinge {
-            return ((width - PaneDividerView.width) / 2).rounded()
+    /// The main pane's width and the gap before the one beside it: the fold's own place and room on an iPhone Duo, never
+    /// a gap narrower than the divider.
+    private func splitPanes(in width: CGFloat) -> (mainWidth: CGFloat, gap: CGFloat) {
+        if isSplitAtHinge, let fold = view.verticalFoldFrame {
+            let gap = max(fold.width, PaneDividerView.width)
+            let foldCenter = view.isRightToLeft ? width - fold.midX : fold.midX
+            return (max((foldCenter - gap / 2).rounded(), 0), gap)
         }
-        return (width * (draggedFraction ?? readingFraction(savedReadingFraction, width))).rounded()
+        let fraction = draggedFraction ?? readingFraction(savedReadingFraction, width)
+        return ((width * fraction).rounded(), PaneDividerView.width)
     }
 
     /// Lays the panes out left to right, mirrored for a right-to-left language as Compose's `Row` does.
@@ -309,6 +314,21 @@ final class NativeRootPageController: PlatformViewController {
             unembed(child)
         }
         embed(child, below: divider)
+    }
+}
+
+extension PlatformView {
+    /// Where the fold of an open iPhone Duo runs down this view, flat or half open, or nil where none does: the device
+    /// is closed, or held so the fold runs across. Read while laying out, UIKit lays the view out again as it changes.
+    var verticalFoldFrame: CGRect? {
+        #if os(iOS)
+        guard #available(iOS 27.1, *) else { return nil }
+        return reservedRegions(kind: .division, options: .includeInactive)
+            .map(\.frame)
+            .first { $0.height > $0.width && $0.minX > 0 && $0.maxX < bounds.width }
+        #else
+        return nil
+        #endif
     }
 }
 

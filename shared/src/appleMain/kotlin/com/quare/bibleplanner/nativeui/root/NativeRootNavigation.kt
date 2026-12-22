@@ -149,14 +149,21 @@ class NativeRootNavigation(
         val isPaneChanging = isShown != size.value.isStudyPaneShown
         if (isShown) {
             size.value = newSize
+            if (isPaneChanging) {
+                backStack.updateLayout(
+                    isStudyPaneShown = true,
+                    isClosingStudyPane = false,
+                )
+            }
+        } else {
+            if (isPaneChanging) {
+                backStack.updateLayout(
+                    isStudyPaneShown = false,
+                    isClosingStudyPane = true,
+                )
+            }
+            size.value = newSize
         }
-        if (isPaneChanging) {
-            backStack.updateLayout(
-                isStudyPaneShown = isShown,
-                isClosingStudyPane = !isShown,
-            )
-        }
-        size.value = newSize
     }
 
     // Why: the back swipe moves the stack directly, as NavDisplay's onBack does; the study beside a reader leaves with it.

@@ -99,12 +99,6 @@ final class NativeRootController: PlatformViewController {
     private var savedReadingFraction: CGFloat?
     /// The size the shared root was last told, so a layout pass that changes nothing tells it nothing.
     private var reportedLayout: ReportedLayout?
-    #if os(iOS)
-    /// Whether an iPhone Duo is unfolded, flat or half open.
-    private var isHingeOpen = false
-    private var hingeOpening: Task<Void, Never>?
-    private var hasHingeReport = false
-    #endif
     private var theme: Theme?
     private var hasForegrounded = false
     private var lifecycleObservers: [NSObjectProtocol] = []
@@ -151,9 +145,6 @@ final class NativeRootController: PlatformViewController {
         pagesView.frame = view.bounds
         pagesView.autoresizingMask = [.width, .height]
         view.addSubview(pagesView)
-        #endif
-        #if os(iOS)
-        observeHinge()
         #endif
         addOverlays()
         observeLifecycle()
@@ -234,51 +225,6 @@ final class NativeRootController: PlatformViewController {
         let isSplitByHinge: Bool
     }
 
-    #if os(iOS)
-    /// Follows an iPhone Duo's hinge, which splits the reader and its study in two halves while the device is open.
-    private func observeHinge() {
-        guard #available(iOS 27.1, *) else { return }
-        view.addInteraction(UIHingeInteraction { [weak self] _, update in
-            guard let self else { return }
-            let isOpen = update.hinge.map { $0.status == .partiallyOpen || $0.status == .fullyOpen } ?? false
-            // The first report describes a window already laid out. Unfolding, the window takes the inner screen's size
-            // a moment after the hinge opens: with the outer screen's, wide on its side, the pane would show for that
-            // moment and take a study the person opened with it as it goes.
-            let isSettled = !hasHingeReport || !isOpen
-            hasHingeReport = true
-            // Only on a change: the angle is reported all the way as the device unfolds.
-            guard isOpen != (isHingeOpen || hingeOpening != nil) else { return }
-            hingeOpening?.cancel()
-            hingeOpening = nil
-            if isSettled {
-                setHingeOpen(isOpen)
-                return
-            }
-            hingeOpening = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, let self else { return }
-                hingeOpening = nil
-                setHingeOpen(true)
-            }
-        })
-    }
-
-    private func setHingeOpen(_ isOpen: Bool) {
-        isHingeOpen = isOpen
-        view.setNeedsLayout()
-    }
-    #endif
-
-    /// Whether a hinge runs down the middle of the window: an open iPhone Duo held on its side. Held upright the hinge
-    /// runs across the text instead.
-    private var isSplitByVerticalHinge: Bool {
-        #if os(iOS)
-        isHingeOpen && view.bounds.width > view.bounds.height
-        #else
-        false
-        #endif
-    }
-
     private func didLayout() {
         // AndroidRootNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
         // tabs' sidebar beside the pages.
@@ -291,6 +237,7 @@ final class NativeRootController: PlatformViewController {
         width -= pagesSidebarInset
         layoutPages()
         #endif
+        let isSplitByVerticalHinge = view.verticalFoldFrame != nil
         // The two sides of a hinge are two panes even on a window under the usual width.
         let isWide = width > 700 || isSplitByVerticalHinge
         // Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
