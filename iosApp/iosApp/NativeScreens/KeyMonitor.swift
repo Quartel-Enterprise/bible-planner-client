@@ -84,9 +84,11 @@ extension NSResponder {
 
 extension NSApplication {
     /// Ends the text selection of the window being clicked, such as a heading's, which would otherwise stay marked and
-    /// take Command-C.
+    /// take Command-C. A field being typed in keeps the focus.
     func endTextSelection() {
-        guard let window = currentEvent?.window, window.firstResponder?.copiesText == true else { return }
+        guard let window = currentEvent?.window, let responder = window.firstResponder, responder.copiesText,
+              (responder as? NSTextView)?.isEditable != true
+        else { return }
         window.makeFirstResponder(nil)
     }
 }
