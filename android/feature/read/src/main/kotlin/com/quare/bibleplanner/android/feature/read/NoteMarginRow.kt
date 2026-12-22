@@ -32,9 +32,12 @@ internal fun NoteMarginRow(
         modifier = if (placement == null) modifier else modifier.keepPenFromScrolling(),
         contents = listOf(content, { if (placement != null) margin(placement.state) }),
     ) { (textMeasurables, marginMeasurables), constraints ->
-        // Why: as a pane beside closes, the list is measured once more at its old width, which the new placement exceeds.
+        /*
+         * Why: as a pane beside opens or closes, the list may be measured once with the placement of its other width. The
+         * text squeezed into what that leaves would be many lines tall, and that height would then be kept.
+         */
         val hasRoom = placement != null &&
-            constraints.maxWidth > placement.textStart.roundToPx() + placement.textEnd.roundToPx()
+            constraints.maxWidth >= placement.marginStart.roundToPx() + placement.marginWidth.roundToPx()
         if (placement == null || !hasRoom) {
             val placeable = textMeasurables.single().measure(
                 constraints.copy(
