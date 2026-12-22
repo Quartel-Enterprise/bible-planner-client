@@ -15,7 +15,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val dateModule = module {
-    includes(trustedTimeModule)
+    includes(platformDateModule)
     factoryOf(::LocalDateTimeProviderImpl).bind<LocalDateTimeProvider>()
     singleOf(::SystemTimeZoneProvider).bind<TimeZoneProvider>()
     factoryOf(::GetFinalTimestampAfterEditionUseCase)
@@ -24,4 +24,4 @@ val dateModule = module {
     factoryOf(::ConvertTimestampToDatePickerInitialDateUseCase)
 }
 
-internal expect val trustedTimeModule: Module
+internal expect val platformDateModule: Module
