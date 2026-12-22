@@ -28,7 +28,7 @@ struct ReadingRulerKeys: View {
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            .background(WindowKeyMonitor(onKey: handle))
+            .background(WindowKeyMonitor(scope: .page, onKey: handle))
         #endif
     }
 
@@ -52,73 +52,6 @@ struct ReadingRulerKeys: View {
     }
     #endif
 }
-
-#if os(macOS)
-/// Listens to the key presses of the window it is in for as long as it is shown, while they go to the window or to the
-/// SwiftUI page the monitor is in, not to one of its controls. The reading ruler and the episode player use it.
-struct WindowKeyMonitor: NSViewRepresentable {
-    /// Also while a control that isn't a text field has the focus: `onKey` then leaves it the keys it uses.
-    var includesControls = false
-    let onKey: (NSEvent) -> Bool
-
-    func makeNSView(context: Context) -> MonitorView {
-        MonitorView(includesControls: includesControls, onKey: onKey)
-    }
-
-    func updateNSView(_ view: MonitorView, context: Context) {
-        view.onKey = onKey
-    }
-
-    final class MonitorView: NSView {
-        private let includesControls: Bool
-        var onKey: (NSEvent) -> Bool
-        private var monitor: Any?
-
-        init(includesControls: Bool, onKey: @escaping (NSEvent) -> Bool) {
-            self.includesControls = includesControls
-            self.onKey = onKey
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) is not supported")
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if let monitor {
-                NSEvent.removeMonitor(monitor)
-                self.monitor = nil
-            }
-            guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, event.window === self.window, self.hasPageTheKeys else { return event }
-                return self.onKey(event) ? nil : event
-            }
-        }
-
-        /// Whether the keys go to the window, or to the page itself and not a control in it.
-        private var hasPageTheKeys: Bool {
-            guard let window, let responder = window.firstResponder else { return true }
-            if responder === window { return true }
-            guard let view = responder as? NSView, !(view is NSText), !(view is NSTextField) else { return false }
-            if view is NSControl, !includesControls { return false }
-            return page.map { view === $0 || view.isDescendant(of: $0) } ?? false
-        }
-
-        /// The SwiftUI page the monitor is in, which a window beside a study pane shares with other pages.
-        private var page: NSView? {
-            var view = superview
-            while let current = view {
-                if String(describing: type(of: current)).contains("HostingView") { return current }
-                view = current.superview
-            }
-            return nil
-        }
-    }
-}
-#endif
 
 #if os(iOS)
 /// Reports the size of the window the reader is drawn in, as it lays out: a rotation and a fold both change it.

@@ -76,21 +76,35 @@ struct ReadListeningFollow {
     }
 }
 
-/// Scrolls the text to the verse being read while following, and when the back-to-verse chip asks.
+/// Scrolls the text to the verse being read while following, and when the back-to-verse chip asks. Not under an Apple
+/// Pencil's stroke, whose words would move away from it: it catches up when the stroke ends.
 struct ReadListeningFollower: View {
     /// Where following puts the verse being read: under the top of the text, so the verses before it give context.
     private static let anchor = UnitPoint(x: 0.5, y: 0.3)
 
     let model: ReadScreenModel
     let state: ReadUiState
+    let pencilStroke: PencilStroke
     @Binding var follow: ReadListeningFollow
     let proxy: ScrollViewProxy
+    @State private var isBehind = false
 
     var body: some View {
         Color.clear
             .onChange(of: model.listeningVerseID(in: state)) { _, verseID in
                 guard let verseID, follow.isFollowing, !follow.isUserScrolling else { return }
-                scroll(to: verseID)
+                if pencilStroke.isActive {
+                    isBehind = true
+                } else {
+                    scroll(to: verseID)
+                }
+            }
+            .onChange(of: pencilStroke.isActive) { _, isActive in
+                guard !isActive, isBehind else { return }
+                isBehind = false
+                if follow.isFollowing, !follow.isUserScrolling, let verseID = model.listeningVerseID(in: state) {
+                    scroll(to: verseID)
+                }
             }
             .onChange(of: follow.backToVerseRequest) {
                 if let verseID = model.listeningVerseID(in: state) {
@@ -158,6 +172,7 @@ struct ReadListeningVerseRow: View {
         let mark = model.listeningMark(for: chapter)
         let isListening = mark.verseNumber == verse.number
         ReadVerseRow(
+            chapter: chapter.chapter,
             verse: verse,
             style: style,
             isNoteMarkShown: isNoteMarkShown,
@@ -167,11 +182,14 @@ struct ReadListeningVerseRow: View {
             spokenWord: isListening ? mark.span : nil,
             phraseEdges: phraseEdges,
             placement: placement,
+            pencilStroke: placements.pencilStroke,
             strings: strings,
             onTap: {
+                guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnVerseClick(chapter: chapter.chapter, verseNumber: verse.number))
             },
             onNoteTap: { noteMark in
+                guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnNoteIconClick(chapter: chapter.chapter, noteMark: noteMark))
             },
             onHeadingHeightChange: onHeadingHeightChange
