@@ -63,6 +63,8 @@ internal class EpisodePlayerShortcutEditor(
         val owner = key?.let { pressed ->
             observeShortcuts().first().find { model -> pressed in model.keys }?.shortcut
         }
+        // Why: the change ended while the saved keys were read, cancelled or by a key pressed just before this one.
+        if (edit.value != current) return
         when {
             key == null -> refuse(
                 current = current,

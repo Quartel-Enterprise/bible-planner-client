@@ -33,6 +33,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerI
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutRefusal
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -381,6 +383,36 @@ internal class EpisodePlayerUiStateMapperTest {
             ),
             state,
         )
+    }
+
+    @Test
+    fun `GIVEN chosen keys and a key being changed WHEN mapping THEN the loaded state carries both`() {
+        // Given
+        val shortcuts = listOf(
+            EpisodePlayerShortcutUiModel(
+                shortcut = EpisodePlayerShortcut.FULL_SCREEN,
+                keys = listOf("x"),
+            ),
+        )
+        val shortcutEdit = EpisodePlayerShortcutEditUiModel(
+            shortcut = EpisodePlayerShortcut.FULL_SCREEN,
+            key = "x",
+            refusal = EpisodePlayerShortcutRefusal.Unsupported,
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            local = local().copy(
+                shortcuts = shortcuts,
+                shortcutEdit = shortcutEdit,
+            ),
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(shortcuts, loaded.shortcuts)
+        assertEquals(shortcutEdit, loaded.shortcutEdit)
     }
 
     @Test

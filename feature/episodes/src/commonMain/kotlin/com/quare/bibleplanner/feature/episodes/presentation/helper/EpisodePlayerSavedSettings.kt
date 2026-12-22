@@ -12,11 +12,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerS
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onEach
 
 /*
- * Why: autoplay, the theater mode and the player's keys, the device's saved choices. The local state waits for them, so a countdown never
- * starts on the default while autoplay is saved off, and the page never opens in one layout to jump to the other.
+ * Why: autoplay, the theater mode and the player's keys, the device's saved choices. The local state waits for them, so
+ * a countdown never starts on the default while autoplay is saved off, and the page never opens in one layout to jump
+ * to the other.
  */
 internal class EpisodePlayerSavedSettings(
     private val shortcutEditor: EpisodePlayerShortcutEditor,
@@ -35,18 +35,20 @@ internal class EpisodePlayerSavedSettings(
     )
 
     fun applyTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> = combine(
-        // Why: a key being changed is forgotten with the list it is changed in, however the list closes.
-        local.onEach { latest -> if (latest.openSheet != EpisodePlayerSheet.SHORTCUTS) shortcutEditor.close() },
+        local,
         autoPlay.observe(),
         theaterMode.observe(),
         shortcutEditor.observeShortcuts(),
         shortcutEditor.edit,
     ) { latestLocal, isAutoPlayEnabled, isTheaterModeEnabled, shortcuts, shortcutEdit ->
+        // Why: a key being changed is forgotten with the list it is changed in, however and whenever the list closes.
+        val isListOpen = latestLocal.openSheet == EpisodePlayerSheet.SHORTCUTS
+        if (!isListOpen) shortcutEditor.close()
         latestLocal.copy(
             isAutoPlayNextEnabled = isAutoPlayEnabled,
             isTheaterModeEnabled = isTheaterModeEnabled,
             shortcuts = shortcuts,
-            shortcutEdit = shortcutEdit,
+            shortcutEdit = shortcutEdit.takeIf { isListOpen },
         )
     }
 
