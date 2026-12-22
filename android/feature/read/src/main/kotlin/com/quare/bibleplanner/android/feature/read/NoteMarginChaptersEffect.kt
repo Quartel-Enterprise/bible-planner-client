@@ -58,6 +58,8 @@ private fun NoteMarginChapterEffect(
         }
     }
     LaunchedEffect(state, viewModel, uiState) {
+        // Why: a stroke made before the notes are read would start a new note beside a verse that has one.
+        if (!uiState.isLoaded) return@LaunchedEffect
         state.update(
             chapter = chapter,
             marginChapter = NoteMarginChapter(

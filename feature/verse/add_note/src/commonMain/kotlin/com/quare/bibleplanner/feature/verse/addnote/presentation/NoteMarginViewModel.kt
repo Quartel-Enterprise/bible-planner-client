@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -103,7 +104,7 @@ class NoteMarginViewModel internal constructor(
     init {
         viewModelScope.launch {
             var listedNoteIds = emptySet<String>()
-            notes.collect { marginNotes ->
+            notes.filterNotNull().collect { marginNotes ->
                 dropLandedDrafts()
                 dropPassedDrawings(listedNoteIds)
                 listedNoteIds = marginNotes.map { it.verseNote.id }.toSet()
