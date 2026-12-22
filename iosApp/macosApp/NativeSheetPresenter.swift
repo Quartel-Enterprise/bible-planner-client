@@ -199,11 +199,10 @@ final class SheetHostingController: NSHostingController<AnyView> {
 
     /// A sheet of the window at a fixed size, whose toolbar items the window draws.
     static func sheet(rootView: some View, height: CGFloat) -> SheetHostingController {
-        let windowTitle = SheetWindowTitle()
-        let controller = SheetHostingController(
-            rootView: AnyView(rootView.environment(\.setSheetWindowTitle) { windowTitle.controller?.title = $0 })
+        let controller = SheetHostingController(rootView: AnyView(EmptyView()))
+        controller.rootView = AnyView(
+            rootView.environment(\.setSheetWindowTitle) { [weak controller] in controller?.title = $0 }
         )
-        windowTitle.controller = controller
         // The window follows its controller's title. Without one it reads "Untitled", also over a sheet that names
         // itself in its content.
         controller.title = ""
@@ -222,11 +221,6 @@ final class SheetHostingController: NSHostingController<AnyView> {
     override func cancelOperation(_ sender: Any?) {
         onCancel?()
     }
-}
-
-/// The controller a sheet's screen names, known only once the screen it hosts is made.
-private final class SheetWindowTitle {
-    weak var controller: NSViewController?
 }
 
 /// Shows a dialog route as a clear layer over the whole content of its presenter's window, fading in and out.

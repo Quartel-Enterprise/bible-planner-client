@@ -57,7 +57,9 @@ final class SwiftUIWideDialogScreen: NativeScreen, WideDialogScreen {
         page = nil
         #if os(macOS)
         // As the page: the dialog the page took the place of fed its window's toolbar too, and would come back without
-        // its title and X. One that only stepped aside under another page is kept, with its scroll position.
+        // its title and X. One that only stepped aside under another page keeps its presenter, which renews its
+        // controller only when it had a toolbar (`NativeSheetPresenter.present`), so one with its own header keeps
+        // its scroll position.
         dialog = nil
         #endif
     }
