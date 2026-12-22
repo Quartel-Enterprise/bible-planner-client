@@ -96,6 +96,14 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled))
     }
 
+    fun handleVolumeChange(percent: Int) {
+        send(EpisodePlayerUiEvent.OnVolumeChange(percent))
+    }
+
+    fun handleMuteToggle(isMuted: Boolean) {
+        send(EpisodePlayerUiEvent.OnMuteToggle(isMuted))
+    }
+
     fun handleTheaterModeToggle(isEnabled: Boolean) {
         send(EpisodePlayerUiEvent.OnTheaterModeToggle(isEnabled))
     }

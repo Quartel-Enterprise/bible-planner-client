@@ -63,7 +63,9 @@
   --ring: #00207d;
 }
 
-:root[data-theme='dark'] {
+/* Why: the panel over the episode player's stage, artwork that is dark in the light theme too, asks for these itself. */
+:root[data-theme='dark'],
+:root:not([data-theme='dark']) [data-theme='dark'] {
   color-scheme: dark;
   --background: #09090b;
   --foreground: #fafafa;

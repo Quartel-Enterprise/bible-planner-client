@@ -2,11 +2,13 @@ import {
   EpisodeMiniPlayerPresenter,
   type JsEpisodeMiniPlayer,
   type JsEpisodeMiniPlayerPlacement,
+  setEpisodeVolume,
 } from 'bibleplanner-shared'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { EpisodeMiniPlayer } from './EpisodeMiniPlayer'
+import { useEpisodeVolume } from './episodeVolume'
 import type { EpisodeMiniPlayerCorner, EpisodeMiniPlayerDrag, EpisodeMiniPlayerEventKey } from './model'
 
 /*
@@ -23,6 +25,11 @@ export function useRootEpisodeMiniPlayer(): ReactNode {
   const placement = useWatch(presenter, (p, onChange: (placement: JsEpisodeMiniPlayerPlacement) => void) =>
     p.observePlacement(onChange),
   )
+  // Why: here, over every screen, so an episode keeps its volume in the mini player and after a reload.
+  const { percent, isMuted } = useEpisodeVolume()
+  useEffect(() => {
+    if (presenter) setEpisodeVolume(percent / 100, isMuted)
+  }, [presenter, percent, isMuted])
   if (!presenter || !player) return null
   return (
     <EpisodeMiniPlayer

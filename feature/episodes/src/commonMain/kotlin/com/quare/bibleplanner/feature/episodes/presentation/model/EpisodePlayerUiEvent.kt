@@ -57,6 +57,25 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
+    // Why: the platform's player keeps its own volume (the web's), so the ViewModel only tracks it, once it is let go.
+    data class OnVolumeChange(
+        val percent: Int,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_VOLUME_CHANGED,
+            params = mapOf(AnalyticsParams.PERCENT to percent),
+        )
+    }
+
+    data class OnMuteToggle(
+        val isMuted: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_MUTE_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_MUTED to isMuted),
+        )
+    }
+
     data object OnRetryClick : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.RETRY)
     }

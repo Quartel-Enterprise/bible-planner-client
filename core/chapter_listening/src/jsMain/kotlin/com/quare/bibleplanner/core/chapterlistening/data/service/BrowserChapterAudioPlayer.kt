@@ -17,6 +17,7 @@ import kotlin.time.DurationUnit
 
 internal class BrowserChapterAudioPlayer(
     private val interruptions: BrowserAudioInterruptions,
+    private val episodeVolume: BrowserEpisodeVolume,
 ) : ChapterAudioPlayer {
     /*
      * Why: only these mean the cached blob itself is broken, so a network error doesn't evict it; a revoked
@@ -38,6 +39,7 @@ internal class BrowserChapterAudioPlayer(
     private var loadedPath: String? = null
     private var playbackId = 0
     private var hasReportedFailure = false
+    private var isEpisode = false
 
     /*
      * Why: loading another file drops a pause event still queued, so counting the pauses asked for would
@@ -59,6 +61,9 @@ internal class BrowserChapterAudioPlayer(
         playbackId: Int,
     ) {
         this.playbackId = playbackId
+        // Why: only episodes stream, so the source tells them from the chapters.
+        isEpisode = source is ListeningAudioSource.Stream
+        applyVolume()
         // Why: a file that failed is loaded again, so a retry doesn't wait on the element's error state.
         if (loadedPath != source.location || hasReportedFailure) {
             requestPause()
@@ -88,6 +93,11 @@ internal class BrowserChapterAudioPlayer(
         audio.playbackRate = speed.toDouble()
     }
 
+    private fun applyVolume() {
+        audio.volume = if (isEpisode) episodeVolume.level else 1.0
+        audio.muted = isEpisode && episodeVolume.isMuted
+    }
+
     override fun pause() {
         if (loadedPath != null) requestPause()
     }
@@ -107,6 +117,7 @@ internal class BrowserChapterAudioPlayer(
         element.listen(ENDED_EVENT) { onEnded(element) }
         element.listen(ERROR_EVENT) { reportFailure(element.error) }
         element.listen(PAUSE_EVENT) { onPaused(element) }
+        episodeVolume.onChange = ::applyVolume
         return element
     }
 

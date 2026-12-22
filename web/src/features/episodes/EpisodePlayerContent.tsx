@@ -12,15 +12,17 @@ import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { EpisodePlayerSheet } from './EpisodePlayerSheets'
-import { EpisodePlayerStage, type FullScreen, type StageActions } from './EpisodePlayerStage'
+import { EpisodePlayerDrawer } from './EpisodePlayerSheets'
+import { EpisodePlayerStage } from './EpisodePlayerStage'
 import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
+import { toggleEpisodeMute } from './episodeVolume'
 import { EpisodeWatchDetails } from './EpisodeWatchDetails'
 import { EpisodeWatchSeriesSection, EpisodeWatchSideCard } from './EpisodeWatchSeries'
 import { exitFullScreen } from './fullScreen'
 import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
-import { canSkip, isSheetKey, PHONE_WIDTH_QUERY } from './playerFormat'
+import { canSkip, isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
+import type { FullScreen, StageActions } from './stageActions'
 
 /** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
@@ -33,7 +35,7 @@ const ARROW_OWNERS = 'input, textarea, select, [role="option"], [role="radio"], 
 
 /**
  * Where a letter is typed rather than a command. Why: the position slider, a range input, keeps the focus after a drag
- * and takes no letters, so F, C, T and I still work from it.
+ * and takes no letters, so the letters still work from it.
  */
 const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contenteditable="true"]'
 
@@ -41,15 +43,17 @@ const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contentedit
 interface LetterCommands {
   readonly onFullScreen: () => void
   readonly onSubtitles: () => void
+  readonly onMute: () => void
+  readonly onTheater: () => void
   readonly onTranscript: () => void
   readonly onMinimize: () => void
 }
 
 /*
  * Why: Space plays or pauses and the arrows skip 10 seconds anywhere on the page but where a control already uses those
- * keys; F, C, T and I do what the stage's menu lists them for. An open dialog keeps its own keys (Escape closes a
- * sheet), and so does a screen pushed over the player. The arrows wait for a position, as the skip buttons do, so
- * loading or a failure never seeks.
+ * keys; F, C, M, T, R and I do what the stage's buttons and menu show them for. An open dialog keeps its own keys
+ * (Escape closes a sheet), and so does a screen pushed over the player. The arrows wait for a position, as the skip
+ * buttons do, so loading or a failure never seeks.
  */
 function usePlayerShortcuts(
   isActive: boolean,
@@ -82,7 +86,14 @@ function usePlayerShortcuts(
         event.preventDefault()
         eventsRef.current.handleSkipForwardClick()
       } else if (letter !== null && !isTyping && !event.repeat) {
-        const command = { f: commands.onFullScreen, c: commands.onSubtitles, t: commands.onTranscript, i: commands.onMinimize }[letter]
+        const command = {
+          f: commands.onFullScreen,
+          c: commands.onSubtitles,
+          m: commands.onMute,
+          t: commands.onTheater,
+          r: commands.onTranscript,
+          i: commands.onMinimize,
+        }[letter]
         if (command === undefined) return
         event.preventDefault()
         command()
@@ -123,44 +134,71 @@ function useFullScreen(): FullScreen & { ref: RefObject<HTMLDivElement | null> }
 
 /*
  * Why: the watch page (board F9WebWatch). From 1024 px the stage and the details stand on the left and the card with
- * the series and the transcript on the right; narrower, one column: on a phone the stage runs edge to edge and stays at
- * the top while the details and the series scroll under it, and a tablet keeps the text to 680 px.
+ * the series and the transcript on the right; the theater mode gives the stage the page's whole width and puts both
+ * under it. Narrower, one column: on a phone the stage runs edge to edge and stays at the top while the details and the
+ * series scroll under it, and a tablet keeps the text to 680 px.
  */
+const COLUMNS =
+  'grid grid-cols-[minmax(0,1fr)_20rem] grid-rows-[auto_1fr] items-start gap-x-6 gap-y-5 xl:grid-cols-[minmax(0,1fr)_24rem]'
+
+// Why: the outer tracks take what a wide window has left over, so what is under the video stays as wide as without it.
+const THEATER_COLUMNS =
+  'grid grid-cols-[minmax(0,1fr)_minmax(0,51.5rem)_21.5rem_minmax(0,1fr)] items-start gap-y-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,51.5rem)_25.5rem_minmax(0,1fr)]'
+
 function LoadedPlayer({
   player,
   events,
   actions,
+  isWide,
+  isTouch,
   fullScreenRef,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   actions: StageActions
+  isWide: boolean
+  isTouch: boolean
   fullScreenRef: RefObject<HTMLDivElement | null>
 }) {
-  const isWide = useMediaQuery(WIDE_PLAYER_QUERY)
+  const isTheater = actions.theater?.isOn === true
   const isPhone = useMediaQuery(PHONE_WIDTH_QUERY)
   const stage = (
     <EpisodePlayerStage
       player={player}
       events={events}
       actions={actions}
+      isTouch={isTouch}
       fullScreenRef={fullScreenRef}
-      className={cn(isPhone && !actions.fullScreen.isFullScreen && 'sticky top-(--header-height,3.5rem) z-[5] -mx-4 -mt-4')}
+      className={cn(
+        'min-w-0',
+        isTheater && 'col-span-full',
+        isPhone && !actions.fullScreen.isFullScreen && 'sticky top-(--header-height,3.5rem) z-[5] -mx-4 -mt-4',
+      )}
     />
   )
   const details = <EpisodeWatchDetails player={player} events={events} isCompact={isPhone} />
-  // Why: one tree at every width, so the stage, the full screen's element, isn't remounted (which leaves the full screen)
-  // when going full screen widens the window past 1024 px.
+  // Why: one tree at every width and in the theater mode, so the stage, the full screen's element, isn't remounted (which
+  // leaves the full screen) when going full screen widens the window past 1024 px.
   return (
-    <div className={cn(isWide ? 'grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6' : 'flex flex-col')}>
-      <div className="flex min-w-0 flex-col gap-5">
-        {stage}
-        <div className={cn('flex w-full flex-col gap-5', !isWide && 'mx-auto max-w-[680px]')}>
-          {details}
-          {!isWide && <EpisodeWatchSeriesSection player={player} events={events} />}
-        </div>
+    <div className={isTheater ? THEATER_COLUMNS : isWide ? COLUMNS : 'flex flex-col gap-5'}>
+      {stage}
+      <div
+        className={cn(
+          'flex w-full min-w-0 flex-col gap-5',
+          !isWide && 'mx-auto max-w-[680px]',
+          isTheater && 'col-start-2',
+        )}
+      >
+        {details}
+        {!isWide && <EpisodeWatchSeriesSection player={player} events={events} />}
       </div>
-      {isWide && <EpisodeWatchSideCard player={player} events={events} />}
+      {isWide && (
+        <EpisodeWatchSideCard
+          player={player}
+          events={events}
+          className={isTheater ? 'col-start-3 ml-6' : 'col-start-2 row-span-2 row-start-1'}
+        />
+      )}
     </div>
   )
 }
@@ -252,13 +290,35 @@ export function EpisodePlayerContent({ state, events }: Props) {
       })
     })
   }
-  const actions: StageActions = { fullScreen, onMinimize: minimize }
+  const isWide = useMediaQuery(WIDE_PLAYER_QUERY)
+  const isPhoneWidth = useMediaQuery(PHONE_WIDTH_QUERY)
+  const isPhoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY)
+  const isTouch = isPhoneWidth || isPhoneLandscape
+  const actions: StageActions = {
+    fullScreen,
+    theater:
+      player && isWide && !isTouch && !fullScreen.isFullScreen
+        ? {
+            isOn: player.isTheaterModeEnabled,
+            toggle: () => {
+              events.handleTheaterModeToggle(!player.isTheaterModeEnabled)
+            },
+          }
+        : null,
+    onMinimize: minimize,
+  }
   usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), events, {
     onFullScreen: () => {
       if (fullScreen.isSupported) fullScreen.toggle()
     },
     onSubtitles: () => {
       if (player) events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
+    },
+    onMute: () => {
+      toggleEpisodeMute(events)
+    },
+    onTheater: () => {
+      actions.theater?.toggle()
     },
     onTranscript: () => {
       exitFullScreen()
@@ -286,18 +346,25 @@ export function EpisodePlayerContent({ state, events }: Props) {
       <FrameHeader>
         <ScreenBreadcrumb groups={groups} current={current} />
       </FrameHeader>
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+      <main className={cn('mx-auto w-full flex-1 p-4 md:p-6', actions.theater?.isOn !== true && 'max-w-7xl')}>
         {/* Why: the loaded page's heading is the episode's title under the stage; before it loads, the page keeps one. */}
         {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
-          <LoadedPlayer player={player} events={events} actions={actions} fullScreenRef={fullScreenRef} />
+          <LoadedPlayer
+            player={player}
+            events={events}
+            actions={actions}
+            isWide={isWide}
+            isTouch={isTouch}
+            fullScreenRef={fullScreenRef}
+          />
         ) : state?.status === 'stopped' && state.stopped ? (
           <StoppedPlayer stopped={state.stopped} events={events} />
         ) : (
           <LoadingPlayer />
         )}
       </main>
-      {player && isSheetKey(openSheet) && <EpisodePlayerSheet sheet={openSheet} player={player} events={events} />}
+      {player && isTouch && isSheetKey(openSheet) && <EpisodePlayerDrawer sheet={openSheet} player={player} events={events} />}
       {/* Why: the next episode's countdown waits until the person closes the celebration. */}
       {player && (
         <EpisodeSeriesCompletedDialog

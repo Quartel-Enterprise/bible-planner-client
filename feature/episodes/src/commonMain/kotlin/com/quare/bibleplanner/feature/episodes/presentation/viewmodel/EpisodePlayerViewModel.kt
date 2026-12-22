@@ -259,7 +259,10 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(event.lineNumber)
 
-            is EpisodePlayerUiEvent.OnTimelinePartsToggle -> Unit
+            is EpisodePlayerUiEvent.OnTimelinePartsToggle,
+            is EpisodePlayerUiEvent.OnVolumeChange,
+            is EpisodePlayerUiEvent.OnMuteToggle,
+            -> Unit
 
             EpisodePlayerUiEvent.OnRetryClick -> retry()
 

@@ -3203,6 +3203,36 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
+    fun `GIVEN the player WHEN changing its volume THEN tracks it with the new volume`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnVolumeChange(percent = 60))
+
+        // Then
+        assertEquals(
+            listOf<Map<String, Any>>(mapOf(AnalyticsParams.PERCENT to 60)),
+            paramsOf(AnalyticsEventNames.EPISODE_PLAYER_VOLUME_CHANGED),
+        )
+    }
+
+    @Test
+    fun `GIVEN the player WHEN muting it THEN tracks it as muted`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnMuteToggle(isMuted = true))
+
+        // Then
+        assertEquals(
+            listOf<Map<String, Any>>(mapOf(AnalyticsParams.IS_MUTED to true)),
+            paramsOf(AnalyticsEventNames.EPISODE_PLAYER_MUTE_TOGGLED),
+        )
+    }
+
+    @Test
     fun `GIVEN no sheet open WHEN opening the settings THEN shows the settings sheet`() = viewModelStore.runTest {
         // Given
         prepareScenario()
