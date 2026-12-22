@@ -33,8 +33,8 @@ private val notesByLocale = mapOf(
 private val chapters = listOf(1, 2, 3)
 private val readDate = LocalDate(
     year = 2026,
-    monthNumber = 7,
-    dayOfMonth = 20,
+    month = 7,
+    day = 20,
 )
 
 private fun passage(): PassageModel = PassageModel(
