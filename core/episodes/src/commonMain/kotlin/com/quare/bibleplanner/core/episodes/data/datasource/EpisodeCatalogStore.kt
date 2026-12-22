@@ -4,12 +4,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.datastore.read
 import com.quare.bibleplanner.core.datastore.write
 import com.quare.bibleplanner.core.episodes.data.dto.SavedEpisodeCatalogDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -35,7 +35,10 @@ internal class EpisodeCatalogStore(
             withContext(dispatcher) {
                 dataStore.write(
                     key = catalogKey,
-                    value = json.encodeToString(SavedEpisodeCatalogDto.serializer(), saved),
+                    value = json.encodeToString(
+                        serializer = SavedEpisodeCatalogDto.serializer(),
+                        value = saved,
+                    ),
                 )
             }
         }.onFailure { throwable -> Logger.w(throwable) { "Could not save the episode catalog" } }
@@ -44,8 +47,11 @@ internal class EpisodeCatalogStore(
     // Why: null when none was saved, or when it was saved in a format this version can't read.
     suspend fun findOrNull(): List<SeriesDto>? = suspendRunCatching {
         withContext(dispatcher) {
-            dataStore.data.first()[catalogKey]?.let { text ->
-                json.decodeFromString(SavedEpisodeCatalogDto.serializer(), text)
+            dataStore.read(catalogKey)?.let { text ->
+                json.decodeFromString(
+                    deserializer = SavedEpisodeCatalogDto.serializer(),
+                    string = text,
+                )
             }
         }
     }.onFailure { throwable -> Logger.w(throwable) { "Could not read the saved episode catalog" } }

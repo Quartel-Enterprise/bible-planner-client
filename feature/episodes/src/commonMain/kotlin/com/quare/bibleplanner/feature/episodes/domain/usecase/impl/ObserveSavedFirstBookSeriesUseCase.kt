@@ -35,12 +35,13 @@ internal class ObserveSavedFirstBookSeriesUseCase(
     private fun observeResults(bookId: BookId): Flow<EpisodeSeriesResultModel?> = flow {
         val saved = episodesRepository.findSavedSeriesOrNull(bookId)
         emit(saved)
-        if (saved == null) {
-            emit(episodesRepository.fetchSeries(bookId))
+        val refreshed = if (saved is EpisodeSeriesResultModel.Success) {
+            // Why: a refresh that failed (offline) leaves the saved series rather than the older downloads' one.
+            episodesRepository.fetchPublishedSeries(bookId)
         } else {
-            // Why: a refresh that failed (offline) leaves the saved series, newer than the downloads' one.
-            val published = episodesRepository.fetchPublishedSeries(bookId)
-            if (published !is EpisodeSeriesResultModel.Failed) emit(published)
+            // Why: with no saved series to show, a failed refresh falls back to the book's downloads, newer than it.
+            episodesRepository.fetchSeries(bookId)
         }
+        if (saved == null || refreshed !is EpisodeSeriesResultModel.Failed) emit(refreshed)
     }
 }

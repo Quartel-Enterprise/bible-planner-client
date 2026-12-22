@@ -273,6 +273,27 @@ internal class ObserveSavedFirstBookSeriesUseCaseTest {
     }
 
     @Test
+    fun `GIVEN not published saved and newer downloads WHEN the fresh load fails THEN emits the downloaded series`() =
+        runTest {
+            // Given
+            prepareScenario(
+                saved = EpisodeSeriesResultModel.NotPublished,
+                fetched = EpisodeSeriesResultModel.Success(publishedSeries),
+                published = offline,
+            )
+            runCurrent()
+
+            // When
+            answerFetch()
+
+            // Then
+            assertEquals(
+                listOf(BookSeriesModel.NotPublished, loaded(publishedSeries)),
+                emissions,
+            )
+        }
+
+    @Test
     fun `GIVEN a saved series on show WHEN an episode is heard before the published one THEN updates its progress`() =
         runTest {
             // Given
