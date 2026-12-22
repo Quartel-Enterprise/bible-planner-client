@@ -758,9 +758,15 @@ Quartel-Enterprise actions.
 - The Dependency Dashboard issue is off (the `:disableDependencyDashboard` preset), so Renovate opens only pull
   requests, on the schedules above: for a bump now, run the `bump-versions` skill. What Renovate skipped or failed is
   in the repository's logs on the
-  [Mend Developer Platform](https://developer.mend.io/github/Quartel-Enterprise/bible-planner-client). Only an invalid
-  `renovate.json` still opens an issue, "Action Required: Fix Renovate Configuration", and Renovate stops until it is
-  fixed.
+  [Mend Developer Platform](https://developer.mend.io/github/Quartel-Enterprise/bible-planner-client). A
+  "Maven Central rate limiting" warning there is Maven Central answering Mend's servers, shared by every user of the
+  app, with 429s. The `mavenContent` filters of `settings.gradle.kts` only say what Google's repository serves, so
+  Renovate would also ask Maven Central for the `androidx`, `com.android` and Google libraries it doesn't have: a
+  package rule in `renovate.json` looks those groups up on Google's repository alone. A library added under another
+  group that only Google publishes goes in that rule; `com.google.devtools.ksp` stays out, since Google's copy of it
+  is years old. A warning left for a library of Maven Central needs nothing: the next run looks it up again. Only an
+  invalid `renovate.json` still opens an issue, "Action Required: Fix Renovate Configuration", and Renovate stops
+  until it is fixed.
 
 To check a change to `renovate.json` before it merges:
 `npx --package renovate@latest renovate-config-validator --strict renovate.json`.
