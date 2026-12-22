@@ -65,7 +65,7 @@ internal fun Modifier.verseTextGestures(
                 )
                 var isMoving = false
                 // Why: the hold opens the panel, which moves the reader to another scene and ends this gesture here.
-                heldPointer.follow(pointerId = down.id) { positionInRoot ->
+                heldPointer?.follow(pointerId = down.id) { positionInRoot ->
                     // Why: a finger resting on a word trembles, which must not reach the word beside it.
                     isMoving = isMoving || (positionInRoot - downInRoot).getDistance() > viewConfiguration.touchSlop
                     if (isMoving) {

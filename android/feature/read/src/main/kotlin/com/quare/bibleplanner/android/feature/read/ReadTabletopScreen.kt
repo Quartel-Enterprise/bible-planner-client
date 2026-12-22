@@ -67,7 +67,8 @@ internal fun ReadTabletopScreen(
         onEvent = onEvent,
     )
     var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
-    val noticesHeightPx = if (state.hasBottomNotice) shownNoticesHeightPx else 0f
+    // Why: read while placing, so a notice that grows or goes moves the chip without recomposing the screen.
+    val noticesHeightPx = { if (state.hasBottomNotice) shownNoticesHeightPx else 0f }
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     // Why: snackbars and the app's overlay cards rise above the hinge, clear of the controls in the lower half.
     ReserveBottomOverlayHeightEffect { controlsHeightPx.toFloat() + fold.bounds.height }
@@ -90,7 +91,7 @@ internal fun ReadTabletopScreen(
                 isListenShortcutShown = state.settings.isVerticalReadingEnabled,
                 // Why: the band stays in the upright half, so its bar goes down with the other controls.
                 isRulerBarShown = false,
-                bottomLiftPx = { noticesHeightPx },
+                bottomLiftPx = noticesHeightPx,
                 onEvent = onEvent,
                 onListeningEvent = onListeningEvent,
                 modifier = Modifier.fillMaxSize(),
