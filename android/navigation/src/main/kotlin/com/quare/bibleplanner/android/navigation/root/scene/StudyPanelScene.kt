@@ -43,8 +43,8 @@ internal class StudyPanelScene(
     private val detailEntry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
     private val foldSplit: StudyPanelFoldSplit?,
-    initialReadingFraction: Float,
     private val readingFractionRange: ClosedFloatingPointRange<Float>,
+    initialReadingFraction: Float,
     onReadingFractionCommit: (Float) -> Unit,
 ) : Scene<NavKey> {
     override val entries: List<NavEntry<NavKey>> = listOf(mainEntry, detailEntry)
