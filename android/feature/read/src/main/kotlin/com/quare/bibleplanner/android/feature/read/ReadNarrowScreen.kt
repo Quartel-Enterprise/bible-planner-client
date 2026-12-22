@@ -244,6 +244,10 @@ internal fun ReadNarrowScreen(
                                     selection = state.phraseSelection,
                                     placements = listBindings.verseTextPlacements,
                                     onEvent = onEvent,
+                                ).stylusHighlight(
+                                    state = listBindings.stylusStroke,
+                                    placements = listBindings.verseTextPlacements,
+                                    onEvent = onEvent,
                                 ).fillMaxSize()
                                 .padding(horizontal = horizontalPadding),
                             state = listState,
@@ -263,6 +267,7 @@ internal fun ReadNarrowScreen(
                                     settings = state.settings,
                                     phraseSelection = state.phraseSelection,
                                     placements = listBindings.verseTextPlacements,
+                                    stylusStroke = listBindings.stylusStroke,
                                     isChapterStudyBeside = state.isChapterStudyBeside,
                                     studyBadges = state.chapterStudyBadges,
                                     // Why: paged reading already has the bottom bar's listen button.

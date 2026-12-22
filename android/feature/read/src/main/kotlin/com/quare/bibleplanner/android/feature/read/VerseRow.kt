@@ -60,6 +60,7 @@ internal fun VerseRow(
     phraseEnd: Int?,
     settings: ReaderSettingsModel,
     placements: VerseTextPlacements,
+    stylusStroke: StylusStrokeState,
     onPhraseEvent: (ReadPhraseUiEvent) -> Unit,
     onClick: () -> Unit,
     onNoteIconClick: (VerseNoteMarkUiModel) -> Unit,
@@ -160,6 +161,7 @@ internal fun VerseRow(
                 fontSizeSp = settings.fontSizeSp,
                 textStyle = textStyle,
                 placements = placements,
+                stylusStroke = stylusStroke,
                 onPhraseEvent = onPhraseEvent,
                 onTextPress = { positionInRoot ->
                     interactionSource.emitTap(rowCoordinates.value.toLocal(positionInRoot))

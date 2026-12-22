@@ -102,7 +102,7 @@ ktlint = disabled
 # name, so each list stays in the source sets where the interop calls are. EditorConfig merges no property across
 # sections, and has no continuation lines.
 [{src/androidMain/**,**/src/androidMain/**,src/androidTest/**,**/src/androidTest/**}]
-ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication onProvideKeyboardShortcuts postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
+ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication obtain onProvideKeyboardShortcuts postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
 
 # Android modules and the agent CLI
 [{src/main/**,**/src/main/**}]

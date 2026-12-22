@@ -3,7 +3,9 @@ package com.quare.bibleplanner.android.feature.read
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 
 /*
@@ -39,11 +41,25 @@ internal class VerseTextPlacements(
     ): VersePosition? = getShownVerses()
         .filter { (key, _) -> key.first == chapter }
         .minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
-        ?.let { (key, placement) ->
-            placement.getOffset(positionInRoot)?.let { offset ->
-                VersePosition(
-                    verseNumber = key.second,
-                    offset = offset,
+        ?.getPositionOrNull(positionInRoot)
+
+    // Why: a stroke belongs to the verse it starts on; one from the title, a gap or the margin has none.
+    fun getStrokeStart(
+        positionInRoot: Offset,
+        maxDistance: Size,
+    ): PhraseSelection? = getShownVerses()
+        .filter { (_, placement) ->
+            placement.isBesideWords(
+                positionInRoot = positionInRoot,
+                maxDistance = maxDistance,
+            )
+        }.minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
+        ?.let { verse ->
+            verse.getPositionOrNull(positionInRoot)?.let { start ->
+                PhraseSelection(
+                    chapter = verse.key.first,
+                    start = start,
+                    end = start,
                 )
             }
         }
@@ -75,5 +91,14 @@ internal class VerseTextPlacements(
                     verseNumber = key.second,
                 ) in shownKeys
             }
+    }
+
+    private fun Map.Entry<Pair<ChapterRef, Int>, VerseTextPlacement>.getPositionOrNull(
+        positionInRoot: Offset,
+    ): VersePosition? = value.getOffset(positionInRoot)?.let { offset ->
+        VersePosition(
+            verseNumber = key.second,
+            offset = offset,
+        )
     }
 }
