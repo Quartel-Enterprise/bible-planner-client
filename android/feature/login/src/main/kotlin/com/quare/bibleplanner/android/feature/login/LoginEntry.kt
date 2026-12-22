@@ -19,12 +19,13 @@ import com.quare.bibleplanner.feature.login.presentation.model.LoginUiAction
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 internal fun LoginNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
     metadata = getSheetPane(),
 ) {
-    val viewModel = koinViewModel<LoginViewModel>()
+    val viewModel = koinViewModel<LoginViewModel> { parametersOf(this@toNavEntry) }
     val appSnackbarController = koinInject<AppSnackbarController>()
     val context = LocalContext.current
     val uiState by viewModel.state.collectAsState()

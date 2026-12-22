@@ -1,4 +1,4 @@
-import { LoginPresenter, type JsLoginState } from 'bibleplanner-shared'
+import { LoginPresenter, type JsLoginRoute, type JsLoginState } from 'bibleplanner-shared'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { LoginContent } from './LoginContent'
@@ -8,8 +8,8 @@ import { LoginContent } from './LoginContent'
  * provider and back, so no result reaches this page: the other UIs' result snackbar and Google account dialog never
  * show here.
  */
-export function LoginDialog() {
-  const presenter = usePresenter(() => new LoginPresenter())
+export function LoginDialog({ route }: { route: JsLoginRoute }) {
+  const presenter = usePresenter(() => new LoginPresenter(route))
   const state = useWatch(presenter, (p, onChange: (state: JsLoginState) => void) => p.observeState(onChange))
   if (!presenter) return null
   return <LoginContent state={state} links={presenter} events={presenter} />

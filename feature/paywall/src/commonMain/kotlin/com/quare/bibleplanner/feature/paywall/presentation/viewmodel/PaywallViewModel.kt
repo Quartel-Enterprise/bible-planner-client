@@ -2,9 +2,10 @@ package com.quare.bibleplanner.feature.paywall.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
-import com.quare.bibleplanner.core.model.legal.LegalUrl
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
@@ -53,9 +54,9 @@ class PaywallViewModel internal constructor(
     private val observeIsProUser: ObserveIsProUser,
     private val navigator: Navigator,
     private val factory: PaywallUiStateFactory,
+    private val route: PaywallNavRoute,
     val platform: Platform,
     checkoutKind: CheckoutKind,
-    route: PaywallNavRoute,
     trackCustomPaywallImpression: TrackCustomPaywallImpression,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<PaywallUiEvent>(trackEvent) {
@@ -88,6 +89,7 @@ class PaywallViewModel internal constructor(
 
     private var storePackages: List<StorePackage> = emptyList()
 
+    // Why: a purchase or restore that worked opens congrats itself; one that failed leaves a later Pro to close the paywall.
     private var purchaseInitiated = false
 
     // Why: billingOperation is set only after the suspending login check, so a second tap in between would start twice.
@@ -127,7 +129,8 @@ class PaywallViewModel internal constructor(
                 .filter { it }
                 .collect {
                     if (!purchaseInitiated) {
-                        navigator.navigateBack()
+                        // Why: a legal text opened from the paywall may cover it, and stays open.
+                        navigator.close(route)
                     }
                 }
         }
@@ -193,6 +196,7 @@ class PaywallViewModel internal constructor(
                                 setBillingOperation(null)
                                 navigator.navigateReplacingTop(CongratsNavRoute)
                             }.onFailure { error ->
+                                purchaseInitiated = false
                                 trackEvent(
                                     name = AnalyticsEventNames.PURCHASE_FAILED,
                                     params = mapOf(
@@ -260,6 +264,7 @@ class PaywallViewModel internal constructor(
                         setBillingOperation(null)
                         navigator.navigateReplacingTop(CongratsNavRoute)
                     }.onFailure { error ->
+                        purchaseInitiated = false
                         trackEvent(
                             name = AnalyticsEventNames.RESTORE_FAILED,
                             params = mapOf(
@@ -279,21 +284,34 @@ class PaywallViewModel internal constructor(
         }
     }
 
+    /*
+     * Why: the app draws the legal texts itself, over the paywall, and the web opens the site's pages. Not while a
+     * purchase or a restore runs in the app: its congrats or its error belong on screen, and a text would cover them.
+     */
     private fun openLegalLink(link: PaywallLegalLink) {
+        if (platform != Platform.Web && billingJob?.isActive == true) return
         legalLinkJob = launchUnlessRepeated(legalLinkJob) {
             trackEvent(
                 name = AnalyticsEventNames.PAYWALL_LEGAL_LINK_CLICKED,
                 params = mapOf(AnalyticsParams.OPTION to link.name.lowercase()),
             )
-            uiAction.emit(
-                PaywallUiAction.OpenLink(
-                    when (link) {
-                        PaywallLegalLink.TERMS_OF_SERVICE -> LegalUrl.TERMS_OF_SERVICE
-                        PaywallLegalLink.PRIVACY_POLICY -> LegalUrl.PRIVACY_POLICY
-                    },
-                ),
-            )
+            val page = link.toPage()
+            if (platform == Platform.Web) {
+                uiAction.emit(PaywallUiAction.OpenLink(page.url))
+            } else {
+                navigator.navigate(
+                    LegalDocumentNavRoute(
+                        page = page,
+                        anchor = null,
+                    ),
+                )
+            }
         }
+    }
+
+    private fun PaywallLegalLink.toPage(): LegalPage = when (this) {
+        PaywallLegalLink.TERMS_OF_SERVICE -> LegalPage.TERMS_OF_SERVICE
+        PaywallLegalLink.PRIVACY_POLICY -> LegalPage.PRIVACY_POLICY
     }
 
     // Why: a second tap while the first one is still opening its page would open it twice.

@@ -496,10 +496,10 @@ name:
   bar. Nothing is gold: the crown is in the tint on a neutral tile, the selected plan is outlined in the tint, and
   the savings badge is neutral. Under the button come the terms a store asks for on the screen that sells a
   subscription: that the selected plan renews by itself and for how much, where the payment happens, and links to the
-  Terms of Use and the Privacy Policy (`LegalUrl`). The plans load as a skeleton, and when they fail the card has a
-  retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, whose `OpenLink` action the
-  screen opens, so both taps are tracked. A
-  short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
+  Terms of Use and the Privacy Policy. The plans load as a skeleton, and when they fail the card has a
+  retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, so both taps are tracked: the
+  apps open the legal text's screen over the paywall, and the web opens the site's page (`LegalUrl`) from the
+  `OpenLink` action. A short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
   unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. The Mac buys through
   StoreKit, as iOS does, with RevenueCat's Apple SDK behind a Swift bridge (`RevenueCatMacStoreBilling`, see
   [Mac billing](../setup_revenuecat.md#4-mac-billing)), so its paywall shows the Mac App Store's prices and its own
@@ -614,6 +614,10 @@ with the SwiftUI screens, without Compose:
   Store, so its download never starts there.
 - The release notes are a SwiftUI screen over `ReleaseNotesViewModel` (`ReleaseNotes/SwiftUIReleaseNotesScreen`,
   `createReleaseNotesScreen`), in both roots.
+- The Privacy Policy and the Terms of Service are a SwiftUI screen over `LegalDocumentViewModel`
+  (`Legal/SwiftUILegalDocumentScreen`, `createLegalDocumentScreen`), in both roots. It is a page, never a sheet, so
+  opened from the login sheet it takes the sheet's place, and the sheet presents itself again on the way back. The web
+  has no such screen: it opens the site's pages in another tab.
 
 - A book opened from the Books list shows beside it on a wide window (840 points and at least 500 tall: an iPad on
   its side, an open iPhone Duo, a Mac window), as the Android and web hosts do: the book's route stays a page of the
