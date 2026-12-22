@@ -84,6 +84,21 @@ internal class WordBoundariesTest {
     }
 
     @Test
+    fun `GIVEN a start that is not on a word WHEN finding its end THEN returns the start`() {
+        // Given
+        val text = "«Haja luz»"
+
+        // When
+        val end = text.findWordEnd(
+            start = 0,
+            limit = text.length,
+        )
+
+        // Then
+        assertEquals(0, end)
+    }
+
+    @Test
     fun `GIVEN the last word of the text WHEN finding its end THEN returns the length of the text`() {
         // Given
         val text = VERSE

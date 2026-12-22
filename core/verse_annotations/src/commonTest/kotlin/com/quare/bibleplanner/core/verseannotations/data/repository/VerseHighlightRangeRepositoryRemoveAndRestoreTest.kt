@@ -176,6 +176,32 @@ internal class VerseHighlightRangeRepositoryRemoveAndRestoreTest {
     }
 
     @Test
+    fun `GIVEN a range in a color this version does not know WHEN removing all of the verse THEN keeps its row`() =
+        runTest {
+            // Given
+            val unknown = row(
+                quote = "criou",
+                color = UNKNOWN_COLOR,
+            )
+            prepareScenario(initialRows = listOf(unknown, row("Deus")))
+
+            // When
+            repository.removeAll(listOf(verseRef(1)))
+
+            // Then
+            assertEquals(
+                expected = setOf(
+                    unknown,
+                    pendingRow(
+                        quote = "Deus",
+                        color = null,
+                    ),
+                ),
+                actual = rangeDao.rows.value.toSet(),
+            )
+        }
+
+    @Test
     fun `GIVEN a placed and a displaced range WHEN removing the displaced ones THEN keeps the placed one`() = runTest {
         // Given
         val placed = row("terra")
@@ -260,6 +286,7 @@ internal class VerseHighlightRangeRepositoryRemoveAndRestoreTest {
     }
 
     private companion object {
+        const val UNKNOWN_COLOR = "gradient-1"
         const val NOW = 5_000L
     }
 }

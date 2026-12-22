@@ -86,7 +86,12 @@ internal class HighlightRangePainter {
     ): Boolean {
         val gapStart = minOf(endOffset, other.endOffset)
         val gapEnd = maxOf(startOffset, other.startOffset)
-        return gapStart >= gapEnd || !text.substring(gapStart, gapEnd).hasWord()
+        return gapStart >= gapEnd ||
+            !text
+                .substring(
+                    startIndex = gapStart,
+                    endIndex = gapEnd,
+                ).hasWord()
     }
 
     // Why: what is left of a cut range starts and ends at a word too, not at the space where it was cut.

@@ -6,13 +6,16 @@ import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
 import com.quare.bibleplanner.core.verseannotations.data.dto.VerseHighlightRangeDto
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightRangeMapper
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 internal class VerseHighlightRangeLocalStore(
     private val verseHighlightRangeDao: VerseHighlightRangeDao,
     private val verseHighlightRangeMapper: VerseHighlightRangeMapper,
 ) : SyncLocalStore<VerseHighlightRangeRow, VerseHighlightRangeDto> {
-    override fun observePending(): Flow<List<VerseHighlightRangeRow>> =
-        verseHighlightRangeDao.getPendingSyncRangesFlow()
+    // Why: both kinds of highlight share a table, so a write of the other one would restart the push in flight.
+    override fun observePending(): Flow<List<VerseHighlightRangeRow>> = verseHighlightRangeDao
+        .getPendingSyncRangesFlow()
+        .distinctUntilChanged()
 
     override suspend fun getPending(): List<VerseHighlightRangeRow> = verseHighlightRangeDao.getPendingSyncRanges()
 

@@ -8,6 +8,9 @@ import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.fake.PhraseFixture.OLD_TIMESTAMP
 import com.quare.bibleplanner.core.verseannotations.fake.PhraseFixture.row
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +48,25 @@ internal class VerseHighlightRangeLocalStoreTest {
         assertEquals(
             expected = listOf(pendingRow),
             actual = read,
+        )
+    }
+
+    @Test
+    fun `GIVEN a pending row WHEN the table changes without touching it THEN does not emit it again`() = runTest {
+        // Given
+        prepareScenario(initialRows = listOf(pendingRow))
+        val emissions = mutableListOf<List<VerseHighlightRangeRow>>()
+        backgroundScope.launch { localStore.observePending().toList(emissions) }
+        runCurrent()
+
+        // When
+        dao.upsertRanges(listOf(row("terra")))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(listOf(pendingRow)),
+            actual = emissions,
         )
     }
 

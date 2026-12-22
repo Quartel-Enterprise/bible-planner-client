@@ -4,16 +4,15 @@ import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightRangeDao
-import com.quare.bibleplanner.core.provider.room.entity.VerseHighlightEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseHighlightRangeRow
 import com.quare.bibleplanner.core.provider.room.relation.VerseHighlightRangeWithText
 import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
+import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightRangeMapper
 import com.quare.bibleplanner.core.verseannotations.domain.factory.HighlightRangePainter
 import com.quare.bibleplanner.core.verseannotations.domain.factory.VersePhraseHighlightsFactory
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
-import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.map
 internal class VerseHighlightRangeRepositoryImpl(
     private val verseHighlightRangeDao: VerseHighlightRangeDao,
     private val verseHighlightDao: VerseHighlightDao,
+    private val verseHighlightMapper: VerseHighlightMapper,
     private val verseHighlightRangeMapper: VerseHighlightRangeMapper,
     private val versePhraseHighlightsFactory: VersePhraseHighlightsFactory,
     private val highlightRangePainter: HighlightRangePainter,
@@ -125,11 +125,14 @@ internal class VerseHighlightRangeRepositoryImpl(
         }
     }
 
+    // Why: a range whose colour only a newer version of the app knows was never shown here, so it is kept.
     override suspend fun removeAll(refs: List<VerseRef>) {
         val now = currentTimestampProvider.getCurrentTimestamp()
         runInTransaction {
             remove(
-                stored = getStoredRanges(refs),
+                stored = getStoredRanges(refs).filter { stored ->
+                    verseHighlightRangeMapper.toDomainOrNull(stored.range) != null
+                },
                 now = now,
             )
         }
@@ -167,7 +170,15 @@ internal class VerseHighlightRangeRepositoryImpl(
         val kept = toPhrases(displaced)
             .mapNotNull(VersePhraseHighlights::displacedHighlight)
             .filter { highlight -> !hasVerseColor(highlight.ref) }
-        verseHighlightDao.upsertHighlights(kept.map { highlight -> highlight.toPendingEntity(now) })
+        verseHighlightDao.upsertHighlights(
+            kept.map { highlight ->
+                verseHighlightMapper.toPendingEntity(
+                    ref = highlight.ref,
+                    color = highlight.color,
+                    updatedAtEpochMillis = now,
+                )
+            },
+        )
         remove(
             stored = displaced,
             now = now,
@@ -314,17 +325,4 @@ internal class VerseHighlightRangeRepositoryImpl(
                 range = range,
             )
         } == true
-
-    private fun VerseHighlight.toPendingEntity(now: Long): VerseHighlightEntity = VerseHighlightEntity(
-        bibleVersionId = ref.chapter.bibleVersionId,
-        bookId = ref.chapter.bookId.name,
-        chapterNumber = ref.chapter.chapterNumber,
-        verseNumber = ref.verseNumber,
-        startOffset = VerseHighlightEntity.WHOLE_VERSE,
-        endOffset = null,
-        color = color.key,
-        quote = null,
-        updatedAtEpochMillis = now,
-        isPendingSync = true,
-    )
 }

@@ -15,7 +15,7 @@ fun String.findWordEnd(
     var end = start
     while (end < limit && (this[end].isLetterOrDigit() || this[end] in WORD_JOINERS)) end++
     // Why: a joiner at the end is a closing quote or a dash, not part of the word.
-    while (this[end - 1] in WORD_JOINERS) end--
+    while (end > start && this[end - 1] in WORD_JOINERS) end--
     return end
 }
 

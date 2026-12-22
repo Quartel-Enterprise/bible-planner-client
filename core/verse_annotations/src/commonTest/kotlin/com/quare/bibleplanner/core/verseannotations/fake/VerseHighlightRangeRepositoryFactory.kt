@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.verseannotations.fake
 
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMapper
+import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightRangeMapper
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseHighlightRangeRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.domain.factory.HighlightRangePainter
@@ -16,6 +17,7 @@ internal class VerseHighlightRangeRepositoryFactory(
         return VerseHighlightRangeRepositoryImpl(
             verseHighlightRangeDao = rangeDao,
             verseHighlightDao = highlightDao,
+            verseHighlightMapper = VerseHighlightMapper(SyncTimestampMapper()),
             verseHighlightRangeMapper = VerseHighlightRangeMapper(SyncTimestampMapper()),
             versePhraseHighlightsFactory = VersePhraseHighlightsFactory(painter),
             highlightRangePainter = painter,

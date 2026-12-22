@@ -3,6 +3,8 @@ package com.quare.bibleplanner.core.verseannotations.data.repository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.entity.VerseHighlightEntity
+import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMapper
+import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
@@ -393,6 +395,7 @@ internal class VerseHighlightRepositoryImplTest {
         dao = FakeVerseHighlightDao(initialRows = initialRows)
         repository = VerseHighlightRepositoryImpl(
             verseHighlightDao = dao,
+            verseHighlightMapper = VerseHighlightMapper(SyncTimestampMapper()),
             currentTimestampProvider = { NOW },
         )
     }

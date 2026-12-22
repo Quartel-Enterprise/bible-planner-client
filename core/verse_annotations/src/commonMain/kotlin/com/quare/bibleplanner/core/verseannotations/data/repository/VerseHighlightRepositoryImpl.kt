@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightDao
 import com.quare.bibleplanner.core.provider.room.entity.VerseHighlightEntity
+import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.map
 
 internal class VerseHighlightRepositoryImpl(
     private val verseHighlightDao: VerseHighlightDao,
+    private val verseHighlightMapper: VerseHighlightMapper,
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) : VerseHighlightRepository {
     override fun observeChapterHighlights(chapter: ChapterRef): Flow<Map<Int, HighlightColor>> = verseHighlightDao
@@ -76,17 +78,10 @@ internal class VerseHighlightRepositoryImpl(
         val now = currentTimestampProvider.getCurrentTimestamp()
         verseHighlightDao.upsertHighlights(
             changedRefs.map { ref ->
-                VerseHighlightEntity(
-                    bibleVersionId = ref.chapter.bibleVersionId,
-                    bookId = ref.chapter.bookId.name,
-                    chapterNumber = ref.chapter.chapterNumber,
-                    verseNumber = ref.verseNumber,
-                    startOffset = VerseHighlightEntity.WHOLE_VERSE,
-                    endOffset = null,
-                    color = color?.key,
-                    quote = null,
+                verseHighlightMapper.toPendingEntity(
+                    ref = ref,
+                    color = color,
                     updatedAtEpochMillis = now,
-                    isPendingSync = true,
                 )
             },
         )
