@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -41,6 +42,7 @@ internal class ReadPhraseHighlighterTest {
         quote = "The earth",
     )
     private lateinit var phraseHighlights: FakePhraseHighlights
+    private val undoneEvent = "phrase_highlight_undone" to emptyMap<String, Any>()
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var highlighter: ReadPhraseHighlighter
 
@@ -209,6 +211,10 @@ internal class ReadPhraseHighlighterTest {
             expected = listOf("In the beginning" to custom),
             actual = phraseHighlights.getHighlightedQuotes(),
         )
+        assertEquals(
+            expected = undoneEvent,
+            actual = trackedEvents.last(),
+        )
         assertNull(highlighter.notice.value)
     }
 
@@ -259,6 +265,7 @@ internal class ReadPhraseHighlighterTest {
             illegal = firstNotice,
             actual = highlighter.notice.value,
         )
+        assertFalse(undoneEvent in trackedEvents)
     }
 
     @Test

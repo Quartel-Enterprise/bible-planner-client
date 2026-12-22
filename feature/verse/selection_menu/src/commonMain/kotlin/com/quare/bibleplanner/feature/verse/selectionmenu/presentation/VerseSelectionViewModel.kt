@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -99,11 +100,11 @@ class VerseSelectionViewModel internal constructor(
 
     val uiState: StateFlow<VerseSelectionUiState?> = combine(
         observeVerseSelection()
-            .flatMapLatest { selection ->
-                selection
-                    ?.let { safeSelection ->
-                        observeChapterAnnotations(safeSelection.chapter)
-                    } ?: flowOf(emptyAnnotations)
+            .map { selection -> selection?.chapter }
+            // Why: a phrase changes at every word a drag crosses, and its chapter's annotations stay the same.
+            .distinctUntilChanged()
+            .flatMapLatest { chapter ->
+                chapter?.let { safeChapter -> observeChapterAnnotations(safeChapter) } ?: flowOf(emptyAnnotations)
             }.onStart { emit(emptyAnnotations) },
         observeVerseSelection(),
         observeHighlightPalette().onStart { emit(emptyList()) },

@@ -129,6 +129,62 @@ internal class ReadSelectionHandlerPromptsTest {
     }
 
     @Test
+    fun `GIVEN a phrase opened by its highlight WHEN dragging over words THEN the hint does not return`() = runTest {
+        // Given
+        prepareScenario(isHintPending = true)
+        reader.tap(
+            verseNumber = 2,
+            word = "earth",
+        )
+
+        // When
+        reader.drag(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "God",
+            ),
+        )
+        runCurrent()
+        reader.handler.clear()
+
+        // Then
+        assertFalse(reader.getPrompts().isHintShowable)
+    }
+
+    @Test
+    fun `GIVEN a stylus notice WHEN holding a word THEN the notice leaves with its undo`() = runTest {
+        // Given
+        prepareScenario(isHintPending = false)
+        reader.strokeWithStylus(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "God",
+            ),
+        )
+        runCurrent()
+
+        // When
+        reader.hold(
+            verseNumber = 1,
+            word = "created",
+        )
+        reader.onEvent(ReadPhraseUiEvent.OnPhraseHighlightUndoClick)
+        runCurrent()
+
+        // Then
+        assertNull(reader.getPrompts().highlightNotice)
+        assertFalse(reader.phraseHighlights.getHighlightedQuotes().isEmpty())
+    }
+
+    @Test
     fun `GIVEN a pending hint WHEN holding a place with no word THEN it is still pending`() = runTest {
         // Given
         prepareScenario(isHintPending = true)

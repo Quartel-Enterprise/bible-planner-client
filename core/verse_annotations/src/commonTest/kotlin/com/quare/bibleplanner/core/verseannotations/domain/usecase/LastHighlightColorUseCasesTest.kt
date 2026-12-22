@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.repository.LastHighlightColorRepository
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.LoadLastHighlightColorUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SaveLastHighlightColorUseCase
+import com.quare.bibleplanner.core.verseannotations.fake.FakeHighlightPaletteRepository
 import com.quare.bibleplanner.core.verseannotations.fake.PhraseFixture
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -146,6 +147,25 @@ internal class LastHighlightColorUseCasesTest {
     }
 
     @Test
+    fun `GIVEN a custom mix deleted from the palette WHEN loading THEN paints with yellow`() = runTest {
+        // Given
+        prepareScenario(
+            lastColor = customColor,
+            isProUser = true,
+            paletteColors = emptyList(),
+        )
+
+        // When
+        val color = loadLastHighlightColor()
+
+        // Then
+        assertEquals(
+            expected = PhraseFixture.yellow,
+            actual = color,
+        )
+    }
+
+    @Test
     fun `GIVEN a color used before WHEN saving another THEN paints with the new one`() = runTest {
         // Given
         prepareScenario(
@@ -166,10 +186,12 @@ internal class LastHighlightColorUseCasesTest {
     private fun prepareScenario(
         lastColor: HighlightColor?,
         isProUser: Boolean,
+        paletteColors: List<HighlightColor.Custom> = listOf(customColor),
     ) {
         val repository = FakeLastHighlightColorRepository(lastColor)
         loadLastHighlightColor = LoadLastHighlightColorUseCase(
             lastHighlightColorRepository = repository,
+            highlightPaletteRepository = FakeHighlightPaletteRepository(paletteColors),
             observeIsProUser = { flowOf(isProUser) },
         )
         saveLastHighlightColor = SaveLastHighlightColorUseCase(repository)

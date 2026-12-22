@@ -70,7 +70,7 @@ internal class VerseSelectionPanel(
                         toggledPhrases += fragments to color
                         PhraseHighlightEdit(
                             isApplied = isColorApplied,
-                            previousRangesByVerse = emptyMap(),
+                            changesByVerse = emptyMap(),
                         )
                     },
                     saveLastHighlightColor = { color -> savedLastColors += color },

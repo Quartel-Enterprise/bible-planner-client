@@ -69,9 +69,8 @@ sealed interface ReadPhraseUiEvent : ReadUiEvent {
     }
 
     data object OnPhraseHighlightUndoClick : ReadPhraseUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.PHRASE_HIGHLIGHT_UNDONE,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.PHRASE_HIGHLIGHT_UNDONE,
         )
     }
 

@@ -3,8 +3,8 @@ package com.quare.bibleplanner.core.verseannotations.fake
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
-import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRangesChange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRangeRepository
 import kotlinx.coroutines.flow.Flow
@@ -12,13 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 internal class FakeVerseHighlightRangeRepository(
-    private val previousRangesByVerse: Map<VerseRef, List<VerseHighlightRange>> = emptyMap(),
+    private val changesByVerse: Map<VerseRef, VerseRangesChange> = emptyMap(),
     initialPhrases: List<VersePhraseHighlights> = emptyList(),
 ) : VerseHighlightRangeRepository {
     val phrases = MutableStateFlow(initialPhrases)
     var updateColorCalls: List<Pair<List<PhraseFragment>, HighlightColor?>> = emptyList()
         private set
-    var restoreCalls: List<Map<VerseRef, List<VerseHighlightRange>>> = emptyList()
+    var restoreCalls: List<Map<VerseRef, VerseRangesChange>> = emptyList()
         private set
     var removedColorKeys: List<String> = emptyList()
         private set
@@ -35,13 +35,13 @@ internal class FakeVerseHighlightRangeRepository(
     override suspend fun updateColor(
         fragments: List<PhraseFragment>,
         color: HighlightColor?,
-    ): Map<VerseRef, List<VerseHighlightRange>> {
+    ): Map<VerseRef, VerseRangesChange> {
         updateColorCalls = updateColorCalls + (fragments to color)
-        return previousRangesByVerse
+        return changesByVerse
     }
 
-    override suspend fun restore(rangesByVerse: Map<VerseRef, List<VerseHighlightRange>>) {
-        restoreCalls = restoreCalls + rangesByVerse
+    override suspend fun restore(changesByVerse: Map<VerseRef, VerseRangesChange>) {
+        restoreCalls = restoreCalls + changesByVerse
     }
 
     override suspend fun removeAll(refs: List<VerseRef>) {

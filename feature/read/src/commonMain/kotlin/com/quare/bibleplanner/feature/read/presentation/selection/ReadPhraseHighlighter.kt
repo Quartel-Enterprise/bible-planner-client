@@ -44,7 +44,7 @@ internal class ReadPhraseHighlighter(
                     color = color,
                 )
                 // Why: a stroke over words that already had the colour changed nothing, so there is nothing to undo.
-                if (edit.previousRangesByVerse.isEmpty()) return@withLock
+                if (edit.changesByVerse.isEmpty()) return@withLock
                 showNotice(edit)
                 trackEvent(
                     name = AnalyticsEventNames.PHRASE_HIGHLIGHT_APPLIED,
@@ -71,6 +71,10 @@ internal class ReadPhraseHighlighter(
                 if (lastEdit !== edit) return@withLock
                 dismissNotice()
                 selectionUseCases.undoPhraseHighlight(edit)
+                trackEvent(
+                    name = AnalyticsEventNames.PHRASE_HIGHLIGHT_UNDONE,
+                    params = emptyMap(),
+                )
             }
         }
     }

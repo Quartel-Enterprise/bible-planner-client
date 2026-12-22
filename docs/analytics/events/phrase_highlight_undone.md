@@ -18,4 +18,5 @@ None.
 
 ## Notes
 
-- The message leaves by itself after a few seconds; that is not reported.
+- The message leaves by itself after a few seconds, or when a selection opens; that is not reported.
+- A tap that takes nothing back, because a newer stroke was already being written, is not reported.

@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseHighlightEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRangesChange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 
 /**
@@ -22,9 +23,7 @@ internal class FakePhraseHighlights {
         val changed = fragments.filterNot { fragment ->
             fragment.getActiveColorOrNull(rangesByVerse[fragment.ref].orEmpty()) == color
         }
-        val previousRanges = changed.associate { fragment ->
-            fragment.ref to rangesByVerse[fragment.ref].orEmpty()
-        }
+        val previousRangesByVerse = rangesByVerse.toMap()
         changed.forEach { fragment ->
             rangesByVerse[fragment.ref] = rangesByVerse[fragment.ref].orEmpty() + VerseHighlightRange(
                 ref = fragment.ref,
@@ -37,12 +36,17 @@ internal class FakePhraseHighlights {
         }
         return PhraseHighlightEdit(
             isApplied = true,
-            previousRangesByVerse = previousRanges,
+            changesByVerse = changed.map(PhraseFragment::ref).associateWith { ref ->
+                VerseRangesChange(
+                    previousRanges = previousRangesByVerse[ref].orEmpty(),
+                    appliedRanges = rangesByVerse[ref].orEmpty(),
+                )
+            },
         )
     }
 
     fun undo(edit: PhraseHighlightEdit) {
-        rangesByVerse += edit.previousRangesByVerse
+        rangesByVerse += edit.changesByVerse.mapValues { (_, change) -> change.previousRanges }
     }
 
     fun getHighlightedQuotes(): List<Pair<String, HighlightColor>> = rangesByVerse.values

@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRangesChange
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ApplyPhraseHighlightUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetPhraseFragmentsUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemovePhraseHighlightUseCase
@@ -32,12 +33,15 @@ internal class PhraseHighlightUseCasesTest {
             verseNumber = 2,
         ),
     )
-    private val previousRangesByVerse = mapOf(
-        verseRef(1) to listOf(
-            range(
-                quote = "terra",
-                color = green,
+    private val changesByVerse = mapOf(
+        verseRef(1) to VerseRangesChange(
+            previousRanges = listOf(
+                range(
+                    quote = "terra",
+                    color = green,
+                ),
             ),
+            appliedRanges = listOf(range("terra")),
         ),
     )
     private lateinit var repository: FakeVerseHighlightRangeRepository
@@ -101,7 +105,7 @@ internal class PhraseHighlightUseCasesTest {
             assertEquals(
                 expected = PhraseHighlightEdit(
                     isApplied = true,
-                    previousRangesByVerse = previousRangesByVerse,
+                    changesByVerse = changesByVerse,
                 ),
                 actual = edit,
             )
@@ -124,7 +128,7 @@ internal class PhraseHighlightUseCasesTest {
             assertEquals(
                 expected = PhraseHighlightEdit(
                     isApplied = false,
-                    previousRangesByVerse = previousRangesByVerse,
+                    changesByVerse = changesByVerse,
                 ),
                 actual = edit,
             )
@@ -149,7 +153,7 @@ internal class PhraseHighlightUseCasesTest {
         assertEquals(
             expected = PhraseHighlightEdit(
                 isApplied = false,
-                previousRangesByVerse = previousRangesByVerse,
+                changesByVerse = changesByVerse,
             ),
             actual = edit,
         )
@@ -248,7 +252,7 @@ internal class PhraseHighlightUseCasesTest {
         prepareScenario()
         val edit = PhraseHighlightEdit(
             isApplied = true,
-            previousRangesByVerse = previousRangesByVerse,
+            changesByVerse = changesByVerse,
         )
 
         // When
@@ -256,7 +260,7 @@ internal class PhraseHighlightUseCasesTest {
 
         // Then
         assertEquals(
-            expected = listOf(previousRangesByVerse),
+            expected = listOf(changesByVerse),
             actual = repository.restoreCalls,
         )
     }
@@ -279,7 +283,7 @@ internal class PhraseHighlightUseCasesTest {
 
     private fun prepareScenario(phrases: List<VersePhraseHighlights> = emptyList()) {
         repository = FakeVerseHighlightRangeRepository(
-            previousRangesByVerse = previousRangesByVerse,
+            changesByVerse = changesByVerse,
             initialPhrases = phrases,
         )
         getPhraseFragments = GetPhraseFragmentsUseCase(PhraseFragmentFactory())

@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // Why: what a gesture over the text selects, whole verses or a phrase; the panel then acts on the selection.
@@ -58,6 +59,8 @@ internal class ReadSelectionHandler(
             verseNumber = verseNumber,
         )
         val verseNumbers = selection?.verseNumbers.orEmpty()
+        // Why: the panel of a selection takes the place of the message, and may paint over what it would undo.
+        phraseHighlighter.dismissNotice()
         if (selection == null) {
             navigator.navigateBack()
         }
@@ -163,6 +166,7 @@ internal class ReadSelectionHandler(
         method: String,
     ) {
         if (phrase.isEmpty()) return
+        phraseHighlighter.dismissNotice()
         selectionUseCases.selectPhrase(phrase)
         trackEvent(
             name = AnalyticsEventNames.PHRASE_SELECTED,
@@ -179,6 +183,8 @@ internal class ReadSelectionHandler(
         val current = selection.value?.takeIf(VerseSelection::isPhrase)
         if (current != null && current.chapter == phrase.firstOrNull()?.ref?.chapter) {
             selectionUseCases.selectPhrase(phrase)
+            // Why: a phrase opened by tapping a highlight still leaves the hint pending until the first drag.
+            setHintAsSeen()
         } else {
             startPhrase(
                 phrase = phrase,
@@ -244,7 +250,10 @@ internal class ReadSelectionHandler(
     }
 
     private fun setHintAsSeen() {
-        scope.launch { phraseHintRepository.setAsSeen() }
+        scope.launch {
+            // Why: a drag asks at every word it crosses, and only the first one has something to write.
+            if (phraseHintRepository.observeIsPending().first()) phraseHintRepository.setAsSeen()
+        }
     }
 
     private fun List<ReadChapterUiModel>.getPhrase(
