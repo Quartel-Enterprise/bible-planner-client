@@ -58,6 +58,7 @@ object AnalyticsParams {
     const val STORE = "store"
     const val SECTION = "section"
     const val OPTION = "option"
+    const val PAGE = "page"
     const val CONTROL = "control"
     const val CAUSE = "cause"
     const val SPEED = "speed"

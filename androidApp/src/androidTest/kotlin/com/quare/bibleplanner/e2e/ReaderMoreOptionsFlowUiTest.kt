@@ -22,6 +22,7 @@ import kotlin.test.Test
 internal class ReaderMoreOptionsFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
     private val rulerCloseButton = hasContentDescription("Turn off the reading ruler")
+    private val appearanceButton = hasContentDescription("Reading appearance")
 
     @AfterTest
     fun tearDown() {
@@ -115,6 +116,34 @@ internal class ReaderMoreOptionsFlowUiTest {
             awaitGone(hasText("WEB Gn 3:1"))
             awaitText("Annotations")
         }
+
+    @Test
+    fun `GIVEN a chapter open on a phone WHEN choosing the reading appearance THEN opens its sheet`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.PORTRAIT)
+            openChapterThree()
+            awaitGone(appearanceButton)
+
+            // When
+            chooseOption("Reading appearance")
+
+            // Then
+            awaitText("Text size")
+        }
+
+    @Test
+    fun `GIVEN a wide window WHEN tapping the reading appearance in the bar THEN opens its sheet`() = runComposeUiTest {
+        // Given
+        prepareScenario(window = E2eWindow.WIDE)
+        openChapterThree()
+
+        // When
+        click(appearanceButton)
+
+        // Then
+        awaitText("Text size")
+    }
 
     private fun ComposeUiTest.chooseOption(option: String) {
         clickDescription("More options")

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
@@ -55,10 +56,13 @@ internal class EpisodePlaybackRequester(
         return false
     }
 
-    // Why: the episode to watch for a failure, null when none plays here (locked, nothing, or its player opened).
+    /*
+     * Why: the episode to watch for a failure, null when none plays here (locked, nothing, or its player opened).
+     * isPro may wait for the store, so only a Pro episode asks it, after the click was counted.
+     */
     suspend fun requestContinuePlayback(
         seriesProgress: List<EpisodeSeriesProgressModel>,
-        isPro: Boolean,
+        isPro: suspend () -> Boolean,
         locale: EpisodeLocaleModel,
         source: String,
     ): ContinueEpisodeModel? {
@@ -74,7 +78,7 @@ internal class EpisodePlaybackRequester(
         val isStarted = requestPlayback(
             bookId = continueEpisode.bookId,
             episode = continueEpisode.episode,
-            isPro = isPro,
+            isPro = !continueEpisode.episode.isFree && isPro(),
             locale = locale,
             preferredLanguage = continueEpisode.language,
         )

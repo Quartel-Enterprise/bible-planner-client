@@ -128,6 +128,28 @@ extension View {
         #endif
     }
 
+    /// The Mac layout of a SwiftUI `.sheet`, which inherits neither the form style nor a size from the page that shows
+    /// it: a form would lay out in columns, and a list or a form would shrink to nothing.
+    func macSheet(idealWidth: CGFloat = 400, minHeight: CGFloat = 300, idealHeight: CGFloat) -> some View {
+        #if os(macOS)
+        formStyle(.grouped)
+            .frame(minWidth: 360, idealWidth: idealWidth, minHeight: minHeight, idealHeight: idealHeight)
+        #else
+        self
+        #endif
+    }
+
+    /// The navigation title of a screen the root presents as a sheet. On the Mac it also names the sheet's window:
+    /// SwiftUI gives that window only a title that changes while it shows, so one there from the start would leave it
+    /// "Untitled".
+    func sheetNavigationTitle(_ title: String) -> some View {
+        #if os(iOS)
+        navigationTitle(title)
+        #else
+        modifier(SheetNavigationTitle(title: title))
+        #endif
+    }
+
     func largeNavigationTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.large)
@@ -315,16 +337,6 @@ struct PickerOptionLabel: View {
     }
 }
 
-#if os(macOS)
-extension View {
-    /// Keeps `isRegular` on whether the view is wider than the 700 points the root splits its panes at, which a Mac
-    /// window, with no size class, stands in for iOS's regular width with.
-    func readsRegularWidth(_ isRegular: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { isRegular.wrappedValue = $0 }
-    }
-}
-#endif
-
 /// A layout a screen switches to from a width of its own (a column beside its content, two columns). The screen keeps
 /// whether it is that wide, not the width, so a resize that doesn't cross the threshold doesn't redraw it.
 enum WideLayout {
@@ -342,13 +354,6 @@ enum WideLayout {
     /// About the width of the window's tab sidebar, which a screen doesn't get.
     private static let macSidebarWidth: CGFloat = 220
     #endif
-}
-
-extension View {
-    /// Keeps `isWide` on whether the view is at least `minWidth` points wide.
-    func readsWidth(atLeast minWidth: CGFloat, _ isWide: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { $0.size.width >= minWidth } action: { isWide.wrappedValue = $0 }
-    }
 }
 
 extension ImageRenderer {
@@ -396,6 +401,22 @@ func makePageController(
 }
 
 #if os(macOS)
+private struct SheetNavigationTitle: ViewModifier {
+    let title: String
+    @Environment(\.setSheetWindowTitle) private var setSheetWindowTitle
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .onChange(of: title, initial: true) { setSheetWindowTitle?(title) }
+    }
+}
+
+extension EnvironmentValues {
+    /// Names the window of the sheet the screen is in (`SheetHostingController.sheet`), nil outside one.
+    @Entry var setSheetWindowTitle: ((String) -> Void)?
+}
+
 /// Whether a page sits under the one on top. The root keeps a covered page in the window, hidden, rather than taking
 /// it out: a hosting view that fed the window's toolbar, left and came back crashes AppKit (SwiftUI removes a toolbar
 /// observer it registered on a toolbar since replaced). A hidden view still feeds the bar, so the page's `pageBar`

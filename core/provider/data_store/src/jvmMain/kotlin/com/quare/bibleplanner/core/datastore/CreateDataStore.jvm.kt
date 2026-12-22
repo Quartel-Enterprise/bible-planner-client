@@ -6,7 +6,10 @@ import com.quare.bibleplanner.core.utils.migrateLegacyFileIfPresent
 import com.quare.bibleplanner.core.utils.resolveAppDataDirectory
 import java.io.File
 
-actual fun createDataStore(): DataStore<Preferences> = createCommonDataStore { dataStoreFileName ->
+actual fun createDataStore(
+    name: String,
+    isRefetchable: Boolean,
+): DataStore<Preferences> = createCommonDataStore(name) { dataStoreFileName ->
     resolveDataStoreFile(dataStoreFileName).absolutePath
 }
 

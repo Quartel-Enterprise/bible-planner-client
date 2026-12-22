@@ -67,6 +67,7 @@ struct VerseNoteView: View {
 
     var body: some View {
         let strings = VerseNoteText(localization: localization)
+        let placeholder = strings.text("placeholder")
         NavigationStack {
             Form {
                 if let state = model.state {
@@ -74,10 +75,13 @@ struct VerseNoteView: View {
                 }
                 Section {
                     TextField(
-                        strings.text("placeholder"),
+                        placeholder,
                         text: Binding(get: { model.text }, set: model.edit),
+                        prompt: Text(placeholder),
                         axis: .vertical
                     )
+                    // A Mac form draws the title as a label beside the field.
+                    .labelsHidden()
                     .lineLimit(6...)
                     .frame(minHeight: editorMinHeight, alignment: .top)
                     .focused($isEditorFocused)
@@ -88,11 +92,14 @@ struct VerseNoteView: View {
                             model.send(VerseNoteUiEventOnDeleteClick.shared)
                         } label: {
                             Label(strings.text("delete"), systemImage: "trash")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
+                        .destructiveRowButtonStyle()
                     }
                 }
             }
-            .navigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
+            .sheetNavigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
