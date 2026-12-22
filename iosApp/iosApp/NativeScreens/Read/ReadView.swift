@@ -70,6 +70,8 @@ private struct ReadContent: View {
     @State private var follow = ReadListeningFollow()
     @State private var rulerBand = ReadingRulerBand()
     @State private var fold = ReaderFold()
+    /// Where the words on screen are, for the touches that select a phrase.
+    @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
     @State private var bottomOverlayHeight: CGFloat = 0
 
@@ -100,6 +102,12 @@ private struct ReadContent: View {
                         rows: rows,
                         strings: listeningStrings,
                         follow: $follow
+                    )
+                    ReadPhraseNotices(
+                        highlightedStroke: state.phraseHighlightNotice?.strokeNumber,
+                        isHintShown: state.isPhraseHintShown,
+                        strings: strings,
+                        onEvent: model.send
                     )
                     if let banner = model.dayCompletionBanner {
                         DayCompletionBannerView(model: banner, localization: strings.localization)
@@ -262,6 +270,7 @@ private struct ReadContent: View {
                     }
                 }
                 .scrollTargetLayout()
+                .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
                 .frame(maxWidth: readingColumnMaxWidth)
                 .padding(.horizontal, horizontalPadding)
                 .frame(maxWidth: .infinity)
@@ -339,6 +348,8 @@ private struct ReadContent: View {
                 style: style,
                 isNoteMarkShown: state.settings.isNoteIconEnabled,
                 flashOpacity: flash.opacity(chapter: ReadChapterKey(chapter), verseNumber: verse.number),
+                phraseEdges: ReadPhraseEdges(state.phraseSelection, chapter: chapter, verseNumber: verse.number),
+                placements: placements,
                 strings: strings
             )
         case let .study(chapter):
@@ -756,7 +767,8 @@ private struct ReaderSidePanelAvailability: View {
 
     private var hasVerseSelection: Bool {
         guard let success = model.state?.content as? ReadContentUiStateSuccess else { return false }
-        return success.chapters.contains { chapter in chapter.verses.contains(where: \.isSelected) }
+        return model.state?.phraseSelection != nil
+            || success.chapters.contains { chapter in chapter.verses.contains(where: \.isSelected) }
     }
 }
 

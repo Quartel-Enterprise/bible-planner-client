@@ -164,6 +164,11 @@ private struct VerseSelectionPanelContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
+            if let quote = state.phraseQuote {
+                SelectedPhraseRow(quote: quote, strings: strings) {
+                    onEvent(VerseSelectionUiEventOnWholeVersesClick.shared)
+                }
+            }
             HighlightPaletteView(state: state, strings: strings, onEvent: onEvent)
             if !state.customColors.isEmpty {
                 Text(strings.text("custom_color_hint"))
@@ -183,11 +188,19 @@ private struct VerseSelectionPanelContent: View {
     /// The reference sits in the middle of the panel, not of the room the close button leaves.
     private var header: some View {
         ZStack {
-            Text(strings.reference(state))
-                .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 44)
-                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 2) {
+                Text(strings.reference(state))
+                    .font(.subheadline.weight(.semibold))
+                if state.phraseQuote != nil {
+                    Text(strings.text("phrase_selected"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 44)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             HStack {
                 Spacer()
                 Button(action: onClose) {
@@ -202,5 +215,33 @@ private struct VerseSelectionPanelContent: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The words of the selected phrase, and the way back to the whole verse, under them at an accessibility text size.
+private struct SelectedPhraseRow: View {
+    private static let quoteLineLimit = 3
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let quote: String
+    let strings: VerseText
+    let onWholeVerse: () -> Void
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Text(verbatim: "“\(quote)”")
+                .font(.system(.subheadline, design: .serif).italic())
+                .lineLimit(Self.quoteLineLimit)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(strings.text("whole_verse"), action: onWholeVerse)
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .fixedSize()
+        }
     }
 }

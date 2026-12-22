@@ -49,7 +49,7 @@ struct AnnotationRow: View {
     private var details: some View {
         let passage = item.passage
         return HStack(alignment: .top, spacing: 12) {
-            AnnotationTile(passage: passage)
+            AnnotationTile(passage: passage, highlightColor: passage.highlightColor ?? item.phrases.first?.color)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(strings.reference(passage))
@@ -59,7 +59,13 @@ struct AnnotationRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                if !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !item.phrases.isEmpty {
+                    ForEach(Array(item.phrases.enumerated()), id: \.offset) { _, phrase in
+                        Text(markedPhrase(phrase))
+                            .font(.system(.subheadline, design: .serif))
+                            .lineLimit(isWide ? nil : textLineLimit)
+                    }
+                } else if !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(item.text)
                         .font(.system(.subheadline, design: .serif))
                         .lineLimit(isWide ? nil : textLineLimit)
@@ -73,6 +79,13 @@ struct AnnotationRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// A highlighted phrase of the passage, marked with its color as in the reader.
+    private func markedPhrase(_ phrase: AnnotationPhraseUiModel) -> AttributedString {
+        var quote = AttributedString(phrase.quote)
+        quote.backgroundColor = ReadHighlight.background(phrase.color)
+        return quote
     }
 
     @ViewBuilder
@@ -108,9 +121,11 @@ private struct AnnotationTile: View {
     private let inkOnHighlight = Color(.sRGB, red: 26.0 / 255, green: 27.0 / 255, blue: 33.0 / 255, opacity: 0.72)
 
     let passage: AnnotatedPassage
+    /// The passage's, or its first phrase's when only phrases are highlighted.
+    let highlightColor: (any HighlightColor)?
 
     var body: some View {
-        let background = ReadHighlight.background(passage.highlightColor)
+        let background = ReadHighlight.background(highlightColor)
         let icons = iconNames
         HStack(spacing: 1) {
             ForEach(icons, id: \.self) { icon in
@@ -126,7 +141,7 @@ private struct AnnotationTile: View {
 
     private var iconNames: [String] {
         var names: [String] = []
-        if passage.highlightColor != nil { names.append("highlighter") }
+        if highlightColor != nil { names.append("highlighter") }
         if passage.isSaved { names.append("bookmark.fill") }
         if passage.note != nil { names.append("note.text") }
         return names
