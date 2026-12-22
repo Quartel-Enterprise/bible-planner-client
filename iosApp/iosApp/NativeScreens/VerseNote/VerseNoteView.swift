@@ -159,7 +159,9 @@ struct VerseNoteView: View {
                 strings: strings,
                 onEvent: model.send
             ) {
+                // Each time it shows: the field is a new one once the note loads and after a look at the handwriting.
                 form(strings)
+                    .onAppear { isEditorFocused = true }
             }
         } else {
             form(strings)
