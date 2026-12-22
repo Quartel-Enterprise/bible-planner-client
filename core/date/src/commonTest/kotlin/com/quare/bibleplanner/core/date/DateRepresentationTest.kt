@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.date
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.BeforeTest
@@ -17,7 +16,7 @@ internal class DateRepresentationTest {
     fun setUp() {
         today = Clock.System
             .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(systemTimeZone)
             .date
     }
 

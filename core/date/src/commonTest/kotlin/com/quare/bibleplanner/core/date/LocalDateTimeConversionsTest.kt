@@ -3,12 +3,12 @@ package com.quare.bibleplanner.core.date
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 internal class LocalDateTimeConversionsTest {
     private val date = LocalDate(
@@ -16,6 +16,7 @@ internal class LocalDateTimeConversionsTest {
         month = 3,
         day = 15,
     )
+    private val newYork = TimeZoneContext.System.get("America/New_York")
 
     @Test
     fun `GIVEN a timestamp WHEN converting it to local date time THEN converts back to the same instant`() {
@@ -26,7 +27,7 @@ internal class LocalDateTimeConversionsTest {
         val localDateTime = LocalDateTimeProviderImpl().getLocalDateTime(timestamp)
 
         // Then
-        assertEquals(timestamp, localDateTime.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
+        assertEquals(timestamp, localDateTime.toTimestampIn(systemTimeZone))
     }
 
     @Test
@@ -102,5 +103,29 @@ internal class LocalDateTimeConversionsTest {
             ),
             LocalDateTimeProviderImpl().getLocalDateTime(timestamp),
         )
+    }
+
+    @Test
+    fun `GIVEN a time skipped by daylight saving WHEN converting it to a timestamp THEN moves it past the gap`() {
+        // Given
+        val skipped = LocalDateTime.parse("2026-03-08T02:30")
+
+        // When
+        val timestamp = skipped.toTimestampIn(newYork)
+
+        // Then
+        assertEquals(Instant.parse("2026-03-08T07:30:00Z").toEpochMilliseconds(), timestamp)
+    }
+
+    @Test
+    fun `GIVEN a time repeated by daylight saving WHEN converting it to a timestamp THEN takes the first one`() {
+        // Given
+        val repeated = LocalDateTime.parse("2026-11-01T01:30")
+
+        // When
+        val timestamp = repeated.toTimestampIn(newYork)
+
+        // Then
+        assertEquals(Instant.parse("2026-11-01T05:30:00Z").toEpochMilliseconds(), timestamp)
     }
 }

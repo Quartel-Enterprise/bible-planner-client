@@ -42,6 +42,7 @@ kotlin {
             implementation(projects.core.preferences.studySuggestion)
             implementation(projects.core.preferences.materialYou)
             implementation(projects.core.inAppUpdate)
+            implementation(projects.core.date)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

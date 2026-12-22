@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.chat.presentation.mapper
 
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toRelativeTime
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationBucket
@@ -7,7 +8,6 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationGr
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationUiModel
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -20,7 +20,7 @@ class ChatConversationGroupMapper {
         query: String,
         now: Instant = Clock.System.now(),
     ): List<ChatConversationGroupUiModel> {
-        val timeZone = TimeZone.currentSystemDefault()
+        val timeZone = systemTimeZone
         val today = now.toLocalDateTime(timeZone).date
         return conversations
             .filter { conversation -> conversation.matches(query) }

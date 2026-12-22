@@ -34,8 +34,8 @@ private const val TOTAL_DAYS = TOTAL_WEEKS * DAYS_PER_WEEK
 private const val READ_DAYS = (CURRENT_WEEK - 1) * DAYS_PER_WEEK + DAYS_READ_THIS_WEEK
 private val weekStartDate = LocalDate(
     year = 2026,
-    monthNumber = 7,
-    dayOfMonth = 20,
+    month = 7,
+    day = 20,
 )
 private val currentWeekChapters = listOf(
     1 to 3,
