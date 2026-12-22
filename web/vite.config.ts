@@ -42,6 +42,25 @@ function sqliteWorker(): Plugin {
   }
 }
 
+/*
+ * Why: Cloudflare Pages answers a folder of public/ with its index.html, while the dev server answers it with the
+ * app, so /download wouldn't open the download page here.
+ */
+function publicFolderPages(): Plugin {
+  return {
+    name: 'bibleplanner-public-folder-pages',
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        const [pathname, ...query] = (request.url ?? '').split('?')
+        if (pathname === '/download' || pathname === '/download/') {
+          request.url = ['/download/index.html', ...query].join('?')
+        }
+        next()
+      })
+    },
+  }
+}
+
 const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properties')
 
 /*
@@ -62,7 +81,7 @@ function useLocalDebugToken() {
 }
 
 const config: ViteUserConfig = {
-  plugins: [react(), tailwindcss(), sqliteWorker()],
+  plugins: [react(), tailwindcss(), sqliteWorker(), publicFolderPages()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
