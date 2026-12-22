@@ -74,6 +74,8 @@ private struct ReadContent: View {
     @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
     @State private var bottomOverlayHeight: CGFloat = 0
+    /// The height of the notices about phrases alone, zero with none.
+    @State private var phraseNoticesHeight: CGFloat = 0
 
     var body: some View {
         let style = ReadTextStyle(
@@ -109,6 +111,7 @@ private struct ReadContent: View {
                         strings: strings,
                         onEvent: model.send
                     )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { phraseNoticesHeight = $0 }
                     if let banner = model.dayCompletionBanner {
                         DayCompletionBannerView(model: banner, localization: strings.localization)
                             .id(ObjectIdentifier(banner))
@@ -275,8 +278,11 @@ private struct ReadContent: View {
                 .frame(maxWidth: .infinity)
                 // Outside the margins, which a handle at a line's end reaches into.
                 .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
-                // The chapter's end scrolls clear of the ruler's floating bar.
-                .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
+                // The chapter's end scrolls clear of the ruler's floating bar, and of the hint, which stays until closed.
+                .padding(
+                    .bottom,
+                    16 + (isPaneRulerShown ? ReadingRulerOverlay.barReserve + bottomOverlayHeight : phraseNoticesHeight)
+                )
             }
             .modifier(ReaderScrollPosition(scroll: scroll))
             .onScrollGeometryChange(for: ReaderBarsOnScroll.Metrics.self) { geometry in
