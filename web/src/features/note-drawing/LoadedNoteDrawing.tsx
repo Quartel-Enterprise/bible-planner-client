@@ -18,7 +18,8 @@ function ObservedNoteDrawing({ noteId }: { noteId: string }) {
  */
 export function LoadedNoteDrawing({ noteId }: { noteId: string }) {
   const ref = useRef<HTMLSpanElement>(null)
-  const [isNear, setIsNear] = useState(false)
+  // Why: without IntersectionObserver (jsdom, an old browser) there is no telling, so the drawing loads at once.
+  const [isNear, setIsNear] = useState(() => typeof IntersectionObserver === 'undefined')
   useEffect(() => {
     const element = ref.current
     if (!element || isNear) return
