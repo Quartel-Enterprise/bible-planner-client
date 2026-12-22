@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Scrolling through a chapter on the reading screen is smoother.",
+        "pt": "Rolar o capítulo na tela de leitura ficou mais fluido.",
+        "es": "Desplazarse por el capítulo en la pantalla de lectura ahora es más fluido."
+      }
+    }
+  ]
+}

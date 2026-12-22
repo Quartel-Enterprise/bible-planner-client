@@ -62,7 +62,7 @@ private struct ReadContent: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
-    @State private var topItem: ReadItemID?
+    @State private var scroll = ReaderScroll()
     @State private var flash = ReadVerseFlash()
     @State private var faces = ReaderFaces()
     @State private var follow = ReadListeningFollow()
@@ -70,7 +70,6 @@ private struct ReadContent: View {
     @State private var fold = ReaderFold()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
     @State private var bottomOverlayHeight: CGFloat = 0
-    @State private var barsOnScroll = ReaderBarsOnScroll()
 
     var body: some View {
         let style = ReadTextStyle(
@@ -179,7 +178,7 @@ private struct ReadContent: View {
             }
             .onChange(of: hidesBarsOnScroll) { _, hides in
                 if !hides {
-                    barsOnScroll.show()
+                    scroll.showBars()
                 }
             }
             .readsReaderFold($fold)
@@ -267,7 +266,7 @@ private struct ReadContent: View {
                 // The chapter's end scrolls clear of the ruler's floating bar.
                 .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
             }
-            .scrollPosition(id: $topItem, anchor: .top)
+            .modifier(ReaderScrollPosition(scroll: scroll))
             .onScrollGeometryChange(for: ReaderBarsOnScroll.Metrics.self) { geometry in
                 ReaderBarsOnScroll.Metrics(
                     offset: geometry.contentOffset.y,
@@ -279,7 +278,7 @@ private struct ReadContent: View {
                 guard hidesBarsOnScroll else { return }
                 // Why: only the reader's own scroll hides the bars, not listening following its verse or a chapter
                 // loading above the text.
-                barsOnScroll.onScroll(from: old, to: new, isUserScrolling: follow.isUserScrolling)
+                scroll.onScroll(from: old, to: new, isUserScrolling: follow.isUserScrolling)
             }
             // A low threshold, so a verse taller than the screen still counts as in view.
             .onScrollTargetVisibilityChange(idType: ReadItemID.self, threshold: 0.05) { ids in
@@ -388,15 +387,15 @@ private struct ReadContent: View {
     /// flashes it.
     private func position(for request: ReadFocusRequest) {
         guard request.hasChapters else { return }
-        if topItem == nil {
+        if scroll.topItem == nil {
             // An explicit position keeps the text in place while vertical reading adds the chapter before above it.
-            topItem = .header(ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber))
+            scroll.topItem = .header(ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber))
         }
         guard let focus = state.verseFocus else { return }
         let chapter = ReadChapterKey(bookId: focus.bookId, chapterNumber: focus.chapterNumber)
         let verseNumbers = focus.verseNumbers.map(\.int32Value)
         if let firstVerse = verseNumbers.min(), rows.contains(where: { $0.id == .verse(chapter, firstVerse) }) {
-            topItem = .verse(chapter, firstVerse)
+            scroll.topItem = .verse(chapter, firstVerse)
             let generation = flash.start(chapter: chapter, verseNumbers: Set(verseNumbers))
             Task { @MainActor in
                 try? await Task.sleep(for: ReadVerseFlash.holdDuration)
@@ -422,12 +421,16 @@ private struct ReadContent: View {
 
     /// The chapter at the top of the text, or the route's before the list reports one.
     private var visibleChapter: ReadChapterKey {
-        if let chapter = topItem?.chapter {
+        switch scroll.place {
+        case let .header(chapter), let .text(chapter):
             return chapter
-        }
-        // The loading row above the text belongs to its first chapter.
-        if topItem == .loadingPrevious, let first = (state.content as? ReadContentUiStateSuccess)?.chapters.first {
-            return ReadChapterKey(first)
+        case .loadingPrevious:
+            // The loading row above the text belongs to its first chapter.
+            if let first = (state.content as? ReadContentUiStateSuccess)?.chapters.first {
+                return ReadChapterKey(first)
+            }
+        case .loadingNext, nil:
+            break
         }
         return ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber)
     }
@@ -438,11 +441,11 @@ private struct ReadContent: View {
 
     /// The chapter's big header names it at the top of the text, so the title appears once that has scrolled away.
     private var isTitleShown: Bool {
-        guard let topItem, topItem != .loadingPrevious else { return false }
+        guard let place = scroll.place, place != .loadingPrevious else { return false }
         guard let success = state.content as? ReadContentUiStateSuccess, let first = success.chapters.first else {
             return false
         }
-        return topItem != .header(ReadChapterKey(first))
+        return place != .header(ReadChapterKey(first))
     }
 
     // MARK: Toolbar
@@ -648,7 +651,7 @@ private struct ReadContent: View {
     }
 
     private var areBarsHidden: Bool {
-        hidesBarsOnScroll && barsOnScroll.isHidden
+        hidesBarsOnScroll && scroll.areBarsHidden
     }
 
     /// Paged reading's bar at the bottom. Vertical reading has no single chapter to act on, and each chapter ends
