@@ -165,7 +165,7 @@ final class NativeRootPageController: PlatformViewController {
         #if os(macOS)
         // One that opens while the mouse still drags over the text waits for the drag to end (`PhraseMouseDrag`).
         let opensPanel = panel != nil && panel !== self.panel
-        let panel = opensPanel && PhraseMouseDrag.shared.holdsBackPanel() ? nil : panel
+        let panel = opensPanel && PhraseMouseDrag.shared.holdBackPanelIfDragging() ? nil : panel
         #endif
         self.detail = detail
         self.panel = panel

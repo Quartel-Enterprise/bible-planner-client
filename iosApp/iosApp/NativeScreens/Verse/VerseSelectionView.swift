@@ -44,7 +44,7 @@ struct VerseSelectionView: View {
     /// Command-C is the panel's copy button, unless a text with the focus has its own copy.
     private func copyWithCommandC(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
-              event.charactersIgnoringModifiers?.lowercased() == "c", model.state != nil
+              event.characters(byApplyingModifiers: .command)?.lowercased() == "c", model.state != nil
         else { return false }
         // A key held down repeats, which would copy the same words again and again.
         if !event.isARepeat {

@@ -262,7 +262,7 @@ final class PhraseMouseDrag {
     }
 
     /// Whether a panel about to open has to wait for the drag to end.
-    func holdsBackPanel() -> Bool {
+    func holdBackPanelIfDragging() -> Bool {
         hasPanelWaiting = isActive
         return isActive
     }
