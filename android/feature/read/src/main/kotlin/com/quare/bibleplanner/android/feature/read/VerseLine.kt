@@ -8,6 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -98,6 +100,17 @@ internal fun VerseLine(
         }
         val handleColor = MaterialTheme.colorScheme.primary
         val underlinedSpans = remember(verse) { verse.getUnderlinedSpans() }
+        // Why: derived, so each frame of the mark's fade redraws it without looking for its words again.
+        val strokeWords by remember(stylusStroke, chapter, verse) {
+            derivedStateOf {
+                stylusStroke.stroke
+                    ?.takeIf { stroke -> stroke.chapter == chapter }
+                    ?.findWordsInVerse(
+                        verseNumber = verse.number,
+                        text = verse.text,
+                    )
+            }
+        }
         Text(
             // Why: the gestures come before the padding, so the gap between two verses still counts as text.
             modifier = Modifier
@@ -113,18 +126,13 @@ internal fun VerseLine(
                 .drawWithContent {
                     drawContent()
                     val layout = placement.layout ?: return@drawWithContent
-                    stylusStroke.stroke
-                        ?.takeIf { stroke -> stroke.chapter == chapter }
-                        ?.findWordsInVerse(
-                            verseNumber = verse.number,
-                            text = verse.text,
-                        )?.let { words ->
-                            drawStylusMark(
-                                layout = layout,
-                                words = words,
-                                color = handleColor.copy(alpha = PHRASE_TINT_ALPHA * stylusStroke.alpha),
-                            )
-                        }
+                    strokeWords?.let { words ->
+                        drawStylusMark(
+                            layout = layout,
+                            words = words,
+                            color = handleColor.copy(alpha = PHRASE_TINT_ALPHA * stylusStroke.alpha),
+                        )
+                    }
                     underlinedSpans.forEach { span ->
                         drawSelectionUnderline(
                             layout = layout,
@@ -206,12 +214,13 @@ private fun DrawScope.drawSelectionUnderline(
     val offsetPx = fontSize.toPx() * SELECTION_UNDERLINE_OFFSET_RATIO
     val dotWidthPx = selectionUnderlineDotWidth.toPx()
     val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dotWidthPx, selectionUnderlineDotGap.toPx()))
+    val firstLine = layout.getLineForOffset(span.start)
     layout
         .getLineRects(
             start = span.start,
             endExclusive = end,
         ).forEachIndexed { index, rect ->
-            val y = layout.getLineBaseline(layout.getLineForOffset(span.start) + index) + offsetPx
+            val y = layout.getLineBaseline(firstLine + index) + offsetPx
             drawLine(
                 color = color,
                 start = Offset(
