@@ -53,8 +53,10 @@ internal fun ReadContent(
     val hasSelection = remember(state.content, state.phraseSelection) { state.hasSelection() }
     // Why: the selected verses' panel takes the margin's place, even in a window with room for both.
     val isMarginAllowed = !hasSelection && !state.isChapterStudyBeside
-    // Why: another window or the study wraps and places the verses anew, so what the margin took before says nothing.
-    val noteMarginHeights = remember(windowSize, state.isChapterStudyBeside) { NoteMarginHeights() }
+    val noteMarginHeights = rememberNoteMarginHeights(
+        windowWidth = windowSize.width,
+        isChapterStudyBeside = state.isChapterStudyBeside,
+    )
     val readerLayout: @Composable (noteMarginPage: NoteMarginPlacement?) -> Unit = { noteMarginPage ->
         if (tabletopFold != null) {
             ReadTabletopScreen(
