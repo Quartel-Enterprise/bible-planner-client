@@ -73,3 +73,6 @@ export function readerFontReady(font: string): Promise<void> {
 
 /** From the tablet up the reader shows its row of actions and the ruler lights the reading pane alone. */
 export const readerWideQuery = '(min-width: 768px)'
+
+/** A phone held upright, whose bar leaves the appearance to the More options menu. */
+export const readerUprightPhoneQuery = '(max-width: 767.98px) and (orientation: portrait)'

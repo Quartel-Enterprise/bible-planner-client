@@ -651,7 +651,11 @@ with the SwiftUI screens, without Compose:
   vertical reading and the reading ruler as menu toggles, checked while on. Each sends
   `ReadUiEvent.OnMoreOptionSelect`, and the ViewModel navigates or flips the setting. A SwiftUI `Menu` doesn't say
   when it opens, so `OnMoreOptionsClick` is never sent. At an accessibility text size in a compact width, the study
-  leaves the bar for the menu, and the version shows in the menu's Bible versions entry.
+  leaves the bar for the menu, and the version shows in the menu's Bible versions entry. On a phone held upright the
+  reading appearance has no button in the bar: it is the menu's first entry (`ReaderMoreOption.APPEARANCE`), on
+  Android (the phone layout in a window taller than wide), iOS (not wide, compact width and regular height) and the
+  web (`readerUprightPhoneQuery`). On its side, on a tablet, the Mac and a wide web window the button stays in the bar
+  and the menu leaves the entry out.
 
 - The reading ruler (`ReadingRulerOverlay`) has two layouts. On an iPhone held upright the band dims the bottom bar
   too and carries its tinted grip and close button. Laid out wide (`model.isWide`) only the text dims: the band
@@ -925,7 +929,7 @@ accent of its own. What acts on the chapter is drawn twice, each hidden where th
 other shows: a row over the text from the tablet up, which stays under the breadcrumb as the text scrolls, and a bar at
 the phone's bottom. Both hold the read button, the reader's only filled one until the chapter is read, the study, tonal
 (a tint of the primary given over the secondary variant, since shadcn/ui's components stay as they come), the Bible
-version and the appearance. The header ends with the More options menu (shadcn/ui's `DropdownMenu`), which sends
+version and the appearance (on a phone held upright, the first entry of the menu instead). The header ends with the More options menu (shadcn/ui's `DropdownMenu`), which sends
 `ReadUiEvent.OnMoreOptionsClick` as it opens and `OnMoreOptionSelect` with the entry picked: Annotations, Manage Bible
 Versions, and Vertical reading and Reading ruler, checked while on. The text ends
 with the AI study card, on a tinted surface, with what the study costs beside its title (`JsReadState.studyBadges`:

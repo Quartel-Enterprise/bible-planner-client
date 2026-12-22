@@ -49,6 +49,24 @@ function renderListening(listening: ReadListeningState, state = aState(), isTopS
   return { events, listeningEvents }
 }
 
+/** Makes one media query match, until the function it returns is called. */
+function matchOnly(matching: string): () => void {
+  const spy = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === matching,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  )
+  return () => {
+    spy.mockRestore()
+  }
+}
+
 function chapterLinks(): HTMLElement {
   return screen.getByRole('navigation', { name: 'Chapters' })
 }
@@ -138,6 +156,25 @@ describe('ReadContent', () => {
         ['reading_ruler'],
       ])
       expect(events.handleMoreOptionsClick).toHaveBeenCalledTimes(4)
+    })
+
+    it('keeps the appearance in the menu, first, and out of the bar on a phone held upright', () => {
+      const restore = matchOnly('(max-width: 767.98px) and (orientation: portrait)')
+      try {
+        const { events } = renderContent(aState())
+
+        expect(within(actions().phoneBar).queryByRole('button', { name: 'Reading appearance' })).toBeNull()
+        fireEvent.keyDown(screen.getByRole('button', { name: 'More options' }), { key: 'Enter' })
+        const items = Array.from(screen.getByRole('menu').children, (item) => item.textContent)
+        expect(items[0]).toBe('Reading appearance')
+        expect(items).toHaveLength(5)
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Reading appearance' }))
+
+        expect(events.handleMoreOptionSelect.mock.calls).toEqual([['appearance']])
+        expect(events.handleAppearanceClick).not.toHaveBeenCalled()
+      } finally {
+        restore()
+      }
     })
 
     it('checks the vertical reading option while the setting is on', () => {
@@ -405,22 +442,7 @@ describe('ReadContent', () => {
 
   describe('reading ruler', () => {
     // Why: the setup's media queries never match, so the ruler draws its phone layout unless a test widens it.
-    const widen = () => {
-      const spy = vi.spyOn(window, 'matchMedia').mockImplementation(
-        (query: string) =>
-          ({
-            matches: query === '(min-width: 768px)',
-            media: query,
-            onchange: null,
-            addEventListener: () => undefined,
-            removeEventListener: () => undefined,
-            dispatchEvent: () => false,
-          }) as unknown as MediaQueryList,
-      )
-      return () => {
-        spy.mockRestore()
-      }
-    }
+    const widen = () => matchOnly('(min-width: 768px)')
 
     it('draws no ruler while it is off', () => {
       renderContent(aState())

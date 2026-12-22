@@ -103,7 +103,7 @@ sealed interface ReadUiEvent : UiEvent {
     data object OnAppearanceClick : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.READER_APPEARANCE_OPENED,
-            params = emptyMap(),
+            params = mapOf(AnalyticsParams.SOURCE to "read_screen"),
         )
     }
 
@@ -168,6 +168,7 @@ sealed interface ReadUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(
                 AnalyticsEventNames.READER_MORE_OPTION_SELECTED,
+                AnalyticsEventNames.READER_APPEARANCE_OPENED,
                 AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,
                 AnalyticsEventNames.READER_VERTICAL_READING_TOGGLED,
                 AnalyticsEventNames.READER_FOCUS_AID_CHANGED,
