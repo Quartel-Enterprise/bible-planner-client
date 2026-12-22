@@ -1,4 +1,4 @@
-/* Strings of the SwiftUI contact support sheet. */
+/* Strings of the SwiftUI contact support screen. */
 
 "title" = "Contact support";
 "description" = "We'll open your email app with a ready message. Just describe the issue and send — support is 100% human, handled by real people.";
@@ -20,3 +20,4 @@
 "copy_email" = "Copy email address";
 "email_copied" = "Email copied to clipboard";
 "close" = "Close";
+"back" = "Back";

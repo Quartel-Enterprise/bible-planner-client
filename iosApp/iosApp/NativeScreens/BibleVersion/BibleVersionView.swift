@@ -2,7 +2,7 @@ import Observation
 import Shared
 import SwiftUI
 
-/// Keeps the Bible version ViewModel for the sheet's lifetime and follows its state.
+/// Keeps the Bible version ViewModel for the screen's lifetime and follows its state.
 @Observable
 final class BibleVersionScreenModel {
     private(set) var state: BibleVersionsUiState? = nil
@@ -34,46 +34,6 @@ final class BibleVersionScreenModel {
 
     func clear() {
         connection.clear()
-    }
-}
-
-/// Hosts the Bible versions: a page on narrow windows and a dialog over the screen below on wide ones. The page and the
-/// dialog show the same model, so resizing across the width keeps the search and the filters.
-final class SwiftUIBibleVersionScreen: NativeScreen, WideDialogScreen {
-    private let model = BibleVersionScreenModel()
-    private var page: PlatformViewController?
-    private var dialog: NativeSheetPresenter?
-
-    var viewController: PlatformViewController {
-        if let page { return page }
-        let controller = makePageController(rootView: BibleVersionView(model: model, isDialog: false))
-        page = controller
-        return controller
-    }
-
-    func presentDialog(host: PlatformViewController, popRoute: @escaping () -> Void) {
-        let presenter = dialog ?? NativeSheetPresenter(
-            rootView: BibleVersionView(model: model, isDialog: true),
-            style: .sheet(detents: [.large()]),
-            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) { [weak model] in
-                model?.send(BibleVersionUiEventOnDismiss.shared)
-            }
-        )
-        dialog = presenter
-        presenter.present(from: host, popRoute: popRoute)
-    }
-
-    func dismissDialog() {
-        dialog?.dismiss()
-    }
-
-    func releasePage() {
-        page = nil
-    }
-
-    func dispose() {
-        dismissDialog()
-        model.clear()
     }
 }
 

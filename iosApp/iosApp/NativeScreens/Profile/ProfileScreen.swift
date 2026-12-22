@@ -56,7 +56,7 @@ final class ProfileScreenModel {
     }
 }
 
-/// Builds the SwiftUI profile and the sheets it opens, each with its own screen model.
+/// Builds the SwiftUI profile and the screens it opens, each with its own screen model.
 enum ProfileScreens {
     static func profile() -> any NativeScreen {
         let model = ProfileScreenModel()
@@ -67,6 +67,7 @@ enum ProfileScreens {
         let model = ThemeSelectionScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: ThemeSelectionView(model: model),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(ThemeSelectionUiEventOnDismiss.shared)
             },
@@ -80,6 +81,7 @@ enum ProfileScreens {
         let model = AppLanguageScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: AppLanguageView(model: model),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(AppLanguageUiEventOnDismiss.shared)
             },
@@ -89,10 +91,10 @@ enum ProfileScreens {
         return screen
     }
 
-    static func contactSupport() -> any NativeSheetScreen {
+    static func contactSupport() -> any NativeScreen {
         let model = ContactSupportScreenModel()
-        return SwiftUISheetScreen(
-            rootView: ContactSupportView(model: model),
+        return SwiftUIWideDialogScreen(
+            rootView: { isDialog in ContactSupportView(model: model, isDialog: isDialog) },
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(ContactSupportUiEventOnDismiss.shared)
             },

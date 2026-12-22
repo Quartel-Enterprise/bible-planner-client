@@ -26,6 +26,10 @@ enum NativePresentationStyle {
     static var resizableSheet: NativePresentationStyle {
         .sheet(detents: [.medium(), .large()])
     }
+
+    static var fullHeightSheet: NativePresentationStyle {
+        .sheet(detents: [.large()])
+    }
 }
 
 /// Whether a presented screen is on screen, read from the SwiftUI environment by the alert of a dialog route, which

@@ -232,6 +232,7 @@ enum StudySuggestionScreens {
         let model = StudySuggestionScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: StudySuggestionView(model: model),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(StudySuggestionUiEventOnDismiss.shared)
             },

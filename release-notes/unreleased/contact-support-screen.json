@@ -1,0 +1,48 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "On iPhone, Contact support now opens on a screen of its own, so everything it shows is easier to read.",
+        "pt": "No iPhone, Contatar suporte agora abre em uma tela própria, e fica mais fácil ler tudo o que ela mostra.",
+        "es": "En iPhone, Contactar soporte ahora se abre en su propia pantalla, y es más fácil leer todo lo que muestra."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "In Contact support, the \"To\" label is now outside the box with the email address, so it's clear that only the address is copied.",
+        "pt": "Em Contatar suporte, o \"Para\" agora fica fora do quadro com o endereço de e-mail, e fica claro que só o endereço é copiado.",
+        "es": "En Contactar soporte, \"Para\" ahora está fuera del recuadro con la dirección de correo, y queda claro que solo se copia la dirección."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Fixed panels that were hard to read because the screen behind them showed through. On iPhone, the longer ones you open from Profile, such as Theme and Language, now open at full height.",
+        "pt": "Corrigimos painéis difíceis de ler porque a tela de trás aparecia através deles. No iPhone, os mais longos que você abre pelo Perfil, como Tema e Idioma, agora abrem por completo.",
+        "es": "Corregimos paneles difíciles de leer porque se veía la pantalla de atrás a través de ellos. En iPhone, los más largos que abres desde Perfil, como Tema e Idioma, ahora se abren por completo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Fixed swiping from the left edge of the screen to go back, which did nothing on iPhone and iPad.",
+        "pt": "Corrigimos o gesto de deslizar a partir da borda esquerda da tela para voltar, que não fazia nada no iPhone e no iPad.",
+        "es": "Corregimos el gesto de deslizar desde el borde izquierdo de la pantalla para volver, que no hacía nada en iPhone y iPad."
+      }
+    }
+  ]
+}

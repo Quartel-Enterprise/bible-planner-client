@@ -2,7 +2,7 @@ import Observation
 import Shared
 import SwiftUI
 
-/// Keeps the contact support ViewModel for the sheet's lifetime and follows its state and actions.
+/// Keeps the contact support ViewModel for the screen's lifetime and follows its state and actions.
 @Observable
 final class ContactSupportScreenModel {
     private(set) var state: ContactSupportUiState? = nil
@@ -26,6 +26,13 @@ final class ContactSupportScreenModel {
         connection.viewModel?.onEvent(event: event)
     }
 
+    /// The back arrow and the X: the ViewModel's dismissal, or, when Koin couldn't build it, the route's own pop.
+    func dismiss() {
+        connection.send(orLeave: ContactSupportNavRoute.shared) { viewModel in
+            viewModel.onEvent(event: ContactSupportUiEventOnDismiss.shared)
+        }
+    }
+
     var hasViewModel: Bool {
         connection.hasViewModel
     }
@@ -46,40 +53,69 @@ final class ContactSupportScreenModel {
     }
 }
 
-/// The contact support sheet: the support address, what the email will include, and the buttons to send or copy it.
+/// Contact support: the support address, what the email will include, and the buttons to send or copy it. A page on
+/// narrow windows and a dialog over the screen below on wide ones.
 struct ContactSupportView: View {
     private let copiedNoticeDuration: Duration = .seconds(2)
 
     let model: ContactSupportScreenModel
+    /// Over the screen below on a wide window, where it closes with an X instead of going back.
+    let isDialog: Bool
     @State private var localization = NativeLocalization.current()
     @State private var isCopiedNoticeShown = false
 
     var body: some View {
         let strings = ContactSupportText(localization: localization)
-        SheetNavigation(
-            title: strings.text("title"),
-            closeTitle: strings.text("close"),
-            onClose: { model.send(ContactSupportUiEventOnDismiss.shared) }
-        ) {
-            ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
-                .overlay(alignment: .bottom) {
-                    if isCopiedNoticeShown {
-                        CopiedNotice(text: strings.text("email_copied"))
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
+        chrome(strings: strings)
+            .task(id: model.emailCopiedCount) {
+                guard model.emailCopiedCount > 0 else { return }
+                AccessibilityNotification.Announcement(strings.text("email_copied")).post()
+                withAnimation { isCopiedNoticeShown = true }
+                // Cancelled by a new copy, which shows the notice for its own full duration.
+                try? await Task.sleep(for: copiedNoticeDuration)
+                guard !Task.isCancelled else { return }
+                withAnimation { isCopiedNoticeShown = false }
+            }
+            .environment(\.locale, localization.locale)
+            .followingAppLanguage($localization)
+    }
+
+    @ViewBuilder
+    private func chrome(strings: ContactSupportText) -> some View {
+        if isDialog {
+            SheetNavigation(
+                title: strings.text("title"),
+                closeTitle: strings.text("close"),
+                onClose: model.dismiss
+            ) {
+                content(strings: strings)
+            }
+        } else {
+            content(strings: strings)
+                .pageBar { bar in
+                    bar
+                        .navigationTitle(strings.text("title"))
+                        .inlineNavigationTitle()
+                        .toolbar {
+                            ToolbarItem(placement: .leadingBar) {
+                                Button(action: model.dismiss) {
+                                    Image(systemName: "chevron.backward")
+                                }
+                                .accessibilityLabel(strings.text("back"))
+                            }
+                        }
                 }
         }
-        .task(id: model.emailCopiedCount) {
-            guard model.emailCopiedCount > 0 else { return }
-            AccessibilityNotification.Announcement(strings.text("email_copied")).post()
-            withAnimation { isCopiedNoticeShown = true }
-            // Cancelled by a new copy, which shows the notice for its own full duration.
-            try? await Task.sleep(for: copiedNoticeDuration)
-            guard !Task.isCancelled else { return }
-            withAnimation { isCopiedNoticeShown = false }
-        }
-        .environment(\.locale, localization.locale)
-        .followingAppLanguage($localization)
+    }
+
+    private func content(strings: ContactSupportText) -> some View {
+        ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
+            .overlay(alignment: .bottom) {
+                if isCopiedNoticeShown {
+                    CopiedNotice(text: strings.text("email_copied"))
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
     }
 }
 
@@ -99,9 +135,11 @@ private struct ContactSupportList: View {
                         .foregroundStyle(Color.accentColor)
                 }
             }
-            Section {
+            // Over the row, not in it: beside the copy button it would read as part of what gets copied.
+            Section(strings.text("email_to")) {
                 HStack {
-                    LabeledContent(strings.text("email_to"), value: SupportContact.shared.EMAIL)
+                    Text(SupportContact.shared.EMAIL)
+                    Spacer()
                     Button {
                         onEvent(ContactSupportUiEventOnCopyEmailClick.shared)
                     } label: {
