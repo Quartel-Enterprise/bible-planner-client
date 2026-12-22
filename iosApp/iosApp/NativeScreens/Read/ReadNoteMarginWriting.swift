@@ -28,6 +28,8 @@ final class ReadNoteMarginWriting {
     /// and keeps only the first, and an iPhone or an iPad held upright never writes in a margin.
     private lazy var picker = NoteToolPicker.make()
     private var surfaces: [ReadNoteMarginCellID: Surface] = [:]
+    /// Of the canvases let go of too, so the notes under one stay where they are.
+    private var inkHeights: [ReadChapterKey: [ReadNoteMarginCellID: CGFloat]] = [:]
     /// The notes started in the margin, by their ids.
     private var startedNotes: [String: ReadNoteMarginCellID] = [:]
     /// The notes erased here, by verse. A note goes with its last stroke, but its canvas stays beside the verse, so the
@@ -40,7 +42,6 @@ final class ReadNoteMarginWriting {
         let canvas: NoteCanvasModel
         let chapter: ReadChapterKey
         let verseNumber: Int32
-        var inkHeight: CGFloat = 0
 
         init(canvas: NoteCanvasModel, chapter: ReadChapterKey, verseNumber: Int32) {
             self.canvas = canvas
@@ -49,7 +50,7 @@ final class ReadNoteMarginWriting {
         }
     }
 
-    /// The chapter's notes and the room beside its other verses, by verse, once the canvases show what the notes hold.
+    /// The chapter's notes and the room beside its other verses, by verse.
     func cells(
         of notes: [MarginNoteUiModel],
         beside rows: [ReadItemID],
@@ -69,23 +70,26 @@ final class ReadNoteMarginWriting {
             let blankIDs = erasedNotes[row] ?? (cells[number] == nil ? [.verse(row)] : [])
             cells[number, default: []] += blankIDs.map { ReadNoteMarginCell(id: $0, verseNumber: number, note: nil) }
         }
-        let drawings = Dictionary(
-            noteCells.map { ($0.id, $0.note?.noteDrawing) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        return cells
+    }
+
+    /// Shows on the canvases what the notes hold, only as the notes change and once `cells` matched them: a canvas
+    /// takes a verse with no note for the answer to its own erasing.
+    func receive(_ notes: [MarginNoteUiModel], in chapter: ReadChapterKey) {
+        let drawings = Dictionary(notes.map { (id(of: $0), $0.noteDrawing) }, uniquingKeysWith: { first, _ in first })
         for (id, surface) in surfaces where surface.chapter == chapter {
             surface.canvas.receiveWhileWriting(drawings[id] ?? nil)
         }
-        return cells
     }
 
     /// How much each note's writing takes, with the room for its next line.
     func roomHeights(
-        for cells: some Sequence<ReadNoteMarginCell>
+        for cells: some Sequence<ReadNoteMarginCell>,
+        in chapter: ReadChapterKey
     ) -> [ReadNoteMarginCellID: CGFloat] {
         var heights: [ReadNoteMarginCellID: CGFloat] = [:]
         for cell in cells where cell.hasOwnRoom && cell.note?.isDrawingEditable ?? true {
-            let inkHeight = surfaces[cell.id]?.inkHeight ?? 0
+            let inkHeight = inkHeights[chapter]?[cell.id] ?? 0
             heights[cell.id] = inkHeight + (inkHeight > 0 ? Self.nextLineHeight : Self.firstLineHeight)
         }
         return heights
@@ -98,8 +102,7 @@ final class ReadNoteMarginWriting {
     ) -> NoteCanvasModel {
         if let surface = surfaces[cell.id] { return surface.canvas }
         let canvas = NoteCanvasModel(marginPicker: picker)
-        let surface = Surface(canvas: canvas, chapter: chapter, verseNumber: cell.verseNumber)
-        surfaces[cell.id] = surface
+        surfaces[cell.id] = Surface(canvas: canvas, chapter: chapter, verseNumber: cell.verseNumber)
         canvas.onDrawingChange = { [weak self] drawing in
             let noteId = self?.noteId(of: cell.id)
             onChange(.drawing(noteId: noteId, verseNumber: cell.verseNumber, drawing: drawing))
@@ -114,9 +117,9 @@ final class ReadNoteMarginWriting {
             putToolsAway()
             if let noteId = noteId(of: cell.id) { onChange(.tap(noteId: noteId)) }
         }
-        canvas.canvas.onInkHeightChange = { [weak surface] height in
-            guard let surface, surface.inkHeight != height else { return }
-            surface.inkHeight = height
+        canvas.canvas.onInkHeightChange = { [weak self] height in
+            guard let self, inkHeights[chapter]?[cell.id] ?? 0 != height else { return }
+            inkHeights[chapter, default: [:]][cell.id] = height
             // Told while the canvas lays itself out, when SwiftUI's state can't change.
             DispatchQueue.main.async { onChange(.room) }
         }
@@ -124,9 +127,9 @@ final class ReadNoteMarginWriting {
         return canvas
     }
 
-    /// A canvas is heavy to keep for each verse gone by, and one with nothing on it or to undo loses nothing.
+    /// A canvas is heavy to keep for each verse gone by, and one that would come back the same loses nothing.
     func releaseIfUnused(_ id: ReadNoteMarginCellID) {
-        guard let canvas = surfaces[id]?.canvas, canvas.isEmpty, !canvas.canUndo, !canvas.canRedo else { return }
+        guard let canvas = surfaces[id]?.canvas, canvas.isAsStored else { return }
         remove(id)
     }
 
@@ -134,6 +137,7 @@ final class ReadNoteMarginWriting {
         for (id, surface) in surfaces where surface.chapter == chapter {
             remove(id)
         }
+        inkHeights[chapter] = nil
         startedNotes = startedNotes.filter { $0.value.verseRow?.chapter != chapter }
         erasedNotes = erasedNotes.filter { $0.key.chapter != chapter }
     }

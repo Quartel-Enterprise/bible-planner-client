@@ -420,12 +420,12 @@ private struct ReadContent: View {
 
     /// What the margin follows, or nil while it isn't offered.
     private func noteMarginRequest(_ chapters: [ReadChapterUiModel]) -> NoteMarginRequest? {
-        guard isNoteMarginOffered else { return nil }
+        guard isNoteMarginOffered || noteMargin.isKeptWhileHidden else { return nil }
         return NoteMarginRequest(bibleVersionId: chapters.first?.chapter.bibleVersionId, rows: rows.map(\.id))
     }
 
     private func showNoteMargin(_ chapters: [ReadChapterUiModel]) {
-        if isNoteMarginOffered {
+        if isNoteMarginOffered || noteMargin.isKeptWhileHidden {
             noteMargin.show(chapters, rows: rows)
         } else {
             noteMargin.hide()

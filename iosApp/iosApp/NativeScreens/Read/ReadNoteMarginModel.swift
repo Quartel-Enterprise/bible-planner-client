@@ -68,6 +68,16 @@ final class ReadNoteMarginModel {
         show([], rows: [])
     }
 
+    /// Whether the margin follows its chapters while the reader has no room for it. What is written on may only be out
+    /// of sight for a moment, as while verses are selected, and its undo would go with its canvas.
+    var isKeptWhileHidden: Bool {
+        #if os(iOS)
+        !margins.isEmpty
+        #else
+        false
+        #endif
+    }
+
     func notes(beside row: ReadItemID) -> ReadNoteMarginRowNotes {
         if let notes = rowNotes[row] { return notes }
         let notes = ReadNoteMarginRowNotes()
@@ -164,6 +174,9 @@ final class ReadNoteMarginModel {
                     margins[key]?.notes = state.marginNotes
                     margins[key]?.isLoaded = true
                     layOut(key)
+                    #if os(iOS)
+                    writing.receive(state.marginNotes, in: key)
+                    #endif
                 },
             ]
         }
@@ -206,7 +219,7 @@ final class ReadNoteMarginModel {
         let chapterRows = rows[chapter] ?? []
         let cells = self.cells(of: marginNotes, beside: chapterRows, in: chapter)
         #if os(iOS)
-        let noteHeights = noteHeights.merging(writing.roomHeights(for: cells.values.joined())) { $0 + $1 }
+        let noteHeights = noteHeights.merging(writing.roomHeights(for: cells.values.joined(), in: chapter)) { $0 + $1 }
         #endif
         let layout = ReadNoteMarginLayout(
             rows: cells.isEmpty ? [] : chapterRows,

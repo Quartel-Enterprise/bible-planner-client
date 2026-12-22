@@ -64,6 +64,11 @@ final class NoteCanvasModel: NSObject {
         }
     }
 
+    /// Whether another canvas would show the same after `receive`: nothing was written on this one, or only undone.
+    var isAsStored: Bool {
+        !canUndo && !canRedo && sentDrawings.isEmpty && (isEmpty || canvas.trimmedInkTop != nil)
+    }
+
     func undo() {
         canvas.undoManager?.undo()
     }
@@ -440,7 +445,8 @@ struct NoteCanvas: UIViewRepresentable {
 /// Places a verse's canvas in the reader's margin. The canvas reaches a little below its place, where it takes no
 /// touch, so the tail of a stroke shows while it is drawn; the place grows once the Pencil lifts.
 struct NoteMarginCanvas: UIViewRepresentable {
-    let model: NoteCanvasModel
+    /// Makes the canvas the first time, so it is asked for here and not in a view's body.
+    let model: () -> NoteCanvasModel
     /// What the margin shows over the ink takes this much.
     let roomAboveInk: CGFloat
 
@@ -449,6 +455,7 @@ struct NoteMarginCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ container: UIView, context _: Context) {
+        let model = model()
         // A cell can stay while its canvas is another, and one nobody listens to would lose what is written on it.
         if model.canvas.superview !== container {
             container.subviews.forEach { $0.removeFromSuperview() }
