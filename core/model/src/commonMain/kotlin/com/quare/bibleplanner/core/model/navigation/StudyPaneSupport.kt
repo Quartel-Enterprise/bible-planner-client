@@ -11,16 +11,9 @@ enum class StudyPaneSupport {
 
     // Why: the pane shows only while the person keeps it open.
     TOGGLEABLE,
-
-    // Why: the hinge splits the window in two whatever the person chose, and a half with nothing else can't be left empty.
-    ALWAYS_SHOWN,
     ;
 
-    fun isPaneShown(isPaneOpen: Boolean): Boolean = when (this) {
-        UNAVAILABLE -> false
-        TOGGLEABLE -> isPaneOpen
-        ALWAYS_SHOWN -> true
-    }
+    fun isPaneShown(isPaneOpen: Boolean): Boolean = this == TOGGLEABLE && isPaneOpen
 
     /*
      * Why: the selected verses' panel sits beside the text where a pane could, open or closed. A short wide window (a
@@ -38,18 +31,16 @@ enum class StudyPaneSupport {
         private const val MIN_WINDOW_HEIGHT = 480f
 
         /*
-         * Why: the sizes are in dp or points, which are the same measure. With the pane closed, a reader that has a page
-         * for the margin's notes fills the other side of the hinge with it.
+         * Why: the sizes are in dp or points, which are the same measure. A window split by its hinge has the notes'
+         * margin to put on the other side once the pane closes, so its size doesn't matter.
          */
         fun getForWindow(
             width: Float,
             height: Float,
             isSplitByVerticalHinge: Boolean,
-            hasMarginPage: Boolean,
-        ): StudyPaneSupport = when {
-            isSplitByVerticalHinge -> if (hasMarginPage) TOGGLEABLE else ALWAYS_SHOWN
-            width >= MIN_WINDOW_WIDTH && height >= MIN_WINDOW_HEIGHT -> TOGGLEABLE
-            else -> UNAVAILABLE
+        ): StudyPaneSupport {
+            val isLargeEnough = width >= MIN_WINDOW_WIDTH && height >= MIN_WINDOW_HEIGHT
+            return if (isSplitByVerticalHinge || isLargeEnough) TOGGLEABLE else UNAVAILABLE
         }
     }
 }

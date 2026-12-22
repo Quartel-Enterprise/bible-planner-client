@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -65,6 +69,7 @@ internal fun ReadNarrowScreen(
     verseTextPlacements: VerseTextPlacements,
     isPane: Boolean,
     isAppearanceInMenu: Boolean,
+    noteMarginPage: NoteMarginPlacement?,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -77,8 +82,16 @@ internal fun ReadNarrowScreen(
         null
     }
     val density = LocalDensity.current
+    // Why: beside the margin page the chapter keeps to its half of the window, and so does all that acts on it.
+    val readerPaneModifier = noteMarginPage?.let { Modifier.width(it.readerPaneWidth) } ?: Modifier.fillMaxWidth()
     val bottomBarScrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
     val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    noteMarginPage?.let { page ->
+        NoteMarginChaptersEffect(
+            state = page.state,
+            readUiState = state,
+        )
+    }
     var bottomOverlayHeightPx by remember { mutableFloatStateOf(0f) }
     var miniPlayerHeightPx by remember { mutableFloatStateOf(0f) }
     val isTitleVisible by remember(listState) {
@@ -145,11 +158,14 @@ internal fun ReadNarrowScreen(
                 .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
             topBar = {
                 ReadTopBar(
+                    modifier = readerPaneModifier,
                     header = state.header,
                     visibleChapter = listBindings.visibleChapter,
                     isTitleVisible = isTitleVisible,
                     isOpeningChapterStudy = state.isOpeningChapterStudy,
-                    isChapterStudyBeside = state.isChapterStudyBeside,
+                    // Why: half a window has no room for the study's pill, and the button at the end opens it there.
+                    isChapterStudyBeside = state.isChapterStudyBeside || state.isStudyPaneToggleShown,
+                    isStudyPaneOpen = state.isChapterStudyBeside,
                     isStudyPaneToggleShown = state.isStudyPaneToggleShown,
                     isAppearanceInMenu = isAppearanceInMenu,
                     settings = state.settings,
@@ -158,7 +174,7 @@ internal fun ReadNarrowScreen(
                 )
             },
             bottomBar = {
-                Column {
+                Column(modifier = readerPaneModifier) {
                     miniPlayer?.let { player ->
                         val navigationBarPadding = WindowInsets.navigationBars
                             .asStable()
@@ -220,11 +236,11 @@ internal fun ReadNarrowScreen(
                     }.then(contentPaddingModifier),
             ) {
                 when (val content = state.content) {
-                    ReadContentUiState.Loading -> ReadLoadingContent(Modifier.fillMaxSize())
+                    ReadContentUiState.Loading -> ReadLoadingContent(readerPaneModifier.fillMaxHeight())
 
                     is ReadContentUiState.Error -> {
                         ReadErrorContent(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = readerPaneModifier.fillMaxHeight(),
                             header = state.header,
                             content = content,
                             onEvent = onEvent,
@@ -247,9 +263,10 @@ internal fun ReadNarrowScreen(
                                 ).stylusHighlight(
                                     state = listBindings.stylusStroke,
                                     placements = listBindings.verseTextPlacements,
+                                    noteMarginStart = noteMarginPage?.marginStart,
                                     onEvent = onEvent,
                                 ).fillMaxSize()
-                                .padding(horizontal = horizontalPadding),
+                                .padding(horizontal = if (noteMarginPage == null) horizontalPadding else 0.dp),
                             state = listState,
                             // Why: the chapter's end scrolls clear of the ruler's floating bar.
                             contentPadding = PaddingValues(bottom = listBottomPadding + rulerListReserve),
@@ -258,6 +275,7 @@ internal fun ReadNarrowScreen(
                                 chapterSkeletonContent(
                                     position = ChapterSkeletonPosition.LEADING,
                                     pulse = { skeletonPulse?.value ?: 1f },
+                                    modifier = Modifier.noteMarginTextPadding(noteMarginPage),
                                 )
                             }
                             content.chapters.forEach { chapter ->
@@ -268,6 +286,7 @@ internal fun ReadNarrowScreen(
                                     phraseSelection = state.phraseSelection,
                                     placements = listBindings.verseTextPlacements,
                                     stylusStroke = listBindings.stylusStroke,
+                                    noteMargin = noteMarginPage,
                                     isChapterStudyBeside = state.isChapterStudyBeside,
                                     studyBadges = state.chapterStudyBadges,
                                     // Why: paged reading already has the bottom bar's listen button.
@@ -283,6 +302,7 @@ internal fun ReadNarrowScreen(
                                 chapterSkeletonContent(
                                     position = ChapterSkeletonPosition.TRAILING,
                                     pulse = { skeletonPulse?.value ?: 1f },
+                                    modifier = Modifier.noteMarginTextPadding(noteMarginPage),
                                 )
                             }
                         }
@@ -303,10 +323,10 @@ internal fun ReadNarrowScreen(
                     bandState = rulerBandState,
                     isPaneNarrow = true,
                     reservesBarRoom = true,
-                    modifier = sideInsetsModifier,
+                    modifier = readerPaneModifier.then(sideInsetsModifier),
                 )
             }
-            Box(modifier = Modifier.fillMaxSize().then(contentPaddingModifier)) {
+            Box(modifier = readerPaneModifier.fillMaxHeight().then(contentPaddingModifier)) {
                 ListeningOverlay(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -323,7 +343,7 @@ internal fun ReadNarrowScreen(
                 )
             }
             if (isPaneRulerShown) {
-                Box(modifier = Modifier.fillMaxSize().then(sideInsetsModifier)) {
+                Box(modifier = readerPaneModifier.fillMaxHeight().then(sideInsetsModifier)) {
                     ReadingRulerFloatingBar(
                         settings = state.settings,
                         bandState = rulerBandState,
@@ -357,7 +377,8 @@ internal fun ReadNarrowScreen(
                 state = state,
                 onEvent = onEvent,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomStart)
+                    .then(readerPaneModifier)
                     .padding(bottom = maxOf(bottomBarHeight, navigationBarPadding))
                     .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
                     .padding(
@@ -365,6 +386,15 @@ internal fun ReadNarrowScreen(
                         end = bannerHorizontalPadding,
                         bottom = bannerBottomSpacing,
                     ),
+            )
+        }
+        noteMarginPage?.let { page ->
+            NoteMarginBar(
+                canvasGroup = page.state.canvasGroup,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 8.dp),
             )
         }
     }

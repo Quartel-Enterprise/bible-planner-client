@@ -171,6 +171,9 @@ internal class VerseSelectionSceneStrategyTest {
     )
 
     private fun prepareScenario(isBeside: Boolean) {
-        strategy = VerseSelectionSceneStrategy(isBeside = isBeside)
+        strategy = VerseSelectionSceneStrategy(
+            isBeside = isBeside,
+            foldSplit = null,
+        )
     }
 }

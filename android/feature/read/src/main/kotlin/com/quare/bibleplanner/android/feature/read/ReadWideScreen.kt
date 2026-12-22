@@ -60,6 +60,7 @@ internal fun ReadWideScreen(
     listening: ReadListeningUiState,
     listState: LazyListState,
     verseTextPlacements: VerseTextPlacements,
+    noteMargin: NoteMarginState?,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -98,6 +99,7 @@ internal fun ReadWideScreen(
                         listening = listening,
                         listState = listState,
                         listBindings = listBindings,
+                        noteMargin = noteMargin.takeUnless { state.isChapterStudyBeside },
                         // Why: the header's listen button is always there, in both reading modes.
                         isListenShortcutShown = false,
                         isRulerBarShown = true,
@@ -139,6 +141,7 @@ internal fun ReadColumnContent(
     listening: ReadListeningUiState,
     listState: LazyListState,
     listBindings: ReadListBindings,
+    noteMargin: NoteMarginState?,
     isListenShortcutShown: Boolean,
     isRulerBarShown: Boolean,
     bottomLiftPx: () -> Float,
@@ -155,6 +158,8 @@ internal fun ReadColumnContent(
         null
     }
     val isRulerShown = state.isRulerOverText
+    // Why: the listening chip floats at the same place, so it rises over the margin's bar while that is there.
+    var marginBarHeightPx by remember { mutableFloatStateOf(0f) }
     // Why: the column's box holds the text alone, so the whole of it is the band's to light.
     val rulerBandState = rememberReadingRulerBandState(
         isRulerShown = isRulerShown,
@@ -176,6 +181,22 @@ internal fun ReadColumnContent(
         // Why: the ruler's handle rides on the pane's edge, and only a pane about as wide as the column has it over the text.
         val isHandleOverColumn = maxWidth < readingColumnMaxWidth + rulerColumnPadding * 2
         val columnHorizontalPadding = if (isRulerShown && isHandleOverColumn) rulerColumnPadding else columnPadding
+        val marginPlacement = noteMargin
+            ?.takeIf { state.content is ReadContentUiState.Success }
+            ?.let { marginState ->
+                createSideNoteMargin(
+                    state = marginState,
+                    paneWidth = maxWidth,
+                    columnMaxWidth = readingColumnMaxWidth,
+                    columnPadding = columnHorizontalPadding,
+                )
+            }
+        marginPlacement?.let { placement ->
+            NoteMarginChaptersEffect(
+                state = placement.state,
+                readUiState = state,
+            )
+        }
         when (val content = state.content) {
             ReadContentUiState.Loading -> ReadLoadingContent(
                 modifier = Modifier
@@ -200,10 +221,19 @@ internal fun ReadColumnContent(
                     ).stylusHighlight(
                         state = listBindings.stylusStroke,
                         placements = listBindings.verseTextPlacements,
+                        noteMarginStart = marginPlacement?.marginStart,
                         onEvent = onEvent,
-                    ).widthIn(max = readingColumnMaxWidth)
-                    .fillMaxHeight()
-                    .padding(horizontal = columnHorizontalPadding),
+                    ).then(
+                        // Why: with the margin the list fills the pane, so the notes scroll with their verses.
+                        if (marginPlacement == null) {
+                            Modifier
+                                .widthIn(max = readingColumnMaxWidth)
+                                .fillMaxHeight()
+                                .padding(horizontal = columnHorizontalPadding)
+                        } else {
+                            Modifier.fillMaxSize()
+                        },
+                    ),
                 state = listState,
                 // Why: the chapter's end scrolls clear of the ruler's floating bar.
                 contentPadding = PaddingValues(
@@ -214,6 +244,7 @@ internal fun ReadColumnContent(
                     chapterSkeletonContent(
                         position = ChapterSkeletonPosition.LEADING,
                         pulse = { skeletonPulse?.value ?: 1f },
+                        modifier = Modifier.noteMarginTextPadding(marginPlacement),
                     )
                 }
                 content.chapters.forEach { chapter ->
@@ -224,6 +255,7 @@ internal fun ReadColumnContent(
                         phraseSelection = state.phraseSelection,
                         placements = listBindings.verseTextPlacements,
                         stylusStroke = listBindings.stylusStroke,
+                        noteMargin = marginPlacement,
                         isChapterStudyBeside = state.isChapterStudyBeside,
                         studyBadges = state.chapterStudyBadges,
                         isListenShortcutShown = isListenShortcutShown,
@@ -238,6 +270,7 @@ internal fun ReadColumnContent(
                     chapterSkeletonContent(
                         position = ChapterSkeletonPosition.TRAILING,
                         pulse = { skeletonPulse?.value ?: 1f },
+                        modifier = Modifier.noteMarginTextPadding(marginPlacement),
                     )
                 }
             }
@@ -249,6 +282,8 @@ internal fun ReadColumnContent(
                 bandState = rulerBandState,
                 isPaneNarrow = false,
                 reservesBarRoom = isRulerBarShown,
+                // Why: the ruler is for the text; the margin stays lit, so one can write beside the lines it dims.
+                modifier = Modifier.padding(end = marginPlacement?.let { maxWidth - it.marginStart } ?: 0.dp),
             )
         }
         ListeningOverlay(
@@ -257,7 +292,7 @@ internal fun ReadColumnContent(
                 .offset {
                     IntOffset(
                         x = 0,
-                        y = -bottomLiftPx().roundToInt(),
+                        y = -(bottomLiftPx() + if (marginPlacement == null) 0f else marginBarHeightPx).roundToInt(),
                     )
                 }.widthIn(max = readingColumnMaxWidth),
             listening = listening,
@@ -272,6 +307,19 @@ internal fun ReadColumnContent(
                 isPaneNarrow = false,
                 liftPx = bottomLiftPx,
                 onEvent = onEvent,
+            )
+        }
+        marginPlacement?.let { placement ->
+            NoteMarginBar(
+                canvasGroup = placement.state.canvasGroup,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset {
+                        IntOffset(
+                            x = 0,
+                            y = -bottomLiftPx().roundToInt(),
+                        )
+                    }.onSizeChanged { size -> marginBarHeightPx = size.height.toFloat() },
             )
         }
     }

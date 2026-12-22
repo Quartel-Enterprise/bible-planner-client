@@ -87,6 +87,8 @@ internal fun ReadTabletopScreen(
                 listening = listening,
                 listState = listState,
                 listBindings = listBindings,
+                // Why: the upright half is only looked at; one writes in the note's sheet, over the half lying flat.
+                noteMargin = null,
                 // Why: vertical reading acts on the chapter in view, which the toolbar under the hinge can't name.
                 isListenShortcutShown = state.settings.isVerticalReadingEnabled,
                 // Why: the band stays in the upright half, so its bar goes down with the other controls.

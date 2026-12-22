@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.contains
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.scene.VerseSelectionScene
 import com.quare.bibleplanner.core.model.route.ChapterStudyPaneKey
 import com.quare.bibleplanner.core.model.route.ReaderPaneKey
@@ -13,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.VerseSelectionPaneKey
 
 internal class VerseSelectionSceneStrategy(
     private val isBeside: Boolean,
+    private val foldSplit: StudyPanelFoldSplit?,
 ) : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
         val selectionEntry = entries.lastOrNull() ?: return null
@@ -28,6 +30,7 @@ internal class VerseSelectionSceneStrategy(
              */
             previousEntries = entries.dropLast(1),
             isBeside = isBeside,
+            foldSplit = foldSplit,
         )
     }
 

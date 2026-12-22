@@ -43,6 +43,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -289,6 +290,30 @@ internal class NoteMarginViewModelTest {
             // Then
             assertEquals(NoteDrawingEdit.Replace(secondDrawing), noteStore.requests.last().drawingEdit)
             assertEquals(secondDrawing, marginNotes.single().noteDrawing)
+        }
+
+    @Test
+    fun `GIVEN strokes saved WHEN their note is listed as read back THEN stay the ones drawn`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            draw(firstDrawing)
+            restPen()
+            val savedNote = assertNotNull(noteStore(savedNoteIds().single()))
+
+            // When
+            noteStore.putAndPublish(
+                drawnMarginNote(
+                    drawing = firstDrawing.copy(),
+                    id = savedNote.id,
+                    verseNumbers = savedNote.verseNumbers,
+                    drawingUpdatedAt = savedNote.updatedAtEpochMillis,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertSame(firstDrawing, marginNotes.single().noteDrawing)
         }
 
     @Test
@@ -698,6 +723,34 @@ internal class NoteMarginViewModelTest {
         // Then
         assertTrue(marginNotes.isEmpty())
     }
+
+    @Test
+    fun `GIVEN strokes saved on a note since deleted WHEN it comes back with another drawing THEN shows that one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            draw(firstDrawing)
+            restPen()
+            noteStore.publish()
+            runCurrent()
+            val savedNote = assertNotNull(noteStore(savedNoteIds().single()))
+            noteStore.deleteAllAndPublish()
+            runCurrent()
+
+            // When
+            noteStore.putAndPublish(
+                drawnMarginNote(
+                    drawing = secondDrawing,
+                    id = savedNote.id,
+                    verseNumbers = savedNote.verseNumbers,
+                    drawingUpdatedAt = savedNote.updatedAtEpochMillis,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(secondDrawing, marginNotes.single().noteDrawing)
+        }
 
     @Test
     fun `GIVEN strokes already saved WHEN a newer drawing arrives from another device THEN shows the newer one`() =

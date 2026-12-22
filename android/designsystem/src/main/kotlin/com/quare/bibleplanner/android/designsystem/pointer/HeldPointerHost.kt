@@ -11,6 +11,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 
+private val penTypes = setOf(PointerType.Stylus, PointerType.Eraser)
+
 @Composable
 fun Modifier.heldPointerHost(state: HeldPointerState): Modifier {
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -18,8 +20,8 @@ fun Modifier.heldPointerHost(state: HeldPointerState): Modifier {
         awaitPointerEventScope {
             while (true) {
                 val changes = awaitPointerEvent(PointerEventPass.Initial).changes
-                // Why: a hand resting on the words before the stylus lands held a word without meaning to.
-                if (changes.any { it.type == PointerType.Stylus && it.changedToDown() }) state.release()
+                // Why: a hand resting on the words before a stylus lands, by either end, held a word by mistake.
+                if (changes.any { it.changedToDown() && it.type in penTypes }) state.release()
                 val change = changes
                     .firstOrNull { change -> state.isFollowing(change.id) } ?: continue
                 coordinates.value.toRootOrNull(change.position)?.let(state::move)

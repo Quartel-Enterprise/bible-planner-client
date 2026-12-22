@@ -187,7 +187,6 @@ fun AndroidRootNavDisplay(
                 width = maxWidth.value,
                 height = maxHeight.value,
                 isSplitByVerticalHinge = isBookHalfOpened,
-                hasMarginPage = false,
             )
         }
         val isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen)
@@ -289,7 +288,16 @@ fun AndroidRootNavDisplay(
                                     onReadingFractionCommit = { fraction -> currentOnReadingFractionCommit(fraction) },
                                 )
                             },
-                            remember(isSelectionBeside) { VerseSelectionSceneStrategy(isBeside = isSelectionBeside) },
+                            remember(
+                                isSelectionBeside,
+                                isBookHalfOpened,
+                                studyPanelFoldSplit,
+                            ) {
+                                VerseSelectionSceneStrategy(
+                                    isBeside = isSelectionBeside,
+                                    foldSplit = studyPanelFoldSplit?.takeIf { isBookHalfOpened },
+                                )
+                            },
                             remember(
                                 isSidePanelEnabled,
                                 bookListPaneWidth,

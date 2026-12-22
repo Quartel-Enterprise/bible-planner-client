@@ -51,9 +51,13 @@ private val verseLineSpacing = 14.dp
 internal fun LazyListScope.chapterSkeletonContent(
     position: ChapterSkeletonPosition,
     pulse: () -> Float,
+    modifier: Modifier = Modifier,
 ) {
     item(key = "$CHAPTER_SKELETON_KEY-${position.name}-header") {
-        ChapterHeaderSkeleton(pulse = pulse)
+        ChapterHeaderSkeleton(
+            pulse = pulse,
+            modifier = modifier,
+        )
     }
     items(
         count = VERSE_SKELETON_COUNT,
@@ -62,14 +66,18 @@ internal fun LazyListScope.chapterSkeletonContent(
         VerseSkeletonRow(
             lineWidthFractions = verseLineWidthFractions[index % verseLineWidthFractions.size],
             pulse = pulse,
+            modifier = modifier,
         )
     }
 }
 
 @Composable
-private fun ChapterHeaderSkeleton(pulse: () -> Float) {
+private fun ChapterHeaderSkeleton(
+    pulse: () -> Float,
+    modifier: Modifier,
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = pulse() }
             .padding(vertical = headerVerticalPadding),
@@ -93,9 +101,10 @@ private fun ChapterHeaderSkeleton(pulse: () -> Float) {
 private fun VerseSkeletonRow(
     lineWidthFractions: List<Float>,
     pulse: () -> Float,
+    modifier: Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .graphicsLayer { alpha = pulse() }
             .padding(vertical = verseVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(9.dp),

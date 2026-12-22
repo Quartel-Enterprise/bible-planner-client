@@ -5,12 +5,14 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.android.noteDrawing)
     implementation(libs.compose.shimmer)
     // Why: the day reading complete banner formats the planned day.
     implementation(projects.core.utils)
     implementation(libs.kotlinx.datetime)
     implementation(projects.feature.read)
     implementation(projects.feature.dayReadingComplete)
+    implementation(projects.feature.verse.addNote)
     implementation(projects.core.model)
     implementation(projects.core.books)
     implementation(projects.core.chapterListening)

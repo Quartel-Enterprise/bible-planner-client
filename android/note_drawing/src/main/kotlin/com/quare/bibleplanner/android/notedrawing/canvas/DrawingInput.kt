@@ -18,19 +18,28 @@ import com.quare.bibleplanner.android.notedrawing.mapper.toStrokeInputs
 /*
  * Why: one pointer draws at a time, and a pen takes over from a finger, since the finger that got there first is the
  * side of the hand that holds it. Every pointer on the screen is consumed, so the sheet stays still under the writing; the
- * wheel of a mouse is not, and still scrolls it.
+ * wheel of a mouse is not, and still scrolls it. With isPenOnly a finger draws nothing and is only consumed while a pen
+ * writes.
  */
 internal fun Modifier.drawingInput(
     wetStroke: WetStroke,
     pixelsPerUnit: Float,
+    isPenOnly: Boolean,
     nextBrush: () -> Brush?,
     onStrokeFinish: (Stroke) -> Unit,
-): Modifier = pointerInput(wetStroke, pixelsPerUnit) {
+): Modifier = pointerInput(
+    keys = arrayOf(
+        wetStroke,
+        pixelsPerUnit,
+        isPenOnly,
+    ),
+) {
     awaitEachGesture {
         try {
             drawStrokes(
                 wetStroke = wetStroke,
                 pixelsPerUnit = pixelsPerUnit,
+                isPenOnly = isPenOnly,
                 nextBrush = nextBrush,
                 onStrokeFinish = onStrokeFinish,
             )
@@ -43,18 +52,20 @@ internal fun Modifier.drawingInput(
 private suspend fun AwaitPointerEventScope.drawStrokes(
     wetStroke: WetStroke,
     pixelsPerUnit: Float,
+    isPenOnly: Boolean,
     nextBrush: () -> Brush?,
     onStrokeFinish: (Stroke) -> Unit,
 ) {
     var drawingPointer: DrawingPointer? = null
     do {
         val event = awaitPointerEvent()
-        val newPointer = event.findNewPointer(drawingPointer)
+        val newPointer = event.findNewPointer(drawingPointer)?.takeIf { it.isPen || !isPenOnly }
         val brush = newPointer?.let { nextBrush() }
         if (brush != null) {
             drawingPointer = newPointer
             wetStroke.start(brush)
         }
+        val shouldConsume = drawingPointer != null || !isPenOnly
         drawingPointer?.let { pointer ->
             val change = event.changes.find { it.id == pointer.composeId }?.takeUnless(PointerInputChange::isConsumed)
             val strokeInputs = change?.let { safeChange ->
@@ -62,7 +73,8 @@ private suspend fun AwaitPointerEventScope.drawStrokes(
                     pointer = pointer,
                     change = safeChange,
                     pixelsPerUnit = pixelsPerUnit,
-                    canvasSize = size.toSize(),
+                    // Why: a margin's canvas grows down to hold what is written past its end, so only its sides are edges.
+                    canvasSize = size.toSize().let { if (isPenOnly) it.copy(height = Float.MAX_VALUE) else it },
                 )
             }
             if (strokeInputs == null || (!change.pressed && event.isLiftCancelled())) {
@@ -73,7 +85,9 @@ private suspend fun AwaitPointerEventScope.drawStrokes(
             }
             if (!wetStroke.isDrawing) drawingPointer = null
         }
-        event.changes.filter { it.pressed || it.previousPressed }.forEach(PointerInputChange::consume)
+        if (shouldConsume) {
+            event.changes.filter { it.pressed || it.previousPressed }.forEach(PointerInputChange::consume)
+        }
     } while (event.changes.any { it.pressed })
 }
 

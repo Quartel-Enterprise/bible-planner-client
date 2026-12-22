@@ -20,8 +20,12 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
+import com.quare.bibleplanner.android.notedrawing.canvas.isPen
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.flow.collectLatest
@@ -37,9 +41,11 @@ private val strokeStartMargin = 16.dp
 internal fun Modifier.stylusHighlight(
     state: StylusStrokeState,
     placements: VerseTextPlacements,
+    noteMarginStart: Dp?,
     onEvent: (ReadPhraseUiEvent) -> Unit,
 ): Modifier {
     val currentOnEvent by rememberUpdatedState(onEvent)
+    val layoutDirection = LocalLayoutDirection.current
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Why: the colour arrives a moment after the stylus lifts, once it is saved, and the mark fades out over it.
     LaunchedEffect(state) {
@@ -54,10 +60,27 @@ internal fun Modifier.stylusHighlight(
             }
         }
     }
-    return onPlaced { coordinates.value = it }.pointerInput(state, placements) {
+    return onPlaced { coordinates.value = it }.pointerInput(
+        keys = arrayOf(
+            state,
+            placements,
+            noteMarginStart,
+            layoutDirection,
+        ),
+    ) {
         awaitPointerEventScope {
             while (true) {
-                val down = awaitStylusDown()
+                val down = awaitPenDown()
+                val distanceFromStart = when (layoutDirection) {
+                    LayoutDirection.Ltr -> down.position.x
+                    LayoutDirection.Rtl -> size.width - down.position.x
+                }
+                if (noteMarginStart != null && distanceFromStart >= noteMarginStart.toPx()) {
+                    keepHandStill(down)
+                    continue
+                }
+                // Why: the end that erases has nothing to erase over the text.
+                if (down.type != PointerType.Stylus) continue
                 val start = coordinates.value
                     .toRootOrNull(down.position)
                     ?.let { positionInRoot ->
@@ -95,13 +118,26 @@ internal fun Modifier.stylusHighlight(
     }
 }
 
-private suspend fun AwaitPointerEventScope.awaitStylusDown(): PointerInputChange {
+private suspend fun AwaitPointerEventScope.awaitPenDown(): PointerInputChange {
     while (true) {
         awaitPointerEvent(PointerEventPass.Initial)
             .changes
-            .firstOrNull { change -> change.type == PointerType.Stylus && change.changedToDown() }
+            .firstOrNull { change -> change.isPen() && change.changedToDown() }
             ?.let { down -> return down }
     }
+}
+
+// Why: the margin's canvas takes the stylus itself, and the hand that holds it must not scroll the chapter meanwhile.
+private suspend fun AwaitPointerEventScope.keepHandStill(down: PointerInputChange) {
+    do {
+        val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+        changes.consumeTouches()
+    } while (changes.any { change -> change.id == down.id && change.pressed })
+}
+
+// Why: a hand that rests on the screen while the stylus writes neither scrolls nor picks a verse.
+private fun List<PointerInputChange>.consumeTouches() {
+    filter { change -> change.type == PointerType.Touch }.forEach(PointerInputChange::consume)
 }
 
 /*
@@ -120,10 +156,7 @@ private suspend fun AwaitPointerEventScope.trackStroke(
     var stroke = start
     while (true) {
         val changes = awaitPointerEvent(PointerEventPass.Initial).changes
-        // Why: a hand that rests on the screen while the stylus writes neither scrolls nor picks a verse.
-        changes
-            .filter { change -> change.type == PointerType.Touch }
-            .forEach(PointerInputChange::consume)
+        changes.consumeTouches()
         val change = changes.firstOrNull { change -> change.id == down.id } ?: continue
         if (change.isConsumed) return null
         isMoving = isMoving || (change.position - down.position).getDistance() > slop

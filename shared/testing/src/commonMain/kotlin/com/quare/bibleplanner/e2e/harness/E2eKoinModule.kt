@@ -34,6 +34,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import software.quare.connectivity.NetworkConnectivityObserver
 
@@ -69,7 +70,7 @@ internal fun e2eKoinModule(
 
     single<AnalyticsService> { SilentAnalyticsService }
     single<CrashReporter> { NoOpCrashReporter() }
-    single<RemoteConfigDataSource> { DefaultValuesRemoteConfigDataSource() }
+    single { DefaultValuesRemoteConfigDataSource() }.bind<RemoteConfigDataSource>()
 
     factory<BillingUserAccount> { SignedOutBillingUserAccount() }
     factory { InitializeBillingUseCase {} }
