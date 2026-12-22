@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.verseannotations.data.sync
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -9,8 +10,15 @@ import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteDrawingCodec
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMapper
 import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFile
 import com.quare.bibleplanner.core.verseannotations.data.model.NoteDrawingFileStatus
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 
 /*
  * Why: the note's row decides everything here: a drawing goes up, comes down or is removed until the files and the
@@ -23,12 +31,17 @@ internal class NoteDrawingTransfer(
     private val codec: NoteDrawingCodec,
     private val syncTimestampMapper: SyncTimestampMapper,
     private val requests: NoteDrawingSyncRequests,
+    private val currentTimestampProvider: CurrentTimestampProvider,
 ) {
     private val logger = Logger.withTag("NoteDrawingSync")
+
+    // Why: a save writes the file a moment before its row, so only a file left alone for long is one nobody will claim.
+    private val unclaimedFileLifetime: Duration = 1.days
 
     // Why: the notes' own push uploads too, and the same drawing must not go up twice at once.
     private val mutex = Mutex()
 
+    // Why: a drawing the storage refuses must not hold back the others, so each has its try before the failure goes on.
     suspend fun uploadPending(userId: String) {
         mutex.withLock {
             val states = fetchStatesById()
@@ -39,12 +52,16 @@ internal class NoteDrawingTransfer(
                 userId = userId,
                 states = files.mapNotNull { file -> states[file.noteId] },
             )
-            files.filter { it.noteId in writableIds }.forEach { file ->
-                upload(
-                    userId = userId,
-                    file = file,
-                )
-            }
+            files
+                .filter { it.noteId in writableIds }
+                .map { file ->
+                    suspendRunCatching {
+                        upload(
+                            userId = userId,
+                            file = file,
+                        )
+                    }
+                }.forEach { result -> result.getOrThrow() }
         }
     }
 
@@ -86,36 +103,48 @@ internal class NoteDrawingTransfer(
                 storedFiles.none { state.isDrawing(it) } &&
                 (fileStore.isPersistent || state.id in requests.noteIds.value)
         }
-        return missingStates
-            .map { state ->
-                suspendRunCatching {
-                    download(
-                        userId = userId,
-                        state = state,
-                    )
-                }.onFailure { error -> logger.w(error) { "Could not download the drawing of note ${state.id}" } }
-                    .getOrDefault(false)
-            }.all { it }
+        val semaphore = Semaphore(MAX_PARALLEL_DOWNLOADS)
+        return coroutineScope {
+            missingStates
+                .map { state ->
+                    async {
+                        semaphore.withPermit {
+                            suspendRunCatching {
+                                download(
+                                    userId = userId,
+                                    state = state,
+                                )
+                            }.onFailure { error ->
+                                logger.w(error) { "Could not download the drawing of note ${state.id}" }
+                            }.getOrDefault(false)
+                        }
+                    }
+                }.awaitAll()
+                .all { it }
+        }
     }
 
     /*
      * Why: a drawing is written before the row that names it, so a pending file is only outdated once its row is
-     * newer than it; until then it may be the one being saved.
+     * newer than it; until then it may be the one being saved. One an interrupted save left behind goes with time.
      */
     suspend fun deleteOutdatedFiles() {
         val states = fetchStatesById()
+        val oldestClaimableAt =
+            currentTimestampProvider.getCurrentTimestamp() - unclaimedFileLifetime.inWholeMilliseconds
         fileStore
             .fetchFiles()
             .filter { file ->
                 val state = states[file.noteId]
+                val isUnclaimed = file.updatedAtEpochMillis < oldestClaimableAt
                 when (file.status) {
-                    NoteDrawingFileStatus.PENDING_REMOVAL -> false
+                    NoteDrawingFileStatus.PENDING_REMOVAL -> state == null && isUnclaimed
 
                     NoteDrawingFileStatus.STORED -> state?.isDrawing(file) != true
 
                     NoteDrawingFileStatus.PENDING_UPLOAD ->
-                        state != null && !state.isDrawing(file) &&
-                            state.updatedAtEpochMillis > file.updatedAtEpochMillis
+                        state?.isDrawing(file) != true &&
+                            (isUnclaimed || (state != null && state.updatedAtEpochMillis > file.updatedAtEpochMillis))
                 }
             }.forEach { fileStore.delete(it) }
     }
@@ -185,4 +214,8 @@ internal class NoteDrawingTransfer(
         file.noteId == id &&
         file.status != NoteDrawingFileStatus.PENDING_REMOVAL &&
         file.updatedAtEpochMillis == drawingUpdatedAtEpochMillis
+
+    private companion object {
+        const val MAX_PARALLEL_DOWNLOADS = 4
+    }
 }

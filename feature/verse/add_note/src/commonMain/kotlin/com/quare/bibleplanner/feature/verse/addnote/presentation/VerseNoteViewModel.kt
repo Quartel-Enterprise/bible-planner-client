@@ -82,7 +82,6 @@ class VerseNoteViewModel internal constructor(
 
     init {
         loadNote()
-        loadDrawing()
         loadQuote()
     }
 
@@ -124,36 +123,40 @@ class VerseNoteViewModel internal constructor(
     private fun loadNote() {
         val existingNoteId = noteId ?: return
         viewModelScope.launch {
-            val note = getVerseNote(existingNoteId) ?: return@launch
-            if (isTextEdited) return@launch
-            uiState.update { it.copy(text = note.text).withSaveEnabled() }
+            val note = getVerseNote(existingNoteId)
+            if (note != null && !isTextEdited) {
+                uiState.update { it.copy(text = note.text).withSaveEnabled() }
+            }
+            loadDrawing(
+                noteId = existingNoteId,
+                hasText = !note?.text.isNullOrBlank(),
+            )
         }
     }
 
-    private fun loadDrawing() {
-        val existingNoteId = noteId ?: return
-        viewModelScope.launch {
-            // Why: a note written by hand alone opens on its drawing; the text's page would look like an empty note.
-            val hasText = !getVerseNote(existingNoteId)?.text.isNullOrBlank()
-            observeNoteDrawing(existingNoteId)
-                .takeWhile { !isDrawingEdited }
-                .collect { content ->
-                    val hasDrawing = content.drawingStatus != NoteDrawingStatus.NONE
-                    uiState.update { state ->
-                        state
-                            .copy(
-                                noteDrawing = content.drawing,
-                                drawingStatus = content.drawingStatus,
-                                isDrawingEditable = content.drawingStatus.isEditable(),
-                                inputMode = if (hasDrawing && !hasText && !isInputModeChosen) {
-                                    VerseNoteInputMode.HANDWRITING
-                                } else {
-                                    state.inputMode
-                                },
-                            ).withSaveEnabled()
-                    }
+    // Why: a note written by hand alone opens on its drawing; the text's page would look like an empty note.
+    private suspend fun loadDrawing(
+        noteId: String,
+        hasText: Boolean,
+    ) {
+        observeNoteDrawing(noteId)
+            .takeWhile { !isDrawingEdited }
+            .collect { content ->
+                val hasDrawing = content.drawingStatus != NoteDrawingStatus.NONE
+                uiState.update { state ->
+                    state
+                        .copy(
+                            noteDrawing = content.drawing,
+                            drawingStatus = content.drawingStatus,
+                            isDrawingEditable = content.drawingStatus.isEditable,
+                            inputMode = if (hasDrawing && !hasText && !isInputModeChosen) {
+                                VerseNoteInputMode.HANDWRITING
+                            } else {
+                                state.inputMode
+                            },
+                        ).withSaveEnabled()
                 }
-        }
+            }
     }
 
     private fun updateDrawing(noteDrawing: NoteDrawing) {
@@ -185,6 +188,10 @@ class VerseNoteViewModel internal constructor(
     // Why: like erasing the text, it only reaches the note on save, so leaving without saving keeps the drawing.
     private fun clearDrawing() {
         if (!canClearDrawing()) return
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_NOTE_CLEAR_CONFIRMED,
+            params = emptyMap(),
+        )
         isDrawingEdited = true
         uiState.update { state ->
             state
@@ -201,9 +208,6 @@ class VerseNoteViewModel internal constructor(
     private fun VerseNoteUiState.withSaveEnabled(): VerseNoteUiState = copy(
         isSaveEnabled = text.isNotBlank() || drawingStatus != NoteDrawingStatus.NONE,
     )
-
-    private fun NoteDrawingStatus.isEditable(): Boolean =
-        this == NoteDrawingStatus.NONE || this == NoteDrawingStatus.READY
 
     private fun loadQuote() {
         viewModelScope.launch {

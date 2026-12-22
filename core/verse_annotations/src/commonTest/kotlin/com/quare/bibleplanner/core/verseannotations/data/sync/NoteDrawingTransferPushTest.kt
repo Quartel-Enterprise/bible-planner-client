@@ -173,6 +173,35 @@ internal class NoteDrawingTransferPushTest {
     }
 
     @Test
+    fun `GIVEN two pending drawings WHEN the storage refuses the first THEN the other still goes up and it fails`() =
+        runTest {
+            // Given
+            prepareScenario(
+                note = drawnNote,
+                files = listOf(pending),
+                accountUpdatedAt = DRAWN,
+                objects = emptyMap(),
+            )
+            val otherId = "note-2"
+            dao.upsertNote(drawnNote.copy(id = otherId))
+            fileStore.write(
+                file = pending.copy(noteId = otherId),
+                text = drawingText(DRAWN),
+            )
+            account.failingPaths += OBJECT_PATH
+
+            // When
+            val result = runCatching { transfer.uploadPending(USER_ID) }
+
+            // Then
+            assertTrue(result.isFailure)
+            assertEquals(
+                expected = setOf("user-1/note-2.json"),
+                actual = account.objects.keys,
+            )
+        }
+
+    @Test
     fun `GIVEN a cleared drawing WHEN removing THEN the object and the marker go`() = runTest {
         // Given
         prepareScenario(

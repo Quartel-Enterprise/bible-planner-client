@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.verse.addnote.presentation
 
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.verseannotations.domain.model.MarginNote
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
@@ -56,6 +58,7 @@ class NoteMarginViewModel internal constructor(
     observeChapterMarginNotes: ObserveChapterMarginNotes,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<NoteMarginUiEvent>(trackEvent) {
+    private val logger = Logger.withTag("NoteMargin")
     private val saveDelay: Duration = 1.seconds
     private val drafts = MutableStateFlow(emptyMap<String, MarginDrawingDraft>())
     private val saveJobs = mutableMapOf<String, Job>()
@@ -63,6 +66,9 @@ class NoteMarginViewModel internal constructor(
 
     // Why: the free limit counts the notes already written, so two new ones must not be checked side by side.
     private val saveMutex = Mutex()
+
+    // Why: a save outlives the reader, and what it finds must not then open over the screen the person moved to.
+    private var isReaderGone = false
 
     private val notes: StateFlow<List<MarginNote>> = observeChapterMarginNotes(chapter).stateIn(
         scope = viewModelScope,
@@ -100,6 +106,7 @@ class NoteMarginViewModel internal constructor(
 
     // Why: turning the page or closing the margin must not lose the last strokes to the delay.
     override fun onCleared() {
+        isReaderGone = true
         val unsavedIds = drafts.value.values
             .filterNot { it.isSaved || it.isTooLarge }
             .map { it.noteId }
@@ -147,7 +154,16 @@ class NoteMarginViewModel internal constructor(
 
     private fun findNote(noteId: String): MarginNote? = notes.value.find { it.verseNote.id == noteId }
 
+    /*
+     * Why: it runs in the app's scope, where a failure nobody catches (a full disk) would close the app. The draft stays
+     * unsaved, so the next stroke or leaving the reader tries it again.
+     */
     private suspend fun saveDraft(noteId: String) {
+        suspendRunCatching { writeDraft(noteId) }
+            .onFailure { error -> logger.e(error) { "Could not save the drawing of note $noteId" } }
+    }
+
+    private suspend fun writeDraft(noteId: String) {
         saveMutex.withLock {
             val draft = drafts.value[noteId]?.takeUnless { it.isSaved } ?: return
             val storedNote = getVerseNote(noteId)
@@ -227,6 +243,7 @@ class NoteMarginViewModel internal constructor(
 
     private suspend fun blockNewNote(draft: MarginDrawingDraft) {
         drafts.update { it - draft.noteId }
+        if (isReaderGone) return
         val maxFreeVerseNotes = getMaxFreeVerseNotesAmount()
         trackEvent(
             name = AnalyticsEventNames.VERSE_NOTES_LIMIT_REACHED,

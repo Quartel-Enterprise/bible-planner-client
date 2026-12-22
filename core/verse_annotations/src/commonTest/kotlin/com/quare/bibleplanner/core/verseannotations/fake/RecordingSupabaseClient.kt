@@ -13,6 +13,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // Answers every request with one body, or each with what the handler makes of it.
 internal class RecordingSupabaseClient(
@@ -27,6 +29,8 @@ internal class RecordingSupabaseClient(
         },
     )
 
+    // Requests sent in parallel must not touch the recorded list at once.
+    private val answerMutex = Mutex()
     val requests = mutableListOf<RecordedRequest>()
 
     val client: SupabaseClient = createSupabaseClient(
@@ -52,8 +56,10 @@ internal class RecordingSupabaseClient(
                             ?: request.headers[HttpHeaders.ContentType],
                         body = request.body.toByteArray().decodeToString(),
                     )
-                    requests += recorded
-                    val answered = answer(recorded)
+                    val answered = answerMutex.withLock {
+                        requests += recorded
+                        answer(recorded)
+                    }
                     respond(
                         content = answered.body,
                         status = answered.status,

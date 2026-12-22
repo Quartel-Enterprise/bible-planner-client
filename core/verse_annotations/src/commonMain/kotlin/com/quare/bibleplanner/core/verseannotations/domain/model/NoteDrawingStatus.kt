@@ -10,4 +10,9 @@ enum class NoteDrawingStatus {
 
     // Why: a newer app wrote it in a format this one can't read, so it must neither show nor be overwritten.
     UNSUPPORTED,
+    ;
+
+    // Why: drawing over one nobody has seen here would replace it.
+    val isEditable: Boolean
+        get() = this == NONE || this == READY
 }

@@ -500,6 +500,58 @@ internal class NoteMarginViewModelTest {
     }
 
     @Test
+    fun `GIVEN a save that failed WHEN drawing again THEN keeps the strokes and saves them`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        noteStore.saveFailure = IllegalStateException("No space left on device")
+        draw(firstDrawing)
+        restPen()
+        noteStore.saveFailure = null
+
+        // When
+        draw(secondDrawing)
+        restPen()
+
+        // Then
+        assertEquals(
+            expected = listOf(firstDrawing, secondDrawing).map(NoteDrawingEdit::Replace),
+            actual = noteStore.requests.map { it.drawingEdit },
+        )
+    }
+
+    @Test
+    fun `GIVEN the free limit reached and strokes not saved yet WHEN leaving the chapter THEN does not warn`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(maxNotes = 0)
+            draw(firstDrawing)
+
+            // When
+            viewModelStore.clear()
+            runCurrent()
+
+            // Then
+            assertTrue(noteStore.requests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a note with no verses WHEN opening the chapter THEN leaves it out`() = viewModelStore.runTest {
+        // Given
+        val note = unreadableNote(NoteDrawingStatus.NONE)
+        prepareScenario(notes = listOf(note.copy(verseNote = note.verseNote.copy(verseNumbers = emptyList()))))
+
+        // When
+        runCurrent()
+
+        // Then
+        assertTrue(
+            viewModel.uiState.value.marginNotes
+                .isEmpty(),
+        )
+    }
+
+    @Test
     fun `GIVEN strokes already saved WHEN leaving the chapter THEN does not save them again`() =
         viewModelStore.runTest {
             // Given

@@ -283,6 +283,30 @@ internal class NoteDrawingSynchronizerTest {
     }
 
     @Test
+    fun `GIVEN a failing upload and a deleted note WHEN flushing THEN still removes the drawing and fails`() = runTest {
+        // Given
+        prepareScenario(
+            notes = listOf(
+                drawnNote,
+                drawnNote.copy(
+                    id = "deleted",
+                    isDeleted = true,
+                ),
+            ),
+            files = listOf(pending),
+            objects = mapOf("user-1/deleted.json" to "drawing"),
+        )
+        account.failingPaths += OBJECT_PATH
+
+        // When
+        val result = runCatching { synchronizer.pushPendingOnce() }
+
+        // Then
+        assertTrue(result.isFailure)
+        assertTrue(account.objects.isEmpty())
+    }
+
+    @Test
     fun `GIVEN files of every kind WHEN clearing the local data THEN deletes them all`() = runTest {
         // Given
         prepareScenario(files = listOf(pending, stored, file(NoteDrawingFileStatus.PENDING_REMOVAL)))

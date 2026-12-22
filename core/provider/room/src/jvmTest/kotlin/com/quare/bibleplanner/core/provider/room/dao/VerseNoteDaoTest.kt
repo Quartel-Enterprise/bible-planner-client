@@ -13,7 +13,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class VerseNoteDaoTest {
@@ -377,6 +376,36 @@ internal class VerseNoteDaoTest {
     }
 
     @Test
+    fun `GIVEN a deleted note whose drawing is unknown WHEN getting its drawing state THEN brings both as they are`() =
+        runTest {
+            // Given
+            dao.upsertNote(
+                note(
+                    updatedAt = 10L,
+                    drawingUpdatedAt = UNKNOWN_DRAWING_UPDATED_AT,
+                    isDeleted = true,
+                ),
+            )
+
+            // When
+            val states = listOf(NOTE_ID, "missing").map { noteId -> dao.getNoteDrawingState(noteId) }
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    VerseNoteDrawingState(
+                        id = NOTE_ID,
+                        drawingUpdatedAtEpochMillis = UNKNOWN_DRAWING_UPDATED_AT,
+                        isDeleted = true,
+                        updatedAtEpochMillis = 10L,
+                    ),
+                    null,
+                ),
+                actual = states,
+            )
+        }
+
+    @Test
     fun `GIVEN notes an older version synced WHEN the same remote ones come again THEN learn of their drawings`() =
         runTest {
             // Given
@@ -406,7 +435,10 @@ internal class VerseNoteDaoTest {
             }
 
             // Then
-            assertNull(drawingBefore)
+            assertEquals(
+                expected = UNKNOWN_DRAWING_UPDATED_AT,
+                actual = drawingBefore,
+            )
             assertEquals(
                 expected = listOf(9L, UNKNOWN_DRAWING_UPDATED_AT),
                 actual = listOf(NOTE_ID, "pending").map { id ->

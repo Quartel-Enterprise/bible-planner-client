@@ -253,6 +253,33 @@ internal class VerseNoteRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN a drawn note deleted elsewhere WHEN saving it without a drawing THEN removes the old one`() = runTest {
+        // Given
+        prepareScenario(
+            initialNotes = listOf(
+                noteEntity(id = "note-1").copy(
+                    drawingUpdatedAtEpochMillis = 5L,
+                    isDeleted = true,
+                ),
+            ),
+        )
+
+        // When
+        repository.upsert(
+            note(
+                id = "note-1",
+                verseNumbers = listOf(1),
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf("note-1"),
+            actual = drawings.clearedNoteIds,
+        )
+    }
+
+    @Test
     fun `GIVEN notes with drawings WHEN deleting one THEN drops its files only`() = runTest {
         // Given
         prepareScenario(initialNotes = listOf(noteEntity(id = "note-1"), noteEntity(id = "note-2")))

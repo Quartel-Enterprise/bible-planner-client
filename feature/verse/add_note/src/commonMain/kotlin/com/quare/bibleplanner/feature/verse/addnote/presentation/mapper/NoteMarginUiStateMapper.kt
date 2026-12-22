@@ -11,7 +11,8 @@ internal class NoteMarginUiStateMapper {
         notes: List<MarginNote>,
         drafts: Map<String, MarginDrawingDraft>,
     ): NoteMarginUiState {
-        val storedNotes = notes.map { note ->
+        // Why: a row the account sent with no verses has no line to stand beside.
+        val storedNotes = notes.filter { it.verseNote.verseNumbers.isNotEmpty() }.map { note ->
             val draft = drafts[note.verseNote.id]?.takeUnless { it.hasLanded(note.verseNote) }
             if (draft == null) note.toUiModel() else note.toUiModel().withDraft(draft)
         }
@@ -30,8 +31,7 @@ internal class NoteMarginUiStateMapper {
         typedText = verseNote.text,
         noteDrawing = drawingContent.drawing,
         drawingStatus = drawingContent.drawingStatus,
-        isDrawingEditable = drawingContent.drawingStatus == NoteDrawingStatus.NONE ||
-            drawingContent.drawingStatus == NoteDrawingStatus.READY,
+        isDrawingEditable = drawingContent.drawingStatus.isEditable,
         isDrawingTooLarge = false,
     )
 
