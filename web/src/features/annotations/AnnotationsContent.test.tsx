@@ -5,7 +5,7 @@ import { ScreenIdContext, ScreenLabels, ScreenLabelsContext } from '@/navigation
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { AnnotationsContent } from './AnnotationsContent'
 import type { AnnotationsState } from './model'
-import { aContent, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
+import { aContent, aGroup, anItem, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
 
 function renderContent(state: AnnotationsState | null, events = fakeEvents(), isTop = true) {
   const tree = (next: AnnotationsState | null, top: boolean) => (
@@ -55,6 +55,20 @@ describe('AnnotationsContent', () => {
   })
 
   describe('empty', () => {
+    it('lists the highlighted phrases of a passage, each in its color, instead of its whole text', () => {
+      const phrases = ['the serpent', 'more subtil'].map((quote, index) => ({
+        quote,
+        color: { key: index === 0 ? 'teal' : 'pink', preset: index === 0 ? 'teal' : 'pink', hue: null, saturation: null, lightness: null },
+      }))
+      const item = anItem({ text: 'Now the serpent was more subtil', highlightColor: null, phrases })
+      renderContent(aState({ content: aContent({ groups: [aGroup({ items: [item] })] }) }))
+
+      const [first, second] = phrases.map(({ quote }) => screen.getByText(quote).style.backgroundColor)
+      expect(first).toBeTruthy()
+      expect(second).not.toBe(first)
+      expect(screen.queryByText('Now the serpent was more subtil')).toBeNull()
+    })
+
     it('explains how to mark a verse when nothing is marked', () => {
       renderContent(aState({ content: aContent({ totalCount: 0, shownCount: 0, groups: [] }) }))
 

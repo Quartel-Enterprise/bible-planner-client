@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { VerseSelectionContent } from './VerseSelectionContent'
@@ -106,6 +106,34 @@ describe('VerseSelectionContent', () => {
     expect(document.documentElement.style.getPropertyValue('--bottom-overlay-height')).toBe('0px')
     unmount()
     expect(document.documentElement.style.getPropertyValue('--bottom-overlay-height')).toBe('')
+  })
+
+  it('stands beside the text on a desktop, giving its width instead of its height', () => {
+    const matchMedia = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation(
+        (query) =>
+          ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+      )
+    const { unmount } = renderPanel(aSelection())
+
+    expect(document.documentElement.style.getPropertyValue('--side-overlay-width')).toBe('0px')
+    expect(document.documentElement.style.getPropertyValue('--bottom-overlay-height')).toBe('')
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--side-overlay-width')).toBe('')
+    matchMedia.mockRestore()
+  })
+
+  it('quotes the selected phrase and goes back to its whole verse', () => {
+    const { events, show } = renderPanel(aSelection({ phraseQuote: 'the serpent' }))
+
+    expect(screen.getByText('Phrase selected')).toBeTruthy()
+    expect(screen.getByText('“the serpent”')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Whole verse' }))
+    expect(events.handleWholeVersesClick).toHaveBeenCalledOnce()
+
+    show(aSelection())
+    expect(screen.queryByRole('button', { name: 'Whole verse' })).toBeNull()
   })
 
   it('applies a preset, pressing the one the selection has, and sends a locked one to the paywall', () => {

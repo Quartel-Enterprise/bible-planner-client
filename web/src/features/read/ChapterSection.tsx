@@ -7,10 +7,11 @@ import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { bookName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { chapterKey, chapterTitle, highlightBackground, verseElementId } from './format'
+import { SpokenText, VerseText } from './VerseText'
 import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
-import { splitAtWord } from '@/features/listening/format'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
 import type { ListeningMark } from './listeningMarks'
+import { versePointAt, verseTextSelector, type VersePoint } from './versePosition'
 
 /**
  * The chapter's read button, the reader's only filled one: "Mark as Read" until it is read, then a pressed "Read" that
@@ -37,32 +38,6 @@ export function ReadStatusButton({
       {isRead ? <CircleCheck aria-hidden /> : <Check aria-hidden />}
       <span className="truncate">{isRead ? strings.statusRead : strings.markAsRead}</span>
     </Button>
-  )
-}
-
-/*
- * Why: marks the word being read inside a text, or draws the text as it is when no word of it is being read. A verse's
- * offsets count its trimmed text, as the narration reads it, while the reader draws it untrimmed, so they move past its
- * leading spaces (as the other UIs do); a heading's count the heading as drawn.
- */
-function SpokenText({
-  text,
-  word,
-  isTextUntrimmed = false,
-}: {
-  text: string
-  word: { start: number; end: number } | null
-  isTextUntrimmed?: boolean
-}) {
-  const lead = isTextUntrimmed ? text.length - text.trimStart().length : 0
-  const parts = word ? splitAtWord(text, word.start + lead, word.end + lead) : null
-  if (!parts) return text
-  return (
-    <>
-      {parts[0]}
-      <mark className="rounded-sm bg-primary/25 text-inherit">{parts[1]}</mark>
-      {parts[2]}
-    </>
   )
 }
 
@@ -112,23 +87,20 @@ interface VerseProps {
   isFlashing: boolean
   /** Set while the narration reads this verse: the word being read in it, or null between words. */
   listening: ListeningMark | null
+  /** Whether the selected phrase starts, or ends, in this verse. */
+  hasPhraseStart: boolean
+  hasPhraseEnd: boolean
   events: ReadEvents
-}
-
-/** Whether the page has text selected, which a click that ends a drag over the text leaves behind. */
-function hasTextSelection(): boolean {
-  const selection = window.getSelection()
-  return selection !== null && !selection.isCollapsed && selection.toString() !== ''
 }
 
 /*
  * Why: a click (or Enter or Space) on a verse adds it to the selection the verse selection panel acts on, or takes it
- * out, as a tap does on the other UIs; selected verses get the dotted underline the apps draw. It is a button role on
- * the inline text rather than a button element, which would break the verse out of the text's lines and couldn't hold
- * the note icon's button. A click that ends selecting text to copy it doesn't select the verse, and neither does a
- * double-click that selects a word: its first click can't tell it apart from a plain click, so the second takes back
- * what the first did. Memoized: ReadPresenter keeps an unchanged verse's object, so a state change elsewhere (another
- * verse's highlight, the loading flags) doesn't render every verse of the chapter again.
+ * out, as a tap does on the other UIs; selected verses get the dotted underline the apps draw. A click on its words says
+ * which one, since with a phrase open it moves the phrase's end there; a double-click selects that word, as it does in
+ * any text. usePhraseGestures does the rest of a phrase. It is a button role on the inline text rather than a button
+ * element, which would break the verse out of the text's lines and couldn't hold the note icon's button. Memoized:
+ * ReadPresenter keeps an unchanged verse's object, so a state change elsewhere (another verse's highlight, the loading
+ * flags) doesn't render every verse of the chapter again.
  */
 const VerseRow = memo(function VerseRow({
   bookId,
@@ -137,18 +109,23 @@ const VerseRow = memo(function VerseRow({
   settings,
   isFlashing,
   listening,
+  hasPhraseStart,
+  hasPhraseEnd,
   events,
 }: VerseProps) {
   const { read: strings, listening: listeningStrings } = useMessages()
-  const background = verse.highlight ? highlightBackground(verse.highlight) : null
+  const isHighlighted = verse.highlight != null && highlightBackground(verse.highlight) !== null
   const select = () => {
     events.handleVerseClick(bookId, chapterNumber, verse.number)
   }
-  // Why: whether the last single click toggled the verse, which the double-click's second click then undoes.
-  const hasClickToggled = useRef(false)
+  // Why: the first click may open the panel beside the text, which moves the words from under the second one.
+  const clicked = useRef<VersePoint | null>(null)
   return (
     <div
       id={verseElementId({ bookId, chapterNumber }, verse.number)}
+      data-verse={verse.number}
+      data-book={bookId}
+      data-chapter={chapterNumber}
       // Why: a verse a link scrolls to stops under what sticks to the top: the breadcrumb and, wider, the actions too.
       className="scroll-mt-[calc(var(--header-height,3.5rem)+1.5rem)] md:scroll-mt-[calc(var(--header-height,3.5rem)+5rem)]"
     >
@@ -158,7 +135,9 @@ const VerseRow = memo(function VerseRow({
         </h3>
       )}
       <p
+        data-verse-line
         className={cn(
+          'any-pointer-coarse:select-none any-pointer-coarse:[-webkit-touch-callout:none]',
           'rounded-lg py-1.5 transition-colors duration-700',
           listening && '-mx-2 bg-primary/[0.08] px-2 duration-300',
           isFlashing && 'bg-primary/20 duration-300',
@@ -170,13 +149,20 @@ const VerseRow = memo(function VerseRow({
           aria-pressed={verse.isSelected}
           className="cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={(event) => {
-            if (event.detail > 1) {
-              if (event.detail === 2 && hasClickToggled.current) select()
-              hasClickToggled.current = false
-              return
+            const isOnText = event.target instanceof Element && event.target.closest(verseTextSelector) !== null
+            // Why: a click with no detail comes from a screen reader or a script, which name the verse and no word.
+            if (event.detail <= 1) {
+              clicked.current = isOnText && event.detail === 1 ? versePointAt(event.clientX, event.clientY) : null
             }
-            hasClickToggled.current = !hasTextSelection()
-            if (hasClickToggled.current) select()
+            const point = clicked.current
+            if (event.detail > 2) return
+            if (!point) {
+              if (event.detail < 2) select()
+            } else if (event.detail === 2) {
+              events.handleVerseTextHold(bookId, chapterNumber, point.verseNumber, point.offset)
+            } else {
+              events.handleVerseTextClick(bookId, chapterNumber, point.verseNumber, point.offset)
+            }
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return
@@ -185,21 +171,15 @@ const VerseRow = memo(function VerseRow({
           }}
         >
           <sup className="font-sans text-[0.62em] font-semibold text-muted-foreground tabular-nums">{verse.number}</sup>{' '}
-          <span
-            style={background ? { backgroundColor: background } : undefined}
-            className={cn(
-              'rounded-sm',
-              verse.isSelected && 'underline decoration-foreground/70 decoration-dotted decoration-2 underline-offset-4',
-            )}
-          >
-            <SpokenText
-              text={verse.text}
-              word={listening?.word?.target === 'verse' ? listening.word : null}
-              isTextUntrimmed
-            />
-          </span>
+          <VerseText
+            verse={verse}
+            word={listening?.word?.target === 'verse' ? listening.word : null}
+            hasPhraseStart={hasPhraseStart}
+            hasPhraseEnd={hasPhraseEnd}
+          />
           {listening && <span className="sr-only"> ({listeningStrings.beingRead})</span>}
-          {background && <span className="sr-only"> ({strings.highlighted})</span>}
+          {isHighlighted && <span className="sr-only"> ({strings.highlighted})</span>}
+          {verse.highlightRanges.length > 0 && <span className="sr-only"> ({strings.phraseHighlighted})</span>}
         </span>
         {settings.isNoteIconEnabled && verse.hasNoteIcon && (
           <Button
@@ -298,7 +278,7 @@ export const ChapterSection = memo(function ChapterSection({
         spokenTarget={listeningMark?.word?.target.startsWith('chapter_') ? listeningMark.word.target : null}
       />
       <div style={textStyle}>
-        {chapter.verses.map((verse) => (
+        {chapter.verses.map((verse, index) => (
           <VerseRow
             key={verse.number}
             bookId={chapter.bookId}
@@ -308,6 +288,8 @@ export const ChapterSection = memo(function ChapterSection({
             isFlashing={flashingVerses.has(verseElementId(chapter, verse.number))}
             // Why: only the verse being read gets the mark, so a new word draws that verse alone again.
             listening={listeningMark?.verseNumber === verse.number ? listeningMark : null}
+            hasPhraseStart={verse.selectedPhrase != null && !chapter.verses[index - 1]?.selectedPhrase}
+            hasPhraseEnd={verse.selectedPhrase != null && !chapter.verses[index + 1]?.selectedPhrase}
             events={events}
           />
         ))}

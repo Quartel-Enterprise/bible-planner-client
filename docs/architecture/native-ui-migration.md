@@ -1212,6 +1212,15 @@ downloads it under the ViewModel's file name. Notices (copied, image saved) go t
 open sheet. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
 browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
 
+The reader selects a phrase through `usePhraseGestures`, which only reports where the pointer is in a verse's text (an
+offset of `versePointAt`) and leaves the words and the selection to `ReadViewModel`: a drag of the mouse, a double-click,
+a finger that holds a word, the round handles a touch screen shows, and Shift with the arrows on a focused verse (Alt
+moves the start). The browser's own selection would disagree with that one, so a press on a verse never starts it, and
+on a touch screen it is off in the verses. It still works from outside of the verses and from the keyboard, and it wins
+on a copy; without one, the keyboard's copy takes the phrase. The selection panel waits for the drag that opened it to
+end (`phraseDrag.ts`): beside the text on a desktop, where the reader gives it `--side-overlay-width`, it would move the
+words from under the pointer.
+
 ### SwiftUI sheets
 
 A route the shared UI draws as a sheet (`getSheetPane()`) is drawn on iOS as a UIKit page sheet instead:

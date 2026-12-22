@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
@@ -68,7 +69,18 @@ private fun JsReadVerse.hasSameValues(other: JsReadVerse): Boolean = number == o
     text == other.text &&
     highlight == other.highlight &&
     hasNoteIcon == other.hasNoteIcon &&
-    isSelected == other.isSelected
+    isSelected == other.isSelected &&
+    highlightRanges.hasSameRanges(other.highlightRanges) &&
+    selectedPhrase?.start == other.selectedPhrase?.start &&
+    selectedPhrase?.end == other.selectedPhrase?.end
+
+private fun Array<JsReadHighlightRange>.hasSameRanges(other: Array<JsReadHighlightRange>): Boolean =
+    size == other.size &&
+        indices.all { index ->
+            val range = this[index]
+            val otherRange = other[index]
+            range.start == otherRange.start && range.end == otherRange.end && range.color == otherRange.color
+        }
 
 private fun JsReaderSettings.hasSameValues(other: JsReaderSettings): Boolean = fontSize == other.fontSize &&
     font == other.font &&
@@ -101,6 +113,17 @@ private fun ReadUiState.toJs(
     verseFocus = verseFocus?.toJs(),
     isOpeningChapterStudy = isOpeningChapterStudy,
     studyBadges = chapterStudyBadges.map { it.toJs() }.toTypedArray(),
+    phraseSelection = phraseSelection?.toJs(),
+    isPhraseHintShown = isPhraseHintShown,
+)
+
+private fun PhraseSelectionUiModel.toJs(): JsReadPhraseSelection = JsReadPhraseSelection(
+    bookId = chapter.bookId.name,
+    chapterNumber = chapter.chapterNumber,
+    startVerseNumber = start.verseNumber,
+    startOffset = start.offset,
+    endVerseNumber = end.verseNumber,
+    endOffset = end.offset,
 )
 
 private fun ReadChapterStudyBadgeUiModel.toJs(): JsReadStudyBadge {
@@ -139,6 +162,20 @@ private fun VerseUiModel.toJs(): JsReadVerse = JsReadVerse(
     highlight = highlightColor?.key,
     hasNoteIcon = noteMark?.position?.hasIcon == true,
     isSelected = isSelected,
+    highlightRanges = highlightRanges
+        .map { range ->
+            JsReadHighlightRange(
+                start = range.start,
+                end = range.endExclusive,
+                color = range.color.key,
+            )
+        }.toTypedArray(),
+    selectedPhrase = selectedPhrase?.let { span ->
+        JsReadPhraseSpan(
+            start = span.start,
+            end = span.endExclusive,
+        )
+    },
 )
 
 private fun ReadContentUiState.Error.ChapterNotFound.toJs(): JsReadMissingChapter = JsReadMissingChapter(

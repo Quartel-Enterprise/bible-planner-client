@@ -100,6 +100,13 @@ private fun AnnotationItemUiModel.toJs(): JsAnnotationItem = JsAnnotationItem(
     highlightColor = passage.highlightColor?.toJs(),
     isSaved = passage.isSaved,
     note = passage.note?.text,
+    phrases = phrases
+        .map { phrase ->
+            JsAnnotationPhrase(
+                quote = phrase.quote,
+                color = phrase.color.toJs(),
+            )
+        }.toTypedArray(),
 )
 
 // Why: the verse selection panel's mapping draws its custom colors the same way.

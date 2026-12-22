@@ -13,6 +13,12 @@ export interface HighlightColor {
   readonly lightness: number | null | undefined
 }
 
+/** A highlighted phrase of a passage. */
+export interface AnnotationPhrase {
+  readonly quote: string
+  readonly color: HighlightColor
+}
+
 export interface AnnotationItem {
   /** Tells passages apart; an item's events are sent by it. */
   readonly key: string
@@ -26,6 +32,8 @@ export interface AnnotationItem {
   readonly isSaved: boolean
   /** The note's text, null without one. */
   readonly note: string | null | undefined
+  /** The phrases highlighted in it, empty when only whole verses are marked. */
+  readonly phrases: readonly AnnotationPhrase[]
 }
 
 export interface AnnotationGroup {
