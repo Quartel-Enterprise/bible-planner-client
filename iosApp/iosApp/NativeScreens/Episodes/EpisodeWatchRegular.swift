@@ -14,6 +14,8 @@ struct EpisodeWatchStageSlot: View {
     var hasMenu = false
     /// Off in a scrolling column (`EpisodeMinimizeDragModifier.isDragEnabled`).
     var isMinimizeDraggable = true
+    /// Turns theater mode on or off, where the page is wide enough for it.
+    var onTheaterModeToggle: (() -> Void)? = nil
 
     var body: some View {
         Color.clear
@@ -24,6 +26,7 @@ struct EpisodeWatchStageSlot: View {
                     strings: strings,
                     isFullScreen: false,
                     onFullScreenToggle: onFullScreenToggle,
+                    onTheaterModeToggle: onTheaterModeToggle,
                     hasControls: hasControls,
                     // Why: without a menu there is no menu interaction at all, so a phone's long press and drags stay
                     // the stage's own.
@@ -31,6 +34,7 @@ struct EpisodeWatchStageSlot: View {
                         state: state,
                         strings: strings,
                         onFullScreenToggle: onFullScreenToggle,
+                        onTheaterModeToggle: onTheaterModeToggle,
                         onMinimize: onMinimize,
                         onEvent: onEvent
                     )) : nil,
@@ -45,12 +49,13 @@ struct EpisodeWatchStageSlot: View {
     }
 }
 
-/// The video's menu: the episode's link (as it is, or at this moment), the player (minimize, full screen, audio only,
-/// subtitles, transcript) and then the episode (completed, its chapter in the reader, its download).
+/// The video's menu: the episode's link (as it is, or at this moment), the player (minimize, full screen, theater mode,
+/// audio only, subtitles, transcript) and then the episode (completed, its chapter in the reader, its download).
 struct EpisodeStageMenu: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let onFullScreenToggle: () -> Void
+    let onTheaterModeToggle: (() -> Void)?
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -73,6 +78,13 @@ struct EpisodeStageMenu: View {
             Button(strings.text("minimize"), systemImage: "chevron.down", action: onMinimize)
             if !state.isAudioOnly {
                 Button(strings.text("full_screen"), systemImage: "arrow.up.left.and.arrow.down.right", action: onFullScreenToggle)
+            }
+            if let onTheaterModeToggle {
+                Button(
+                    strings.text(state.theaterModeLabelKey),
+                    systemImage: state.theaterModeSymbol,
+                    action: onTheaterModeToggle
+                )
             }
             Toggle(isOn: Binding(
                 get: { state.isAudioOnly },
@@ -138,11 +150,12 @@ struct EpisodeStageMenu: View {
 /// A wide window (an iPad on its side, the Mac): the stage, the details and the capsules on the leading side, and the
 /// episodes and the transcript as tabs in a column beside them.
 struct EpisodeWatchTwoPanePage: View {
-    private static let panelWidth: CGFloat = 400
+    static let panelWidth: CGFloat = 400
 
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let onFullScreenToggle: () -> Void
+    let onTheaterModeToggle: (() -> Void)?
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -158,7 +171,8 @@ struct EpisodeWatchTwoPanePage: View {
                         onEvent: onEvent,
                         cornerRadius: 16,
                         hasMenu: true,
-                        isMinimizeDraggable: false
+                        isMinimizeDraggable: false,
+                        onTheaterModeToggle: onTheaterModeToggle
                     )
                     EpisodeWatchDetails(state: state, strings: strings)
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
@@ -235,12 +249,16 @@ struct EpisodeWatchColumnPage: View {
     }
 }
 
-/// The keys a video player answers to: space plays and pauses (not under a status card), and the left and right arrows skip 10 seconds, on the
-/// Mac and on an iPad with a keyboard. The page takes keyboard focus for them, and a control focused inside it (a
+/// The keys a video player answers to: space plays and pauses (not under a status card), the left and right arrows skip
+/// 10 seconds, and T turns theater mode on and off where the page has room for it, on the Mac and on an iPad with a
+/// keyboard. The page takes keyboard focus for them, and a control focused inside it (a
 /// capsule, a row, the segmented control) answers its own space and arrows first.
 private struct EpisodeWatchKeys: ViewModifier {
+    private static let theaterCharacters = CharacterSet(charactersIn: "tT")
+
     let state: EpisodePlayerUiStateLoaded?
     let isEnabled: Bool
+    let onTheaterModeToggle: (() -> Void)?
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     @FocusState private var isFocused: Bool
@@ -264,6 +282,13 @@ private struct EpisodeWatchKeys: ViewModifier {
             }
             .onKeyPress(.leftArrow) { skip(EpisodePlayerUiEventOnSkipBackwardClick.shared) }
             .onKeyPress(.rightArrow) { skip(EpisodePlayerUiEventOnSkipForwardClick.shared) }
+            .onKeyPress(characters: Self.theaterCharacters, phases: .down) { press in
+                // Command-T and the like belong to the system.
+                guard isEnabled, press.modifiers.isSubset(of: [.shift, .capsLock]), let onTheaterModeToggle
+                else { return .ignored }
+                onTheaterModeToggle()
+                return .handled
+            }
     }
 
     /// Nothing to skip in while the episode loads or after it failed, as for the buttons.
@@ -278,8 +303,14 @@ extension View {
     func episodeWatchKeys(
         state: EpisodePlayerUiStateLoaded?,
         isEnabled: Bool,
+        onTheaterModeToggle: (() -> Void)?,
         onEvent: @escaping (any EpisodePlayerUiEvent) -> Void
     ) -> some View {
-        modifier(EpisodeWatchKeys(state: state, isEnabled: isEnabled, onEvent: onEvent))
+        modifier(EpisodeWatchKeys(
+            state: state,
+            isEnabled: isEnabled,
+            onTheaterModeToggle: onTheaterModeToggle,
+            onEvent: onEvent
+        ))
     }
 }

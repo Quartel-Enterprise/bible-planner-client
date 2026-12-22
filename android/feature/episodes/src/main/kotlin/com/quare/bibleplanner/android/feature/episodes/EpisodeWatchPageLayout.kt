@@ -107,6 +107,7 @@ internal fun EpisodeWatchStageSlotBox(
     modifier: Modifier = Modifier,
     hasControls: Boolean = true,
     isMinimizeDraggable: Boolean = true,
+    onTheaterModeToggle: (() -> Unit)? = null,
 ) {
     // Why: a scrolling column keeps a downward drag for scrolling back up; back and the chevron still minimize there.
     val dragModifier = if (isMinimizeDraggable) Modifier.episodeMinimizeDrag() else Modifier
@@ -147,6 +148,7 @@ internal fun EpisodeWatchStageSlotBox(
             hasControls = hasControls,
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
+            onTheaterModeToggle = onTheaterModeToggle,
             onPanelClick = null,
             onPanelDismiss = null,
             onEvent = onEvent,

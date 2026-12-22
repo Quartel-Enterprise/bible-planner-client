@@ -9,10 +9,14 @@ enum EpisodeWatchTab: Hashable {
 
 /// The episodes and the transcript under a segmented control, beside the full screen video or the audio only column.
 /// The transcript tab follows the transcript being open, so the portrait page finds it as it was left.
+///
+/// In theater mode the panel sits in a page that scrolls as a whole, so the episodes take their full height there, and
+/// only the transcript, which follows the speech, keeps a scroll of its own, `transcriptHeight` tall.
 struct EpisodeWatchTabsPanel: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
+    var transcriptHeight: CGFloat? = nil
 
     private var tab: Binding<EpisodeWatchTab> {
         Binding(
@@ -43,15 +47,20 @@ struct EpisodeWatchTabsPanel: View {
                     strings: strings,
                     onEvent: onEvent
                 )
+                .frame(height: transcriptHeight)
                 .padding(.horizontal, 8)
+            } else if transcriptHeight != nil {
+                episodeList
             } else {
-                ScrollView {
-                    EpisodeWatchEpisodeList(state: state, strings: strings, thumbnailWidth: 96, onEvent: onEvent)
-                        .padding(.horizontal, 4)
-                }
+                ScrollView { episodeList }
             }
         }
         .padding(.top, 8)
+    }
+
+    private var episodeList: some View {
+        EpisodeWatchEpisodeList(state: state, strings: strings, thumbnailWidth: 96, onEvent: onEvent)
+            .padding(.horizontal, 4)
     }
 }
 

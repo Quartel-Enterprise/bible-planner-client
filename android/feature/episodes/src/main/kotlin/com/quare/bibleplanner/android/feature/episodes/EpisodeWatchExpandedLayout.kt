@@ -30,18 +30,19 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private val tabsColumnWidth = 400.dp
+internal val tabsColumnWidth = 400.dp
 private val paneSpacing = 24.dp
 private val stageShape = RoundedCornerShape(16.dp)
 
 /*
  * Why: a tablet on its side keeps the video and the episode on the left and, on the right, a column with the episodes
- * and the transcript as tabs.
+ * and the transcript as tabs. EpisodeWatchTheaterLayout is the same page with the video across both.
  */
 @Composable
 internal fun EpisodeWatchExpandedLayout(
     state: EpisodePlayerUiState,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
@@ -60,6 +61,7 @@ internal fun EpisodeWatchExpandedLayout(
             state = state,
             isStageRounded = true,
             onFullScreenToggle = onFullScreenToggle,
+            onTheaterModeToggle = onTheaterModeToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier
@@ -98,6 +100,7 @@ internal fun EpisodeWatchBookLayout(
             state = state,
             isStageRounded = false,
             onFullScreenToggle = onFullScreenToggle,
+            onTheaterModeToggle = null,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier
@@ -142,6 +145,7 @@ private fun StageAndDetailsColumn(
     state: EpisodePlayerUiState,
     isStageRounded: Boolean,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -159,6 +163,7 @@ private fun StageAndDetailsColumn(
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             isMinimizeDraggable = false,
+            onTheaterModeToggle = onTheaterModeToggle,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)

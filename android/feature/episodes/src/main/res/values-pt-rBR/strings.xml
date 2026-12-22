@@ -101,6 +101,8 @@
     <string name="episode_player_settings">Ajustes do player</string>
     <string name="episode_player_full_screen">Tela cheia</string>
     <string name="episode_player_exit_full_screen">Sair da tela cheia</string>
+    <string name="episode_player_theater_mode">Modo teatro</string>
+    <string name="episode_player_default_view">Visualização padrão</string>
     <string name="episode_player_position">Posição no episódio</string>
     <string name="episode_player_time">%1$s / %2$s</string>
     <string name="episode_player_transcript">Transcrição</string>
