@@ -24,6 +24,10 @@ struct EpisodePlayerView: View {
     @State private var isShown = false
     /// Full screen asked for from the stage's button, before (or without) a turn of the phone.
     @State private var isFullScreenRequested = false
+    /// The episodes and the transcript beside the video in full screen.
+    @State private var isFullScreenPanelOpen = false
+    /// The last skip a key made, which the stage shows.
+    @State private var keySkip: EpisodeKeySkip?
     /// Whether a download's removal question is up, which the series' celebration waits for: no alert shows over it.
     @State private var isRowDialogShown = false
     /// The speed panel waits for the settings sheet it was opened from to finish going away, since a popover can't
@@ -146,12 +150,15 @@ struct EpisodePlayerView: View {
             #endif
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
-            // Only while the player is the page on screen, so a page pushed over it keeps its own keys.
-            .episodeWatchKeys(
-                state: loaded,
-                isEnabled: isShown,
-                onTheaterModeToggle: onTheaterModeToggle,
-                onEvent: model.send
+            .environment(\.episodeKeySkip, keySkip)
+            .episodePlayerKeys(
+                shortcuts: hasTheKeys ? shortcuts : [],
+                onPress: press,
+                onPercentPress: { percent in
+                    model.send(EpisodePlayerUiEventOnShortcutPercentPress(percent: Int32(percent)))
+                },
+                isEscapeEnabled: isFullScreen,
+                onEscape: leavePanelOrFullScreen
             )
             .pageBar { bar in
                 bar
@@ -186,6 +193,9 @@ struct EpisodePlayerView: View {
                         }
                         #endif
                     }
+            }
+            .onChange(of: isFullScreen) { _, isFullScreen in
+                if !isFullScreen { isFullScreenPanelOpen = false }
             }
             .onChange(of: isBarHidden, initial: true) { _, isHidden in
                 model.setBarHidden(isHidden)
@@ -245,7 +255,13 @@ struct EpisodePlayerView: View {
             #endif
             .sheet(item: sheetBinding, onDismiss: showSpeedPanelIfOpen) { sheet in
                 if let loaded {
-                    EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
+                    EpisodePlayerSettingsSheet(
+                        sheet: sheet,
+                        state: loaded,
+                        shortcuts: shortcuts,
+                        strings: strings,
+                        onEvent: model.send
+                    )
                 }
             }
             // By the stage's top corner, where the gear that leads to it sits; an iPhone shows it as a short sheet.
@@ -284,6 +300,47 @@ struct EpisodePlayerView: View {
         PlayerOrientation.setWindowFullScreen(isEntering)
     }
 
+    /// The shortcuts that work in this layout: what the keys do, and what the list and the menu show.
+    private var shortcuts: [EpisodePlayerShortcutUiModel] {
+        loaded?.supportedShortcuts(hasTheaterMode: onTheaterModeToggle != nil, hasFullScreen: !hasNoVideo) ?? []
+    }
+
+    /// Only while the player is the page on screen with nothing over it, so a page, a sheet or a question keeps its keys.
+    private var hasTheKeys: Bool {
+        isShown && !isRowDialogShown && !isSpeedPanelShown && loaded?.openSheet == nil && celebrationToShow == nil
+    }
+
+    /// The shared player does what the key's button does; the full screen, its panel and leaving the page are done here.
+    private func press(_ shortcut: EpisodePlayerShortcut, isRepeat: Bool) {
+        guard let loaded, !isRepeat || shortcut.isRepeatable else { return }
+        if shortcut == .transcript, isFullScreen, loaded.isTranscriptOpen, !isFullScreenPanelOpen {
+            // Already open on the page: the panel only has to show it.
+            isFullScreenPanelOpen = true
+            return
+        }
+        if let seconds = shortcut.skippedSeconds?.intValue, loaded.canSkip {
+            keySkip = EpisodeKeySkip(seconds: seconds, id: (keySkip?.id ?? 0) + 1)
+        }
+        model.send(EpisodePlayerUiEventOnShortcutPress(shortcut: shortcut, isRepeat: isRepeat))
+        switch shortcut {
+        case .fullScreen: toggleFullScreen()
+        case .transcript where isFullScreen: isFullScreenPanelOpen = !loaded.isTranscriptOpen
+        case .minimize: model.close()
+        default: break
+        }
+    }
+
+    /// Escape closes the panel beside the video first, and then leaves the full screen.
+    private func leavePanelOrFullScreen() -> Bool {
+        guard isFullScreen else { return false }
+        if isFullScreenPanelOpen {
+            isFullScreenPanelOpen = false
+        } else {
+            toggleFullScreen()
+        }
+        return true
+    }
+
     @ViewBuilder
     private func content(strings: EpisodePlayerText) -> some View {
         switch model.state {
@@ -294,7 +351,8 @@ struct EpisodePlayerView: View {
                     state: loaded,
                     strings: strings,
                     onFullScreenToggle: toggleFullScreen,
-                    onEvent: model.send
+                    onEvent: model.send,
+                    isPanelOpen: $isFullScreenPanelOpen
                 )
             case .audioLandscape:
                 EpisodeWatchAudioLandscape(state: loaded, strings: strings, onMinimize: model.close, onEvent: model.send)

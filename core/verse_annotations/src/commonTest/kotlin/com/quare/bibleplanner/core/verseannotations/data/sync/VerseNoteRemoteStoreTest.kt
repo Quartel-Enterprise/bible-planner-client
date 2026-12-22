@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.verseannotations.data.sync
 import com.quare.bibleplanner.core.provider.supabase.testing.FakeRealtime
 import com.quare.bibleplanner.core.verseannotations.data.dto.VerseNoteDto
 import com.quare.bibleplanner.core.verseannotations.fake.RecordingSupabaseClient
+import com.quare.bibleplanner.core.verseannotations.fake.createNoteDrawingTransfer
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.ktor.http.HttpMethod
@@ -28,6 +29,7 @@ internal class VerseNoteRemoteStoreTest {
         chapterNumber = 3,
         verseNumbers = listOf(16, 17),
         text = "For God so loved the world",
+        drawingUpdatedAt = null,
         isDeleted = false,
         updatedAt = "2026-07-11T10:00:00Z",
     )
@@ -156,6 +158,7 @@ internal class VerseNoteRemoteStoreTest {
         remoteStore = VerseNoteRemoteStore(
             supabaseClient = supabase.client,
             realtime = realtime,
+            noteDrawingTransfer = createNoteDrawingTransfer(supabase),
         )
     }
 

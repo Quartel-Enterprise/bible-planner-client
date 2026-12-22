@@ -12,6 +12,7 @@ struct EpisodeSpeedPanel: View {
 
     @State private var draggedSpeed: Float?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dismiss) private var dismiss
 
     #if os(macOS)
     private let stepButtonSize: CGFloat = 28
@@ -50,6 +51,7 @@ struct EpisodeSpeedPanel: View {
         .padding(.top, 14)
         .padding(.bottom, 8)
         .environment(\.locale, strings.locale)
+        .onEscapeKey { dismiss() }
         #if os(macOS)
         .frame(width: 300)
         #else

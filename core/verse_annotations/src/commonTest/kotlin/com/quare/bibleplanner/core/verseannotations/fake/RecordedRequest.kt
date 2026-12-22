@@ -6,5 +6,7 @@ internal data class RecordedRequest(
     val method: HttpMethod,
     val path: String,
     val query: Map<String, String>,
+    val headers: Map<String, String>,
+    val contentType: String?,
     val body: String,
 )

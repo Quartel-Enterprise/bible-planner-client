@@ -317,6 +317,7 @@ internal class AnnotatedPassageFactoryTest {
         chapter = genesis,
         verseNumbers = verseNumbers,
         text = "Reflexão",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = createdAt,
         updatedAtEpochMillis = updatedAt,
     )

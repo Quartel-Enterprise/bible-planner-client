@@ -1,25 +1,47 @@
 import { useEffect, useRef } from 'react'
 
+import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { isInDialog } from '@/lib/isInDialog'
+import { getEpisodeVolume, saveEpisodeVolume, toggleEpisodeMute, VOLUME_STEP, volumeAt } from './episodeVolume'
+import { exitFullScreen } from './fullScreen'
+import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShortcut } from './model'
+import { canSkip } from './playerFormat'
+import { isKeyOwned, pressedKey } from './playerShortcuts'
+import type { StageActions } from './stageActions'
 
-/** Where Space keeps its own meaning (pressing a button, typing), so it doesn't play or pause. */
-const SPACE_OWNERS = 'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [role="tab"], [contenteditable="true"]'
+/** The keys that move the episode, which wait for a position as the skip buttons do. */
+const SEEKS: ReadonlySet<string> = new Set<EpisodePlayerShortcutKey>([
+  'skip_backward_short',
+  'skip_forward_short',
+  'skip_backward',
+  'skip_forward',
+  'seek_to_start',
+  'seek_to_end',
+  'seek_to_percent',
+])
 
-/** Where the arrow keys keep their own meaning (the position slider, a list's focus, a segmented switch). */
-const ARROW_OWNERS = 'input, textarea, select, [role="option"], [role="radio"], [role="slider"], [role="tab"], [contenteditable="true"]'
+/** The stage, which a click on the video focuses. */
+const STAGE = '[data-episode-stage]'
 
-/**
- * Where a letter is typed rather than a command. Why: the position slider, a range input, keeps the focus after a drag
- * and takes no letters, so the letters still work from it.
- */
-const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contenteditable="true"]'
+/** Whether the key changed the volume: past an end it stays, and a muted one keeps the volume M goes back to. */
+function changeVolume(shortcut: string): boolean {
+  const { percent, isMuted } = getEpisodeVolume()
+  const heard = isMuted ? 0 : percent
+  const step = shortcut === 'volume_up' ? VOLUME_STEP : -VOLUME_STEP
+  const changed = Math.min(Math.max(heard + step, 0), 100)
+  if (changed === heard) return false
+  saveEpisodeVolume(volumeAt(changed))
+  return true
+}
 
-/** What the keys do. A letter left out does nothing, as where what it opens can't be seen. */
-export interface PlayerCommands {
-  readonly onPlayPause: () => void
-  readonly onSkipBackward: () => void
-  readonly onSkipForward: () => void
-  readonly letters: Readonly<Partial<Record<'f' | 'c' | 'm' | 't' | 'r' | 'i', () => void>>>
+interface Shortcuts {
+  /** null while the keys aren't the player's: it isn't on top, or one of its sheets is open. */
+  readonly player: EpisodePlayer | null
+  /** The shortcuts that work in the layout on screen. */
+  readonly shortcuts: readonly EpisodePlayerShortcut[]
+  readonly events: EpisodePlayerEvents
+  /** null in the Picture-in-Picture window, which is all stage and has none of the page's. */
+  readonly actions: StageActions | null
 }
 
 // Why: not instanceof, which is false for the elements of a Picture-in-Picture window, made by its own Element.
@@ -28,49 +50,62 @@ function elementOf(target: EventTarget | null): Element | null {
 }
 
 /*
- * Why: Space plays or pauses and the arrows skip 10 seconds anywhere on the page but where a control already uses those
- * keys; the letters do what the stage's buttons and menu show them for. An open dialog keeps its own keys (Escape
- * closes a sheet), and so does a screen pushed over the player; a Picture-in-Picture window, the source of its own keys,
- * has none of either. The arrows wait for a position, as the skip buttons do, so loading or a failure never seeks.
+ * Why: the keys work anywhere on the page but where a control already uses them, and leave everything to an open dialog
+ * and to a screen pushed over the player. Each does what its button does: the shared player does it, except for what
+ * belongs to the page (the full screen, the mini player, the volume), which it only hears of. A Picture-in-Picture
+ * window, the source of its own keys, has no dialog over it.
  */
-export function usePlayerShortcuts(
-  isActive: boolean,
-  isSkippable: boolean,
-  commands: PlayerCommands,
-  source: Window = window,
-) {
-  const commandsRef = useRef(commands)
+export function usePlayerShortcuts(current: Shortcuts, source: Window = window) {
+  const currentRef = useRef(current)
   useEffect(() => {
-    commandsRef.current = commands
+    currentRef.current = current
   })
+  const isActive = current.player !== null
   useEffect(() => {
     if (!isActive) return
+    let isVolumeChanged = false
+    let volumeKey: string | null = null
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-      if (source === window && isInDialog(event.target)) return
+      const { player, shortcuts, events, actions } = currentRef.current
+      if (player === null || event.defaultPrevented || (source === window && isInDialog(event.target))) return
+      const key = pressedKey(event)
       const target = elementOf(event.target)
-      const latest = commandsRef.current
-      const isTyping = target?.closest(TYPING_OWNERS) != null
-      if (event.key === ' ' && !target?.closest(SPACE_OWNERS)) {
-        event.preventDefault()
-        // Why: a held Space repeats its keydown, which would play and pause over and over.
-        if (!event.repeat) latest.onPlayPause()
-      } else if (event.key === 'ArrowLeft' && isSkippable && !target?.closest(ARROW_OWNERS)) {
-        event.preventDefault()
-        latest.onSkipBackward()
-      } else if (event.key === 'ArrowRight' && isSkippable && !target?.closest(ARROW_OWNERS)) {
-        event.preventDefault()
-        latest.onSkipForward()
-      } else if (!isTyping && !event.repeat) {
-        const command = Object.entries(latest.letters).find(([letter]) => letter === event.key.toLowerCase())?.[1]
-        if (command === undefined) return
-        event.preventDefault()
-        command()
+      const pressed = key === null ? undefined : shortcuts.find(({ keys }) => keys.includes(key))
+      if (key === null || pressed === undefined || isKeyOwned(key, target)) return
+      const { shortcut, skippedSeconds } = pressed
+      if (SEEKS.has(shortcut) && !canSkip(player.status)) return
+      const isVolume = shortcut === 'volume_up' || shortcut === 'volume_down'
+      // Why: off the video, Up and Down scroll the page.
+      if (isVolume && actions !== null && !actions.fullScreen.isFullScreen && target?.closest(STAGE) == null) return
+      event.preventDefault()
+      if (skippedSeconds != null) actions?.skipFeedback.show(skippedSeconds)
+      if (shortcut === 'seek_to_percent') {
+        if (!event.repeat) events.handleShortcutPercentPress(Number(key) * 10)
+        return
       }
+      if (isVolume) {
+        volumeKey = event.key
+        if (changeVolume(shortcut)) isVolumeChanged = true
+      }
+      events.handleShortcutPress(shortcut, event.repeat)
+      if (event.repeat) return
+      if (shortcut === 'full_screen') actions?.fullScreen.toggle()
+      if (shortcut === 'mute') toggleEpisodeMute(events)
+      // Why: the transcript stands beside the stage, and the mini player over the other screens, not in the full screen.
+      if (shortcut === 'transcript' || shortcut === 'minimize') exitFullScreen()
+      if (shortcut === 'minimize') actions?.onMinimize()
+    }
+    // Why: the volume counts once it is let go, as the slider's does.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!isVolumeChanged || event.key !== volumeKey) return
+      isVolumeChanged = false
+      currentRef.current.events.handleVolumeChange(getEpisodeVolume().percent)
     }
     source.addEventListener('keydown', onKeyDown)
+    source.addEventListener('keyup', onKeyUp)
     return () => {
       source.removeEventListener('keydown', onKeyDown)
+      source.removeEventListener('keyup', onKeyUp)
     }
-  }, [isActive, isSkippable, source])
+  }, [isActive, source])
 }

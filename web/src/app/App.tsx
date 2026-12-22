@@ -37,6 +37,7 @@ import { useEpisodeLink } from '@/features/episode-link/useEpisodeLink'
 import { EpisodePlayerScreen } from '@/features/episodes/EpisodePlayerScreen'
 import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
+import { MobileAppDialog } from '@/features/mobile-app/MobileAppDialog'
 import { ListeningPlayerDialog } from '@/features/listening/ListeningPlayerDialog'
 import { EditPlanStartDateDialog } from '@/features/edit-plan-start-date/EditPlanStartDateDialog'
 import { EditNameDialog } from '@/features/edit-profile/EditNameDialog'
@@ -129,6 +130,7 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'delete_version' && route.deleteVersion) return <DeleteVersionDialog route={route.deleteVersion} />
   if (route.kind === 'donation') return <DonationDialog />
   if (route.kind === 'pix_qr') return <PixQrDialog />
+  if (route.kind === 'mobile_app') return <MobileAppDialog />
   if (route.kind === 'login' && route.login) return <LoginDialog route={route.login} />
   if (route.kind === 'login_warning' && route.loginWarning) return <LoginWarningDialog route={route.loginWarning} />
   if (route.kind === 'login_sync_nudge') return <LoginSyncNudgeDialog />

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -24,6 +26,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
+import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.core.provider.supabase.SupabaseDeeplinkHandler
 import com.quare.bibleplanner.core.utils.orFalse
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
@@ -38,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private val supabaseDeeplinkHandler: SupabaseDeeplinkHandler by inject()
     private val trackEvent: TrackEvent by inject()
     private val currentActivityProvider: CurrentActivityProvider by inject()
+    private val keyboardShortcutsHelper: KeyboardShortcutsHelper by inject()
     private val nativeAppRoot: NativeAppRoot by inject()
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
 
@@ -86,6 +90,16 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    // Why: the keys of the screen on top, for the list the system shows on Meta + /.
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += keyboardShortcutsHelper.groups
     }
 
     override fun onNewIntent(intent: Intent) {

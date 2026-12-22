@@ -7,3 +7,5 @@
 "sync_status_bringing_data" = "Bringing your data…";
 "sync_status_all_set" = "All set";
 "sync_status_failed" = "Couldn’t bring all your data yet. We’ll keep trying.";
+"mobile_app_callout_title" = "Take it on your phone";
+"mobile_app_callout_dismiss" = "Dismiss";

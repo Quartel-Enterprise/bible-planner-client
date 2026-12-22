@@ -52,6 +52,7 @@ internal class CommonKoinGraphTest {
         BibleVersionDownloaderFacade::class,
     )
     private val inlineArgumentTypes: List<KClass<*>> = listOf(
+        Boolean::class,
         Functions.Config::class,
         Duration::class,
         HttpClientEngine::class,

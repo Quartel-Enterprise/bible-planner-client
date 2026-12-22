@@ -8,6 +8,9 @@ export interface EpisodeVolume {
   readonly isMuted: boolean
 }
 
+/** How much a press of an arrow changes the volume, on the slider and on the video. */
+export const VOLUME_STEP = 5
+
 const STORAGE_KEY = 'bible-planner-episode-volume'
 
 const defaultVolume: EpisodeVolume = { percent: 100, isMuted: false }

@@ -261,4 +261,26 @@ describe('MainNavigation', () => {
     expect(document.documentElement.style.getPropertyValue('--bottom-bar-height')).toBe('')
     expect(document.documentElement.style.getPropertyValue('--rail-width')).toBe('')
   })
+
+  it('shows what the frame hands it at the end of the sidebar, and nothing without it', () => {
+    const { unmount } = renderNavigation()
+    expect(screen.queryByText('Sidebar footer')).toBeNull()
+    unmount()
+
+    render(
+      <MainNavigation
+        tabs={allTabs}
+        currentKey="plans"
+        isTabShown
+        isFramed
+        hasBottomBar
+        onTabSelect={vi.fn<(key: TabKey) => void>()}
+        sidebarFooter={<p>Sidebar footer</p>}
+      >
+        <p>Tab content</p>
+      </MainNavigation>,
+    )
+
+    expect(within(screen.getByRole('complementary')).getByText('Sidebar footer')).toBeTruthy()
+  })
 })

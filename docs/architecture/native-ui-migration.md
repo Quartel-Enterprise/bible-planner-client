@@ -325,7 +325,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   `Map` keyed by `Pair` reaches it with boxed keys.
 - The paywall (`Pro/PaywallView`) is a root route drawn the same way; a failed purchase
   shows an alert in place of the Compose snackbar. The sheets and dialogs around it (paywall teaser, study unlock,
-  free notes limit, congrats, subscription details, donation, PIX QR code) are drawn as [SwiftUI sheets](#swiftui-sheets).
+  free notes limit, congrats, subscription details, donation, PIX QR code), and the sheet to get the phone app, are drawn as [SwiftUI sheets](#swiftui-sheets).
 - The reader (`Read`) is a root route too, which `toRootLayout` pairs with the verse selection panel and the study
   panel as the shared scenes do: tapping a verse selects it, and the shared selection panel (highlight, note,
   share, copy) opens over the SwiftUI text. `createReadScreen` also gets a `NativeHeightHost`, through which the
@@ -608,7 +608,10 @@ with the SwiftUI screens, without Compose:
   to the edge (the photo crop) refuses the swipe, and the Mac's Back command, by being a `BackSwipeRefusingScreen`.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
-  sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a
+  sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar, and the sidebar ends
+  (`.tabViewSidebarBottomBar`) with the callout to get the phone app while `mobileAppCalloutWatcher` says it shows:
+  a click opens the sheet (`MobileAppNavRoute`) and its X hides it for good. The sidebar is narrow, so the callout
+  is its invitation alone, on up to two lines. Inside the `TabView` a
   `UINavigationController` gets neither the screen's title nor its toolbar, so on iOS `SwiftUITabScreen` hosts each
   tab in a SwiftUI `NavigationStack`.
 - `NativeAppSession` does what `AndroidAppRoot` does besides drawing: `AppViewModel` starts the app's content, follows the
@@ -677,13 +680,41 @@ with the SwiftUI screens, without Compose:
   video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
   them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
   on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
-  under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
+  under it, all in one scroll; the stage's button, its menu and its key turn it on and off. It follows the shared
   `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
   column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
-  tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button and the key, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.
+- The player's keys are the shared `EpisodePlayerShortcut`, with the keys of each in
+  `EpisodePlayerUiState.Loaded.shortcuts`, named by the character they type so they work on any keyboard layout. Each UI
+  keeps the ones it can do in the layout on screen, and shows that same set in the list `?` opens
+  (`EpisodePlayerSheet.SHORTCUTS`). A key sends `OnShortcutPress`, or `OnShortcutPercentPress` for a digit, and the ViewModel
+  turns it into the event of its button, so progress, the paywall and the analytics follow the button's rules; the full
+  screen, minimizing and the web's volume belong to the UI, which does them and sends the event to be counted. Volume
+  and mute exist only on the web, and elsewhere are the device's (`isEpisodeVolumeInPlayer`), so the state leaves them out.
+- The person can change those keys, in the same list, which the gear's settings open too where there is a keyboard. The
+  rules are shared: `EpisodePlayerShortcutKeysResolver` lays the keys saved on the device over the defaults, and
+  `EpisodePlayerShortcutEditor` takes the next key pressed, or says why it can't (`EpisodePlayerShortcutRefusal`: one the
+  player can't use, one that never changes, or one another shortcut has, which `OnReplaceClick` takes from it). A shortcut
+  left without a key stays in the list with an empty slot, and a default key comes back once the shortcut that took it
+  lets it go. The UI only hears the key and draws `EpisodePlayerUiState.Loaded.shortcutEdit`, and every place that names a
+  key (menus, tooltips, the system's shortcuts helper) reads the state's `keys`, never `defaultKeys`.
+  - On Apple (`Episodes/EpisodePlayerKeys.swift`) the page takes the focus and reads `onKeyPress`; the Mac also listens
+    to the window's key events (`WindowKeyMonitor`), which come before the menu and work after a click took the focus.
+    `EpisodePlayerCommands` lists them in the Mac's and the iPad's menu bar, and so in the overlay of a held Command key,
+    through `EpisodePlayerCommandTarget`, which the page on screen fills and empties. A menu item has its key only while
+    the player can use it, and hands an arrow or Space back to a focused control: the menu comes before the focus, and
+    even a disabled item would take the arrows from every text field of the app.
+    On iOS, where Escape reaches no `onKeyPress`, `onEscapeKey` gives it to a hidden button.
+  - On Android (`EpisodePlayerKeysBox`) the page holds the focus, taking it again when nothing inside it has it, and gives
+    its keys to the system's shortcuts helper through `KeyboardShortcutsHelper` (`:core:provider:platform`), which
+    `MainActivity.onProvideKeyboardShortcuts` reads. Escape isn't the system back there, so the box gives it to the
+    full screen's panel, then to the full screen, and `WindowEscapeKeyEffect` closes every `SheetOrSidePanel` sheet.
+  - While a key is being changed, the box that waits for it takes the focus and hears every key before the list and the
+    sheet do (`onPreviewKeyEvent`, `onKeyPress`, and `WindowKeyMonitor` on the Mac), so Escape ends the change first. On
+    the iPhone and the iPad Escape still arrives through the sheet's `onEscapeKey`.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
@@ -811,7 +842,7 @@ while it is on the stack, since a plain `object` route has no readable `toString
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
 `"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
 `"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
-`"pix_qr"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
+`"pix_qr"`, `"mobile_app"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
 `"edit_photo_source"`, `"expanded_photo"`, `"crop_photo"`, `"logout"`, `"delete_account"`, `"delete_all_progress"`,
@@ -865,7 +896,9 @@ The app's frame shows the main screen's tabs as Blitz Split's home does (`src/ap
 wide an icon rail on the left, which widens into a sidebar with the app's name from 1024, and on a phone a bottom
 navigation (the snackbar stands on it through `--bottom-bar-height` and centers beside the rail through `--rail-width`,
 which `useElementSizeVariable` sets), with the screen that shows beside them, from the tablet up in a panel on the
-sidebar surface. `AppFrame` draws it once, around `NavigationHost`, and keeps the tabs (`MainPresenter`) and the
+sidebar surface. The sidebar ends with the callout to get the phone app (`src/features/mobile-app/MobileAppCallout`,
+while `MainPresenter.observeMobileAppCalloutVisible` says it shows), which the icon rail is too narrow for.
+`AppFrame` draws it once, around `NavigationHost`, and keeps the tabs (`MainPresenter`) and the
 selected one (`MainTabsContext`, which the main screen reads), so the frame stays in place while a screen of the reading
 flow opens inside it: the main screen, a day, the reader, the day and chapter studies, the chat, the paywall, the
 annotations and the release notes are framed (the reader without the phone's tabs, since it has a bar of its own there,
@@ -937,7 +970,8 @@ Leaving the tab while a video plays on the watch page keeps it in a small window
 session's `enterpictureinpicture` action only while a video plays with no screen over the player, and the browser calls
 it once the tab hides; the page then opens a Document Picture-in-Picture window and draws the stage there through a
 portal: the scenes, the subtitle, the position, skip 10 seconds, play or pause and the next episode when it isn't
-locked. Space, the arrows, C and M work in it too (`usePlayerShortcuts`, listening to that window). Meanwhile the hidden
+locked. The player's keys work in it too (`usePlayerShortcuts`, listening to that window), but the ones that act on the
+tab behind (`pictureInPictureShortcuts`). Meanwhile the hidden
 page stays as last drawn (`WhileSeen`), so only the window follows every tick. The browser decides the rest:
 
 - Only Chromium's desktop browsers have it, and only over `https`, so `http://localhost` never opens it. Elsewhere
@@ -960,10 +994,13 @@ and Mark as completed. From 1024 pixels wide a card beside the stage holds the E
 is the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
 the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
 scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the spoken
-line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, M, T, R and I toggle the
-full screen, the subtitles, the sound, the theater mode and the transcript and minimize, except where a control uses
-those keys, a field is being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is
-speaking, audio language, sleep timer, audio only) in a panel over the picture, above the end of the bar
+line, and a click on a line seeks. The keys are the shared
+shortcuts (`usePlayerShortcuts`, over `playerShortcuts.ts`), except where a control uses the key, a field is being typed
+in or a sheet is open; the Up and Down arrows change the volume after a click on the video and in full screen, and scroll
+the page anywhere else. `?` and the video's menu open their list (`EpisodeShortcutsDialog`), drawn inside the stage in
+full screen, where a click on a key changes it: `useNewShortcutKey` hears the next key before the dialog does. The
+buttons and the video's menu show the chosen keys through `PlayerShortcutsContext`. The gear opens the settings (speed, subtitles, who is
+speaking, audio language, sleep timer, audio only, and the keyboard shortcuts but on a phone) in a panel over the picture, above the end of the bar
 (`EpisodeStagePanel`), or as shadcn/ui's `Drawer` on a phone; a choice there replaces them with its own sheet, and the
 panel's back arrow returns to them. The panel is drawn inside the stage rather than in a portal, so it also shows in the
 full screen, and always in the dark theme's colors, as the stage is. The sheets belong to the player's state, so Escape,
@@ -1127,7 +1164,11 @@ snackbar (`RootSnackbar`, the web's `AppSnackbarController`), since the sheet cl
 `PendingBibleUpdatesPromptOverlay` does in the Compose root. The delete confirmation takes no other answer while
 `DeleteVersionViewModel` deletes, and a failed deletion lets the user confirm again. The PIX QR code is the PNG the
 other UIs share, read through `PixQrPresenter.loadImage`; the web shares it with the ViewModel's message through the Web
-Share API, and offers no share button in a browser without it. The study unlock route stays on the placeholder: it
+Share API, and offers no share button in a browser without it. The dialog to get the phone app
+(`src/features/mobile-app`), which the sidebar's callout and the Profile tab open, draws its QR code the same way
+(`MobileAppPresenter.loadImage`) over the two stores' buttons; the code holds the address of `web/public/download`, a
+static page that sends a phone to its own store, and a phone-sized window hides the code, which can't be scanned from
+its own screen. The study unlock route stays on the placeholder: it
 plays a rewarded video, the web graph's `RewardedAdService` is unsupported (no ad provider), so no shared ViewModel
 offers the unlock on JS and the route is never pushed there.
 
@@ -1277,8 +1318,12 @@ the ViewModel of a screen that only has a state, actions and events. Subscriptio
 `SubscriptionDetailsUiEvent.Dismiss`, like every other sheet; its plan switch and cancel confirmations are sheets of
 their own over it, and `OpenAppleSubscriptions` presents Apple's subscriptions sheet (`manageSubscriptionsSheet` on iOS,
 `AppStore.showManageSubscriptions(from:)` on macOS 27.3 and later, the App Store's page before). The PIX QR code is a bundled file of `:feature:donation:pix_qr` (see [Bundled files](data-sources.md#bundled-files)), read through `PixQrCode`, which `NativePixQrImage`
-hands to Swift as `Data`; the PIX sheet (`PixQrImage`) decodes it once and shares that same image through the iOS
-`shareContent(message:image:)`, which presents from the topmost presented controller.
+hands to Swift as `Data`; the PIX sheet (`QrCodeImageModel`, drawn by `QrCodeImage`) decodes it once and shares that same image through the iOS
+`shareContent(message:image:)`, which presents from the topmost presented controller. The sheet to get the phone app
+(`MobileApp/MobileAppView`, the Mac's only: no phone lists its row or its callout) draws its code the same way, from
+`:feature:mobile_app` through `NativeMobileAppQrImage`, over the App Store's button alone: App Review refuses an app
+that names another mobile platform or its store, so the Mac never says them, while the code takes any phone to its own
+store.
 
 The account screens (`Account`) take the same path for their dialog routes too: `SwiftUISheetScreen` takes a
 `NativePresentationStyle`, and `.dialog` presents a clear full-screen layer instead of a page sheet, which shows the
