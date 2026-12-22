@@ -13,6 +13,8 @@ export interface VerseNoteState extends NoteDrawingState {
   readonly verseNumbers: string
   /** The passage's text, empty until it loads. */
   readonly quote: string
+  /** True when the quote is a phrase of the verses alone. */
+  readonly isPhraseQuote: boolean
   /** The note, empty until a stored one loads, then what the user typed. */
   readonly text: string
   readonly isSaveEnabled: boolean

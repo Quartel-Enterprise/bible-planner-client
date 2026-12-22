@@ -61,4 +61,5 @@
     <string name="annotations_color_orange">naranja</string>
     <string name="annotations_color_purple">morado</string>
     <string name="annotations_color_custom">color personalizado</string>
+    <string name="annotations_handwritten_note">Nota escrita a mano</string>
 </resources>

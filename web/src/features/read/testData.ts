@@ -17,6 +17,8 @@ export function aVerse(overrides: Partial<ReadVerse> = {}): ReadVerse {
     hasNoteIcon: false,
     isNoteHandwritten: false,
     isSelected: false,
+    highlightRanges: [],
+    selectedPhrase: null,
     ...overrides,
   }
 }
@@ -76,6 +78,8 @@ export function aState(overrides: Partial<ReadState> = {}): ReadState {
     verseFocus: null,
     isOpeningChapterStudy: false,
     studyBadges: [],
+    phraseSelection: null,
+    isPhraseHintShown: false,
     ...overrides,
   }
 }
@@ -102,6 +106,11 @@ export function fakeEvents() {
     handleReachedEnd: vi.fn<() => void>(),
     handleVerseFocusShown: vi.fn<() => void>(),
     handleVerseClick: vi.fn<(bookId: string, chapterNumber: number, verseNumber: number) => void>(),
+    handleVerseTextClick: vi.fn<ReadEvents['handleVerseTextClick']>(),
+    handleVerseTextHold: vi.fn<ReadEvents['handleVerseTextHold']>(),
+    handlePhraseDrag: vi.fn<ReadEvents['handlePhraseDrag']>(),
+    handlePhraseHandleMove: vi.fn<ReadEvents['handlePhraseHandleMove']>(),
+    handlePhraseHintDismissClick: vi.fn<() => void>(),
     handleListeningMarkReadClick: vi.fn<(bookId: string, chapterNumber: number) => void>(),
   } satisfies ReadEvents
 }

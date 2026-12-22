@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android"],
+      "text": {
+        "en": "Verse notes can now be handwritten: choose “By hand” and write with your finger or a stylus, with a pen, a marker and an eraser.",
+        "pt": "Agora dá para escrever à mão nas anotações dos versículos: escolha “À mão” e use o dedo ou a caneta, com caneta, marca-texto e borracha.",
+        "es": "Ahora puedes escribir a mano en las notas de los versículos: elige “A mano” y usa el dedo o el lápiz, con bolígrafo, marcador y borrador."
+      }
+    }
+  ]
+}

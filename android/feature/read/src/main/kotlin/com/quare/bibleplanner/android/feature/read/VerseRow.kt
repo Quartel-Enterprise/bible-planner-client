@@ -189,6 +189,7 @@ internal fun VerseRow(
                 ) {
                     VerseNoteIndicator(
                         position = safeNoteMark.position,
+                        isHandwritten = safeNoteMark.isHandwritten,
                         firstLineHeight = with(LocalDensity.current) { textStyle.lineHeight.toDp() },
                         rowVerticalPadding = verseVerticalPadding,
                         onClick = { onNoteIconClick(safeNoteMark) },

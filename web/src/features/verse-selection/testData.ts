@@ -23,6 +23,7 @@ export function aSelection(overrides: Partial<VerseSelectionState> = {}): VerseS
     hasNote: false,
     customColorPicker: null,
     isProUser: false,
+    phraseQuote: null,
     ...overrides,
   }
 }
@@ -30,6 +31,7 @@ export function aSelection(overrides: Partial<VerseSelectionState> = {}): VerseS
 export function fakeEvents() {
   return {
     handleClose: vi.fn<() => void>(),
+    handleWholeVersesClick: vi.fn<() => void>(),
     handleColorClick: vi.fn<(colorKey: string) => void>(),
     handleLockedColorClick: vi.fn<() => void>(),
     handleCustomColorRemoveClick: vi.fn<(colorKey: string) => void>(),

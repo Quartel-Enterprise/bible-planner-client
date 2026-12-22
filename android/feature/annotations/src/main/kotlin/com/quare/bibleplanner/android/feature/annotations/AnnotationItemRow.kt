@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPhraseUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsUiEvent
@@ -55,6 +56,7 @@ private val inkOnHighlight = Color(0xB81A1B21)
 @Composable
 internal fun AnnotationItemRow(
     item: AnnotationItemUiModel,
+    drawingContent: NoteDrawingContent?,
     isMenuOpen: Boolean,
     isWide: Boolean,
     onEvent: (AnnotationsUiEvent) -> Unit,
@@ -114,15 +116,25 @@ internal fun AnnotationItemRow(
                 )
             }
             passage.note?.let { note ->
-                Text(
-                    text = "“${note.text}”",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontStyle = FontStyle.Italic,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = NOTE_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+                if (note.text.isNotBlank()) {
+                    Text(
+                        text = "“${note.text}”",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = NOTE_MAX_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                if (note.hasDrawing) {
+                    AnnotationNoteDrawingBox(
+                        noteId = note.id,
+                        drawingContent = drawingContent,
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
             }
         }
         AnnotationItemMenu(

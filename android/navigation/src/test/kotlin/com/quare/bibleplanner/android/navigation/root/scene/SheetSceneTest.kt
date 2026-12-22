@@ -28,7 +28,7 @@ internal class SheetSceneTest {
             entry = sheetEntry,
             previousEntries = listOf(homeEntry),
             exitAnimation = exitAnimation,
-            isLandscape = { false },
+            windowShape = { SheetWindowShape.PORTRAIT },
         )
     }
 
@@ -67,7 +67,7 @@ internal class SheetSceneTest {
             entry = sheetEntry,
             previousEntries = listOf(homeEntry),
             exitAnimation = SheetExitAnimation(),
-            isLandscape = { false },
+            windowShape = { SheetWindowShape.PORTRAIT },
         )
 
         // When

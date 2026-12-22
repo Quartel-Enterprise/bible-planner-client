@@ -1132,10 +1132,11 @@ the sheets while a screen pushed over it covers it (`useIsTopScreen`). Each shee
 (`useOnce`), since a second would pop the entry below.
 
 The reader's verse actions are dialog routes too. The verse selection panel (`src/features/verse-selection`, over
-`VerseSelectionPresenter`) floats over the page's bottom without covering the reader, which keeps taking the clicks that
-grow the selection, as the other UIs' non-modal panel does: it sets `--bottom-overlay-height` while it shows
-(`useBottomOverlayHeightVariable`), which the reader pads its end with and the snackbar stands on, hides while a screen
-pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
+`VerseSelectionPresenter`) shows without covering the reader, which keeps taking the clicks that grow the selection, as
+the other UIs' non-modal panel does. From 80rem it stands beside the text and sets `--side-overlay-width`, which the
+reader gives up at its right; below that it is a card over the page's bottom, and a drawer there on a phone, and sets
+`--bottom-overlay-height`, which the reader pads its end with and the snackbar stands on (`useElementSizeVariable`, both).
+It hides while a screen pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
 clicking a verse leaves the focus on the verse. The forward history leaves it out, like the custom color removal
 (`BackStackController`): both act on state that leaves with them. Its presenter's `dispose()` clears the selection,
 so it is kept through StrictMode's remount (`usePresenter` with `isLasting`). A custom color applies on a click and asks for its
@@ -1261,6 +1262,15 @@ the same, and the ViewModel's action shares it (with its files where the browser
 downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the
 open sheet. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
 browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
+
+The reader selects a phrase through `usePhraseGestures`, which only reports where the pointer is in a verse's text (an
+offset of `versePointAt`) and leaves the words and the selection to `ReadViewModel`: a drag of the mouse, a double-click,
+a finger that holds a word, the round handles a touch screen shows, and Shift with the arrows on a focused verse (Alt
+moves the start). The browser's own selection would disagree with that one, so a press on a verse never starts it, and
+on a touch screen it is off in the verses. It still works from outside of the verses and from the keyboard, and it wins
+on a copy; without one, the keyboard's copy takes the phrase. The selection panel waits for the drag that opened it to
+end (`phraseDrag.ts`): beside the text on a desktop, where the reader gives it `--side-overlay-width`, it would move the
+words from under the pointer.
 
 ### SwiftUI sheets
 
