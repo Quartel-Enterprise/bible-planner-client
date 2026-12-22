@@ -123,12 +123,12 @@
         img {
           animation:
             pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
-            float 4s ease-in-out 0.7s infinite;
+            float 4s ease-in-out 0.7s 3;
         }
         h1 {
           animation: rise 0.55s ease-out 0.15s backwards;
         }
-        /* Why: filled backwards only, so the finished entrance doesn't hold the transform hover and press change. */
+        /* Why: rise moves `translate`, which leaves `transform` to hover and press, also while the entrance runs. */
         a {
           animation: rise 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.28s backwards;
         }
@@ -150,7 +150,7 @@
       @keyframes rise {
         from {
           opacity: 0;
-          transform: translateY(16px);
+          translate: 0 16px;
         }
       }
     </style>
@@ -180,8 +180,6 @@
         document.addEventListener('DOMContentLoaded', function () {
           document.documentElement.lang = language.slice(0, 2)
           document.querySelector('h1').textContent = title
-          document.getElementById('app-store').href = links.appStore
-          document.getElementById('play-store').href = links.play
         })
       })()
     </script>
