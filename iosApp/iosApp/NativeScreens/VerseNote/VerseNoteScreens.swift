@@ -7,7 +7,7 @@ enum VerseNoteScreens {
         let model = VerseNoteScreenModel(route: route)
         return SwiftUISheetScreen(
             rootView: VerseNoteView(model: model),
-            style: .sheet(detents: [.large()]),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(VerseNoteUiEventOnDismiss.shared)
             },

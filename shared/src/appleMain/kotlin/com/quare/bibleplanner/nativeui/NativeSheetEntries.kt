@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
-import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -47,7 +46,6 @@ internal class NativeSheetEntries(
     private val sheets: Map<NavKey, () -> NativeSheetScreen> = mapOf(
         ThemeNavRoute to screenFactory::createThemeSelectionScreen,
         AppLanguageNavRoute to screenFactory::createAppLanguageScreen,
-        ContactSupportNavRoute to screenFactory::createContactSupportScreen,
         PendingBibleUpdatesNavRoute to screenFactory::createPendingBibleUpdatesScreen,
         StudySuggestionNavRoute to screenFactory::createStudySuggestionScreen,
         AccountDetailsNavRoute to screenFactory::createAccountDetailsScreen,

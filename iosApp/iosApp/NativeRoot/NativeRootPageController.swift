@@ -6,6 +6,10 @@ import UIKit
 import AppKit
 #endif
 
+/// A screen whose content is dragged up to the leading edge, so the back swipe there would leave it instead of dragging:
+/// it goes back through its own controls only, on the Mac too.
+protocol BackSwipeRefusingScreen: AnyObject {}
+
 /// A page of the root's stack: an entry's screen, with on wide windows the study or the verse selection panel beside
 /// it, and on narrow ones the panel over its bottom, as `StudyPanelScene` and `VerseSelectionScene` lay them out.
 final class NativeRootPageController: PlatformViewController {
@@ -59,9 +63,10 @@ final class NativeRootPageController: PlatformViewController {
     }
 
     /// The panel takes no back swipe (nor the Mac's Back command): it closes through its own controls, which clear the
-    /// selection, so going back would pop the reader under it while the shared stack only drops the panel.
+    /// selection, so going back would pop the reader under it while the shared stack only drops the panel. Neither does
+    /// a screen that refuses it.
     var acceptsBackSwipe: Bool {
-        panel == nil
+        panel == nil && !(main.screen is BackSwipeRefusingScreen)
     }
 
     #if os(macOS)

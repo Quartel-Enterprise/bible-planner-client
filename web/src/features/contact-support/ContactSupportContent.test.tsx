@@ -57,6 +57,14 @@ describe('ContactSupportContent', () => {
     ])
   })
 
+  it('labels the support address from outside its box', () => {
+    renderContent(aState())
+
+    const box = within(screen.getByRole('region', { name: 'To' })).getByText('support@example.com').parentElement
+
+    expect(box?.textContent).toBe('support@example.com')
+  })
+
   it('says the account is not connected, and leaves out what is still loading', () => {
     renderContent(aState({ accountEmail: null, language: null, subscription: 'loading' }))
 

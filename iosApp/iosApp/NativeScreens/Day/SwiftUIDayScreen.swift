@@ -81,55 +81,14 @@ final class DayScreenModel {
     }
 }
 
-/// A screen the root draws as a page on narrow windows and as a dialog over the screen below on wide ones.
-protocol WideDialogScreen: AnyObject {
-    func presentDialog(host: PlatformViewController, popRoute: @escaping () -> Void)
-
-    func dismissDialog()
-
-    /// Drops the page's controller once the root draws the dialog instead, so a narrowed window builds a new one: on
-    /// the Mac a hosting view that fed the window's toolbar can't leave and come back.
-    func releasePage()
-}
-
-/// Hosts the SwiftUI day in place of the shared Day entry; Compose disposes it when the entry leaves the back stack.
-/// The page and the dialog show the same model, so resizing across the width keeps the day as it was.
-final class SwiftUIDayScreen: NativeScreen, WideDialogScreen {
-    private let model: DayScreenModel
-    private var page: PlatformViewController?
-    private var dialog: NativeSheetPresenter?
-
-    init(route: DayNavRoute) {
-        model = DayScreenModel(route: route)
-    }
-
-    var viewController: PlatformViewController {
-        if let page { return page }
-        let controller = makePageController(rootView: DayView(model: model, isDialog: false))
-        page = controller
-        return controller
-    }
-
-    func presentDialog(host: PlatformViewController, popRoute: @escaping () -> Void) {
-        let presenter = dialog ?? NativeSheetPresenter(
-            rootView: DayView(model: model, isDialog: true),
-            style: .sheet(detents: [.large()]),
-            onUserDismiss: { [weak model] in model?.send(DayUiEventOnBackClick.shared) }
+/// Builds the SwiftUI day in place of the shared Day entry.
+enum DayScreens {
+    static func day(route: DayNavRoute) -> any NativeScreen {
+        let model = DayScreenModel(route: route)
+        return SwiftUIWideDialogScreen(
+            rootView: { isDialog in DayView(model: model, isDialog: isDialog) },
+            onUserDismiss: { model.send(DayUiEventOnBackClick.shared) },
+            onDispose: model.clear
         )
-        dialog = presenter
-        presenter.present(from: host, popRoute: popRoute)
-    }
-
-    func dismissDialog() {
-        dialog?.dismiss()
-    }
-
-    func releasePage() {
-        page = nil
-    }
-
-    func dispose() {
-        dismissDialog()
-        model.clear()
     }
 }

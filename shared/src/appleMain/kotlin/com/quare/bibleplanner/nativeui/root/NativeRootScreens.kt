@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
@@ -34,13 +35,14 @@ internal class NativeRootScreens(
 
     /*
      * Why: the listening player presents its own sheet, so it is an overlay too, though not a NativeSheetScreen. So is a
-     * WideDialogNavRoute (the day, the Bible versions) on a large window, a dialog over the screen below it.
+     * WideDialogNavRoute (the day, the Bible versions) on a large window, a dialog over the screen below it. Contact
+     * support is drawn that way here only: Android and the web never show it as a page, so its route has no such mark.
      */
     fun isOverlay(
         route: NavKey,
         fitsWideDialog: Boolean,
     ): Boolean = route is ChapterListeningPlayerNavRoute ||
-        (fitsWideDialog && route is WideDialogNavRoute) ||
+        (fitsWideDialog && (route is WideDialogNavRoute || route is ContactSupportNavRoute)) ||
         sheetEntries.hasSheet(route)
 
     // Why: the player presents from its own view, which UIKit refuses while a sheet below it is still presented.
@@ -92,6 +94,8 @@ internal class NativeRootScreens(
         is ReleaseNotesNavRoute -> screenFactory.createReleaseNotesScreen()
 
         BibleVersionSelectorRoute -> screenFactory.createBibleVersionScreen()
+
+        ContactSupportNavRoute -> screenFactory.createContactSupportScreen()
 
         else -> sheetEntries.createSheetOrNull(route)
     }

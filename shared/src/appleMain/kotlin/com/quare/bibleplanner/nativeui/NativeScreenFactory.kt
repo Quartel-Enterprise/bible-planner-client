@@ -56,8 +56,6 @@ interface NativeScreenFactory {
 
     fun createAppLanguageScreen(): NativeSheetScreen
 
-    fun createContactSupportScreen(): NativeSheetScreen
-
     fun createLoginScreen(route: LoginNavRoute): NativeSheetScreen
 
     fun createLoginWarningScreen(route: LoginWarningNavRoute): NativeSheetScreen
@@ -68,6 +66,9 @@ interface NativeScreenFactory {
 
     // Why: a page on narrow windows and a dialog on wide ones, as the day is (`NativeRootScreens.isOverlay`).
     fun createBibleVersionScreen(): NativeScreen
+
+    // Why: a page on narrow windows and a dialog on wide ones too.
+    fun createContactSupportScreen(): NativeScreen
 
     fun createPendingBibleUpdatesScreen(): NativeSheetScreen
 

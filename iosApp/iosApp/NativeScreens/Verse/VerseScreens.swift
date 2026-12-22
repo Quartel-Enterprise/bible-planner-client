@@ -79,7 +79,7 @@ enum VerseScreens {
         let close = CloseOnce { model.send(ShareVerseUiEventOnDismiss.shared) }
         return SwiftUISheetScreen(
             rootView: ShareVerseImageView(model: model, onClose: { close() }),
-            style: .sheet(detents: [.large()]),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) { close() },
             onDispose: {
                 model.clear()
