@@ -1,3 +1,4 @@
+import Observation
 import Shared
 import SwiftUI
 
@@ -71,10 +72,17 @@ struct AnnotationRow: View {
                         .lineLimit(isWide ? nil : textLineLimit)
                 }
                 if let note = passage.note {
-                    Text(verbatim: "“\(note.text)”")
-                        .font(.footnote.italic())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(noteLineLimit)
+                    // A note written only by hand has no text to quote.
+                    if !note.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(verbatim: "“\(note.text)”")
+                            .font(.footnote.italic())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(noteLineLimit)
+                    }
+                    if note.hasDrawing {
+                        AnnotationNoteDrawing(noteId: note.id, strings: VerseNoteText(localization: strings.localization))
+                            .id(note.id)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,6 +122,78 @@ struct AnnotationRow: View {
     }
 }
 
+/// A note's handwriting, small. It reads the drawing only while the row is on screen: that is also what downloads one
+/// that hasn't arrived.
+private struct AnnotationNoteDrawing: View {
+    /// The same for every drawing, and while one loads, so the rows below don't move when it arrives.
+    private static let size = CGSize(width: 220, height: 72)
+
+    let noteId: String
+    let strings: VerseNoteText
+
+    @State private var source: AnnotationNoteDrawingSource?
+
+    var body: some View {
+        Group {
+            if let drawing = source?.content?.drawing {
+                NoteDrawingView(drawing: drawing, strings: strings, fit: .content)
+                    .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+            } else if source?.isLoading ?? true {
+                Color.clear
+                    .frame(width: Self.size.width, height: Self.size.height)
+            } else {
+                NoteDrawingPreview(
+                    drawing: nil,
+                    status: source?.content?.drawingStatus ?? .notDownloaded,
+                    strings: strings
+                )
+            }
+        }
+        .padding(.top, 4)
+        .onAppear {
+            if source == nil {
+                source = AnnotationNoteDrawingSource(noteId: noteId)
+            }
+        }
+        .onDisappear {
+            source?.clear()
+            source = nil
+        }
+    }
+}
+
+/// Follows one note's drawing in the shared code until it is cleared.
+@Observable
+private final class AnnotationNoteDrawingSource {
+    private(set) var content: NoteDrawingContent?
+
+    @ObservationIgnored private let drawing: NativeNoteDrawing?
+    @ObservationIgnored private var watch: (any Watch)?
+
+    var isLoading: Bool {
+        content == nil && drawing != nil
+    }
+
+    init(noteId: String) {
+        // Koin only fails here on a wiring bug; the row then says there is a drawing without showing it.
+        drawing = try? NativeNoteDrawing(noteId: noteId)
+        watch = drawing?.contentWatcher.observe { [weak self] content in
+            self?.content = content
+        }
+    }
+
+    deinit {
+        // SwiftUI can drop a row without telling it that it disappeared.
+        clear()
+    }
+
+    func clear() {
+        watch?.cancel()
+        watch = nil
+        drawing?.clear()
+    }
+}
+
 /// What was marked on a passage: its highlight color behind the icons of a highlight, a save and a note.
 private struct AnnotationTile: View {
     private let tileSize: CGFloat = 44
@@ -143,7 +223,7 @@ private struct AnnotationTile: View {
         var names: [String] = []
         if highlightColor != nil { names.append("highlighter") }
         if passage.isSaved { names.append("bookmark.fill") }
-        if passage.note != nil { names.append("note.text") }
+        if let note = passage.note { names.append(note.hasDrawing ? "pencil.line" : "note.text") }
         return names
     }
 

@@ -159,10 +159,13 @@ struct ReadListeningVerseRow: View {
     let verse: VerseUiModel
     let style: ReadTextStyle
     let isNoteMarkShown: Bool
+    var isNoteInMargin = false
     let flashOpacity: Double
     let phraseEdges: ReadPhraseEdges
     let placements: VerseTextPlacements
     let strings: ReadText
+    var onHeadingHeightChange: ((CGFloat) -> Void)?
+
     @State private var placement = VerseTextPlacement()
 
     var body: some View {
@@ -173,6 +176,7 @@ struct ReadListeningVerseRow: View {
             verse: verse,
             style: style,
             isNoteMarkShown: isNoteMarkShown,
+            isNoteInMargin: isNoteInMargin,
             flashOpacity: flashOpacity,
             isListening: isListening,
             spokenWord: isListening ? mark.span : nil,
@@ -187,7 +191,8 @@ struct ReadListeningVerseRow: View {
             onNoteTap: { noteMark in
                 guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnNoteIconClick(chapter: chapter.chapter, noteMark: noteMark))
-            }
+            },
+            onHeadingHeightChange: onHeadingHeightChange
         )
         .onAppear { placements.add(placement, chapter: chapter, verseNumber: verse.number) }
         // The row stays as the reader changes version, and a touch must name the chapter of the version it shows.

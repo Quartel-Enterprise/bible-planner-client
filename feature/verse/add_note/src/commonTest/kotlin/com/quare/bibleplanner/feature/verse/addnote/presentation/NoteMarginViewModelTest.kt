@@ -124,6 +124,25 @@ internal class NoteMarginViewModelTest {
         }
 
     @Test
+    fun `GIVEN notes still being read WHEN they arrive empty THEN only then says they are loaded`() =
+        viewModelStore.runTest {
+            // Given
+            val pendingRead = CompletableDeferred<Unit>()
+            prepareScenario(pendingRead = pendingRead)
+            runCurrent()
+            val isLoadedWhileReading = viewModel.uiState.value.isLoaded
+
+            // When
+            pendingRead.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertFalse(isLoadedWhileReading)
+            assertTrue(viewModel.uiState.value.isLoaded)
+            assertTrue(marginNotes.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a verse without a note WHEN drawing beside it THEN shows it at once and does not save yet`() =
         viewModelStore.runTest {
             // Given
@@ -852,9 +871,10 @@ internal class NoteMarginViewModelTest {
     private fun TestScope.prepareScenario(
         notes: List<MarginNote> = emptyList(),
         maxNotes: Int = 10,
+        pendingRead: CompletableDeferred<Unit>? = null,
     ) {
         val navigator = Navigator()
-        noteStore = FakeMarginNoteStore(notes)
+        noteStore = FakeMarginNoteStore(notes).also { it.pendingRead = pendingRead }
         trackedEvents = mutableListOf()
         viewModel = viewModelStore.create(NoteMarginViewModel::class) {
             NoteMarginViewModel(

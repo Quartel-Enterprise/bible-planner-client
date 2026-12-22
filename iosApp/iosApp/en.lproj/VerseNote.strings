@@ -10,3 +10,14 @@
 "save" = "Save";
 "placeholder" = "Write your reflection, prayer or observation about this passage…";
 "phrase_reference" = "%1$@ · phrase";
+"handwritten" = "Handwritten";
+"handwritten_read_only_mac" = "Handwritten on another device. On this Mac you can view and delete it; to write, use the keyboard.";
+"handwritten_not_downloaded" = "Handwritten on another device, but not on this one yet. It shows here once you are online and signed in to your account.";
+"handwritten_unsupported" = "Handwritten in a newer version of Bible Planner. Update the app to see it.";
+"clear_drawing" = "Clear Handwriting";
+"clear_drawing_title" = "Clear the handwriting?";
+"clear_drawing_body" = "The strokes in this note are erased. The typed text stays.";
+"clear_drawing_confirm" = "Clear";
+"text_label" = "Text";
+"margin_title" = "Margin · read-only";
+"margin_verses" = "v. %@";
