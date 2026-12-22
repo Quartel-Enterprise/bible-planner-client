@@ -24,7 +24,9 @@ final class ReadNoteMarginWriting {
     /// A hand resting beside the Pencil is no tap on a note.
     private static let palmInterval: TimeInterval = 1
 
-    private let picker = NoteToolPicker.make()
+    /// Made with the first canvas: SwiftUI builds the reader's margin model each time it builds the view that keeps it,
+    /// and keeps only the first, and an iPhone or an iPad held upright never writes in a margin.
+    private lazy var picker = NoteToolPicker.make()
     private var surfaces: [ReadNoteMarginCellID: Surface] = [:]
     /// The notes started in the margin, by their ids.
     private var startedNotes: [String: ReadNoteMarginCellID] = [:]
