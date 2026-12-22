@@ -4,7 +4,7 @@ import type { Route } from './model'
 import { frameOf, isDialogRoute, isPanelAt, shownScreenIndex, topScreenIndex } from './stackLayout'
 
 /** The kinds whose shared route is a WideDialogNavRoute. */
-const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version', 'contact_support'])
+const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version'])
 
 function aStack(...kinds: string[]): Route[] {
   return kinds.map((kind, index) => ({
@@ -20,14 +20,6 @@ describe('topScreenIndex', () => {
   it('is the last entry that is not a dialog', () => {
     expect(topScreenIndex(aStack('main', 'day', 'delete_notes'))).toBe(1)
     expect(topScreenIndex(aStack())).toBe(-1)
-  })
-})
-
-describe('contact support', () => {
-  it('is a dialog at every width here, though a page on the iPhone', () => {
-    const stack = aStack('main', 'contact_support')
-    expect(topScreenIndex(stack)).toBe(0)
-    expect(topScreenIndex(stack, true)).toBe(0)
   })
 })
 

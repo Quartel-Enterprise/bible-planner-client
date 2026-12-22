@@ -1193,8 +1193,7 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
         guard gestureRecognizer === stack.interactivePopGestureRecognizer || gestureRecognizer === minimizeEdgePan
         else { return true }
         guard stack.viewControllers.count > 1, stack.transitionCoordinator == nil,
-              let top = stack.topViewController as? NativeRootPageController, top.acceptsBackSwipe,
-              !(top.main.screen is BackSwipeRefusingScreen)
+              let top = stack.topViewController as? NativeRootPageController, top.acceptsBackSwipe
         else { return false }
         // The watch page takes its own swipe, which shrinks it into the mini player; every other page the system's.
         let isMinimizing = top.main.screen is EpisodeMinimizingScreen

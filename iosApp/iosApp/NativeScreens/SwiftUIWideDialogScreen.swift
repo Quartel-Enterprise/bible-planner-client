@@ -12,7 +12,7 @@ protocol WideDialogScreen: AnyObject {
     func releasePage()
 }
 
-/// Hosts a `WideDialogNavRoute` in SwiftUI: a page on narrow windows and a dialog over the screen below on wide ones.
+/// Hosts a `WideDialogNavRoute`, or contact support, in SwiftUI: a page on narrow windows and a dialog over the screen below on wide ones.
 /// Both are built over the same model, so resizing across the width keeps the screen as it was.
 final class SwiftUIWideDialogScreen: NativeScreen, WideDialogScreen {
     private let makePage: () -> PlatformViewController
@@ -50,14 +50,16 @@ final class SwiftUIWideDialogScreen: NativeScreen, WideDialogScreen {
 
     func dismissDialog() {
         dialog?.dismiss()
-        #if os(macOS)
-        // As the page: a hosting view that fed its window's toolbar comes back without its title and X.
-        dialog = nil
-        #endif
     }
 
     func releasePage() {
+        guard page != nil else { return }
         page = nil
+        #if os(macOS)
+        // As the page: the dialog the page took the place of fed its window's toolbar too, and would come back without
+        // its title and X. One that only stepped aside under another page is kept, with its scroll position.
+        dialog = nil
+        #endif
     }
 
     func dispose() {

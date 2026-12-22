@@ -14,13 +14,14 @@ a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts 
 ### Wide dialogs
 
 A route that holds too little for a wide window is a page on narrow ones and a dialog over the screen below it on wide
-ones. Such a route implements `WideDialogNavRoute` (`core/model`), which the SwiftUI root and the web read: the Day (`DayNavRoute`), the Bible versions (`BibleVersionSelectorRoute`) and contact support (`ContactSupportNavRoute`), on a window wide and at least 480 tall (a phone on its side is wide, and too
+ones. Such a route implements `WideDialogNavRoute` (`core/model`), which the SwiftUI root and the web read: the Day (`DayNavRoute`) and the Bible versions (`BibleVersionSelectorRoute`) are two, on a window wide and at least 480 tall (a phone on its side is wide, and too
 short; the Mac asks for its sheet's 640 points): wider than 700dp on Android (`WideDialogSceneStrategy`, for entries with `getWideDialogPane()`), wider than 700
 points on iPad and the Mac (`NativeRootScreens.isOverlay`) and from 768px on the web (`WIDE_LAYOUT_QUERY`, with `JsRoute.isWideDialog`). The back stack is the same either way, so only the drawing changes when the window is resized: each
 host keeps the screen's ViewModel. A route pushed over the dialog (the reader, the chat, the day study) is an ordinary
 page, and going back shows the dialog again. A foldable standing like a laptop keeps the full screen day, split at the
-hinge. Contact support is one on Apple devices only: Android keeps its bottom sheet (its entry has no
-`getWideDialogPane()`) and the web its dialog at every width (`dialogKinds` in `stackLayout.ts`). Each screen draws its own chrome for both: a back arrow and the page's bar on narrow windows, a title and an X
+hinge. Contact support is drawn this way on Apple devices only, so its route doesn't implement
+`WideDialogNavRoute` and `NativeRootScreens.isOverlay` names it: Android keeps its bottom sheet and the web its dialog
+at every width (`dialogKinds` in `stackLayout.ts`). Each screen draws its own chrome for both: a back arrow and the page's bar on narrow windows, a title and an X
 in the dialog (Android reads `LocalWideDialog`, SwiftUI gets `isDialog` from its `WideDialogScreen`, React from
 `ScreenControls.isDialog`).
 
