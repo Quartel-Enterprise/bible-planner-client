@@ -1711,6 +1711,12 @@ export const messages: Record<Locale, Messages> = {
       transcriptHint: 'Select a line to jump to it',
       fullScreen: 'Full screen',
       exitFullScreen: 'Exit full screen',
+      theaterMode: 'Theater mode',
+      exitTheaterMode: 'Default view',
+      mute: 'Mute',
+      unmute: 'Unmute',
+      volume: 'Volume',
+      backToSettings: 'Back to settings',
       minimize: 'Minimize player',
       settings: 'Player settings',
       subtitlesOn: 'Subtitles: on',
@@ -3247,6 +3253,12 @@ export const messages: Record<Locale, Messages> = {
       transcriptHint: 'Selecione uma frase para ir até ela',
       fullScreen: 'Tela cheia',
       exitFullScreen: 'Sair da tela cheia',
+      theaterMode: 'Modo teatro',
+      exitTheaterMode: 'Visualização padrão',
+      mute: 'Desativar som',
+      unmute: 'Ativar som',
+      volume: 'Volume',
+      backToSettings: 'Voltar às configurações',
       minimize: 'Minimizar player',
       settings: 'Ajustes do player',
       subtitlesOn: 'Legenda: ligada',
@@ -4787,6 +4799,12 @@ export const messages: Record<Locale, Messages> = {
       transcriptHint: 'Selecciona una frase para ir a ella',
       fullScreen: 'Pantalla completa',
       exitFullScreen: 'Salir de pantalla completa',
+      theaterMode: 'Modo cine',
+      exitTheaterMode: 'Vista predeterminada',
+      mute: 'Silenciar',
+      unmute: 'Activar sonido',
+      volume: 'Volumen',
+      backToSettings: 'Volver a los ajustes',
       minimize: 'Minimizar reproductor',
       settings: 'Ajustes del reproductor',
       subtitlesOn: 'Subtítulos: activados',
@@ -5558,6 +5576,13 @@ export interface EpisodePlayerMessages {
   transcriptHint: string
   fullScreen: string
   exitFullScreen: string
+  /** The video over the page's full width, and the two columns it goes back to. */
+  theaterMode: string
+  exitTheaterMode: string
+  mute: string
+  unmute: string
+  volume: string
+  backToSettings: string
   minimize: string
   settings: string
   /** The stage's subtitles button, saying whether they show. */

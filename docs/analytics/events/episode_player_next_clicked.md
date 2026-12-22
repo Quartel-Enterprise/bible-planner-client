@@ -6,7 +6,7 @@ The person asked for the next episode of the series from the player.
 
 ## When it fires
 
-Tap on the next episode button in the middle of the stage's controls, on the Up next card, on Listen now at the end of an episode, on See Pro when the next one is locked, or on the next button of the Android Picture-in-Picture window (which also logs [episode_pip_control_clicked](episode_pip_control_clicked.md), and only shows for a next episode the person can play). A locked one opens the paywall and logs [episode_locked](episode_locked.md) too. The next episode starting by itself after the countdown is not logged here.
+Tap on the next episode button in the middle of the stage's controls, on the Up next card, on Listen now at the end of an episode, on See Pro when the next one is locked, or on the next button of the Android or web Picture-in-Picture window (which also logs [episode_pip_control_clicked](episode_pip_control_clicked.md), and only shows for a next episode the person can play). A locked one opens the paywall and logs [episode_locked](episode_locked.md) too. The next episode starting by itself after the countdown is not logged here.
 
 ## Trigger source
 

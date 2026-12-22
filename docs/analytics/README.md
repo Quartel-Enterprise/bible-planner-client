@@ -129,7 +129,7 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 - `responsive` for a route that renders as a dialog on wide layouts and a bottom sheet on narrow ones, as each native UI draws it — the actual shape depends on window width at render time, which the NavKey mapping can't see, so these get their own value instead of being forced into `dialog` or `bottom_sheet`.
 
 `DayNavRoute` and `BibleVersionSelectorRoute` stay `screen` although wide windows draw them as a dialog over the screen below: the mapping can't see the window,
-and one value keeps their views comparable across window sizes.
+and one value keeps their views comparable across window sizes. `ContactSupportNavRoute` stays `responsive` for the same reason, although the iPhone draws it as a page.
 
 ### NavKey → screen_name / screen_class mapping
 
@@ -184,6 +184,7 @@ and one value keeps their views comparable across window sizes.
 | `VerseSelectionNavRoute` | `verse_selection` | `responsive` | — |
 | `ShareVerseNavRoute` | `share_verse` | `responsive` | — |
 | `ShareVerseImageNavRoute` | `share_verse_image` | `responsive` | — |
+| `LegalDocumentNavRoute` | `legal_document` | `screen` | `page` (`privacy` \| `terms`) |
 | `ReleaseNotesNavRoute` | `release_notes` | `screen` | — |
 | `RenameDeviceNavRoute` | `rename_device` | `dialog` | — |
 | `StudySuggestionNavRoute` | `study_suggestion` | `responsive` | — |
@@ -378,6 +379,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_player_transcript_closed](events/episode_player_transcript_closed.md) | P2 | Episodes |
 | [episode_player_parts_toggled](events/episode_player_parts_toggled.md) | P2 | Episodes |
 | [episode_player_autoplay_toggled](events/episode_player_autoplay_toggled.md) | P2 | Episodes |
+| [episode_player_theater_mode_toggled](events/episode_player_theater_mode_toggled.md) | P2 | Episodes |
+| [episode_player_volume_changed](events/episode_player_volume_changed.md) | P2 | Episodes |
+| [episode_player_mute_toggled](events/episode_player_mute_toggled.md) | P2 | Episodes |
 | [episode_player_sheet_opened](events/episode_player_sheet_opened.md) | P2 | Episodes |
 | [episode_player_sheet_dismissed](events/episode_player_sheet_dismissed.md) | P2 | Episodes |
 | [episode_player_subtitles_toggled](events/episode_player_subtitles_toggled.md) | P2 | Episodes |
@@ -579,6 +583,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [login_cancelled](events/login_cancelled.md) | P2 | Auth |
 | [google_account_add_confirmed](events/google_account_add_confirmed.md) | P2 | Auth |
 | [google_account_add_declined](events/google_account_add_declined.md) | P2 | Auth |
+| [login_legal_link_clicked](events/login_legal_link_clicked.md) | P2 | Auth |
 | [login_sheet_dismissed](events/login_sheet_dismissed.md) | P2 | Auth |
 | [logout_confirmed](events/logout_confirmed.md) | P1 | Auth |
 | [logout_cancelled](events/logout_cancelled.md) | P2 | Auth |
@@ -643,6 +648,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [contact_support_email_opened](events/contact_support_email_opened.md) | P1 | Settings |
 | [contact_support_email_copied](events/contact_support_email_copied.md) | P2 | Settings |
 | [contact_support_dismissed](events/contact_support_dismissed.md) | P2 | Settings |
+| [legal_document_back_clicked](events/legal_document_back_clicked.md) | P2 | Settings |
+| [legal_document_link_clicked](events/legal_document_link_clicked.md) | P2 | Settings |
+| [legal_document_retry_clicked](events/legal_document_retry_clicked.md) | P2 | Settings |
 | [release_notes_back_clicked](events/release_notes_back_clicked.md) | P2 | Settings |
 | [theme_selection_dismissed](events/theme_selection_dismissed.md) | P2 | Settings |
 | [material_you_info_clicked](events/material_you_info_clicked.md) | P2 | Settings |

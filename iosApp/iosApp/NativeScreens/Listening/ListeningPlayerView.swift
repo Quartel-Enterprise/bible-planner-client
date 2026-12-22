@@ -77,11 +77,13 @@ struct ListeningPlayerView: View {
                         displayPostScriptName: displayPostScriptName,
                         onEvent: model.send
                     )
+                    #if os(iOS)
+                    // Not on the Mac, whose sheet would show it beside the bar's item, not in its place.
                     .navigationTitle(strings.chapterTitle(player.chapter))
+                    #endif
                     .toolbar {
-                        // Always the bar's own item, so the title shows the same with and without the caption: the
-                        // Mac's sheet bridges only toolbar items, not the navigation title. In the reading of today
-                        // the caption under the title says where the chapter stands in it.
+                        // Always the bar's own item, so the title shows the same with and without the caption. In the
+                        // reading of today the caption under the title says where the chapter stands in it.
                         ToolbarItem(placement: .principal) {
                             VStack(spacing: 0) {
                                 Text(strings.chapterTitle(player.chapter))

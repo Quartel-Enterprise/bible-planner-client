@@ -131,7 +131,7 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'donation') return <DonationDialog />
   if (route.kind === 'pix_qr') return <PixQrDialog />
   if (route.kind === 'mobile_app') return <MobileAppDialog />
-  if (route.kind === 'login') return <LoginDialog />
+  if (route.kind === 'login' && route.login) return <LoginDialog route={route.login} />
   if (route.kind === 'login_warning' && route.loginWarning) return <LoginWarningDialog route={route.loginWarning} />
   if (route.kind === 'login_sync_nudge') return <LoginSyncNudgeDialog />
   if (route.kind === 'paywall_teaser' && route.paywallTeaser) return <PaywallTeaserDialog route={route.paywallTeaser} />

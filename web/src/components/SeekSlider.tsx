@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
+import { useRangeCommit } from '@/lib/useRangeCommit'
 import { cn } from '@/lib/utils'
 
 /** How long after the pointer lets go of the slider a drag that committed no change lets go of its value. */
@@ -49,24 +50,12 @@ export function SeekSlider({
     if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current)
     releaseTimer.current = null
   }, [])
-  const onSeekRef = useRef(onSeek)
-  useEffect(() => {
-    onSeekRef.current = onSeek
+  useEffect(() => cancelRelease, [cancelRelease])
+  useRangeCommit(inputRef, (committed) => {
+    cancelRelease()
+    onSeek(committed)
+    setDragged(null)
   })
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const onRelease = () => {
-      cancelRelease()
-      onSeekRef.current(Number(input.value))
-      setDragged(null)
-    }
-    input.addEventListener('change', onRelease)
-    return () => {
-      input.removeEventListener('change', onRelease)
-      cancelRelease()
-    }
-  }, [cancelRelease])
   // Why: a drag the browser commits no change for (back where it started, cancelled) or that what plays outlives lets
   // go of its value, so the slider follows the playback again.
   const [draggedKey, setDraggedKey] = useState(resetKey)

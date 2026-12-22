@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -56,8 +57,6 @@ interface NativeScreenFactory {
 
     fun createAppLanguageScreen(): NativeSheetScreen
 
-    fun createContactSupportScreen(): NativeSheetScreen
-
     fun createLoginScreen(route: LoginNavRoute): NativeSheetScreen
 
     fun createLoginWarningScreen(route: LoginWarningNavRoute): NativeSheetScreen
@@ -68,6 +67,9 @@ interface NativeScreenFactory {
 
     // Why: a page on narrow windows and a dialog on wide ones, as the day is (`NativeRootScreens.isOverlay`).
     fun createBibleVersionScreen(): NativeScreen
+
+    // Why: a page on narrow windows and a dialog on wide ones too.
+    fun createContactSupportScreen(): NativeScreen
 
     fun createPendingBibleUpdatesScreen(): NativeSheetScreen
 
@@ -136,6 +138,8 @@ interface NativeScreenFactory {
     fun createAnnotationsScreen(): NativeScreen
 
     fun createReleaseNotesScreen(): NativeScreen
+
+    fun createLegalDocumentScreen(route: LegalDocumentNavRoute): NativeScreen
 
     fun createVerseNoteScreen(route: VerseNoteNavRoute): NativeSheetScreen
 

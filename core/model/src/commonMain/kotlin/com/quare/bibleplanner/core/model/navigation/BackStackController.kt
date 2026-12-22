@@ -86,6 +86,17 @@ class BackStackController(
         }
     }
 
+    fun close(
+        route: NavKey,
+        isWide: Boolean,
+    ) {
+        if (backStack.lastOrNull() == route) {
+            navigateBack(isWide)
+        } else if (backStack.remove(route)) {
+            forwardStack.clear()
+        }
+    }
+
     fun navigateForward() {
         forwardStack.removeLastOrNull()?.asReversed()?.forEach(backStack::add)
     }

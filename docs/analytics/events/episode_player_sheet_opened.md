@@ -6,7 +6,8 @@ A settings sheet of the episode player was opened.
 
 ## When it fires
 
-Tap on the gear (`settings`), or on Speed, the audio language or Sleep timer inside the gear's Player settings sheet.
+Tap on the gear (`settings`), or on Speed, the audio language or Sleep timer inside the gear's Player settings sheet. On the web's wider
+layouts the back arrow of one of those choices opens `settings` again.
 
 ## Trigger source
 

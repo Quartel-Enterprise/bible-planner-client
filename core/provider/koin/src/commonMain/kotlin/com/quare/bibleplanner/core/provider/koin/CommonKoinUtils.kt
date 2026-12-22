@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.episodes.di.episodesModule
 import com.quare.bibleplanner.core.image.di.imageModule
 import com.quare.bibleplanner.core.inappupdate.di.inAppUpdateModule
 import com.quare.bibleplanner.core.installattribution.di.installAttributionModule
+import com.quare.bibleplanner.core.legal.di.legalModule
 import com.quare.bibleplanner.core.loginnudge.di.loginNudgeModule
 import com.quare.bibleplanner.core.mobileapp.di.mobileAppModule
 import com.quare.bibleplanner.core.network.data.di.networkModule
@@ -61,6 +62,7 @@ import com.quare.bibleplanner.feature.editplanstartdate.di.editPlanStartDateModu
 import com.quare.bibleplanner.feature.editprofile.di.editProfileModule
 import com.quare.bibleplanner.feature.episodes.di.featureEpisodesModule
 import com.quare.bibleplanner.feature.inappupdate.di.featureInAppUpdateModule
+import com.quare.bibleplanner.feature.legal.di.featureLegalModule
 import com.quare.bibleplanner.feature.login.di.loginModule
 import com.quare.bibleplanner.feature.loginsyncnudge.di.loginSyncNudgeModule
 import com.quare.bibleplanner.feature.loginwarning.di.loginWarningModule
@@ -115,6 +117,7 @@ object CommonKoinUtils {
         studyUnlockModule,
         chapterListeningModule,
         episodesModule,
+        legalModule,
         featureChapterStudyModule,
         dayReadingCompleteModule,
         chatModule,
@@ -149,6 +152,7 @@ object CommonKoinUtils {
         editProfileModule,
         contactSupportModule,
         releaseNotesModule,
+        featureLegalModule,
         donationModule,
         networkModule,
         pixQrModule,

@@ -46,7 +46,7 @@ struct PixQrView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
-            .navigationTitle(strings.text("pix_qr_title"))
+            .sheetNavigationTitle(strings.text("pix_qr_title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

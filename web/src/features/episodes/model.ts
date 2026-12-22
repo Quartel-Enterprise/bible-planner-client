@@ -193,6 +193,8 @@ export interface BookEpisodesSectionState {
   readonly percent: number
   readonly isCompleted: boolean
   readonly continueAction: SeriesContinue | null | undefined
+  /** The tap on the continue button waits for the store to say who is Pro. */
+  readonly isContinueLoading: boolean
 }
 
 /** The events the card sends: BookEpisodesSectionPresenter's handle methods, or a test's fake. */
@@ -238,7 +240,7 @@ export interface EpisodeMiniPlayerDrag {
 }
 
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close' | 'undock'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'unmute' | 'close' | 'undock'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {
@@ -357,6 +359,8 @@ export interface EpisodePlayer {
   readonly isSpeakerNameShown: boolean
   /** Autoplay, the switch over the video, kept on the device; off, an episode that ends shows the next one without the countdown. */
   readonly isAutoPlayNextEnabled: boolean
+  /** The theater mode, kept on the device: the video over the full width where the page has two columns. */
+  readonly isTheaterModeEnabled: boolean
   readonly language: string
   readonly languages: readonly string[]
   readonly speed: number
@@ -414,6 +418,9 @@ export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 's
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
 export type EpisodeLinkShareSource = 'share_button' | 'share_popover' | 'context_menu'
 
+/** The buttons of the player's Picture-in-Picture window, as EpisodePictureInPictureControl's keys. */
+export type EpisodePictureInPictureControl = 'play_pause' | 'skip_backward' | 'skip_forward' | 'next'
+
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
 export interface EpisodePlayerEvents {
   handlePlayPauseClick(): void
@@ -431,6 +438,10 @@ export interface EpisodePlayerEvents {
   handleTranscriptOpen(): void
   handleTranscriptClose(): void
   handleAutoPlayNextToggle(isEnabled: boolean): void
+  handleTheaterModeToggle(isEnabled: boolean): void
+  /** Only report the volume let go and the mute: the page keeps them itself (episodeVolume.ts). */
+  handleVolumeChange(percent: number): void
+  handleMuteToggle(isMuted: boolean): void
   /** A row of the series in the player: it plays there, or opens the paywall when locked. */
   handleEpisodeRowClick(episodeNumber: number): void
   /** isFinished is what the episode is marked as. */
@@ -457,8 +468,11 @@ export interface EpisodePlayerEvents {
   handleCloseClick(): void
   /** Whether the player is the screen on top, which the root's episode mini player steps aside for. */
   handleShownChange(isShown: boolean): void
-  /** Whether the page is visible; a hidden tab plays the audio on but draws no stage. */
+  /** Whether the stage is seen, in the page or in its window; a hidden tab plays the audio on but draws no stage. */
   handleVisibleChange(isVisible: boolean): void
+  /** The Picture-in-Picture window opened. */
+  handlePictureInPictureEnter(): void
+  handlePictureInPictureControlClick(control: EpisodePictureInPictureControl): void
 }
 
 /** Whether a tab's or a series' status is a failure to load, which EpisodesFailed draws. */

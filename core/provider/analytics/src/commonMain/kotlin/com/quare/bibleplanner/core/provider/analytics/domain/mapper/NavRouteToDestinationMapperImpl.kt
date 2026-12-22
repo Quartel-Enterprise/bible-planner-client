@@ -29,6 +29,7 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -250,6 +251,11 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         is PendingBibleUpdatesNavRoute -> createDialogDestination("pending_bible_updates")
 
         is ReleaseNotesNavRoute -> createScreenDestination("release_notes")
+
+        is LegalDocumentNavRoute -> createScreenDestination(
+            name = "legal_document",
+            params = mapOf(AnalyticsParams.PAGE to route.page.slug),
+        )
 
         is RenameDeviceNavRoute -> createDialogDestination("rename_device")
 

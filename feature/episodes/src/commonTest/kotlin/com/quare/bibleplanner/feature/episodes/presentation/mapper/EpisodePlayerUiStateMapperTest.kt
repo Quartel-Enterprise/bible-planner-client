@@ -137,7 +137,7 @@ internal class EpisodePlayerUiStateMapperTest {
         val state = map(playback = playback)
 
         // Then
-        assertEquals(EpisodePlayerUiState.Loading, state)
+        assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
     }
 
     @Test
@@ -157,9 +157,44 @@ internal class EpisodePlayerUiStateMapperTest {
                 bookName = "Genesis",
                 episodeNumber = 1,
                 title = "Episode 1",
+                isTheaterModeEnabled = false,
             ),
             state,
         )
+    }
+
+    @Test
+    fun `GIVEN theater mode on WHEN the episode loads THEN Loading has it on`() {
+        // Given
+        val local = local(isTheaterModeEnabled = true)
+
+        // When
+        val state = map(
+            playback = playback(session = null),
+            local = local,
+        )
+
+        // Then
+        assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = true), state)
+    }
+
+    @Test
+    fun `GIVEN theater mode on WHEN the episode is stopped THEN Stopped has it on`() {
+        // Given
+        val local = local(
+            hasCheckedPlayback = true,
+            isTheaterModeEnabled = true,
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = null),
+            local = local,
+        )
+
+        // Then
+        val stopped = assertIs<EpisodePlayerUiState.Stopped>(state)
+        assertTrue(stopped.isTheaterModeEnabled)
     }
 
     @Test
@@ -203,6 +238,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 bookName = "Genesis",
                 episodeNumber = 1,
                 title = null,
+                isTheaterModeEnabled = false,
             ),
             state,
         )
@@ -221,7 +257,7 @@ internal class EpisodePlayerUiStateMapperTest {
         )
 
         // Then
-        assertEquals(EpisodePlayerUiState.Loading, state)
+        assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
     }
 
     @Test
@@ -239,7 +275,7 @@ internal class EpisodePlayerUiStateMapperTest {
         val state = map(playback = playback)
 
         // Then
-        assertEquals(EpisodePlayerUiState.Loading, state)
+        assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
     }
 
     @Test
@@ -257,7 +293,7 @@ internal class EpisodePlayerUiStateMapperTest {
         val state = map(playback = playback)
 
         // Then
-        assertEquals(EpisodePlayerUiState.Loading, state)
+        assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
     }
 
     @Test
@@ -305,6 +341,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 isSubtitlesEnabled = true,
                 isSpeakerNameShown = false,
                 isAutoPlayNextEnabled = true,
+                isTheaterModeEnabled = false,
                 language = Language.ENGLISH,
                 languages = listOf(Language.ENGLISH),
                 speed = 1f,
@@ -748,6 +785,7 @@ internal class EpisodePlayerUiStateMapperTest {
             isAudioOnly = true,
             isTranscriptOpen = true,
             isAutoPlayNextEnabled = false,
+            isTheaterModeEnabled = true,
             openSheet = EpisodePlayerSheet.SPEED,
             countdownSeconds = 3,
         )
@@ -763,6 +801,7 @@ internal class EpisodePlayerUiStateMapperTest {
         assertTrue(loaded.isAudioOnly)
         assertTrue(loaded.isTranscriptOpen)
         assertEquals(false, loaded.isAutoPlayNextEnabled)
+        assertTrue(loaded.isTheaterModeEnabled)
         assertEquals(EpisodePlayerSheet.SPEED, loaded.openSheet)
         assertEquals(3, loaded.countdownSeconds)
     }
@@ -1719,6 +1758,7 @@ private fun local(
     isSubtitlesEnabled: Boolean = true,
     isSpeakerNameShown: Boolean = false,
     isAutoPlayNextEnabled: Boolean = true,
+    isTheaterModeEnabled: Boolean = false,
     openSheet: EpisodePlayerSheet? = null,
     countdownSeconds: Int? = null,
     hasCheckedPlayback: Boolean = false,
@@ -1729,6 +1769,7 @@ private fun local(
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
     isAutoPlayNextEnabled = isAutoPlayNextEnabled,
+    isTheaterModeEnabled = isTheaterModeEnabled,
     openSheet = openSheet,
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,

@@ -4,11 +4,12 @@ import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
+import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
@@ -26,6 +27,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
@@ -60,10 +62,11 @@ import org.koin.dsl.module
 val featureEpisodesModule = module {
     factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
     factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
+    factoryOf(::ObserveSavedFirstBookSeriesUseCase).bind<ObserveSavedFirstBookSeries>()
     factory { LoadEpisodeBookNames { getBookNames() } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodeLanguagePicker)
-    factoryOf(::EpisodeAutoPlaySetting)
+    factoryOf(::EpisodePlayerSavedSettings)
     factoryOf(::EpisodePlayerLineSeeker)
     factoryOf(::SeriesProgressSummarizer)
     factoryOf(::ContinueEpisodeSelector)
@@ -122,7 +125,7 @@ val featureEpisodesModule = module {
             celebration = get(),
             uiStateMapper = get(),
             linkShareFeedback = get(),
-            autoPlaySetting = get(),
+            savedSettings = get(),
             voteActions = get(),
             trackEvent = get(),
             observeBookSeries = get(),

@@ -65,6 +65,11 @@ class AppBackStack(
                 is NavigationCommand.NavigateBackFrom -> if (backStack.lastOrNull() == command.route) {
                     controller.navigateBack(isWide)
                 }
+
+                is NavigationCommand.Close -> controller.close(
+                    route = command.route,
+                    isWide = isWide,
+                )
             }
         }
     }

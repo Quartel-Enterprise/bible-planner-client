@@ -64,6 +64,7 @@ internal fun EpisodeWatchFullScreenLayout(
                 hasControls = true,
                 onFullScreenToggle = onFullScreenToggle,
                 controlsShownState = controlsShownState,
+                onTheaterModeToggle = null,
                 onPanelClick = { onPanelOpenChange(true) },
                 onPanelDismiss = if (isPanelOpen) ({ onPanelOpenChange(false) }) else null,
                 onEvent = onEvent,

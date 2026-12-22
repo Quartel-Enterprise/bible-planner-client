@@ -23,7 +23,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
     }
 
     func createDayScreen(route: DayNavRoute) -> any NativeScreen {
-        SwiftUIDayScreen(route: route)
+        DayScreens.day(route: route)
     }
 
     func createReadScreen(route: ReadNavRoute, host: NativeHeightHost) -> any NativeWideLayoutScreen {
@@ -46,7 +46,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         ProfileScreens.appLanguage()
     }
 
-    func createContactSupportScreen() -> any NativeSheetScreen {
+    func createContactSupportScreen() -> any NativeScreen {
         ProfileScreens.contactSupport()
     }
 
@@ -204,6 +204,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
 
     func createReleaseNotesScreen() -> any NativeScreen {
         SwiftUIReleaseNotesScreen()
+    }
+
+    func createLegalDocumentScreen(route: LegalDocumentNavRoute) -> any NativeScreen {
+        SwiftUILegalDocumentScreen(route: route)
     }
 
     func createVerseNoteScreen(route: VerseNoteNavRoute) -> any NativeSheetScreen {

@@ -6,4 +6,5 @@ internal object EpisodeMiniPlayerControl {
     const val PAUSE = "pause"
     const val RETRY = "retry"
     const val REPLAY = "replay"
+    const val UNMUTE = "unmute"
 }

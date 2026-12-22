@@ -19,6 +19,10 @@ internal class FakeEpisodesRepository(
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel = error("unused")
 
+    override suspend fun fetchPublishedSeries(bookId: BookId): EpisodeSeriesResultModel = error("unused")
+
+    override suspend fun findSavedSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel? = error("unused")
+
     override suspend fun fetchEpisodeMedia(
         bookId: BookId,
         episode: Int,

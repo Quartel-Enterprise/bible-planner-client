@@ -137,6 +137,7 @@ internal class EpisodePlayerUiStateMapper(
             isSubtitlesEnabled = local.isSubtitlesEnabled,
             isSpeakerNameShown = local.isSpeakerNameShown,
             isAutoPlayNextEnabled = local.isAutoPlayNextEnabled,
+            isTheaterModeEnabled = local.isTheaterModeEnabled,
             language = session.language,
             languages = details.languages,
             speed = playback.speed,
@@ -282,7 +283,9 @@ internal class EpisodePlayerUiStateMapper(
     ): EpisodePlayerUiState {
         val bookSeries = input?.bookSeries
         val hasSeriesFailed = bookSeries is BookSeriesModel.Failed || bookSeries is BookSeriesModel.NotPublished
-        if (input == null || !(local.hasCheckedPlayback || hasSeriesFailed)) return EpisodePlayerUiState.Loading
+        if (input == null || !(local.hasCheckedPlayback || hasSeriesFailed)) {
+            return EpisodePlayerUiState.Loading(isTheaterModeEnabled = local.isTheaterModeEnabled)
+        }
         val episode = input.findEpisodeOrNull(local.episodeNumber)
         val language = episode?.let { safeEpisode ->
             languagePicker.findLanguageOrNull(
@@ -294,6 +297,7 @@ internal class EpisodePlayerUiStateMapper(
             bookName = input.locale.bookNames[bookId] ?: bookId.name,
             episodeNumber = local.episodeNumber,
             title = language?.let { safeLanguage -> episode.languages[safeLanguage]?.title },
+            isTheaterModeEnabled = local.isTheaterModeEnabled,
         )
     }
 

@@ -74,7 +74,7 @@ internal fun EpisodePlayerUiState.toJs(
     partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
 ): JsEpisodePlayerState = when (this) {
-    EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
+    is EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
         status = "loading",
         stopped = null,
         player = null,
@@ -135,6 +135,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
     isAutoPlayNextEnabled = isAutoPlayNextEnabled,
+    isTheaterModeEnabled = isTheaterModeEnabled,
     language = language.toLocaleTag(),
     languages = languages.map { it.toLocaleTag() }.toTypedArray(),
     speed = speed.toDouble(),

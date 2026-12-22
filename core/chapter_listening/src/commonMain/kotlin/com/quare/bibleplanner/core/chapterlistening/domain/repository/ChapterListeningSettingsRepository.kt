@@ -16,4 +16,9 @@ interface ChapterListeningSettingsRepository {
     fun observeEpisodeAutoPlayEnabled(): Flow<Boolean>
 
     suspend fun setEpisodeAutoPlayEnabled(isEnabled: Boolean)
+
+    // Why: the wide layout of an episode's player, kept on the device: it depends on this screen, not on the person.
+    fun observeEpisodeTheaterModeEnabled(): Flow<Boolean>
+
+    suspend fun setEpisodeTheaterModeEnabled(isEnabled: Boolean)
 }

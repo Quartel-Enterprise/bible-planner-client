@@ -138,6 +138,8 @@ private struct ConfirmationLayout<Content: View>: View {
         }
         .padding(24)
         .presentationDetents([.medium, .large])
+        // Opaque, as `NativeSheetPresenter` draws the sheet below it.
+        .presentationBackground(Color(uiColor: .systemBackground))
         .frame(minWidth: 320)
     }
 }

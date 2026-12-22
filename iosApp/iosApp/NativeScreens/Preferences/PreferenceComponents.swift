@@ -81,7 +81,7 @@ struct SheetNavigation<Content: View>: View {
     private var stack: some View {
         NavigationStack {
             content
-                .navigationTitle(title)
+                .sheetNavigationTitle(title)
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

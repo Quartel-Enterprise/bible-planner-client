@@ -83,7 +83,14 @@ platform after each one.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); it lists every book: the published series come from one `get-episode-access`
      `{"action":"catalog"}` call (`EpisodesRepository.fetchCatalog`, which also fills the per-book series cache), and the
-     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`). The tab list is fixed per platform from the first value of
+     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`).
+     That answer takes seconds on a cold start, so the last one is saved on the device (`EpisodeCatalogStore`, a
+     DataStore of its own) and the series card of a book's page shows it at once and refreshes it behind
+     (`ObserveSavedFirstBookSeries`). With nothing saved the card starts `Loading`, and every UI draws the loaded
+     card's own layout as blocks from the first frame, so the chapters below don't move; a load that fails with
+     nothing saved hides it. Only a tap on the card's button for a Pro episode asks the store who is Pro, and until it
+     answers the button shows a spinner (`Loaded.isContinueLoading`): no answer isn't a free account. The player, the series screen and a share link still wait for the published series
+     (`ObserveBookSeries`). The tab list is fixed per platform from the first value of
      `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
@@ -121,7 +128,8 @@ platform after each one.
      into frames for an `AVSampleBufferDisplayLayer` behind the page, with the system's play/pause and ±10 s; the page
      stays visible to its ViewModel while the window shows. Both send `OnPictureInPictureChange` and
      `OnPictureInPictureControlClick`; audio only, a paused or loading episode, or any other page leave the app as
-     before. A window the person closes pauses the episode. The web and the Mac have no system window for it.
+     before. A window the person closes pauses the episode. The web has a window of its own where the browser offers one
+     (see its watch page below), and the Mac has none.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -231,6 +239,19 @@ dismiss event as Escape, the system back and a swipe down:
 Alerts, confirmations and anything that asks for a choice (Cancel and Save, "Not now" beside an upgrade) keep their
 buttons.
 
+### Naming a sheet
+
+A screen the root presents as a sheet (`NativeSheetPresenter`) takes its title with `.sheetNavigationTitle(...)`, which
+`SheetNavigation` does for its content, not with `.navigationTitle(...)`: SwiftUI gives a Mac sheet's window only a title
+that changes while the sheet shows, so one that is there from the start would read "Untitled". A sheet that names itself
+in its content (donating, the day's reading complete) sets none, and its title bar stays empty. One whose title is a
+`.principal` toolbar item (the listening player) sets none on the Mac either, or its bar would show the title twice.
+
+A Mac hosting controller that was in a window with a toolbar hands the next one neither its title nor its toolbar items,
+so the presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that
+lives in the screen's model, not in the view's `@State`, and nothing keeps the old controller. A dialog that draws its
+own header (the day, the Bible versions) has no toolbar and keeps its controller.
+
 ### Making a screen reachable from Swift
 
 A screen is ready for its SwiftUI version once Swift can create its ViewModel and watch it:
@@ -290,8 +311,8 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
 - The `iosApp` folder is a synchronized group in the Xcode project, so new Swift files and `.lproj` tables
   need no `project.pbxproj` change.
 - The Day screen (`Day`) is a root route drawn this way. On wide windows the SwiftUI root and `AndroidRootNavDisplay` draw the day as a
-  dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIDayScreen` shows one
-  `DayScreenModel` as the page or as the dialog, so a resized window keeps the day as it was. The reader and the
+  dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIWideDialogScreen` shows one
+  `DayScreenModel` as the page or as the dialog, as it does the Bible versions and contact support, so a resized window keeps the day as it was. The reader and the
   chapter study get the root's width through `NativeWideLayoutScreen.onWideLayoutChange`, a `NativeScreen` that is also
   `NativeWideLayoutAware`, the one interface a sheet that needs the width (the reader appearance) implements too, and
   the root sends it. Each of these screens also gets the width as it is built, so a study beside the reader never
@@ -316,6 +337,12 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   export. The reader fonts ship in the app bundle (`iosApp/iosApp/Fonts`), and `NativeReaderFonts.load` hands Swift each
   font file's bytes (`ReaderFont.bundledFile` maps the setting to its file) and `ReaderFontRegistry` registers them with
   Core Text off the main actor; the closest system design stands in only while a font loads or when its file fails to.
+  The text's scroll position lives in `Read/ReaderScroll`, not in the reader's own `@State`: SwiftUI reports the
+  topmost row at each verse and the offset on every frame of a scroll, and a state the reader's body reads there
+  rebuilds the whole screen each time, which a finger feels as a scroll that sticks. The body reads only what changes
+  what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
+  `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
+  the body in the same way.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish
@@ -470,10 +497,10 @@ name:
   bar. Nothing is gold: the crown is in the tint on a neutral tile, the selected plan is outlined in the tint, and
   the savings badge is neutral. Under the button come the terms a store asks for on the screen that sells a
   subscription: that the selected plan renews by itself and for how much, where the payment happens, and links to the
-  Terms of Use and the Privacy Policy (`LegalUrl`). The plans load as a skeleton, and when they fail the card has a
-  retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, whose `OpenLink` action the
-  screen opens, so both taps are tracked. A
-  short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
+  Terms of Use and the Privacy Policy. The plans load as a skeleton, and when they fail the card has a
+  retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, so both taps are tracked: the
+  apps open the legal text's screen over the paywall, and the web opens the site's page (`LegalUrl`) from the
+  `OpenLink` action. A short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
   unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. The Mac buys through
   StoreKit, as iOS does, with RevenueCat's Apple SDK behind a Swift bridge (`RevenueCatMacStoreBilling`, see
   [Mac billing](../setup_revenuecat.md#4-mac-billing)), so its paywall shows the Mac App Store's prices and its own
@@ -519,13 +546,16 @@ name:
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
-- Three things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
+- Four things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
   unless it takes `.formStyle(.grouped)`, which `SheetNavigation` gives every sheet's content, so a Mac sheet is the
   grouped list iOS draws. A button that is a row of a list or a form would be a push button across the row, so a row
   takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus order, and the row's own
   style on iOS); `ProfileSection` gives it to every row of the profile's list. And AppKit draws the Sign in with
   Apple button at its own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and the
-  Apple one is told to span the width (`sizeThatFits`).
+  Apple one is told to span the width (`sizeThatFits`). And a `List` removed while its view is in a live resize (an edge
+  or the sidebar's divider being dragged, a window zoom, the sidebar hiding) crashes AppKit, so a screen that swaps its
+  `List` by width reads that width with `readsWidth(atLeast:)` or `readsRegularWidth`, never `onGeometryChange`: on the
+  Mac they report the new width once the resize ends.
 - Loading is a skeleton of the content's shape (`SkeletonBlock`), not a spinner in an empty screen. It pulses
   unless Reduce Motion is on, and the screen labels it once for VoiceOver. `.redacted(reason: .placeholder)` stays
   for a value that loads inside content already on screen, such as the study badge.
@@ -560,7 +590,9 @@ with the SwiftUI screens, without Compose:
 - A back swipe the user finishes (an interactive pop, never a page count that differs) pops a page in UIKit and tells
   `NativeRootNavigation.navigateBack()`, so the shared stack stays the
   source of truth (the study beside a reader leaves with it); a page with the verse selection panel takes no back
-  swipe, since the shared stack would only drop the panel.
+  swipe, since the shared stack would only drop the panel. UIKit refuses the swipe while the stack's bar is hidden, so
+  the root is the gesture's delegate, set only once the stack's view is loaded: before that there is no gesture yet. A screen whose content is dragged up
+  to the edge (the photo crop) refuses the swipe, and the Mac's Back command, by being a `BackSwipeRefusingScreen`.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
   sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar, and the sidebar ends
@@ -586,6 +618,10 @@ with the SwiftUI screens, without Compose:
   Store, so its download never starts there.
 - The release notes are a SwiftUI screen over `ReleaseNotesViewModel` (`ReleaseNotes/SwiftUIReleaseNotesScreen`,
   `createReleaseNotesScreen`), in both roots.
+- The Privacy Policy and the Terms of Service are a SwiftUI screen over `LegalDocumentViewModel`
+  (`Legal/SwiftUILegalDocumentScreen`, `createLegalDocumentScreen`), in both roots. It is a page, never a sheet, so
+  opened from the login sheet it takes the sheet's place, and the sheet presents itself again on the way back. The web
+  has no such screen: it opens the site's pages in another tab.
 
 - A book opened from the Books list shows beside it on a wide window (840 points and at least 500 tall: an iPad on
   its side, an open iPhone Duo, a Mac window), as the Android and web hosts do: the book's route stays a page of the
@@ -601,7 +637,9 @@ with the SwiftUI screens, without Compose:
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
   `EpisodesUiEvent.OnBookClick` the series open there (`ListSidePane.openItemId`), and the ViewModel pops it before
   it opens the next one. The book's page draws its series card between the synopsis and the chapters over its own
-  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
+  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). A `Label` in a button of a `List` row
+  takes `.labelStyle(.rowButton)` (`SheetComponents.swift`): on iOS the list draws a label's icon in the accent
+  color, which can't be seen over a filled button, and in a column of its own. The episode art is a placeholder tile
   (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
   field's clear and Cancel buttons send `OnSearchClear` when they empty a non-empty search.
 - A series' rows carry a download control beside the row's own button (`Episodes/EpisodeDownloads.swift`), drawn from
@@ -625,7 +663,12 @@ with the SwiftUI screens, without Compose:
   or the transcript in their place. The page draws its own way out on the stage, so only the wide layout (an iPad, the
   Mac) keeps the page's bar (`EpisodePlayerScreenModel.setBarHidden`). An iPhone on its side fills the screen with the
   video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
-  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. The gear opens the settings root
+  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
+  on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
+  under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
+  `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
+  column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.
@@ -852,29 +895,64 @@ An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`
 `F9WebWatch`): the `episode_player` route, a framed screen under its breadcrumb (the tab, the book, the episode), owned
 by the Episodes tab (`tabOfKind`) or by Books when it was opened over a book. The presenter maps the state to plain
 values (times in seconds, enums as lower case keys, languages as locale tags) and takes keys back for the sheets, the
-language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls (minimize, the autoplay
-switch, subtitles, the gear, play or pause between the previous and next episodes, the position and length, full
-screen): the pointer or a tap shows them, and they hide 3 seconds after the last move while the episode plays. The
-autoplay switch says "Autoplay is on" or "Autoplay is off" over the picture for a moment, and the choice is kept on the
-device. A double click on either side skips 10 seconds, with "-10" or "+10" on that side, and a right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys
-and the episode's (mark as completed, open its first chapter in the reader). The position runs along the stage's bottom
-edge (the shared `SeekSlider`, which the chapter listening player uses too: a drag keeps its value and seeks once it is
-let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text scales with
-it, a size container. Each scene's picture is keyed by its `imageCacheKey` (the URL without its short-lived grant), so a
-renewed grant keeps the picture it shows, and one that failed, or a remembered URL that no longer loads, tries the
-scene's current URL. "Audio only" shows the episode's cover in place of the scenes; loading, a failure, the end with
-the next episode's countdown and a Pro next episode cover the stage with today's texts. Under it the title in the serif
-face, the book, episode and length, and the actions as outline buttons: Transcript (its icon alone on a phone) and
-Mark as completed. From 1024 pixels wide a card beside the stage holds the Episodes | Transcript tabs, whose choice is
-the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
+language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls: the pointer or a tap
+shows them, and they hide 3 seconds after the last move while the episode plays. From 768 pixels wide they are a video
+site's bar (`StageBar`) under the position: the previous episode, play or pause, the next one, the volume and the time
+on the left; the autoplay switch, subtitles, the gear, the theater mode and the full screen on the right; the way to the
+mini player stays at the top. There the mouse's click plays or pauses, and a double click in the middle of the stage
+goes full screen. A phone, upright or on its side, keeps large buttons in the middle and a tap that shows or hides them
+(`TouchStageControls`). The autoplay switch says "Autoplay is on" or "Autoplay is off" over the picture for a moment, and
+the choice is kept on the device. A double click on either side skips 10 seconds, with "-10" or "+10" on that side, and a
+right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys and the episode's
+(mark as completed, open its first chapter in the reader).
+
+The volume is the web's alone, since a phone or a computer app has the device's. `episodeVolume.ts` keeps it in
+`localStorage` and `RootEpisodeMiniPlayer` hands it to the shared player (`setEpisodeVolume`), which applies it to the
+episodes only: a chapter has no volume control of its own, so an episode left muted must not silence it. Safari on the
+iPhone and the iPad doesn't let a page set its volume, so there only the mute button shows. A phone's layout has no volume,
+only "Unmute" while the episode is muted, but a computer's window as narrow as a phone keeps it: the pointer tells them
+apart. The mini player shows "Unmute" too while its episode is muted.
+
+The theater mode (`isTheaterModeEnabled`, kept on the device by the shared player) exists only where the page has two
+columns: the stage takes the page's whole width, no taller than the window, with the details and the card under it. The
+page stays one tree with and without it, so the stage, which is the full screen's element, is never remounted.
+
+Leaving the tab while a video plays on the watch page keeps it in a small window over the other apps
+(`useEpisodePictureInPicture`, `EpisodePictureInPictureStage`), as Android and iOS do. The page registers the media
+session's `enterpictureinpicture` action only while a video plays with no screen over the player, and the browser calls
+it once the tab hides; the page then opens a Document Picture-in-Picture window and draws the stage there through a
+portal: the scenes, the subtitle, the position, skip 10 seconds, play or pause and the next episode when it isn't
+locked. Space, the arrows, C and M work in it too (`usePlayerShortcuts`, listening to that window). Meanwhile the hidden
+page stays as last drawn (`WhileSeen`), so only the window follows every tick. The browser decides the rest:
+
+- Only Chromium's desktop browsers have it, and only over `https`, so `http://localhost` never opens it. Elsewhere
+  nothing changes: the episode plays on in the hidden tab.
+- It asks the person for the permission in the window, and with the site's setting left at "ask" it opens the window
+  only on a site the person already uses often (its media engagement). Allowing it in the site's settings skips that.
+- It closes the window when the person comes back to the tab.
+
+Closing the window doesn't pause the episode, unlike on Android and iOS: the page can't tell it from a refused
+permission.
+
+The position is the shared `SeekSlider`, which the chapter listening player uses too (a drag keeps its value and seeks
+once it is let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text
+scales with it, a size container. Each scene's picture is keyed by its `imageCacheKey` (the URL without its short-lived
+grant), so a renewed grant keeps the picture it shows, and one that failed, or a remembered URL that no longer loads,
+tries the scene's current URL. "Audio only" shows the episode's cover in place of the scenes; loading, a failure, the
+end with the next episode's countdown and a Pro next episode cover the stage with today's texts. Under it the title in
+the serif face, the book, episode and length, and the actions as outline buttons: Transcript (its icon alone on a phone)
+and Mark as completed. From 1024 pixels wide a card beside the stage holds the Episodes | Transcript tabs, whose choice
+is the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
 the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
-scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the
-spoken line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, T and I toggle
-the full screen, the subtitles and the transcript and minimize, except where a control uses those keys, a field is
-being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is speaking, audio language,
-sleep timer, audio only) as the app's dialog, or shadcn/ui's `Drawer` on a phone; a choice
-there replaces them with its own sheet. The sheets belong to the player's state, so Escape, the X, a swipe down and a
-click outside send the dismiss event.
+scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the spoken
+line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, M, T, R and I toggle the
+full screen, the subtitles, the sound, the theater mode and the transcript and minimize, except where a control uses
+those keys, a field is being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is
+speaking, audio language, sleep timer, audio only) in a panel over the picture, above the end of the bar
+(`EpisodeStagePanel`), or as shadcn/ui's `Drawer` on a phone; a choice there replaces them with its own sheet, and the
+panel's back arrow returns to them. The panel is drawn inside the stage rather than in a portal, so it also shows in the
+full screen, and always in the dark theme's colors, as the stage is. The sheets belong to the player's state, so Escape,
+the gear, a swipe down and a click outside send the dismiss event.
 
 The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
 buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
@@ -1143,6 +1221,16 @@ sends the screen's dismiss `UiEvent`, so the ViewModel pops the route (and track
 Compose sheet's close button; a screen with no ViewModel pops its own route instead, through the `popRoute` Kotlin
 hands `present(host:popRoute:)` (`Navigator.navigateBackFrom`, a command applied in order with the others that pops
 only while that route is on top).
+
+A sheet picks its height with a `NativePresentationStyle`. `.fullHeightSheet` opens over the whole screen, for content
+half of it would cut or that grows (the theme, the app language, the study suggestion, the account and subscription
+details, the donation and its PIX QR code, and any form with a field to type in). `.resizableSheet`, the default, rests
+at half the screen and goes up when dragged, for a title, a few lines and buttons that fit there (login, the paywall
+teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. Below its full height the
+system draws a sheet as glass, which left dark mode's text and the blue rows over the blurred screen below, so
+`NativeSheetPresenter` gives every sheet an opaque background. On the Mac both heights are the same sheet. Contact
+support is no sheet: it is a page on an iPhone and a dialog on wide windows, as the Bible versions are (see
+[Wide dialogs](navigation.md#wide-dialogs)).
 
 The login sheet, the pending Bible updates sheet and the study suggestion sheet are drawn this way,
 and so are a few dialog routes, with the same overlay entry: the login warning and the notification permission as

@@ -1,11 +1,12 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play, RotateCcw, RotateCw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodeMiniPlayerMessages } from '@/i18n/messages'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { PlaybackActionIcon } from './EpisodeStageButtons'
 import { SceneImage } from './EpisodeStagePicture'
+import { getEpisodeVolume, saveEpisodeVolume, useEpisodeVolume, withMuteToggled } from './episodeVolume'
 import { dockedRectsIn, MINI_VIDEO_GAP, miniVideoArea, miniVideoRectIn, rememberMiniVideoCorner } from './miniVideo'
 import type {
   EpisodeMiniPlayerDrag,
@@ -13,7 +14,7 @@ import type {
   EpisodeMiniPlayerEventKey,
   EpisodeMiniPlayerPlacement,
 } from './model'
-import { sceneKey } from './playerFormat'
+import { playbackActionLabel, sceneKey } from './playerFormat'
 import { useMiniVideoDrag, type MiniVideoOffset } from './useMiniVideoDrag'
 
 interface Props {
@@ -23,34 +24,30 @@ interface Props {
   onDragEnd: (drag: EpisodeMiniPlayerDrag) => void
 }
 
-function PlayIcon({ status }: { status: string }) {
-  switch (status) {
-    case 'playing':
-      return <Pause aria-hidden className="fill-current" />
-    case 'failed':
-      return <RotateCw aria-hidden />
-    case 'ended':
-      return <RotateCcw aria-hidden />
-    default:
-      return <Play aria-hidden className="fill-current" />
-  }
-}
-
-function playLabelOf(status: string, strings: EpisodeMiniPlayerMessages): string {
-  switch (status) {
-    case 'playing':
-      return strings.pause
-    case 'failed':
-      return strings.retry
-    case 'ended':
-      return strings.listenAgain
-    default:
-      return strings.play
-  }
-}
-
 const controlClass =
   'pointer-events-auto flex size-10 items-center justify-center rounded-full text-white outline-none hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-white/60 [&_svg]:size-5'
+
+// Why: an episode muted on the watch page plays on muted here, which says so and brings the sound back.
+function UnmuteButton({ onUnmute }: { onUnmute: () => void }) {
+  const { episodePlayer: strings } = useMessages()
+  const { isMuted } = useEpisodeVolume()
+  if (!isMuted) return null
+  return (
+    <button
+      type="button"
+      aria-label={strings.unmute}
+      title={strings.unmute}
+      className={controlClass}
+      onClick={() => {
+        saveEpisodeVolume(withMuteToggled(getEpisodeVolume()))
+        onUnmute()
+      }}
+    >
+      <VolumeX aria-hidden />
+    </button>
+  )
+}
+
 // Why: a drag let go keeps the video where it was dropped until its new place comes back from the ViewModel.
 const SETTLE_FALLBACK_MS = 150
 
@@ -193,16 +190,19 @@ export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Pro
             ) : (
               <button
                 type="button"
-                aria-label={playLabelOf(player.status, strings)}
+                aria-label={playbackActionLabel(player.status, strings)}
                 className={controlClass}
                 onClick={send('play_pause')}
               >
-                <PlayIcon status={player.status} />
+                <PlaybackActionIcon status={player.status} />
               </button>
             )}
-            <button type="button" aria-label={strings.stop} className={controlClass} onClick={send('close')}>
-              <X aria-hidden />
-            </button>
+            <div className="flex">
+              <UnmuteButton onUnmute={send('unmute')} />
+              <button type="button" aria-label={strings.stop} className={controlClass} onClick={send('close')}>
+                <X aria-hidden />
+              </button>
+            </div>
           </div>
           {player.progress != null && (
             <span

@@ -1,0 +1,37 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On a tablet in landscape, the episode player now has a theater mode: the video takes the full width of the screen and the episode list goes below it.",
+        "pt": "No tablet na horizontal, o player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da tela e a lista de episódios fica embaixo dele.",
+        "es": "En una tableta en horizontal, el reproductor de episodios ahora tiene el modo cine: el video ocupa todo el ancho de la pantalla y la lista de episodios queda debajo."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "On an iPad in landscape, the episode player now has a theater mode: the video takes the full width of the screen and the episode list goes below it.",
+        "pt": "No iPad na horizontal, o player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da tela e a lista de episódios fica embaixo dele.",
+        "es": "En un iPad en horizontal, el reproductor de episodios ahora tiene el modo cine: el video ocupa todo el ancho de la pantalla y la lista de episodios queda debajo."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "The episode player now has a theater mode: the video takes the full width of the window and the episode list goes below it. Press T to turn it on or off.",
+        "pt": "O player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da janela e a lista de episódios fica embaixo dele. Aperte T para ligar ou desligar.",
+        "es": "El reproductor de episodios ahora tiene el modo cine: el video ocupa todo el ancho de la ventana y la lista de episodios queda debajo. Presiona T para activarlo o desactivarlo."
+      }
+    }
+  ]
+}

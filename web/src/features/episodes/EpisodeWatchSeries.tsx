@@ -116,7 +116,15 @@ export function EpisodeSeriesList({
 }
 
 /** The desktop's card beside the stage: the series or the transcript, whichever its tabs (the player's state) pick. */
-export function EpisodeWatchSideCard({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+export function EpisodeWatchSideCard({
+  player,
+  events,
+  className,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  className?: string
+}) {
   const { episodePlayer: strings } = useMessages()
   return (
     <Tabs
@@ -125,7 +133,10 @@ export function EpisodeWatchSideCard({ player, events }: { player: EpisodePlayer
         if (value === 'transcript') events.handleTranscriptOpen()
         else events.handleTranscriptClose()
       }}
-      className="sticky top-[calc(var(--header-height,3.5rem)+1.5rem)] flex max-h-[calc(100svh-var(--header-height,3.5rem)-3rem)] min-h-0 flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm"
+      className={cn(
+        'sticky top-[calc(var(--header-height,3.5rem)+1.5rem)] flex max-h-[calc(100svh-var(--header-height,3.5rem)-3rem)] min-h-0 min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm',
+        className,
+      )}
     >
       <TabsList className="grid w-full grid-cols-2">
         <TabsTrigger value="episodes">{strings.episodes}</TabsTrigger>

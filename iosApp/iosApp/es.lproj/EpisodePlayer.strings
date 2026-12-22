@@ -62,6 +62,8 @@
 "settings" = "Ajustes del reproductor";
 "full_screen" = "Pantalla completa";
 "exit_full_screen" = "Salir de pantalla completa";
+"theater_mode" = "Modo cine";
+"default_view" = "Vista predeterminada";
 "time" = "%1$@ / %2$@";
 "transcript" = "Transcripción";
 "close_transcript" = "Cerrar transcripción";

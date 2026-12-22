@@ -20,6 +20,7 @@ import type {
   EpisodeLinkShareMethod,
   EpisodeVote,
   EpisodeLinkShareSource,
+  EpisodePictureInPictureControl,
   EpisodePlayerSheetKey,
   EpisodeSpeedChangeSource,
   EpisodePlayerState,
@@ -180,6 +181,7 @@ export function aSectionState(overrides: Partial<BookEpisodesSectionState> = {})
     percent: 25,
     isCompleted: false,
     continueAction: { episodeNumber: 4, kind: 'continue' },
+    isContinueLoading: false,
     ...overrides,
   }
 }
@@ -257,6 +259,7 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     isSubtitlesEnabled: true,
     isSpeakerNameShown: false,
     isAutoPlayNextEnabled: true,
+    isTheaterModeEnabled: false,
     language: 'en',
     languages: ['en', 'pt-BR'],
     speed: 1,
@@ -302,6 +305,9 @@ export function fakePlayerEvents() {
     handleTranscriptOpen: vi.fn<() => void>(),
     handleTranscriptClose: vi.fn<() => void>(),
     handleAutoPlayNextToggle: vi.fn<(isEnabled: boolean) => void>(),
+    handleTheaterModeToggle: vi.fn<(isEnabled: boolean) => void>(),
+    handleVolumeChange: vi.fn<(percent: number) => void>(),
+    handleMuteToggle: vi.fn<(isMuted: boolean) => void>(),
     handleEpisodeRowClick: vi.fn<(episodeNumber: number) => void>(),
     handleFinishedToggle: vi.fn<(episodeNumber: number, isFinished: boolean) => void>(),
     handleVoteClick: vi.fn<(vote: EpisodeVote) => void>(),
@@ -329,5 +335,7 @@ export function fakePlayerEvents() {
     handleCloseClick: vi.fn<() => void>(),
     handleShownChange: vi.fn<(isShown: boolean) => void>(),
     handleVisibleChange: vi.fn<(isVisible: boolean) => void>(),
+    handlePictureInPictureEnter: vi.fn<() => void>(),
+    handlePictureInPictureControlClick: vi.fn<(control: EpisodePictureInPictureControl) => void>(),
   } satisfies EpisodePlayerEvents
 }
