@@ -80,6 +80,8 @@ struct VerseNoteHandwritingEditor: View {
             .disabled(canvas.isEmpty)
         }
         .buttonStyle(.borderless)
+        // Why: at the largest text sizes "Clear" breaks inside the word and the row takes the canvas's room.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(minHeight: 44)
         .padding(.horizontal, 4)
     }
