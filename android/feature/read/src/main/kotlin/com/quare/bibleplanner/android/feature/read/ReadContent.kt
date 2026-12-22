@@ -30,7 +30,7 @@ internal fun ReadContent(
     // Why: a posture or a width change swaps the layout, which must keep the reading position.
     val listState = rememberLazyListState()
     // Why: a finger that holds a word opens the panel, which may swap the layout, and goes on over the new one's verses.
-    val verseTextPlacements = remember { VerseTextPlacements() }
+    val verseTextPlacements = remember(listState) { VerseTextPlacements(listState) }
     KeepPhraseInViewEffect(
         state = state,
         listState = listState,

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,7 +30,9 @@ internal fun Modifier.verseTextGestures(
     chapter: ChapterRef,
     placements: VerseTextPlacements,
     onEvent: (ReadPhraseUiEvent) -> Unit,
+    onPress: (positionInRoot: Offset) -> Unit,
 ): Modifier {
+    val currentOnPress by rememberUpdatedState(onPress)
     val currentOnEvent by rememberUpdatedState(onEvent)
     val hapticFeedback = LocalHapticFeedback.current
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -47,6 +50,7 @@ internal fun Modifier.verseTextGestures(
                 withTimeout(viewConfiguration.longPressTimeoutMillis) {
                     waitForUpOrCancellation()?.let { up ->
                         up.consume()
+                        currentOnPress(downInRoot)
                         currentOnEvent(
                             ReadPhraseUiEvent.OnVerseTextClick(
                                 chapter = chapter,

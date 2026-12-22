@@ -26,7 +26,7 @@ internal fun KeepPhraseInViewEffect(
     listState: LazyListState,
 ) {
     val currentState by rememberUpdatedState(state)
-    val topMarginPx = with(LocalDensity.current) { topMargin.toPx() }
+    val topMarginPx by rememberUpdatedState(with(LocalDensity.current) { topMargin.toPx() })
     LaunchedEffect(listState) {
         var lastWidth: Int? = null
         snapshotFlow { listState.layoutInfo.viewportSize.width }.collect { width ->

@@ -95,14 +95,9 @@ internal fun AnnotationItemRow(
                     maxLines = 1,
                 )
             }
-            if (item.phrases.isNotEmpty()) {
-                item.phrases.forEach { phrase ->
-                    AnnotationPhraseText(
-                        phrase = phrase,
-                        isWide = isWide,
-                    )
-                }
-            } else if (item.text.isNotBlank()) {
+            // Why: the phrases stand for the text unless the whole verse has a colour of its own under them.
+            val isTextShown = item.phrases.isEmpty() || passage.highlightColor != null
+            if (isTextShown && item.text.isNotBlank()) {
                 Text(
                     text = item.text,
                     style = MaterialTheme.typography.bodyLarge,
@@ -110,6 +105,12 @@ internal fun AnnotationItemRow(
                     maxLines = if (isWide) Int.MAX_VALUE else TEXT_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+            item.phrases.forEach { phrase ->
+                AnnotationPhraseText(
+                    phrase = phrase,
+                    isWide = isWide,
                 )
             }
             passage.note?.let { note ->

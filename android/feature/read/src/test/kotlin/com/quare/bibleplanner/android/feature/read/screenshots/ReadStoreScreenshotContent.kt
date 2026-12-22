@@ -43,7 +43,7 @@ internal fun ReadStoreScreenshotContent(
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val listState = rememberLazyListState()
-                val verseTextPlacements = remember { VerseTextPlacements() }
+                val verseTextPlacements = remember(listState) { VerseTextPlacements(listState) }
                 // Why: the app's own rule for a reader alone in its window, so the shot picks the layout the app would.
                 ReaderWidthLayout {
                     if (LocalIsWideLayout.current) {

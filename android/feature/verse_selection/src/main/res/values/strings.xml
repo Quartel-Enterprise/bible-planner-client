@@ -22,5 +22,8 @@
     <string name="verse_selection_color_code_error">Type a code like #3A7BD5</string>
     <string name="verse_selection_color_rgb_error">Each value goes from 0 to 255</string>
     <string name="verse_selection_phrase_selected">Phrase selected</string>
-    <string name="verse_selection_whole_verse">Whole verse</string>
+    <plurals name="verse_selection_whole_verses">
+        <item quantity="one">Whole verse</item>
+        <item quantity="other">Whole verses</item>
+    </plurals>
 </resources>
