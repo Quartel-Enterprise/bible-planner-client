@@ -17,5 +17,4 @@
     <string name="verse_note_clear_body">The strokes of this note are erased. The typed text stays.</string>
     <string name="verse_note_clear_confirm">Clear</string>
     <string name="verse_note_clear_cancel">Cancel</string>
-    <string name="verse_note_too_large">This drawing is too big to save. Erase part of it and try again.</string>
 </resources>

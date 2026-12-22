@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.read
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,36 +47,46 @@ internal fun ReadContent(
     val windowWidth = with(LocalDensity.current) { windowSize.width.toDp() }
     // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
     val isPane = windowWidth >= foldLayoutMinWidth
-    if (tabletopFold != null) {
-        ReadTabletopScreen(
-            state = state,
-            listening = shownListening,
-            listState = listState,
-            verseTextPlacements = verseTextPlacements,
-            fold = tabletopFold,
-            onEvent = onEvent,
-            onListeningEvent = onListeningEvent,
+    val noteMargin = remember { NoteMarginState() }
+    BoxWithConstraints {
+        val noteMarginPage = rememberNoteMarginPage(
+            state = noteMargin,
+            readUiState = state,
+            readerWidth = maxWidth,
         )
-    } else if (LocalIsWideLayout.current) {
-        ReadWideScreen(
-            state = state,
-            listening = shownListening,
-            listState = listState,
-            verseTextPlacements = verseTextPlacements,
-            onEvent = onEvent,
-            onListeningEvent = onListeningEvent,
-        )
-    } else {
-        ReadNarrowScreen(
-            state = state,
-            listening = shownListening,
-            listState = listState,
-            verseTextPlacements = verseTextPlacements,
-            isPane = isPane,
-            // Why: only a phone held upright is short of room in its bar.
-            isAppearanceInMenu = !isPane && windowSize.width <= windowSize.height,
-            onEvent = onEvent,
-            onListeningEvent = onListeningEvent,
-        )
+        if (tabletopFold != null) {
+            ReadTabletopScreen(
+                state = state,
+                listening = shownListening,
+                listState = listState,
+                verseTextPlacements = verseTextPlacements,
+                fold = tabletopFold,
+                onEvent = onEvent,
+                onListeningEvent = onListeningEvent,
+            )
+        } else if (noteMarginPage == null && LocalIsWideLayout.current) {
+            ReadWideScreen(
+                state = state,
+                listening = shownListening,
+                listState = listState,
+                verseTextPlacements = verseTextPlacements,
+                noteMargin = noteMargin,
+                onEvent = onEvent,
+                onListeningEvent = onListeningEvent,
+            )
+        } else {
+            ReadNarrowScreen(
+                state = state,
+                listening = shownListening,
+                listState = listState,
+                verseTextPlacements = verseTextPlacements,
+                isPane = isPane,
+                noteMarginPage = noteMarginPage,
+                // Why: only a phone held upright is short of room in its bar.
+                isAppearanceInMenu = !isPane && windowSize.width <= windowSize.height,
+                onEvent = onEvent,
+                onListeningEvent = onListeningEvent,
+            )
+        }
     }
 }

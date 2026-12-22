@@ -16,11 +16,18 @@ a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts 
 The chapter study sits beside the reader only where the window can hold a pane and while the person keeps it open.
 `StudyPaneSupport.getForWindow` (`core/model`) is the rule for the window: from 840 wide and 480 tall the pane can be
 opened and closed (`TOGGLEABLE`), a fold standing like a book always shows it since the hinge splits the window anyway
-(`ALWAYS_SHOWN`), and anything smaller has none (`UNAVAILABLE`). The choice is one for the device, starts closed and is
+(`ALWAYS_SHOWN`), unless the UI passes `hasMarginPage` because it fills that half with the notes' margin when the study
+closes, as Android does (`TOGGLEABLE` again), and anything smaller has none (`UNAVAILABLE`). The choice is one for the device, starts closed and is
 kept by `StudyPaneRepository` (`core/chapter_study`): the reader's button writes it through
 `ReadUiEvent.OnStudyPaneToggleClick`, and the root and `ReadViewModel` both read it. `support.isPaneShown(isPaneOpen)`
 is the answer each host gives `AppBackStack.updateLayout`, which adds the companion study over a reader or drops it.
 With the pane closed the study opens over the text as a page, as on a phone.
+
+On Android the room the closed pane leaves is the margin for notes, when at least 220 dp are free at the right of the
+text, or the whole half after the hinge on a fold standing like a book. `NoteMarginRow` (`android/feature/read`) lays
+each verse and its cell in one item of the reader's list, so both scroll together, and `NoteMarginChaptersEffect` keeps
+one `NoteMarginViewModel` per chapter shown. A stylus writes there, a finger scrolls or opens the note, and the reading
+ruler dims only the text. While the study or the selected verses' panel is open, the verse's mark stands for the note.
 
 The selected verses' panel takes the pane's area whether the pane is open or not, and gives it back when the selection
 ends. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own until they do.

@@ -10,5 +10,6 @@
     <string name="note_canvas_clear">Limpar</string>
     <string name="note_canvas_not_downloaded">O que foi escrito à mão ainda não chegou a este aparelho. Conecte-se à internet para ver.</string>
     <string name="note_canvas_unsupported">Esta escrita à mão foi feita numa versão mais nova do app. Atualize o app para ver.</string>
+    <string name="note_canvas_too_large">Este desenho é grande demais para salvar. Apague uma parte e tente de novo.</string>
     <string name="note_drawing_description">Anotação escrita à mão</string>
 </resources>

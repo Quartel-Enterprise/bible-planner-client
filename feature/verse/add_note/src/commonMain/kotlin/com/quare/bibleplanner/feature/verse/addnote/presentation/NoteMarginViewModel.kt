@@ -28,6 +28,7 @@ import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginDra
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiAction
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiState
+import com.quare.bibleplanner.feature.verse.addnote.presentation.model.SavedMarginDrawing
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,6 +62,7 @@ class NoteMarginViewModel internal constructor(
     private val logger = Logger.withTag("NoteMargin")
     private val saveDelay: Duration = 1.seconds
     private val drafts = MutableStateFlow(emptyMap<String, MarginDrawingDraft>())
+    private val savedDrawings = MutableStateFlow(emptyMap<String, SavedMarginDrawing>())
     private val saveJobs = mutableMapOf<String, Job>()
     private val newNoteIdByVerse = mutableMapOf<Int, String>()
 
@@ -82,6 +84,7 @@ class NoteMarginViewModel internal constructor(
     val uiState: StateFlow<NoteMarginUiState> = combine(
         notes,
         drafts,
+        savedDrawings,
         uiStateMapper::map,
     ).stateIn(
         scope = viewModelScope,
@@ -204,6 +207,16 @@ class NoteMarginViewModel internal constructor(
         savedAt: Long?,
     ) {
         val isSaved = result == SaveVerseNoteResult.SAVED
+        if (isSaved && savedAt != null && draft.noteDrawing.strokes.isNotEmpty()) {
+            savedDrawings.update { current ->
+                current + (
+                    draft.noteId to SavedMarginDrawing(
+                        noteUpdatedAtEpochMillis = savedAt,
+                        noteDrawing = draft.noteDrawing,
+                    )
+                )
+            }
+        }
         drafts.update { current ->
             if (current[draft.noteId] == draft) {
                 current + (

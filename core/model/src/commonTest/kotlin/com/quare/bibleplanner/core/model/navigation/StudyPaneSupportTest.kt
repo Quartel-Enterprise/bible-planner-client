@@ -109,6 +109,24 @@ internal class StudyPaneSupportTest {
     }
 
     @Test
+    fun `GIVEN a foldable half opened like a book WHEN the other half has a margin page THEN the pane can close`() {
+        // Given
+        val width = 600f
+        val height = 400f
+
+        // When
+        val support = StudyPaneSupport.getForWindow(
+            width = width,
+            height = height,
+            isSplitByVerticalHinge = true,
+            hasMarginPage = true,
+        )
+
+        // Then
+        assertEquals(StudyPaneSupport.TOGGLEABLE, support)
+    }
+
+    @Test
     fun `GIVEN a large foldable half opened like a book WHEN getting its support THEN the pane always shows`() {
         // Given
         val width = 1000f

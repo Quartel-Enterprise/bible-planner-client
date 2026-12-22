@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.notedrawing.canvas
 import androidx.compose.runtime.mutableStateOf
 import com.quare.bibleplanner.android.notedrawing.createNoteDrawing
 import com.quare.bibleplanner.android.notedrawing.createNoteStroke
+import com.quare.bibleplanner.android.notedrawing.model.NoteCanvasTool
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteStroke
 import kotlin.test.BeforeTest
@@ -255,6 +256,9 @@ internal class NoteCanvasStateTest {
         state = NoteCanvasState(
             initialDrawing = initialDrawing,
             currentOnDrawingChange = mutableStateOf({ drawing -> sentDrawings += drawing }),
+            selectedToolState = mutableStateOf(NoteCanvasTool.PEN),
+            isClearUndoable = true,
+            onUndoStepAdd = {},
         )
     }
 

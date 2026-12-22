@@ -43,6 +43,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -270,6 +271,30 @@ internal class NoteMarginViewModelTest {
             // Then
             assertEquals(NoteDrawingEdit.Replace(secondDrawing), noteStore.requests.last().drawingEdit)
             assertEquals(secondDrawing, marginNotes.single().noteDrawing)
+        }
+
+    @Test
+    fun `GIVEN strokes saved WHEN their note is listed as read back THEN stay the ones drawn`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            draw(firstDrawing)
+            restPen()
+            val savedNote = assertNotNull(noteStore(savedNoteIds().single()))
+
+            // When
+            noteStore.putAndPublish(
+                drawnMarginNote(
+                    drawing = firstDrawing.copy(),
+                    id = savedNote.id,
+                    verseNumbers = savedNote.verseNumbers,
+                    drawingUpdatedAt = savedNote.updatedAtEpochMillis,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertSame(firstDrawing, marginNotes.single().noteDrawing)
         }
 
     @Test

@@ -34,6 +34,7 @@ internal fun LazyListScope.chapterContent(
     phraseSelection: PhraseSelectionUiModel?,
     placements: VerseTextPlacements,
     stylusStroke: StylusStrokeState,
+    noteMargin: NoteMarginPlacement?,
     isChapterStudyBeside: Boolean,
     studyBadges: List<ReadChapterStudyBadgeUiModel>,
     isListenShortcutShown: Boolean,
@@ -55,19 +56,24 @@ internal fun LazyListScope.chapterContent(
         ?.takeIf { player -> player.bibleVersionId.equals(chapter.chapter.bibleVersionId, ignoreCase = true) }
         ?.spokenWord
     item(key = "chapter-header-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}") {
-        Column {
-            ChapterHeader(
-                bookName = chapter.chapter.bookId.getBookName(),
-                chapterNumber = chapter.chapter.chapterNumber,
-                isBookNameSpoken = spokenWord == ListeningWordTargetModel.ChapterBook,
-                isChapterNumberSpoken = spokenWord == ListeningWordTargetModel.ChapterNumber,
-            )
-            if (listening.isAvailable && isListenShortcutShown) {
-                ChapterListenShortcutPill(
-                    chapter = chapter,
-                    listening = listening,
-                    onListeningEvent = onListeningEvent,
+        NoteMarginRow(
+            placement = noteMargin,
+            margin = { NoteMarginLabel() },
+        ) {
+            Column {
+                ChapterHeader(
+                    bookName = chapter.chapter.bookId.getBookName(),
+                    chapterNumber = chapter.chapter.chapterNumber,
+                    isBookNameSpoken = spokenWord == ListeningWordTargetModel.ChapterBook,
+                    isChapterNumberSpoken = spokenWord == ListeningWordTargetModel.ChapterNumber,
                 )
+                if (listening.isAvailable && isListenShortcutShown) {
+                    ChapterListenShortcutPill(
+                        chapter = chapter,
+                        listening = listening,
+                        onListeningEvent = onListeningEvent,
+                    )
+                }
             }
         }
     }
@@ -89,44 +95,57 @@ internal fun LazyListScope.chapterContent(
         val chapterPhrase = phraseSelection?.takeIf { phrase -> phrase.chapter == chapter.chapter }
         val phraseStart = chapterPhrase?.start?.takeIf { it.verseNumber == verse.number }?.offset
         val phraseEnd = chapterPhrase?.end?.takeIf { it.verseNumber == verse.number }?.offset
-        VerseRow(
+        NoteMarginRow(
             // Why: a handle hangs under its line, over the verse below, which would otherwise be drawn on top of it.
             modifier = Modifier.zIndex(if (phraseStart == null && phraseEnd == null) 0f else 1f),
-            chapter = chapter.chapter,
-            verse = verse,
-            phraseStart = phraseStart,
-            phraseEnd = phraseEnd,
-            settings = settings,
-            placements = placements,
-            stylusStroke = stylusStroke,
-            onPhraseEvent = onEvent,
-            flashAlpha = verseFlash.alpha.takeIf { isFlashing },
-            isDimmed = focusedVerseNumber != null && focusedVerseNumber != verse.number,
-            isListening = verse.number == listeningVerseNumber,
-            listeningHeadingWord = (spokenWord as? ListeningWordTargetModel.Heading)
-                ?.range
-                ?.takeIf { verse.number == listeningVerseNumber },
-            listeningWord = (spokenWord as? ListeningWordTargetModel.Verse)
-                ?.range
-                ?.takeIf { verse.number == listeningVerseNumber }
-                ?.toUntrimmed(verse.text),
-            onClick = {
-                onEvent(
-                    ReadUiEvent.OnVerseClick(
-                        chapter = chapter.chapter,
-                        verseNumber = verse.number,
-                    ),
+            placement = noteMargin,
+            margin = { marginState ->
+                NoteMarginCell(
+                    state = marginState,
+                    chapter = chapter.chapter,
+                    verseNumber = verse.number,
                 )
             },
-            onNoteIconClick = { noteMark ->
-                onEvent(
-                    ReadUiEvent.OnNoteIconClick(
-                        chapter = chapter.chapter,
-                        noteMark = noteMark,
-                    ),
-                )
-            },
-        )
+        ) {
+            VerseRow(
+                chapter = chapter.chapter,
+                verse = verse,
+                phraseStart = phraseStart,
+                phraseEnd = phraseEnd,
+                settings = settings,
+                // Why: the note itself is beside the verse.
+                isNoteMarkShown = noteMargin == null && settings.isNoteIconEnabled,
+                placements = placements,
+                stylusStroke = stylusStroke,
+                onPhraseEvent = onEvent,
+                flashAlpha = verseFlash.alpha.takeIf { isFlashing },
+                isDimmed = focusedVerseNumber != null && focusedVerseNumber != verse.number,
+                isListening = verse.number == listeningVerseNumber,
+                listeningHeadingWord = (spokenWord as? ListeningWordTargetModel.Heading)
+                    ?.range
+                    ?.takeIf { verse.number == listeningVerseNumber },
+                listeningWord = (spokenWord as? ListeningWordTargetModel.Verse)
+                    ?.range
+                    ?.takeIf { verse.number == listeningVerseNumber }
+                    ?.toUntrimmed(verse.text),
+                onClick = {
+                    onEvent(
+                        ReadUiEvent.OnVerseClick(
+                            chapter = chapter.chapter,
+                            verseNumber = verse.number,
+                        ),
+                    )
+                },
+                onNoteIconClick = { noteMark ->
+                    onEvent(
+                        ReadUiEvent.OnNoteIconClick(
+                            chapter = chapter.chapter,
+                            noteMark = noteMark,
+                        ),
+                    )
+                },
+            )
+        }
     }
     if (shouldListChapterStudyCard(isChapterStudyBeside)) {
         item(key = "chapter-study-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}") {
@@ -151,7 +170,7 @@ internal fun LazyListScope.chapterContent(
                         ),
                     )
                 },
-                modifier = Modifier.padding(top = 40.dp),
+                modifier = Modifier.noteMarginTextPadding(noteMargin).padding(top = 40.dp),
             )
         }
     }
@@ -168,6 +187,7 @@ internal fun LazyListScope.chapterContent(
                 )
             },
             onEvent = onEvent,
+            modifier = Modifier.noteMarginTextPadding(noteMargin),
         )
     }
 }

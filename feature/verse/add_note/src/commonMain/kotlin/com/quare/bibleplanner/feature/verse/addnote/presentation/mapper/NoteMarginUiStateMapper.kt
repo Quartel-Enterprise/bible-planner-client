@@ -5,16 +5,26 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStat
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginDrawingDraft
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginNoteUiModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiState
+import com.quare.bibleplanner.feature.verse.addnote.presentation.model.SavedMarginDrawing
 
 internal class NoteMarginUiStateMapper {
     fun map(
         notes: List<MarginNote>,
         drafts: Map<String, MarginDrawingDraft>,
+        savedDrawings: Map<String, SavedMarginDrawing>,
     ): NoteMarginUiState {
         // Why: a row the account sent with no verses has no line to stand beside.
         val storedNotes = notes.filter { it.verseNote.verseNumbers.isNotEmpty() }.map { note ->
             val draft = drafts[note.verseNote.id]?.takeUnless { it.hasLanded(note.verseNote) }
-            if (draft == null) note.toUiModel() else note.toUiModel().withDraft(draft)
+            if (draft == null) {
+                note.toUiModel().withSavedDrawing(
+                    savedDrawings[note.verseNote.id]?.takeIf { saved ->
+                        saved.noteUpdatedAtEpochMillis == note.verseNote.updatedAtEpochMillis
+                    },
+                )
+            } else {
+                note.toUiModel().withDraft(draft)
+            }
         }
         val storedIds = notes.map { it.verseNote.id }.toSet()
         val newNotes = drafts.values
@@ -44,6 +54,16 @@ internal class NoteMarginUiStateMapper {
         isDrawingEditable = true,
         isDrawingTooLarge = false,
     ).withDraft(draft)
+
+    private fun MarginNoteUiModel.withSavedDrawing(saved: SavedMarginDrawing?): MarginNoteUiModel = if (saved == null) {
+        this
+    } else {
+        copy(
+            noteDrawing = saved.noteDrawing,
+            drawingStatus = NoteDrawingStatus.READY,
+            isDrawingEditable = true,
+        )
+    }
 
     private fun MarginNoteUiModel.withDraft(draft: MarginDrawingDraft): MarginNoteUiModel {
         val hasStrokes = draft.noteDrawing.strokes.isNotEmpty()

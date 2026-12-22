@@ -90,4 +90,6 @@
     <string name="read_phrase_highlight_undo">Desfazer</string>
     <string name="read_phrase_hint">Segure numa palavra para destacar só um trecho.</string>
     <string name="read_phrase_hint_dismiss">Entendi</string>
+    <string name="read_note_margin">Margem</string>
+    <string name="read_note_margin_verse">v. %1$s</string>
 </resources>

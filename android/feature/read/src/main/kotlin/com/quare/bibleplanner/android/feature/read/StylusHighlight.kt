@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
@@ -37,6 +38,7 @@ private val strokeStartMargin = 16.dp
 internal fun Modifier.stylusHighlight(
     state: StylusStrokeState,
     placements: VerseTextPlacements,
+    noteMarginStart: Dp?,
     onEvent: (ReadPhraseUiEvent) -> Unit,
 ): Modifier {
     val currentOnEvent by rememberUpdatedState(onEvent)
@@ -54,10 +56,20 @@ internal fun Modifier.stylusHighlight(
             }
         }
     }
-    return onPlaced { coordinates.value = it }.pointerInput(state, placements) {
+    return onPlaced { coordinates.value = it }.pointerInput(
+        keys = arrayOf(
+            state,
+            placements,
+            noteMarginStart,
+        ),
+    ) {
         awaitPointerEventScope {
             while (true) {
                 val down = awaitStylusDown()
+                if (noteMarginStart != null && down.position.x >= noteMarginStart.toPx()) {
+                    keepHandStill(down)
+                    continue
+                }
                 val start = coordinates.value
                     .toRootOrNull(down.position)
                     ?.let { positionInRoot ->
@@ -104,6 +116,19 @@ private suspend fun AwaitPointerEventScope.awaitStylusDown(): PointerInputChange
     }
 }
 
+// Why: the margin's canvas takes the stylus itself, and the hand that holds it must not scroll the chapter meanwhile.
+private suspend fun AwaitPointerEventScope.keepHandStill(down: PointerInputChange) {
+    do {
+        val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+        changes.consumeTouches()
+    } while (changes.any { change -> change.id == down.id && change.pressed })
+}
+
+// Why: a hand that rests on the screen while the stylus writes neither scrolls nor picks a verse.
+private fun List<PointerInputChange>.consumeTouches() {
+    filter { change -> change.type == PointerType.Touch }.forEach(PointerInputChange::consume)
+}
+
 /*
  * Why: null when there is nothing to highlight: a tap, a hold, a handle that took the stylus, a stroke the system
  * cancelled (which comes as already consumed) or one that started away from the words, which still must not scroll.
@@ -120,10 +145,7 @@ private suspend fun AwaitPointerEventScope.trackStroke(
     var stroke = start
     while (true) {
         val changes = awaitPointerEvent(PointerEventPass.Initial).changes
-        // Why: a hand that rests on the screen while the stylus writes neither scrolls nor picks a verse.
-        changes
-            .filter { change -> change.type == PointerType.Touch }
-            .forEach(PointerInputChange::consume)
+        changes.consumeTouches()
         val change = changes.firstOrNull { change -> change.id == down.id } ?: continue
         if (change.isConsumed) return null
         isMoving = isMoving || (change.position - down.position).getDistance() > slop

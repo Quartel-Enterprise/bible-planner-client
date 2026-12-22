@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -26,6 +25,8 @@ internal class VerseSelectionScene(
     private val selectionEntry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
     private val isBeside: Boolean,
+    // Why: half opened like a book the panel takes the half after the hinge, as the study does, so neither crosses it.
+    private val foldSplit: StudyPanelFoldSplit?,
 ) : Scene<NavKey> {
     private val panelWidth = 392.dp
     override val entries: List<NavEntry<NavKey>> = listOf(readerEntry, selectionEntry)
@@ -33,11 +34,29 @@ internal class VerseSelectionScene(
     override val content: @Composable () -> Unit = {
         if (isBeside) {
             Row(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Box(
+                    modifier = (
+                        foldSplit?.let {
+                            Modifier.width(
+                                it.mainPaneWidth,
+                            )
+                        } ?: Modifier.weight(1f)
+                    ).fillMaxHeight(),
+                ) {
                     readerEntry.Content()
                 }
-                VerticalDivider()
-                Box(modifier = Modifier.width(panelWidth).fillMaxHeight()) {
+                PaneGapSpacer(foldSplit)
+                Box(
+                    modifier = (
+                        if (foldSplit ==
+                            null
+                        ) {
+                            Modifier.width(panelWidth)
+                        } else {
+                            Modifier.weight(1f)
+                        }
+                    ).fillMaxHeight(),
+                ) {
                     SelectionContent()
                 }
             }
@@ -69,6 +88,7 @@ internal class VerseSelectionScene(
             readerEntry == other.readerEntry &&
             selectionEntry == other.selectionEntry &&
             isBeside == other.isBeside &&
+            foldSplit == other.foldSplit &&
             previousEntries == other.previousEntries
     }
 
@@ -76,8 +96,10 @@ internal class VerseSelectionScene(
         readerEntry.hashCode() * 31 +
         selectionEntry.hashCode() * 31 +
         isBeside.hashCode() * 31 +
+        foldSplit.hashCode() * 31 +
         previousEntries.hashCode() * 31
 
     override fun toString(): String = "VerseSelectionScene(key=$key, readerEntry=$readerEntry, " +
-        "selectionEntry=$selectionEntry, isBeside=$isBeside, previousEntries=$previousEntries)"
+        "selectionEntry=$selectionEntry, isBeside=$isBeside, foldSplit=$foldSplit, " +
+        "previousEntries=$previousEntries)"
 }

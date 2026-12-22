@@ -18,9 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -32,6 +29,7 @@ import com.quare.bibleplanner.android.designsystem.text.SyncedTextFieldState
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasBar
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasState
+import com.quare.bibleplanner.android.notedrawing.canvas.NoteDrawingTooLargeMessage
 import com.quare.bibleplanner.android.notedrawing.canvas.rememberNoteCanvasState
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
@@ -110,7 +108,7 @@ internal fun VerseNoteContent(
         footer = if (hasCanvas) {
             {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (uiState.isDrawingTooLarge) TooLargeMessage()
+                    if (uiState.isDrawingTooLarge) NoteDrawingTooLargeMessage()
                     NoteCanvasBar(
                         state = canvasState,
                         onClearClick = { onEvent(VerseNoteUiEvent.OnClearDrawingClick) },
@@ -192,7 +190,7 @@ private fun VerseNoteEditorContent(
             )
         }
         // Why: Save is on both pages, and a note it refuses must say so on either; the canvas's page says it by its tools.
-        if (uiState.isDrawingTooLarge && uiState.inputMode == VerseNoteInputMode.TEXT) TooLargeMessage()
+        if (uiState.isDrawingTooLarge && uiState.inputMode == VerseNoteInputMode.TEXT) NoteDrawingTooLargeMessage()
         if (hasDeleteButton) {
             DeleteButton(onClick = { onEvent(VerseNoteUiEvent.OnDeleteClick) })
         }
@@ -201,16 +199,6 @@ private fun VerseNoteEditorContent(
 
 // Why: a note that is only handwriting opens on it a moment later, and the keyboard would flash up before that.
 private fun VerseNoteUiState.isLoadingDrawing(): Boolean = drawingStatus == NoteDrawingStatus.NONE && !isDrawingEditable
-
-@Composable
-private fun TooLargeMessage() {
-    Text(
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        text = stringResource(R.string.verse_note_too_large),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-    )
-}
 
 @Composable
 private fun DeleteButton(onClick: () -> Unit) {
