@@ -110,7 +110,7 @@ final class EpisodePlayerCommandTarget {
     @ObservationIgnored private var owner: UUID?
     #if os(iOS)
     /// Above a held key's pace, and below that of a key pressed again and again.
-    private static let longestRepeatInterval: TimeInterval = 0.12
+    private static let longestRepeatInterval: TimeInterval = 0.15
     @ObservationIgnored private var lastPress: (shortcut: EpisodePlayerShortcut, time: Date)?
     #endif
 
