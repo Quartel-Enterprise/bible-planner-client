@@ -8,9 +8,9 @@ import { PlaybackActionIcon, StageIconButton } from './EpisodeStageButtons'
 import { StageProgress, StageTime } from './EpisodeStageControls'
 import { EpisodeStageElements } from './EpisodeStageElements'
 import { SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
-import { toggleEpisodeMute } from './episodeVolume'
-import type { EpisodePictureInPictureControl, EpisodePlayer, EpisodePlayerEvents } from './model'
+import type { EpisodePictureInPictureControl, EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShortcut } from './model'
 import { canSkip, playbackActionLabel, sceneKey } from './playerFormat'
+import { pictureInPictureShortcuts } from './playerShortcuts'
 import { usePlayerShortcuts } from './usePlayerShortcuts'
 
 /** The 10 seconds a skip button moves by, written inside its arrow. */
@@ -42,10 +42,13 @@ const SUBTITLE_WHILE_PLAYING = cn(
  */
 export function EpisodePictureInPictureStage({
   player,
+  shortcuts,
   events,
   keySource,
 }: {
   player: EpisodePlayer
+  /** The page's, of which the window takes the ones that work in it. */
+  shortcuts: readonly EpisodePlayerShortcut[]
   events: EpisodePlayerEvents
   /** The window it is drawn in, which gets the keys pressed there. */
   keySource: Window
@@ -63,23 +66,9 @@ export function EpisodePictureInPictureStage({
     else if (player.status === 'ended') events.handleReplayClick()
     else events.handlePictureInPictureControlClick('play_pause')
   }
-  // Why: the other letters open or widen something in the tab behind.
+  const hasOpenNext = player.nextEpisode?.isLocked === false
   usePlayerShortcuts(
-    true,
-    canSkip(player.status),
-    {
-      onPlayPause: playPauseRetryOrReplay,
-      onSkipBackward: send('skip_backward'),
-      onSkipForward: send('skip_forward'),
-      letters: {
-        c: () => {
-          events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
-        },
-        m: () => {
-          toggleEpisodeMute(events)
-        },
-      },
-    },
+    { player, shortcuts: pictureInPictureShortcuts(shortcuts, hasOpenNext), events, actions: null },
     keySource,
   )
   return (
@@ -133,7 +122,7 @@ export function EpisodePictureInPictureStage({
                 <RotateCw aria-hidden />
               </SkipIcon>
             </StageIconButton>
-            {player.nextEpisode?.isLocked === false && (
+            {hasOpenNext && (
               // Why: out of the row, so play stays in the middle of the window; the narrowest one has no room for it.
               <StageIconButton
                 label={strings.nextEpisode}

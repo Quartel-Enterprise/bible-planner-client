@@ -1,6 +1,11 @@
 package com.quare.bibleplanner.android.navigation.root
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +43,7 @@ import androidx.navigation3.runtime.get
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventInfo
@@ -53,11 +59,14 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalIsStudyPaneShown
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalStudyPaneSupport
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
+import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelScene
 import com.quare.bibleplanner.android.navigation.root.strategy.ListDetailPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
@@ -67,6 +76,7 @@ import com.quare.bibleplanner.android.navigation.root.strategy.WideDialogSceneSt
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.SheetPaneKey
 import com.quare.bibleplanner.core.model.route.navigationSavedStateConfiguration
@@ -75,13 +85,14 @@ import com.quare.bibleplanner.core.presentation.snackbar.resolveText
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import org.koin.compose.koinInject
 
-// Why: from this width the day is a dialog over the plan and the reader gets its study beside it.
-private val studyPanelMinWidth = 700.dp
+// Why: from this width the day is a dialog over the plan and the sheets lay their controls out side by side.
+private val wideLayoutMinWidth = 700.dp
 private val dayDialogMinHeight = 480.dp
 private val bookPanelMinWidth = 840.dp
 private val bookPanelMinHeight = 480.dp
 private val bookListPaneDefaultWidth = 480.dp
 private val bookPaneMinWidth = 280.dp
+private val instantTransition: ContentTransform = EnterTransition.None togetherWith ExitTransition.None
 
 /*
  * Why: the native Android host of the shared back stack: it follows the Navigator's commands, tracks each
@@ -92,8 +103,9 @@ private val bookPaneMinWidth = 280.dp
 @Composable
 fun AndroidRootNavDisplay(
     entryFor: (NavKey) -> NavEntry<NavKey>,
-    readingFraction: Float,
-    readingFractionRange: ClosedFloatingPointRange<Float>,
+    isStudyPaneOpen: Boolean?,
+    getReadingFraction: (windowWidth: Float) -> Float,
+    getReadingFractionRange: (windowWidth: Float) -> ClosedFloatingPointRange<Float>,
     onReadingFractionCommit: (Float) -> Unit,
     modifier: Modifier = Modifier,
     overlaysBelowSnackbar: @Composable BoxScope.(isWide: Boolean, bottomInsetPx: () -> Float) -> Unit = { _, _ -> },
@@ -109,6 +121,7 @@ fun AndroidRootNavDisplay(
     val canNavigateForward by appBackStack.canNavigateForward.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     // Why: the remembered study panel strategy keeps calling the latest commit, not the first one it was built with.
+    val currentGetReadingFraction by rememberUpdatedState(getReadingFraction)
     val currentOnReadingFractionCommit by rememberUpdatedState(onReadingFractionCommit)
     TrackDestinationEffect(backStack.lastOrNull())
     AppSnackbarEffect(snackbarHostState)
@@ -126,6 +139,9 @@ fun AndroidRootNavDisplay(
      */
     var wasTabletop by rememberSaveable { mutableStateOf(false) }
     var wasBookHalfOpened by rememberSaveable { mutableStateOf(false) }
+    // Why: null until the remembered choice is read, and a recreated process keeps the pane it was showing until then.
+    var wasStudyPaneOpen by rememberSaveable { mutableStateOf(false) }
+    val isPaneOpen = isStudyPaneOpen ?: wasStudyPaneOpen
     val isTabletop = if (foldReading.isKnown) fold?.isTabletop == true else wasTabletop
     BoxWithConstraints(
         modifier = modifier
@@ -155,8 +171,25 @@ fun AndroidRootNavDisplay(
                 wasTabletop = isTabletop
                 wasBookHalfOpened = isBookHalfOpened
             }
+            wasStudyPaneOpen = isPaneOpen
         }
-        val isWide = !isTabletop && (maxWidth > studyPanelMinWidth || isBookHalfOpened)
+        val isWide = !isTabletop && (maxWidth > wideLayoutMinWidth || isBookHalfOpened)
+        val studyPaneSupport = if (isTabletop) {
+            StudyPaneSupport.UNAVAILABLE
+        } else {
+            StudyPaneSupport.getForWindow(
+                width = maxWidth.value,
+                height = maxHeight.value,
+                isSplitByVerticalHinge = isBookHalfOpened,
+            )
+        }
+        val isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen)
+        /*
+         * Why: the selected verses' panel sits beside the text where a pane could, open or closed. A short wide window
+         * (a phone on its side) has it there too, since over the bottom it would cover the text it is about.
+         */
+        val isSelectionBeside = isWide &&
+            (studyPaneSupport != StudyPaneSupport.UNAVAILABLE || maxHeight < dayDialogMinHeight)
         // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
         val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
         // Why: read through a state, so a rotation changes an open sheet's form without replacing its scene.
@@ -187,11 +220,11 @@ fun AndroidRootNavDisplay(
             )
         }
         val displayBackStack = rememberDisplayBackStack(
-            isWide = isWide,
+            isStudyPaneShown = isStudyPaneShown,
             backStack = backStack,
             appBackStack = appBackStack,
         )
-        // Why: after rememberDisplayBackStack, so the stack knows this window's width before a command runs.
+        // Why: after rememberDisplayBackStack, so the stack knows whether the pane shows before a command runs.
         NavigationCommandCollector(appBackStack)
         val displayedEntryCount = displayBackStack.size
         /*
@@ -211,6 +244,8 @@ fun AndroidRootNavDisplay(
             LocalIsWideLayout provides isWide,
             LocalWindowFold provides fold,
             LocalReaderSidePane provides readerSidePane,
+            LocalStudyPaneSupport provides studyPaneSupport,
+            LocalIsStudyPaneShown provides isStudyPaneShown,
         ) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -232,16 +267,16 @@ fun AndroidRootNavDisplay(
                             SheetSceneStrategy(isLandscape = { isLandscape }),
                             DialogSceneStrategy(),
                             remember(fitsWideDialog) { WideDialogSceneStrategy(isEnabled = fitsWideDialog) },
-                            remember(isWide, readingFraction, readingFractionRange, studyPanelFoldSplit) {
+                            remember(isStudyPaneShown, studyPanelFoldSplit) {
                                 StudyPanelSceneStrategy(
-                                    isWide = isWide,
-                                    readingFraction = readingFraction,
-                                    readingFractionRange = readingFractionRange,
+                                    isStudyPaneShown = isStudyPaneShown,
+                                    getReadingFraction = { windowWidth -> currentGetReadingFraction(windowWidth) },
+                                    getReadingFractionRange = getReadingFractionRange,
                                     foldSplit = studyPanelFoldSplit,
                                     onReadingFractionCommit = { fraction -> currentOnReadingFractionCommit(fraction) },
                                 )
                             },
-                            remember(isWide) { VerseSelectionSceneStrategy(isWide = isWide) },
+                            remember(isSelectionBeside) { VerseSelectionSceneStrategy(isBeside = isSelectionBeside) },
                             remember(
                                 isSidePanelEnabled,
                                 bookListPaneWidth,
@@ -255,8 +290,20 @@ fun AndroidRootNavDisplay(
                             },
                         ),
                         sharedTransitionScope = this@SharedTransitionLayout,
-                        transitionSpec = { navigationTransitions.createForwardTransition() },
-                        popTransitionSpec = { navigationTransitions.createBackwardTransition() },
+                        transitionSpec = {
+                            if (isTogglingStudyPane()) {
+                                instantTransition
+                            } else {
+                                navigationTransitions.createForwardTransition()
+                            }
+                        },
+                        popTransitionSpec = {
+                            if (isTogglingStudyPane()) {
+                                instantTransition
+                            } else {
+                                navigationTransitions.createBackwardTransition()
+                            }
+                        },
                         predictivePopTransitionSpec = { swipeEdge ->
                             navigationTransitions.createPredictiveBackTransition(swipeEdge = swipeEdge)
                         },
@@ -280,6 +327,13 @@ fun AndroidRootNavDisplay(
         }
     }
 }
+
+/*
+ * Why: the pane comes and goes beside a reader that stays, but the study is an entry of the stack, so NavDisplay would
+ * slide the reader away and back as if another page had opened.
+ */
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.isTogglingStudyPane(): Boolean =
+    initialState.key == targetState.key && (initialState is StudyPanelScene || targetState is StudyPanelScene)
 
 @Composable
 private fun TrackDestinationEffect(currentNavKey: NavKey?) {

@@ -12,7 +12,7 @@ import com.quare.bibleplanner.core.model.route.ReaderPaneKey
 import com.quare.bibleplanner.core.model.route.VerseSelectionPaneKey
 
 internal class VerseSelectionSceneStrategy(
-    private val isWide: Boolean,
+    private val isBeside: Boolean,
 ) : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
         val selectionEntry = entries.lastOrNull() ?: return null
@@ -27,7 +27,7 @@ internal class VerseSelectionSceneStrategy(
              * chapter, not on whatever opened it.
              */
             previousEntries = entries.dropLast(1),
-            isWide = isWide,
+            isBeside = isBeside,
         )
     }
 

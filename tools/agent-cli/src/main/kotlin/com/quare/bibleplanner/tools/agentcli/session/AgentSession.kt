@@ -2,9 +2,12 @@ package com.quare.bibleplanner.tools.agentcli.session
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.AppViewModel
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.ObserveStudyPaneOpen
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.presentation.snackbar.resolveText
@@ -19,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,6 +42,7 @@ class AgentSession(
     private val navigator: Navigator,
     private val snackbarController: AppSnackbarController,
     private val trackDestination: TrackDestination,
+    private val observeStudyPaneOpen: ObserveStudyPaneOpen,
     private val log: SessionLog,
     private val encoder: StateEncoder,
     private val timeSource: TimeSource,
@@ -47,6 +52,9 @@ class AgentSession(
     private val appBackStack = AppBackStack()
     private val entries = LinkedHashMap<NavKey, HeadlessEntry>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val studyPaneSupport = if (isWide) StudyPaneSupport.TOGGLEABLE else StudyPaneSupport.UNAVAILABLE
+    private val shownReports = mutableMapOf<NavKey, Boolean>()
+    private var isStudyPaneShown = false
     private var shownRoute: NavKey? = null
     lateinit var appEntry: HeadlessEntry
         private set
@@ -57,14 +65,19 @@ class AgentSession(
     val topEntry: HeadlessEntry
         get() = entries.getValue(stack.last())
 
-    // Why: on a wide window the study companion shares the screen with the day or chapter under it.
+    // Why: while its pane is open the study companion shares the screen with the day or chapter under it.
     val visibleViewModels: List<HeadlessViewModel>
         get() {
-            val shown = if (appBackStack.hasStudyCompanionOnTop) stack.takeLast(2) else stack.takeLast(1)
-            return shown.flatMap { route -> entries.getValue(route).viewModels }
+            return visibleRoutes.flatMap { route -> entries.getValue(route).viewModels }
         }
 
-    fun start(initialRoute: NavKey) {
+    private val visibleRoutes: List<NavKey>
+        get() {
+            val isStudyBeside = isStudyPaneShown && appBackStack.hasStudyCompanionOnTop
+            return if (isStudyBeside) stack.takeLast(2) else stack.takeLast(1)
+        }
+
+    suspend fun start(initialRoute: NavKey) {
         appEntry = entryFactory.create(
             route = null,
             parameter = null,
@@ -74,12 +87,10 @@ class AgentSession(
             .map(HeadlessViewModel::viewModel)
             .filterIsInstance<AppViewModel>()
             .forEach(AppViewModel::onAppForegrounded)
-        // Why: the width is set before the first command, since commands such as NavigateBack depend on it.
-        appBackStack.updateLayout(
-            isWide = isWide,
-            isCollapsingCompanion = false,
-        )
+        // Why: read before the first screen, or a first command would run as if a pane kept open were closed.
+        isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen = observeStudyPaneOpen().first())
         updateStack { appBackStack.restore(listOf(initialRoute)) }
+        scope.launch { observeStudyPaneOpen().collect(::updateStudyPane) }
         scope.launch {
             navigator.commands.collect { command ->
                 runCatching { execute(command) }.onFailure { error ->
@@ -105,6 +116,26 @@ class AgentSession(
             }
         }
     }
+
+    private fun updateStudyPane(isPaneOpen: Boolean) {
+        val isShown = studyPaneSupport.isPaneShown(isPaneOpen)
+        if (isShown == isStudyPaneShown) return
+        isStudyPaneShown = isShown
+        entries
+            .filterKeys { route -> route is ChapterStudyNavRoute }
+            .forEach { (route, entry) ->
+                entry.viewModels.forEach { viewModel -> viewModel.reportWidthClass(isLaidOutWide(route)) }
+            }
+        updateStack {
+            appBackStack.updateLayout(
+                isStudyPaneShown = isShown,
+                isClosingStudyPane = !isShown,
+            )
+        }
+    }
+
+    // Why: on a wide window whose pane is closed the chapter study is a page over the reader, as in the apps.
+    private fun isLaidOutWide(route: NavKey): Boolean = if (route is ChapterStudyNavRoute) isStudyPaneShown else isWide
 
     fun reset(initialRoute: NavKey) {
         updateStack { appBackStack.restore(listOf(initialRoute)) }
@@ -155,10 +186,10 @@ class AgentSession(
     private fun updateStack(change: () -> Unit) {
         val previousBackStack = stack
         change()
-        // Why: on a wide window the app opens the study beside the chapter on screen.
+        // Why: while its pane is open the app opens the study beside the chapter on screen.
         appBackStack.updateLayout(
-            isWide = isWide,
-            isCollapsingCompanion = false,
+            isStudyPaneShown = isStudyPaneShown,
+            isClosingStudyPane = false,
         )
         runCatching(::createMissingEntries).onFailure { error ->
             appBackStack.restore(previousBackStack)
@@ -167,11 +198,26 @@ class AgentSession(
         val backStack = stack
         entries.keys
             .filter { route -> route !in backStack }
-            .forEach { route -> entries.remove(route)?.close() }
+            .forEach { route ->
+                entries.remove(route)?.close()
+                shownReports.remove(route)
+            }
+        reportShownScreens()
         val top = backStack.lastOrNull()
         if (top != null && top != shownRoute) {
             shownRoute = top
             trackDestination(top)
+        }
+    }
+
+    // Why: screens tell their ViewModels when another page covers them, from the composition, which doesn't exist here.
+    private fun reportShownScreens() {
+        val shown = visibleRoutes
+        entries.toMap().forEach { (route, entry) ->
+            val isShown = route in shown
+            if (shownReports.put(route, isShown) != isShown) {
+                entry.viewModels.forEach { viewModel -> viewModel.reportShown(isShown) }
+            }
         }
     }
 
@@ -184,7 +230,12 @@ class AgentSession(
                         route = route,
                         parameter = screenCatalog.parameterFor(route),
                         viewModelClasses = screenCatalog.viewModelsFor(route::class),
-                    ).also { entry -> entry.viewModels.forEach { viewModel -> viewModel.reportWidthClass(isWide) } }
+                    ).also { entry ->
+                        entry.viewModels.forEach { viewModel ->
+                            viewModel.reportWidthClass(isLaidOutWide(route))
+                            viewModel.reportStudyPaneSupport(studyPaneSupport)
+                        }
+                    }
             }
         }.onFailure { error ->
             created.values.forEach(HeadlessEntry::close)

@@ -25,7 +25,7 @@ import org.koin.mp.KoinPlatform
  * "app_language", "contact_support", "read", "release_notes", "bible_version", "edit_plan_start_date",
  * "study_suggestion", "reader_appearance", "annotations", "chapter_study", "day_study", "book_details",
  * "episode_series", "episode_player", "day_reading_complete", "pending_bible_updates", "delete_version", "donation",
- * "pix_qr",
+ * "pix_qr", "mobile_app",
  * "verse_selection", "verse_note", "delete_highlight_color", "add_notes_free_warning", "chat", "login",
  * "login_warning", "login_sync_nudge", "paywall", "paywall_teaser", "congrats", "subscription_details",
  * "account_details", "rename_device", "edit_profile", "edit_name", "edit_photo_source", "expanded_photo",

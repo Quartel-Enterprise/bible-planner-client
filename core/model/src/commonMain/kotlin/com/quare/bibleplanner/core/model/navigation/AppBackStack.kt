@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /*
  * Why: the back stack lives outside any UI toolkit so Compose, SwiftUI and React draw the same
- * entries; each UI only reports its width and the back or forward gestures it receives.
+ * entries; each UI only reports whether it shows the study beside the reader and the back or forward gestures it
+ * receives.
  */
 class AppBackStack(
     initialRoute: NavKey = MainNavRoute,
@@ -27,7 +28,7 @@ class AppBackStack(
     val canNavigateForward: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
-    var isWide: Boolean = false
+    var isStudyPaneShown: Boolean = false
         private set
 
     val hasStudyCompanionOnTop: Boolean
@@ -52,7 +53,7 @@ class AppBackStack(
 
                 is NavigationCommand.NavigateReplacingTop -> controller.navigateReplacingTop(
                     route = command.route,
-                    isWide = isWide,
+                    isStudyPaneShown = isStudyPaneShown,
                 )
 
                 is NavigationCommand.NavigateReplacing -> controller.navigateReplacing(
@@ -60,22 +61,22 @@ class AppBackStack(
                     route = command.route,
                 )
 
-                NavigationCommand.NavigateBack -> controller.navigateBack(isWide)
+                NavigationCommand.NavigateBack -> controller.navigateBack(isStudyPaneShown)
 
                 is NavigationCommand.NavigateBackFrom -> if (backStack.lastOrNull() == command.route) {
-                    controller.navigateBack(isWide)
+                    controller.navigateBack(isStudyPaneShown)
                 }
 
                 is NavigationCommand.Close -> controller.close(
                     route = command.route,
-                    isWide = isWide,
+                    isStudyPaneShown = isStudyPaneShown,
                 )
             }
         }
     }
 
     fun navigateBack() {
-        update { controller.navigateBack(isWide) }
+        update { controller.navigateBack(isStudyPaneShown) }
     }
 
     fun navigateForward() {
@@ -83,14 +84,14 @@ class AppBackStack(
     }
 
     fun updateLayout(
-        isWide: Boolean,
-        isCollapsingCompanion: Boolean,
+        isStudyPaneShown: Boolean,
+        isClosingStudyPane: Boolean,
     ) {
         update {
-            this.isWide = isWide
+            this.isStudyPaneShown = isStudyPaneShown
             backStack.syncStudyPanelCompanion(
-                isWide = isWide,
-                isCollapsingCompanion = isCollapsingCompanion,
+                isStudyPaneShown = isStudyPaneShown,
+                isClosingStudyPane = isClosingStudyPane,
             )
         }
     }

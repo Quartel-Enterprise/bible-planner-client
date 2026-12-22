@@ -43,8 +43,8 @@ internal class StudyPanelScene(
     private val detailEntry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
     private val foldSplit: StudyPanelFoldSplit?,
-    initialReadingFraction: Float,
-    readingFractionRange: ClosedFloatingPointRange<Float>,
+    getReadingFraction: (windowWidth: Float) -> Float,
+    getReadingFractionRange: (windowWidth: Float) -> ClosedFloatingPointRange<Float>,
     onReadingFractionCommit: (Float) -> Unit,
 ) : Scene<NavKey> {
     override val entries: List<NavEntry<NavKey>> = listOf(mainEntry, detailEntry)
@@ -54,8 +54,8 @@ internal class StudyPanelScene(
             DraggableSplitLayout(
                 mainEntry = mainEntry,
                 detailEntry = detailEntry,
-                initialReadingFraction = initialReadingFraction,
-                readingFractionRange = readingFractionRange,
+                getReadingFraction = getReadingFraction,
+                getReadingFractionRange = getReadingFractionRange,
                 onReadingFractionCommit = onReadingFractionCommit,
             )
         } else {
@@ -67,6 +67,7 @@ internal class StudyPanelScene(
         }
     }
 
+    // Why: neither a saved drag nor a resized window makes a new scene; the content reads the share it lays out with.
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
@@ -94,11 +95,13 @@ internal class StudyPanelScene(
 private fun DraggableSplitLayout(
     mainEntry: NavEntry<NavKey>,
     detailEntry: NavEntry<NavKey>,
-    initialReadingFraction: Float,
-    readingFractionRange: ClosedFloatingPointRange<Float>,
+    getReadingFraction: (windowWidth: Float) -> Float,
+    getReadingFractionRange: (windowWidth: Float) -> ClosedFloatingPointRange<Float>,
     onReadingFractionCommit: (Float) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val windowWidth = maxWidth.value
+        val initialReadingFraction = getReadingFraction(windowWidth)
         var readingFraction by remember(initialReadingFraction) {
             mutableFloatStateOf(initialReadingFraction)
         }
@@ -108,7 +111,7 @@ private fun DraggableSplitLayout(
         val draggableState = rememberDraggableState { deltaPx ->
             if (totalWidthPx > 0f) {
                 readingFraction = (readingFraction + dragSign * deltaPx / totalWidthPx)
-                    .coerceIn(readingFractionRange)
+                    .coerceIn(getReadingFractionRange(windowWidth))
             }
         }
         Row(modifier = Modifier.fillMaxSize()) {

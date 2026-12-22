@@ -9,12 +9,15 @@ internal class FakeDayStudyPanelRatioRepository(
 ) : DayStudyPanelRatioRepository {
     private val readingFraction = MutableStateFlow(initialFraction)
 
+    var writeError: Throwable? = null
+
     var lastSetFraction: Float? = null
         private set
 
     override fun observeReadingFraction(): Flow<Float?> = readingFraction
 
     override suspend fun setReadingFraction(fraction: Float) {
+        writeError?.let { throw it }
         lastSetFraction = fraction
         readingFraction.value = fraction
     }

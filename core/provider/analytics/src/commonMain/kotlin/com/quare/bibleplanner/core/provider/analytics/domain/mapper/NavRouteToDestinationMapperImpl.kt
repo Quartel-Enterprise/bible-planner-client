@@ -37,6 +37,7 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.MaterialYouBottomSheetNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -222,6 +223,8 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         )
 
         is PixQrNavRoute -> createDialogDestination("pix_qr")
+
+        is MobileAppNavRoute -> createDialogDestination("mobile_app")
 
         is ReadNavRoute -> createScreenDestination(
             name = "read",

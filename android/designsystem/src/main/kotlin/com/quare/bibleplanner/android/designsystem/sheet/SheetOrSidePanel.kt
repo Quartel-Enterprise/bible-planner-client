@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
+import com.quare.bibleplanner.android.designsystem.key.WindowEscapeKeyEffect
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 
 private val sidePanelTopPadding = 16.dp
@@ -57,6 +58,9 @@ fun SheetOrSidePanel(
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-        content = { content(false) },
+        content = {
+            WindowEscapeKeyEffect(onClose)
+            content(false)
+        },
     )
 }

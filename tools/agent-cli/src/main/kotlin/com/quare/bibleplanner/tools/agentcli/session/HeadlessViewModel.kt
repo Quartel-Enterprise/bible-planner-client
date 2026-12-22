@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.tools.agentcli.session
 
 import androidx.lifecycle.ViewModel
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.tools.agentcli.json.ArgumentDecoder
 import com.quare.bibleplanner.tools.agentcli.json.StateEncoder
 import com.quare.bibleplanner.tools.agentcli.json.findConcreteSubclasses
@@ -101,10 +102,34 @@ class HeadlessViewModel(
 
     // Why: screens report their width class from the composition, which doesn't exist here.
     fun reportWidthClass(isWide: Boolean) {
-        val eventType = eventTypes.firstOrNull { eventType -> eventType.simpleName == WIDTH_CLASS_CHANGED } ?: return
+        reportLayout(
+            eventName = WIDTH_CLASS_CHANGED,
+            value = isWide,
+        )
+    }
+
+    fun reportStudyPaneSupport(support: StudyPaneSupport) {
+        reportLayout(
+            eventName = STUDY_PANE_SUPPORT_CHANGED,
+            value = support,
+        )
+    }
+
+    fun reportShown(isShown: Boolean) {
+        reportLayout(
+            eventName = SHOWN_CHANGE,
+            value = isShown,
+        )
+    }
+
+    private fun reportLayout(
+        eventName: String,
+        value: Any,
+    ) {
+        val eventType = eventTypes.firstOrNull { eventType -> eventType.simpleName == eventName } ?: return
         val constructor = eventType.primaryConstructor ?: return
         constructor.isAccessible = true
-        send(constructor.call(isWide))
+        send(constructor.call(value))
     }
 
     suspend fun call(
@@ -200,6 +225,8 @@ class HeadlessViewModel(
     private companion object {
         const val ON_EVENT = "onEvent"
         const val WIDTH_CLASS_CHANGED = "OnWidthClassChanged"
+        const val SHOWN_CHANGE = "OnShownChange"
+        const val STUDY_PANE_SUPPORT_CHANGED = "OnStudyPaneSupportChanged"
         const val ACTION_MAX_ITEMS = 20
     }
 }

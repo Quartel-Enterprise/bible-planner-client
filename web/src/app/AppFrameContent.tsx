@@ -15,6 +15,8 @@ interface Props {
   ownerTab: TabKey | undefined
   /** Goes back on the shared back stack until the main screen shows. */
   onPopToMain: () => void
+  /** What the desktop's sidebar shows at its end, undefined for nothing. */
+  sidebarFooter?: ReactNode
   /** The screens of the back stack. */
   children: ReactNode
 }
@@ -24,7 +26,15 @@ interface Props {
  * while a day opens inside it, instead of each screen drawing a frame of its own. Picking a tab from a screen pushed
  * over the main one goes back to the main screen first.
  */
-export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
+export function AppFrameContent({
+  tabs,
+  shownKind,
+  stackSize,
+  ownerTab,
+  onPopToMain,
+  sidebarFooter,
+  children,
+}: Props) {
   // Why: a stack restored before the first render (a page back from a web sign-in) starts in the tab it belongs to.
   const [currentKey, setCurrentKey] = useState<TabKey>(ownerTab ?? 'plans')
   /*
@@ -89,6 +99,7 @@ export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToM
         isTabShown={isMainShown}
         isFramed={frame !== undefined}
         hasBottomBar={frame?.hasBottomBar ?? false}
+        sidebarFooter={sidebarFooter}
         onTabSelect={(key) => {
           for (const listener of beforeTabSelect) listener()
           onPopToMain()

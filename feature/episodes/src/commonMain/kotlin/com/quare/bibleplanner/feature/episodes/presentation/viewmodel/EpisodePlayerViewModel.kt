@@ -49,7 +49,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedSwitchUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerPlaybackUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -129,6 +130,8 @@ class EpisodePlayerViewModel internal constructor(
             countdownSeconds = null,
             hasCheckedPlayback = false,
             celebratedHereEpisodeCount = null,
+            shortcuts = emptyList(),
+            shortcutEdit = null,
         ),
     )
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
@@ -251,12 +254,6 @@ class EpisodePlayerViewModel internal constructor(
 
     override fun handleEvent(event: EpisodePlayerUiEvent) {
         when (event) {
-            EpisodePlayerUiEvent.OnSkipForwardClick -> playbackController.skipForward()
-
-            EpisodePlayerUiEvent.OnSkipBackwardClick -> playbackController.skipBackward()
-
-            is EpisodePlayerUiEvent.OnSeek -> playbackController.seekTo(event.positionSeconds.seconds)
-
             is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(event.lineNumber)
 
             is EpisodePlayerUiEvent.OnTimelinePartsToggle,
@@ -274,7 +271,7 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnTranscriptClose -> localState.update { it.copy(isTranscriptOpen = false) }
 
-            is EpisodePlayerSavedSwitchUiEvent -> viewModelScope.launch { savedSettings.set(event) }
+            is EpisodePlayerSavedUiEvent -> viewModelScope.launch { savedSettings.onEvent(event) }
 
             is EpisodePlayerUiEvent.OnSheetOpen -> localState.update { it.copy(openSheet = event.sheet) }
 
@@ -336,15 +333,13 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnVisibleChange -> isVisible.value = event.isVisible
 
-            EpisodePlayerUiEvent.OnPlayPauseClick,
-            is EpisodePlayerUiEvent.OnPictureInPictureChange,
-            is EpisodePlayerUiEvent.OnPictureInPictureControlClick,
-            -> playbackControls.onEvent(
+            is EpisodePlayerPlaybackUiEvent -> playbackControls.onEvent(
                 event = event,
                 session = currentSessionOrNull(),
                 bookId = bookId,
                 episodeNumber = localState.value.episodeNumber,
-                playNext = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) },
+                state = uiState.value,
+                send = ::onEvent,
             )
 
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)

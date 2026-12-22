@@ -17,4 +17,6 @@ internal data class EpisodePlayerLocalStateModel(
     val countdownSeconds: Int?,
     val hasCheckedPlayback: Boolean,
     val celebratedHereEpisodeCount: Int?,
+    val shortcuts: List<EpisodePlayerShortcutUiModel>,
+    val shortcutEdit: EpisodePlayerShortcutEditUiModel?,
 )

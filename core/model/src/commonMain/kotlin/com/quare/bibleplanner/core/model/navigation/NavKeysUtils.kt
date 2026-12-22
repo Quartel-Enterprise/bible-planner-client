@@ -3,9 +3,9 @@ package com.quare.bibleplanner.core.model.navigation
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 
-internal fun MutableList<NavKey>.popBackEntries(isWide: Boolean): List<NavKey> {
+internal fun MutableList<NavKey>.popBackEntries(isStudyPaneShown: Boolean): List<NavKey> {
     val removed = mutableListOf<NavKey>()
-    if (isWide && hasStudyCompanionOnTop() && canPopEntry) {
+    if (isStudyPaneShown && hasStudyCompanionOnTop() && canPopEntry) {
         removeLastOrNull()?.let(removed::add)
     }
     if (canPopEntry) {
@@ -18,11 +18,11 @@ internal fun MutableList<NavKey>.popBackEntries(isWide: Boolean): List<NavKey> {
  * Why: the selection panel and the study beside a screen belong to it, so replacing the screen
  * removes them too; leaving the panel would replace it instead and keep the old screen under the new one.
  */
-internal fun MutableList<NavKey>.removeTopScreen(isWide: Boolean) {
+internal fun MutableList<NavKey>.removeTopScreen(isStudyPaneShown: Boolean) {
     if (lastOrNull() == VerseSelectionNavRoute) {
         removeLastOrNull()
     }
-    if (isWide && hasStudyCompanionOnTop()) {
+    if (isStudyPaneShown && hasStudyCompanionOnTop()) {
         removeLastOrNull()
     }
     removeLastOrNull()

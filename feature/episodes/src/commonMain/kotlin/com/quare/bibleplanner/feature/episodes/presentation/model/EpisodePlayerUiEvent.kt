@@ -13,25 +13,56 @@ import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
 sealed interface EpisodePlayerUiEvent : UiEvent {
     // Why: whether the tap plays or pauses is only known from the player's state.
-    data object OnPlayPauseClick : EpisodePlayerUiEvent {
+    data object OnPlayPauseClick : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED,
         )
     }
 
-    data object OnSkipForwardClick : EpisodePlayerUiEvent {
+    data object OnSkipForwardClick : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SKIP_FORWARD)
     }
 
-    data object OnSkipBackwardClick : EpisodePlayerUiEvent {
+    data object OnSkipBackwardClick : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SKIP_BACKWARD)
+    }
+
+    // Why: the keys' skip, back when negative; a held key repeats it many times, so only its first press counts.
+    data class OnSkipBy(
+        val seconds: Int,
+        val isRepeat: Boolean,
+    ) : EpisodePlayerPlaybackUiEvent {
+        override val analytics: EventAnalytics = when {
+            isRepeat -> EventAnalytics.NotTracked
+            seconds < 0 -> createControlAnalytics(EpisodePlayerControl.SKIP_BACKWARD)
+            else -> createControlAnalytics(EpisodePlayerControl.SKIP_FORWARD)
+        }
     }
 
     // Why: seconds rather than a Duration, which reaches Swift and JavaScript as an encoded Long.
     data class OnSeek(
         val positionSeconds: Double,
-    ) : EpisodePlayerUiEvent {
+    ) : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SEEK)
+    }
+
+    // Why: isRepeat is a held key's; whether this is the shortcut's first use in the player is only known here.
+    data class OnShortcutPress(
+        val shortcut: EpisodePlayerShortcut,
+        val isRepeat: Boolean,
+    ) : EpisodePlayerPlaybackUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_USED,
+        )
+    }
+
+    // Why: a digit's press, SEEK_TO_PERCENT, which alone says where to seek.
+    data class OnShortcutPercentPress(
+        val percent: Int,
+    ) : EpisodePlayerPlaybackUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_USED,
+        )
     }
 
     data class OnTranscriptLineClick(
@@ -335,7 +366,7 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     data class OnPictureInPictureChange(
         val isActive: Boolean,
         val isDismissed: Boolean,
-    ) : EpisodePlayerUiEvent {
+    ) : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_PIP_ENTERED,
         )
@@ -344,7 +375,7 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     // Why: whether play/pause plays or pauses, and whether a next episode can play, are only known from the state.
     data class OnPictureInPictureControlClick(
         val control: EpisodePictureInPictureControl,
-    ) : EpisodePlayerUiEvent {
+    ) : EpisodePlayerPlaybackUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED,
         )

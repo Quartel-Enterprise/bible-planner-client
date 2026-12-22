@@ -171,6 +171,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 | `LoginWarningNavRoute` | `login_warning` | `dialog` | `reason` |
 | `LogoutNavRoute` | `logout` | `dialog` | — |
 | `MaterialYouBottomSheetNavRoute` | `material_you` | `dialog` | — |
+| `MobileAppNavRoute` | `mobile_app` | `dialog` | — |
 | `NotificationPermissionNavRoute` | `notification_permission` | `dialog` | — |
 | `PaywallNavRoute` | `paywall` | `screen` | `source` |
 | `PendingBibleUpdatesNavRoute` | `pending_bible_updates` | `dialog` | — |
@@ -337,6 +338,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [reader_vertical_reading_toggled](events/reader_vertical_reading_toggled.md) | P2 | Reader |
 | [reader_note_icon_toggled](events/reader_note_icon_toggled.md) | P2 | Reader |
 | [reader_side_panel_selected](events/reader_side_panel_selected.md) | P2 | Reader |
+| [reader_study_pane_toggled](events/reader_study_pane_toggled.md) | P2 | Reader |
 | [reader_more_options_opened](events/reader_more_options_opened.md) | P2 | Reader |
 | [reader_more_option_selected](events/reader_more_option_selected.md) | P2 | Reader |
 
@@ -388,6 +390,12 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_player_theater_mode_toggled](events/episode_player_theater_mode_toggled.md) | P2 | Episodes |
 | [episode_player_volume_changed](events/episode_player_volume_changed.md) | P2 | Episodes |
 | [episode_player_mute_toggled](events/episode_player_mute_toggled.md) | P2 | Episodes |
+| [episode_player_shortcut_used](events/episode_player_shortcut_used.md) | P2 | Episodes |
+| [episode_player_shortcut_edit_started](events/episode_player_shortcut_edit_started.md) | P2 | Episodes |
+| [episode_player_shortcut_edit_cancelled](events/episode_player_shortcut_edit_cancelled.md) | P2 | Episodes |
+| [episode_player_shortcut_changed](events/episode_player_shortcut_changed.md) | P2 | Episodes |
+| [episode_player_shortcut_refused](events/episode_player_shortcut_refused.md) | P2 | Episodes |
+| [episode_player_shortcuts_restored](events/episode_player_shortcuts_restored.md) | P2 | Episodes |
 | [episode_player_sheet_opened](events/episode_player_sheet_opened.md) | P2 | Episodes |
 | [episode_player_sheet_dismissed](events/episode_player_sheet_dismissed.md) | P2 | Episodes |
 | [episode_player_subtitles_toggled](events/episode_player_subtitles_toggled.md) | P2 | Episodes |
@@ -624,6 +632,10 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [profile_option_clicked](events/profile_option_clicked.md) | P1 | Settings |
 | [rate_app_store_clicked](events/rate_app_store_clicked.md) | P2 | Settings |
 | [rate_app_store_dismissed](events/rate_app_store_dismissed.md) | P3 | Settings |
+| [mobile_app_callout_clicked](events/mobile_app_callout_clicked.md) | P2 | Settings |
+| [mobile_app_callout_dismissed](events/mobile_app_callout_dismissed.md) | P2 | Settings |
+| [mobile_app_store_clicked](events/mobile_app_store_clicked.md) | P2 | Settings |
+| [mobile_app_dismissed](events/mobile_app_dismissed.md) | P3 | Settings |
 | [edit_profile_clicked](events/edit_profile_clicked.md) | P2 | Settings |
 | [profile_avatar_clicked](events/profile_avatar_clicked.md) | P2 | Settings |
 | [edit_profile_name_clicked](events/edit_profile_name_clicked.md) | P2 | Settings |

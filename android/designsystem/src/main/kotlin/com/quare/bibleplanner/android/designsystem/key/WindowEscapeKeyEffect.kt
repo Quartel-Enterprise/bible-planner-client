@@ -1,0 +1,28 @@
+package com.quare.bibleplanner.android.designsystem.key
+
+import android.view.KeyEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
+
+/*
+ * Why: a sheet is a window of its own, where a touch leaves nothing focused for a key modifier to hear from. This hears
+ * what the whole window left unhandled, so it goes inside the sheet's content.
+ */
+@Composable
+fun WindowEscapeKeyEffect(onEscape: () -> Unit) {
+    val view = LocalView.current
+    val currentOnEscape by rememberUpdatedState(onEscape)
+    DisposableEffect(view) {
+        val listener = ViewCompat.OnUnhandledKeyEventListenerCompat { _, event ->
+            val isEscape = event.keyCode == KeyEvent.KEYCODE_ESCAPE
+            if (isEscape && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) currentOnEscape()
+            isEscape
+        }
+        ViewCompat.addOnUnhandledKeyEventListener(view, listener)
+        onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
+    }
+}
