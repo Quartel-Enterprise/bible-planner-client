@@ -13,6 +13,7 @@ import kotlin.test.assertTrue
 internal class ChapterVersesUiModelMapperTest {
     private val noAnnotations = ChapterAnnotations(
         highlightColorByVerse = emptyMap(),
+        highlightRangesByVerse = emptyMap(),
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),
@@ -114,6 +115,7 @@ internal class ChapterVersesUiModelMapperTest {
         )
         val annotations = ChapterAnnotations(
             highlightColorByVerse = emptyMap(),
+            highlightRangesByVerse = emptyMap(),
             savedVerseNumbers = setOf(2),
             noteIdByVerse = mapOf(2 to "note-id"),
             noteVerseNumbersById = mapOf("note-id" to listOf(2)),

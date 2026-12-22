@@ -6,7 +6,9 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.feature.verse.annotations.domain.model.AnnotationEntry
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -38,6 +40,7 @@ internal fun samplePassage(
     chapterNumber: Int = 1,
     verseNumbers: List<Int> = listOf(1),
     highlightColor: HighlightColor? = null,
+    phraseColors: List<HighlightColor> = emptyList(),
     isSaved: Boolean = false,
     noteText: String? = null,
     updatedAt: Long = sampleNow,
@@ -51,6 +54,19 @@ internal fun samplePassage(
         chapter = chapter,
         verseNumbers = verseNumbers,
         highlightColor = highlightColor,
+        highlightRanges = phraseColors.mapIndexed { index, color ->
+            VerseHighlightRange(
+                ref = VerseRef(
+                    chapter = chapter,
+                    verseNumber = verseNumbers.first(),
+                ),
+                startOffset = index * 3,
+                endOffset = index * 3 + 2,
+                color = color,
+                quote = "In",
+                updatedAtEpochMillis = updatedAt,
+            )
+        },
         isSaved = isSaved,
         note = noteText?.let { text ->
             VerseNote(

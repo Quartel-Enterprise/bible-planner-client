@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceDao
 import com.quare.bibleplanner.core.provider.room.dao.UserDeviceDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightDao
+import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightRangeDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.core.provider.room.invalidation.RoomTableInvalidationObserver
@@ -53,6 +54,7 @@ val roomModule = module {
     single<UserDeviceDao> { get<AppDatabase>().userDeviceDao() }
     single<ProfileDao> { get<AppDatabase>().profileDao() }
     single<VerseHighlightDao> { get<AppDatabase>().verseHighlightDao() }
+    single<VerseHighlightRangeDao> { get<AppDatabase>().verseHighlightRangeDao() }
     single<SavedVerseDao> { get<AppDatabase>().savedVerseDao() }
     single<VerseNoteDao> { get<AppDatabase>().verseNoteDao() }
     single<HighlightPaletteColorDao> { get<AppDatabase>().highlightPaletteColorDao() }

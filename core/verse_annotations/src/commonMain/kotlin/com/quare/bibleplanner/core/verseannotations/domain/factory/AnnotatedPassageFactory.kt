@@ -3,18 +3,22 @@ package com.quare.bibleplanner.core.verseannotations.domain.factory
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.SavedVerse
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseMark
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 
 internal class AnnotatedPassageFactory {
     fun create(
         highlights: List<VerseHighlight>,
+        phrases: List<VersePhraseHighlights>,
         savedVerses: List<SavedVerse>,
         notes: List<VerseNote>,
     ): List<AnnotatedPassage> {
         val markByRef = createMarks(
             highlights = highlights,
+            phrases = phrases,
             savedVerses = savedVerses,
         )
         val claimedRefs = mutableSetOf<VerseRef>()
@@ -39,19 +43,29 @@ internal class AnnotatedPassageFactory {
 
     private fun createMarks(
         highlights: List<VerseHighlight>,
+        phrases: List<VersePhraseHighlights>,
         savedVerses: List<SavedVerse>,
     ): Map<VerseRef, VerseMark> {
-        val highlightByRef = highlights.associateBy { it.ref }
+        // Why: the verse's own colour comes last, so it wins over the one of a range its text no longer holds.
+        val highlightByRef = (phrases.mapNotNull(VersePhraseHighlights::displacedHighlight) + highlights)
+            .associateBy { it.ref }
+        val rangesByRef = phrases
+            .filter { it.ranges.isNotEmpty() }
+            .associate { it.ref to it.ranges }
         val savedVerseByRef = savedVerses.associateBy { it.ref }
-        return (highlightByRef.keys + savedVerseByRef.keys).associateWith { ref ->
+        return (highlightByRef.keys + rangesByRef.keys + savedVerseByRef.keys).associateWith { ref ->
             val highlight = highlightByRef[ref]
+            val ranges = rangesByRef[ref].orEmpty()
             val savedVerse = savedVerseByRef[ref]
             VerseMark(
                 color = highlight?.color,
+                highlightRanges = ranges,
                 isSaved = savedVerse != null,
-                updatedAtEpochMillis = listOfNotNull(
-                    highlight?.updatedAtEpochMillis,
-                    savedVerse?.updatedAtEpochMillis,
+                updatedAtEpochMillis = (
+                    ranges.map { it.updatedAtEpochMillis } + listOfNotNull(
+                        highlight?.updatedAtEpochMillis,
+                        savedVerse?.updatedAtEpochMillis,
+                    )
                 ).max(),
             )
         }
@@ -77,6 +91,7 @@ internal class AnnotatedPassageFactory {
             chapter = chapter,
             verseNumbers = sortedVerseNumbers,
             highlightColor = sharedMark?.color,
+            highlightRanges = sharedMark?.highlightRanges.orEmpty(),
             isSaved = sharedMark?.isSaved == true,
             note = this,
             updatedAtEpochMillis = if (canClaim) {
@@ -105,6 +120,7 @@ internal class AnnotatedPassageFactory {
                         chapter = chapter,
                         verseNumbers = run.map { (ref, _) -> ref.verseNumber },
                         highlightColor = mark.color,
+                        highlightRanges = mark.highlightRanges,
                         isSaved = mark.isSaved,
                         note = null,
                         updatedAtEpochMillis = run.maxOf { (_, runMark) -> runMark.updatedAtEpochMillis },
@@ -112,5 +128,10 @@ internal class AnnotatedPassageFactory {
                 }
         }
 
-    private fun VerseMark.toLookKey(): Pair<String?, Boolean> = color?.key to isSaved
+    // Why: a range belongs to its verse alone, so a verse with ranges never looks like the one beside it.
+    private fun VerseMark.toLookKey(): Triple<String?, List<VerseHighlightRange>, Boolean> = Triple(
+        first = color?.key,
+        second = highlightRanges,
+        third = isSaved,
+    )
 }

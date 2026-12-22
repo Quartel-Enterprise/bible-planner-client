@@ -113,7 +113,8 @@ internal class AnnotationsContentFactory(
     ): List<ColorFilterUiModel> {
         val presetColors = PresetHighlightColor.entries.map(HighlightColor::Preset)
         val customColors = datedEntries
-            .mapNotNull { it.entry.passage.highlightColor as? HighlightColor.Custom }
+            .flatMap { it.entry.passage.allHighlightColors }
+            .filterIsInstance<HighlightColor.Custom>()
             .distinctBy { it.key }
         val candidates = datedEntries.filter { dated ->
             dated.matchesType(filters.type) &&
@@ -221,13 +222,13 @@ internal class AnnotationsContentFactory(
 
     private fun DatedAnnotationEntry.matchesType(type: AnnotationTypeFilter): Boolean = when (type) {
         AnnotationTypeFilter.ALL -> true
-        AnnotationTypeFilter.HIGHLIGHTS -> entry.passage.highlightColor != null
+        AnnotationTypeFilter.HIGHLIGHTS -> entry.passage.allHighlightColors.isNotEmpty()
         AnnotationTypeFilter.SAVED -> entry.passage.isSaved
         AnnotationTypeFilter.NOTES -> entry.passage.note != null
     }
 
     private fun DatedAnnotationEntry.matchesColor(color: HighlightColor?): Boolean =
-        color == null || entry.passage.highlightColor?.key == color.key
+        color == null || entry.passage.allHighlightColors.any { it.key == color.key }
 
     private fun DatedAnnotationEntry.matchesBook(bookId: BookId?): Boolean =
         bookId == null || entry.passage.chapter.bookId == bookId

@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceDao
 import com.quare.bibleplanner.core.provider.room.dao.UserDeviceDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightDao
+import com.quare.bibleplanner.core.provider.room.dao.VerseHighlightRangeDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
@@ -94,7 +95,7 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         EpisodeProgressEntity::class,
         EpisodeDownloadEntity::class,
     ],
-    version = 24,
+    version = 25,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -176,6 +177,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
             to = 24,
             spec = Migration23To24Spec::class,
         ),
+        AutoMigration(
+            from = 24,
+            to = 25,
+        ),
     ],
     exportSchema = true,
 )
@@ -207,6 +212,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDraftDao(): ChatDraftDao
 
     abstract fun verseHighlightDao(): VerseHighlightDao
+
+    abstract fun verseHighlightRangeDao(): VerseHighlightRangeDao
 
     abstract fun savedVerseDao(): SavedVerseDao
 
