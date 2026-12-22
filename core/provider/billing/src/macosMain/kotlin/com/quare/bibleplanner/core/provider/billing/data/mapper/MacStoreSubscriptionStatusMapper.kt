@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreEntitlement
 import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
@@ -9,7 +8,6 @@ import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 
 internal class MacStoreSubscriptionStatusMapper(
-    private val localDateTimeProvider: LocalDateTimeProvider,
     private val proPlanTypeMapper: ProPlanTypeMapper,
     private val managementUrlMapper: ManagementUrlMapper,
 ) {
@@ -18,8 +16,8 @@ internal class MacStoreSubscriptionStatusMapper(
         return SubscriptionStatus.Pro(
             planType = proPlanTypeMapper.map(entitlement.productIdentifier),
             productIdentifier = entitlement.productIdentifier,
-            purchaseDate = entitlement.latestPurchaseDateMillis?.let(localDateTimeProvider::getLocalDateTime),
-            expirationDate = entitlement.expirationDateMillis?.let(localDateTimeProvider::getLocalDateTime),
+            purchaseTimestamp = entitlement.latestPurchaseDateMillis,
+            expirationTimestamp = entitlement.expirationDateMillis,
             willRenew = entitlement.willRenew,
             store = entitlement.store,
             managementUrl = managementUrlMapper.map(

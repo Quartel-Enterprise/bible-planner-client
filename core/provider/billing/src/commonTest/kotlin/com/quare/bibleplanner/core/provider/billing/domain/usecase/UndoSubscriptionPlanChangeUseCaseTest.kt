@@ -10,7 +10,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePack
 import com.quare.bibleplanner.core.provider.billing.domain.repository.FakePendingPlanChangeRepository
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class UndoSubscriptionPlanChangeUseCaseTest {
-    private val expirationDate = LocalDateTime.parse("2027-01-15T10:00")
+    private val expirationTimestamp = 1_800_007_200_000L
     private val monthlyPackage = planPackage(type = StorePackageType.MONTHLY)
     private val annualPackage = planPackage(type = StorePackageType.ANNUAL)
 
@@ -200,8 +199,8 @@ internal class UndoSubscriptionPlanChangeUseCaseTest {
     ): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = planType,
         productIdentifier = productIdentifier,
-        purchaseDate = null,
-        expirationDate = expirationDate,
+        purchaseTimestamp = null,
+        expirationTimestamp = expirationTimestamp,
         willRenew = true,
         store = PurchaseStore.APP_STORE,
         managementUrl = null,
@@ -210,7 +209,7 @@ internal class UndoSubscriptionPlanChangeUseCaseTest {
     private fun keptChange(): PendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
-        effectiveDate = expirationDate,
+        effectiveTimestamp = expirationTimestamp,
     )
 
     private fun prepareScenario(

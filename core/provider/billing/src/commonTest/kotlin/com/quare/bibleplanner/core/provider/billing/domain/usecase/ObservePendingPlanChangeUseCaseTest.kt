@@ -10,14 +10,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class ObservePendingPlanChangeUseCaseTest {
-    private val effectiveDate = LocalDateTime.parse("2027-01-15T10:00")
-    private val laterExpirationDate = LocalDateTime.parse("2027-02-15T10:00")
+    private val effectiveTimestamp = 1_800_007_200_000L
+    private val laterExpirationTimestamp = 1_802_685_600_000L
 
     private lateinit var useCase: ObservePendingPlanChangeUseCase
     private lateinit var subscriptionStatus: MutableStateFlow<SubscriptionStatus?>
@@ -39,6 +38,21 @@ internal class ObservePendingPlanChangeUseCaseTest {
             expected = keptChange(),
             actual = pending,
         )
+    }
+
+    @Test
+    fun `GIVEN a subscription without a renewal instant WHEN observing THEN emits null`() = runTest {
+        // Given
+        prepareScenario(
+            keptChange = keptChange(),
+            status = monthlyPro().copy(expirationTimestamp = null),
+        )
+
+        // When
+        val pending = useCase().first()
+
+        // Then
+        assertNull(pending)
     }
 
     @Test
@@ -94,7 +108,7 @@ internal class ObservePendingPlanChangeUseCaseTest {
         // Given
         prepareScenario(
             keptChange = keptChange(),
-            status = monthlyPro().copy(expirationDate = laterExpirationDate),
+            status = monthlyPro().copy(expirationTimestamp = laterExpirationTimestamp),
         )
 
         // When
@@ -210,8 +224,8 @@ internal class ObservePendingPlanChangeUseCaseTest {
     private fun monthlyPro(): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
         productIdentifier = MONTHLY_PRODUCT,
-        purchaseDate = null,
-        expirationDate = effectiveDate,
+        purchaseTimestamp = null,
+        expirationTimestamp = effectiveTimestamp,
         willRenew = true,
         store = PurchaseStore.APP_STORE,
         managementUrl = null,
@@ -220,7 +234,7 @@ internal class ObservePendingPlanChangeUseCaseTest {
     private fun keptChange(): PendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
-        effectiveDate = effectiveDate,
+        effectiveTimestamp = effectiveTimestamp,
     )
 
     private fun prepareScenario(

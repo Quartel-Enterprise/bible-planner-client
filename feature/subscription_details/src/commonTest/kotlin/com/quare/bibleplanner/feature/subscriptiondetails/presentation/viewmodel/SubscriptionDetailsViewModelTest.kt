@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel
 
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
@@ -45,6 +46,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -54,6 +58,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SubscriptionDetailsViewModelTest {
@@ -133,7 +138,7 @@ internal class SubscriptionDetailsViewModelTest {
     private val pendingAnnual = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = PLAY_MONTHLY_PRODUCT,
-        effectiveDate = expirationDate,
+        effectiveTimestamp = expirationDate.toTimestampIn(TimeZone.UTC),
     )
     private val isOnline = MutableStateFlow(true)
     private val storeSheet = CompletableDeferred<Unit>()
@@ -285,6 +290,35 @@ internal class SubscriptionDetailsViewModelTest {
 
             // Then
             assertEquals(false, state.isOffline)
+        }
+
+    @Test
+    fun `GIVEN a device in another time zone WHEN observing THEN shows the dates as that zone reads them`() =
+        runTest(testDispatcher) {
+            // Given
+            val tokyo = TimeZoneContext.System.get("Asia/Tokyo")
+            prepareScenario(
+                status = playMonthly,
+                pendingChange = pendingAnnual,
+                deviceTimeZone = tokyo,
+            )
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    LocalDateTime.parse("2026-01-10T18:30"),
+                    LocalDateTime.parse("2027-01-10T18:30"),
+                    LocalDateTime.parse("2027-01-10T18:30"),
+                ),
+                actual = listOf(
+                    state.purchaseDate,
+                    state.expirationDate,
+                    state.pendingChange?.effectiveDate,
+                ),
+            )
         }
 
     @Test
@@ -862,7 +896,7 @@ internal class SubscriptionDetailsViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(
-                status = playAnnual.copy(expirationDate = null),
+                status = playAnnual.copy(expirationTimestamp = null),
                 changeResult = Result.success(PlanChangeOutcome.APPLIED),
             )
             viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
@@ -1937,8 +1971,8 @@ internal class SubscriptionDetailsViewModelTest {
     ): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = planType,
         productIdentifier = productIdentifier,
-        purchaseDate = purchaseDate,
-        expirationDate = expirationDate,
+        purchaseTimestamp = purchaseDate.toTimestampIn(TimeZone.UTC),
+        expirationTimestamp = expirationDate.toTimestampIn(TimeZone.UTC),
         willRenew = true,
         store = store,
         managementUrl = managementUrl,
@@ -1954,6 +1988,7 @@ internal class SubscriptionDetailsViewModelTest {
         changeResult: Result<PlanChangeOutcome> = Result.success(PlanChangeOutcome.APPLIED),
         undoResult: Result<Unit> = Result.success(Unit),
         isStoreSheetOpen: Boolean = false,
+        deviceTimeZone: TimeZone = TimeZone.UTC,
     ) {
         statusFlow = MutableStateFlow(status)
         val navigator = Navigator()
@@ -1971,6 +2006,9 @@ internal class SubscriptionDetailsViewModelTest {
                 undoResult
             },
             appSubscriptionCatalog = catalog,
+            localDateTimeProvider = { timestamp ->
+                Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone)
+            },
             getSubscriptionStatusFlow = GetSubscriptionStatusFlowUseCase { statusFlow }.takeIf { isBillingAvailable },
             getOfferings = GetOfferingsResultUseCase { offerings },
             observePendingPlanChange = ObservePendingPlanChange {

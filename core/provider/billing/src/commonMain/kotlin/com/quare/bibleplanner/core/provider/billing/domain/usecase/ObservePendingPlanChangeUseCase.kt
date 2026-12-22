@@ -39,5 +39,5 @@ internal class ObservePendingPlanChangeUseCase(
     private fun PendingPlanChange.holdsFor(status: SubscriptionStatus.Pro): Boolean =
         status.productIdentifier == fromProductIdentifier &&
             status.willRenew &&
-            status.expirationDate == effectiveDate
+            status.expirationTimestamp == effectiveTimestamp
 }

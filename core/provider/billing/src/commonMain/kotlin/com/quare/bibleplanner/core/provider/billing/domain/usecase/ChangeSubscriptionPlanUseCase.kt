@@ -20,7 +20,7 @@ internal class ChangeSubscriptionPlanUseCase(
     override suspend fun invoke(targetPlan: ProPlanType): Result<PlanChangeOutcome> = suspendRunCatching {
         val purchase = purchasePlanReplacingCurrent { targetPlan }
         val current = purchase.current
-        val effectiveDate = current.expirationDate
+        val effectiveTimestamp = current.expirationTimestamp
         /*
          * Why: Google Play replaces the plan at once in both directions, and both stores move up to annual at once,
          * whatever RevenueCat reported yet; a late report must not turn a year charged today into a scheduled change.
@@ -28,7 +28,7 @@ internal class ChangeSubscriptionPlanUseCase(
         val isApplied = current.store == PurchaseStore.PLAY_STORE ||
             targetPlan == ProPlanType.ANNUAL ||
             purchase.reportedPlan == targetPlan
-        if (isApplied || effectiveDate == null) {
+        if (isApplied || effectiveTimestamp == null) {
             pendingPlanChangeRepository.clear()
             PlanChangeOutcome.APPLIED
         } else {
@@ -36,7 +36,7 @@ internal class ChangeSubscriptionPlanUseCase(
                 PendingPlanChange(
                     targetPlan = targetPlan,
                     fromProductIdentifier = current.productIdentifier,
-                    effectiveDate = effectiveDate,
+                    effectiveTimestamp = effectiveTimestamp,
                 ),
             )
             PlanChangeOutcome.SCHEDULED
