@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.max
 
 private const val STROKE_BOTTOM_MARGIN = 4.0
 private val nextLineHeight = 24.dp
+private val emptyCanvasHeight = 32.dp
 
 /*
  * Why: a cell fills the height it is given, its verse's, until what is written needs more, and then keeps room for one more line. The
@@ -27,7 +28,8 @@ fun NoteMarginCanvasBox(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val drawing = state.noteDrawing
         val dpPerUnit = if (drawing == null) 1f else (maxWidth.value / drawing.canvasWidth).toFloat()
-        val drawingHeight = drawing?.let { (it.canvasHeight * dpPerUnit).dp + nextLineHeight } ?: 0.dp
+        // Why: a typed note as tall as its verse leaves nothing under it, and it can be written on too.
+        val drawingHeight = drawing?.let { (it.canvasHeight * dpPerUnit).dp + nextLineHeight } ?: emptyCanvasHeight
         NoteCanvasSurface(
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -8,13 +10,14 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.testTag
@@ -30,6 +33,7 @@ import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteDrawingTooLargeMessage
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteMarginCanvasBox
 import com.quare.bibleplanner.android.notedrawing.canvas.UnavailableNoteMarginMessage
+import com.quare.bibleplanner.android.notedrawing.canvas.isPen
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginNoteUiModel
@@ -83,27 +87,38 @@ private fun NoteMarginNoteBox(
     slot: NoteMarginSlot,
     note: MarginNoteUiModel?,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     val openNoteLabel = stringResource(R.string.read_open_verse_note)
     val modifier = if (note == null) {
         // Why: with nothing to open, and only a pen to write with, it would be one empty stop per verse for a screen reader.
         Modifier.semantics { hideFromAccessibility() }
     } else {
-        Modifier
-            .clip(noteShape)
-            .clickable(
-                onClickLabel = openNoteLabel,
-                role = Role.Button,
-            ) {
-                state.openNote(
-                    chapter = slot.chapter,
-                    noteId = note.noteId,
-                )
-            }
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            // Why: a layer of its own shows it, since a clip for its corners would also cut the ink written past them.
+            indication = null,
+            onClickLabel = openNoteLabel,
+            role = Role.Button,
+        ) {
+            state.openNote(
+                chapter = slot.chapter,
+                noteId = note.noteId,
+            )
+        }
     }
     Box(
         modifier = modifier,
         propagateMinConstraints = true,
     ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(noteShape)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                ),
+        )
         val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
         Text(
             modifier = Modifier
@@ -159,7 +174,7 @@ private fun Modifier.keepPenFromScrolling(): Modifier = pointerInput(Unit) {
         while (true) {
             awaitPointerEvent()
                 .changes
-                .filter { change -> change.type == PointerType.Stylus && change.pressed && change.positionChanged() }
+                .filter { change -> change.isPen() && change.pressed && change.positionChanged() }
                 .forEach(PointerInputChange::consume)
         }
     }

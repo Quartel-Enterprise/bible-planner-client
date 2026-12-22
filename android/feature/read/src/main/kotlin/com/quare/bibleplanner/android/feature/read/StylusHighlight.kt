@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
+import com.quare.bibleplanner.android.notedrawing.canvas.isPen
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.flow.collectLatest
@@ -65,11 +66,13 @@ internal fun Modifier.stylusHighlight(
     ) {
         awaitPointerEventScope {
             while (true) {
-                val down = awaitStylusDown()
+                val down = awaitPenDown()
                 if (noteMarginStart != null && down.position.x >= noteMarginStart.toPx()) {
                     keepHandStill(down)
                     continue
                 }
+                // Why: the end that erases has nothing to erase over the text.
+                if (down.type != PointerType.Stylus) continue
                 val start = coordinates.value
                     .toRootOrNull(down.position)
                     ?.let { positionInRoot ->
@@ -107,11 +110,11 @@ internal fun Modifier.stylusHighlight(
     }
 }
 
-private suspend fun AwaitPointerEventScope.awaitStylusDown(): PointerInputChange {
+private suspend fun AwaitPointerEventScope.awaitPenDown(): PointerInputChange {
     while (true) {
         awaitPointerEvent(PointerEventPass.Initial)
             .changes
-            .firstOrNull { change -> change.type == PointerType.Stylus && change.changedToDown() }
+            .firstOrNull { change -> change.isPen() && change.changedToDown() }
             ?.let { down -> return down }
     }
 }

@@ -71,7 +71,8 @@ class AndroidE2ePlatform(
         appPreferences.edit(commit = true) { putString(APP_LANGUAGE_KEY, ENGLISH_LANGUAGE_TAG) }
         allowNotifications()
         turnTheDevice(window)
-        if (window == E2eWindow.TABLET) widenTheDevice()
+        // Undone here too: a tablet's flow that failed to launch leaves its density behind.
+        if (window == E2eWindow.TABLET) widenTheDevice() else runShellCommand("wm density reset")
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         return AutoCloseable {
             scenario.close()

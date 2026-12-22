@@ -81,7 +81,8 @@ internal fun PointerInputChange.isEraserEnd(): Boolean = type == PointerType.Era
 internal fun PointerInputChange.canTakeOverFrom(currentChange: PointerInputChange?): Boolean =
     currentChange == null || (isPen() && !currentChange.isPen())
 
-internal fun PointerInputChange.isPen(): Boolean = type == PointerType.Stylus || type == PointerType.Eraser
+// Why: either end of a stylus, the tip that writes and the one that erases.
+fun PointerInputChange.isPen(): Boolean = type == PointerType.Stylus || type == PointerType.Eraser
 
 private fun NoteCanvasState.eraseAlong(
     start: Offset,
