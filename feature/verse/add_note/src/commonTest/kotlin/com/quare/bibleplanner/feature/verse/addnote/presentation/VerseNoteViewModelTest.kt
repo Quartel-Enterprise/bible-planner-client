@@ -99,6 +99,40 @@ internal class VerseNoteViewModelTest {
     }
 
     @Test
+    fun `GIVEN a passage WHEN opening the editor THEN its quote is not a phrase`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertFalse(viewModel.uiState.value.isPhraseQuote)
+    }
+
+    @Test
+    fun `GIVEN a selected phrase WHEN opening the editor THEN quotes the phrase over its verses`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(phraseQuote = "Primeiro")
+
+            // When
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertEquals(
+                expected = "Primeiro",
+                actual = state.quote,
+            )
+            assertTrue(state.isPhraseQuote)
+            assertEquals(
+                expected = verseNumbers,
+                actual = state.verseNumbers,
+            )
+        }
+
+    @Test
     fun `GIVEN a typed text WHEN saving THEN writes the note and leaves`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -317,6 +351,7 @@ internal class VerseNoteViewModelTest {
         existingNote: VerseNote? = null,
         pendingWrite: CompletableDeferred<Unit>? = null,
         pendingNote: CompletableDeferred<VerseNote?>? = null,
+        phraseQuote: String? = null,
     ) {
         savedNotes = mutableListOf()
         deletedNoteIds = mutableListOf()
@@ -328,7 +363,7 @@ internal class VerseNoteViewModelTest {
                 chapterNumber = testChapter.chapterNumber,
                 verseNumbers = verseNumbers,
                 noteId = existingNote?.id,
-                phraseQuote = null,
+                phraseQuote = phraseQuote,
             ),
             getVerseNote = { pendingNote?.await() ?: existingNote },
             saveVerseNote = { noteId, _, _, text ->

@@ -176,7 +176,8 @@ internal class ReadSelectionHandler(
     }
 
     private fun dragPhrase(phrase: List<PhraseFragment>) {
-        if (selection.value?.isPhrase == true) {
+        val current = selection.value?.takeIf(VerseSelection::isPhrase)
+        if (current != null && current.chapter == phrase.firstOrNull()?.ref?.chapter) {
             selectionUseCases.selectPhrase(phrase)
         } else {
             startPhrase(

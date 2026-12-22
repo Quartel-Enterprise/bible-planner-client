@@ -59,11 +59,19 @@ internal class ReadPhraseHighlighter(
         }
     }
 
+    /*
+     * Why: a stroke still being written takes the place of the one the tap was for, and undoing that one after it would
+     * erase the newer words too. The notice stops leaving by itself meanwhile, or the tap would find nothing to undo.
+     */
     fun undo() {
         val edit = lastEdit ?: return
-        dismissNotice()
+        noticeJob?.cancel()
         scope.launch {
-            editMutex.withLock { selectionUseCases.undoPhraseHighlight(edit) }
+            editMutex.withLock {
+                if (lastEdit !== edit) return@withLock
+                dismissNotice()
+                selectionUseCases.undoPhraseHighlight(edit)
+            }
         }
     }
 

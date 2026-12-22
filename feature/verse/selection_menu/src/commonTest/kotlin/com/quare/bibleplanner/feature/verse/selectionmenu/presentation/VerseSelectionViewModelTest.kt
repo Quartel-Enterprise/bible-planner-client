@@ -1,12 +1,7 @@
 package com.quare.bibleplanner.feature.verse.selectionmenu.presentation
 
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.quare.bibleplanner.core.books.domain.model.VersesShareContentModel
 import com.quare.bibleplanner.core.model.NavigationCommand
-import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
@@ -16,14 +11,12 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
-import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotations
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
-import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
-import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseHighlightEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
+import com.quare.bibleplanner.feature.verse.selectionmenu.fixture.VerseSelectionPanel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorCodeError
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorInput
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
@@ -31,11 +24,8 @@ import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.Sel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiAction
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiState
-import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.utils.CustomColorCodeEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -59,20 +49,29 @@ internal class VerseSelectionViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val yellow = HighlightColor.Preset(PresetHighlightColor.YELLOW)
-    private lateinit var viewModel: VerseSelectionViewModel
-    private lateinit var viewModelStore: ViewModelStore
-    private lateinit var actions: List<VerseSelectionUiAction>
-    private val navigator = Navigator()
-    private lateinit var commands: List<NavigationCommand>
-    private lateinit var selection: MutableStateFlow<VerseSelection?>
-    private lateinit var toggledPhrases: MutableList<Pair<List<PhraseFragment>, HighlightColor>>
-    private lateinit var savedLastColors: MutableList<HighlightColor>
-    private lateinit var appliedHighlights: MutableList<Pair<List<VerseRef>, HighlightColor>>
-    private lateinit var clearedCount: MutableList<Unit>
-    private lateinit var trackedEvents: MutableList<String>
-    private lateinit var trackedParams: MutableMap<String, Map<String, Any>>
-    private lateinit var addedCustomColors: MutableList<HighlightColor.Custom>
-    private lateinit var toggledSavedRefs: MutableList<List<VerseRef>>
+    private lateinit var panel: VerseSelectionPanel
+    private val viewModel: VerseSelectionViewModel
+        get() = panel.viewModel
+    private val viewModelStore: ViewModelStore
+        get() = panel.viewModelStore
+    private val actions: List<VerseSelectionUiAction>
+        get() = panel.actions
+    private val commands: List<NavigationCommand>
+        get() = panel.commands
+    private val selection: MutableStateFlow<VerseSelection?>
+        get() = panel.selection
+    private val appliedHighlights: List<Pair<List<VerseRef>, HighlightColor>>
+        get() = panel.appliedHighlights
+    private val clearedCount: List<Unit>
+        get() = panel.clearedCount
+    private val trackedEvents: List<String>
+        get() = panel.trackedEvents
+    private val trackedParams: Map<String, Map<String, Any>>
+        get() = panel.trackedParams
+    private val addedCustomColors: List<HighlightColor.Custom>
+        get() = panel.addedCustomColors
+    private val toggledSavedRefs: List<List<VerseRef>>
+        get() = panel.toggledSavedRefs
 
     @BeforeTest
     fun setUp() {
@@ -366,7 +365,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = NavigationCommand.Navigate(
                     AddNotesFreeWarningNavRoute(
-                        maxFreeNotesAmount = MAX_FREE_VERSE_NOTES,
+                        maxFreeNotesAmount = VerseSelectionPanel.MAX_FREE_VERSE_NOTES,
                         type = AddNotesFreeWarningType.VERSE,
                     ),
                 ),
@@ -374,7 +373,7 @@ internal class VerseSelectionViewModelTest {
             )
             assertEquals(
                 expected = mapOf<String, Any>(
-                    "max_free_notes" to MAX_FREE_VERSE_NOTES,
+                    "max_free_notes" to VerseSelectionPanel.MAX_FREE_VERSE_NOTES,
                     "source" to "selection_menu",
                 ),
                 actual = trackedParams["verse_notes_limit_reached"],
@@ -1484,88 +1483,22 @@ internal class VerseSelectionViewModelTest {
         isAddVerseNoteBlocked: Boolean = false,
         noteIdByVerse: Map<Int, String> = emptyMap(),
     ) {
-        addedCustomColors = mutableListOf()
-        toggledSavedRefs = mutableListOf()
-        appliedHighlights = mutableListOf()
-        toggledPhrases = mutableListOf()
-        savedLastColors = mutableListOf()
-        clearedCount = mutableListOf()
-        trackedEvents = mutableListOf()
-        trackedParams = mutableMapOf()
-        selection = MutableStateFlow(verseSelection(listOf(1, 2)))
-        viewModelStore = ViewModelStore()
-        viewModel = ViewModelProvider.create(
-            store = viewModelStore,
-            factory = viewModelFactory {
-                initializer {
-                    VerseSelectionViewModel(
-                        observeVerseSelection = { selection },
-                        clearVerseSelection = { clearedCount += Unit },
-                        observeChapterAnnotations = { _ ->
-                            flowOf(
-                                ChapterAnnotations(
-                                    highlightColorByVerse = emptyMap(),
-                                    highlightRangesByVerse = emptyMap(),
-                                    savedVerseNumbers = emptySet(),
-                                    noteIdByVerse = noteIdByVerse,
-                                    noteVerseNumbersById = noteIdByVerse.entries.groupBy(
-                                        keySelector = { it.value },
-                                        valueTransform = { it.key },
-                                    ),
-                                ),
-                            )
-                        },
-                        observeHighlightPalette = { flowOf(emptyList()) },
-                        selectWholeVerses = {
-                            selection.value = selection.value?.copy(phrase = emptyList())
-                        },
-                        togglePhraseHighlight = { fragments, color ->
-                            toggledPhrases += fragments to color
-                            PhraseHighlightEdit(
-                                isApplied = isColorApplied,
-                                previousRangesByVerse = emptyMap(),
-                            )
-                        },
-                        saveLastHighlightColor = { color -> savedLastColors += color },
-                        applyHighlightColor = { refs, color ->
-                            appliedHighlights += refs to color
-                            isColorApplied
-                        },
-                        addCustomHighlightColor = { color -> addedCustomColors += color },
-                        toggleSavedVerses = { refs ->
-                            toggledSavedRefs += refs
-                            true
-                        },
-                        observeIsProUser = { flowOf(isPro) },
-                        getVersesShareContent = { _, _, _ ->
-                            VersesShareContentModel(
-                                text = "Verse text",
-                                reference = "Gênesis 3:1-2",
-                                versionAbbreviation = "ARC",
-                            )
-                        },
-                        shouldBlockAddVerseNote = { isAddVerseNoteBlocked },
-                        getMaxFreeVerseNotesAmount = { MAX_FREE_VERSE_NOTES },
-                        platform = Platform.Android,
-                        navigator = navigator,
-                        customColorCodeEditor = CustomColorCodeEditor(),
-                        trackEvent = { name, params ->
-                            trackedEvents += name
-                            trackedParams[name] = params
-                        },
-                    )
-                }
-            },
-        )[VerseSelectionViewModel::class]
-        actions = mutableListOf<VerseSelectionUiAction>().also { collected ->
-            backgroundScope.launch { viewModel.uiAction.collect { collected += it } }
-        }
-        commands = mutableListOf<NavigationCommand>().also { collected ->
-            backgroundScope.launch { navigator.commands.collect { collected += it } }
-        }
-    }
-
-    private companion object {
-        const val MAX_FREE_VERSE_NOTES = 3
+        panel = VerseSelectionPanel(
+            testScope = this,
+            initialSelection = verseSelection(listOf(1, 2)),
+            annotations = ChapterAnnotations(
+                highlightColorByVerse = emptyMap(),
+                highlightRangesByVerse = emptyMap(),
+                savedVerseNumbers = emptySet(),
+                noteIdByVerse = noteIdByVerse,
+                noteVerseNumbersById = noteIdByVerse.entries.groupBy(
+                    keySelector = { it.value },
+                    valueTransform = { it.key },
+                ),
+            ),
+            isPro = isPro,
+            isColorApplied = isColorApplied,
+            isAddVerseNoteBlocked = isAddVerseNoteBlocked,
+        )
     }
 }
