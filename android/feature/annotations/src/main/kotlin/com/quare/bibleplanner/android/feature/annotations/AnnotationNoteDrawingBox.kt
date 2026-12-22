@@ -44,7 +44,7 @@ internal fun AnnotationNoteDrawingBox(
         NoteDrawingImage(
             modifier = modifier,
             noteDrawing = noteDrawing,
-            maxHeight = previewMaxHeight,
+            previewMaxHeight = previewMaxHeight,
         )
     }
 }

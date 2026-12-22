@@ -2,12 +2,14 @@ package com.quare.bibleplanner.android.notedrawing.canvas
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.toSize
 import androidx.ink.brush.Brush
 import androidx.ink.strokes.Stroke
 import androidx.ink.strokes.StrokeInput
@@ -60,6 +62,7 @@ private suspend fun AwaitPointerEventScope.drawStrokes(
                     pointer = pointer,
                     change = safeChange,
                     pixelsPerUnit = pixelsPerUnit,
+                    canvasSize = size.toSize(),
                 )
             }
             if (strokeInputs == null || (!change.pressed && event.isLiftCancelled())) {
@@ -92,6 +95,7 @@ private fun PointerEvent.findStrokeInputs(
     pointer: DrawingPointer,
     change: PointerInputChange,
     pixelsPerUnit: Float,
+    canvasSize: Size,
 ): List<StrokeInput>? {
     val motionEvent = motionEvent ?: return null
     val pointerIndex = motionEvent.findPointerIndex(pointer.motionEventId).takeIf { it >= 0 } ?: return null
@@ -100,6 +104,7 @@ private fun PointerEvent.findStrokeInputs(
         pointerIndex = pointerIndex,
         strokeStartMillis = pointer.startMillis,
         pixelsPerUnit = pixelsPerUnit,
+        canvasSize = canvasSize,
     )
 }
 

@@ -10,7 +10,7 @@ internal fun Map<String, Any>.toSheetForm(windowShape: SheetWindowShape): SheetF
 
     LandscapeSideCardPaneKey in this -> when (windowShape) {
         SheetWindowShape.SHORT_LANDSCAPE -> SheetForm.SIDE_CARD
-        SheetWindowShape.TABLETOP -> SheetForm.BOTTOM_SHEET
+        SheetWindowShape.TABLETOP -> SheetForm.TABLETOP_SHEET
         else -> SheetForm.DIALOG
     }
 

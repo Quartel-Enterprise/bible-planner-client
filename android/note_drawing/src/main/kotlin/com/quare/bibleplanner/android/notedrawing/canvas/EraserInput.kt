@@ -73,7 +73,7 @@ internal fun Modifier.eraserInput(
  * this flag tells. The constant is inlined, and older versions never set it.
  */
 internal fun PointerEvent.isLiftCancelled(): Boolean =
-    motionEvent?.let { it.flags and MotionEvent.FLAG_CANCELED != 0 } ?: true
+    motionEvent?.let { it.flags and MotionEvent.FLAG_CANCELED != 0 } ?: false
 
 internal fun PointerInputChange.isEraserEnd(): Boolean = type == PointerType.Eraser
 
@@ -91,13 +91,18 @@ private fun NoteCanvasState.eraseAlong(
 ) {
     val path = MutableParallelogram().populateFromSegmentAndPadding(
         segment = MutableSegment(
-            start = MutableVec(start.x, start.y),
-            end = MutableVec(end.x, end.y),
+            start = start.toInkVec(),
+            end = end.toInkVec(),
         ),
         padding = padding,
     )
     eraseStrokes { noteStroke -> inkStrokes.getOrNull(noteStroke)?.isTouchedBy(path) == true }
 }
+
+private fun Offset.toInkVec(): MutableVec = MutableVec(
+    x = x,
+    y = y,
+)
 
 private fun Stroke.isTouchedBy(path: MutableParallelogram): Boolean = shape.intersects(
     parallelogram = path,

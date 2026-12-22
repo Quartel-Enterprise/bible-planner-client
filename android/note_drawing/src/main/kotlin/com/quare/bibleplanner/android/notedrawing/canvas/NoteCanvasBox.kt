@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.notedrawing.canvas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,7 +137,7 @@ private fun NoteCanvasSurface(
         )
     }
     val wetStroke = remember { WetStroke() }
-    NoteStrokesSurface(
+    Box(
         modifier = modifier
             .eraserInput(
                 state = state,
@@ -149,9 +150,17 @@ private fun NoteCanvasSurface(
                 nextBrush = { selectedBrush },
                 onStrokeFinish = { inkStroke -> onStrokeFinish(inkStroke) },
             ),
-        noteStrokes = state.noteDrawing?.strokes.orEmpty(),
-        inkStrokes = inkStrokes,
-        pixelsPerUnit = pixelsPerUnit,
-        wetStroke = wetStroke,
-    )
+    ) {
+        NoteStrokesSurface(
+            modifier = Modifier.matchParentSize(),
+            noteStrokes = state.noteDrawing?.strokes.orEmpty(),
+            inkStrokes = inkStrokes,
+            pixelsPerUnit = pixelsPerUnit,
+        )
+        WetStrokeSurface(
+            modifier = Modifier.matchParentSize(),
+            wetStroke = wetStroke,
+            pixelsPerUnit = pixelsPerUnit,
+        )
+    }
 }
