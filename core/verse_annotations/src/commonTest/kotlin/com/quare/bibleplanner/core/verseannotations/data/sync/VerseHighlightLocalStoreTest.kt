@@ -6,6 +6,9 @@ import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMap
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightDao
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +55,29 @@ internal class VerseHighlightLocalStoreTest {
                 actual = read,
             )
         }
+
+    @Test
+    fun `GIVEN a pending row WHEN the table changes without touching it THEN does not emit it again`() = runTest {
+        // Given
+        val pending = entity(
+            verseNumber = 1,
+            isPendingSync = true,
+        )
+        prepareScenario(initialRows = listOf(pending))
+        val emissions = mutableListOf<List<VerseHighlightEntity>>()
+        backgroundScope.launch { localStore.observePending().toList(emissions) }
+        runCurrent()
+
+        // When
+        dao.upsertHighlights(listOf(entity(verseNumber = 2)))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(listOf(pending)),
+            actual = emissions,
+        )
+    }
 
     @Test
     fun `GIVEN a pushed row untouched meanwhile WHEN marking it synced THEN clears its pending flag`() = runTest {
@@ -239,7 +265,10 @@ internal class VerseHighlightLocalStoreTest {
         bookId = "GEN",
         chapterNumber = 1,
         verseNumber = verseNumber,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = color,
+        quote = null,
         updatedAtEpochMillis = updatedAt,
         isPendingSync = isPendingSync,
     )

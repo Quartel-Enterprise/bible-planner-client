@@ -140,6 +140,7 @@ internal class ObserveVersionAnnotationCountsUseCaseTest {
         ),
         verseNumbers = listOf(verseNumber),
         highlightColor = null,
+        highlightRanges = emptyList(),
         isSaved = true,
         note = null,
         updatedAtEpochMillis = 0L,

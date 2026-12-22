@@ -149,6 +149,7 @@ internal fun readUiState(locale: String): ReadUiState = ReadUiState(
     verseFocus = null,
     isOpeningChapterStudy = false,
     isChapterStudyBeside = false,
+    isStudyPaneToggleShown = false,
     chapterStudyBadge = null,
     chapterStudyBadges = emptyList(),
 )

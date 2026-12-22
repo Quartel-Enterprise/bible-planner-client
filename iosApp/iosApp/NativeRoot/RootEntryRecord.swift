@@ -17,8 +17,11 @@ final class RootEntryRecord {
     /// Runs when the screen reports a new bottom bar height, so the root moves its snackbar.
     var onBottomOverlayHeightChange: (() -> Void)?
 
+    private var isWide: Bool
+
     init(entry: NativeRootEntry, isWide: Bool) {
         self.entry = entry
+        self.isWide = isWide
         screen = entry.createScreen(
             isWide: isWide,
             onPanelHeightChange: { [weak self] height in
@@ -35,7 +38,14 @@ final class RootEntryRecord {
         wideLayoutAware?.onWideLayoutChange(isWide: isWide)
     }
 
-    var wideLayoutAware: (any NativeWideLayoutAware)? {
+    /// Tells the screen its layout turned wide or narrow, once per change.
+    func updateWideLayout(isWide: Bool) {
+        guard isWide != self.isWide else { return }
+        self.isWide = isWide
+        wideLayoutAware?.onWideLayoutChange(isWide: isWide)
+    }
+
+    private var wideLayoutAware: (any NativeWideLayoutAware)? {
         screen as? NativeWideLayoutAware
     }
 }

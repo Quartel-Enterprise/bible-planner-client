@@ -320,16 +320,13 @@ final class NativeRootController: PlatformViewController {
         }
         stateAfterLayout = nil
         #endif
-        let previousIsWide = lastState?.isWide
         lastState = state
         let entries = state.pages.flatMap { page in [page.main, page.detail, page.panel].compactMap { $0 } } +
             state.overlays.map { $0.entry }
         let leaving = retireRecords(keeping: entries)
         // Before the new records, which are handed the width as they are built.
-        if previousIsWide != nil, previousIsWide != state.isWide {
-            records.values.forEach { $0.wideLayoutAware?.onWideLayoutChange(isWide: state.isWide) }
-        }
-        entries.forEach { entry in _ = record(for: entry, isWide: state.isWide) }
+        records.values.forEach { $0.updateWideLayout(isWide: state.isWideLayout(entry: $0.entry)) }
+        entries.forEach { entry in _ = record(for: entry, isWide: state.isWideLayout(entry: entry)) }
         renderPages(state)
         // The page on top decides how high the snackbar and the card sit.
         view.invalidateLayout()

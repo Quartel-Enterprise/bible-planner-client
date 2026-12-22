@@ -186,7 +186,7 @@ sealed interface AnnotationsUiEvent : UiEvent {
             name = AnalyticsEventNames.ANNOTATION_REMOVAL_CONFIRMED,
             params = mapOf(
                 AnalyticsParams.VERSE_COUNT to item.passage.verseNumbers.size,
-                AnalyticsParams.HAS_HIGHLIGHT to (item.passage.highlightColor != null),
+                AnalyticsParams.HAS_HIGHLIGHT to item.passage.allHighlightColors.isNotEmpty(),
                 AnalyticsParams.IS_SAVED to item.passage.isSaved,
                 AnalyticsParams.HAS_NOTE to (item.passage.note != null),
             ),

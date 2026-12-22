@@ -8,7 +8,7 @@ import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 /*
  * Why: a host that draws the back stack without Navigation 3's scenes (the SwiftUI root) lays the entries out as
  * Android's scene strategies do: pages pushed one over another, overlays (sheets and dialogs) over them,
- * the chapter study beside its reader on wide windows, and the verse selection panel over (or beside) its reader. T is
+ * the chapter study beside its reader while its pane shows, and the verse selection panel over (or beside) its reader. T is
  * whatever the host keeps per entry, so an entry pushed twice stays two entries.
  */
 data class RootLayout<T : Any>(
@@ -17,7 +17,7 @@ data class RootLayout<T : Any>(
 )
 
 fun <T : Any> List<T>.toRootLayout(
-    isWide: Boolean,
+    isStudyPaneShown: Boolean,
     routeOf: (T) -> NavKey,
     isOverlay: (NavKey) -> Boolean,
     hidesOverlaysBelow: (NavKey) -> Boolean,
@@ -45,7 +45,7 @@ fun <T : Any> List<T>.toRootLayout(
             val isRightAboveLastPage = index > 0 && !isOverlayAt[index - 1]
             pages.addPageEntry(
                 entry = entry,
-                isWide = isWide,
+                isStudyPaneShown = isStudyPaneShown,
                 canJoinLastPage = isRightAboveLastPage,
                 canJoinPageBelowLast = isRightAboveLastPage && index > 1 && !isOverlayAt[index - 2],
                 routeOf = routeOf,
@@ -60,7 +60,7 @@ fun <T : Any> List<T>.toRootLayout(
 
 private fun <T : Any> MutableList<RootPage<T>>.addPageEntry(
     entry: T,
-    isWide: Boolean,
+    isStudyPaneShown: Boolean,
     canJoinLastPage: Boolean,
     canJoinPageBelowLast: Boolean,
     routeOf: (T) -> NavKey,
@@ -68,7 +68,7 @@ private fun <T : Any> MutableList<RootPage<T>>.addPageEntry(
     val route = routeOf(entry)
     val last = lastOrNull()?.takeIf { canJoinLastPage }
     val lastMain = last?.main?.let(routeOf)
-    val besideLast = last?.takeIf { page -> isWide && page.detail == null && page.panel == null }
+    val besideLast = last?.takeIf { page -> isStudyPaneShown && page.detail == null && page.panel == null }
     val isStudyOfLast = route is ChapterStudyNavRoute && lastMain is ReadNavRoute
     when {
         besideLast != null && isStudyOfLast -> this[lastIndex] = besideLast.copy(detail = entry)

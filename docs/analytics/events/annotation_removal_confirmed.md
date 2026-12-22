@@ -17,7 +17,7 @@ The user confirms the removal dialog.
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `verse_count` | integer | 2 | How many verses the passage covers |
-| `has_highlight` | string | `"true"` | Whether a highlight was removed |
+| `has_highlight` | string | `"true"` | Whether a highlight was removed, of the whole verse or of a phrase in it |
 | `is_saved` | string | `"false"` | Whether a bookmark was removed |
 | `has_note` | string | `"true"` | Whether a note was removed |
 

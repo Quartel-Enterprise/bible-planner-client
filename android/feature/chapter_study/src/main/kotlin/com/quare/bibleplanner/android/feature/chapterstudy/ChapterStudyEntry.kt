@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalIsStudyPaneShown
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
@@ -18,21 +18,21 @@ import org.koin.core.parameter.parametersOf
 
 internal fun ChapterStudyNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    // Why: the study panel scene puts the chapter study beside the reader on wide screens through this metadata.
+    // Why: the study panel scene puts the chapter study beside the reader through this metadata.
     metadata = getChapterStudyPane(),
 ) {
     val viewModel = koinViewModel<ChapterStudyViewModel> { parametersOf(this) }
     val navigator = koinInject<Navigator>()
     val uiState by viewModel.uiState.collectAsState()
-    val isWide = LocalIsWideLayout.current
-    LaunchedEffect(isWide) {
-        viewModel.onEvent(ChapterStudyUiEvent.OnWidthClassChanged(isWide))
+    val isBesideReader = LocalIsStudyPaneShown.current
+    LaunchedEffect(isBesideReader) {
+        viewModel.onEvent(ChapterStudyUiEvent.OnWidthClassChanged(isBesideReader))
     }
     ExpressiveTheme {
-        ReaderSidePaneContent(isCompanionBesideReader = isCompanion && isWide) {
+        ReaderSidePaneContent(isCompanionBesideReader = isCompanion && isBesideReader) {
             ChapterStudyContent(
                 state = uiState,
-                isBesideReader = isWide,
+                isBesideReader = isBesideReader,
                 onEvent = viewModel::onEvent,
                 onNavigateBack = navigator::navigateBack,
             )
