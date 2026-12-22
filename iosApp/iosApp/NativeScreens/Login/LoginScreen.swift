@@ -99,6 +99,7 @@ enum LoginScreens {
         let model = LoginScreenModel(route: route)
         return SwiftUISheetScreen(
             rootView: LoginView(model: model),
+            style: .fittedSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.close(with: LoginUiEventDismissClick.shared)
             },

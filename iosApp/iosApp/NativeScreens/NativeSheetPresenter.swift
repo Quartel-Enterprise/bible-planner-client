@@ -23,6 +23,11 @@ enum NativePresentationStyle {
     static var fullHeightSheet: NativePresentationStyle {
         .sheet(detents: [.large()])
     }
+
+    /// A Mac sheet as large as its content; here the resizable sheet.
+    static var fittedSheet: NativePresentationStyle {
+        resizableSheet
+    }
 }
 
 /// Whether a presented screen has finished coming in, read from the SwiftUI environment by content that UIKit only

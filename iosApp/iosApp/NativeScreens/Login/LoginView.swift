@@ -41,7 +41,7 @@ struct LoginView: View {
 
     var body: some View {
         let strings = LoginText(localization: localization)
-        ScrollView {
+        container {
             VStack(spacing: 14) {
                 Text(strings.text("log_in"))
                     .font(.headline)
@@ -83,6 +83,17 @@ struct LoginView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 20)
         }
+        #if os(macOS)
+        // A Mac sheet has no swipe to close it, so it shows the close button.
+        .overlay(alignment: .topTrailing) {
+            SheetCloseButton(label: strings.text("close")) {
+                model.close(with: LoginUiEventDismissClick.shared)
+            }
+            .buttonStyle(.borderless)
+            .disabled(model.isClosing)
+            .padding(16)
+        }
+        #endif
         .alert(
             strings.text("google_unavailable_title"),
             // Each button sends its own event, which hides the dialog in the shared state.
@@ -102,6 +113,15 @@ struct LoginView: View {
         }
         .environment(\.locale, localization.locale)
         .followingAppLanguage($localization)
+    }
+
+    /// The Mac sheet takes its size from this, which a scroll view doesn't report.
+    private func container(@ViewBuilder content: () -> some View) -> some View {
+        #if os(iOS)
+        ScrollView(content: content)
+        #else
+        content().frame(width: 360)
+        #endif
     }
 
     @ViewBuilder

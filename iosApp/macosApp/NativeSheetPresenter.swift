@@ -20,6 +20,8 @@ struct SheetDetent {
 enum NativePresentationStyle {
     /// A sheet of the window, as tall as the tallest of these.
     case sheet(detents: [SheetDetent])
+    /// A sheet of the window as large as its content, for a screen that neither scrolls nor has a toolbar.
+    case fittedSheet
     /// A clear layer over the window's content, for an alert or a progress card over the screens below.
     case dialog
 
@@ -73,6 +75,14 @@ final class NativeSheetPresenter: NSObject {
                     rootView: content,
                     height: detents.map(\.height).max() ?? SheetDetent.large().height
                 )
+            case .fittedSheet:
+                let controller = SheetHostingController(rootView: content)
+                // Without one the sheet's window reads "Untitled".
+                controller.title = ""
+                // Follows the content, so the sheet grows when an error shows up in it. The bounds keep it from being
+                // dragged to a size that cuts the content, which doesn't scroll.
+                controller.sizingOptions = [.minSize, .maxSize, .preferredContentSize]
+                return controller
             case .dialog:
                 let controller = SheetHostingController(rootView: content)
                 controller.sizingOptions = []
@@ -168,7 +178,7 @@ final class NativeSheetPresenter: NSObject {
         // From the topmost screen presented, so a sheet stacks on the sheet or dialog it opens from.
         let presenter = Self.topmostPresenter(from: host)
         switch style {
-        case .sheet:
+        case .sheet, .fittedSheet:
             presenter.presentAsSheet(viewController)
         case .dialog:
             presenter.present(viewController, animator: OverlayPresentationAnimator())
