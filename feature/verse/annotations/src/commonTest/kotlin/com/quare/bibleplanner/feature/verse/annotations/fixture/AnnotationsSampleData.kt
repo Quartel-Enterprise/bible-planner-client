@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.verse.annotations.fixture
 
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
@@ -12,7 +13,6 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.feature.verse.annotations.domain.model.AnnotationEntry
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -25,7 +25,7 @@ internal val sampleNow: Long = LocalDateTime(
     day = 26,
     hour = 12,
     minute = 0,
-).toInstant(TimeZone.UTC).toEpochMilliseconds()
+).toTimestampIn(TimeZone.UTC)
 
 internal val utcLocalDateTimeProvider = LocalDateTimeProvider { timestamp ->
     Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
