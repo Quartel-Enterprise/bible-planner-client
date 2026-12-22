@@ -1,3 +1,5 @@
+import type { NoteDrawingState } from '@/features/note-drawing/model'
+
 /*
  * The shapes of the shared library's reader types that the screen reads (JsReadState and the rest of
  * ReadPresenter.kt), so the components take plain objects in tests and the real classes in the app.
@@ -16,8 +18,21 @@ export interface ReadVerse {
   readonly highlight: string | null | undefined
   /** True on the first verse a note covers. */
   readonly hasNoteIcon: boolean
+  /** Whether that note has something written by hand, which has an icon of its own. */
+  readonly isNoteHandwritten: boolean
   /** True while the verse is in the selection the verse selection panel acts on. */
   readonly isSelected: boolean
+}
+
+/** A note in the margin beside the verses it is on, with its drawing as the note editor has it. */
+export interface MarginNote extends NoteDrawingState {
+  readonly noteId: string
+  /** The verse it goes beside. */
+  readonly firstVerseNumber: number
+  /** All it covers, as the other UIs write them ("1-3, 5"). */
+  readonly verseNumbers: string
+  /** Empty in a note written only by hand. */
+  readonly text: string
 }
 
 export interface ReadChapter {

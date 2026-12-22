@@ -68,6 +68,7 @@ private fun JsReadVerse.hasSameValues(other: JsReadVerse): Boolean = number == o
     text == other.text &&
     highlight == other.highlight &&
     hasNoteIcon == other.hasNoteIcon &&
+    isNoteHandwritten == other.isNoteHandwritten &&
     isSelected == other.isSelected
 
 private fun JsReaderSettings.hasSameValues(other: JsReaderSettings): Boolean = fontSize == other.fontSize &&
