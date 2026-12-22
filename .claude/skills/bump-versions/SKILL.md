@@ -91,8 +91,10 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   `peerDependencies`, `npm view typescript-eslint peerDependencies`): TypeScript 7 waits for it.
   **`@types/node`** follows the Node major of `engines` and the CI's `node-version`, not npm's latest.
 - **`@js-joda/core`** in `web/package.json` is the exact version kotlinx-datetime's JS target
-  depends on (find it in `kotlin-js-store/yarn.lock`). Keep the two equal: bump it only when
-  kotlinx-datetime moves to a new one, never to npm's latest.
+  resolves to. Since 0.9.0 that target asks for a range (`>= 3.2.0 < 7.0.0`), so the version is the
+  one `kotlin-js-store/yarn.lock` gives that range (its `"@js-joda/core@>= 3.2.0 < 7.0.0"` entry, not
+  the `3.2.0` one that older kotlinx-datetime builds of test dependencies still ask for). Keep the two
+  equal: bump it only when a kotlinx-datetime bump or a refreshed lock moves it, never to npm's latest.
 - **`@sqlite.org/sqlite-wasm`** is pinned in two places that must agree: the Room worker
   (`core/provider/room/web-worker/package.json`, which Gradle installs into its local Kotlin lock) and the
   React app (`web/package.json`, exact). Bump both together, then refresh the local lock (below).

@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.date
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.periodUntil
 import kotlinx.datetime.plus
@@ -40,7 +39,7 @@ sealed interface DateRepresentation {
 fun LocalDate.toDateRepresentation(): DateRepresentation {
     val today = Clock.System
         .now()
-        .toLocalDateTime(TimeZone.currentSystemDefault())
+        .toLocalDateTime(systemTimeZone)
         .date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     val yesterday = today.minus(1, DateTimeUnit.DAY)
