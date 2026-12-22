@@ -83,7 +83,14 @@ platform after each one.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); it lists every book: the published series come from one `get-episode-access`
      `{"action":"catalog"}` call (`EpisodesRepository.fetchCatalog`, which also fills the per-book series cache), and the
-     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`). The tab list is fixed per platform from the first value of
+     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`).
+     That answer takes seconds on a cold start, so the last one is saved on the device (`EpisodeCatalogStore`, a
+     DataStore of its own) and the series card of a book's page shows it at once and refreshes it behind
+     (`ObserveSavedFirstBookSeries`). With nothing saved the card starts `Loading`, and every UI draws the loaded
+     card's own layout as blocks from the first frame, so the chapters below don't move; a load that fails with
+     nothing saved hides it. Only a tap on the card's button for a Pro episode asks the store who is Pro, and until it
+     answers the button shows a spinner (`Loaded.isContinueLoading`): no answer isn't a free account. The player, the series screen and a share link still wait for the published series
+     (`ObserveBookSeries`). The tab list is fixed per platform from the first value of
      `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
@@ -622,7 +629,9 @@ with the SwiftUI screens, without Compose:
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
   `EpisodesUiEvent.OnBookClick` the series open there (`ListSidePane.openItemId`), and the ViewModel pops it before
   it opens the next one. The book's page draws its series card between the synopsis and the chapters over its own
-  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
+  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). A `Label` in a button of a `List` row
+  takes `.labelStyle(.rowButton)` (`SheetComponents.swift`): on iOS the list draws a label's icon in the accent
+  color, which can't be seen over a filled button, and in a column of its own. The episode art is a placeholder tile
   (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
   field's clear and Cancel buttons send `OnSearchClear` when they empty a non-empty search.
 - A series' rows carry a download control beside the row's own button (`Episodes/EpisodeDownloads.swift`), drawn from

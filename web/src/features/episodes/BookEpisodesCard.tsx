@@ -1,4 +1,4 @@
-import { ChevronRight, Play } from 'lucide-react'
+import { ChevronRight, LoaderCircle, Play } from 'lucide-react'
 import { useId } from 'react'
 
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -17,6 +17,40 @@ interface Props {
   events: BookEpisodesSectionEvents
 }
 
+/** Text drawn as a block: its words are there but unseen, so it wraps, and takes the height, the loaded one will. */
+const textBlock = 'w-fit max-w-full animate-pulse rounded-md bg-accent text-transparent select-none motion-reduce:animate-none'
+
+/** Only the length of its texts counts: as long as most books' ones. */
+const placeholderEpisodeCount = 10
+
+/** The card while the series loads, each block the size of what it stands for, so the chapters below never move. */
+export function BookEpisodesCardSkeleton() {
+  const strings = useMessages()
+  return (
+    <div role="status">
+      <span className="sr-only">{strings.loading}</span>
+      <div
+        data-testid="book-episodes-skeleton"
+        aria-hidden
+        className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
+      >
+        <div className="flex items-center gap-3.5">
+          <SkeletonBlock className="aspect-video w-24 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className={cn('font-medium', textBlock)}>{strings.bookDetails.episodesSeries(placeholderEpisodeCount)}</p>
+            <p className={cn('text-xs tabular-nums', textBlock)}>
+              {strings.episodes.progress(0, placeholderEpisodeCount, 0)}
+            </p>
+          </div>
+          <SkeletonBlock className="size-5 shrink-0" />
+        </div>
+        <SkeletonBlock className="h-2 rounded-full" />
+        <SkeletonBlock className="h-9 rounded-md" />
+      </div>
+    </div>
+  )
+}
+
 /**
  * The card of a book's series of episodes on its page, between its synopsis and its chapters: the series' size, how
  * much was heard and a bar, opening the series, with a tonal button that goes on listening. While the book's series
@@ -25,7 +59,8 @@ interface Props {
 export function BookEpisodesCard({ state, events }: Props) {
   const strings = useMessages()
   const titleId = useId()
-  if (!state || state.status === 'hidden') return null
+  if (!state || state.status === 'loading') return <BookEpisodesCardSkeleton />
+  if (state.status !== 'loaded' && state.status !== 'coming_soon') return null
   if (state.status === 'coming_soon') {
     return (
       <section
@@ -42,7 +77,6 @@ export function BookEpisodesCard({ state, events }: Props) {
       </section>
     )
   }
-  if (state.status !== 'loaded') return <SkeletonBlock className="h-[132px] rounded-xl" />
   return (
     <section
       aria-labelledby={titleId}
@@ -77,15 +111,23 @@ export function BookEpisodesCard({ state, events }: Props) {
       {state.continueAction && (
         <Button
           variant="secondary"
+          aria-busy={state.isContinueLoading}
           className="relative z-[1] w-full bg-primary/12 text-primary shadow-none hover:bg-primary/20"
           onClick={() => {
             events.handleContinueClick()
           }}
         >
-          <Play aria-hidden className="fill-current" />
+          {state.isContinueLoading ? (
+            <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />
+          ) : (
+            <Play aria-hidden className="fill-current" />
+          )}
           {continueLabel(state.continueAction.kind, state.continueAction.episodeNumber, strings.episodes)}
         </Button>
       )}
+      <span role="status" className="sr-only">
+        {state.isContinueLoading && strings.loading}
+      </span>
     </section>
   )
 }
