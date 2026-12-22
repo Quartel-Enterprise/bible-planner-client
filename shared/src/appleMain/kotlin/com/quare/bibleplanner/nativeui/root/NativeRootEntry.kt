@@ -59,7 +59,7 @@ class NativeRootState internal constructor(
     val entries: List<NativeRootEntry>,
     val pages: List<RootPage<NativeRootEntry>>,
     val overlays: List<RootOverlay<NativeRootEntry>>,
-    // Why: whether the selected verses' panel sits beside the text rather than over its bottom.
+    // Why: not isWide, since a phone on its side has the panel beside the text too, without room for a pane.
     val isSelectionBeside: Boolean,
     // Why: for the reader, whose button opens and closes the pane where the window can hold one.
     val studyPaneSupport: StudyPaneSupport,

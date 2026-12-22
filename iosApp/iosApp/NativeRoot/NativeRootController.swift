@@ -95,8 +95,6 @@ final class NativeRootController: PlatformViewController {
     #endif
     private var lastState: NativeRootState?
     private var isWide = false
-    /// Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
-    private var fitsWideDialog = false
     /// The share of the width the reader keeps beside its study, nil until the person drags the divider.
     private var savedReadingFraction: CGFloat?
     /// The size the shared root was last told, so a layout pass that changes nothing tells it nothing.
@@ -295,9 +293,9 @@ final class NativeRootController: PlatformViewController {
         #endif
         // The two sides of a hinge are two panes even on a window under the usual width.
         let isWide = width > 700 || isSplitByVerticalHinge
+        // Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
         let fitsWideDialog = isWide && view.bounds.height >= Self.wideDialogMinHeight
         self.isWide = isWide
-        self.fitsWideDialog = fitsWideDialog
         let layout = ReportedLayout(
             size: CGSize(width: width, height: view.bounds.height),
             isSplitByHinge: isSplitByVerticalHinge
@@ -798,10 +796,10 @@ final class NativeRootController: PlatformViewController {
                     windowWidth: Float(width)
                 ))
             },
+            // The page keeps the share itself, and the saved one's watcher hands it to the other pages.
             onReadingFractionCommit: { [weak self] fraction in
                 self?.savedReadingFraction = fraction
                 self?.navigation.onReadingFractionCommit(fraction: Float(fraction))
-                self?.renderLastState()
             }
         )
         #if os(iOS)

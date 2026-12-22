@@ -10,8 +10,9 @@ import AppKit
 /// it goes back through its own controls only, on the Mac too.
 protocol BackSwipeRefusingScreen: AnyObject {}
 
-/// A page of the root's stack: an entry's screen, with on wide windows the study or the verse selection panel beside
-/// it, and on narrow ones the panel over its bottom, as `StudyPanelScene` and `VerseSelectionScene` lay them out.
+/// A page of the root's stack: an entry's screen, with the study beside it while the study pane shows, and the verse
+/// selection panel beside it where the root says so (`isSelectionBeside`) or over its bottom elsewhere, as
+/// `StudyPanelScene` and `VerseSelectionScene` lay them out.
 final class NativeRootPageController: PlatformViewController {
     let main: RootEntryRecord
     private let mainController: PlatformViewController
@@ -292,6 +293,8 @@ final class NativeRootPageController: PlatformViewController {
             view.invalidateLayout()
         case .ended, .cancelled, .failed:
             guard let fraction = draggedFraction else { return }
+            // Kept here, so the panes stay where the drag left them without waiting for the root's next render.
+            savedReadingFraction = fraction
             draggedFraction = nil
             onReadingFractionCommit(fraction)
         default:
