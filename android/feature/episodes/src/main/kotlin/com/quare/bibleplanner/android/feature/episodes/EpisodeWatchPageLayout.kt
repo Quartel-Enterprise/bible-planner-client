@@ -126,7 +126,7 @@ internal fun EpisodeWatchStageSlotBox(
         .episodeMinimizeFade()
         .then(modifier)
     when (state) {
-        EpisodePlayerUiState.Loading -> StageFrameBox(modifier = minimizingModifier) {
+        is EpisodePlayerUiState.Loading -> StageFrameBox(modifier = minimizingModifier) {
             StageLoadingOverlay()
             StageMinimizeButton(
                 onEvent = onEvent,

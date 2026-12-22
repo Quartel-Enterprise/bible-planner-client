@@ -74,7 +74,7 @@ internal fun EpisodePlayerUiState.toJs(
     partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
 ): JsEpisodePlayerState = when (this) {
-    EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
+    is EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
         status = "loading",
         stopped = null,
         player = null,

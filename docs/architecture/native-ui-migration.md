@@ -625,7 +625,7 @@ with the SwiftUI screens, without Compose:
   them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
   on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
   under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
-  `EpisodePlayerUiState.Loaded.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
+  `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
   column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
   tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow

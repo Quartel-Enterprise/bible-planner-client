@@ -3,7 +3,6 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,11 +35,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
@@ -54,9 +55,9 @@ private val detailsPeekHeight = 104.dp
  */
 @Composable
 internal fun EpisodeWatchTheaterLayout(
-    state: EpisodePlayerUiState.Loaded,
+    state: EpisodePlayerUiState,
     onFullScreenToggle: () -> Unit,
-    onTheaterModeToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
@@ -69,54 +70,41 @@ internal fun EpisodeWatchTheaterLayout(
             getPanelTop = { stageHeight + panelTopSpacing },
         )
     }
+    val pageHeight = rememberTheaterPageHeight()
+    // Why: a window too short for the whole video keeps room under it, so the episode's title still shows.
+    val stageMaxHeight = (pageHeight - detailsPeekHeight).coerceAtLeast(stageMinHeight)
     Column(modifier = Modifier.fillMaxSize()) {
         EpisodeWatchStatusBarSpacer()
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalScroll(scrollState),
         ) {
-            /*
-             * Why: the page scrolls under the navigation bar, which hides what is behind it. A page opening from the
-             * mini player is laid out above both until that leaves, so it counts the mini player's room as its own, or
-             * the stage would open small and jump to its size.
-             */
-            val miniPlayerHeight = rememberRootMiniPlayerHeight()
-            val pageHeight = if (miniPlayerHeight > 0.dp) {
-                maxHeight + miniPlayerHeight
-            } else {
-                maxHeight - WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-            }
-            // Why: a window too short for the whole video keeps room under it, so the episode's title still shows.
-            val stageMaxHeight = (pageHeight - detailsPeekHeight).coerceAtLeast(stageMinHeight)
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState),
+                    .fillMaxWidth()
+                    // Why: over the details, which the stage crosses on its way down to the mini player.
+                    .zIndex(1f)
+                    .onSizeChanged { stageHeight = it.height }
+                    .episodeMinimizeBackground(stageBackground)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
+                EpisodeWatchStageSlotBox(
+                    state = state,
+                    onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = controlsShownState,
+                    onEvent = onEvent,
+                    isMinimizeDraggable = false,
+                    onTheaterModeToggle = onTheaterModeToggle,
                     modifier = Modifier
+                        .widthIn(max = stageMaxHeight * STAGE_ASPECT_RATIO)
                         .fillMaxWidth()
-                        // Why: over the details, which the stage crosses on its way down to the mini player.
-                        .zIndex(1f)
-                        .onSizeChanged { stageHeight = it.height }
-                        .episodeMinimizeBackground(stageBackground)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EpisodeWatchStageSlotBox(
-                        state = state,
-                        onFullScreenToggle = onFullScreenToggle,
-                        controlsShownState = controlsShownState,
-                        onEvent = onEvent,
-                        isMinimizeDraggable = false,
-                        onTheaterModeToggle = onTheaterModeToggle,
-                        modifier = Modifier
-                            .widthIn(max = stageMaxHeight * STAGE_ASPECT_RATIO)
-                            .fillMaxWidth()
-                            .aspectRatio(STAGE_ASPECT_RATIO),
-                    )
-                }
+                        .aspectRatio(STAGE_ASPECT_RATIO),
+                )
+            }
+            if (state is EpisodePlayerUiState.Loaded) {
                 Row(
                     modifier = Modifier
                         .episodeMinimizeFade()
@@ -151,6 +139,18 @@ internal fun EpisodeWatchTheaterLayout(
             }
         }
     }
+}
+
+/*
+ * Why: the height between the system bars, taken from the window. A page opening from the mini player is laid out above
+ * it until it leaves, so the page's own height would open the stage small and make it jump to its size.
+ */
+@Composable
+private fun rememberTheaterPageHeight(): Dp {
+    val windowSize = LocalWindowInfo.current.containerSize
+    val windowHeight = with(LocalDensity.current) { windowSize.height.toDp() }
+    val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
+    return windowHeight - systemBarsPadding.calculateTopPadding() - systemBarsPadding.calculateBottomPadding()
 }
 
 /*
