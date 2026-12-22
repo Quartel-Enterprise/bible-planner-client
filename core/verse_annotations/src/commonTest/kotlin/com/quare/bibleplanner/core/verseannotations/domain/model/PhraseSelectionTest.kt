@@ -83,10 +83,46 @@ internal class PhraseSelectionTest {
     }
 
     @Test
-    fun `GIVEN a selection over no word WHEN finding its words THEN takes nothing`() {
+    fun `GIVEN a selection forwards from the end of a word WHEN finding its words THEN keeps that word`() {
         // Given
         prepareScenario(
             start = 2 to 16,
+            end = 2 to 20,
+        )
+
+        // When
+        val words = getWords(verseNumber = 2)
+
+        // Then
+        assertEquals(
+            expected = "beginning, God",
+            actual = words,
+        )
+    }
+
+    @Test
+    fun `GIVEN a selection backwards from the start of a word WHEN finding its words THEN keeps that word`() {
+        // Given
+        prepareScenario(
+            start = 2 to 7,
+            end = 2 to 4,
+        )
+
+        // When
+        val words = getWords(verseNumber = 2)
+
+        // Then
+        assertEquals(
+            expected = "the beginning",
+            actual = words,
+        )
+    }
+
+    @Test
+    fun `GIVEN a selection over no word WHEN finding its words THEN takes nothing`() {
+        // Given
+        prepareScenario(
+            start = 2 to 17,
             end = 2 to 18,
         )
 
