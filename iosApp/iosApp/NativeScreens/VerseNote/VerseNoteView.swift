@@ -11,6 +11,11 @@ final class VerseNoteScreenModel {
 
     @ObservationIgnored private let connection: ViewModelConnection<VerseNoteViewModel>
     @ObservationIgnored private var isTextEdited = false
+    #if os(iOS)
+    /// The writing surface, made once the note has or gets handwriting; it keeps its undo while the text shows.
+    @ObservationIgnored private(set) lazy var canvas = makeCanvas()
+    @ObservationIgnored private var hasCanvas = false
+    #endif
 
     init(route: VerseNoteNavRoute) {
         connection = ViewModelConnection { try NativeViewModels.shared.createVerseNote(route: route) }
@@ -19,14 +24,9 @@ final class VerseNoteScreenModel {
         }
     }
 
-    /// Typed text that isn't blank, as the shared Save button asks. The Mac shows the note's drawing, so there a note
-    /// with one can be saved with no text.
+    /// Typed text that isn't blank, or something written by hand.
     var canSave: Bool {
-        #if os(macOS)
         state?.isSaveEnabled == true
-        #else
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        #endif
     }
 
     func edit(_ newText: String) {
@@ -54,7 +54,24 @@ final class VerseNoteScreenModel {
         if !isTextEdited {
             text = state.text
         }
+        #if os(iOS)
+        if hasCanvas {
+            canvas.receive(state.noteDrawing)
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private func makeCanvas() -> NoteCanvasModel {
+        let canvas = NoteCanvasModel()
+        canvas.onDrawingChange = { [weak self] drawing in
+            self?.send(VerseNoteUiEventOnDrawingChange(noteDrawing: drawing))
+        }
+        canvas.receive(state?.noteDrawing)
+        hasCanvas = true
+        return canvas
+    }
+    #endif
 }
 
 /// The verse note sheet: the passage and its text, the editor, and the buttons to save or delete the note.
@@ -72,62 +89,23 @@ struct VerseNoteView: View {
 
     var body: some View {
         let strings = VerseNoteText(localization: localization)
-        let placeholder = strings.text("placeholder")
         NavigationStack {
-            Form {
-                if let state = model.state {
-                    passageSection(state: state)
-                    #if os(macOS)
-                    if state.drawingStatus != .none {
-                        VerseNoteHandwritingSection(state: state, strings: strings, onEvent: model.send)
-                    }
-                    #endif
-                }
-                Section {
-                    TextField(
-                        placeholder,
-                        text: Binding(get: { model.text }, set: model.edit),
-                        prompt: Text(placeholder),
-                        axis: .vertical
-                    )
-                    // A Mac form draws the title as a label beside the field.
-                    .labelsHidden()
-                    .lineLimit(6...)
-                    .frame(minHeight: editorMinHeight, alignment: .top)
-                    .focused($isEditorFocused)
-                } header: {
-                    if isDrawingShown {
-                        Text(strings.text("text_label"))
-                    }
-                }
-                if model.state?.isExisting == true {
-                    Section {
-                        Button(role: .destructive) {
-                            model.send(VerseNoteUiEventOnDeleteClick.shared)
-                        } label: {
-                            Label(strings.text("delete"), systemImage: "trash")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
+            pages(strings)
+                .sheetNavigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
+                .inlineNavigationTitle()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(strings.text("delete_cancel")) {
+                            model.send(VerseNoteUiEventOnDismiss.shared)
                         }
-                        .destructiveRowButtonStyle()
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(strings.text("save")) {
+                            model.send(VerseNoteUiEventOnSaveClick.shared)
+                        }
+                        .disabled(!model.canSave)
                     }
                 }
-            }
-            .sheetNavigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(strings.text("delete_cancel")) {
-                        model.send(VerseNoteUiEventOnDismiss.shared)
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(strings.text("save")) {
-                        model.send(VerseNoteUiEventOnSaveClick.shared)
-                    }
-                    .disabled(!model.canSave)
-                }
-            }
         }
         .alert(deleteTitle(strings), isPresented: deleteBinding) {
             Button(strings.text("delete_confirm"), role: .destructive) {
@@ -157,6 +135,83 @@ struct VerseNoteView: View {
         }
     }
 
+    /// The note's text and handwriting: two pages under a switch on an iPhone or an iPad, one form on a Mac, which only
+    /// shows the handwriting.
+    @ViewBuilder
+    private func pages(_ strings: VerseNoteText) -> some View {
+        #if os(iOS)
+        if let state = model.state {
+            VerseNotePages(
+                state: state,
+                canvas: { model.canvas },
+                reference: reference(state),
+                strings: strings,
+                onEvent: model.send
+            ) {
+                form(strings)
+            }
+        } else {
+            form(strings)
+        }
+        #else
+        form(strings)
+        #endif
+    }
+
+    private func form(_ strings: VerseNoteText) -> some View {
+        let placeholder = strings.text("placeholder")
+        return Form {
+            #if os(macOS)
+            if let state = model.state {
+                passageSection(state: state)
+                if state.drawingStatus != .none {
+                    VerseNoteHandwritingSection(state: state, strings: strings, onEvent: model.send)
+                }
+            }
+            #endif
+            Section {
+                TextField(
+                    placeholder,
+                    text: Binding(get: { model.text }, set: model.edit),
+                    prompt: Text(placeholder),
+                    axis: .vertical
+                )
+                // A Mac form draws the title as a label beside the field.
+                .labelsHidden()
+                .lineLimit(6...)
+                .frame(minHeight: editorMinHeight, alignment: .top)
+                .focused($isEditorFocused)
+            } header: {
+                if isDrawingShown {
+                    Text(strings.text("text_label"))
+                }
+            } footer: {
+                #if os(iOS)
+                if isPencilHintShown {
+                    Text(strings.text("pencil_text_hint"))
+                }
+                #endif
+            }
+            if model.state?.isExisting == true {
+                Section {
+                    Button(role: .destructive) {
+                        model.send(VerseNoteUiEventOnDeleteClick.shared)
+                    } label: {
+                        Label(strings.text("delete"), systemImage: "trash")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .destructiveRowButtonStyle()
+                }
+            }
+        }
+    }
+
+    #if os(iOS)
+    /// An iPad's text fields turn a Pencil's handwriting into typed text by themselves.
+    private var isPencilHintShown: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    #endif
+
     /// The text needs its own name only under the drawing, which the iPhone and iPad sheet doesn't show.
     private var isDrawingShown: Bool {
         #if os(macOS)
@@ -166,6 +221,7 @@ struct VerseNoteView: View {
         #endif
     }
 
+    #if os(macOS)
     private func passageSection(state: VerseNoteUiState) -> some View {
         Section {
             if !state.quote.isEmpty {
@@ -179,6 +235,7 @@ struct VerseNoteView: View {
                 .textCase(nil)
         }
     }
+    #endif
 
     private func reference(_ state: VerseNoteUiState) -> String {
         AnnotationsText.reference(
