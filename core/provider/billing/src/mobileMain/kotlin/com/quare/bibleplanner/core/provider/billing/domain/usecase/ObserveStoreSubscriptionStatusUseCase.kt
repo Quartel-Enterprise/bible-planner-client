@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.source.BillingCustomerInfoSource
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.map
 
 internal class ObserveStoreSubscriptionStatusUseCase(
     private val customerInfoSource: BillingCustomerInfoSource,
-    private val localDateTimeProvider: LocalDateTimeProvider,
     private val proPlanTypeMapper: ProPlanTypeMapper,
     private val managementUrlMapper: ManagementUrlMapper,
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
@@ -25,12 +23,6 @@ internal class ObserveStoreSubscriptionStatusUseCase(
     private fun CustomerInfo.toSubscriptionStatus(): SubscriptionStatus {
         val entitlement = toProEntitlement()
         return if (entitlement != null) {
-            val expirationDate = entitlement.expirationDateMillis?.let {
-                localDateTimeProvider.getLocalDateTime(it)
-            }
-            val purchaseDate = entitlement.latestPurchaseDateMillis?.let {
-                localDateTimeProvider.getLocalDateTime(it)
-            }
             // Why: debug builds buy from RevenueCat's Test Store, which stands in for this app's own store.
             val store = if (entitlement.store == Store.TEST_STORE) {
                 appSubscriptionCatalog.store
@@ -40,8 +32,8 @@ internal class ObserveStoreSubscriptionStatusUseCase(
             SubscriptionStatus.Pro(
                 planType = proPlanTypeMapper.map(entitlement.productIdentifier),
                 productIdentifier = entitlement.productIdentifier,
-                purchaseDate = purchaseDate,
-                expirationDate = expirationDate,
+                purchaseTimestamp = entitlement.latestPurchaseDateMillis,
+                expirationTimestamp = entitlement.expirationDateMillis,
                 willRenew = entitlement.willRenew,
                 store = store,
                 managementUrl = managementUrlMapper.map(

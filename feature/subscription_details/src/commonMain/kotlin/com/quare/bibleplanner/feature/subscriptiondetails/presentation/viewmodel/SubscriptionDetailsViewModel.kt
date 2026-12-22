@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -56,6 +57,7 @@ class SubscriptionDetailsViewModel(
     private val changeSubscriptionPlan: ChangeSubscriptionPlan,
     private val undoSubscriptionPlanChange: UndoSubscriptionPlanChange,
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
+    private val localDateTimeProvider: LocalDateTimeProvider,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
@@ -175,7 +177,7 @@ class SubscriptionDetailsViewModel(
         val pendingChange = pending?.let { change ->
             PendingPlanChangeUiModel(
                 targetPlan = change.targetPlan,
-                effectiveDate = change.effectiveDate,
+                effectiveDate = localDateTimeProvider.getLocalDateTime(change.effectiveTimestamp),
             )
         }
         val planSwitch = planSwitchOf(
@@ -194,8 +196,8 @@ class SubscriptionDetailsViewModel(
         if (dialog != interaction.dialog) this.interaction.update { it.copy(dialog = null) }
         return SubscriptionDetailsUiState.Loaded(
             planType = status.planType,
-            purchaseDate = status.purchaseDate,
-            expirationDate = status.expirationDate,
+            purchaseDate = status.purchaseTimestamp?.let(localDateTimeProvider::getLocalDateTime),
+            expirationDate = status.expirationTimestamp?.let(localDateTimeProvider::getLocalDateTime),
             willRenew = status.willRenew,
             store = status.store,
             management = management,
@@ -343,7 +345,7 @@ class SubscriptionDetailsViewModel(
                     ),
                 ),
             )
-            val renewalDate = subscription.status.expirationDate
+            val renewalDate = subscription.status.expirationTimestamp?.let(localDateTimeProvider::getLocalDateTime)
             val message = when {
                 // Why: a sheet the subscriber closed is their answer, not a failure to report.
                 outcome == null && error is BillingException.UserCancelled -> return@launch

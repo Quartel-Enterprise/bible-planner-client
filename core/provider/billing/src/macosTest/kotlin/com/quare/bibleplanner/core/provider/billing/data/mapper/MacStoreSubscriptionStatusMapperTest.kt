@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_ANNUAL_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MONTHLY_PRODUCT_ID
@@ -11,9 +10,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -22,9 +18,6 @@ import kotlin.time.Instant
 
 internal class MacStoreSubscriptionStatusMapperTest {
     private val mapper = MacStoreSubscriptionStatusMapper(
-        localDateTimeProvider = LocalDateTimeProvider { millis ->
-            Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC)
-        },
         proPlanTypeMapper = ProPlanTypeMapper(),
         managementUrlMapper = ManagementUrlMapper(),
     )
@@ -146,13 +139,15 @@ internal class MacStoreSubscriptionStatusMapperTest {
     }
 
     @Test
-    fun `GIVEN purchase and expiration dates WHEN mapping THEN maps them from epoch millis`() {
+    fun `GIVEN purchase and expiration dates WHEN mapping THEN keeps their instants`() {
         // Given
+        val purchasedAt = Instant.parse("2026-01-06T21:23:11Z").toEpochMilliseconds()
+        val expiresAt = Instant.parse("2026-02-06T21:23:11Z").toEpochMilliseconds()
         val customerInfo = createCustomerInfo(
             activeEntitlements = listOf(
                 createEntitlement(
-                    latestPurchaseDateMillis = Instant.parse("2026-01-06T21:23:11Z").toEpochMilliseconds(),
-                    expirationDateMillis = Instant.parse("2026-02-06T21:23:11Z").toEpochMilliseconds(),
+                    latestPurchaseDateMillis = purchasedAt,
+                    expirationDateMillis = expiresAt,
                 ),
             ),
         )
@@ -164,12 +159,12 @@ internal class MacStoreSubscriptionStatusMapperTest {
         val pro = assertIs<SubscriptionStatus.Pro>(status)
         assertEquals(
             expected = listOf(
-                LocalDateTime.parse("2026-01-06T21:23:11"),
-                LocalDateTime.parse("2026-02-06T21:23:11"),
+                purchasedAt,
+                expiresAt,
             ),
             actual = listOf(
-                pro.purchaseDate,
-                pro.expirationDate,
+                pro.purchaseTimestamp,
+                pro.expirationTimestamp,
             ),
         )
     }
@@ -184,8 +179,8 @@ internal class MacStoreSubscriptionStatusMapperTest {
 
         // Then
         val pro = assertIs<SubscriptionStatus.Pro>(status)
-        assertNull(pro.purchaseDate)
-        assertNull(pro.expirationDate)
+        assertNull(pro.purchaseTimestamp)
+        assertNull(pro.expirationTimestamp)
     }
 
     @Test

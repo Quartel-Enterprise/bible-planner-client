@@ -12,8 +12,8 @@ class ObserveIsProUserUseCaseTest {
     private val pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
         productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
-        purchaseDate = null,
-        expirationDate = null,
+        purchaseTimestamp = null,
+        expirationTimestamp = null,
         willRenew = true,
         store = null,
         managementUrl = null,

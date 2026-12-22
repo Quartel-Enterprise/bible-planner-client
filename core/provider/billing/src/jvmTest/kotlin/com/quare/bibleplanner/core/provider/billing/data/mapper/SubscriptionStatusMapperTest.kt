@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriberResponseDto
 import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriptionDto
 import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_MONTHLY_PRODUCT_ID
@@ -11,9 +10,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,8 +117,8 @@ internal class SubscriptionStatusMapperTest {
         // Then
         val pro = assertIs<SubscriptionStatus.Pro>(status)
         assertEquals(
-            expected = "2026-01-06T21:23:11Z".toUtcLocalDateTime(),
-            actual = pro.purchaseDate,
+            expected = Instant.parse("2026-01-06T21:23:11Z").toEpochMilliseconds(),
+            actual = pro.purchaseTimestamp,
         )
     }
 
@@ -405,9 +401,6 @@ internal class SubscriptionStatusMapperTest {
     @BeforeTest
     fun setUp() {
         mapper = SubscriptionStatusMapper(
-            localDateTimeProvider = LocalDateTimeProvider { timestamp ->
-                Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
-            },
             proPlanTypeMapper = ProPlanTypeMapper(),
             proEntitlementMapper = ProEntitlementMapper(EpochMillisMapper()),
             epochMillisMapper = EpochMillisMapper(),
@@ -415,8 +408,6 @@ internal class SubscriptionStatusMapperTest {
             managementUrlMapper = ManagementUrlMapper(),
         )
     }
-
-    private fun String.toUtcLocalDateTime(): LocalDateTime = Instant.parse(this).toLocalDateTime(TimeZone.UTC)
 
     private fun SubscriberResponseDto.withSubscriptions(
         subscriptions: Map<String, SubscriptionDto>,
