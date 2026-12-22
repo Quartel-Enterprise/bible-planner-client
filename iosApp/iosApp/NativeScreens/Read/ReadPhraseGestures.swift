@@ -96,8 +96,12 @@ private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
             isPencil = touch.type == .pencil
             touchStart = touch.timestamp
         }
-        guard let scroll = touch.view?.enclosingScrollView else { return true }
-        return !scroll.isDecelerating && !scroll.isDragging
+        var scroll = touch.view?.enclosingScrollView
+        while let current = scroll {
+            if current.isDecelerating || current.isDragging { return false }
+            scroll = current.superview?.enclosingScrollView
+        }
+        return true
     }
 
     /// Whether the touch is on words, and no closer than `handleReach` to a handle.

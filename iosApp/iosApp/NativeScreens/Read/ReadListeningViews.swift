@@ -102,7 +102,7 @@ struct ReadListeningFollower: View {
             .onChange(of: pencilStroke.isActive) { _, isActive in
                 guard !isActive, isBehind else { return }
                 isBehind = false
-                if follow.isFollowing, let verseID = model.listeningVerseID(in: state) {
+                if follow.isFollowing, !follow.isUserScrolling, let verseID = model.listeningVerseID(in: state) {
                     scroll(to: verseID)
                 }
             }
