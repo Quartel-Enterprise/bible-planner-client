@@ -17,7 +17,7 @@ import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
 import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText } from './format'
-import { displayFont, loadReaderFont, readerWideQuery } from './readerFonts'
+import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery } from './readerFonts'
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
 import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
@@ -110,6 +110,7 @@ function ReaderActions({
   events,
   onListen,
   isPhoneBar,
+  isAppearanceInMenu,
   rowRef,
 }: {
   state: ReadState
@@ -118,6 +119,8 @@ function ReaderActions({
   /** Starts listening to a chapter, null while listening isn't offered (switched off, or no text yet). */
   onListen: ((chapter: ReadChapter, isFromBottomBar: boolean) => void) | null
   isPhoneBar: boolean
+  /** Whether the More options menu holds the text's appearance instead of the phone's bar. */
+  isAppearanceInMenu: boolean
   rowRef?: RefObject<HTMLDivElement | null>
 }) {
   const { read: strings } = useMessages()
@@ -192,7 +195,7 @@ function ReaderActions({
     return (
       <div role="toolbar" aria-label={strings.actions} className="flex gap-2 border-t bg-background px-4 py-3 md:hidden">
         {listenButton}
-        {appearanceButton}
+        {!isAppearanceInMenu && appearanceButton}
         {versionButton}
         {readButton || <span className="flex-1" />}
         {studyButton}
@@ -398,6 +401,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
    * and a chapter loading or failed has nothing to scroll the bars back with.
    */
   const isWide = useMediaQuery(readerWideQuery)
+  const isUprightPhone = useMediaQuery(readerUprightPhoneQuery)
   const areBarsHidden = useBarsHiddenOnScroll(
     !isWide && isTopScreen && !settings.isRulerEnabled && state.content === 'success',
   )
@@ -414,7 +418,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-[calc(100dvh-var(--frame-inset,0px))]">
       <FrameHeader isHidden={areBarsHidden}>
         <ScreenBreadcrumb current={title} />
-        <ReadMoreOptionsMenu settings={settings} events={events} />
+        <ReadMoreOptionsMenu settings={settings} isAppearanceInMenu={isUprightPhone} events={events} />
       </FrameHeader>
       <h1 className="sr-only">{title}</h1>
       {/*
@@ -435,6 +439,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
           events={events}
           onListen={onListen}
           isPhoneBar={false}
+          isAppearanceInMenu={false}
           rowRef={actionsRowRef}
         />
         {state.content === 'success' ? (
@@ -495,6 +500,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
               events={events}
               onListen={onListen}
               isPhoneBar
+              isAppearanceInMenu={isUprightPhone}
             />
           </div>
         </div>

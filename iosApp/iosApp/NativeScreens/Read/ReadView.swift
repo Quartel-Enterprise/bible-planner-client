@@ -61,6 +61,7 @@ private struct ReadContent: View {
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
     @State private var scroll = ReaderScroll()
     @State private var flash = ReadVerseFlash()
@@ -481,10 +482,12 @@ private struct ReadContent: View {
             if model.isWide {
                 ReadToolbarListenButton(model: model, chapter: visibleChapter, strings: listeningStrings)
             }
-            Button {
-                model.send(ReadUiEventOnAppearanceClick.shared)
-            } label: {
-                Label(strings.text("reader_appearance"), systemImage: "textformat.size")
+            if !isAppearanceInMenu {
+                Button {
+                    model.send(ReadUiEventOnAppearanceClick.shared)
+                } label: {
+                    Label(strings.text("reader_appearance"), systemImage: "textformat.size")
+                }
             }
             if !movesBarItemsIntoMenu {
                 if !state.isChapterStudyBeside {
@@ -530,11 +533,26 @@ private struct ReadContent: View {
         #endif
     }
 
-    /// The reader's overflow menu: the annotations, the Bible versions, and the two reading modes as switches with
-    /// a check while on. Each entry goes to the ViewModel, which navigates or flips the setting and tracks it. A
-    /// SwiftUI menu doesn't say when it opens, so `OnMoreOptionsClick` is never sent from here.
+    /// An iPhone held upright keeps the text's appearance in the menu, to leave its bar to the study and the version.
+    private var isAppearanceInMenu: Bool {
+        #if os(iOS)
+        !model.isWide && horizontalSizeClass == .compact && verticalSizeClass == .regular
+        #else
+        false
+        #endif
+    }
+
+    /// The reader's overflow menu: the appearance on an iPhone held upright, the annotations, the Bible versions, and
+    /// the two reading modes as switches with a check while on. Each entry goes to the ViewModel, which navigates or
+    /// flips the setting and tracks it. A SwiftUI menu doesn't say when it opens, so `OnMoreOptionsClick` is never sent
+    /// from here.
     private var moreOptionsMenu: some View {
         Menu {
+            if isAppearanceInMenu {
+                Section {
+                    moreOption(.appearance, title: strings.text("reader_appearance"), systemImage: "textformat.size")
+                }
+            }
             if movesBarItemsIntoMenu, !state.isChapterStudyBeside {
                 Section {
                     Button(action: sendChapterStudyClick) {

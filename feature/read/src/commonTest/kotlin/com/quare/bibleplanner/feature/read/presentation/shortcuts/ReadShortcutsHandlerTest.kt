@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
+import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
@@ -26,6 +27,29 @@ internal class ReadShortcutsHandlerTest {
     private lateinit var focusAidWrites: List<ReaderFocusAid>
     private lateinit var verticalReadingWrites: List<Boolean>
     private lateinit var rulerLinesWrites: List<Int>
+
+    @Test
+    fun `GIVEN the menu WHEN selecting the appearance THEN opens it and tracks the menu as its source`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        handler.select(ReaderMoreOption.APPEARANCE)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf<NavigationCommand>(NavigationCommand.Navigate(ReaderAppearanceNavRoute)),
+            actual = commands,
+        )
+        assertEquals(
+            expected = listOf<Pair<String, Map<String, Any>>>(
+                "reader_more_option_selected" to mapOf("option" to "appearance"),
+                "reader_appearance_opened" to mapOf("source" to "more_options"),
+            ),
+            actual = trackedEvents,
+        )
+    }
 
     @Test
     fun `GIVEN the menu WHEN selecting annotations THEN opens the annotations screen`() = runTest {

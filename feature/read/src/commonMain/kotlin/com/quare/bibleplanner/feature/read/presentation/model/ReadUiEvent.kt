@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 
+private const val READ_SCREEN_SOURCE = "read_screen"
+
 sealed interface ReadUiEvent : UiEvent {
     data object OnArrowBackClick : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
@@ -54,7 +56,7 @@ sealed interface ReadUiEvent : UiEvent {
     data object ManageBibleVersions : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,
-            params = mapOf(AnalyticsParams.SOURCE to "read_screen"),
+            params = mapOf(AnalyticsParams.SOURCE to READ_SCREEN_SOURCE),
         )
     }
 
@@ -103,7 +105,7 @@ sealed interface ReadUiEvent : UiEvent {
     data object OnAppearanceClick : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.READER_APPEARANCE_OPENED,
-            params = emptyMap(),
+            params = mapOf(AnalyticsParams.SOURCE to READ_SCREEN_SOURCE),
         )
     }
 
@@ -168,6 +170,7 @@ sealed interface ReadUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(
                 AnalyticsEventNames.READER_MORE_OPTION_SELECTED,
+                AnalyticsEventNames.READER_APPEARANCE_OPENED,
                 AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,
                 AnalyticsEventNames.READER_VERTICAL_READING_TOGGLED,
                 AnalyticsEventNames.READER_FOCUS_AID_CHANGED,

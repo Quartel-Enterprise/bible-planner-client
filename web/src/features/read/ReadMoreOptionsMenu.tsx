@@ -1,4 +1,4 @@
-import { ArrowUpDown, Bookmark, EllipsisVertical, Library, Ruler } from 'lucide-react'
+import { ALargeSmall, ArrowUpDown, Bookmark, EllipsisVertical, Library, Ruler } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -17,7 +17,16 @@ import type { ReadEvents, ReaderSettings } from './model'
  * ViewModel navigates or flips the setting and tracks both, so an option only names itself by ReaderMoreOption's key.
  * Non-modal, since an option opens the Bible versions dialog while the menu still closes (see useReportedMenu).
  */
-export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSettings; events: ReadEvents }) {
+export function ReadMoreOptionsMenu({
+  settings,
+  isAppearanceInMenu,
+  events,
+}: {
+  settings: ReaderSettings
+  /** Whether the bar leaves the text's appearance to this menu, as on a phone held upright. */
+  isAppearanceInMenu: boolean
+  events: ReadEvents
+}) {
   const { read: strings } = useMessages()
   const menu = useScreenOverlay((isOpen) => {
     if (isOpen) events.handleMoreOptionsClick()
@@ -30,6 +39,17 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {isAppearanceInMenu && (
+          <DropdownMenuItem
+            inset
+            onSelect={() => {
+              events.handleMoreOptionSelect('appearance')
+            }}
+          >
+            <ALargeSmall aria-hidden />
+            {strings.readerAppearance}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           inset
           onSelect={() => {

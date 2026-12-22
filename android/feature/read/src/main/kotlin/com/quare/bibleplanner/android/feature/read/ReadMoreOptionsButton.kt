@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 @Composable
 internal fun ReadMoreOptionsButton(
     settings: ReaderSettingsModel,
+    isAppearanceInMenu: Boolean,
     onEvent: (ReadUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +57,10 @@ internal fun ReadMoreOptionsButton(
             expanded = isExpanded,
             onDismissRequest = { isExpanded = false },
         ) {
-            ReaderMoreOption.entries.forEach { option ->
+            val options = ReaderMoreOption.entries.filter { option ->
+                option != ReaderMoreOption.APPEARANCE || isAppearanceInMenu
+            }
+            options.forEach { option ->
                 ReadMoreOptionItem(
                     option = option,
                     isOn = option.getIsOn(settings),
@@ -107,12 +112,13 @@ private fun ReadMoreOptionItem(
 
 // Why: only the two reading modes are switches; the other options open a screen and carry no state.
 private fun ReaderMoreOption.getIsOn(settings: ReaderSettingsModel): Boolean? = when (this) {
-    ReaderMoreOption.ANNOTATIONS, ReaderMoreOption.BIBLE_VERSIONS -> null
+    ReaderMoreOption.APPEARANCE, ReaderMoreOption.ANNOTATIONS, ReaderMoreOption.BIBLE_VERSIONS -> null
     ReaderMoreOption.VERTICAL_READING -> settings.isVerticalReadingEnabled
     ReaderMoreOption.READING_RULER -> settings.isRulerEnabled
 }
 
 private fun ReaderMoreOption.getIcon(): ImageVector = when (this) {
+    ReaderMoreOption.APPEARANCE -> Icons.Default.TextFormat
     ReaderMoreOption.ANNOTATIONS -> Icons.Default.BookmarkBorder
     ReaderMoreOption.BIBLE_VERSIONS -> Icons.AutoMirrored.Filled.LibraryBooks
     ReaderMoreOption.VERTICAL_READING -> Icons.Default.SwapVert
@@ -120,6 +126,7 @@ private fun ReaderMoreOption.getIcon(): ImageVector = when (this) {
 }
 
 private fun ReaderMoreOption.getTitleRes(): Int = when (this) {
+    ReaderMoreOption.APPEARANCE -> R.string.read_reader_appearance
     ReaderMoreOption.ANNOTATIONS -> R.string.read_more_option_annotations
     ReaderMoreOption.BIBLE_VERSIONS -> R.string.read_manage_bible_versions
     ReaderMoreOption.VERTICAL_READING -> R.string.read_more_option_vertical_reading
