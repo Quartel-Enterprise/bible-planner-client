@@ -15,5 +15,7 @@ sealed interface BookEpisodesSectionUiState {
         val percent: Int,
         val isCompleted: Boolean,
         val continueAction: SeriesContinueUiModel?,
+        // Why: the tap on the button waits for the store to say whether the person is Pro.
+        val isContinueLoading: Boolean,
     ) : BookEpisodesSectionUiState
 }

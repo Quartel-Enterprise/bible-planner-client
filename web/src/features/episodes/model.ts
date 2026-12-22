@@ -193,6 +193,8 @@ export interface BookEpisodesSectionState {
   readonly percent: number
   readonly isCompleted: boolean
   readonly continueAction: SeriesContinue | null | undefined
+  /** The tap on the continue button waits for the store to say who is Pro. */
+  readonly isContinueLoading: boolean
 }
 
 /** The events the card sends: BookEpisodesSectionPresenter's handle methods, or a test's fake. */

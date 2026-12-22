@@ -83,7 +83,14 @@ platform after each one.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); it lists every book: the published series come from one `get-episode-access`
      `{"action":"catalog"}` call (`EpisodesRepository.fetchCatalog`, which also fills the per-book series cache), and the
-     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`). The tab list is fixed per platform from the first value of
+     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`).
+     That answer takes seconds on a cold start, so the last one is saved on the device (`EpisodeCatalogStore`, a
+     DataStore of its own) and the series card of a book's page shows it at once and refreshes it behind
+     (`ObserveSavedFirstBookSeries`). With nothing saved the card starts `Loading`, and every UI draws the loaded
+     card's own layout as blocks from the first frame, so the chapters below don't move; a load that fails with
+     nothing saved hides it. Only a tap on the card's button for a Pro episode asks the store who is Pro, and until it
+     answers the button shows a spinner (`Loaded.isContinueLoading`): no answer isn't a free account. The player, the series screen and a share link still wait for the published series
+     (`ObserveBookSeries`). The tab list is fixed per platform from the first value of
      `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
@@ -538,13 +545,16 @@ name:
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
-- Three things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
+- Four things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
   unless it takes `.formStyle(.grouped)`, which `SheetNavigation` gives every sheet's content, so a Mac sheet is the
   grouped list iOS draws. A button that is a row of a list or a form would be a push button across the row, so a row
   takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus order, and the row's own
   style on iOS); `ProfileSection` gives it to every row of the profile's list. And AppKit draws the Sign in with
   Apple button at its own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and the
-  Apple one is told to span the width (`sizeThatFits`).
+  Apple one is told to span the width (`sizeThatFits`). And a `List` removed while its view is in a live resize (an edge
+  or the sidebar's divider being dragged, a window zoom, the sidebar hiding) crashes AppKit, so a screen that swaps its
+  `List` by width reads that width with `readsWidth(atLeast:)` or `readsRegularWidth`, never `onGeometryChange`: on the
+  Mac they report the new width once the resize ends.
 - Loading is a skeleton of the content's shape (`SkeletonBlock`), not a spinner in an empty screen. It pulses
   unless Reduce Motion is on, and the screen labels it once for VoiceOver. `.redacted(reason: .placeholder)` stays
   for a value that loads inside content already on screen, such as the study badge.
@@ -621,7 +631,9 @@ with the SwiftUI screens, without Compose:
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
   `EpisodesUiEvent.OnBookClick` the series open there (`ListSidePane.openItemId`), and the ViewModel pops it before
   it opens the next one. The book's page draws its series card between the synopsis and the chapters over its own
-  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
+  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). A `Label` in a button of a `List` row
+  takes `.labelStyle(.rowButton)` (`SheetComponents.swift`): on iOS the list draws a label's icon in the accent
+  color, which can't be seen over a filled button, and in a column of its own. The episode art is a placeholder tile
   (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
   field's clear and Cancel buttons send `OnSearchClear` when they empty a non-empty search.
 - A series' rows carry a download control beside the row's own button (`Episodes/EpisodeDownloads.swift`), drawn from
