@@ -88,24 +88,27 @@ internal class PhraseHighlightFlowUiTest {
     fun `GIVEN a held word WHEN the finger moves on without lifting THEN the phrase follows it`() = runComposeUiTest {
         // Given
         prepareScenario(window = E2eWindow.PORTRAIT)
-        val start = verseText().getPointInWord(offset = 1)
-        val end = verseText().getPointInWord(offset = SECOND_WORD_OFFSET)
 
         // When
-        verseText().performTouchInput {
-            down(start)
-            advanceEventTime(HOLD_MILLIS)
-            move()
-        }
-        awaitText("“WEB”")
-        verseText().performTouchInput {
-            moveTo(end)
-            up()
-        }
+        holdTheFirstWordAndSlideToTheSecond()
 
         // Then
         awaitText("“WEB Gn”")
     }
+
+    // Why: the panel takes room from a phone on its side, which swaps the reader's wide layout for the narrow one.
+    @Test
+    fun `GIVEN a wide window WHEN the finger that held a word moves on THEN the phrase follows it`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.WIDE)
+
+            // When
+            holdTheFirstWordAndSlideToTheSecond()
+
+            // Then
+            awaitText("“WEB Gn”")
+        }
 
     @Test
     fun `GIVEN a phrase WHEN dragging its end handle over the next word THEN the phrase takes that word in`() =
@@ -182,6 +185,22 @@ internal class PhraseHighlightFlowUiTest {
         val point = verseText().getPointInWord(offset = 1)
         verseText().performTouchInput { longClick(point) }
         awaitText("“WEB”")
+    }
+
+    // Why: aimed again after the hold, since the panel that opens may move the verse.
+    private fun ComposeUiTest.holdTheFirstWordAndSlideToTheSecond() {
+        val start = verseText().getPointInWord(offset = 1)
+        verseText().performTouchInput {
+            down(start)
+            advanceEventTime(HOLD_MILLIS)
+            move()
+        }
+        awaitText("“WEB”")
+        val end = verseText().getPointInWord(offset = SECOND_WORD_OFFSET)
+        verseText().performTouchInput {
+            moveTo(end)
+            up()
+        }
     }
 
     private fun ComposeUiTest.tapWord(offset: Int) {

@@ -18,7 +18,7 @@ fun Modifier.heldPointerHost(state: HeldPointerState): Modifier {
                 val change = awaitPointerEvent(PointerEventPass.Initial)
                     .changes
                     .firstOrNull { change -> state.isFollowing(change.id) } ?: continue
-                coordinates.value?.let { attached -> state.move(attached.localToRoot(change.position)) }
+                coordinates.value.toRootOrNull(change.position)?.let(state::move)
                 change.consume()
                 if (!change.pressed) state.release()
             }

@@ -49,6 +49,7 @@ internal fun ReadTabletopScreen(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    verseTextPlacements: VerseTextPlacements,
     fold: WindowFold,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
@@ -62,6 +63,7 @@ internal fun ReadTabletopScreen(
         state = state,
         listening = listening,
         listState = listState,
+        verseTextPlacements = verseTextPlacements,
         onEvent = onEvent,
     )
     var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }

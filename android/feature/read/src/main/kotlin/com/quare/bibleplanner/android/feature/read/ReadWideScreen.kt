@@ -59,6 +59,7 @@ internal fun ReadWideScreen(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    verseTextPlacements: VerseTextPlacements,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -66,6 +67,7 @@ internal fun ReadWideScreen(
         state = state,
         listening = listening,
         listState = listState,
+        verseTextPlacements = verseTextPlacements,
         onEvent = onEvent,
     )
     var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
@@ -87,20 +89,37 @@ internal fun ReadWideScreen(
                     onEvent = onEvent,
                     onListeningEvent = onListeningEvent,
                 )
-                ReadColumnContent(
-                    state = state,
-                    listening = listening,
-                    listState = listState,
-                    listBindings = listBindings,
-                    // Why: the header's listen button is always there, in both reading modes.
-                    isListenShortcutShown = false,
-                    isRulerBarShown = true,
-                    // Why: the notices lie over the bottom of the pane, where the ruler's bar and the listening chip float.
-                    bottomLiftPx = { noticesHeightPx },
-                    onEvent = onEvent,
-                    onListeningEvent = onListeningEvent,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                )
+                // Why: only over the text, so that a notice never covers the mini player below it.
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    ReadColumnContent(
+                        state = state,
+                        listening = listening,
+                        listState = listState,
+                        listBindings = listBindings,
+                        // Why: the header's listen button is always there, in both reading modes.
+                        isListenShortcutShown = false,
+                        isRulerBarShown = true,
+                        // Why: the notices lie over the bottom of the text, where the ruler's bar and the listening chip float.
+                        bottomLiftPx = { noticesHeightPx },
+                        onEvent = onEvent,
+                        onListeningEvent = onListeningEvent,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (state.hasBottomNotice) {
+                        ReadBottomNoticesColumn(
+                            state = state,
+                            onEvent = onEvent,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .widthIn(max = readBannerMaxWidth)
+                                .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
+                                .padding(
+                                    horizontal = 24.dp,
+                                    vertical = 20.dp,
+                                ),
+                        )
+                    }
+                }
                 rememberMiniPlayer(listening)?.let { player ->
                     ListeningMiniPlayerCard(
                         player = player,
@@ -108,20 +127,6 @@ internal fun ReadWideScreen(
                     )
                 }
             }
-        }
-        if (state.hasBottomNotice) {
-            ReadBottomNoticesColumn(
-                state = state,
-                onEvent = onEvent,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = readBannerMaxWidth)
-                    .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 20.dp,
-                    ),
-            )
         }
     }
 }

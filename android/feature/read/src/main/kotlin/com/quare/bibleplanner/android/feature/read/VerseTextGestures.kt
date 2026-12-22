@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.quare.bibleplanner.android.designsystem.pointer.LocalHeldPointer
+import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 
@@ -36,7 +37,7 @@ internal fun Modifier.verseTextGestures(
     return onPlaced { coordinates.value = it }.pointerInput(chapter, placements) {
         awaitEachGesture {
             val down = awaitFirstDown()
-            val downInRoot = coordinates.value?.localToRoot(down.position) ?: return@awaitEachGesture
+            val downInRoot = coordinates.value.toRootOrNull(down.position) ?: return@awaitEachGesture
             val start = placements.getPosition(
                 chapter = chapter,
                 positionInRoot = downInRoot,

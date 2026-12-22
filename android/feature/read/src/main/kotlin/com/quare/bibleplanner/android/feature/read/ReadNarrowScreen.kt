@@ -62,6 +62,7 @@ internal fun ReadNarrowScreen(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    verseTextPlacements: VerseTextPlacements,
     isPane: Boolean,
     isAppearanceInMenu: Boolean,
     onEvent: (ReadUiEvent) -> Unit,
@@ -87,6 +88,7 @@ internal fun ReadNarrowScreen(
         state = state,
         listening = listening,
         listState = listState,
+        verseTextPlacements = verseTextPlacements,
         onEvent = onEvent,
     )
     // Why: vertical reading drops the bottom bar, so its last measured height must not count anymore.

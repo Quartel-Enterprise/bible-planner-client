@@ -12,12 +12,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
 import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
@@ -44,50 +44,45 @@ internal fun Modifier.phraseHandleDrag(
                 pass = PointerEventPass.Initial,
             )
             val phrase = currentSelection ?: return@awaitEachGesture
-            val downInRoot = coordinates.value?.localToRoot(down.position) ?: return@awaitEachGesture
+            val downInRoot = coordinates.value.toRootOrNull(down.position) ?: return@awaitEachGesture
             val grab = getGrabbedHandle(
                 selection = phrase,
                 placements = placements,
                 positionInRoot = downInRoot,
             ) ?: return@awaitEachGesture
-            down.consume()
+            /*
+             * Why: the dot is the handle's alone, while the room around it covers words, a note's icon or a verse's
+             * number, whose own taps and holds go on until the finger moves.
+             */
+            if (grab.isOnDot) down.consume()
             var isMoving = false
             trackPointer(down) { change ->
-                val positionInRoot = coordinates.value?.localToRoot(change.position) ?: return@trackPointer
                 isMoving = isMoving || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                 if (isMoving) {
-                    placements
-                        .getPosition(
-                            chapter = phrase.chapter,
-                            positionInRoot = positionInRoot + grab.fingerToLine,
-                        )?.let { position ->
+                    coordinates.value
+                        .toRootOrNull(change.position)
+                        ?.let { positionInRoot ->
+                            placements.getPosition(
+                                chapter = phrase.chapter,
+                                positionInRoot = positionInRoot + grab.fingerToLine,
+                            )
+                        }?.let { position ->
                             currentOnEvent(
                                 ReadPhraseUiEvent.OnPhraseHandleMove(
+                                    chapter = phrase.chapter,
                                     handle = grab.handle,
                                     position = position,
                                 ),
                             )
                         }
-                } else if (change.changedToUpIgnoreConsumed() && !grab.isOnDot) {
-                    // Why: the room around the dot covers words, and a tap there still means the word under the finger.
-                    placements
-                        .getPosition(
-                            chapter = phrase.chapter,
-                            positionInRoot = positionInRoot,
-                        )?.let { position ->
-                            currentOnEvent(
-                                ReadPhraseUiEvent.OnVerseTextClick(
-                                    chapter = phrase.chapter,
-                                    position = position,
-                                ),
-                            )
-                        }
                 }
+                if (isMoving || grab.isOnDot) change.consume()
             }
         }
     }
 }
 
+// Why: a change already taken here, before the list, is a word's hold going on in the root: the handle lets go of it.
 private suspend fun AwaitPointerEventScope.trackPointer(
     down: PointerInputChange,
     onChange: (PointerInputChange) -> Unit,
@@ -96,8 +91,8 @@ private suspend fun AwaitPointerEventScope.trackPointer(
         val change = awaitPointerEvent(PointerEventPass.Initial)
             .changes
             .firstOrNull { it.id == down.id } ?: return
+        if (change.isConsumed) return
         onChange(change)
-        change.consume()
         if (!change.pressed) return
     }
 }
