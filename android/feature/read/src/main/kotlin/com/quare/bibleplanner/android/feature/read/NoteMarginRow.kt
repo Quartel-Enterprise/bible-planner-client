@@ -21,11 +21,13 @@ private val verseTopLine = HorizontalAlignmentLine(::min)
  */
 @Composable
 internal fun NoteMarginRow(
+    rowKey: String,
     placement: NoteMarginPlacement?,
     margin: @Composable (state: NoteMarginState) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val heightsUse = LocalNoteMarginHeightsUse.current
     Layout(
         modifier = if (placement == null) modifier else modifier.keepPenFromScrolling(),
         contents = listOf(content, { if (placement != null) margin(placement.state) }),
@@ -42,7 +44,12 @@ internal fun NoteMarginRow(
             )
             return@Layout layout(
                 width = constraints.constrainWidth(placeable.width),
-                height = constraints.constrainHeight(placeable.height),
+                height = constraints.constrainHeight(
+                    max(
+                        a = placeable.height,
+                        b = heightsUse?.takeIf { it.isRoomKept }?.heights?.get(rowKey) ?: 0,
+                    ),
+                ),
             ) {
                 placeable.placeRelative(
                     x = 0,
@@ -62,9 +69,14 @@ internal fun NoteMarginRow(
                 minHeight = textPlaceable.height - marginTop,
             ),
         )
+        val height = max(textPlaceable.height, marginTop + (marginPlaceable?.height ?: 0))
+        heightsUse?.heights?.keep(
+            rowKey = rowKey,
+            height = height,
+        )
         layout(
             width = width,
-            height = max(textPlaceable.height, marginTop + (marginPlaceable?.height ?: 0)),
+            height = height,
         ) {
             textPlaceable.placeRelative(
                 x = placement.textStart.roundToPx(),

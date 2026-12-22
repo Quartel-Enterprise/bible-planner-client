@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.read
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -49,14 +50,11 @@ internal fun ReadContent(
     // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
     val isPane = windowWidth >= foldLayoutMinWidth
     val noteMargin = remember { NoteMarginState() }
-    val selectedVerseKeys = remember(state.content, state.phraseSelection) { state.getSelectedVerseKeys() }
+    val hasSelection = remember(state.content, state.phraseSelection) { state.hasSelection() }
     // Why: the selected verses' panel takes the margin's place, even in a window with room for both.
-    val isMarginAllowed = selectedVerseKeys.isEmpty() && !state.isChapterStudyBeside
-    KeepSelectedVerseInPlaceEffect(
-        listState = listState,
-        selectedVerseKeys = selectedVerseKeys,
-        isMarginShown = isMarginAllowed && LocalIsWideLayout.current,
-    )
+    val isMarginAllowed = !hasSelection && !state.isChapterStudyBeside
+    // Why: another window or the study wraps and places the verses anew, so what the margin took before says nothing.
+    val noteMarginHeights = remember(windowSize, state.isChapterStudyBeside) { NoteMarginHeights() }
     val readerLayout: @Composable (noteMarginPage: NoteMarginPlacement?) -> Unit = { noteMarginPage ->
         if (tabletopFold != null) {
             ReadTabletopScreen(
@@ -93,22 +91,24 @@ internal fun ReadContent(
             )
         }
     }
-    if (LocalWindowFold.current?.isHalfOpened == true) {
-        BoxWithConstraints {
-            val noteMarginPage = rememberNoteMarginPage(
-                state = noteMargin,
-                readUiState = state,
-                readerWidth = maxWidth,
-            )
-            KeepSelectedVerseInPlaceEffect(
-                listState = listState,
-                selectedVerseKeys = selectedVerseKeys,
-                isMarginShown = noteMarginPage != null,
-            )
-            readerLayout(noteMarginPage)
+    CompositionLocalProvider(
+        LocalNoteMarginHeightsUse provides NoteMarginHeightsUse(
+            heights = noteMarginHeights,
+            isRoomKept = hasSelection,
+        ),
+    ) {
+        if (LocalWindowFold.current?.isHalfOpened == true) {
+            BoxWithConstraints {
+                val noteMarginPage = rememberNoteMarginPage(
+                    state = noteMargin,
+                    readUiState = state,
+                    readerWidth = maxWidth,
+                )
+                readerLayout(noteMarginPage)
+            }
+        } else {
+            // Why: only a hinge needs the reader's own width, and measuring it draws the screen a second time.
+            readerLayout(null)
         }
-    } else {
-        // Why: only a hinge needs the reader's own width, and measuring it draws the screen a second time.
-        readerLayout(null)
     }
 }

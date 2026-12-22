@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -28,6 +29,7 @@ import com.quare.bibleplanner.e2e.harness.turnOnRemoteConfig
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
@@ -133,6 +135,81 @@ internal class NoteMarginFlowUiTest {
             awaitText(MARGIN_LABEL)
         }
 
+    @Test
+    fun `GIVEN a note taller than its verse WHEN selecting a verse below THEN that verse stays where it was`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(noteCount = 0)
+            val before = lowerVerse().positionInRoot
+            writeTallNoteBesideTheVerse()
+            waitUntil { lowerVerse().positionInRoot != before }
+            val belowTheNote = lowerVerse().positionInRoot.y
+
+            // When
+            // At its first letters, since the pen's bar floats over the middle of the text.
+            awaitNode(hasText(LOWER_VERSE)).performTouchInput {
+                click(
+                    centerLeft + Offset(
+                        x = 20f,
+                        y = 0f,
+                    ),
+                )
+            }
+
+            // Then
+            awaitGone(hasText(MARGIN_LABEL))
+            waitForIdle()
+            assertEquals(
+                expected = belowTheNote,
+                actual = lowerVerse().positionInRoot.y,
+                absoluteTolerance = 1f,
+            )
+        }
+
+    @Test
+    fun `GIVEN the margin WHEN a stylus slides from its label THEN does not scroll the chapter`() = runComposeUiTest {
+        // Given
+        prepareScenario(noteCount = 0)
+        val label = awaitNode(hasText(MARGIN_LABEL)).fetchSemanticsNode()
+        val before = verseCell().positionInRoot
+
+        // When
+        label.strokeWithStylus(
+            from = Offset(
+                x = label.size.width / 2f,
+                y = label.size.height / 2f,
+            ),
+            to = Offset(
+                x = label.size.width / 2f,
+                y = -label.size.height * 5f,
+            ),
+        )
+
+        // Then
+        waitForIdle()
+        assertEquals(
+            expected = before,
+            actual = verseCell().positionInRoot,
+        )
+    }
+
+    private fun ComposeUiTest.lowerVerse(): SemanticsNode = awaitNode(hasText(LOWER_VERSE)).fetchSemanticsNode()
+
+    private fun ComposeUiTest.writeTallNoteBesideTheVerse() {
+        val cell = verseCell()
+        val middle = cell.size.width / 2f
+        cell.strokeWithStylus(
+            from = Offset(
+                x = middle,
+                y = cell.size.height / 2f,
+            ),
+            to = Offset(
+                x = middle,
+                y = cell.size.height * 3f,
+            ),
+        )
+    }
+
     private fun ComposeUiTest.verseCell(): SemanticsNode = awaitNode(verseCellMatcher).fetchSemanticsNode()
 
     private fun ComposeUiTest.writeBesideTheVerse() {
@@ -188,6 +265,7 @@ internal class NoteMarginFlowUiTest {
 
     private companion object {
         const val VERSE_NUMBER = 3
+        const val LOWER_VERSE = "WEB Gn 1:4"
         const val NOTE = "Light on the first day"
         const val MARGIN_LABEL = "MARGIN"
         const val FREE_NOTE_COUNT = 3

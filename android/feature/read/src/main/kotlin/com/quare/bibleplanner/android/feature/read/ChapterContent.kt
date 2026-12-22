@@ -55,8 +55,10 @@ internal fun LazyListScope.chapterContent(
     val spokenWord = listeningPlayer
         ?.takeIf { player -> player.bibleVersionId.equals(chapter.chapter.bibleVersionId, ignoreCase = true) }
         ?.spokenWord
-    item(key = "chapter-header-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}") {
+    val headerKey = "chapter-header-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}"
+    item(key = headerKey) {
         NoteMarginRow(
+            rowKey = headerKey,
             placement = noteMargin,
             margin = { NoteMarginLabel() },
         ) {
@@ -98,6 +100,10 @@ internal fun LazyListScope.chapterContent(
         NoteMarginRow(
             // Why: a handle hangs under its line, over the verse below, which would otherwise be drawn on top of it.
             modifier = Modifier.zIndex(if (phraseStart == null && phraseEnd == null) 0f else 1f),
+            rowKey = getVerseItemKey(
+                chapter = chapter.chapter,
+                verseNumber = verse.number,
+            ),
             placement = noteMargin,
             margin = { marginState ->
                 NoteMarginCell(
