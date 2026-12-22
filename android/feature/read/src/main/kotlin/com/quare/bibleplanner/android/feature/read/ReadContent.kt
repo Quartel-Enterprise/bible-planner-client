@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
@@ -28,6 +29,12 @@ internal fun ReadContent(
     }
     // Why: a posture or a width change swaps the layout, which must keep the reading position.
     val listState = rememberLazyListState()
+    // Why: a finger that holds a word opens the panel, which may swap the layout, and goes on over the new one's verses.
+    val verseTextPlacements = remember(listState) { VerseTextPlacements(listState) }
+    KeepPhraseInViewEffect(
+        state = state,
+        listState = listState,
+    )
     ReaderSidePaneLinkEffect(
         state = state,
         listening = listening,
@@ -44,6 +51,7 @@ internal fun ReadContent(
             state = state,
             listening = shownListening,
             listState = listState,
+            verseTextPlacements = verseTextPlacements,
             fold = tabletopFold,
             onEvent = onEvent,
             onListeningEvent = onListeningEvent,
@@ -53,6 +61,7 @@ internal fun ReadContent(
             state = state,
             listening = shownListening,
             listState = listState,
+            verseTextPlacements = verseTextPlacements,
             onEvent = onEvent,
             onListeningEvent = onListeningEvent,
         )
@@ -61,6 +70,7 @@ internal fun ReadContent(
             state = state,
             listening = shownListening,
             listState = listState,
+            verseTextPlacements = verseTextPlacements,
             isPane = isPane,
             // Why: only a phone held upright is short of room in its bar.
             isAppearanceInMenu = !isPane && windowSize.width <= windowSize.height,

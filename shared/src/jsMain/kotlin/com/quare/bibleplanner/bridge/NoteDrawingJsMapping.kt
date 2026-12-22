@@ -16,12 +16,12 @@ internal fun NoteDrawing.toJs(): JsNoteDrawing = JsNoteDrawing(
 
 internal fun NoteDrawingStatus.toJsKey(): String = name.lowercase()
 
-internal fun MarginNoteUiModel.toJs(): JsMarginNote = JsMarginNote(
+internal fun MarginNoteUiModel.toJs(drawing: JsNoteDrawing?): JsMarginNote = JsMarginNote(
     noteId = noteId,
     firstVerseNumber = verseNumbers.first(),
     verseNumbers = verseNumbers.toVerseNumbersLabel(),
     text = typedText,
-    drawing = noteDrawing?.toJs(),
+    drawing = drawing,
     drawingStatus = drawingStatus.toJsKey(),
 )
 

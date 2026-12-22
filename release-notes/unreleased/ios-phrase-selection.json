@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Highlight just a phrase of a verse: hold a word, drag to choose how far it goes, and pick a color. Notes, sharing and copying work on the phrase too.",
+        "pt": "Destaque só um trecho do versículo: segure uma palavra, arraste até onde ele vai e toque em uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho.",
+        "es": "Resalta solo un fragmento del versículo: mantén pulsada una palabra, arrastra hasta donde llega y toca un color. Anotar, compartir y copiar también funcionan solo con el fragmento."
+      }
+    }
+  ]
+}

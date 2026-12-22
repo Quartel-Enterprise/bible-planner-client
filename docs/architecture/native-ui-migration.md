@@ -343,6 +343,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
   `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
   the body in the same way.
+- Selecting a phrase (`Read/ReadPhraseGestures.swift`, iOS): `VerseTextLayout` finds the character under a touch, and a
+  handle's place, in the `Text.Layout` SwiftUI made of the verse (`Text.LayoutKey`), so the words stay a plain `Text`
+  and there is no second text engine to keep in step with it. Each row leaves its layout and frame in
+  `VerseTextPlacements`, which only a touch reads. The gestures are three UIKit recognizers on the whole text
+  (`UIGestureRecognizerRepresentable`), since a drag leaves the verse it began on: a tap and a hold, which only begin on
+  a verse's words, and a handle's drag, which only receives a touch beside a handle and is the only one the scroll and
+  the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
+  VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish
@@ -572,8 +580,9 @@ with the SwiftUI screens, without Compose:
 
 - `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `AndroidRootNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
-  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points,
-  which is also where a reader gets its study companion while [the study pane](navigation.md#the-study-pane) is open; a narrowed window or a closed pane drops it; wide and at least 480
+  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points;
+  a reader gets its study companion where the window has room for [the study pane](navigation.md#the-study-pane) and the
+  person keeps it open, and a narrowed window or a closed pane drops it; wide and at least 480
   points tall, a day is a dialog), and publishes a
   `NativeRootState` through `stateWatcher`. Each back stack entry is a `NativeRootEntry` that keeps its identity
   while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the
@@ -583,7 +592,7 @@ with the SwiftUI screens, without Compose:
   listening player, which isn't a native sheet, hides the sheets below it) over
   pages pushed one over another; on wide windows the day counts as an overlay (a dialog), a page holds the reader with
   its study beside it while the study pane shows (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
-  its bottom on narrow windows and in the study's place on wide ones (`VerseSelectionScene`).
+  its bottom on narrow windows and in the study pane's place, open or closed, on wide ones (`VerseSelectionScene`).
 - `NativeRootController` (`iosApp/NativeRoot`) shows the pages in a `UINavigationController` with its bar hidden,
   since every screen brings its own navigation bar in a `UINavigationController`, which neither a SwiftUI
   `NavigationStack` nor another navigation controller can push. A page (`NativeRootPageController`) lays out the

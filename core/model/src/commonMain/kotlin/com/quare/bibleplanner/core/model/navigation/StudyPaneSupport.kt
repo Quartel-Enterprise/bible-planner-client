@@ -22,6 +22,15 @@ enum class StudyPaneSupport {
         ALWAYS_SHOWN -> true
     }
 
+    /*
+     * Why: the selected verses' panel sits beside the text where a pane could, open or closed. A short wide window (a
+     * phone on its side) has it there too, since over the bottom it would cover the text it is about.
+     */
+    fun isSelectionBeside(
+        isWide: Boolean,
+        height: Float,
+    ): Boolean = isWide && (this != UNAVAILABLE || height < MIN_WINDOW_HEIGHT)
+
     companion object {
         private const val MIN_WINDOW_WIDTH = 840f
 

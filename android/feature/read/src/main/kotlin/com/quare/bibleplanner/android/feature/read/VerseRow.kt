@@ -2,14 +2,15 @@ package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
@@ -18,61 +19,48 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
-import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.android.designsystem.theme.toFontFamily
-import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 
 // Why: the reading ruler sizes its band from it, so the band keeps covering whole lines.
 internal const val VERSE_LINE_HEIGHT_RATIO = 1.75f
 private const val HEADING_FONT_SIZE_RATIO = 0.94f
-private const val VERSE_NUMBER_ALPHA = 0.55f
 private const val DIMMED_ALPHA = 0.22f
-private const val VERSE_NUMBER_FONT_SIZE_RATIO = 0.68f
-private const val VERSE_NUMBER_WIDTH_RATIO = 1.2f
-private const val SELECTION_UNDERLINE_OFFSET_RATIO = 0.14f
-private val verseVerticalPadding = 6.dp
 private const val FLASH_MAX_ALPHA = 0.22f
 private const val LISTENING_ALPHA = 0.12f
 private const val LISTENING_FADE_MILLIS = 450
 private val flashCornerRadius = 8.dp
-private val selectionUnderlineDotWidth = 1.6.dp
-private val selectionUnderlineDotGap = 3.dp
 
 @Composable
 internal fun VerseRow(
+    chapter: ChapterRef,
     verse: VerseUiModel,
+    phraseStart: Int?,
+    phraseEnd: Int?,
     settings: ReaderSettingsModel,
+    placements: VerseTextPlacements,
+    onPhraseEvent: (ReadPhraseUiEvent) -> Unit,
     onClick: () -> Unit,
     onNoteIconClick: (VerseNoteMarkUiModel) -> Unit,
     modifier: Modifier = Modifier,
@@ -150,22 +138,45 @@ internal fun VerseRow(
                 )
             }
         }
+        val interactionSource = remember { MutableInteractionSource() }
+        val rowCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick),
+                .onPlaced { rowCoordinates.value = it }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
         ) {
             VerseLine(
-                modifier = Modifier.padding(
-                    top = verseVerticalPadding,
-                    bottom = verseVerticalPadding,
-                    end = if (noteMark == null) 0.dp else verseNoteIndicatorWidth,
-                ),
+                modifier = Modifier.padding(end = if (noteMark == null) 0.dp else verseNoteIndicatorWidth),
+                chapter = chapter,
                 verse = verse,
+                phraseStart = phraseStart,
+                phraseEnd = phraseEnd,
                 listeningWord = listeningWord,
-                settings = settings,
+                fontSizeSp = settings.fontSizeSp,
                 textStyle = textStyle,
+                placements = placements,
+                onPhraseEvent = onPhraseEvent,
+                onTextPress = { positionInRoot ->
+                    interactionSource.emitTap(rowCoordinates.value.toLocal(positionInRoot))
+                },
+            )
+            /*
+             * Why: the ripple goes over the highlights, and is cut in a layer of its own, since a clip on the row would
+             * cut the phrase's handles too.
+             */
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(8.dp))
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                    ),
             )
             noteMark?.let { safeNoteMark ->
                 /*
@@ -188,100 +199,17 @@ internal fun VerseRow(
     }
 }
 
-@Composable
-private fun VerseLine(
-    verse: VerseUiModel,
-    listeningWord: IntRange?,
-    settings: ReaderSettingsModel,
-    textStyle: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    val fontSize = textStyle.fontSize
-    /*
-     * Why: align by baseline, not top: the 1.75 line height puts the first baseline well
-     * below the box top, and a fixed offset would drift with text size.
-     */
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Text(
-            modifier = Modifier
-                .widthIn(min = (settings.fontSizeSp * VERSE_NUMBER_WIDTH_RATIO).dp)
-                .alignByBaseline()
-                .alpha(VERSE_NUMBER_ALPHA),
-            text = verse.number.toString(),
-            fontFamily = displaySerifFontFamily,
-            fontSize = fontSize * VERSE_NUMBER_FONT_SIZE_RATIO,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-        )
-        var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-        Text(
-            modifier = Modifier
-                .alignByBaseline()
-                .drawWithContent {
-                    drawContent()
-                    if (verse.isSelected) {
-                        textLayoutResult?.let { layout ->
-                            drawSelectionUnderline(
-                                layout = layout,
-                                fontSize = fontSize,
-                                color = textStyle.color,
-                            )
-                        }
-                    }
-                },
-            text = verse.text.withHighlight(verse.highlightColor).withListeningWord(
-                word = listeningWord,
-                style = listeningWordStyle(),
-            ),
-            style = textStyle,
-            onTextLayout = { textLayoutResult = it },
+private fun LayoutCoordinates?.toLocal(positionInRoot: Offset): Offset? =
+    this?.takeIf(LayoutCoordinates::isAttached)?.let { coordinates ->
+        coordinates.localPositionOf(
+            sourceCoordinates = coordinates.findRootCoordinates(),
+            relativeToSource = positionInRoot,
         )
     }
-}
 
-private fun DrawScope.drawSelectionUnderline(
-    layout: TextLayoutResult,
-    fontSize: TextUnit,
-    color: Color,
-) {
-    val offsetPx = fontSize.toPx() * SELECTION_UNDERLINE_OFFSET_RATIO
-    val dotWidthPx = selectionUnderlineDotWidth.toPx()
-    val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dotWidthPx, selectionUnderlineDotGap.toPx()))
-    for (lineIndex in 0 until layout.lineCount) {
-        val y = layout.getLineBaseline(lineIndex) + offsetPx
-        drawLine(
-            color = color,
-            start = Offset(
-                x = layout.getLineLeft(lineIndex),
-                y = y,
-            ),
-            end = Offset(
-                x = layout.getLineRight(lineIndex),
-                y = y,
-            ),
-            strokeWidth = dotWidthPx,
-            cap = StrokeCap.Round,
-            pathEffect = pathEffect,
-        )
-    }
-}
-
-/*
- * Why: a span background hugs the words on every line like a marker, unlike a
- * background on the whole Text.
- */
-@Composable
-private fun String.withHighlight(highlightColor: HighlightColor?): AnnotatedString = buildAnnotatedString {
-    val background = highlightColor?.toBackgroundColor()
-    if (background == null) {
-        append(this@withHighlight)
-    } else {
-        withStyle(SpanStyle(background = background)) {
-            append(this@withHighlight)
-        }
-    }
+// Why: the words take their own taps, so the row's click never sees them, and shows no press by itself.
+private fun MutableInteractionSource.emitTap(position: Offset?) {
+    val press = PressInteraction.Press(position ?: return)
+    tryEmit(press)
+    tryEmit(PressInteraction.Release(press))
 }

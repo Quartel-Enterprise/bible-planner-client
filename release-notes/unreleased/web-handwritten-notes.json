@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "Notes you write by hand on another device now show on the web too: beside the verses on a wide window, in the note itself and in your annotations.",
+        "pt": "As anotações que você escreve à mão em outro aparelho agora aparecem também na web: ao lado dos versículos em uma janela larga, na própria anotação e em Marcações.",
+        "es": "Las notas que escribes a mano en otro dispositivo ahora también aparecen en la web: junto a los versículos en una ventana ancha, en la propia nota y en tus anotaciones."
+      }
+    }
+  ]
+}
