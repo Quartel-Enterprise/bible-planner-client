@@ -72,7 +72,11 @@ private struct ReadNoteMarginCellView: View {
     }
 
     private var writing: some View {
-        NoteMarginCanvas(model: { margin.canvas(for: place) }, roomAboveInk: isHeadShown ? 4 : labelHeight)
+        NoteMarginCanvas(
+            model: { margin.canvas(for: place) },
+            liveCanvases: margin.liveCanvases,
+            roomAboveInk: isHeadShown ? 4 : labelHeight
+        )
             .background(alignment: .topLeading) {
                 if !isHeadShown {
                     Text(verses)

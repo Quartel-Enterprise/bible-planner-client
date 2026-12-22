@@ -27,6 +27,7 @@ final class ReadNoteMarginWriting {
     /// Made with the first canvas: SwiftUI builds the reader's margin model each time it builds the view that keeps it,
     /// and keeps only the first, and an iPhone or an iPad held upright never writes in a margin.
     private lazy var picker = NoteToolPicker.make()
+    let liveCanvases = NoteLiveCanvases()
     private var surfaces: [ReadNoteMarginCellID: Surface] = [:]
     /// Of the canvases let go of too, so the notes under one stay where they are.
     private var inkHeights: [ReadChapterKey: [ReadNoteMarginCellID: CGFloat]] = [:]

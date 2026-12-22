@@ -43,7 +43,10 @@ final class ReadNoteMarginModel {
     /// Follows the notes of `chapters`, whose text is `rows`, and lets go of those of any other.
     func show(_ chapters: [ReadChapterUiModel], rows: [ReadRow]) {
         self.rows = Dictionary(grouping: rows.map(\.id).filter { $0.chapter != nil }) { $0.chapter! }
-        let refs = Dictionary(chapters.map { (ReadChapterKey($0), $0.chapter) }, uniquingKeysWith: { first, _ in first })
+        let refs = Dictionary(
+            chapters.map { (ReadChapterKey($0), $0.chapter) },
+            uniquingKeysWith: { first, _ in first }
+        )
         for (key, margin) in margins where refs[key] == nil {
             margin.connection.clear()
             margins[key] = nil
@@ -325,6 +328,10 @@ extension ReadNoteMarginModel {
         let left = rowViews[row, default: 1] - 1
         rowViews[row] = left > 0 ? left : nil
         if left <= 0 { rowTops[row] = nil }
+    }
+
+    var liveCanvases: NoteLiveCanvases {
+        writing.liveCanvases
     }
 
     /// The canvas of a cell, made as it first shows.

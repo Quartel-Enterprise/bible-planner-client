@@ -90,9 +90,9 @@ final class NoteCanvasModel: NSObject {
         picker.removeObserver(canvas)
     }
 
-    /// `receive` where each pause saves: the note comes back from the storage rounded, as another object, and loading it
-    /// would drop the undo and the stroke under the Pencil. A state older than what was last sent is skipped, since the
-    /// one with it is on its way.
+    /// `receive` where each pause saves: the note comes back from the storage rounded, as another object, and loading
+    /// it would drop the undo and the stroke under the Pencil. A state older than what was last sent is skipped, since
+    /// the one with it is on its way.
     func receiveWhileWriting(_ drawing: NoteDrawing?) {
         guard sentDrawings.isEmpty else {
             // What was sent after this one is still on its way.
@@ -212,6 +212,10 @@ extension NoteCanvasModel: PKCanvasViewDelegate {
         if isInMargin { takeFocus() }
     }
 
+    func canvasViewDidFinishRendering(_: PKCanvasView) {
+        canvas.onRender?()
+    }
+
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         let strokes = canvasView.drawing.strokes.map(NoteStrokeLedger.Key.init)
         guard strokes != shownStrokes else { return }
@@ -290,6 +294,10 @@ final class NoteCanvasUIView: PKCanvasView {
     /// Hears where the ink ends from the canvas's top, in points; 0 with none.
     var onInkHeightChange: ((CGFloat) -> Void)?
     var onTap: (() -> Void)?
+    /// Hears that the drawing or where it stands changed, in the margin.
+    var onContentChange: (() -> Void)?
+    /// Hears that what was drawn is on screen.
+    var onRender: (() -> Void)?
 
     private static let roomBelowInk: CGFloat = 96
     private static let marginBelowInk: CGFloat = 16
@@ -330,6 +338,17 @@ final class NoteCanvasUIView: PKCanvasView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if bounds.size != fittedSize { fitContent() }
+        if isInMargin { subviews.forEach(leaveFingersOut) }
+    }
+
+    /// A finger only scrolls and opens the note in the margin, where PencilKit would also select strokes under it and
+    /// bring up its menu.
+    private func leaveFingersOut(of view: UIView) {
+        let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
+        for recognizer in view.gestureRecognizers ?? [] where !recognizer.allowedTouchTypes.contains(pencil) {
+            recognizer.isEnabled = false
+        }
+        view.subviews.forEach(leaveFingersOut)
     }
 
     /// Called as a stroke lands: the note's canvas is the view it was first written on, tall enough for its ink.
@@ -361,6 +380,7 @@ final class NoteCanvasUIView: PKCanvasView {
             contentInset.top = max(-topTrim, 0)
             contentOffset = CGPoint(x: 0, y: topTrim)
             onInkHeightChange?(drawing.strokes.isEmpty ? 0 : max(inkBottom - topTrim, 0))
+            onContentChange?()
             return
         }
         let inkHeight = drawing.strokes.isEmpty ? 0 : inkBottom + Self.roomBelowInk
@@ -438,47 +458,6 @@ struct NoteCanvas: UIViewRepresentable {
             guard window != nil else { return }
             // On the next turn, once the view that had the keyboard has let it go.
             DispatchQueue.main.async { [weak self] in self?.onWindow() }
-        }
-    }
-}
-
-/// Places a verse's canvas in the reader's margin. The canvas reaches a little below its place, where it takes no
-/// touch, so the tail of a stroke shows while it is drawn; the place grows once the Pencil lifts.
-struct NoteMarginCanvas: UIViewRepresentable {
-    /// Makes the canvas the first time, so it is asked for here and not in a view's body.
-    let model: () -> NoteCanvasModel
-    /// What the margin shows over the ink takes this much.
-    let roomAboveInk: CGFloat
-
-    func makeUIView(context _: Context) -> UIView {
-        Container()
-    }
-
-    func updateUIView(_ container: UIView, context _: Context) {
-        let model = model()
-        // A cell can stay while its canvas is another, and one nobody listens to would lose what is written on it.
-        if model.canvas.superview !== container {
-            container.subviews.forEach { $0.removeFromSuperview() }
-            container.addSubview(model.canvas)
-        }
-        guard model.canvas.roomAboveInk != roomAboveInk else { return }
-        model.canvas.roomAboveInk = roomAboveInk
-        model.canvas.fitContent()
-    }
-
-    private final class Container: UIView {
-        private static let roomBelow: CGFloat = 40
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            for canvas in subviews {
-                canvas.frame = CGRect(
-                    x: 0,
-                    y: 0,
-                    width: bounds.width,
-                    height: bounds.height + Self.roomBelow
-                )
-            }
         }
     }
 }
