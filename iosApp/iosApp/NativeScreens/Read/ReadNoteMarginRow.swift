@@ -98,7 +98,6 @@ private struct ReadMarginNote: View {
                 }
                 NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus)
                     .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)
-                    .foregroundStyle(.primary)
             }
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)

@@ -145,6 +145,8 @@ struct VerseNoteView: View {
             if !isVisible { isDeleteAnswered = false }
         }
         .onAppear { isEditorFocused = true }
+        // The drawing arrives with the note, and the form rebuilds the field under its header, which drops the focus.
+        .onChange(of: isDrawingShown) { isEditorFocused = true }
         .environment(\.locale, localization.locale)
         .task {
             // Runs on the main actor, which Kotlin suspend functions called from Swift require.

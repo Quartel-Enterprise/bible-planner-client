@@ -16,6 +16,7 @@ struct NoteDrawingView: View {
     let drawing: NoteDrawing
     var fit: Fit = .canvas
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var cache = Cache()
     @State private var localization = NativeLocalization.current()
 
@@ -36,6 +37,12 @@ struct NoteDrawingView: View {
         .accessibilityAddTraits(.isImage)
     }
 
+    /// The ink with no color of its own. Opaque, unlike the text's: where two pieces of a line meet, a see-through one
+    /// would show a darker dot.
+    private var themeInk: Color {
+        colorScheme == .dark ? .white : .black
+    }
+
     private func draw(_ stroke: NoteDrawingShape.Stroke, in context: GraphicsContext) {
         guard stroke.isMarker else {
             draw(stroke.pieces, color: stroke.color, in: context)
@@ -53,8 +60,7 @@ struct NoteDrawingView: View {
         for piece in pieces {
             context.stroke(
                 piece.path,
-                // Ink with no color of its own is the text's, which follows the theme.
-                with: color.map(GraphicsContext.Shading.color) ?? .foreground,
+                with: .color(color ?? themeInk),
                 style: StrokeStyle(lineWidth: piece.width, lineCap: .round, lineJoin: .round)
             )
         }
