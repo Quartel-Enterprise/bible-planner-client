@@ -32,6 +32,7 @@ struct ReadView: View {
         }
         .environment(\.locale, localization.locale)
         .reportsShown { isShown in
+            model.send(ReadUiEventOnShownChange(isShown: isShown))
             model.sendListening(ReadListeningUiEventOnShownChange(isShown: isShown))
         }
         .task {

@@ -34,10 +34,10 @@ class BackStackController(
 
     fun navigateReplacingTop(
         route: NavKey,
-        isWide: Boolean,
+        isStudyPaneShown: Boolean,
     ) {
         if (route != backStack.lastOrNull()) {
-            backStack.removeTopScreen(isWide)
+            backStack.removeTopScreen(isStudyPaneShown)
             backStack.add(route)
             forwardStack.clear()
         }
@@ -79,8 +79,10 @@ class BackStackController(
      * confirm, the verse selection panel's selection is cleared and the custom color removal's color is gone, so going
      * forward would reopen a finished job, an empty panel, or ask again to remove a color that no longer exists.
      */
-    fun navigateBack(isWide: Boolean) {
-        val removed = backStack.popBackEntries(isWide = isWide).filterNot { route -> route is OneShotRoute }
+    fun navigateBack(isStudyPaneShown: Boolean) {
+        val removed = backStack
+            .popBackEntries(isStudyPaneShown = isStudyPaneShown)
+            .filterNot { route -> route is OneShotRoute }
         if (removed.isNotEmpty()) {
             forwardStack.add(removed)
         }
@@ -92,7 +94,9 @@ class BackStackController(
 
     /*
      * Why: the study beside the reader follows the chapter on screen; anything else on top (e.g. verse
-     * selection) keeps its place and the study it covers is replaced on the next reader request.
+     * selection) keeps its place and the study it covers is replaced on the next reader request. A pane that comes back
+     * while a selection or a sheet is over the reader has no study under it yet, so it goes right above the reader and
+     * shows when they close.
      */
     private fun showChapterStudyCompanion(route: ChapterStudyNavRoute) {
         when (backStack.lastOrNull()) {
@@ -103,9 +107,15 @@ class BackStackController(
                 backStack.add(route)
             }
 
-            is ReadNavRoute -> backStack.add(route)
-
-            else -> Unit
+            else -> {
+                val readerIndex = backStack.indexOfLast { entry -> entry is ReadNavRoute }
+                if (readerIndex >= 0 && backStack.getOrNull(readerIndex + 1) !is ChapterStudyNavRoute) {
+                    backStack.add(
+                        index = readerIndex + 1,
+                        element = route,
+                    )
+                }
+            }
         }
     }
 }

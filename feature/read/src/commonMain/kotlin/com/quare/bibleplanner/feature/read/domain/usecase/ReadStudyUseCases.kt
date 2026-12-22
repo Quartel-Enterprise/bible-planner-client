@@ -5,7 +5,9 @@ import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusSt
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyAccess
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyQuota
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.ObserveChapterStudyBadge
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.ObserveStudyPaneOpen
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.PrefetchChapterStudyStatus
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.SetStudyPaneOpen
 import com.quare.bibleplanner.core.daystudy.domain.usecase.PrefetchDayStudyQuota
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.PrepareRewardedUnlockOffer
@@ -20,4 +22,6 @@ data class ReadStudyUseCases(
     val chapterStudyGenerationCoordinator: ChapterStudyGenerationCoordinator,
     val prepareRewardedUnlockOffer: PrepareRewardedUnlockOffer,
     val studyUnlockResultStore: StudyUnlockResultStore,
+    val observeStudyPaneOpen: ObserveStudyPaneOpen,
+    val setStudyPaneOpen: SetStudyPaneOpen,
 )

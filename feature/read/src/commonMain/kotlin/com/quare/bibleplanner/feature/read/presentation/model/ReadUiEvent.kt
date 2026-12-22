@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.read.presentation.model
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -142,10 +143,27 @@ sealed interface ReadUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
-    data class OnWidthClassChanged(
-        val isWide: Boolean,
+    data class OnStudyPaneSupportChanged(
+        val support: StudyPaneSupport,
     ) : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    // Why: sent by each platform when a screen covers the reader and when it is back; a sheet over it doesn't cover it.
+    data class OnShownChange(
+        val isShown: Boolean,
+    ) : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    // Why: carries what the button asked for, so a second tap before the choice is saved doesn't undo the first.
+    data class OnStudyPaneToggleClick(
+        val isOpen: Boolean,
+    ) : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.READER_STUDY_PANE_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_OPEN to isOpen),
+        )
     }
 
     data class OnVisibleChapterChanged(

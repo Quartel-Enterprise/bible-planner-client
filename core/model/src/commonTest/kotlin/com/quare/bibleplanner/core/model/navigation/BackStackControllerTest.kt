@@ -36,6 +36,7 @@ internal class BackStackControllerTest {
     )
     private val exodusReadRoute = genesisReadRoute.copy(bookId = "EXO")
     private val genesisCompanionRoute: NavKey = genesisReadRoute.toChapterStudyCompanion()
+    private val genesisOpenedStudyRoute: NavKey = genesisReadRoute.toChapterStudyCompanion().copy(isCompanion = false)
     private val genesisTwoCompanionRoute: NavKey = genesisReadRoute.copy(chapterNumber = 2).toChapterStudyCompanion()
 
     private lateinit var backStackController: BackStackController
@@ -148,6 +149,75 @@ internal class BackStackControllerTest {
     }
 
     @Test
+    fun `GIVEN a selection right over the reader WHEN navigating to its companion THEN puts it under the selection`() {
+        // Given
+        prepareScenario(
+            backStack = listOf(mainRoute, genesisReadRoute, VerseSelectionNavRoute),
+            forwardStack = listOf(listOf(themeRoute)),
+        )
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisCompanionRoute, VerseSelectionNavRoute), backStack)
+        assertEquals(listOf(listOf(themeRoute)), forwardStack)
+    }
+
+    @Test
+    fun `GIVEN a sheet over the reader WHEN navigating to its companion THEN puts it right above the reader`() {
+        // Given
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, VerseSelectionNavRoute, themeRoute))
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(
+            listOf(mainRoute, genesisReadRoute, genesisCompanionRoute, VerseSelectionNavRoute, themeRoute),
+            backStack,
+        )
+    }
+
+    @Test
+    fun `GIVEN a selection over the reader and its study WHEN navigating to that study THEN keeps the stack`() {
+        // Given
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute, VerseSelectionNavRoute))
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisCompanionRoute, VerseSelectionNavRoute), backStack)
+    }
+
+    @Test
+    fun `GIVEN a selection over a study opened by hand WHEN navigating to the companion THEN keeps the stack`() {
+        // Given
+        prepareScenario(
+            backStack = listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute, VerseSelectionNavRoute),
+        )
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute, VerseSelectionNavRoute), backStack)
+    }
+
+    @Test
+    fun `GIVEN a selection with no reader under it WHEN navigating to a companion THEN keeps the stack untouched`() {
+        // Given
+        prepareScenario(backStack = listOf(mainRoute, VerseSelectionNavRoute))
+
+        // When
+        backStackController.navigate(genesisCompanionRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, VerseSelectionNavRoute), backStack)
+    }
+
+    @Test
     fun `GIVEN no reader on top WHEN navigating to a study companion THEN keeps the back stack untouched`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, themeRoute))
@@ -197,7 +267,7 @@ internal class BackStackControllerTest {
         // When
         backStackController.navigateReplacingTop(
             route = releaseNotesRoute,
-            isWide = false,
+            isStudyPaneShown = false,
         )
 
         // Then
@@ -216,7 +286,7 @@ internal class BackStackControllerTest {
         // When
         backStackController.navigateReplacingTop(
             route = themeRoute,
-            isWide = false,
+            isStudyPaneShown = false,
         )
 
         // Then
@@ -225,14 +295,14 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN the reader with its study beside in a wide layout WHEN replacing the top THEN replaces both panes`() {
+    fun `GIVEN the reader with its study in the pane WHEN replacing the top THEN replaces both panes`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
 
         // When
         backStackController.navigateReplacingTop(
             route = exodusReadRoute,
-            isWide = true,
+            isStudyPaneShown = true,
         )
 
         // Then
@@ -240,14 +310,14 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN a study over the reader in a compact layout WHEN replacing the top THEN replaces only the study`() {
+    fun `GIVEN a study over the reader with no pane WHEN replacing the top THEN replaces only the study`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
 
         // When
         backStackController.navigateReplacingTop(
             route = themeRoute,
-            isWide = false,
+            isStudyPaneShown = false,
         )
 
         // Then
@@ -262,7 +332,7 @@ internal class BackStackControllerTest {
         // When
         backStackController.navigateReplacingTop(
             route = exodusReadRoute,
-            isWide = false,
+            isStudyPaneShown = false,
         )
 
         // Then
@@ -270,7 +340,7 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN the panel over the reader and its study in a wide layout WHEN replacing the top THEN replaces all`() {
+    fun `GIVEN the selection over the reader and its study in the pane WHEN replacing the top THEN replaces all`() {
         // Given
         prepareScenario(
             backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute, VerseSelectionNavRoute),
@@ -279,7 +349,7 @@ internal class BackStackControllerTest {
         // When
         backStackController.navigateReplacingTop(
             route = exodusReadRoute,
-            isWide = true,
+            isStudyPaneShown = true,
         )
 
         // Then
@@ -287,12 +357,12 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN the reader with its study beside in a wide layout WHEN navigating back THEN pops both panes at once`() {
+    fun `GIVEN the reader with its study in the pane WHEN navigating back THEN pops both panes at once`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
 
         // When
-        backStackController.navigateBack(isWide = true)
+        backStackController.navigateBack(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
@@ -305,7 +375,7 @@ internal class BackStackControllerTest {
         prepareScenario(backStack = listOf(mainRoute, themeRoute))
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
@@ -318,7 +388,7 @@ internal class BackStackControllerTest {
         prepareScenario(backStack = listOf(mainRoute, OneShotTestRoute))
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
@@ -334,7 +404,7 @@ internal class BackStackControllerTest {
         )
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(listOf(themeRoute)), forwardStack)
@@ -346,7 +416,7 @@ internal class BackStackControllerTest {
         prepareScenario()
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
@@ -354,38 +424,38 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN a chapter study companion on top in a wide layout WHEN navigating back THEN pops both panes at once`() {
+    fun `GIVEN a study opened by hand in the pane WHEN navigating back THEN pops both panes at once`() {
         // Given
-        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute))
 
         // When
-        backStackController.navigateBack(isWide = true)
+        backStackController.navigateBack(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
-        assertEquals(listOf(listOf(genesisCompanionRoute, genesisReadRoute)), forwardStack)
+        assertEquals(listOf(listOf(genesisOpenedStudyRoute, genesisReadRoute)), forwardStack)
     }
 
     @Test
-    fun `GIVEN a chapter study companion in a compact layout WHEN navigating back THEN pops only the companion`() {
+    fun `GIVEN a study opened by hand with no pane WHEN navigating back THEN pops only the study`() {
         // Given
-        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute))
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute, genesisReadRoute), backStack)
-        assertEquals(listOf(listOf(genesisCompanionRoute)), forwardStack)
+        assertEquals(listOf(listOf(genesisOpenedStudyRoute)), forwardStack)
     }
 
     @Test
-    fun `GIVEN a day study over its day in a wide layout WHEN navigating back THEN returns to the day`() {
+    fun `GIVEN a day study over its day while the study pane shows WHEN navigating back THEN returns to the day`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, dayRoute, dayStudyRoute))
 
         // When
-        backStackController.navigateBack(isWide = true)
+        backStackController.navigateBack(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(mainRoute, dayRoute), backStack)
@@ -397,7 +467,7 @@ internal class BackStackControllerTest {
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, VerseSelectionNavRoute))
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute, genesisReadRoute), backStack)
@@ -418,7 +488,7 @@ internal class BackStackControllerTest {
         )
 
         // When
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(mainRoute, genesisReadRoute, VerseSelectionNavRoute), backStack)
@@ -429,7 +499,7 @@ internal class BackStackControllerTest {
     fun `GIVEN a popped pair of panes WHEN navigating forward THEN restores them in their original order`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
-        backStackController.navigateBack(isWide = true)
+        backStackController.navigateBack(isStudyPaneShown = true)
 
         // When
         backStackController.navigateForward()
@@ -443,8 +513,8 @@ internal class BackStackControllerTest {
     fun `GIVEN several popped entries WHEN navigating forward THEN restores only the last popped one`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, themeRoute, logoutRoute))
-        backStackController.navigateBack(isWide = false)
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // When
         backStackController.navigateForward()
@@ -482,7 +552,7 @@ internal class BackStackControllerTest {
     fun `GIVEN a popped entry WHEN checking the forward availability THEN reports it as available`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, themeRoute))
-        backStackController.navigateBack(isWide = false)
+        backStackController.navigateBack(isStudyPaneShown = false)
 
         // When
         val canNavigateForward = backStackController.canNavigateForward

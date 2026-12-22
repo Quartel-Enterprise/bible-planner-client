@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.RootOverlay
 import com.quare.bibleplanner.core.model.navigation.RootPage
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.nativeui.NativeScreen
 
@@ -25,7 +26,7 @@ class NativeRootEntry internal constructor(
 
     /*
      * Why: called once, when Swift first shows the entry; null for the main route and for the routes the SwiftUI root
-     * doesn't draw yet. isWide is the root's width as the screen is built, so its first frame lays out for it. The
+     * doesn't draw yet. isWide is NativeRootState.isWideLayout as the screen is built, so its first frame lays out for it. The
      * verse selection panel reports its height through onPanelHeightChange, and a screen with a bar at its bottom
      * (the reader, the chat) through onBottomOverlayHeightChange, both in points.
      */
@@ -57,4 +58,12 @@ class NativeRootState internal constructor(
     val pages: List<RootPage<NativeRootEntry>>,
     val overlays: List<RootOverlay<NativeRootEntry>>,
     val isWide: Boolean,
-)
+    private val isStudyPaneShown: Boolean,
+) {
+    // Why: on a wide window whose pane is closed the chapter study is a page over the reader, with its bar and back.
+    fun isWideLayout(entry: NativeRootEntry): Boolean = if (entry.route is ChapterStudyNavRoute) {
+        isStudyPaneShown
+    } else {
+        isWide
+    }
+}

@@ -54,6 +54,7 @@
     </plurals>
     <string name="read_ruler_move_down">Mover uma linha para baixo</string>
     <string name="read_ruler_move_up">Mover uma linha para cima</string>
+    <string name="read_side_panel">Painel lateral</string>
     <string name="read_size_progress">%1$s de %2$s</string>
     <string name="read_status_read">Lido</string>
     <string name="read_status_with_size">%1$s · %2$s</string>
