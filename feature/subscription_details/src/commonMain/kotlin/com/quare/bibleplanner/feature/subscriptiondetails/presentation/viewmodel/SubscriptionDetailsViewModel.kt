@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmode
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.date.ObserveSystemTimeZone
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -61,6 +62,7 @@ class SubscriptionDetailsViewModel(
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
+    observeSystemTimeZone: ObserveSystemTimeZone,
     networkConnectivityObserver: NetworkConnectivityObserver,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
@@ -77,8 +79,17 @@ class SubscriptionDetailsViewModel(
 
     private var current: CurrentSubscription? = null
 
-    val uiState: StateFlow<SubscriptionDetailsUiState> = combine(
+    /*
+     * Why: the state keeps dates already converted to the device's time zone, and none of its other sources emits
+     * when the zone changes, so the status is sent again to have them converted in the new zone.
+     */
+    private val statusInCurrentTimeZone: Flow<SubscriptionStatus?> = combine(
         getSubscriptionStatusFlow?.invoke() ?: flowOf(SubscriptionStatus.Free),
+        observeSystemTimeZone(),
+    ) { status, _ -> status }
+
+    val uiState: StateFlow<SubscriptionDetailsUiState> = combine(
+        statusInCurrentTimeZone,
         observePendingPlanChange(),
         offerings,
         networkConnectivityObserver.observe().onStart { emit(true) },
