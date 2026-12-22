@@ -24,6 +24,8 @@ internal fun readChapter(
             highlightColor = null,
             isSaved = false,
             noteMark = null,
+            highlightRanges = emptyList(),
+            selectedPhrase = null,
         )
     },
 )

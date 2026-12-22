@@ -85,6 +85,30 @@ internal class VerseHighlightRangeRepositoryRemoveAndRestoreTest {
     }
 
     @Test
+    fun `GIVEN a verse painted again since the edit WHEN restoring the edit THEN leaves the verse alone`() = runTest {
+        // Given
+        prepareScenario()
+        val previous = repository.updateColor(
+            fragments = listOf(fragment("criou")),
+            color = yellow,
+        )
+        repository.updateColor(
+            fragments = listOf(fragment("Deus")),
+            color = green,
+        )
+        val rowsBeforeRestoring = rangeDao.rows.value
+
+        // When
+        repository.restore(previous)
+
+        // Then
+        assertEquals(
+            expected = rowsBeforeRestoring,
+            actual = rangeDao.rows.value,
+        )
+    }
+
+    @Test
     fun `GIVEN a cleared range WHEN restoring it THEN colors its row again`() = runTest {
         // Given
         prepareScenario(initialRows = listOf(row("criou")))

@@ -17,6 +17,7 @@ The user taps Share in the selection panel.
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `verse_count` | integer | 3 | How many verses the selection covered |
+| `is_phrase` | string | `"false"` | Whether a phrase was selected rather than whole verses |
 
 ## Notes
 

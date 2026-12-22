@@ -29,9 +29,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermission
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
-import com.quare.bibleplanner.core.verseannotations.domain.usecase.ClearVerseSelection
-import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVerseSelection
-import com.quare.bibleplanner.core.verseannotations.domain.usecase.ToggleVerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
@@ -40,10 +37,12 @@ import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCom
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerticalChapterCounts
+import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
@@ -78,14 +77,12 @@ class ReadViewModel internal constructor(
     private val getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
     private val requestDownloadNotificationPermission: RequestDownloadNotificationPermission,
     private val observeReaderSettings: ObserveReaderSettings,
-    private val toggleVerseSelection: ToggleVerseSelection,
-    private val clearVerseSelection: ClearVerseSelection,
     private val navigator: Navigator,
     val platform: Platform,
     chapterStudyBadgeLoader: ReadChapterStudyBadgeLoader,
     observeReadData: ObserveReadData,
     observeDayCompletionCandidates: ObserveDayCompletionCandidates,
-    observeVerseSelection: ObserveVerseSelection,
+    selectionHandlerFactory: ReadSelectionHandlerFactory,
     verticalChaptersFactory: ReadVerticalChaptersFactory,
     dayCompletionFactory: ReadDayCompletionFactory,
     uiStateMapper: ReadUiStateMapper,
@@ -101,7 +98,8 @@ class ReadViewModel internal constructor(
         shouldForceCanonOrder = route.isFromBookDetails,
     )
 
-    private val verseSelection: StateFlow<VerseSelection?> = observeVerseSelection()
+    private val selectionHandler = selectionHandlerFactory.create(viewModelScope)
+    private val verseSelection: StateFlow<VerseSelection?> = selectionHandler.selection
 
     /*
      * Why: optimistic flips shown before the Room write re-emits; an entry is dropped once
@@ -205,16 +203,23 @@ class ReadViewModel internal constructor(
             chapterStudyBadges,
             transform = ::Triple,
         ),
-        studyPane.support,
-    ) { state, banner, focus, (isOpeningStudy, isStudyBeside, studyBadges), paneSupport ->
-        state.copy(
-            dayCompletionBanner = banner,
-            verseFocus = focus,
-            isOpeningChapterStudy = isOpeningStudy,
-            isChapterStudyBeside = isStudyBeside,
-            isStudyPaneToggleShown = paneSupport == StudyPaneSupport.TOGGLEABLE,
-            chapterStudyBadge = studyBadges.visible,
-            chapterStudyBadges = studyBadges.shown,
+        combine(
+            selectionHandler.prompts,
+            studyPane.support,
+            transform = ::Pair,
+        ),
+    ) { state, banner, focus, (isOpeningStudy, isStudyBeside, studyBadges), (phrasePrompts, paneSupport) ->
+        uiStateMapper.mapPhrasePrompts(
+            state = state.copy(
+                dayCompletionBanner = banner,
+                verseFocus = focus,
+                isOpeningChapterStudy = isOpeningStudy,
+                isChapterStudyBeside = isStudyBeside,
+                isStudyPaneToggleShown = paneSupport == StudyPaneSupport.TOGGLEABLE,
+                chapterStudyBadge = studyBadges.visible,
+                chapterStudyBadges = studyBadges.shown,
+            ),
+            prompts = phrasePrompts,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -308,7 +313,7 @@ class ReadViewModel internal constructor(
      */
     override fun onCleared() {
         if (verseSelection.value?.let { isShowingChapter(it.chapter) } == true) {
-            clearVerseSelection()
+            selectionHandler.clear()
         }
         super.onCleared()
     }
@@ -359,7 +364,15 @@ class ReadViewModel internal constructor(
 
             is ReadUiEvent.OnNavigationSuggestionClick -> navigateToSuggestion(event.suggestion)
 
-            is ReadUiEvent.OnVerseClick -> selectVerse(event)
+            is ReadUiEvent.OnVerseClick -> selectionHandler.toggleVerse(
+                chapter = event.chapter,
+                verseNumber = event.verseNumber,
+            )
+
+            is ReadPhraseUiEvent -> selectionHandler.onEvent(
+                event = event,
+                chapters = (uiState.value.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+            )
 
             is ReadUiEvent.OnNoteIconClick -> openNote(event)
 
@@ -410,24 +423,6 @@ class ReadViewModel internal constructor(
         }
     }
 
-    private fun selectVerse(event: ReadUiEvent.OnVerseClick) {
-        val selection = toggleVerseSelection(
-            chapter = event.chapter,
-            verseNumber = event.verseNumber,
-        )
-        val verseNumbers = selection?.verseNumbers.orEmpty()
-        if (selection == null) {
-            navigator.navigateBack()
-        }
-        trackEvent(
-            name = AnalyticsEventNames.VERSE_SELECTION_TOGGLED,
-            params = mapOf(
-                AnalyticsParams.IS_SELECTED to (event.verseNumber in verseNumbers),
-                AnalyticsParams.VERSE_COUNT to verseNumbers.size,
-            ),
-        )
-    }
-
     private fun openNote(event: ReadUiEvent.OnNoteIconClick) {
         navigator.navigate(
             VerseNoteNavRoute(
@@ -436,6 +431,7 @@ class ReadViewModel internal constructor(
                 chapterNumber = event.chapter.chapterNumber,
                 verseNumbers = event.noteMark.noteVerseNumbers,
                 noteId = event.noteMark.noteId,
+                phraseQuote = null,
             ),
         )
     }
@@ -532,7 +528,7 @@ class ReadViewModel internal constructor(
          * Why: the selection ends with the chapter it was made in, and this reader is only cleared
          * after the next one has opened.
          */
-        clearVerseSelection()
+        selectionHandler.clear()
         viewModelScope.launch {
             navigator.navigateReplacingTop(
                 ReadNavRoute(

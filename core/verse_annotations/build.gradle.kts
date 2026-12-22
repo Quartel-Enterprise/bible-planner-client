@@ -16,6 +16,7 @@ kotlin {
             // Core
             implementation(projects.core.model)
             implementation(projects.core.provider.billing)
+            implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
             implementation(projects.core.remoteConfig)
@@ -26,6 +27,9 @@ kotlin {
 
             // Room
             implementation(libs.androidx.room.runtime)
+
+            // DataStore
+            implementation(libs.datastore.preferences)
 
             // Supabase
             implementation(project.dependencies.platform(libs.supabase.bom))
@@ -60,6 +64,7 @@ kotlin {
             implementation(libs.ktor.client.mock)
 
             // Shared fakes
+            implementation(projects.core.provider.dataStore.testing)
             implementation(projects.core.provider.supabase.testing)
         }
     }

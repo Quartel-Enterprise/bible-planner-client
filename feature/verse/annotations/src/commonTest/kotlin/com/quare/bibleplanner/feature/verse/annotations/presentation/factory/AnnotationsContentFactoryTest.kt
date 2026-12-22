@@ -15,6 +15,7 @@ import com.quare.bibleplanner.feature.verse.annotations.fixture.yellow
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationDateRange
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationGroupLabel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPeriod
+import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPhraseUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationTypeFilter
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsContentUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsFilters
@@ -251,6 +252,41 @@ internal class AnnotationsContentFactoryTest {
                 .filter { it.count == 1 }
                 .map { it.color.key }
                 .toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN highlighted phrases WHEN creating the content THEN each item has the quotes and colours of its own`() {
+        // Given
+        val green = HighlightColor.Preset(PresetHighlightColor.GREEN)
+        val phrases = samplePassage(phraseColors = listOf(yellow, green)).toEntry()
+
+        // When
+        val content = factory.create(
+            entries = listOf(phrases, highlighted),
+            otherVersionCounts = emptyList(),
+            filters = AnnotationsContentFactory.noFilters,
+        )
+
+        // Then
+        val phrasesByPassage = content.groups
+            .flatMap { group -> group.items }
+            .associate { item -> item.passage to item.phrases }
+        assertEquals(
+            expected = mapOf(
+                phrases.passage to listOf(
+                    AnnotationPhraseUiModel(
+                        quote = "In",
+                        color = yellow,
+                    ),
+                    AnnotationPhraseUiModel(
+                        quote = "In",
+                        color = green,
+                    ),
+                ),
+                highlighted.passage to emptyList(),
+            ),
+            actual = phrasesByPassage,
         )
     }
 

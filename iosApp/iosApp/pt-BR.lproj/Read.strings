@@ -45,3 +45,7 @@
 "annotations" = "Marcações";
 "vertical_reading" = "Leitura Vertical";
 "manage_bible_versions_with_abbreviation" = "Gerenciar Versões da Bíblia (%@)";
+"phrase_highlighted" = "Trecho destacado";
+"phrase_highlight_undo" = "Desfazer";
+"phrase_hint" = "Segure numa palavra para destacar só um trecho.";
+"phrase_hint_dismiss" = "Entendi";

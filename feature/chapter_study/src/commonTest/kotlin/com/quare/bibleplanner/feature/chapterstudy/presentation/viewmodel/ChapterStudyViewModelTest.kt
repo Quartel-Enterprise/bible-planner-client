@@ -850,6 +850,7 @@ internal class ChapterStudyViewModelTest {
                             bookId = "GEN",
                             chapterNumber = 3,
                             verseNumbers = listOf(15),
+                            phraseQuote = null,
                         ),
                     ),
                 ),

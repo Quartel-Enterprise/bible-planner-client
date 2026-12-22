@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.verseannotations.domain.repository
 
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import kotlinx.coroutines.flow.StateFlow
 
@@ -12,6 +13,11 @@ interface VerseSelectionRepository {
         chapter: ChapterRef,
         verseNumber: Int,
     ): VerseSelection?
+
+    // Why: replaces whatever was selected; the fragments are never empty and all belong to one chapter.
+    fun selectPhrase(phrase: List<PhraseFragment>)
+
+    fun selectWholeVerses()
 
     fun clear()
 }

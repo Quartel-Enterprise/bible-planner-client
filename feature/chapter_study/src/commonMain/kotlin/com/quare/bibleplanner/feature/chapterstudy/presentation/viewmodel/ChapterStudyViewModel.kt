@@ -408,6 +408,7 @@ class ChapterStudyViewModel internal constructor(
                 bookId = target.bookId.name,
                 chapterNumber = target.chapterNumber,
                 verseNumbers = keyVerse.toVerseNumbers(),
+                phraseQuote = null,
             ),
         )
     }

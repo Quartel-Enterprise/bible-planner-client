@@ -13,6 +13,8 @@ data class VerseNoteUiState(
     val chapterNumber: Int,
     val verseNumbers: List<Int>,
     val quote: String,
+    // Why: the quote is a phrase of the verses; the note belongs to the verses, so reopening it quotes them whole.
+    val isPhraseQuote: Boolean,
     val text: String,
     val inputMode: VerseNoteInputMode,
     val noteDrawing: NoteDrawing?,

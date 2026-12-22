@@ -528,6 +528,7 @@ internal class VerseNoteDrawingViewModelTest {
                     chapterNumber = testChapter.chapterNumber,
                     verseNumbers = listOf(1, 2),
                     noteId = note?.id,
+                    phraseQuote = null,
                 ),
                 trackEvent = { name, params ->
                     trackedEvents += TrackedEvent(

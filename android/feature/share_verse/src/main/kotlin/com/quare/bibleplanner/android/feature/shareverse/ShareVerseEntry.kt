@@ -71,6 +71,7 @@ internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
                 bookId = bookId,
                 chapterNumber = chapterNumber,
                 verseNumbers = verseNumbers,
+                phraseQuote = phraseQuote,
             ),
         )
     }

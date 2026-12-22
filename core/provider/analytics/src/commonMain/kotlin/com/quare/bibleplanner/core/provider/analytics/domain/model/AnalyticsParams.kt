@@ -95,6 +95,7 @@ object AnalyticsParams {
     const val SATURATION = "saturation"
     const val IS_CUSTOM = "is_custom"
     const val KEPT_HIGHLIGHTS = "kept_highlights"
+    const val IS_PHRASE = "is_phrase"
     const val IS_SAVED = "is_saved"
     const val IS_EXISTING = "is_existing"
     const val HAS_HIGHLIGHT = "has_highlight"

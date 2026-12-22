@@ -9,4 +9,6 @@ data class VerseNoteNavRoute(
     val chapterNumber: Int,
     val verseNumbers: List<Int>,
     val noteId: String?,
+    // Why: the selected phrase, in place of the whole text of its verses; null for whole verses.
+    val phraseQuote: String?,
 ) : NavRoute

@@ -10,7 +10,7 @@ internal class RemovePhraseHighlightUseCase(
 ) : RemovePhraseHighlight {
     override suspend fun invoke(fragments: List<PhraseFragment>): PhraseHighlightEdit = PhraseHighlightEdit(
         isApplied = false,
-        previousRangesByVerse = verseHighlightRangeRepository.updateColor(
+        changesByVerse = verseHighlightRangeRepository.updateColor(
             fragments = fragments,
             color = null,
         ),
