@@ -331,6 +331,7 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
         shareLinkAtPosition = null,
         pendingCelebrationEpisodeCount = null,
         shortcuts = emptyList(),
+        shortcutEdit = null,
     )
 }
 

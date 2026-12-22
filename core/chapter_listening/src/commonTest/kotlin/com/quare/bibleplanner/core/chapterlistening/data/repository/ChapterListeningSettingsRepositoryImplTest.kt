@@ -6,13 +6,17 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ChapterListeningSettingsRepositoryImplTest {
     private val speedKey = floatPreferencesKey("listening_speed")
 
@@ -107,6 +111,152 @@ internal class ChapterListeningSettingsRepositoryImplTest {
         // Then
         assertTrue(repository.observeEpisodeTheaterModeEnabled().first())
     }
+
+    @Test
+    fun `GIVEN nothing saved WHEN observing the episode shortcut keys THEN reads none`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val keys = repository.observeEpisodeShortcutKeys().first()
+
+        // Then
+        assertEquals(emptyMap(), keys)
+    }
+
+    @Test
+    fun `GIVEN several shortcuts with several keys WHEN saving them THEN reads each with its keys in order`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val keys = mapOf(
+                "play_pause" to listOf("space", "k", "a"),
+                "full_screen" to listOf("z", "f"),
+                "next_episode" to listOf("shift+n"),
+            )
+
+            // When
+            repository.setEpisodeShortcutKeys(keys)
+
+            // Then
+            assertEquals(keys, repository.observeEpisodeShortcutKeys().first())
+        }
+
+    @Test
+    fun `GIVEN the same keys in another order WHEN saving them THEN reads the new order`() = runTest {
+        // Given
+        prepareScenario()
+        repository.setEpisodeShortcutKeys(mapOf("play_pause" to listOf("space", "k")))
+        val reordered = mapOf("play_pause" to listOf("k", "space"))
+
+        // When
+        repository.setEpisodeShortcutKeys(reordered)
+
+        // Then
+        assertEquals(reordered, repository.observeEpisodeShortcutKeys().first())
+    }
+
+    @Test
+    fun `GIVEN keys that are symbols or accented letters WHEN saving them THEN reads them back unchanged`() = runTest {
+        // Given
+        prepareScenario()
+        val keys = mapOf(
+            "slower" to listOf("<", ","),
+            "faster" to listOf(">", "."),
+            "show_shortcuts" to listOf("/", "?", "shift+/"),
+            "mute" to listOf("ç", "=", "+", ";", ":", "|", "\\", "\""),
+        )
+
+        // When
+        repository.setEpisodeShortcutKeys(keys)
+
+        // Then
+        assertEquals(keys, repository.observeEpisodeShortcutKeys().first())
+    }
+
+    @Test
+    fun `GIVEN a shortcut left without a key WHEN saving it THEN reads it back with no key`() = runTest {
+        // Given
+        prepareScenario()
+        val keys = mapOf(
+            "mute" to emptyList(),
+            "full_screen" to listOf("m"),
+        )
+
+        // When
+        repository.setEpisodeShortcutKeys(keys)
+
+        // Then
+        assertEquals(keys, repository.observeEpisodeShortcutKeys().first())
+    }
+
+    @Test
+    fun `GIVEN saved shortcut keys WHEN saving without one of the shortcuts THEN that shortcut is gone`() = runTest {
+        // Given
+        prepareScenario()
+        repository.setEpisodeShortcutKeys(
+            mapOf(
+                "play_pause" to listOf("p"),
+                "full_screen" to listOf("z"),
+            ),
+        )
+        val remaining = mapOf("full_screen" to listOf("x"))
+
+        // When
+        repository.setEpisodeShortcutKeys(remaining)
+
+        // Then
+        assertEquals(remaining, repository.observeEpisodeShortcutKeys().first())
+    }
+
+    @Test
+    fun `GIVEN saved shortcut keys WHEN saving an empty map THEN reads none`() = runTest {
+        // Given
+        prepareScenario()
+        repository.setEpisodeShortcutKeys(mapOf("play_pause" to listOf("p")))
+
+        // When
+        repository.setEpisodeShortcutKeys(emptyMap())
+
+        // Then
+        assertEquals(emptyMap(), repository.observeEpisodeShortcutKeys().first())
+    }
+
+    @Test
+    fun `GIVEN someone observing the episode shortcut keys WHEN saving new ones THEN emits them`() = runTest {
+        // Given
+        prepareScenario()
+        val keys = mapOf("play_pause" to listOf("p"))
+        val emissions = mutableListOf<Map<String, List<String>>>()
+        backgroundScope.launch { repository.observeEpisodeShortcutKeys().collect { emissions += it } }
+        runCurrent()
+
+        // When
+        repository.setEpisodeShortcutKeys(keys)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(emptyMap(), keys), emissions)
+    }
+
+    @Test
+    fun `GIVEN someone observing the episode shortcut keys WHEN another setting changes THEN emits nothing new`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val keys = mapOf("play_pause" to listOf("p"))
+            repository.setEpisodeShortcutKeys(keys)
+            val emissions = mutableListOf<Map<String, List<String>>>()
+            backgroundScope.launch { repository.observeEpisodeShortcutKeys().collect { emissions += it } }
+            runCurrent()
+
+            // When
+            repository.setEpisodeAutoPlayEnabled(false)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(keys), emissions)
+        }
 
     @Test
     fun `GIVEN each speed saved before the steps WHEN observing THEN reads it back unchanged`() = runTest {

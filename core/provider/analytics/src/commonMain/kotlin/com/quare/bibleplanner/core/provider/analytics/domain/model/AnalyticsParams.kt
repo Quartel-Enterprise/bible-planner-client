@@ -78,6 +78,7 @@ object AnalyticsParams {
     const val TESTAMENT = "testament"
     const val GROUP = "group"
     const val SHORTCUT = "shortcut"
+    const val IS_REPLACEMENT = "is_replacement"
     const val DIRECTION = "direction"
     const val TRIGGER = "trigger"
     const val DURATION_MS = "duration_ms"

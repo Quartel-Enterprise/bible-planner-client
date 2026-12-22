@@ -27,6 +27,7 @@ import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
 import { isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
 import { supportedShortcuts } from './playerShortcuts'
+import { PlayerShortcutsContext } from './playerShortcutsContext'
 import type { FullScreen, StageActions } from './stageActions'
 import { useEpisodePictureInPicture } from './useEpisodePictureInPicture'
 import { useEscapeForPanel } from './useEscapeForPanel'
@@ -271,18 +272,20 @@ export function EpisodePlayerContent({ state, events }: Props) {
         {/* Why: the loaded page's heading is the episode's title under the stage; before it loads, the page keeps one. */}
         {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
-          // Why: the Picture-in-Picture window follows the episode at every tick, which the hidden page needn't.
-          <WhileSeen isSeen={!isTabHidden}>
-            <LoadedPlayer
-              player={player}
-              events={events}
-              actions={actions}
-              isWide={isWide}
-              isPhone={isPhoneWidth}
-              isTouch={isTouch}
-              fullScreenRef={fullScreenRef}
-            />
-          </WhileSeen>
+          <PlayerShortcutsContext value={shortcuts}>
+            {/* Why: the Picture-in-Picture window follows the episode at every tick, which the hidden page needn't. */}
+            <WhileSeen isSeen={!isTabHidden}>
+              <LoadedPlayer
+                player={player}
+                events={events}
+                actions={actions}
+                isWide={isWide}
+                isPhone={isPhoneWidth}
+                isTouch={isTouch}
+                fullScreenRef={fullScreenRef}
+              />
+            </WhileSeen>
+          </PlayerShortcutsContext>
         ) : state?.status === 'stopped' && state.stopped ? (
           <StoppedPlayer stopped={state.stopped} events={events} />
         ) : (
@@ -295,10 +298,10 @@ export function EpisodePlayerContent({ state, events }: Props) {
       {player && openSheet === 'shortcuts' && (
         <EpisodeShortcutsDialog
           shortcuts={shortcuts}
+          edit={player.shortcutEdit ?? null}
+          isAnyChanged={player.isAnyShortcutChanged}
           isFullScreen={fullScreen.isFullScreen}
-          onDismiss={() => {
-            events.handleSheetDismiss()
-          }}
+          events={events}
         />
       )}
       {player &&

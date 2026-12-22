@@ -87,6 +87,8 @@ class JsEpisodePlayer internal constructor(
     val shareLinkAtPosition: String?,
     val pendingCelebrationEpisodeCount: Int?,
     val shortcuts: Array<JsEpisodePlayerShortcut>,
+    val shortcutEdit: JsEpisodePlayerShortcutEdit?,
+    val isAnyShortcutChanged: Boolean,
 )
 
 // Why: shortcut and group are the EpisodePlayerShortcut's and its group's keys, and keys are named as its defaultKeys.
@@ -96,6 +98,21 @@ class JsEpisodePlayerShortcut internal constructor(
     val keys: Array<String>,
     // Why: how far the key skips, back when negative; null for a key that doesn't skip.
     val skippedSeconds: Int?,
+    val isEditable: Boolean,
+    // Why: how many of its keys another shortcut took, which the list offers to fill.
+    val emptySlotCount: Int,
+)
+
+/*
+ * Why: the key being changed, null for an empty slot of shortcut. refusal is why the last key pressed wasn't taken:
+ * "unsupported", "reserved" or "conflict", the last two with that key and the last with the shortcut that has it.
+ */
+class JsEpisodePlayerShortcutEdit internal constructor(
+    val shortcut: String,
+    val key: String?,
+    val refusal: String?,
+    val refusedKey: String?,
+    val conflictingShortcut: String?,
 )
 
 // Why: what the stage draws at this instant: the scenes under, the elements over them.

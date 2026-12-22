@@ -2,8 +2,11 @@ import { LoaderCircle, PanelRight, Pause, Play, RectangleHorizontal, RotateCcw, 
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
+import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import type { EpisodePlayerEvents } from './model'
+import { ariaKey } from './playerShortcuts'
+import { useShortcutKey, useShortcutText } from './useShortcutText'
 
 /*
  * Why: a clicked button keeps the focus, and Space on it would press it again instead of playing or pausing. The stage
@@ -14,7 +17,7 @@ function releaseFocus(button: HTMLElement) {
   button.closest<HTMLElement>('[data-episode-stage]')?.focus({ preventScroll: true })
 }
 
-/** A round button of the stage. shortcut is the key that does the same, shown with its name under the pointer. */
+/** A round button of the stage. shortcut is the one that does the same, whose key shows with its name under the pointer. */
 export function StageIconButton({
   label,
   shortcut,
@@ -25,18 +28,20 @@ export function StageIconButton({
   ...rest
 }: {
   label: string
-  shortcut?: string
+  shortcut?: EpisodePlayerShortcutKey
   isDisabled?: boolean
   className?: string
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
   children: ReactNode
 } & Pick<ComponentProps<'button'>, 'ref' | 'aria-busy' | 'aria-expanded' | 'aria-haspopup'>) {
+  const keyShown = useShortcutText(shortcut)
+  const key = useShortcutKey(shortcut)
   return (
     <button
       type="button"
       aria-label={label}
-      aria-keyshortcuts={shortcut}
-      title={shortcut === undefined ? label : `${label} (${shortcut})`}
+      aria-keyshortcuts={key === undefined ? undefined : ariaKey(key)}
+      title={keyShown === undefined ? label : `${label} (${keyShown})`}
       disabled={isDisabled}
       className={cn(
         'pointer-events-auto relative flex size-11 flex-none items-center justify-center rounded-full text-white outline-none enabled:hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-40 [&_svg]:size-5',

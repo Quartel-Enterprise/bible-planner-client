@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
@@ -82,6 +83,36 @@ class EpisodePlayerPresenter(
 
     fun handleShortcutPercentPress(percent: Int) {
         send(EpisodePlayerUiEvent.OnShortcutPercentPress(percent))
+    }
+
+    // Why: a key of the shortcuts' list was clicked to change it; key is null for an empty slot.
+    fun handleShortcutKeyClick(
+        shortcut: String,
+        key: String?,
+    ) {
+        send(
+            EpisodePlayerShortcutEditUiEvent.OnKeyClick(
+                shortcut = shortcut.toEpisodePlayerShortcutOrNull() ?: return,
+                key = key,
+            ),
+        )
+    }
+
+    // Why: the key pressed for the one being changed; null for one the player can't use.
+    fun handleShortcutNewKeyPress(key: String?) {
+        send(EpisodePlayerShortcutEditUiEvent.OnNewKeyPress(key))
+    }
+
+    fun handleShortcutReplaceClick() {
+        send(EpisodePlayerShortcutEditUiEvent.OnReplaceClick)
+    }
+
+    fun handleShortcutEditCancelClick() {
+        send(EpisodePlayerShortcutEditUiEvent.OnCancelClick)
+    }
+
+    fun handleShortcutsRestoreClick() {
+        send(EpisodePlayerShortcutEditUiEvent.OnRestoreDefaultsClick)
     }
 
     fun handleTranscriptLineClick(lineNumber: Int) {

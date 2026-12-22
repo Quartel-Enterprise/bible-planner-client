@@ -169,4 +169,15 @@
     <string name="episode_player_key_left">Left arrow</string>
     <string name="episode_player_key_right">Right arrow</string>
     <string name="episode_player_key_digits">0 to 9</string>
+    <string name="episode_player_key_up">Up arrow</string>
+    <string name="episode_player_key_down">Down arrow</string>
+    <string name="episode_player_shortcuts_hint">Choose a key to change it.</string>
+    <string name="episode_player_shortcut_press_key">Press a key</string>
+    <string name="episode_player_shortcut_no_key">No key</string>
+    <string name="episode_player_shortcut_change_key">Change key</string>
+    <string name="episode_player_shortcut_unsupported">Use a single key, alone or with Shift.</string>
+    <string name="episode_player_shortcut_reserved">The %1$s key can’t be used for another action.</string>
+    <string name="episode_player_shortcut_conflict">%1$s is already used by “%2$s”.</string>
+    <string name="episode_player_shortcut_replace">Replace</string>
+    <string name="episode_player_shortcuts_restore">Restore default keys</string>
 </resources>

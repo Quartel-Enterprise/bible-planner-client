@@ -11,6 +11,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkSha
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutRefusal
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
@@ -179,13 +181,34 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     shareLinkAtPosition = shareLinkAtPosition,
     pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
     shortcuts = shortcutsCache.toJsShortcuts(shortcuts),
+    shortcutEdit = shortcutEdit?.toJs(),
+    isAnyShortcutChanged = isAnyShortcutChanged,
 )
+
+private fun EpisodePlayerShortcutEditUiModel.toJs(): JsEpisodePlayerShortcutEdit {
+    val conflict = refusal as? EpisodePlayerShortcutRefusal.Conflict
+    val reserved = refusal as? EpisodePlayerShortcutRefusal.Reserved
+    return JsEpisodePlayerShortcutEdit(
+        shortcut = shortcut.key,
+        key = key,
+        refusal = when (refusal) {
+            null -> null
+            EpisodePlayerShortcutRefusal.Unsupported -> "unsupported"
+            is EpisodePlayerShortcutRefusal.Reserved -> "reserved"
+            is EpisodePlayerShortcutRefusal.Conflict -> "conflict"
+        },
+        refusedKey = conflict?.key ?: reserved?.key,
+        conflictingShortcut = conflict?.shortcut?.key,
+    )
+}
 
 private fun EpisodePlayerShortcutUiModel.toJs(): JsEpisodePlayerShortcut = JsEpisodePlayerShortcut(
     shortcut = shortcut.key,
     group = shortcut.group.key,
     keys = keys.toTypedArray(),
     skippedSeconds = shortcut.skippedSeconds,
+    isEditable = shortcut.isEditable,
+    emptySlotCount = emptySlotCount,
 )
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)

@@ -64,6 +64,9 @@ internal fun EpisodePlayerSheetsContent(
 
         EpisodePlayerSheet.SHORTCUTS -> EpisodePlayerShortcutsSheet(
             shortcuts = shortcuts,
+            edit = state.shortcutEdit,
+            isAnyChanged = state.isAnyShortcutChanged,
+            onEvent = onEvent,
             onDismiss = onDismiss,
         )
     }

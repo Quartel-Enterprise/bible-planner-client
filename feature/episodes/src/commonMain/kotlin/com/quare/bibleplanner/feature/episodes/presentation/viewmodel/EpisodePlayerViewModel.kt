@@ -50,7 +50,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerI
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerPlaybackUiEvent
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedSwitchUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -130,6 +130,8 @@ class EpisodePlayerViewModel internal constructor(
             countdownSeconds = null,
             hasCheckedPlayback = false,
             celebratedHereEpisodeCount = null,
+            shortcuts = emptyList(),
+            shortcutEdit = null,
         ),
     )
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
@@ -269,7 +271,7 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnTranscriptClose -> localState.update { it.copy(isTranscriptOpen = false) }
 
-            is EpisodePlayerSavedSwitchUiEvent -> viewModelScope.launch { savedSettings.set(event) }
+            is EpisodePlayerSavedUiEvent -> viewModelScope.launch { savedSettings.onEvent(event) }
 
             is EpisodePlayerUiEvent.OnSheetOpen -> localState.update { it.copy(openSheet = event.sheet) }
 

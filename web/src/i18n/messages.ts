@@ -1760,6 +1760,17 @@ export const messages: Record<Locale, Messages> = {
       parts: 'In this episode',
       partCurrent: 'Playing now',
       shortcuts: 'Keyboard shortcuts',
+      shortcutsHint: 'Choose a key to change it.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Change ${shortcut}: ${key}`,
+        pressKey: 'Press a key',
+        noKey: 'No key',
+        unsupported: 'Use a single key, alone or with Shift.',
+        reserved: (key) => `The ${key} key can’t be used for another action.`,
+        conflict: (key, shortcut) => `${key} is already used by “${shortcut}”.`,
+        replace: 'Replace',
+        restore: 'Restore default keys',
+      },
       shortcutsVolumeNote: '↑ and ↓ change the volume after a click on the video. Anywhere else they scroll the page.',
       shortcutGroups: {
         playback: 'Playback',
@@ -3340,6 +3351,17 @@ export const messages: Record<Locale, Messages> = {
       parts: 'Neste episódio',
       partCurrent: 'Tocando agora',
       shortcuts: 'Atalhos de teclado',
+      shortcutsHint: 'Escolha uma tecla para trocá-la.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Trocar ${shortcut}: ${key}`,
+        pressKey: 'Aperte uma tecla',
+        noKey: 'Sem tecla',
+        unsupported: 'Use uma tecla só, sozinha ou com Shift.',
+        reserved: (key) => `A tecla ${key} não pode ser usada em outra ação.`,
+        conflict: (key, shortcut) => `A tecla ${key} já é usada em “${shortcut}”.`,
+        replace: 'Substituir',
+        restore: 'Restaurar teclas padrão',
+      },
       shortcutsVolumeNote: '↑ e ↓ mudam o volume depois de um clique no vídeo. Fora dele, rolam a página.',
       shortcutGroups: {
         playback: 'Reprodução',
@@ -4924,6 +4946,17 @@ export const messages: Record<Locale, Messages> = {
       parts: 'En este episodio',
       partCurrent: 'Reproduciendo ahora',
       shortcuts: 'Atajos de teclado',
+      shortcutsHint: 'Elige una tecla para cambiarla.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Cambiar ${shortcut}: ${key}`,
+        pressKey: 'Presiona una tecla',
+        noKey: 'Sin tecla',
+        unsupported: 'Usa una sola tecla, sola o con Shift.',
+        reserved: (key) => `La tecla ${key} no se puede usar para otra acción.`,
+        conflict: (key, shortcut) => `La tecla ${key} ya se usa en “${shortcut}”.`,
+        replace: 'Reemplazar',
+        restore: 'Restaurar teclas predeterminadas',
+      },
       shortcutsVolumeNote: '↑ y ↓ cambian el volumen después de un clic en el video. Fuera de él, desplazan la página.',
       shortcutGroups: {
         playback: 'Reproducción',
@@ -5744,6 +5777,20 @@ export interface EpisodePlayerMessages {
   partCurrent: string
   /** The list of the player's keys and the menu's item that opens it. */
   shortcuts: string
+  /** Under the list's title: its keys are buttons. */
+  shortcutsHint: string
+  /** Changing a key of the list: its button's name, what it says while it waits, and why a key wasn't taken. */
+  shortcutEdit: {
+    change: (shortcut: string, key: string) => string
+    pressKey: string
+    /** In the place of a key another shortcut took. */
+    noKey: string
+    unsupported: string
+    reserved: (key: string) => string
+    conflict: (key: string, shortcut: string) => string
+    replace: string
+    restore: string
+  }
   /** Under the list, where the keys of the volume need the video focused. */
   shortcutsVolumeNote: string
   shortcutGroups: Record<'playback' | 'picture_and_sound', string>

@@ -56,6 +56,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutEditor
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutKeysResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
@@ -68,6 +70,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMap
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -221,6 +225,10 @@ internal class EpisodePlayerViewModelTest {
             },
         ),
     )
+    private val fullScreenKeyClick = EpisodePlayerShortcutEditUiEvent.OnKeyClick(
+        shortcut = EpisodePlayerShortcut.FULL_SCREEN,
+        key = "f",
+    )
     private lateinit var viewModel: EpisodePlayerViewModel
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var controller: FakeEpisodePlaybackController
@@ -240,6 +248,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
     private lateinit var isTheaterModeSaved: MutableStateFlow<Boolean>
+    private lateinit var savedShortcutKeys: MutableStateFlow<Map<String, List<String>>>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private val keptVotes = mutableListOf<EpisodeVoteModel?>()
@@ -3945,6 +3954,67 @@ internal class EpisodePlayerViewModelTest {
             assertTrue(trackedShortcuts().isEmpty())
         }
 
+    @Test
+    fun `GIVEN the shortcuts sheet WHEN clicking a key THEN shows the edit and tracks its start`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SHORTCUTS))
+
+            // When
+            viewModel.onEvent(fullScreenKeyClick)
+
+            // Then
+            assertEquals(
+                EpisodePlayerShortcutEditUiModel(
+                    shortcut = EpisodePlayerShortcut.FULL_SCREEN,
+                    key = "f",
+                    refusal = null,
+                ),
+                loadedState().shortcutEdit,
+            )
+            assertEquals(
+                listOf<Map<String, Any>>(mapOf("shortcut" to "full_screen")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_EDIT_STARTED),
+            )
+        }
+
+    @Test
+    fun `GIVEN a key being changed WHEN pressing a free one THEN saves it and the state has the new key`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SHORTCUTS))
+            viewModel.onEvent(fullScreenKeyClick)
+
+            // When
+            viewModel.onEvent(EpisodePlayerShortcutEditUiEvent.OnNewKeyPress("x"))
+
+            // Then
+            assertEquals(mapOf("full_screen" to listOf("x")), savedShortcutKeys.value)
+            val state = loadedState()
+            val fullScreen = state.shortcuts.single { model -> model.shortcut == EpisodePlayerShortcut.FULL_SCREEN }
+            assertEquals(listOf("x"), fullScreen.keys)
+            assertNull(state.shortcutEdit)
+        }
+
+    @Test
+    fun `GIVEN a key being changed WHEN closing the sheet and opening it again THEN shows no edit`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SHORTCUTS))
+            viewModel.onEvent(fullScreenKeyClick)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetDismiss)
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SHORTCUTS))
+
+            // Then
+            assertEquals(EpisodePlayerSheet.SHORTCUTS, loadedState().openSheet)
+            assertNull(loadedState().shortcutEdit)
+        }
+
     private fun pressShortcut(shortcut: EpisodePlayerShortcut) {
         viewModel.onEvent(
             EpisodePlayerUiEvent.OnShortcutPress(
@@ -4120,6 +4190,7 @@ internal class EpisodePlayerViewModelTest {
         downloadEvents = MutableSharedFlow()
         isAutoPlaySaved = MutableStateFlow(isAutoPlayEnabled)
         isTheaterModeSaved = MutableStateFlow(isTheaterModeEnabled)
+        savedShortcutKeys = MutableStateFlow(emptyMap())
         actions = mutableListOf()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
@@ -4228,6 +4299,12 @@ internal class EpisodePlayerViewModelTest {
                     },
                     observeEpisodeTheaterModeEnabled = { isTheaterModeSaved },
                     setEpisodeTheaterModeEnabled = { isEnabled -> isTheaterModeSaved.value = isEnabled },
+                    shortcutEditor = EpisodePlayerShortcutEditor(
+                        observeEpisodeShortcutKeys = { savedShortcutKeys },
+                        setEpisodeShortcutKeys = { keys -> savedShortcutKeys.value = keys },
+                        keysResolver = EpisodePlayerShortcutKeysResolver(hasOwnVolume = true),
+                        trackEvent = trackEvent,
+                    ),
                 ),
                 voteActions = EpisodePlayerVoteActions(
                     observeEpisodeVote = { bookId, episode ->

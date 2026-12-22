@@ -77,6 +77,26 @@ internal class EpisodePlayerShortcutTest {
         )
     }
 
+    @Test
+    fun `GIVEN every shortcut WHEN looking for the fixed ones THEN they are the percent the volume and the list`() {
+        // Given
+        val shortcuts = EpisodePlayerShortcut.entries
+
+        // When
+        val fixedShortcuts = shortcuts.filterNot(EpisodePlayerShortcut::isEditable).toSet()
+
+        // Then
+        assertEquals(
+            setOf(
+                EpisodePlayerShortcut.SEEK_TO_PERCENT,
+                EpisodePlayerShortcut.VOLUME_UP,
+                EpisodePlayerShortcut.VOLUME_DOWN,
+                EpisodePlayerShortcut.SHORTCUTS_LIST,
+            ),
+            fixedShortcuts,
+        )
+    }
+
     // Why: the web's list finds the headings by these names.
     @Test
     fun `GIVEN every group WHEN reading its key THEN it is its name in snake case`() {

@@ -384,6 +384,11 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_player_volume_changed](events/episode_player_volume_changed.md) | P2 | Episodes |
 | [episode_player_mute_toggled](events/episode_player_mute_toggled.md) | P2 | Episodes |
 | [episode_player_shortcut_used](events/episode_player_shortcut_used.md) | P2 | Episodes |
+| [episode_player_shortcut_edit_started](events/episode_player_shortcut_edit_started.md) | P2 | Episodes |
+| [episode_player_shortcut_edit_cancelled](events/episode_player_shortcut_edit_cancelled.md) | P2 | Episodes |
+| [episode_player_shortcut_changed](events/episode_player_shortcut_changed.md) | P2 | Episodes |
+| [episode_player_shortcut_refused](events/episode_player_shortcut_refused.md) | P2 | Episodes |
+| [episode_player_shortcuts_restored](events/episode_player_shortcuts_restored.md) | P2 | Episodes |
 | [episode_player_sheet_opened](events/episode_player_sheet_opened.md) | P2 | Episodes |
 | [episode_player_sheet_dismissed](events/episode_player_sheet_dismissed.md) | P2 | Episodes |
 | [episode_player_subtitles_toggled](events/episode_player_subtitles_toggled.md) | P2 | Episodes |

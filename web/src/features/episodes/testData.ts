@@ -226,7 +226,9 @@ export function aNext(overrides: Partial<EpisodeNext> = {}): EpisodeNext {
   return { number: 4, title: 'The flood', firstChapter: 6, lastChapter: 9, durationMinutes: 18, isLocked: false, ...overrides }
 }
 
-/** The shared EpisodePlayerShortcut's entries with their default keys. */
+/** The shared EpisodePlayerShortcut's entries with their default keys, and the ones that can't change. */
+const FIXED_SHORTCUTS = new Set(['seek_to_percent', 'volume_up', 'volume_down', 'shortcuts_list'])
+
 const playerShortcuts: readonly EpisodePlayerShortcut[] = [
   { shortcut: 'play_pause', group: 'playback', keys: ['space', 'k'] },
   { shortcut: 'skip_backward_short', group: 'playback', keys: ['left'], skippedSeconds: -5 },
@@ -249,7 +251,11 @@ const playerShortcuts: readonly EpisodePlayerShortcut[] = [
   { shortcut: 'volume_up', group: 'picture_and_sound', keys: ['up'] },
   { shortcut: 'volume_down', group: 'picture_and_sound', keys: ['down'] },
   { shortcut: 'shortcuts_list', group: 'picture_and_sound', keys: ['?'] },
-]
+].map((shortcut) => ({
+  ...shortcut,
+  isEditable: !FIXED_SHORTCUTS.has(shortcut.shortcut),
+  emptySlotCount: 0,
+}))
 
 export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
   return {
@@ -309,6 +315,8 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     shareLinkAtPosition: 'https://www.bibleplanner.app/e/genesis/1?t=65&lang=en',
     pendingCelebrationEpisodeCount: null,
     shortcuts: playerShortcuts,
+    shortcutEdit: null,
+    isAnyShortcutChanged: false,
     ...overrides,
   }
 }
@@ -325,6 +333,11 @@ export function fakePlayerEvents() {
     handleSeek: vi.fn<(positionSeconds: number) => void>(),
     handleShortcutPress: vi.fn<(shortcut: string, isRepeat: boolean) => void>(),
     handleShortcutPercentPress: vi.fn<(percent: number) => void>(),
+    handleShortcutKeyClick: vi.fn<(shortcut: string, key: string | null) => void>(),
+    handleShortcutNewKeyPress: vi.fn<(key: string | null) => void>(),
+    handleShortcutReplaceClick: vi.fn<() => void>(),
+    handleShortcutEditCancelClick: vi.fn<() => void>(),
+    handleShortcutsRestoreClick: vi.fn<() => void>(),
     handleTranscriptLineClick: vi.fn<(lineNumber: number) => void>(),
     handleTimelinePartClick: vi.fn<(lineNumber: number) => void>(),
     handleTimelinePartsToggle: vi.fn<(isExpanded: boolean) => void>(),

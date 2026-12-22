@@ -169,4 +169,15 @@
     <string name="episode_player_key_left">Seta para a esquerda</string>
     <string name="episode_player_key_right">Seta para a direita</string>
     <string name="episode_player_key_digits">0 a 9</string>
+    <string name="episode_player_key_up">Seta para cima</string>
+    <string name="episode_player_key_down">Seta para baixo</string>
+    <string name="episode_player_shortcuts_hint">Escolha uma tecla para trocá-la.</string>
+    <string name="episode_player_shortcut_press_key">Aperte uma tecla</string>
+    <string name="episode_player_shortcut_no_key">Sem tecla</string>
+    <string name="episode_player_shortcut_change_key">Trocar tecla</string>
+    <string name="episode_player_shortcut_unsupported">Use uma tecla só, sozinha ou com Shift.</string>
+    <string name="episode_player_shortcut_reserved">A tecla %1$s não pode ser usada em outra ação.</string>
+    <string name="episode_player_shortcut_conflict">A tecla %1$s já é usada em “%2$s”.</string>
+    <string name="episode_player_shortcut_replace">Substituir</string>
+    <string name="episode_player_shortcuts_restore">Restaurar teclas padrão</string>
 </resources>
