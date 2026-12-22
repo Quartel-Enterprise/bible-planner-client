@@ -49,10 +49,10 @@ final class NativeRootController: PlatformViewController {
     private var panePage: NativeRootPageController?
     /// Set while the root lays out, where no render may run (`renderAfterLayout`).
     private var isLayingOut = false
-    private var isRenderScheduled = false
     /// The state that arrived while the root laid out, which the scheduled render draws.
     private var stateAfterLayout: NativeRootState?
     #endif
+    private var isRenderScheduled = false
     private var overlays: NativeRootOverlays?
     /// Drags the episode's video, or its docked tab, around the window.
     private lazy var miniPlayerPan = PlatformPanGestureRecognizer(
@@ -145,8 +145,8 @@ final class NativeRootController: PlatformViewController {
         pagesView.frame = view.bounds
         pagesView.autoresizingMask = [.width, .height]
         view.addSubview(pagesView)
-        PhraseMouseDrag.shared.onEnd = { [weak self] in self?.renderAfterLayout() }
         #endif
+        PhraseDrag.shared.onEnd = { [weak self] in self?.renderAfterLayout() }
         addOverlays()
         observeLifecycle()
         watches = [
@@ -283,9 +283,8 @@ final class NativeRootController: PlatformViewController {
         layoutOverlays()
     }
 
-    #if os(macOS)
-    /// Draws the last state again on the next turn. A render in a layout pass changes the window's toolbar there (a book
-    /// joining or leaving the list beside it), which AppKit answers with an exception.
+    /// Draws the last state again on the next turn. On a Mac a render in a layout pass changes the window's toolbar there (a
+    /// book joining or leaving the list beside it), which AppKit answers with an exception.
     private func renderAfterLayout() {
         guard !isRenderScheduled else { return }
         isRenderScheduled = true
@@ -295,7 +294,6 @@ final class NativeRootController: PlatformViewController {
             renderLastState()
         }
     }
-    #endif
 
     /// Ends the root: stops following the back stack and clears every screen and ViewModel it kept.
     func dispose() {

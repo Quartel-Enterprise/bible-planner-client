@@ -352,9 +352,9 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
   VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
   The Mac takes a click and a drag of the mouse, both SwiftUI gestures, since its scroll takes neither, and draws no
-  handles: a click before the phrase moves its start, any other sets its end. The panel opens at the drag's first
-  word, so the root waits for the drag to end before it shows one (`PhraseMouseDrag`): beside the text it would lay
-  the words out again under the pointer. Command-C is the panel's copy button, read from the window's keys
+  handles: a click before the phrase moves its start, any other sets its end. On both, the panel opens at the drag's
+  first word, so the root waits for the drag to end before it shows one (`PhraseDrag`): beside the text it would lay
+  the words out again under the finger or the pointer. Command-C is the panel's copy button, read from the window's keys
   (`WindowKeyMonitor`) so that a text with the focus keeps its own copy.
 - An Apple Pencil highlights without selecting (`Read/PencilHighlightGesture.swift`, iOS): `PencilStrokeRecognizer` only
   takes touches of the pencil type and begins once the Pencil moves, so a tap and a hold of it stay a finger's. The

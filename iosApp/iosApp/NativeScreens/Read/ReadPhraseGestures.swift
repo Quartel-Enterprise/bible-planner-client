@@ -17,12 +17,42 @@ extension View {
             .gesture(VerseTextHoldGesture(context: context))
             .gesture(PhraseHandleGesture(context: context))
             .gesture(PencilHighlightGesture(context: context))
-            // A stroke whose text went away under it would leave its mark on the next one.
-            .onDisappear(perform: placements.pencilStroke.clear)
+            // A text that goes away under a finger or the Pencil may never tell how the touch ended.
+            .onDisappear {
+                placements.pencilStroke.clear()
+                PhraseDrag.shared.isActive = false
+            }
             .coordinateSpace(VerseTextPlacements.space)
         #else
         return modifier(PhraseMouseGestures(placements: placements, onEvent: onEvent))
         #endif
+    }
+}
+
+/// Whether a finger or the mouse is dragging over the text to select a phrase. The panel opens at the drag's first word:
+/// beside the text it would lay the words out again under the finger, and over it cover the ones the drag is going to, so
+/// the root waits for the drag to end before it shows it.
+final class PhraseDrag {
+    static let shared = PhraseDrag()
+
+    /// Shows the panel that waited. A drag that held none back doesn't call it.
+    var onEnd: (() -> Void)?
+
+    private var hasPanelWaiting = false
+
+    fileprivate(set) var isActive = false {
+        didSet {
+            if !isActive, hasPanelWaiting {
+                hasPanelWaiting = false
+                onEnd?()
+            }
+        }
+    }
+
+    /// Whether a panel about to open has to wait for the drag to end.
+    func holdBackPanelIfDragging() -> Bool {
+        hasPanelWaiting = isActive
+        return isActive
     }
 }
 
@@ -180,6 +210,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
             guard let words = coordinator.touched else { return }
             coordinator.held = (words.chapter, words.position, point)
             coordinator.isMoving = false
+            PhraseDrag.shared.isActive = true
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             self.context.onEvent(ReadPhraseUiEventOnVerseTextHold(chapter: words.chapter, position: words.position))
         case .changed:
@@ -191,6 +222,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
             self.context.onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: held.chapter, start: held.start, end: end))
         default:
             coordinator.held = nil
+            PhraseDrag.shared.isActive = false
         }
     }
 }
@@ -250,33 +282,6 @@ private struct PhraseHandleGesture: UIGestureRecognizerRepresentable {
 #endif
 
 #if os(macOS)
-/// Whether the mouse is dragging over the text to select a phrase. The panel opens at the drag's first word: beside the
-/// text it would lay the words out again under the pointer, and over it cover the ones the drag is going to, so the root
-/// waits for the drag to end before it shows it.
-final class PhraseMouseDrag {
-    static let shared = PhraseMouseDrag()
-
-    /// Shows the panel that waited. A drag that held none back doesn't call it.
-    var onEnd: (() -> Void)?
-
-    private var hasPanelWaiting = false
-
-    fileprivate(set) var isActive = false {
-        didSet {
-            if !isActive, hasPanelWaiting {
-                hasPanelWaiting = false
-                onEnd?()
-            }
-        }
-    }
-
-    /// Whether a panel about to open has to wait for the drag to end.
-    func holdBackPanelIfDragging() -> Bool {
-        hasPanelWaiting = isActive
-        return isActive
-    }
-}
-
 /// A click and a drag of the mouse, which the scroll leaves alone, so SwiftUI's own gestures do.
 private struct PhraseMouseGestures: ViewModifier {
     /// Where the drag began. Not observable: only the gesture reads it.
@@ -333,7 +338,7 @@ private struct PhraseMouseGestures: ViewModifier {
                 guard let start = origin.words,
                       let end = placements.position(in: ReadChapterKey(start.chapter), closestTo: value.location)
                 else { return }
-                PhraseMouseDrag.shared.isActive = true
+                PhraseDrag.shared.isActive = true
                 guard end != origin.end else { return }
                 origin.end = end
                 onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: start.chapter, start: start.position, end: end))
@@ -344,7 +349,7 @@ private struct PhraseMouseGestures: ViewModifier {
         origin.words = nil
         origin.isSet = false
         origin.end = nil
-        PhraseMouseDrag.shared.isActive = false
+        PhraseDrag.shared.isActive = false
     }
 }
 #endif
