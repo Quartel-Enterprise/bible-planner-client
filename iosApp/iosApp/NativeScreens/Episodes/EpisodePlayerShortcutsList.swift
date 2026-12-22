@@ -15,9 +15,12 @@ struct EpisodePlayerShortcutsList: View {
         Section {
             rows(of: .playback)
         } header: {
-            Text(strings.text("shortcuts_playback"))
-        } footer: {
-            Text(strings.text("shortcuts_hint"))
+            VStack(alignment: .leading, spacing: 12) {
+                Text(strings.text("shortcuts_hint"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(strings.text("shortcuts_playback"))
+            }
         }
         Section(strings.text("shortcuts_picture")) {
             rows(of: .pictureAndSound)
@@ -60,7 +63,7 @@ private struct EpisodePlayerShortcutRow: View {
             LabeledContent(strings.shortcut(item.shortcut)) {
                 HStack(spacing: 6) {
                     if item.shortcut == .seekToPercent {
-                        KeyCaps(texts: [Self.digitsCap])
+                        KeyCaps(texts: [Self.digitsCap], color: .secondary)
                             .accessibilityLabel(strings.text("key_digits"))
                     } else {
                         ForEach(Array(slots.enumerated()), id: \.offset) { index, key in
@@ -83,7 +86,7 @@ private struct EpisodePlayerShortcutRow: View {
             Button {
                 onEvent(EpisodePlayerShortcutEditUiEventOnKeyClick(shortcut: item.shortcut, key: key))
             } label: {
-                keyLabel(key)
+                keyLabel(key, color: .primary)
                     .contentShape(Rectangle())
             }
             // Borderless, or a tap on the row would press every key in it.
@@ -92,18 +95,18 @@ private struct EpisodePlayerShortcutRow: View {
             .accessibilityLabel("\(strings.shortcut(item.shortcut)): \(spokenKey(key))")
             .accessibilityHint(strings.text("shortcut_change_key"))
         } else {
-            keyLabel(key)
+            keyLabel(key, color: .secondary)
                 .accessibilityLabel(spokenKey(key))
         }
     }
 
     @ViewBuilder
-    private func keyLabel(_ key: String?) -> some View {
+    private func keyLabel(_ key: String?, color: Color) -> some View {
         if let key {
-            KeyCaps(texts: EpisodePlayerKey(name: key).caps(strings: strings).texts)
+            KeyCaps(texts: EpisodePlayerKey(name: key).caps(strings: strings).texts, color: color)
         } else {
             Text(strings.text("shortcut_no_key"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(color)
         }
     }
 
@@ -199,17 +202,18 @@ private struct EpisodePlayerShortcutEditMessage: View {
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 20) {
+            HStack(spacing: 8) {
                 Spacer()
                 Button(strings.text("cancel")) { onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared) }
                 if edit.refusal is EpisodePlayerShortcutRefusalConflict {
                     Button(strings.text("shortcut_replace")) {
                         onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
                     }
+                    .buttonStyle(.borderedProminent)
                 }
             }
-            .buttonStyle(.borderless)
-            .font(.subheadline)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
         }
         .onChange(of: message, initial: true) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
@@ -221,18 +225,20 @@ private struct EpisodePlayerShortcutEditMessage: View {
     }
 }
 
+/// `color` tells the keys that can change, drawn as text, from the ones that can't.
 private struct KeyCaps: View {
     let texts: [String]
+    let color: Color
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(texts, id: \.self) { text in
                 Text(verbatim: text)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(color)
                     .padding(.horizontal, 7)
                     .frame(minWidth: 26, minHeight: 24)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
         }
         .accessibilityElement(children: .ignore)
