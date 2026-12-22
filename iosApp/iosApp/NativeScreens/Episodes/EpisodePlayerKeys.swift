@@ -128,9 +128,10 @@ final class EpisodePlayerCommandTarget {
     func press(_ shortcut: EpisodePlayerShortcut) {
         #if os(macOS)
         let event = NSApplication.shared.currentEvent.flatMap { $0.type == .keyDown ? $0 : nil }
-        // The menu takes a key before the focus does, so one a focused control uses itself goes on to the control.
-        if let event, EpisodePlayerKey(event: event)?.isUsedByControls == true,
-           let control = event.window?.firstResponder, control is NSControl || control is NSText {
+        // The menu takes a key before the focus does, so one a focused control uses itself goes on to the control, and
+        // a text being typed in keeps every key: its letters, digits and symbols are the menu's too.
+        if let event, let control = event.window?.firstResponder,
+           control is NSText || (control is NSControl && EpisodePlayerKey(event: event)?.isUsedByControls == true) {
             control.keyDown(with: event)
             return
         }
