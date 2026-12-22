@@ -57,7 +57,7 @@ internal class SheetFormMapperTest {
                 SheetWindowShape.PORTRAIT to SheetForm.BOTTOM_SHEET,
                 SheetWindowShape.LANDSCAPE to SheetForm.DIALOG,
                 SheetWindowShape.SHORT_LANDSCAPE to SheetForm.SIDE_CARD,
-                SheetWindowShape.TABLETOP to SheetForm.BOTTOM_SHEET,
+                SheetWindowShape.TABLETOP to SheetForm.TABLETOP_SHEET,
             ),
             forms,
         )

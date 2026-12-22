@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -53,10 +54,11 @@ fun SheetOrSidePanel(
             content(true)
         }
 
-        SheetForm.BOTTOM_SHEET -> BottomSheet(
+        SheetForm.BOTTOM_SHEET, SheetForm.TABLETOP_SHEET -> BottomSheet(
             sheetCloseGuard = sheetCloseGuard,
             onDismissRequest = onClose,
             sheetMaxWidth = sheetMaxWidth,
+            isTapOutsideIgnored = isTapOutsideIgnored,
         ) {
             content(false)
         }
@@ -69,6 +71,7 @@ private fun BottomSheet(
     sheetCloseGuard: SheetCloseGuard,
     onDismissRequest: () -> Unit,
     sheetMaxWidth: Dp,
+    isTapOutsideIgnored: Boolean,
     content: @Composable () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -83,6 +86,7 @@ private fun BottomSheet(
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
         contentWindowInsets = { getFoldHalfSheetInsets() },
+        properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = !isTapOutsideIgnored),
         content = {
             WindowEscapeKeyEffect(onDismissRequest)
             content()

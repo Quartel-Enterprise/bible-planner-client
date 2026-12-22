@@ -22,7 +22,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 @Composable
 fun NoteDrawingImage(
     noteDrawing: NoteDrawing,
-    maxHeight: Dp,
+    previewMaxHeight: Dp,
     modifier: Modifier = Modifier,
     themeInkColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
@@ -35,7 +35,7 @@ fun NoteDrawingImage(
     BoxWithConstraints(modifier = modifier) {
         val dpPerUnit = minOf(
             maxWidth.value / inkBounds.width,
-            maxHeight.value / inkBounds.height,
+            previewMaxHeight.value / inkBounds.height,
             1f,
         )
         NoteStrokesSurface(

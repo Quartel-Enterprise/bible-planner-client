@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.android.notedrawing.mapper
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.ink.brush.InputToolType
 import androidx.ink.strokes.StrokeInput
 import kotlin.test.Test
@@ -93,6 +95,43 @@ internal class PointerStrokeInputMapperTest {
 
         // Then
         assertTrue(validPoints.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN points past the edges of the canvas WHEN moving them inside THEN leaves them on the nearest edge`() {
+        // Given
+        val canvasSize = Size(
+            width = 100f,
+            height = 50f,
+        )
+        val points = listOf(
+            Offset(
+                x = 40f,
+                y = 80f,
+            ),
+            Offset(
+                x = -5f,
+                y = 20f,
+            ),
+        )
+
+        // When
+        val insidePoints = points.map { point -> point.toOffsetInside(canvasSize) }
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                Offset(
+                    x = 40f,
+                    y = 50f,
+                ),
+                Offset(
+                    x = 0f,
+                    y = 20f,
+                ),
+            ),
+            actual = insidePoints,
+        )
     }
 
     private fun createPoint(

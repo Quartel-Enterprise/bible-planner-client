@@ -19,8 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
-import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.android.designsystem.sheet.LocalSheetForm
 import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseGuard
@@ -58,7 +56,7 @@ internal fun VerseNoteContent(
         onDrawingChange = { noteDrawing -> onEvent(VerseNoteUiEvent.OnDrawingChange(noteDrawing)) },
     )
     val sheetForm = LocalSheetForm.current
-    val isTabletop = sheetForm == SheetForm.BOTTOM_SHEET && rememberTabletopFold(foldLayoutMinWidth) != null
+    val isTabletop = sheetForm == SheetForm.TABLETOP_SHEET
     val isShort = isTabletop || sheetForm == SheetForm.SIDE_CARD
     val hasCanvas = uiState.isDrawingEditable && uiState.inputMode == VerseNoteInputMode.HANDWRITING
     // Why: under the tools like in the text's page, except where the page is too short to spare its height to it.

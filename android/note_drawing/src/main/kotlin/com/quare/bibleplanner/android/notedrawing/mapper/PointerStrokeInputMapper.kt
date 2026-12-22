@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.notedrawing.mapper
 
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.ink.brush.InputToolType
 import androidx.ink.strokes.StrokeInput
@@ -14,25 +15,27 @@ private const val INK_ORIENTATION_OFFSET_RADIANS = (2.5 * PI).toFloat()
 /*
  * Why: the position comes from the change, which is already in the canvas's own coordinates, and the pen's pressure and
  * angles from the event, which is the only one to carry them. Each move brings the points the screen read since the
- * last frame; Compose may leave out one it can't use, and then the two histories no longer match.
+ * last frame; Compose may leave out one it can't use, and then the two histories no longer match. The pointer stays with
+ * the canvas once down, so a point past its edge is kept on the edge, where it can still be seen and erased.
  */
 internal fun PointerInputChange.toStrokeInputs(
     motionEvent: MotionEvent,
     pointerIndex: Int,
     strokeStartMillis: Long,
     pixelsPerUnit: Float,
+    canvasSize: Size,
 ): List<StrokeInput> {
     val history = historical.takeIf { it.size == motionEvent.historySize }.orEmpty()
     val historyInputs = history.mapIndexed { historyIndex, historicalChange ->
         createStrokeInput(
-            position = historicalChange.position / pixelsPerUnit,
+            position = historicalChange.position.toOffsetInside(canvasSize) / pixelsPerUnit,
             elapsedTimeMillis = historicalChange.uptimeMillis - strokeStartMillis,
             isPen = motionEvent.isPen(pointerIndex),
             readAxis = { axis -> motionEvent.getHistoricalAxisValue(axis, pointerIndex, historyIndex) },
         )
     }
     return historyInputs + createStrokeInput(
-        position = position / pixelsPerUnit,
+        position = position.toOffsetInside(canvasSize) / pixelsPerUnit,
         elapsedTimeMillis = uptimeMillis - strokeStartMillis,
         isPen = motionEvent.isPen(pointerIndex),
         readAxis = { axis -> motionEvent.getAxisValue(axis, pointerIndex) },
@@ -54,6 +57,11 @@ private fun StrokeInput.canFollow(previousInput: StrokeInput?): Boolean = when {
     elapsedTimeMillis != previousInput.elapsedTimeMillis -> elapsedTimeMillis > previousInput.elapsedTimeMillis
     else -> x != previousInput.x || y != previousInput.y
 }
+
+internal fun Offset.toOffsetInside(canvasSize: Size): Offset = Offset(
+    x = x.coerceIn(0f, canvasSize.width),
+    y = y.coerceIn(0f, canvasSize.height),
+)
 
 private fun MotionEvent.isPen(pointerIndex: Int): Boolean = getToolType(pointerIndex) == MotionEvent.TOOL_TYPE_STYLUS
 

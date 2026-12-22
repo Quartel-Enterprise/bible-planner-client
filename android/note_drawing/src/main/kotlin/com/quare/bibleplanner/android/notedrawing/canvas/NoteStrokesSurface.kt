@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.core.graphics.withMatrix
 import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
@@ -20,7 +21,6 @@ internal fun NoteStrokesSurface(
     pixelsPerUnit: Float,
     modifier: Modifier = Modifier,
     origin: Offset = Offset.Zero,
-    wetStroke: WetStroke? = null,
 ) {
     val renderer = remember { CanvasStrokeRenderer.create() }
     val strokeToView = remember(pixelsPerUnit, origin) {
@@ -42,14 +42,27 @@ internal fun NoteStrokesSurface(
                     }
                 }
             }
-            wetStroke?.let { safeWetStroke ->
-                canvas.nativeCanvas.withMatrix(strokeToView) {
-                    safeWetStroke.draw(
-                        canvas = this,
-                        renderer = renderer,
-                        strokeToView = strokeToView,
-                    )
-                }
+        }
+    }
+}
+
+// Why: a surface and a layer of its own, or each move of the pen would draw every finished stroke again.
+@Composable
+internal fun WetStrokeSurface(
+    wetStroke: WetStroke,
+    pixelsPerUnit: Float,
+    modifier: Modifier = Modifier,
+) {
+    val renderer = remember { CanvasStrokeRenderer.create() }
+    val strokeToView = remember(pixelsPerUnit) { Matrix().apply { setScale(pixelsPerUnit, pixelsPerUnit) } }
+    Canvas(modifier = modifier.graphicsLayer()) {
+        drawIntoCanvas { canvas ->
+            canvas.nativeCanvas.withMatrix(strokeToView) {
+                wetStroke.draw(
+                    canvas = this,
+                    renderer = renderer,
+                    strokeToView = strokeToView,
+                )
             }
         }
     }
