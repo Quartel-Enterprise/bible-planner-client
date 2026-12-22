@@ -1,5 +1,6 @@
 import { LoaderCircle, MonitorPlay } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
@@ -12,6 +13,7 @@ import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { EpisodePictureInPictureStage } from './EpisodePictureInPictureStage'
 import { EpisodePlayerDrawer } from './EpisodePlayerSheets'
 import { EpisodePlayerStage } from './EpisodePlayerStage'
 import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
@@ -23,6 +25,7 @@ import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
 import { canSkip, isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
 import type { FullScreen, StageActions } from './stageActions'
+import { useEpisodePictureInPicture } from './useEpisodePictureInPicture'
 
 /** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
@@ -259,17 +262,21 @@ export function EpisodePlayerContent({ state, events }: Props) {
   useEffect(() => {
     events.handleShownChange(isTop)
   }, [events, isTop])
-  // Why: a hidden tab plays the audio on, so the stage stops following it there and catches up when shown again.
+  const player = state?.status === 'loaded' ? state.player : null
+  const pictureInPicture = useEpisodePictureInPicture(player ?? null, isTop, events)
+  const isInWindow = pictureInPicture !== null
+  // Why: a hidden tab plays the audio on, so the stage stops following it there and catches up when shown again, unless
+  // the Picture-in-Picture window draws it meanwhile.
   useEffect(() => {
     const update = () => {
-      events.handleVisibleChange(!document.hidden)
+      events.handleVisibleChange(!document.hidden || isInWindow)
     }
     update()
     document.addEventListener('visibilitychange', update)
     return () => {
       document.removeEventListener('visibilitychange', update)
     }
-  }, [events])
+  }, [events, isInWindow])
   // Why: closing pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
   const close = () => {
@@ -280,7 +287,6 @@ export function EpisodePlayerContent({ state, events }: Props) {
   const title = titleOf(state, strings.episodePlayer)
   // Why: the reader a reference opens names the player as where it came from, and going back from it closes it.
   useScreenLabel(title || null, close)
-  const player = state?.status === 'loaded' ? state.player : null
   const openSheet = player?.openSheet
   const { ref: fullScreenRef, ...fullScreen } = useFullScreen()
   const pageRef = useRef<HTMLDivElement>(null)
@@ -368,6 +374,9 @@ export function EpisodePlayerContent({ state, events }: Props) {
         )}
       </main>
       {player && isTouch && isSheetKey(openSheet) && <EpisodePlayerDrawer sheet={openSheet} player={player} events={events} />}
+      {player &&
+        pictureInPicture &&
+        createPortal(<EpisodePictureInPictureStage player={player} events={events} />, pictureInPicture.document.body)}
       {/* Why: the next episode's countdown waits until the person closes the celebration. */}
       {player && (
         <EpisodeSeriesCompletedDialog

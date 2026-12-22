@@ -7,7 +7,8 @@ A control of the episode's Picture-in-Picture window was used.
 ## When it fires
 
 Android: the window's back 10 s, play/pause or next episode button (next only shows for an episode the person can
-play). iOS: the window's play/pause or skip ±10 s buttons. The system's own expand and close buttons are not tracked.
+play). iOS: the window's play/pause or skip ±10 s buttons. Web: the window's skip ±10 s, play/pause or next
+episode button. The system's own expand and close buttons are not tracked.
 
 ## Trigger source
 
@@ -23,3 +24,4 @@ play). iOS: the window's play/pause or skip ±10 s buttons. The system's own exp
 
 - The same controls on the watch page are `episode_player_control_clicked` and `episode_player_next_clicked`.
 - `next` plays through the watch page's own next button, so it also logs `episode_player_next_clicked` (with its `is_locked`).
+- The web tracks it too, though it binds `SilentAnalyticsService`, so nothing is sent from there yet.
