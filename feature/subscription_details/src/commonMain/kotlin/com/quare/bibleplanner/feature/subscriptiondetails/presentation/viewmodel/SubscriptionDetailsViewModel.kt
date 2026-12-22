@@ -2,7 +2,7 @@ package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmode
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.ObserveTimeZoneChanges
+import com.quare.bibleplanner.core.date.ObserveSystemTimeZone
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -62,7 +62,7 @@ class SubscriptionDetailsViewModel(
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
-    observeTimeZoneChanges: ObserveTimeZoneChanges,
+    observeSystemTimeZone: ObserveSystemTimeZone,
     networkConnectivityObserver: NetworkConnectivityObserver,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
@@ -85,7 +85,7 @@ class SubscriptionDetailsViewModel(
      */
     private val statusInCurrentTimeZone: Flow<SubscriptionStatus?> = combine(
         getSubscriptionStatusFlow?.invoke() ?: flowOf(SubscriptionStatus.Free),
-        observeTimeZoneChanges().onStart { emit(Unit) },
+        observeSystemTimeZone(),
     ) { status, _ -> status }
 
     val uiState: StateFlow<SubscriptionDetailsUiState> = combine(

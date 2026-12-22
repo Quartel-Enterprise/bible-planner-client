@@ -141,8 +141,7 @@ internal class SubscriptionDetailsViewModelTest {
         effectiveTimestamp = expirationDate.toTimestampIn(TimeZone.UTC),
     )
     private val isOnline = MutableStateFlow(true)
-    private val timeZoneChanges = MutableSharedFlow<Unit>()
-    private var deviceTimeZone: TimeZone = TimeZone.UTC
+    private val deviceTimeZone = MutableStateFlow<TimeZone>(TimeZone.UTC)
     private val tokyo = TimeZoneContext.System.get("Asia/Tokyo")
     private val storeSheet = CompletableDeferred<Unit>()
     private val tracked = mutableListOf<Pair<String, Map<String, Any>>>()
@@ -333,8 +332,7 @@ internal class SubscriptionDetailsViewModelTest {
             )
 
             // When
-            deviceTimeZone = tokyo
-            timeZoneChanges.emit(Unit)
+            deviceTimeZone.value = tokyo
 
             // Then
             val state = loadedState()
@@ -2021,7 +2019,7 @@ internal class SubscriptionDetailsViewModelTest {
         isStoreSheetOpen: Boolean = false,
         timeZone: TimeZone = TimeZone.UTC,
     ) {
-        deviceTimeZone = timeZone
+        deviceTimeZone.value = timeZone
         statusFlow = MutableStateFlow(status)
         val navigator = Navigator()
         backgroundScope.launch { navigator.commands.collect(commands::add) }
@@ -2039,14 +2037,14 @@ internal class SubscriptionDetailsViewModelTest {
             },
             appSubscriptionCatalog = catalog,
             localDateTimeProvider = { timestamp ->
-                Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone)
+                Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
             getSubscriptionStatusFlow = GetSubscriptionStatusFlowUseCase { statusFlow }.takeIf { isBillingAvailable },
             getOfferings = GetOfferingsResultUseCase { offerings },
             observePendingPlanChange = ObservePendingPlanChange {
                 MutableStateFlow(pendingChange)
             },
-            observeTimeZoneChanges = { timeZoneChanges },
+            observeSystemTimeZone = { deviceTimeZone },
             networkConnectivityObserver = NetworkConnectivityObserver { connectivity },
             trackEvent = TrackEvent { name, params -> tracked += name to params },
         )

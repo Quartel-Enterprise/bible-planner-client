@@ -9,16 +9,23 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.datetime.TimeZone
+import java.util.TimeZone as JavaTimeZone
 
-internal class AndroidObserveTimeZoneChanges(
+internal class AndroidObserveSystemTimeZone(
     private val context: Context,
-) : ObserveTimeZoneChanges {
-    override fun invoke(): Flow<Unit> = callbackFlow {
+) : ObserveSystemTimeZone {
+    override fun invoke(): Flow<TimeZone> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(
                 context: Context,
                 intent: Intent,
             ) {
+                /*
+                 * Why: the app's process drops its cached default zone on a message of its own, which nothing
+                 * orders before this broadcast. Dropping it here too makes the next read see the new zone.
+                 */
+                JavaTimeZone.setDefault(null)
                 trySend(Unit)
             }
         }
@@ -29,5 +36,5 @@ internal class AndroidObserveTimeZoneChanges(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         awaitClose { context.unregisterReceiver(receiver) }
-    }.conflate()
+    }.conflate().toSystemTimeZone()
 }
