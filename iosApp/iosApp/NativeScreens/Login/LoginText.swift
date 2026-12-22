@@ -73,7 +73,8 @@ struct LoginText: Equatable, LocalizedStringTable {
         }
     }
 
-    /// The agreement under the sign-in buttons, with the terms and the privacy policy as links.
+    /// The agreement under the sign-in buttons, with the terms and the privacy policy as links, which the sheet
+    /// opens in the app.
     var termsAgreement: AttributedString {
         var terms = AttributedString(text("terms_of_service"))
         terms.link = URL(string: LegalUrl.shared.TERMS_OF_SERVICE)

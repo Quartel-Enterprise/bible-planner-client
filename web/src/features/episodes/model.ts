@@ -193,6 +193,8 @@ export interface BookEpisodesSectionState {
   readonly percent: number
   readonly isCompleted: boolean
   readonly continueAction: SeriesContinue | null | undefined
+  /** The tap on the continue button waits for the store to say who is Pro. */
+  readonly isContinueLoading: boolean
 }
 
 /** The events the card sends: BookEpisodesSectionPresenter's handle methods, or a test's fake. */
@@ -430,6 +432,9 @@ export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 's
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
 export type EpisodeLinkShareSource = 'share_button' | 'share_popover' | 'context_menu'
 
+/** The buttons of the player's Picture-in-Picture window, as EpisodePictureInPictureControl's keys. */
+export type EpisodePictureInPictureControl = 'play_pause' | 'skip_backward' | 'skip_forward' | 'next'
+
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
 export interface EpisodePlayerEvents {
   handlePlayPauseClick(): void
@@ -481,8 +486,11 @@ export interface EpisodePlayerEvents {
   handleCloseClick(): void
   /** Whether the player is the screen on top, which the root's episode mini player steps aside for. */
   handleShownChange(isShown: boolean): void
-  /** Whether the page is visible; a hidden tab plays the audio on but draws no stage. */
+  /** Whether the stage is seen, in the page or in its window; a hidden tab plays the audio on but draws no stage. */
   handleVisibleChange(isVisible: boolean): void
+  /** The Picture-in-Picture window opened. */
+  handlePictureInPictureEnter(): void
+  handlePictureInPictureControlClick(control: EpisodePictureInPictureControl): void
 }
 
 /** Whether a tab's or a series' status is a failure to load, which EpisodesFailed draws. */

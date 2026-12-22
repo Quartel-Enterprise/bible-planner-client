@@ -40,15 +40,22 @@ interface Shortcuts {
   /** The shortcuts that work in the layout on screen. */
   readonly shortcuts: readonly EpisodePlayerShortcut[]
   readonly events: EpisodePlayerEvents
-  readonly actions: StageActions
+  /** null in the Picture-in-Picture window, which is all stage and has none of the page's. */
+  readonly actions: StageActions | null
+}
+
+// Why: not instanceof, which is false for the elements of a Picture-in-Picture window, made by its own Element.
+function elementOf(target: EventTarget | null): Element | null {
+  return target && 'closest' in target ? (target as Element) : null
 }
 
 /*
  * Why: the keys work anywhere on the page but where a control already uses them, and leave everything to an open dialog
  * and to a screen pushed over the player. Each does what its button does: the shared player does it, except for what
- * belongs to the page (the full screen, the mini player, the volume), which it only hears of.
+ * belongs to the page (the full screen, the mini player, the volume), which it only hears of. A Picture-in-Picture
+ * window, the source of its own keys, has no dialog over it.
  */
-export function usePlayerShortcuts(current: Shortcuts) {
+export function usePlayerShortcuts(current: Shortcuts, source: Window = window) {
   const currentRef = useRef(current)
   useEffect(() => {
     currentRef.current = current
@@ -60,18 +67,18 @@ export function usePlayerShortcuts(current: Shortcuts) {
     let volumeKey: string | null = null
     const onKeyDown = (event: KeyboardEvent) => {
       const { player, shortcuts, events, actions } = currentRef.current
-      if (player === null || event.defaultPrevented || isInDialog(event.target)) return
+      if (player === null || event.defaultPrevented || (source === window && isInDialog(event.target))) return
       const key = pressedKey(event)
-      const target = event.target instanceof Element ? event.target : null
+      const target = elementOf(event.target)
       const pressed = key === null ? undefined : shortcuts.find(({ keys }) => keys.includes(key))
       if (key === null || pressed === undefined || isKeyOwned(key, target)) return
       const { shortcut, skippedSeconds } = pressed
       if (SEEKS.has(shortcut) && !canSkip(player.status)) return
       const isVolume = shortcut === 'volume_up' || shortcut === 'volume_down'
       // Why: off the video, Up and Down scroll the page.
-      if (isVolume && !actions.fullScreen.isFullScreen && target?.closest(STAGE) == null) return
+      if (isVolume && actions !== null && !actions.fullScreen.isFullScreen && target?.closest(STAGE) == null) return
       event.preventDefault()
-      if (skippedSeconds != null) actions.skipFeedback.show(skippedSeconds)
+      if (skippedSeconds != null) actions?.skipFeedback.show(skippedSeconds)
       if (shortcut === 'seek_to_percent') {
         if (!event.repeat) events.handleShortcutPercentPress(Number(key) * 10)
         return
@@ -82,11 +89,11 @@ export function usePlayerShortcuts(current: Shortcuts) {
       }
       events.handleShortcutPress(shortcut, event.repeat)
       if (event.repeat) return
-      if (shortcut === 'full_screen') actions.fullScreen.toggle()
+      if (shortcut === 'full_screen') actions?.fullScreen.toggle()
       if (shortcut === 'mute') toggleEpisodeMute(events)
       // Why: the transcript stands beside the stage, and the mini player over the other screens, not in the full screen.
       if (shortcut === 'transcript' || shortcut === 'minimize') exitFullScreen()
-      if (shortcut === 'minimize') actions.onMinimize()
+      if (shortcut === 'minimize') actions?.onMinimize()
     }
     // Why: the volume counts once it is let go, as the slider's does.
     const onKeyUp = (event: KeyboardEvent) => {
@@ -94,11 +101,11 @@ export function usePlayerShortcuts(current: Shortcuts) {
       isVolumeChanged = false
       currentRef.current.events.handleVolumeChange(getEpisodeVolume().percent)
     }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
+    source.addEventListener('keydown', onKeyDown)
+    source.addEventListener('keyup', onKeyUp)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
+      source.removeEventListener('keydown', onKeyDown)
+      source.removeEventListener('keyup', onKeyUp)
     }
-  }, [isActive])
+  }, [isActive, source])
 }

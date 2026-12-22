@@ -1,13 +1,12 @@
 package com.quare.bibleplanner.storescreenshots
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
+import com.quare.bibleplanner.core.datastore.DataStoreFactory
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -118,8 +117,10 @@ object StoreScreenshots {
                         .databaseBuilder<AppDatabase>(name = "$directory/$DATABASE_FILE_NAME")
                         .setDriver(BundledSQLiteDriver())
                 }
-                single<DataStore<Preferences>> {
-                    createCommonDataStore { fileName -> "$directory/$fileName" }
+                single<DataStoreFactory> {
+                    DataStoreFactory { name, _ ->
+                        createCommonDataStore(name) { fileName -> "$directory/$fileName" }
+                    }
                 }
             },
         )

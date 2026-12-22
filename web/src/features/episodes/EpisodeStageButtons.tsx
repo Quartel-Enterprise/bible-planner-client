@@ -1,4 +1,4 @@
-import { LoaderCircle, PanelRight, Pause, Play, RectangleHorizontal } from 'lucide-react'
+import { LoaderCircle, PanelRight, Pause, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
@@ -58,6 +58,13 @@ export function PlayPauseIcon({ status }: { status: string }) {
   if (status === 'loading') return <LoaderCircle aria-hidden className="animate-spin" />
   if (status === 'playing') return <Pause aria-hidden className="fill-current" />
   return <Play aria-hidden className="fill-current" />
+}
+
+/** What a small player's one button does: play or pause, try a failed episode again, or replay one that ended. */
+export function PlaybackActionIcon({ status }: { status: string }) {
+  if (status === 'failed') return <RotateCw aria-hidden />
+  if (status === 'ended') return <RotateCcw aria-hidden />
+  return <PlayPauseIcon status={status} />
 }
 
 /** The video over the full width, or the video with the card beside it, whichever a click goes to. */
