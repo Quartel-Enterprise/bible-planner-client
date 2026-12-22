@@ -115,9 +115,9 @@ managed by the app's Google account: [@bible.planner](https://www.youtube.com/@b
 [@bible.planner.brasil](https://www.youtube.com/@bible.planner.brasil) for pt-BR and
 [@bible.planner.espanol](https://www.youtube.com/@bible.planner.espanol) for es. YouTube only takes a custom thumbnail
 on a channel with a verified phone, and ignores the file without an error on one that has none. YouTube can't move a
-video between channels: it is uploaded again, and the old one is left unlisted, not deleted, while a
-published listing still points at it. Once a release with the new `video.txt` is live on Play, the old one can be
-deleted: its address is in that file's history (`git log -p`).
+video between channels: it is uploaded again, and the old one is left unlisted, not deleted, while a published listing
+still points at it. Once a release with the new `video.txt` is live on Play, the old one can be deleted: its address
+is in that file's history (`git log -p`).
 
 Then `node scripts/store-video/play-link.mjs <locale> <address>` writes the watch address to
 `fastlane/metadata/android/<locale>/video.txt` for every Play locale of the language (es-419, es-ES and es-US share
