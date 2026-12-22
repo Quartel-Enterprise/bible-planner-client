@@ -59,12 +59,16 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
+import com.quare.bibleplanner.android.designsystem.pointer.HeldPointerState
+import com.quare.bibleplanner.android.designsystem.pointer.LocalHeldPointer
+import com.quare.bibleplanner.android.designsystem.pointer.heldPointerHost
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalIsStudyPaneShown
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalStudyPaneSupport
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
+import com.quare.bibleplanner.android.navigation.root.scene.SheetWindowShape
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelScene
 import com.quare.bibleplanner.android.navigation.root.strategy.ListDetailPanelSceneStrategy
@@ -143,10 +147,12 @@ fun AndroidRootNavDisplay(
     var wasStudyPaneOpen by rememberSaveable { mutableStateOf(false) }
     val isPaneOpen = isStudyPaneOpen ?: wasStudyPaneOpen
     val isTabletop = if (foldReading.isKnown) fold?.isTabletop == true else wasTabletop
+    val heldPointer = remember { HeldPointerState() }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .mouseBackForwardNavigation(),
+            .mouseBackForwardNavigation()
+            .heldPointerHost(heldPointer),
     ) {
         /*
          * Why: a book opens beside the list from the expanded width class on a window tall enough for both, which
@@ -192,7 +198,14 @@ fun AndroidRootNavDisplay(
         // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
         val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
         // Why: read through a state, so a rotation changes an open sheet's form without replacing its scene.
-        val isLandscape by rememberUpdatedState(maxWidth > maxHeight)
+        val sheetWindowShape by rememberUpdatedState(
+            when {
+                maxWidth <= maxHeight -> SheetWindowShape.PORTRAIT
+                isTabletop -> SheetWindowShape.TABLETOP
+                maxHeight < dayDialogMinHeight -> SheetWindowShape.SHORT_LANDSCAPE
+                else -> SheetWindowShape.LANDSCAPE
+            },
+        )
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
         val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
@@ -243,6 +256,7 @@ fun AndroidRootNavDisplay(
             LocalIsWideLayout provides isWide,
             LocalWindowFold provides fold,
             LocalReaderSidePane provides readerSidePane,
+            LocalHeldPointer provides heldPointer,
             LocalStudyPaneSupport provides studyPaneSupport,
             LocalIsStudyPaneShown provides isStudyPaneShown,
         ) {
@@ -263,7 +277,7 @@ fun AndroidRootNavDisplay(
                                     paneGap = bookPaneGap,
                                 )
                             },
-                            SheetSceneStrategy(isLandscape = { isLandscape }),
+                            SheetSceneStrategy(windowShape = { sheetWindowShape }),
                             DialogSceneStrategy(),
                             remember(fitsWideDialog) { WideDialogSceneStrategy(isEnabled = fitsWideDialog) },
                             remember(isStudyPaneShown, studyPanelFoldSplit) {

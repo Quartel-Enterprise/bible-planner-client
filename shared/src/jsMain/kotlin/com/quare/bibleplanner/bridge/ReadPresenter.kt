@@ -4,11 +4,14 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.presentation.ReadViewModel
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
@@ -48,6 +51,22 @@ class JsReadState internal constructor(
     val verseFocus: JsReadVerseFocus?,
     val isOpeningChapterStudy: Boolean,
     val studyBadges: Array<JsReadStudyBadge>,
+    val phraseSelection: JsReadPhraseSelection?,
+    val isPhraseHintShown: Boolean,
+)
+
+/*
+ * Why: the ends of the selected phrase and its words, null while none is open here. Every offset of the reader is an index into a
+ * verse's text as it crosses, and an end is exclusive.
+ */
+class JsReadPhraseSelection internal constructor(
+    val bookId: String,
+    val chapterNumber: Int,
+    val startVerseNumber: Int,
+    val startOffset: Int,
+    val endVerseNumber: Int,
+    val endOffset: Int,
+    val quote: String,
 )
 
 /*
@@ -84,9 +103,11 @@ class JsReadChapter internal constructor(
 
 /*
  * Why: highlight is the HighlightColor key, a preset ("yellow") or a custom hue and lightness ("c:200:60") whose leading
- * zeros carry the saturation as HighlightColor.fromKey reads them, null when the verse isn't highlighted. hasNoteIcon is true on the first verse a note covers, where its icon goes,
- * and isNoteHandwritten when that note has something written by hand, which has an icon of its own. isSelected is
- * true while the verse is in the selection the verse selection panel acts on.
+ * zeros carry the saturation as HighlightColor.fromKey reads them, null when the verse isn't highlighted. hasNoteIcon
+ * is true on the first verse a note covers, where its icon goes, and isNoteHandwritten when that note has something
+ * written by hand, which has an icon of its own. isSelected is true while the verse is in the selection the verse
+ * selection panel acts on. highlightRanges are the phrases painted over the verse's own color, in order and never
+ * overlapping, and selectedPhrase what the selected phrase takes of it.
  */
 class JsReadVerse internal constructor(
     val number: Int,
@@ -96,6 +117,20 @@ class JsReadVerse internal constructor(
     val hasNoteIcon: Boolean,
     val isNoteHandwritten: Boolean,
     val isSelected: Boolean,
+    val highlightRanges: Array<JsReadHighlightRange>,
+    val selectedPhrase: JsReadPhraseSpan?,
+)
+
+// Why: color is the HighlightColor key, as a verse's highlight.
+class JsReadHighlightRange internal constructor(
+    val start: Int,
+    val end: Int,
+    val color: String,
+)
+
+class JsReadPhraseSpan internal constructor(
+    val start: Int,
+    val end: Int,
 )
 
 /*
@@ -285,6 +320,96 @@ class ReadPresenter(
                 verseNumber = verseNumber,
             ),
         )
+    }
+
+    /*
+     * Why: the phrase events report where the pointer is, as the caret offset in the verse's text; the ViewModel snaps it
+     * to words. A stylus is a pointer like any other here: the web has no stroke of its own, so the "highlighted" message
+     * a stroke leaves doesn't cross.
+     */
+    fun handleVerseTextClick(
+        bookId: String,
+        chapterNumber: Int,
+        verseNumber: Int,
+        offset: Int,
+    ) {
+        val chapter = findChapter(bookId, chapterNumber) ?: return
+        send(
+            ReadPhraseUiEvent.OnVerseTextClick(
+                chapter = chapter.chapter,
+                position = VersePosition(
+                    verseNumber = verseNumber,
+                    offset = offset,
+                ),
+            ),
+        )
+    }
+
+    fun handleVerseTextHold(
+        bookId: String,
+        chapterNumber: Int,
+        verseNumber: Int,
+        offset: Int,
+    ) {
+        val chapter = findChapter(bookId, chapterNumber) ?: return
+        send(
+            ReadPhraseUiEvent.OnVerseTextHold(
+                chapter = chapter.chapter,
+                position = VersePosition(
+                    verseNumber = verseNumber,
+                    offset = offset,
+                ),
+            ),
+        )
+    }
+
+    // Why: the start stays where the drag began, since another start is another drag to the ViewModel.
+    fun handlePhraseDrag(
+        bookId: String,
+        chapterNumber: Int,
+        startVerseNumber: Int,
+        startOffset: Int,
+        endVerseNumber: Int,
+        endOffset: Int,
+    ) {
+        val chapter = findChapter(bookId, chapterNumber) ?: return
+        send(
+            ReadPhraseUiEvent.OnPhraseDrag(
+                chapter = chapter.chapter,
+                start = VersePosition(
+                    verseNumber = startVerseNumber,
+                    offset = startOffset,
+                ),
+                end = VersePosition(
+                    verseNumber = endVerseNumber,
+                    offset = endOffset,
+                ),
+            ),
+        )
+    }
+
+    fun handlePhraseHandleMove(
+        bookId: String,
+        chapterNumber: Int,
+        isStart: Boolean,
+        verseNumber: Int,
+        offset: Int,
+    ) {
+        val chapter = findChapter(bookId, chapterNumber) ?: return
+        send(
+            ReadPhraseUiEvent.OnPhraseHandleMove(
+                chapter = chapter.chapter,
+                handle = if (isStart) PhraseHandle.START else PhraseHandle.END,
+                position = VersePosition(
+                    verseNumber = verseNumber,
+                    offset = offset,
+                ),
+            ),
+        )
+    }
+
+    fun handlePhraseHintDismissClick() {
+        send(ReadPhraseUiEvent.OnPhraseHintDismissClick)
     }
 
     fun handleVisibleChapterChange(

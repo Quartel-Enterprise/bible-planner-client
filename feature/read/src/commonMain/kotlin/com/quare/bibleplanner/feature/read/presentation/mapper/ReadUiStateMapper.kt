@@ -114,6 +114,7 @@ internal class ReadUiStateMapper {
         chapter = chapter,
         start = getPhraseStart(),
         end = getPhraseEnd(),
+        quote = phraseQuote.orEmpty(),
     )
 
     private fun ReadHeaderUiModel.withReadOverride(overrides: Map<ChapterLocationModel, Boolean>): ReadHeaderUiModel {

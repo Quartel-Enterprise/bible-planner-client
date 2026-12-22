@@ -251,6 +251,9 @@ dependencies {
     testImplementation(libs.kotlin.reflect)
 
     // The end-to-end flows on the native root, on a device (src/androidTest, docs/testing/end-to-end-tests.md)
+    androidTestImplementation(projects.android.noteDrawing)
+    androidTestImplementation(libs.androidx.ink.geometry)
+    androidTestImplementation(libs.androidx.ink.strokes)
     androidTestImplementation(projects.shared.testing)
     androidTestImplementation(libs.kotlin.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

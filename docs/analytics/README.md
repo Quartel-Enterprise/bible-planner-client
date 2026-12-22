@@ -763,6 +763,9 @@ low-signal-sounding names):
   (`DayUiEvent.OnDayStudySubscribeClick`) — the tap itself is already logged by the child that
   raised the action, as [day_study_card_clicked](events/day_study_card_clicked.md) with
   `card_mode=locked`.
+- Writing on the canvas of a handwritten note (each stroke, the tool picked, undo and redo) — the writing itself, like
+  typing in a text field. [verse_note_mode_changed](events/verse_note_mode_changed.md) says who writes by hand, and the
+  save what came of it.
 
 ## Adding a new event
 

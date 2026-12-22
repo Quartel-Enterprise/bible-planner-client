@@ -7,6 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
+import { NoteDrawingById } from '@/features/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'
@@ -15,16 +17,17 @@ import type { AnnotationItem, AnnotationsEvents, BookNames } from './model'
 
 /** The passage's marks: its highlight color behind an icon for each of highlighted, saved and noted. */
 function AnnotationTile({ item }: { item: AnnotationItem }) {
+  const color = item.highlightColor ?? item.phrases.at(0)?.color
   const marks = [
-    { key: 'highlight', Icon: Highlighter, isShown: item.highlightColor != null },
+    { key: 'highlight', Icon: Highlighter, isShown: color != null },
     { key: 'saved', Icon: Bookmark, isShown: item.isSaved },
-    { key: 'note', Icon: NotebookPen, isShown: item.note != null },
+    { key: 'note', Icon: item.handwrittenNoteId == null ? NotebookPen : HandwritingIcon, isShown: item.note != null },
   ].filter((mark) => mark.isShown)
-  const isHighlighted = item.highlightColor != null
+  const isHighlighted = color != null
   return (
     <span
       aria-hidden
-      style={item.highlightColor ? { backgroundColor: highlightBackground(item.highlightColor) } : undefined}
+      style={color ? { backgroundColor: highlightBackground(color) } : undefined}
       className={cn(
         'flex size-9 shrink-0 items-center justify-center gap-px rounded-lg',
         !isHighlighted && 'bg-muted',
@@ -134,10 +137,24 @@ export function AnnotationItemRow({
             <span className="min-w-0 truncate text-sm font-semibold">{title}</span>
             <span className="shrink-0 text-xs text-muted-foreground">· {item.versionAbbreviation}</span>
           </span>
-          {item.text.trim() !== '' && <span className="mt-0.5 line-clamp-2 font-serif text-sm">{item.text}</span>}
-          {item.note != null && (
+          {item.phrases.length === 0 && item.text.trim() !== '' && (
+            <span className="mt-0.5 line-clamp-2 font-serif text-sm">{item.text}</span>
+          )}
+          {item.phrases.map((phrase, index) => (
+            // Why: the same words can be highlighted twice in a passage, so the place is what tells phrases apart.
+            <span key={index} className="mt-0.5 line-clamp-2 font-serif text-sm">
+              <span
+                className="rounded-sm box-decoration-clone px-0.5"
+                style={{ backgroundColor: highlightBackground(phrase.color) }}
+              >
+                {phrase.quote}
+              </span>
+            </span>
+          ))}
+          {item.note != null && item.note !== '' && (
             <span className="mt-1 line-clamp-3 text-xs text-muted-foreground italic">“{item.note}”</span>
           )}
+          {item.handwrittenNoteId != null && <NoteDrawingById noteId={item.handwrittenNoteId} />}
         </span>
       </button>
       <div className="pt-2.5">

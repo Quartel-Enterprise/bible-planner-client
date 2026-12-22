@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.android.noteDrawing)
     implementation(projects.feature.verse.annotations)
     implementation(projects.core.model)
     implementation(projects.core.books)

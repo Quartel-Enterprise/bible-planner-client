@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { RenderNoteDrawingContext } from '@/features/note-drawing/renderNoteDrawing'
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext } from '@/navigation/screenPath'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { AnnotationsContent } from './AnnotationsContent'
 import type { AnnotationsState } from './model'
-import { aContent, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
+import { aContent, aGroup, anItem, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
 
 function renderContent(state: AnnotationsState | null, events = fakeEvents(), isTop = true) {
   const tree = (next: AnnotationsState | null, top: boolean) => (
@@ -27,6 +28,22 @@ function openMenu(name: string | RegExp) {
 }
 
 describe('AnnotationsContent', () => {
+  it('shows the drawing of a note written only by hand, without the quotes of an empty text', () => {
+    const handwritten = { ...noted, note: '', handwrittenNoteId: 'note-1' }
+    render(
+      <RenderNoteDrawingContext value={(noteId) => <span>Drawing of {noteId}</span>}>
+        <AnnotationsContent
+          state={aState({ content: aContent({ groups: [aGroup({ items: [handwritten, highlighted] })] }) })}
+          bookNames={bookNames}
+          events={fakeEvents()}
+        />
+      </RenderNoteDrawingContext>,
+    )
+
+    expect(screen.getAllByText(/Drawing of/).map((drawing) => drawing.textContent)).toEqual(['Drawing of note-1'])
+    expect(screen.queryByText(/“/)).toBeNull()
+  })
+
   describe('loading', () => {
     it('shows a loading status under its breadcrumb', () => {
       renderContent(aState({ content: null }))
@@ -52,6 +69,20 @@ describe('AnnotationsContent', () => {
       expect(labels.snapshot().get('annotations')).toBe('Annotations')
       expect(events.handleBackClick).toHaveBeenCalledOnce()
     })
+  })
+
+  it('lists the highlighted phrases of a passage, each in its color, instead of its whole text', () => {
+    const phrases = ['the serpent', 'more subtil'].map((quote, index) => ({
+      quote,
+      color: { key: index === 0 ? 'teal' : 'pink', preset: index === 0 ? 'teal' : 'pink', hue: null, saturation: null, lightness: null },
+    }))
+    const item = anItem({ text: 'Now the serpent was more subtil', highlightColor: null, phrases })
+    renderContent(aState({ content: aContent({ groups: [aGroup({ items: [item] })] }) }))
+
+    const [first, second] = phrases.map(({ quote }) => screen.getByText(quote).style.backgroundColor)
+    expect(first).toBeTruthy()
+    expect(second).not.toBe(first)
+    expect(screen.queryByText('Now the serpent was more subtil')).toBeNull()
   })
 
   describe('empty', () => {

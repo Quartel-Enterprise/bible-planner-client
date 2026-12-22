@@ -251,6 +251,7 @@ private fun AnnotationsResultsContent(
         AnnotationsList(
             groups = content.groups,
             otherVersions = content.otherVersions,
+            noteDrawings = state.noteDrawings,
             openMenuItemKey = state.openMenuItemKey,
             isWide = isWide,
             onEvent = onEvent,

@@ -126,8 +126,9 @@ struct VerseNoteView: View {
             Text(strings.text("delete_body"))
         }
         .onChange(of: model.state?.isDeleteConfirmationVisible == true) { _, isVisible in
-            guard !isVisible else { return }
+            // Also as it opens: the system can report the last one closed after the ViewModel closed it.
             isDeleteAnswered = false
+            guard !isVisible else { return }
             #if os(iOS)
             if !isDeleteConfirmed { model.refocusCanvas() }
             #endif
@@ -259,11 +260,18 @@ struct VerseNoteView: View {
                     .textSelection(.enabled)
             }
         } header: {
-            Text(reference(state))
+            Text(passageTitle(state))
                 .textCase(nil)
         }
     }
     #endif
+
+    /// The passage's reference, saying so when the note is about a phrase of it.
+    private func passageTitle(_ state: VerseNoteUiState) -> String {
+        let reference = reference(state)
+        guard state.isPhraseQuote else { return reference }
+        return VerseNoteText(localization: localization).format("phrase_reference", reference)
+    }
 
     private func reference(_ state: VerseNoteUiState) -> String {
         AnnotationsText.reference(

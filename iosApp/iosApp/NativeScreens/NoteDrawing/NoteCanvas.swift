@@ -305,6 +305,7 @@ final class NoteCanvasUIView: PKCanvasView {
     private let isInMargin: Bool
     private let ownUndoManager = UndoManager()
     private var fittedSize = CGSize.zero
+    private var isShownInWindow = false
 
     /// Its own, so a change of the typed text is never undone from here nor the reverse.
     override var undoManager: UndoManager? { ownUndoManager }
@@ -339,6 +340,7 @@ final class NoteCanvasUIView: PKCanvasView {
         super.layoutSubviews()
         if bounds.size != fittedSize { fitContent() }
         if isInMargin { subviews.forEach(leaveFingersOut) }
+        showInWindow()
     }
 
     /// A finger only scrolls and opens the note in the margin, where PencilKit would also select strokes under it and
@@ -349,6 +351,21 @@ final class NoteCanvasUIView: PKCanvasView {
             recognizer.isEnabled = false
         }
         view.subviews.forEach(leaveFingersOut)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { isShownInWindow = false }
+        showInWindow()
+    }
+
+    /// Why: in a sheet, PencilKit leaves the whole canvas blank when a drawing with a marker stroke was set before the
+    /// canvas had a window and a size. Setting it again then paints it, and keeps what there is to undo.
+    private func showInWindow() {
+        guard !isShownInWindow, window != nil, bounds.width > 0 else { return }
+        isShownInWindow = true
+        let shown = drawing
+        if !shown.strokes.isEmpty { drawing = shown }
     }
 
     /// Called as a stroke lands: the note's canvas is the view it was first written on, tall enough for its ink.

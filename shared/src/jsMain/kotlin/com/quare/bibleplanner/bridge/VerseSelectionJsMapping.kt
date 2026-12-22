@@ -38,4 +38,5 @@ internal fun VerseSelectionUiState.toJs(): JsVerseSelectionState = JsVerseSelect
         )
     },
     isProUser = isProUser,
+    phraseQuote = phraseQuote,
 )

@@ -10,6 +10,7 @@ iosApp/              # iOS and native macOS apps (Xcode project); macosApp/ hold
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
 ├── navigation/      # NativeEntryFactory, which each screen lists in META-INF/services for ServiceLoader, RequiredNativeEntryProvider and AndroidRootNavDisplay
+├── note_drawing/    # The handwritten note on androidx.ink: the canvas and its tools, the read-only preview and the converter to the shared strokes (see note-drawing-format.md)
 ├── screenshots/
 │   └── testing/     # PlayArtCaptures, the base of the Play listing captures (test-only dependency)
 └── feature/         # One module per migrated screen: <Name>Content, res strings, <Route>.toNavEntry()
