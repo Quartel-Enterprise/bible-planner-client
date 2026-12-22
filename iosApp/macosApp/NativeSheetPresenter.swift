@@ -76,13 +76,7 @@ final class NativeSheetPresenter: NSObject {
                     height: detents.map(\.height).max() ?? SheetDetent.large().height
                 )
             case .fittedSheet:
-                let controller = SheetHostingController(rootView: content)
-                // Without one the sheet's window reads "Untitled".
-                controller.title = ""
-                // Follows the content, so the sheet grows when an error shows up in it. The bounds keep it from being
-                // dragged to a size that cuts the content, which doesn't scroll.
-                controller.sizingOptions = [.minSize, .maxSize, .preferredContentSize]
-                return controller
+                return SheetHostingController.fitted(rootView: content)
             case .dialog:
                 let controller = SheetHostingController(rootView: content)
                 controller.sizingOptions = []
@@ -227,6 +221,17 @@ final class SheetHostingController: NSHostingController<AnyView> {
         controller.preferredContentSize = CGSize(width: sheetWidth, height: height)
         // The window draws the screen's Done and Cancel buttons from its toolbar items.
         controller.sceneBridgingOptions = [.toolbars]
+        return controller
+    }
+
+    /// A sheet of the window as large as its content, which neither scrolls nor has a toolbar.
+    static func fitted(rootView: AnyView) -> SheetHostingController {
+        let controller = SheetHostingController(rootView: rootView)
+        // Without one the sheet's window reads "Untitled".
+        controller.title = ""
+        // Follows the content, so the sheet grows when an error shows up in it. The bounds keep it from being
+        // dragged to a size that cuts the content, which doesn't scroll.
+        controller.sizingOptions = [.minSize, .maxSize, .preferredContentSize]
         return controller
     }
 
