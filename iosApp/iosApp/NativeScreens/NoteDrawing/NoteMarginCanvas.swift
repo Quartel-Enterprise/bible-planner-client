@@ -119,7 +119,11 @@ final class NoteMarginPaper: UIView {
 
     private func takeCanvasOut() {
         guard let canvas else { return }
-        if !isLive { addSubview(canvas) }
+        if !isLive {
+            addSubview(canvas)
+            // Now, since it sets its drawing again as it is laid out, which would cut a stroke already started.
+            canvas.layoutIfNeeded()
+        }
         liveCanvases.add(self)
     }
 

@@ -355,12 +355,11 @@ final class NoteCanvasUIView: PKCanvasView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window == nil { isShownInWindow = false }
-        showInWindow()
+        if window == nil { isShownInWindow = false } else { setNeedsLayout() }
     }
 
     /// Why: in a sheet, PencilKit leaves the whole canvas blank when a drawing with a marker stroke was set before the
-    /// canvas had a window and a size. Setting it again then paints it, and keeps what there is to undo.
+    /// canvas was laid out in a window. Setting it again then paints it, and keeps what there is to undo.
     private func showInWindow() {
         guard !isShownInWindow, window != nil, bounds.width > 0 else { return }
         isShownInWindow = true
