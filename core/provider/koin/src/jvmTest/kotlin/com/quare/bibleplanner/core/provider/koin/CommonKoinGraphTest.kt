@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -70,6 +71,7 @@ internal class CommonKoinGraphTest {
         EpisodePlayerNavRoute::class,
         EpisodeSeriesNavRoute::class,
         InAppUpdateNavRoute::class,
+        LegalDocumentNavRoute::class,
         LoginWarningNavRoute::class,
         PlanDayLocationModel::class,
         PaywallNavRoute::class,

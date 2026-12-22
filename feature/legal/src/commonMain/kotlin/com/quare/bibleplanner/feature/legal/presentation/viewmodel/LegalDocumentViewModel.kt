@@ -92,6 +92,8 @@ class LegalDocumentViewModel internal constructor(
             getAppLanguageFlow().distinctUntilChanged().collectLatest { language ->
                 // Why: a retry of the previous language would show its failure over the new language's download.
                 retryJob?.cancel()
+                // Why: the previous language's failure says nothing about the new one, whose text is still being read.
+                uiState.update { it.copy(hasLoadFailed = false) }
                 coroutineScope {
                     observeLegalDocument(
                         page = route.page,

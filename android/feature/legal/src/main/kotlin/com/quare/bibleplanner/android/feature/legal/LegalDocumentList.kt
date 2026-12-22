@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,11 +69,13 @@ internal fun LegalDocumentList(
             items = document.blocks,
             contentType = { block -> block::class },
         ) { block ->
-            LegalBlockItem(
-                modifier = Modifier.legalTextColumn(),
-                block = block,
-                onLinkClick = onLinkClick,
-            )
+            // Why: the texts give an address to write to, which a person copies.
+            SelectionContainer(modifier = Modifier.legalTextColumn()) {
+                LegalBlockItem(
+                    block = block,
+                    onLinkClick = onLinkClick,
+                )
+            }
         }
     }
 }

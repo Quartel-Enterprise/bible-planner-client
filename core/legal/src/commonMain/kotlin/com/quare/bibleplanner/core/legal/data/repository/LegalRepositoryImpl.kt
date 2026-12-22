@@ -13,11 +13,14 @@ import com.quare.bibleplanner.core.legal.domain.repository.LegalRepository
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -28,12 +31,13 @@ internal class LegalRepositoryImpl(
     private val parser: LegalDocumentParser,
     private val languageMapper: LegalLanguageMapper,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val dispatcher: CoroutineDispatcher,
 ) : LegalRepository {
     /*
      * Why: the launch's download and the screen's may ask for the same text at once; the second waits and finds it
-     * fresh, so the site is asked once.
+     * fresh, so the site is asked once. One per page, so a page never waits for the other one's download.
      */
-    private val refreshMutex = Mutex()
+    private val refreshMutexes = LegalPage.entries.associateWith { Mutex() }
 
     // Why: the texts change a few times a year; a day keeps a change from waiting long without asking every launch.
     private val freshFor = 24.hours
@@ -50,23 +54,26 @@ internal class LegalRepositoryImpl(
         ).map { saved -> saved?.markdown }
         .distinctUntilChanged()
         .map { markdown -> markdown?.let(parser::parse) }
+        .flowOn(dispatcher)
 
     override suspend fun refreshDocument(
         page: LegalPage,
         language: Language,
-    ): Result<Unit> = refreshMutex.withLock {
-        suspendRunCatching {
-            val key = toKey(
-                page = page,
-                language = language,
-            )
-            // Why: a saved text this version can't read shows nothing, so neither its date nor its ETag may keep it.
-            val saved = local.getText(key)?.takeIf { parser.parse(it.markdown) != null }
-            if (saved?.isFresh() != true) {
-                download(
-                    key = key,
-                    saved = saved,
+    ): Result<Unit> = withContext(dispatcher) {
+        refreshMutexes.getValue(page).withLock {
+            suspendRunCatching {
+                val key = toKey(
+                    page = page,
+                    language = language,
                 )
+                // Why: a saved text this version can't read shows nothing, so neither its date nor its ETag may keep it.
+                val saved = local.getText(key)?.takeIf { parser.parse(it.markdown) != null }
+                if (saved?.isFresh() != true) {
+                    download(
+                        key = key,
+                        saved = saved,
+                    )
+                }
             }
         }
     }
@@ -94,7 +101,7 @@ internal class LegalRepositoryImpl(
 
     /*
      * Why: only a text the app can read replaces the saved one, never an error page a proxy answered with. With nothing
-     * saved, a language answered with anything else (a host's 200 for a missing file) still tries the English one.
+     * saved in the language, one answered with anything else (a host's 200 for a missing file) still tries English.
      */
     private suspend fun fetchReadable(
         key: LegalTextKey,
@@ -107,10 +114,13 @@ internal class LegalRepositoryImpl(
     ) {
         is LegalRemoteAnswer.Text -> {
             val isReadable = parser.parse(answer.markdown) != null
-            check(isReadable || saved == null) { "The site answered a ${key.page.slug} the app can't read" }
+            check(isReadable || saved?.languageCode != key.languageCode) {
+                "The site answered a ${key.page.slug} the app can't read"
+            }
             if (isReadable) {
                 SavedLegalTextDto(
                     markdown = answer.markdown,
+                    languageCode = key.languageCode,
                     etag = answer.etag,
                     checkedAt = currentTimestampProvider.getCurrentTimestamp(),
                 )

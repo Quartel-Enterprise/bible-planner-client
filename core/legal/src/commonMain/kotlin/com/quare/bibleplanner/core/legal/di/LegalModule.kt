@@ -16,9 +16,9 @@ import com.quare.bibleplanner.core.legal.domain.usecase.impl.ObserveLegalDocumen
 import com.quare.bibleplanner.core.legal.domain.usecase.impl.PrefetchLegalDocumentsUseCase
 import com.quare.bibleplanner.core.legal.domain.usecase.impl.RefreshLegalDocumentUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -36,8 +36,17 @@ val legalModule = module {
     }
     factoryOf(::LegalDocumentParserImpl).bind<LegalDocumentParser>()
     factoryOf(::LegalLanguageMapper)
-    // Why: one for the whole app, so its mutex keeps two callers from downloading the same text.
-    singleOf(::LegalRepositoryImpl).bind<LegalRepository>()
+    // Why: one for the whole app, so its mutexes keep two callers from downloading the same text.
+    single<LegalRepository> {
+        LegalRepositoryImpl(
+            local = get(),
+            remote = get(),
+            parser = get(),
+            languageMapper = get(),
+            currentTimestampProvider = get(),
+            dispatcher = Dispatchers.Default,
+        )
+    }
     factoryOf(::ObserveLegalDocumentUseCase).bind<ObserveLegalDocument>()
     factoryOf(::RefreshLegalDocumentUseCase).bind<RefreshLegalDocument>()
     factoryOf(::PrefetchLegalDocumentsUseCase).bind<PrefetchLegalDocuments>()

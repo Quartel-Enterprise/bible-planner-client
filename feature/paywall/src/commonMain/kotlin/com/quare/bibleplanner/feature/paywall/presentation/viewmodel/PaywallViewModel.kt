@@ -55,9 +55,9 @@ class PaywallViewModel internal constructor(
     private val observeIsProUser: ObserveIsProUser,
     private val navigator: Navigator,
     private val factory: PaywallUiStateFactory,
+    private val route: PaywallNavRoute,
     val platform: Platform,
     checkoutKind: CheckoutKind,
-    route: PaywallNavRoute,
     trackCustomPaywallImpression: TrackCustomPaywallImpression,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<PaywallUiEvent>(trackEvent) {
@@ -129,7 +129,8 @@ class PaywallViewModel internal constructor(
                 .filter { it }
                 .collect {
                     if (!purchaseInitiated) {
-                        navigator.navigateBack()
+                        // Why: a legal text opened from the paywall may cover it, and stays open.
+                        navigator.close(route)
                     }
                 }
         }

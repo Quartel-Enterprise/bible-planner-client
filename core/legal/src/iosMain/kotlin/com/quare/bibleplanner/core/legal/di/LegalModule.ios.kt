@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.core.legal.di
 
-import com.quare.bibleplanner.core.legal.data.model.LegalTextDirectory
-import kotlinx.io.files.Path
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
@@ -16,6 +14,6 @@ internal actual val platformLegalModule: Module = module {
             domainMask = NSUserDomainMask,
             expandTilde = true,
         ).first() as String
-        LegalTextDirectory(Path(applicationSupport, LEGAL_TEXTS_DIRECTORY))
+        createLegalTextDirectory(applicationSupport)
     }
 }

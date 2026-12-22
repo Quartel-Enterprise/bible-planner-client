@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.feature.legal
 
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -8,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -26,9 +24,8 @@ import com.quare.bibleplanner.core.legal.domain.model.LegalText
 internal fun LegalRichText(
     text: LegalText,
     onLinkClick: (LegalLink) -> Unit,
+    style: TextStyle,
     modifier: Modifier = Modifier,
-    style: TextStyle = LocalTextStyle.current,
-    color: Color = Color.Unspecified,
 ) {
     val currentOnLinkClick by rememberUpdatedState(onLinkClick)
     val linkStyles = TextLinkStyles(
@@ -59,6 +56,5 @@ internal fun LegalRichText(
         text = annotated,
         modifier = modifier,
         style = style,
-        color = color,
     )
 }

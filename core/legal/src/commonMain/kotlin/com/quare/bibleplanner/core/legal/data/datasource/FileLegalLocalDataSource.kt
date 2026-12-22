@@ -31,7 +31,10 @@ internal class FileLegalLocalDataSource(
 ) : LegalLocalDataSource {
     // Why: every text read or saved since the launch, so a screen follows the download that replaces its text.
     private val texts = MutableStateFlow<Map<LegalTextKey, SavedLegalTextDto>>(emptyMap())
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
 
     override fun observeText(key: LegalTextKey): Flow<SavedLegalTextDto?> = flow {
         getText(key)

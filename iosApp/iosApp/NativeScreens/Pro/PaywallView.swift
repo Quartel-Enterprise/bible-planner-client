@@ -381,7 +381,7 @@ private struct PaywallPurchase: View {
         .foregroundStyle(.secondary)
     }
 
-    /// Through the ViewModel, which tracks the tap and hands back the page to open.
+    /// Through the ViewModel, which tracks the tap and opens the text over the paywall.
     private func legalLink(_ key: String, link: PaywallLegalLink) -> some View {
         Button {
             onEvent(PaywallUiEventOnLegalLinkClick(link: link))

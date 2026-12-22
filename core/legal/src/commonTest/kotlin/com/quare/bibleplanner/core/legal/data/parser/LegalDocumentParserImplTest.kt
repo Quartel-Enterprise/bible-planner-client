@@ -333,6 +333,21 @@ internal class LegalDocumentParserImplTest {
     }
 
     @Test
+    fun `GIVEN a callout title with two bold parts WHEN parsing THEN keeps each part bold`() {
+        // Given
+        val body = "> **Important**: **read this**"
+
+        // When
+        val callout = parseBlocks(body).single() as LegalBlock.Callout
+
+        // Then
+        assertEquals(
+            listOf("Important" to true, ": " to false, "read this" to true),
+            callout.title.spans.map { it.text to it.isBold },
+        )
+    }
+
+    @Test
     fun `GIVEN a callout with a list WHEN parsing THEN reads its title and its items`() {
         // Given
         val body = "> **Summary**\n>\n> - It works offline\n> - Signing in is optional"

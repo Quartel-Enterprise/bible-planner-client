@@ -293,6 +293,7 @@ internal class FileLegalLocalDataSourceTest {
 
     private fun savedText(markdown: String): SavedLegalTextDto = SavedLegalTextDto(
         markdown = markdown,
+        languageCode = "en",
         etag = "\"etag of $markdown\"",
         checkedAt = 1_766_000_000_000L,
     )

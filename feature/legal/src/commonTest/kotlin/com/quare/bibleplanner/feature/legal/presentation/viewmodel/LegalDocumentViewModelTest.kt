@@ -397,6 +397,24 @@ internal class LegalDocumentViewModelTest {
         }
 
     @Test
+    fun `GIVEN the error WHEN the text of a new app language is still being read THEN shows the skeleton`() =
+        runTest(testDispatcher) {
+            // Given
+            var reading = CompletableDeferred(Unit)
+            prepareScenario(
+                awaitRead = { reading.await() },
+                initialDownload = ::failToDownload,
+            )
+            reading = CompletableDeferred()
+
+            // When
+            appLanguage.emit(Language.SPANISH)
+
+            // Then
+            assertTrue(viewModel.uiState.value.showsSkeleton)
+        }
+
+    @Test
     fun `GIVEN the language changed WHEN the text of the previous one is saved THEN keeps the current text`() =
         runTest(testDispatcher) {
             // Given

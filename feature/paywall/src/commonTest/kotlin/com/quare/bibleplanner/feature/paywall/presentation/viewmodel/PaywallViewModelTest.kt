@@ -55,6 +55,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PaywallViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT)
     private lateinit var viewModel: PaywallViewModel
     private lateinit var actions: List<PaywallUiAction>
     private lateinit var commands: List<NavigationCommand>
@@ -575,7 +576,7 @@ internal class PaywallViewModelTest {
             isProUser.value = true
 
             // Then
-            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
         }
 
     @Test
@@ -1825,7 +1826,7 @@ internal class PaywallViewModelTest {
             navigator = navigator,
             checkoutKind = checkoutKind,
             platform = platform,
-            route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT),
+            route = route,
             factory = PaywallUiStateFactory(
                 getOfferingsResult = {
                     offeringsRequests++

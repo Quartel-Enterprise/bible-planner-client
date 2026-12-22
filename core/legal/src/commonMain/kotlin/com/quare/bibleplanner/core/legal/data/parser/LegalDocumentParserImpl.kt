@@ -43,7 +43,16 @@ internal class LegalDocumentParserImpl : LegalDocumentParser {
             year = year.toInt(),
             month = month.toInt(),
             day = day.toInt(),
-        ).takeIf { it.month in 1..MONTHS && it.day in 1..getDaysIn(it.month, it.year) }
+        ).takeIf(::isInCalendar)
+    }
+
+    private fun isInCalendar(date: LegalDate): Boolean {
+        if (date.month !in 1..MONTHS) return false
+        val days = getDaysIn(
+            month = date.month,
+            year = date.year,
+        )
+        return date.day in 1..days
     }
 
     // Why: a day its month doesn't have (February 31) is a typo each platform's calendar would read its own way.
@@ -141,11 +150,14 @@ internal class LegalDocumentParserImpl : LegalDocumentParser {
             val items = body.filter { it.startsWith(BULLET_MARK) }
             val paragraph = body.filterNot { it.startsWith(BULLET_MARK) }.joinToString(separator = " ")
             return LegalBlock.Callout(
-                title = LegalInlineParser.parse(title.removeSurrounding(BOLD_MARK)),
+                title = LegalInlineParser.parse(title.toUnwrappedBold()),
                 paragraph = paragraph.takeIf { it.isNotEmpty() }?.let(LegalInlineParser::parse),
                 items = toBullets(items),
             )
         }
+
+        // Why: a title drawn bold as a whole needs no bold of its own, but one with bold parts keeps them.
+        private fun String.toUnwrappedBold(): String = removeSurrounding(BOLD_MARK).takeIf { BOLD_MARK !in it } ?: this
 
         private fun takeLines(matches: (String) -> Boolean): List<String> {
             val start = index

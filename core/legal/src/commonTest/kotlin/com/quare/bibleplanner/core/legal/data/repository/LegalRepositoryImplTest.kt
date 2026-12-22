@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -307,7 +310,7 @@ internal class LegalRepositoryImplTest {
     fun `GIVEN a saved spanish text WHEN its new answer can not be read THEN keeps the spanish one`() = runTest {
         // Given
         prepareScenario(
-            saved = mapOf(spanishPrivacy to savedText("Privacidad", age = overADay)),
+            saved = mapOf(spanishPrivacy to savedSpanishText()),
             published = mapOf(
                 spanishPrivacy to HTML_PAGE,
                 englishPrivacy to markdown("Privacy"),
@@ -382,6 +385,28 @@ internal class LegalRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN the english text stands for a language answered with a page WHEN english changes THEN shows it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                published = mapOf(
+                    spanishPrivacy to HTML_PAGE,
+                    englishPrivacy to markdown("Old"),
+                ),
+            )
+            refresh(language = Language.SPANISH)
+            now += overADay.inWholeMilliseconds
+            site.published += englishPrivacy to markdown("New")
+
+            // When
+            val result = refresh(language = Language.SPANISH)
+
+            // Then
+            assertTrue(result.isSuccess)
+            assertEquals("New", observedTitle(language = Language.SPANISH))
+        }
+
+    @Test
     fun `GIVEN the english text stands for a language WHEN the site gets the language THEN shows it`() = runTest {
         // Given
         prepareScenario(published = mapOf(englishPrivacy to markdown("Privacy")))
@@ -427,7 +452,7 @@ internal class LegalRepositoryImplTest {
     fun `GIVEN a saved text WHEN the site has neither its language nor english THEN keeps the saved one`() = runTest {
         // Given
         prepareScenario(
-            saved = mapOf(spanishPrivacy to savedText("Privacidad", age = overADay)),
+            saved = mapOf(spanishPrivacy to savedSpanishText()),
             published = emptyMap(),
         )
 
@@ -452,6 +477,26 @@ internal class LegalRepositoryImplTest {
         // Then
         assertTrue(results.all { it.isSuccess })
         assertEquals(listOf(englishPrivacy), site.requestedKeys)
+    }
+
+    @Test
+    fun `GIVEN nothing saved WHEN refreshing both pages at once THEN neither waits for the other`() = runTest {
+        // Given
+        prepareScenario(
+            published = mapOf(
+                englishPrivacy to markdown("Privacy"),
+                englishTerms to markdown("Terms"),
+            ),
+        )
+
+        // When
+        listOf(
+            async { refresh() },
+            async { refresh(page = LegalPage.TERMS_OF_SERVICE) },
+        ).awaitAll()
+
+        // Then
+        assertEquals(site.latency.inWholeMilliseconds, currentTime)
     }
 
     @Test
@@ -512,23 +557,33 @@ internal class LegalRepositoryImplTest {
     private fun savedText(
         title: String,
         age: Duration,
+        languageCode: String = "en",
     ): SavedLegalTextDto = savedAnswer(
         content = markdown(title),
         age = age,
+        languageCode = languageCode,
+    )
+
+    private fun savedSpanishText(): SavedLegalTextDto = savedText(
+        title = "Privacidad",
+        age = overADay,
+        languageCode = "es",
     )
 
     private fun savedAnswer(
         content: String,
         age: Duration,
+        languageCode: String = "en",
     ): SavedLegalTextDto = SavedLegalTextDto(
         markdown = content,
+        languageCode = languageCode,
         etag = etagOf(content),
         checkedAt = now - age.inWholeMilliseconds,
     )
 
     private fun markdown(title: String): String = "---\ntitle: $title\nupdated: 2026-12-18\n---\n\nA paragraph.\n"
 
-    private fun prepareScenario(
+    private fun TestScope.prepareScenario(
         saved: Map<LegalTextKey, SavedLegalTextDto> = emptyMap(),
         published: Map<LegalTextKey, String> = emptyMap(),
         isOffline: Boolean = false,
@@ -544,6 +599,7 @@ internal class LegalRepositoryImplTest {
             parser = LegalDocumentParserImpl(),
             languageMapper = LegalLanguageMapper(),
             currentTimestampProvider = { now },
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
     }
 
@@ -576,7 +632,7 @@ private class FakeLegalSite(
     var published: Map<LegalTextKey, String>,
     var isOffline: Boolean,
 ) : LegalRemoteDataSource {
-    private val latency = 1.seconds
+    val latency = 1.seconds
     val requestedKeys = mutableListOf<LegalTextKey>()
     val requestedEtags = mutableListOf<String?>()
     var unchangedAnswers = 0

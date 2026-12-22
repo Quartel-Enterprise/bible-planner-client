@@ -14,6 +14,6 @@ internal actual val platformEpisodesModule: Module = module {
             domainMask = NSUserDomainMask,
             expandTilde = true,
         ).first() as String
-        createExcludedFromBackupDirectory(applicationSupport)
+        createEpisodeDownloadDirectory(applicationSupport)
     }
 }
