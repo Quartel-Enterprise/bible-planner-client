@@ -315,16 +315,6 @@ struct PickerOptionLabel: View {
     }
 }
 
-#if os(macOS)
-extension View {
-    /// Keeps `isRegular` on whether the view is wider than the 700 points the root splits its panes at, which a Mac
-    /// window, with no size class, stands in for iOS's regular width with.
-    func readsRegularWidth(_ isRegular: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { isRegular.wrappedValue = $0 }
-    }
-}
-#endif
-
 /// A layout a screen switches to from a width of its own (a column beside its content, two columns). The screen keeps
 /// whether it is that wide, not the width, so a resize that doesn't cross the threshold doesn't redraw it.
 enum WideLayout {
@@ -342,13 +332,6 @@ enum WideLayout {
     /// About the width of the window's tab sidebar, which a screen doesn't get.
     private static let macSidebarWidth: CGFloat = 220
     #endif
-}
-
-extension View {
-    /// Keeps `isWide` on whether the view is at least `minWidth` points wide.
-    func readsWidth(atLeast minWidth: CGFloat, _ isWide: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { $0.size.width >= minWidth } action: { isWide.wrappedValue = $0 }
-    }
 }
 
 extension ImageRenderer {
