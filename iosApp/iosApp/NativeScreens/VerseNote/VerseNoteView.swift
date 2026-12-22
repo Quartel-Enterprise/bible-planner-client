@@ -126,8 +126,9 @@ struct VerseNoteView: View {
             Text(strings.text("delete_body"))
         }
         .onChange(of: model.state?.isDeleteConfirmationVisible == true) { _, isVisible in
-            guard !isVisible else { return }
+            // Also as it opens: the system can report the last one closed after the ViewModel closed it.
             isDeleteAnswered = false
+            guard !isVisible else { return }
             #if os(iOS)
             if !isDeleteConfirmed { model.refocusCanvas() }
             #endif

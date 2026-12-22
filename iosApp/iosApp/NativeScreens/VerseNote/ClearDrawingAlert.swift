@@ -37,9 +37,9 @@ private struct ClearDrawingAlert: ViewModifier {
                 Text(strings.text("clear_drawing_body"))
             }
             .onChange(of: state.isClearDrawingConfirmationVisible) { _, isVisible in
-                guard !isVisible else { return }
+                // Also as it opens: the system can report the last one closed after the ViewModel closed it.
                 isAnswered = false
-                onClose()
+                if !isVisible { onClose() }
             }
     }
 

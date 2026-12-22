@@ -2,8 +2,8 @@
 import Shared
 import SwiftUI
 
-/// The "By hand" side of the verse note sheet: the canvas with undo, redo and clear under it, above the system's tool
-/// picker. A drawing that hasn't arrived, or that a newer app wrote, is named instead: writing over it would erase
+/// The "By hand" side of the verse note sheet: the canvas with undo, redo and clear beside it, away from the system's
+/// tool picker. A drawing that hasn't arrived, or that a newer app wrote, is named instead: writing over it would erase
 /// what nobody here has seen.
 struct VerseNoteHandwritingEditor: View {
     private static let boxRadius: CGFloat = 16
@@ -23,8 +23,9 @@ struct VerseNoteHandwritingEditor: View {
                 )
                 .background(boxFill, in: box)
             } else {
+                if isPad { actions }
                 writingBox
-                actions
+                if !isPad { actions }
             }
         }
         .padding(.horizontal)
@@ -84,6 +85,9 @@ struct VerseNoteHandwritingEditor: View {
         .padding(.horizontal, 4)
     }
 
+    /// Its tool picker floats over the bottom of the screen, where it would cover the actions.
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
     private var box: RoundedRectangle { RoundedRectangle(cornerRadius: Self.boxRadius) }
     private var boxFill: Color { Color(uiColor: .secondarySystemBackground) }
 
@@ -91,7 +95,7 @@ struct VerseNoteHandwritingEditor: View {
     private var isHintShown: Bool { canvas.isEmpty && state.isDrawingEditable }
 
     private var hint: String {
-        strings.text(UIDevice.current.userInterfaceIdiom == .pad ? "canvas_hint_pad" : "canvas_hint_phone")
+        strings.text(isPad ? "canvas_hint_pad" : "canvas_hint_phone")
     }
 
     private var unavailableText: String? {
