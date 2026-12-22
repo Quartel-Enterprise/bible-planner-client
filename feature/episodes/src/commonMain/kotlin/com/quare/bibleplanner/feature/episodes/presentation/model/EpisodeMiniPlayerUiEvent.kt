@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 
 sealed interface EpisodeMiniPlayerUiEvent : UiEvent {
@@ -16,6 +17,14 @@ sealed interface EpisodeMiniPlayerUiEvent : UiEvent {
     data object OnPlayPauseClick : EpisodeMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_MINI_PLAYER_CONTROL_CLICKED,
+        )
+    }
+
+    // Why: the platform's player keeps its own volume (the web's), so the ViewModel only tracks that its sound came back.
+    data object OnUnmuteClick : EpisodeMiniPlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_MINI_PLAYER_CONTROL_CLICKED,
+            params = mapOf(AnalyticsParams.CONTROL to EpisodeMiniPlayerControl.UNMUTE),
         )
     }
 

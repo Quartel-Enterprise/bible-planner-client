@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode, Ref } from 'react'
 
 import { SeekSlider } from '@/components/SeekSlider'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import {
   AutoPlaySwitch,
@@ -158,6 +159,7 @@ export function TouchStageProgress({
 export function TouchStageControls({ player, events, actions, onAutoPlayToggle }: ControlsProps) {
   const { episodePlayer: strings } = useMessages()
   const { isMuted } = useEpisodeVolume()
+  const hasMouse = useMediaQuery('(pointer: fine)')
   const { fullScreen } = actions
   // Why: a card over the stage (loading, a failure, the end) has its own buttons; the way out stays above it.
   const isCovered = isShowingStatusOverlay(player)
@@ -168,8 +170,13 @@ export function TouchStageControls({ player, events, actions, onAutoPlayToggle }
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-1">
         <MinimizeButton actions={actions} />
         <span className="flex-1" />
-        {/* Why: a phone has its own volume, but an episode muted in a wider window still needs its way back. */}
-        {isMuted && <MuteButton events={events} />}
+        {/* Why: a phone has its own volume, unlike a computer's window this narrow; an episode muted in a wider window
+            needs its way back in both. */}
+        {hasMouse ? (
+          <StageVolume events={events} />
+        ) : (
+          isMuted && <MuteButton events={events} />
+        )}
         <AutoPlaySwitch isOn={player.isAutoPlayNextEnabled} onToggle={onAutoPlayToggle} />
         <SubtitlesButton player={player} events={events} />
         <StageIconButton

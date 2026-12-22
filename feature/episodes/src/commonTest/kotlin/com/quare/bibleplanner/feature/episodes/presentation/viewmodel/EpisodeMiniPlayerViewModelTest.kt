@@ -536,6 +536,26 @@ internal class EpisodeMiniPlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN an episode playing WHEN bringing its sound back THEN tracks the unmute and plays on`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnUnmuteClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.EPISODE_MINI_PLAYER_CONTROL_CLICKED to
+                        mapOf<String, Any>(AnalyticsParams.CONTROL to "unmute"),
+                ),
+                trackedEvents,
+            )
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN closing the mini player THEN stops the episode and tracks it`() =
         viewModelStore.runTest {
             // Given

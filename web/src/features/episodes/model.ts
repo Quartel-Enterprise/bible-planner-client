@@ -238,7 +238,7 @@ export interface EpisodeMiniPlayerDrag {
 }
 
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close' | 'undock'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'unmute' | 'close' | 'undock'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {

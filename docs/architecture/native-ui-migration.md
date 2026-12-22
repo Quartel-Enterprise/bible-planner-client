@@ -861,7 +861,9 @@ right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's com
 The volume is the web's alone, since a phone or a computer app has the device's. `episodeVolume.ts` keeps it in
 `localStorage` and `RootEpisodeMiniPlayer` hands it to the shared player (`setEpisodeVolume`), which applies it to the
 episodes only: a chapter has no volume control of its own, so an episode left muted must not silence it. Safari on the
-iPhone and the iPad doesn't let a page set its volume, so there only the mute button shows.
+iPhone and the iPad doesn't let a page set its volume, so there only the mute button shows. A phone's layout has no volume,
+only "Unmute" while the episode is muted, but a computer's window as narrow as a phone keeps it: the pointer tells them
+apart. The mini player shows "Unmute" too while its episode is muted.
 
 The theater mode (`isTheaterModeEnabled`, kept on the device by the shared player) exists only where the page has two
 columns: the stage takes the page's whole width, no taller than the window, with the details and the card under it. The

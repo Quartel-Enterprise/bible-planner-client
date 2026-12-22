@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { displayFont, readerFontFamily } from '@/features/read/readerFonts'
+import { useRangeCommit } from '@/lib/useRangeCommit'
 import type { ReaderAppearance, ReaderAppearanceEvents } from './model'
 
 interface Props {
@@ -23,22 +24,10 @@ export function FontSizeSlider({ appearance, events }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [draggedSize, setDraggedSize] = useState<number | null>(null)
   const [isReleased, setIsReleased] = useState(false)
-  const eventsRef = useRef(events)
-  useEffect(() => {
-    eventsRef.current = events
+  useRangeCommit(inputRef, (committed) => {
+    events.handleFontSizeChangeFinished(committed)
+    setIsReleased(true)
   })
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const onRelease = () => {
-      eventsRef.current.handleFontSizeChangeFinished(Number(input.value))
-      setIsReleased(true)
-    }
-    input.addEventListener('change', onRelease)
-    return () => {
-      input.removeEventListener('change', onRelease)
-    }
-  }, [])
   if (isReleased && draggedSize === appearance.fontSize) {
     setDraggedSize(null)
     setIsReleased(false)

@@ -48,7 +48,7 @@ export function getEpisodeVolume(): EpisodeVolume {
   return current
 }
 
-export function setEpisodeVolume(volume: EpisodeVolume) {
+export function saveEpisodeVolume(volume: EpisodeVolume) {
   current = volume
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(volume))
@@ -80,6 +80,6 @@ export function canSetVolume(): boolean {
 /** What the mute button and the M key do. */
 export function toggleEpisodeMute(events: EpisodePlayerEvents) {
   const next = withMuteToggled(getEpisodeVolume())
-  setEpisodeVolume(next)
+  saveEpisodeVolume(next)
   events.handleMuteToggle(next.isMuted)
 }
