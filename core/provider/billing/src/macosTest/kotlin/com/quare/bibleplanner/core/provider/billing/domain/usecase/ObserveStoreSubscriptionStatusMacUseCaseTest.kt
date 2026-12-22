@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.source.MacStoreCustomerInfoSource
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
@@ -41,8 +40,8 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
                 SubscriptionStatus.Pro(
                     planType = ProPlanType.MONTHLY,
                     productIdentifier = TEST_MONTHLY_PRODUCT_ID,
-                    purchaseDate = null,
-                    expirationDate = null,
+                    purchaseTimestamp = null,
+                    expirationTimestamp = null,
                     willRenew = true,
                     store = PurchaseStore.APP_STORE,
                     managementUrl = null,
@@ -82,7 +81,6 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
         useCase = ObserveStoreSubscriptionStatusMacUseCase(
             customerInfoSource = MacStoreCustomerInfoSource(macStoreBilling),
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                localDateTimeProvider = LocalDateTimeProvider { error("unused") },
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
             ),

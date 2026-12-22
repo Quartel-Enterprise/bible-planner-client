@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
@@ -95,7 +94,6 @@ internal class IsProUserMacUseCaseTest {
         useCase = IsProUserMacUseCase(
             macStoreBilling = macStoreBilling,
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                localDateTimeProvider = LocalDateTimeProvider { error("unused") },
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
             ),

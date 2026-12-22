@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreErrorMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
@@ -155,7 +154,6 @@ internal class GetRestorePurchaseResultMacUseCaseTest {
             macStoreBilling = macStoreBilling,
             errorMapper = MacStoreErrorMapper(),
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                localDateTimeProvider = LocalDateTimeProvider { error("unused") },
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
             ),

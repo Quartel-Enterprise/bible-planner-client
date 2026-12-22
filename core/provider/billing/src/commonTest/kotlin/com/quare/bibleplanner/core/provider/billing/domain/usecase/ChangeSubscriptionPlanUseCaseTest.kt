@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +23,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 internal class ChangeSubscriptionPlanUseCaseTest {
-    private val expirationDate = LocalDateTime.parse("2027-01-15T10:00")
+    private val expirationTimestamp = 1_800_007_200_000L
     private val unknownStatusWait = 1.seconds
     private val monthlyPackage = storePackage(type = StorePackageType.MONTHLY)
     private val annualPackage = storePackage(type = StorePackageType.ANNUAL)
@@ -182,7 +181,7 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     fun `GIVEN no expiration date WHEN the store keeps the current plan THEN counts the change as applied`() = runTest {
         // Given
         prepareScenario(
-            initialStatus = annualPro(store = PurchaseStore.APP_STORE).copy(expirationDate = null),
+            initialStatus = annualPro(store = PurchaseStore.APP_STORE).copy(expirationTimestamp = null),
             statusAfterPurchase = null,
             keptChange = keptChangeToMonthly(),
         )
@@ -339,8 +338,8 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     private fun monthlyPro(store: PurchaseStore): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
         productIdentifier = MONTHLY_PRODUCT,
-        purchaseDate = null,
-        expirationDate = expirationDate,
+        purchaseTimestamp = null,
+        expirationTimestamp = expirationTimestamp,
         willRenew = true,
         store = store,
         managementUrl = null,
@@ -349,8 +348,8 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     private fun annualPro(store: PurchaseStore): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = ProPlanType.ANNUAL,
         productIdentifier = ANNUAL_PRODUCT,
-        purchaseDate = null,
-        expirationDate = expirationDate,
+        purchaseTimestamp = null,
+        expirationTimestamp = expirationTimestamp,
         willRenew = true,
         store = store,
         managementUrl = null,
@@ -359,13 +358,13 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     private fun keptChangeToAnnual(): PendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
-        effectiveDate = expirationDate,
+        effectiveTimestamp = expirationTimestamp,
     )
 
     private fun keptChangeToMonthly(): PendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.MONTHLY,
         fromProductIdentifier = ANNUAL_PRODUCT,
-        effectiveDate = expirationDate,
+        effectiveTimestamp = expirationTimestamp,
     )
 
     // Why: statusAfterPurchase is what the store reports right after its sheet closes; the shared status follows it.

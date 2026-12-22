@@ -5,23 +5,15 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.systemTimeZone
-import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.repository.PendingPlanChangeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/*
- * Why: kept on this device only; the store applies the change at the renewal on every device anyway. The renewal is
- * kept as an instant and read back in the device's current time zone, as the subscription's dates are, so a trip to
- * another time zone still matches it.
- */
+// Why: kept on this device only; the store applies the change at the renewal on every device anyway.
 internal class PendingPlanChangeRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
-    private val localDateTimeProvider: LocalDateTimeProvider,
 ) : PendingPlanChangeRepository {
     private val targetPlanKey = stringPreferencesKey("pending_plan_change_target_plan")
     private val fromProductKey = stringPreferencesKey("pending_plan_change_from_product")
@@ -35,7 +27,7 @@ internal class PendingPlanChangeRepositoryImpl(
             PendingPlanChange(
                 targetPlan = targetPlan,
                 fromProductIdentifier = fromProduct,
-                effectiveDate = localDateTimeProvider.getLocalDateTime(effectiveAt),
+                effectiveTimestamp = effectiveAt,
             )
         } else {
             null
@@ -46,7 +38,7 @@ internal class PendingPlanChangeRepositoryImpl(
         dataStore.edit { preferences ->
             preferences[targetPlanKey] = pendingPlanChange.targetPlan.name
             preferences[fromProductKey] = pendingPlanChange.fromProductIdentifier
-            preferences[effectiveAtKey] = pendingPlanChange.effectiveDate.toTimestampIn(systemTimeZone)
+            preferences[effectiveAtKey] = pendingPlanChange.effectiveTimestamp
         }
     }
 
