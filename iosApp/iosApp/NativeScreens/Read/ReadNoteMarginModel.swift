@@ -82,7 +82,8 @@ final class ReadNoteMarginModel {
     ) {
         guard self[keyPath: heights][key] != height else { return }
         self[keyPath: heights][key] = height
-        if let chapter {
+        // A chapter with no margin was laid out empty as it lost it, and the heights wait for it to come back.
+        if let chapter, margins[chapter] != nil {
             layOut(chapter)
         }
     }
