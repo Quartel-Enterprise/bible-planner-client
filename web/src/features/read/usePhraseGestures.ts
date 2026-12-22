@@ -212,8 +212,9 @@ export function usePhraseGestures(
       if (!line || event.target.closest('button')) return
       event.preventDefault()
       window.getSelection()?.removeAllRanges()
-      // Why: keeping the browser's selection away also keeps the focus where it was, so the verse takes it here.
-      line.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true })
+      // Why: keeping the browser's selection away also keeps the focus where it was, so the verse takes it here, without
+      // the ring a keyboard's focus has.
+      line.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true, focusVisible: false })
     }
 
     const onClick = (event: MouseEvent) => {
