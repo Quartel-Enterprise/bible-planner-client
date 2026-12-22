@@ -33,6 +33,7 @@ internal fun ReadTopBar(
     isTitleVisible: Boolean,
     isOpeningChapterStudy: Boolean,
     isChapterStudyBeside: Boolean,
+    isStudyPaneToggleShown: Boolean,
     isAppearanceInMenu: Boolean,
     settings: ReaderSettingsModel,
     topAppBarScrollBehavior: TopAppBarScrollBehavior,
@@ -93,6 +94,12 @@ internal fun ReadTopBar(
                 isAppearanceInMenu = isAppearanceInMenu,
                 onEvent = onEvent,
             )
+            if (isStudyPaneToggleShown) {
+                StudyPaneToggleButton(
+                    isOpen = isChapterStudyBeside,
+                    onEvent = onEvent,
+                )
+            }
         },
     )
 }

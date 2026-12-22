@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
@@ -45,6 +46,7 @@ import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionH
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
+import com.quare.bibleplanner.feature.read.presentation.study.ReadStudyPane
 import com.quare.bibleplanner.feature.read.presentation.vertical.ReadVerticalChaptersFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -109,7 +111,10 @@ class ReadViewModel internal constructor(
 
     private val isOpeningChapterStudy = MutableStateFlow(false)
     private val chaptersBeingMarked = mutableSetOf<ChapterLocationModel>()
-    private val isChapterStudyBeside = MutableStateFlow(false)
+    private val studyPane = ReadStudyPane(
+        scope = viewModelScope,
+        studyUseCases = studyUseCases,
+    )
     private val visibleChapter = MutableStateFlow<ChapterLocationModel?>(null)
     private val shownChapters: Flow<List<ChapterLocationModel>> = combine(
         verticalChapters.prepended,
@@ -117,7 +122,7 @@ class ReadViewModel internal constructor(
         transform = ::getShownChapters,
     ).distinctUntilChanged()
     private val chapterStudyBadges = chapterStudyBadgeLoader.observe(
-        isStudyBeside = isChapterStudyBeside,
+        isStudyBeside = studyPane.isBeside,
         visibleChapter = visibleChapter,
         shownChapters = shownChapters,
     )
@@ -194,18 +199,23 @@ class ReadViewModel internal constructor(
         verseFocus,
         combine(
             isOpeningChapterStudy,
-            isChapterStudyBeside,
+            studyPane.isBeside,
             chapterStudyBadges,
             transform = ::Triple,
         ),
-        selectionHandler.prompts,
-    ) { state, banner, focus, (isOpeningStudy, isStudyBeside, studyBadges), phrasePrompts ->
+        combine(
+            selectionHandler.prompts,
+            studyPane.support,
+            transform = ::Pair,
+        ),
+    ) { state, banner, focus, (isOpeningStudy, isStudyBeside, studyBadges), (phrasePrompts, paneSupport) ->
         uiStateMapper.mapPhrasePrompts(
             state = state.copy(
                 dayCompletionBanner = banner,
                 verseFocus = focus,
                 isOpeningChapterStudy = isOpeningStudy,
                 isChapterStudyBeside = isStudyBeside,
+                isStudyPaneToggleShown = paneSupport == StudyPaneSupport.TOGGLEABLE,
                 chapterStudyBadge = studyBadges.visible,
                 chapterStudyBadges = studyBadges.shown,
             ),
@@ -386,7 +396,11 @@ class ReadViewModel internal constructor(
 
             ReadUiEvent.OnVerseFocusShown -> verseFocus.update { null }
 
-            is ReadUiEvent.OnWidthClassChanged -> isChapterStudyBeside.update { event.isWide }
+            is ReadUiEvent.OnStudyPaneSupportChanged -> studyPane.setSupport(event.support)
+
+            is ReadUiEvent.OnShownChange -> studyPane.setReaderShown(event.isShown)
+
+            is ReadUiEvent.OnStudyPaneToggleClick -> studyPane.setOpen(event.isOpen)
 
             is ReadUiEvent.OnVisibleChapterChanged -> visibleChapter.update {
                 ChapterLocationModel(
@@ -398,7 +412,7 @@ class ReadViewModel internal constructor(
     }
 
     private fun showStudyOfVisibleChapter() {
-        observe(observeVisibleChapter(isStudyBeside = true)) { chapter ->
+        observe(studyPane.observeChapterToShow(visibleChapter)) { chapter ->
             navigator.navigate(
                 ChapterStudyNavRoute(
                     bookId = chapter.bookId.name,
@@ -408,13 +422,6 @@ class ReadViewModel internal constructor(
             )
         }
     }
-
-    private fun observeVisibleChapter(isStudyBeside: Boolean): Flow<ChapterLocationModel> = combine(
-        isChapterStudyBeside,
-        visibleChapter.filterNotNull(),
-    ) { isBeside, chapter -> chapter.takeIf { isBeside == isStudyBeside } }
-        .filterNotNull()
-        .distinctUntilChanged()
 
     private fun openNote(event: ReadUiEvent.OnNoteIconClick) {
         navigator.navigate(

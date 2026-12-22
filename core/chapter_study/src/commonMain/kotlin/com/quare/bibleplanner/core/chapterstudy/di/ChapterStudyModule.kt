@@ -10,9 +10,11 @@ import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyRequestM
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyStatusMapper
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.chapterstudy.data.repository.ChapterStudyRepositoryImpl
+import com.quare.bibleplanner.core.chapterstudy.data.repository.StudyPaneRepositoryImpl
 import com.quare.bibleplanner.core.chapterstudy.domain.coordinator.ChapterStudyGenerationCoordinator
 import com.quare.bibleplanner.core.chapterstudy.domain.coordinator.ChapterStudyGenerationCoordinatorImpl
 import com.quare.bibleplanner.core.chapterstudy.domain.repository.ChapterStudyRepository
+import com.quare.bibleplanner.core.chapterstudy.domain.repository.StudyPaneRepository
 import com.quare.bibleplanner.core.chapterstudy.domain.store.ChapterStudyStatusPrefetchStore
 import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusStore
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.FindCachedChapterStudy
@@ -20,8 +22,10 @@ import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GenerateChapterSt
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyAccess
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyQuota
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.ObserveChapterStudyBadge
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.ObserveStudyPaneOpen
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.PrefetchChapterStudyStatus
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.RefreshChapterStudyCache
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.SetStudyPaneOpen
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ChapterStudyLocalAccessChecker
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ChapterStudyQuotaChecker
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ChapterStudyScopeResolver
@@ -31,8 +35,10 @@ import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GenerateChap
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GetChapterStudyAccessUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GetChapterStudyQuotaUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ObserveChapterStudyBadgeUseCase
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ObserveStudyPaneOpenUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.PrefetchChapterStudyStatusUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.RefreshChapterStudyCacheUseCase
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.SetStudyPaneOpenUseCase
 import com.quare.bibleplanner.core.clear.domain.ClearChapterStudyLocalData
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -53,6 +59,7 @@ val chapterStudyModule = module {
     singleOf(::ChapterStudyRemoteDataSourceImpl).bind<ChapterStudyRemoteDataSource>()
     singleOf(::ChapterStudyLocalDataSource)
     singleOf(::ChapterStudyRepositoryImpl).bind<ChapterStudyRepository>()
+    singleOf(::StudyPaneRepositoryImpl).bind<StudyPaneRepository>()
     singleOf(::ChapterStudyGenerationCoordinatorImpl).bind<ChapterStudyGenerationCoordinator>()
     singleOf(::PendingVerseFocusStore)
     singleOf(::ChapterStudyStatusPrefetchStore)
@@ -64,5 +71,7 @@ val chapterStudyModule = module {
     factoryOf(::ObserveChapterStudyBadgeUseCase).bind<ObserveChapterStudyBadge>()
     factoryOf(::PrefetchChapterStudyStatusUseCase).bind<PrefetchChapterStudyStatus>()
     factoryOf(::RefreshChapterStudyCacheUseCase).bind<RefreshChapterStudyCache>()
+    factoryOf(::ObserveStudyPaneOpenUseCase).bind<ObserveStudyPaneOpen>()
+    factoryOf(::SetStudyPaneOpenUseCase).bind<SetStudyPaneOpen>()
     factoryOf(::ClearChapterStudyLocalDataUseCase).bind<ClearChapterStudyLocalData>()
 }

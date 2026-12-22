@@ -4,6 +4,7 @@ import com.quare.bibleplanner.feature.daystudy.domain.model.DayStudyPanelRatio
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class SetDayStudyPanelReadingFractionUseCaseTest {
     @Test
@@ -43,5 +44,19 @@ internal class SetDayStudyPanelReadingFractionUseCaseTest {
 
         // Then
         assertEquals(DayStudyPanelRatio.MAX, repository.lastSetFraction)
+    }
+
+    @Test
+    fun `GIVEN a disk that refuses the write WHEN setting THEN nothing is thrown`() = runTest {
+        // Given
+        val repository = FakeDayStudyPanelRatioRepository(initialFraction = null)
+        repository.writeError = IllegalStateException("disk full")
+        val useCase = SetDayStudyPanelReadingFractionUseCase(repository = repository)
+
+        // When
+        useCase(0.5f)
+
+        // Then
+        assertNull(repository.lastSetFraction)
     }
 }

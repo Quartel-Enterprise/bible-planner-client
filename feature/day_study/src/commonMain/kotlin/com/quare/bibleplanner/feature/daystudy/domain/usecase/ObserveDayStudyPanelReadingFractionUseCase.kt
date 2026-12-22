@@ -8,8 +8,9 @@ import kotlinx.coroutines.flow.map
 class ObserveDayStudyPanelReadingFractionUseCase(
     private val repository: DayStudyPanelRatioRepository,
 ) {
-    operator fun invoke(): Flow<Float> = repository.observeReadingFraction().map { fraction ->
-        (fraction ?: DayStudyPanelRatio.DEFAULT).coerceIn(
+    // Why: null until the person drags the divider, since the default share depends on the window's width.
+    operator fun invoke(): Flow<Float?> = repository.observeReadingFraction().map { fraction ->
+        fraction?.coerceIn(
             minimumValue = DayStudyPanelRatio.MIN,
             maximumValue = DayStudyPanelRatio.MAX,
         )

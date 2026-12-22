@@ -212,6 +212,76 @@ internal class ReadSelectionHandlerDragTest {
     }
 
     @Test
+    fun `GIVEN a finished drag WHEN dragging from another word THEN counts it as another phrase`() = runTest {
+        // Given
+        prepareScenario()
+        reader.drag(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "God",
+            ),
+        )
+
+        // When
+        reader.drag(
+            start = reader.positionInside(
+                verseNumber = 2,
+                word = "The",
+            ),
+            end = reader.positionInside(
+                verseNumber = 2,
+                word = "earth",
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = "The earth",
+            actual = reader.selection?.phraseQuote,
+        )
+        assertEquals(
+            expected = listOf("drag", "drag"),
+            actual = reader.trackedEvents.map { (_, params) -> params["method"] },
+        )
+    }
+
+    @Test
+    fun `GIVEN a held word WHEN the finger drags on from it THEN follows it without counting again`() = runTest {
+        // Given
+        prepareScenario()
+        reader.hold(
+            verseNumber = 1,
+            word = "beginning",
+        )
+
+        // When
+        reader.drag(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "God",
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = "beginning God",
+            actual = reader.selection?.phraseQuote,
+        )
+        assertEquals(
+            expected = listOf("hold"),
+            actual = reader.trackedEvents.map { (_, params) -> params["method"] },
+        )
+    }
+
+    @Test
     fun `GIVEN a selected verse WHEN dragging over words THEN replaces it with the phrase`() = runTest {
         // Given
         prepareScenario()

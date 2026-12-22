@@ -35,6 +35,8 @@ internal class ReadSelectionHandler(
 ) {
     private var isHintSetAsSeen = false
 
+    private var dragStart: VersePosition? = null
+
     val selection: StateFlow<VerseSelection?> = selectionUseCases.observeVerseSelection()
 
     // Why: the selection changes at every word a drag crosses, which leaves the prompts as they were.
@@ -63,8 +65,7 @@ internal class ReadSelectionHandler(
             verseNumber = verseNumber,
         )
         val verseNumbers = selection?.verseNumbers.orEmpty()
-        // Why: the panel of a selection takes the place of the message, and may paint over what it would undo.
-        phraseHighlighter.dismissNotice()
+        phraseHighlighter.onSelectionOpened()
         if (selection == null) {
             navigator.navigateBack()
         }
@@ -87,21 +88,22 @@ internal class ReadSelectionHandler(
                 chapters = chapters,
             )
 
-            is ReadPhraseUiEvent.OnVerseTextHold -> startPhrase(
-                phrase = chapters.getPhrase(
-                    chapter = event.chapter,
-                    start = event.position,
-                    end = event.position,
-                ),
-                method = METHOD_HOLD,
-            )
+            is ReadPhraseUiEvent.OnVerseTextHold -> {
+                // Why: the finger may drag on from the word it held, which is still the same phrase.
+                dragStart = event.position
+                startPhrase(
+                    phrase = chapters.getPhrase(
+                        chapter = event.chapter,
+                        start = event.position,
+                        end = event.position,
+                    ),
+                    method = METHOD_HOLD,
+                )
+            }
 
             is ReadPhraseUiEvent.OnPhraseDrag -> dragPhrase(
-                chapters.getPhrase(
-                    chapter = event.chapter,
-                    start = event.start,
-                    end = event.end,
-                ),
+                event = event,
+                chapters = chapters,
             )
 
             is ReadPhraseUiEvent.OnPhraseHandleMove -> moveHandle(
@@ -170,7 +172,7 @@ internal class ReadSelectionHandler(
         method: String,
     ) {
         if (phrase.isEmpty()) return
-        phraseHighlighter.dismissNotice()
+        phraseHighlighter.onSelectionOpened()
         selectionUseCases.selectPhrase(phrase)
         trackEvent(
             name = AnalyticsEventNames.PHRASE_SELECTED,
@@ -183,12 +185,21 @@ internal class ReadSelectionHandler(
         if (method != METHOD_HIGHLIGHT) setHintAsSeen()
     }
 
-    private fun dragPhrase(phrase: List<PhraseFragment>) {
-        val current = selection.value?.takeIf(VerseSelection::isPhrase)
-        if (current != null && current.chapter == phrase.firstOrNull()?.ref?.chapter) {
+    // Why: the start of a drag stays where the pointer went down, so another start is another drag.
+    private fun dragPhrase(
+        event: ReadPhraseUiEvent.OnPhraseDrag,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val phrase = chapters.getPhrase(
+            chapter = event.chapter,
+            start = event.start,
+            end = event.end,
+        )
+        if (phrase.isEmpty()) return
+        val isSameDrag = dragStart == event.start && selection.value?.takeIf { it.isPhrase }?.chapter == event.chapter
+        dragStart = event.start
+        if (isSameDrag) {
             selectionUseCases.selectPhrase(phrase)
-            // Why: a phrase opened by tapping a highlight still leaves the hint pending until the first drag.
-            setHintAsSeen()
         } else {
             startPhrase(
                 phrase = phrase,
@@ -204,7 +215,7 @@ internal class ReadSelectionHandler(
         chapters: List<ReadChapterUiModel>,
     ) {
         val target = word.firstOrNull() ?: return
-        val isBeforePhrase = target.getStart() isBefore current.getPhraseStart()
+        val isBeforePhrase = target.getStart() < current.getPhraseStart()
         val phrase = chapters.getPhrase(
             chapter = current.chapter,
             start = if (isBeforePhrase) target.getStart() else current.getPhraseStart(),
@@ -233,7 +244,7 @@ internal class ReadSelectionHandler(
             when (event.handle) {
                 PhraseHandle.START -> chapters.getPhrase(
                     chapter = current.chapter,
-                    start = if (event.position isBefore end) {
+                    start = if (event.position < end) {
                         event.position
                     } else {
                         end.copy(offset = end.offset - 1)
@@ -244,7 +255,7 @@ internal class ReadSelectionHandler(
                 PhraseHandle.END -> chapters.getPhrase(
                     chapter = current.chapter,
                     start = start,
-                    end = if (start isBefore event.position) {
+                    end = if (start < event.position) {
                         event.position
                     } else {
                         start.copy(offset = start.offset + 1)
@@ -273,7 +284,10 @@ internal class ReadSelectionHandler(
             start = start,
             end = end,
         ),
-        textByVerse = getVerses(chapter).associate { verse -> verse.number to verse.text },
+        // Why: a gesture asks at pointer rate, and only the verses it runs through are read.
+        textByVerse = getVerses(chapter)
+            .filter { verse -> verse.number in minOf(start, end).verseNumber..maxOf(start, end).verseNumber }
+            .associate { verse -> verse.number to verse.text },
     )
 
     private fun List<ReadChapterUiModel>.getHighlightedPhrase(

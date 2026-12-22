@@ -3,7 +3,6 @@ package com.quare.bibleplanner.core.verseannotations.domain.factory
 import com.quare.bibleplanner.core.utils.findWholeWords
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
-import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 
 internal class PhraseFragmentFactory {
@@ -11,8 +10,7 @@ internal class PhraseFragmentFactory {
         selection: PhraseSelection,
         textByVerse: Map<Int, String>,
     ): List<PhraseFragment> {
-        val (start, end) = listOf(selection.start, selection.end)
-            .sortedWith(compareBy(VersePosition::verseNumber, VersePosition::offset))
+        val (start, end) = listOf(selection.start, selection.end).sorted()
         if (start == end) {
             return listOfNotNull(
                 createWordOrNull(
