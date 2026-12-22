@@ -37,6 +37,7 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
     isCheckingForUpdate: false,
     isPrivacyOptionsVisible: false,
     isRatingStoreChooserVisible: false,
+    isMobileAppRowVisible: false,
     ...overrides,
   }
 }

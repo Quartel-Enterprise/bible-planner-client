@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -10,11 +9,8 @@ import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
+import com.quare.bibleplanner.feature.episodes.loadedPlayerState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeVoteRequestModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,7 +24,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 
 internal class EpisodePlayerVoteActionsTest {
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -394,60 +389,7 @@ internal class EpisodePlayerVoteActionsTest {
         language = Language.PORTUGUESE_BRAZIL,
     )
 
-    private fun loaded(vote: EpisodeVoteModel?): EpisodePlayerUiState.Loaded = EpisodePlayerUiState.Loaded(
-        bookId = BookId.EXO,
-        bookName = "Exodus",
-        episodeNumber = 3,
-        episodeCount = 10,
-        finishedCount = 0,
-        title = "Episode 3",
-        firstChapter = 1,
-        lastChapter = 4,
-        status = EpisodePlayerStatus.PLAYING,
-        failure = null,
-        position = Duration.ZERO,
-        duration = Duration.ZERO,
-        isAudioOnly = false,
-        isTranscriptOpen = false,
-        frame = null,
-        subtitle = null,
-        speakerName = null,
-        transcript = emptyList(),
-        currentLineNumber = null,
-        timelineParts = emptyList(),
-        currentTimelinePartIndex = null,
-        isSubtitlesEnabled = true,
-        isSpeakerNameShown = false,
-        isAutoPlayNextEnabled = true,
-        isTheaterModeEnabled = false,
-        language = Language.PORTUGUESE_BRAZIL,
-        languages = listOf(Language.ENGLISH, Language.PORTUGUESE_BRAZIL),
-        speed = 1f,
-        speedControl = EpisodeSpeedControlUiModel(
-            presets = listOf(1f),
-            min = 0.25f,
-            max = 2f,
-            step = 0.05f,
-            slower = 0.95f,
-            faster = 1.05f,
-        ),
-        sleepTimer = EpisodeSleepTimerUiModel(
-            selectedOption = ListeningSleepTimerOption.OFF,
-            options = ListeningSleepTimerOption.entries,
-            remaining = null,
-        ),
-        openSheet = null,
-        nextEpisode = null,
-        hasPreviousEpisode = true,
-        episodes = emptyList(),
-        isFinished = false,
-        vote = vote,
-        download = EpisodeRowDownload.Hidden,
-        countdownSeconds = null,
-        shareLink = "https://www.bibleplanner.app/e/exo/3",
-        shareLinkAtPosition = null,
-        pendingCelebrationEpisodeCount = null,
-    )
+    private fun loaded(vote: EpisodeVoteModel?): EpisodePlayerUiState.Loaded = loadedPlayerState().copy(vote = vote)
 
     @Test
     fun `GIVEN a session whose refresh failed WHEN tapping a thumb THEN says it failed without a login`() =

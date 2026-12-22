@@ -31,6 +31,7 @@ import org.koin.dsl.module
 
 const val CONTENT_BUCKET = "content"
 const val AVATARS_BUCKET = "avatars"
+const val NOTE_DRAWINGS_BUCKET = "note-drawings"
 
 val supabaseModule = module {
     single<SessionAuditStore> {
@@ -70,6 +71,9 @@ val supabaseModule = module {
     }
     single<BucketApi>(named(AVATARS_BUCKET)) {
         get<SupabaseClient>().storage.from(AVATARS_BUCKET)
+    }
+    single<BucketApi>(named(NOTE_DRAWINGS_BUCKET)) {
+        get<SupabaseClient>().storage.from(NOTE_DRAWINGS_BUCKET)
     }
 }
 

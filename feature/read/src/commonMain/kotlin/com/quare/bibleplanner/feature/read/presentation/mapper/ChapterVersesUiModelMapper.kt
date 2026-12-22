@@ -36,6 +36,7 @@ internal class ChapterVersesUiModelMapper {
                             noteId = noteId,
                             verseNumber = number,
                             noteVerseNumbers = annotations.noteVerseNumbersById.getValue(noteId),
+                            isHandwritten = noteId in annotations.handwrittenNoteIds,
                         )
                     },
                 )
@@ -56,6 +57,7 @@ internal class ChapterVersesUiModelMapper {
         noteId: String,
         verseNumber: Int,
         noteVerseNumbers: List<Int>,
+        isHandwritten: Boolean,
     ): VerseNoteMarkUiModel = VerseNoteMarkUiModel(
         noteId = noteId,
         noteVerseNumbers = noteVerseNumbers,
@@ -65,5 +67,6 @@ internal class ChapterVersesUiModelMapper {
             verseNumber == noteVerseNumbers.last() -> VerseNoteMarkPosition.LAST
             else -> VerseNoteMarkPosition.MIDDLE
         },
+        isHandwritten = isHandwritten,
     )
 }

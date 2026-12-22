@@ -22,6 +22,7 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'delete_version',
   'donation',
   'pix_qr',
+  'mobile_app',
   'login',
   'login_warning',
   'login_sync_nudge',

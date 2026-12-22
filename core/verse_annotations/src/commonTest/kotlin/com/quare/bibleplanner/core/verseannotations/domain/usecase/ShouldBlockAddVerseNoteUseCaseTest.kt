@@ -95,6 +95,7 @@ internal class ShouldBlockAddVerseNoteUseCaseTest {
         ),
         verseNumbers = listOf(index + 1),
         text = "Note $index",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = 1L,
         updatedAtEpochMillis = 1L,
     )

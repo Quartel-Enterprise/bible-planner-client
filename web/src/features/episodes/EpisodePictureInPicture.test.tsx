@@ -208,17 +208,21 @@ describe('the episode in Picture-in-Picture', () => {
     for (const key of [' ', 'ArrowLeft', 'ArrowRight', 'c']) fireEvent.keyDown(body, { key })
     // Why: Space on a button presses that button, and the full screen, theater, transcript and mini player are the tab's.
     fireEvent.keyDown(within(body).getByRole('button', { name: 'Forward 10 seconds' }), { key: ' ' })
-    for (const key of ['f', 't', 'r', 'i']) fireEvent.keyDown(body, { key })
+    for (const key of ['f', 't', 'r', 'i', '?']) fireEvent.keyDown(body, { key })
+    fireEvent.keyDown(body, { key: '5' })
 
-    expect(events.handlePictureInPictureControlClick.mock.calls).toEqual([['play_pause'], ['skip_backward'], ['skip_forward']])
-    expect(events.handleSubtitlesToggle).toHaveBeenCalledOnce()
-    expect(events.handleTheaterModeToggle).not.toHaveBeenCalled()
-    expect(events.handleTranscriptOpen).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress.mock.calls).toEqual([
+      ['play_pause', false],
+      ['skip_backward_short', false],
+      ['skip_forward_short', false],
+      ['subtitles', false],
+    ])
+    expect(events.handleShortcutPercentPress.mock.calls).toEqual([[50]])
     expect(events.handleCloseClick).not.toHaveBeenCalled()
 
     update({ status: 'loading' })
     fireEvent.keyDown(body, { key: 'ArrowRight' })
-    expect(events.handlePictureInPictureControlClick).toHaveBeenCalledTimes(3)
+    expect(events.handleShortcutPress).toHaveBeenCalledTimes(4)
   })
 
   it('leaves the hidden page as it was while the window follows the episode, and catches up on the return', async () => {

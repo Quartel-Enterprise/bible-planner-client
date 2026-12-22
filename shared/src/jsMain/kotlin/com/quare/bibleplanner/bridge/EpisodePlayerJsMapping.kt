@@ -10,6 +10,10 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkSha
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareSource
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutRefusal
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
@@ -22,6 +26,9 @@ import kotlin.time.DurationUnit
 // Why: the keys React sends back; one this app doesn't know (a newer web build) is null, and ignored.
 internal fun String.toEpisodePlayerSheetOrNull(): EpisodePlayerSheet? =
     EpisodePlayerSheet.entries.find { it.key == this }
+
+internal fun String.toEpisodePlayerShortcutOrNull(): EpisodePlayerShortcut? =
+    EpisodePlayerShortcut.entries.find { it.key == this }
 
 internal fun String.toLinkShareMethodOrNull(): EpisodeLinkShareMethod? =
     EpisodeLinkShareMethod.entries.find { method -> method.analyticsValue == this }
@@ -69,10 +76,23 @@ internal class EpisodeRowsJsCache {
     }
 }
 
+// Why: the ViewModel keeps one list of shortcuts, so React gets one array and its key listener isn't set up each tick.
+internal class ShortcutsJsCache {
+    private var cache: Pair<List<EpisodePlayerShortcutUiModel>, Array<JsEpisodePlayerShortcut>>? = null
+
+    fun toJsShortcuts(shortcuts: List<EpisodePlayerShortcutUiModel>): Array<JsEpisodePlayerShortcut> {
+        cache?.let { (cachedShortcuts, jsShortcuts) -> if (cachedShortcuts === shortcuts) return jsShortcuts }
+        val jsShortcuts = shortcuts.map { it.toJs() }.toTypedArray()
+        cache = shortcuts to jsShortcuts
+        return jsShortcuts
+    }
+}
+
 internal fun EpisodePlayerUiState.toJs(
     transcriptCache: TranscriptJsCache,
     partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
+    shortcutsCache: ShortcutsJsCache,
 ): JsEpisodePlayerState = when (this) {
     is EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
         status = "loading",
@@ -97,6 +117,7 @@ internal fun EpisodePlayerUiState.toJs(
             transcriptCache = transcriptCache,
             partsCache = partsCache,
             rowsCache = rowsCache,
+            shortcutsCache = shortcutsCache,
         ),
     )
 }
@@ -105,6 +126,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     transcriptCache: TranscriptJsCache,
     partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
+    shortcutsCache: ShortcutsJsCache,
 ): JsEpisodePlayer = JsEpisodePlayer(
     bookId = bookId.name,
     bookName = bookName,
@@ -158,6 +180,35 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     shareLink = shareLink,
     shareLinkAtPosition = shareLinkAtPosition,
     pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
+    shortcuts = shortcutsCache.toJsShortcuts(shortcuts),
+    shortcutEdit = shortcutEdit?.toJs(),
+    isAnyShortcutChanged = isAnyShortcutChanged,
+)
+
+private fun EpisodePlayerShortcutEditUiModel.toJs(): JsEpisodePlayerShortcutEdit {
+    val conflict = refusal as? EpisodePlayerShortcutRefusal.Conflict
+    val reserved = refusal as? EpisodePlayerShortcutRefusal.Reserved
+    return JsEpisodePlayerShortcutEdit(
+        shortcut = shortcut.key,
+        key = key,
+        refusal = when (refusal) {
+            null -> null
+            EpisodePlayerShortcutRefusal.Unsupported -> "unsupported"
+            is EpisodePlayerShortcutRefusal.Reserved -> "reserved"
+            is EpisodePlayerShortcutRefusal.Conflict -> "conflict"
+        },
+        refusedKey = conflict?.key ?: reserved?.key,
+        conflictingShortcut = conflict?.shortcut?.key,
+    )
+}
+
+private fun EpisodePlayerShortcutUiModel.toJs(): JsEpisodePlayerShortcut = JsEpisodePlayerShortcut(
+    shortcut = shortcut.key,
+    group = shortcut.group.key,
+    keys = keys.toTypedArray(),
+    skippedSeconds = shortcut.skippedSeconds,
+    isEditable = shortcut.isEditable,
+    emptySlotCount = emptySlotCount,
 )
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)

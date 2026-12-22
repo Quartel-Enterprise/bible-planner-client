@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Keyboard,
   Link,
   Maximize,
   Minimize,
@@ -25,12 +26,20 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { copyText } from '@/lib/links'
 import { TheaterModeIcon } from './EpisodeStageButtons'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
 import { chaptersText, clock } from './playerFormat'
 import type { StageActions } from './stageActions'
+import { useShortcutText } from './useShortcutText'
+
+/** The key that does what the item does; nothing once another shortcut took it. */
+function ShortcutKeyText({ shortcut }: { shortcut: EpisodePlayerShortcutKey }) {
+  const text = useShortcutText(shortcut)
+  return text === undefined ? null : <ContextMenuShortcut>{text}</ContextMenuShortcut>
+}
 
 /**
  * The right-click menu of the stage (board desktopMenu): copying the episode's link, as it is or at this moment, then the
@@ -109,20 +118,20 @@ export function EpisodeStageMenu({
           >
             <ChevronDown aria-hidden />
             {strings.minimize}
-            <ContextMenuShortcut>I</ContextMenuShortcut>
+            <ShortcutKeyText shortcut="minimize" />
           </ContextMenuItem>
           {actions.fullScreen.isSupported && (
             <ContextMenuItem onSelect={actions.fullScreen.toggle}>
               {actions.fullScreen.isFullScreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
               {actions.fullScreen.isFullScreen ? strings.exitFullScreen : strings.fullScreen}
-              <ContextMenuShortcut>F</ContextMenuShortcut>
+              <ShortcutKeyText shortcut="full_screen" />
             </ContextMenuItem>
           )}
           {theater !== null && (
             <ContextMenuItem onSelect={theater.toggle}>
               <TheaterModeIcon isOn={theater.isOn} />
               {theater.isOn ? strings.exitTheaterMode : strings.theaterMode}
-              <ContextMenuShortcut>T</ContextMenuShortcut>
+              <ShortcutKeyText shortcut="theater_mode" />
             </ContextMenuItem>
           )}
           <ContextMenuItem
@@ -145,7 +154,7 @@ export function EpisodeStageMenu({
           >
             {player.isSubtitlesEnabled ? <CaptionsOff aria-hidden /> : <Captions aria-hidden />}
             {player.isSubtitlesEnabled ? strings.hideSubtitles : strings.showSubtitles}
-            <ContextMenuShortcut>C</ContextMenuShortcut>
+            <ShortcutKeyText shortcut="subtitles" />
           </ContextMenuItem>
           <ContextMenuItem
             onSelect={() => {
@@ -156,7 +165,16 @@ export function EpisodeStageMenu({
           >
             <TextQuote aria-hidden />
             {player.isTranscriptOpen ? strings.closeTranscript : strings.openTranscript}
-            <ContextMenuShortcut>R</ContextMenuShortcut>
+            <ShortcutKeyText shortcut="transcript" />
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              events.handleSheetOpen('shortcuts')
+            }}
+          >
+            <Keyboard aria-hidden />
+            {strings.shortcuts}
+            <ShortcutKeyText shortcut="shortcuts_list" />
           </ContextMenuItem>
         </ContextMenuGroup>
         <ContextMenuSeparator />

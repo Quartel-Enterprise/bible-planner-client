@@ -877,6 +877,7 @@ internal class VerseSelectionViewModelPhraseTest {
                     keySelector = { it.value },
                     valueTransform = { it.key },
                 ),
+                handwrittenNoteIds = emptySet(),
             ),
             isPro = isPro,
             isColorApplied = isColorApplied,

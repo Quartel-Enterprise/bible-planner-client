@@ -168,6 +168,8 @@ internal class EpisodePlayerUiStateMapper(
                     )
                 },
             pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
+            shortcuts = local.shortcuts,
+            shortcutEdit = local.shortcutEdit,
         )
     }
 
