@@ -16,6 +16,7 @@ on:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
       - '.github/actions/select-xcode/**'
+      - 'scripts/ci/ios-app-*.sh'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -28,6 +29,16 @@ on:
       # Config.xcconfig includes it.
       - 'version.xcconfig'
       - '!**/*.md'
+      # The source sets no Apple target compiles: a change to the Android, JVM or web side of the
+      # modules alone asks for no macOS runner. macos-app's "Look at what the change reaches" leaves
+      # the same ones out.
+      - '!**/src/androidMain/**'
+      - '!**/src/androidHostTest/**'
+      - '!**/src/jvmMain/**'
+      - '!**/src/jvmTest/**'
+      - '!**/src/jsMain/**'
+      - '!**/src/jsTest/**'
+      - '!**/src/webMain/**'
   push:
     branches:
       - main
@@ -35,6 +46,7 @@ on:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
       - '.github/actions/select-xcode/**'
+      - 'scripts/ci/ios-app-*.sh'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -47,6 +59,16 @@ on:
       # Config.xcconfig includes it.
       - 'version.xcconfig'
       - '!**/*.md'
+      # The source sets no Apple target compiles: a change to the Android, JVM or web side of the
+      # modules alone asks for no macOS runner. macos-app's "Look at what the change reaches" leaves
+      # the same ones out.
+      - '!**/src/androidMain/**'
+      - '!**/src/androidHostTest/**'
+      - '!**/src/jvmMain/**'
+      - '!**/src/jvmTest/**'
+      - '!**/src/jsMain/**'
+      - '!**/src/jsTest/**'
+      - '!**/src/webMain/**'
 
 permissions:
   contents: read
@@ -209,10 +231,21 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
+      # Two commits: on a pull request, GitHub's merge of it with its base, and that base, its first parent, which
+      # "Look at what the change reaches" compares it with.
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 2
+
+      # Says which of the steps below the pull request's change can't reach (see the script, and docs/ci.md, "What a
+      # change reaches"). An answer other than "false" runs the step, so every step runs on main, where this one
+      # doesn't: that run also stands for the pushes it replaced in the queue (see `concurrency` above), which its own
+      # diff wouldn't list.
+      - name: Look at what the change reaches
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: scripts/ci/ios-app-look-at-what-the-change-reaches.sh
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -248,12 +281,17 @@ jobs:
           key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
 
+      # Not on a pull request that changes the Swift apps alone: every module is as its base compiled it, and the
+      # Xcode build below still compiles the ones the framework links.
       - name: Compile every module for macOS
+        if: steps.changes.outputs.kotlin != 'false'
         run: ./gradlew compileKotlinMacosArm64
 
       # Why: the photo size reader is ImageIO code, and the Mac's billing sits on its StoreKit bridge: only Apple runs
-      # them, so their tests run on this Mac.
+      # them, so their tests run on this Mac. Not on a pull request that changes nothing under core/ and nothing of
+      # the build: both modules sit under core/, with every module they depend on.
       - name: Run the Apple-only tests
+        if: steps.changes.outputs.tests != 'false'
         run: ./gradlew :core:image:macosArm64Test :core:provider:billing:macosArm64Test
 
       # As for iosApp above: the Mac's real file is gitignored, and with one in the folder the "Upload Crashlytics

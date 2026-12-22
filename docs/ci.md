@@ -197,6 +197,51 @@ entry is saved after the job succeeds, and only when the restore was not an exac
 exists is never overwritten, so the entry is refreshed when the version catalog changes, not when a
 module starts depending on a library already in it, whose cache the links then compile each run.
 
+### The macOS queue
+
+The Free plan runs five macOS jobs at once for the whole organization, standard and larger runners
+together (Pro and Team allow five too, Enterprise fifty), and Blitz Split's `apple` workflow shares
+them. GitHub hands out fewer. The figures of this page about the queue count the runs created until
+14:36 UTC of 2026-12-22. By then that day had `ios-app` runs of 146 pushes to 37 pull requests and
+of 31 pushes to `main`: fewer than five macOS jobs were running for about three quarters of the time
+one was waiting, and the waits are those of a queue of three runners. Of the organization's 400
+macOS job attempts, 156 got a runner, after a median of 15 minutes and 42 at the 90th percentile,
+and 158 were cancelled without one, 72 of them after waiting 14 minutes or more. A quiet day shows
+the same shortage: on 2026-12-15 more than a third of the jobs missed their first assignment.
+
+So the queue is short of runners, and no order of the jobs makes up for that. A push costs about 26
+runner-minutes (`xcode-build` 11.5, `macos-app` 15), and a stack of pull requests multiplies the
+pushes: a fix on a lower branch is merged into each branch above it, and every merge is a push. Those
+hours' pushes, replayed through a model of the queue (runners handed out in arrival order, a newer
+push cancelling the jobs of the one before):
+
+| | Wait for a runner (median / p90) | Last push to green (median / p90) |
+|---|---|---|
+| As it ran, three runners | 18 / 30 min | 34 / 49 min |
+| Five runners | 1 / 9 min | 18 / 25 min |
+| Three runners and a Mac of our own, taken as three times as fast | 1 / 7 min | 15 / 22 min |
+| Asking for the runners once the commit's Linux build passed | 9 / 22 min | 42 / 55 min |
+| Asking only for a commit with the `merge-when-green` label and a green Linux build | 3 / 19 min | 38 / 49 min |
+| The two trims of [What a change reaches](#what-a-change-reaches) | 14 / 27 min | 33 / 46 min |
+
+Holding the macOS jobs back saves runner-minutes (7% and 26% in those two rows) but no time: the wait
+it removes comes back as the Linux build it waits for. What shortens the way to green is more runners
+or less work per push:
+
+- **A Mac of our own as one more runner.** A self-hosted runner is free of GitHub's charges on a
+  public repository. It needs what a public repository asks of one: an approval before any outside
+  contributor's workflow runs, a macOS user of its own, so that a job never touches a developer's
+  Gradle home, and a Linux job that picks the hosted label while the Mac is off.
+- **No Gradle on a push that changes none of its inputs.** By the head commits' trees (`core/`,
+  `feature/`, `shared/`, `build-logic/`, `gradle/` and the root's Gradle files), 27% of the pull
+  requests' `ios-app` runs of 2026-12-08 to 2026-12-22 built Kotlin that an earlier push of the same
+  pull request, or a commit of `main`, had already built. Each compiled again what `main`'s cache
+  lacked and linked the framework again, which no cache keeps: the minutes those jobs took beyond
+  five each, about what the Swift build needs, were 14% of the fortnight's. Nothing reuses a linked
+  framework yet.
+- **A plan or a runner that is paid for.** Enterprise raises the limit to fifty and is priced per
+  member; larger runners are billed per minute on a public repository too.
+
 ## Merge when green
 
 Adding the `merge-when-green` label to a pull request makes the `merge-when-green` workflow squash
@@ -605,10 +650,52 @@ this job's `~/.konan` entry and decodes the real plist, iOS's, from the `GOOGLE_
 instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the only build that signs the Mac
 app.
 
-It runs only when a pull request touches `iosApp/`, `shared/`, `feature/`, `core/`,
-`build-logic/`, the Gradle files, `.github/actions/gradle/`, `version.xcconfig` (which `Config.xcconfig` includes) or the
-workflow itself, and starts with the `review-gate` job. It is not a required check, so a pull request
-it skips is not held; `merge-when-green` waits for it when it runs.
+### What a change reaches
+
+Each run asks for two of the few macOS runners (see [The macOS queue](#the-macos-queue)), so the
+workflow leaves out what a change can't reach, at two levels.
+
+**What starts it.** A pull request, or a push to `main`, that touches `iosApp/`, `shared/`,
+`feature/`, `core/`, `build-logic/`, the Gradle files, `.github/actions/gradle/`,
+`.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
+Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
+start it, and neither do the source sets no Apple target compiles: `androidMain`, `androidHostTest`,
+`jvmMain`, `jvmTest`, `jsMain`, `jsTest` and `webMain`. `paths` names each of them rather than a
+prefix, so a source set added later starts the workflow until someone decides it shouldn't. A
+`commonTest` still starts it: `:core:image` and `:core:provider:billing` compile theirs for the Mac.
+The run starts with the `review-gate` job. It is not a required check, so a pull request it skips is
+not held; `merge-when-green` waits for it when it runs.
+
+**What `macos-app` skips.** On a pull request, its `Look at what the change reaches` step reads the
+paths the change touches, from GitHub's merge of the pull request against its base
+(`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`), and two steps follow its answers:
+
+- **`Compile every module for macOS`** is skipped on a change to the Swift apps alone: nothing under
+  `core/`, `feature/` or `shared/`, and no Gradle file. Every module is as the base compiled it, and
+  the Xcode build still compiles the ones the framework links.
+- **`Run the Apple-only tests`** is skipped on a change that touches nothing under `core/` and
+  nothing of the build (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`).
+  Both tested modules sit under `core/`, and so does every module they depend on, all the way
+  down.
+
+A change to the workflow, to the Gradle or the Xcode action or to the script runs every step, so it
+is seen working before it merges. So does a diff that fails or lists no file, and so does every run
+of `main`, which also stands for the pushes it replaced in the queue (see
+[Concurrency on main](#concurrency-on-main)) and whose own diff wouldn't list them.
+
+The script's tests (`node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs`, in
+`build-and-test`'s `store-art-scripts` job) hold the script and `paths` to the same source sets. They
+also follow what the build scripts of the Apple-only tests' modules depend on, module after module,
+and fail when one sits outside `core/`: widen the script's `tests` rule then. The module graph's
+rules (see [Module graph](code-quality.md#module-graph)) wouldn't hold that: they leave the test
+source sets out.
+
+Both jobs run on every other change, a Swift one included: the folder `iosApp/iosApp` belongs to both
+apps' targets (the Mac's leaves 13 of its files out), so only a change to `iosApp/macosApp/` alone
+could spare `xcode-build`, which one pull request in a fortnight was. Replayed over the pull
+requests' runs since `macos-app` gained its tests step, at 16:28 UTC of 2026-12-15 (268 runs, 3,150
+runner-minutes), the two levels save 4% of the minutes: the five runs of two web-only pull requests
+never start, and 36 `macos-app` jobs skip the tests.
 
 ## Screenshot tests
 
@@ -789,6 +876,8 @@ To check a change to `renovate.json` before it merges:
   [Fixes and the review gate](#fixes-and-the-review-gate)). Add it to both lists of
   `merge-when-green.yml` too (see [Merge when green](#merge-when-green)).
 - If it has a macOS job on pull requests or on `main`, add it to the `workflow_run` list of
-  `rerun-unassigned-jobs.yml` (see [macOS runners](#macos-runners)).
+  `rerun-unassigned-jobs.yml` (see [macOS runners](#macos-runners)), and leave out of its `paths`
+  what no Apple target compiles, as `ios-app` does (see [What a change reaches](#what-a-change-reaches)):
+  macOS runners are the ones pull requests wait for.
 - Set up Gradle through `./.github/actions/gradle`, pass `secrets.GRADLE_ENCRYPTION_KEY`, and pick
   one of the two cache switches above if the job is not a default reader.
