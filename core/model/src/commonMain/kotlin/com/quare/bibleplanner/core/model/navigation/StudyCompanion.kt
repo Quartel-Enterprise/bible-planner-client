@@ -26,13 +26,17 @@ internal fun MutableList<NavKey>.syncStudyPanelCompanion(
 /*
  * Why: without a pane, a study that only came along with one has nowhere to show, and left on the stack it would cover
  * the reader as a page nobody opened, also from under a verse selection or a sheet. A study the person opened over the
- * text stays, unless it was sitting in the pane that is closing now.
+ * text stays, unless it was sitting in the pane that is closing now: only the last reader has the pane, so a study opened
+ * over an older reader further down (before a cross reference opened another chapter) is a page and stays.
  */
-fun List<NavKey>.toStackWithoutHiddenStudies(isClosingStudyPane: Boolean): List<NavKey> =
-    filterIndexed { index, route ->
+fun List<NavKey>.toStackWithoutHiddenStudies(isClosingStudyPane: Boolean): List<NavKey> {
+    val paneStudyIndex = indexOfLast { route -> route is ReadNavRoute } + 1
+    return filterIndexed { index, route ->
         val study = (route as? ChapterStudyNavRoute)?.takeIf { getOrNull(index - 1) is ReadNavRoute }
-        study == null || !(isClosingStudyPane || study.isCompanion)
+        val isInClosingPane = isClosingStudyPane && index == paneStudyIndex
+        study == null || !(isInClosingPane || study.isCompanion)
     }
+}
 
 fun List<NavKey>.hasStudyCompanionOnTop(): Boolean =
     lastOrNull() is ChapterStudyNavRoute && getOrNull(lastIndex - 1) is ReadNavRoute

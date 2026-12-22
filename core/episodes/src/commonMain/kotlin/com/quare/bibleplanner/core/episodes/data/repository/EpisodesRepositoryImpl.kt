@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.repository
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeCatalogStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
@@ -25,12 +26,14 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -42,6 +45,8 @@ internal class EpisodesRepositoryImpl(
     private val seriesFetcher: EpisodeSeriesFetcher,
     private val accessRequester: EpisodeAccessRequester,
     private val offlineSource: EpisodeOfflineSource,
+    private val catalogStore: EpisodeCatalogStore,
+    private val applicationScope: ApplicationScope,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val observeIsProUser: ObserveIsProUser,
@@ -138,10 +143,34 @@ internal class EpisodesRepositoryImpl(
                 )
             }
         }
+        // Why: whoever waits for the catalog doesn't wait for the disk.
+        applicationScope.launch { catalogStore.save(dtos) }
         return result
     }
 
+    override suspend fun findSavedSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel? {
+        mutex.withLock { seriesCache[bookId] }?.let { cached -> return cached.result }
+        val catalog = catalogStore.findOrNull() ?: return null
+        val dto = catalog.find { series -> bookSlugMapper.fromSlug(series.book) == bookId }
+            ?: return EpisodeSeriesResultModel.NotPublished
+        return suspendRunCatching {
+            EpisodeSeriesResultModel.Success(
+                seriesMapper.toModel(
+                    bookId = bookId,
+                    dto = dto,
+                ),
+            )
+        }.getOrNull()
+    }
+
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel {
+        val result = fetchPublishedSeries(bookId)
+        if (result !is EpisodeSeriesResultModel.Failed) return result
+        // Why: a book with downloads keeps the series it was downloaded with, so it opens offline too.
+        return findOfflineSeriesOrNull(bookId) ?: result
+    }
+
+    override suspend fun fetchPublishedSeries(bookId: BookId): EpisodeSeriesResultModel {
         val now = currentTimestampProvider.getCurrentTimestamp()
         mutex
             .withLock { seriesCache[bookId] }
@@ -165,12 +194,6 @@ internal class EpisodesRepositoryImpl(
             EpisodeSeriesResultModel.Failed(catalogFailure)
         } else {
             fetchBookSeries(bookId)
-        }
-        // Why: a book with downloads keeps the series it was downloaded with, so it opens offline too.
-        if (result is EpisodeSeriesResultModel.Failed) {
-            findOfflineSeriesOrNull(bookId)?.let { offline ->
-                return offline
-            }
         }
         // Why: most books have no series, so "not published" is kept as long as a series, not asked for each visit.
         if (result !is EpisodeSeriesResultModel.Failed) {

@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
@@ -92,6 +93,8 @@ internal class NativeRootScreens(
         is CropPhotoNavRoute -> screenFactory.createCropPhotoScreen(route)
 
         is ReleaseNotesNavRoute -> screenFactory.createReleaseNotesScreen()
+
+        is LegalDocumentNavRoute -> screenFactory.createLegalDocumentScreen(route)
 
         BibleVersionSelectorRoute -> screenFactory.createBibleVersionScreen()
 

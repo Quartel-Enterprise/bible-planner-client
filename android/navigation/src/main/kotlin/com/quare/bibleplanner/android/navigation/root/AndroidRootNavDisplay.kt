@@ -121,6 +121,7 @@ fun AndroidRootNavDisplay(
     val canNavigateForward by appBackStack.canNavigateForward.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     // Why: the remembered study panel strategy keeps calling the latest commit, not the first one it was built with.
+    val currentGetReadingFraction by rememberUpdatedState(getReadingFraction)
     val currentOnReadingFractionCommit by rememberUpdatedState(onReadingFractionCommit)
     TrackDestinationEffect(backStack.lastOrNull())
     AppSnackbarEffect(snackbarHostState)
@@ -234,9 +235,6 @@ fun AndroidRootNavDisplay(
                 appBackStack.navigateBack()
             }
         }
-        val windowWidth = maxWidth.value
-        val readingFraction = getReadingFraction(windowWidth)
-        val readingFractionRange = getReadingFractionRange(windowWidth)
         val navigationTransitions = rememberNavigationTransitions()
         val bottomInsetPx = mainContentBottomInsetPx()
         val readerSidePane = remember { ReaderSidePaneState() }
@@ -267,11 +265,11 @@ fun AndroidRootNavDisplay(
                             SheetSceneStrategy(isLandscape = { isLandscape }),
                             DialogSceneStrategy(),
                             remember(fitsWideDialog) { WideDialogSceneStrategy(isEnabled = fitsWideDialog) },
-                            remember(isStudyPaneShown, readingFraction, readingFractionRange, studyPanelFoldSplit) {
+                            remember(isStudyPaneShown, studyPanelFoldSplit) {
                                 StudyPanelSceneStrategy(
                                     isStudyPaneShown = isStudyPaneShown,
-                                    readingFraction = readingFraction,
-                                    readingFractionRange = readingFractionRange,
+                                    getReadingFraction = { windowWidth -> currentGetReadingFraction(windowWidth) },
+                                    getReadingFractionRange = getReadingFractionRange,
                                     foldSplit = studyPanelFoldSplit,
                                     onReadingFractionCommit = { fraction -> currentOnReadingFractionCommit(fraction) },
                                 )

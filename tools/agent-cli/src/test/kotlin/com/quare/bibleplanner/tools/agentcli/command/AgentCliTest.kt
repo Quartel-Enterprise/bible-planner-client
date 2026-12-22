@@ -204,6 +204,48 @@ internal class AgentCliTest {
         }
 
     @Test
+    fun `GIVEN a pane kept open WHEN the session starts THEN the first reader already has its study`() = runTest {
+        // Given
+        isStudyPaneOpen.value = true
+        prepareScenario(isWide = true)
+
+        // When
+        openGenesisReader()
+
+        // Then
+        assertEquals(
+            expected = ChapterStudyNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                isCompanion = true,
+            ),
+            actual = session.stack.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a day on screen WHEN another page covers it and goes THEN tells the screen each time`() = runTest {
+        // Given
+        prepareScenario()
+        send("open DayNavRoute {\"dayNumber\": 2, \"weekNumber\": 1, \"readingPlanType\": \"BOOKS\"}")
+        val dayViewModel = session.topEntry.viewModels
+            .single()
+            .viewModel as DayScreenViewModel
+        val isShownFirst = dayViewModel.isShown.value
+
+        // When
+        openGenesisReader()
+        val isShownUnderReader = dayViewModel.isShown.value
+        send("back")
+
+        // Then
+        assertEquals(
+            expected = listOf(true, false, true),
+            actual = listOf(isShownFirst, isShownUnderReader, dayViewModel.isShown.value),
+        )
+    }
+
+    @Test
     fun `GIVEN a reader on a narrow window WHEN the study pane is kept open THEN shows no study`() = runTest {
         // Given
         prepareScenario()

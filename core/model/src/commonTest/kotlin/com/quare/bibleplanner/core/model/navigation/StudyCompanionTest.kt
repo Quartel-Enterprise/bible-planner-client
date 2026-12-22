@@ -100,6 +100,24 @@ internal class StudyCompanionTest {
     }
 
     @Test
+    fun `GIVEN a study opened by hand over an older reader WHEN the pane of a newer reader is closing THEN keeps it`() {
+        // Given
+        val routes = listOf(
+            mainRoute,
+            genesisReadRoute,
+            genesisOpenedStudyRoute,
+            exodusReadRoute,
+            exodusCompanionRoute,
+        )
+
+        // When
+        val result = routes.toStackWithoutHiddenStudies(isClosingStudyPane = true)
+
+        // Then
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisOpenedStudyRoute, exodusReadRoute), result)
+    }
+
+    @Test
     fun `GIVEN chapter studies with no reader right under them WHEN the pane is closing THEN keeps them`() {
         // Given
         val routes = listOf(

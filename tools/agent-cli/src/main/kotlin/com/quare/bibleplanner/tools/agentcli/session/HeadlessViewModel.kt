@@ -115,6 +115,13 @@ class HeadlessViewModel(
         )
     }
 
+    fun reportShown(isShown: Boolean) {
+        reportLayout(
+            eventName = SHOWN_CHANGE,
+            value = isShown,
+        )
+    }
+
     private fun reportLayout(
         eventName: String,
         value: Any,
@@ -218,6 +225,7 @@ class HeadlessViewModel(
     private companion object {
         const val ON_EVENT = "onEvent"
         const val WIDTH_CLASS_CHANGED = "OnWidthClassChanged"
+        const val SHOWN_CHANGE = "OnShownChange"
         const val STUDY_PANE_SUPPORT_CHANGED = "OnStudyPaneSupportChanged"
         const val ACTION_MAX_ITEMS = 20
     }

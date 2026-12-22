@@ -132,6 +132,52 @@ internal class AppBackStackTest {
     }
 
     @Test
+    fun `GIVEN a covered route WHEN closing it THEN keeps what covers it and drops the forward history`() {
+        // Given
+        val appBackStack = AppBackStack()
+        appBackStack.execute(NavigationCommand.Navigate(themeRoute))
+        appBackStack.execute(NavigationCommand.Navigate(logoutRoute))
+        appBackStack.navigateBack()
+        appBackStack.navigateForward()
+
+        // When
+        appBackStack.execute(NavigationCommand.Close(themeRoute))
+
+        // Then
+        assertEquals(listOf(mainRoute, logoutRoute), appBackStack.entries.value)
+        assertFalse(appBackStack.canNavigateForward.value)
+    }
+
+    @Test
+    fun `GIVEN a route on top WHEN closing it THEN pops it as back does`() {
+        // Given
+        val appBackStack = AppBackStack()
+        appBackStack.execute(NavigationCommand.Navigate(themeRoute))
+
+        // When
+        appBackStack.execute(NavigationCommand.Close(themeRoute))
+
+        // Then
+        assertEquals(listOf(mainRoute), appBackStack.entries.value)
+        assertTrue(appBackStack.canNavigateForward.value)
+    }
+
+    @Test
+    fun `GIVEN a route already popped WHEN closing it THEN keeps the stack and the forward history`() {
+        // Given
+        val appBackStack = AppBackStack()
+        appBackStack.execute(NavigationCommand.Navigate(themeRoute))
+        appBackStack.navigateBack()
+
+        // When
+        appBackStack.execute(NavigationCommand.Close(themeRoute))
+
+        // Then
+        assertEquals(listOf(mainRoute), appBackStack.entries.value)
+        assertTrue(appBackStack.canNavigateForward.value)
+    }
+
+    @Test
     fun `GIVEN a popped route WHEN navigating forward THEN pushes it again and disables forward`() {
         // Given
         prepareScenario()

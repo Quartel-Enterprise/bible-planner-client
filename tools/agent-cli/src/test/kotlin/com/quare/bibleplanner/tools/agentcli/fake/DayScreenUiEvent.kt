@@ -11,6 +11,10 @@ internal sealed interface DayScreenUiEvent {
         val isWide: Boolean,
     ) : DayScreenUiEvent
 
+    data class OnShownChange(
+        val isShown: Boolean,
+    ) : DayScreenUiEvent
+
     data class OnStudyPaneSupportChanged(
         val support: StudyPaneSupport,
     ) : DayScreenUiEvent

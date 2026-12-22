@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.read.presentation.shortcuts
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
+import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -37,6 +38,14 @@ internal class ReadShortcutsHandler(
             params = mapOf(AnalyticsParams.OPTION to option.key),
         )
         when (option) {
+            ReaderMoreOption.APPEARANCE -> {
+                trackEvent(
+                    name = AnalyticsEventNames.READER_APPEARANCE_OPENED,
+                    params = mapOf(AnalyticsParams.SOURCE to SOURCE_MORE_OPTIONS),
+                )
+                navigator.navigate(ReaderAppearanceNavRoute)
+            }
+
             ReaderMoreOption.ANNOTATIONS -> navigator.navigate(AnnotationsNavRoute)
 
             ReaderMoreOption.BIBLE_VERSIONS -> {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
@@ -28,5 +29,7 @@ internal fun rememberDisplayBackStack(
         wasStudyPaneShown = isStudyPaneShown
     }
     // Why: the frame before the effect runs already draws the stack without the study that lost its pane.
-    return if (isStudyPaneShown) backStack else backStack.toStackWithoutHiddenStudies(isClosingStudyPane)
+    return remember(isStudyPaneShown, isClosingStudyPane, backStack) {
+        if (isStudyPaneShown) backStack else backStack.toStackWithoutHiddenStudies(isClosingStudyPane)
+    }
 }

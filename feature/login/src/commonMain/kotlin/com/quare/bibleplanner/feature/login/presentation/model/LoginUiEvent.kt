@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.login.presentation.model
 
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -41,6 +42,15 @@ sealed interface LoginUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.LOGIN_STARTED,
             params = mapOf(AnalyticsParams.METHOD to provider.name.lowercase()),
+        )
+    }
+
+    // Why: tracked in the ViewModel, only when the tap really opens the text. The web links to the site's pages.
+    data class LegalLinkClick(
+        val page: LegalPage,
+    ) : LoginUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.LOGIN_LEGAL_LINK_CLICKED,
         )
     }
 

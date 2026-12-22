@@ -212,6 +212,10 @@ internal class StoreScreenshotsEpisodes(
         EpisodeSeriesResultModel.NotPublished
     }
 
+    override suspend fun fetchPublishedSeries(bookId: BookId): EpisodeSeriesResultModel = fetchSeries(bookId)
+
+    override suspend fun findSavedSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel = fetchSeries(bookId)
+
     override suspend fun fetchEpisodeMedia(
         bookId: BookId,
         episode: Int,

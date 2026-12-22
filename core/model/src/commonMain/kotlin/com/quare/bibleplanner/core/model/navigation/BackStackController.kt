@@ -88,6 +88,17 @@ class BackStackController(
         }
     }
 
+    fun close(
+        route: NavKey,
+        isStudyPaneShown: Boolean,
+    ) {
+        if (backStack.lastOrNull() == route) {
+            navigateBack(isStudyPaneShown)
+        } else if (backStack.remove(route)) {
+            forwardStack.clear()
+        }
+    }
+
     fun navigateForward() {
         forwardStack.removeLastOrNull()?.asReversed()?.forEach(backStack::add)
     }
@@ -99,10 +110,11 @@ class BackStackController(
      * shows when they close.
      */
     private fun showChapterStudyCompanion(route: ChapterStudyNavRoute) {
-        when (backStack.lastOrNull()) {
+        when (val top = backStack.lastOrNull()) {
             route -> Unit
 
-            is ChapterStudyNavRoute -> if (backStack.hasStudyCompanionOnTop()) {
+            // Why: a reader back on screen asks again for its chapter, which must not replace a study opened by hand.
+            is ChapterStudyNavRoute -> if (backStack.hasStudyCompanionOnTop() && !top.isStudyOf(route)) {
                 backStack.removeLastOrNull()
                 backStack.add(route)
             }
@@ -118,4 +130,7 @@ class BackStackController(
             }
         }
     }
+
+    private fun ChapterStudyNavRoute.isStudyOf(companion: ChapterStudyNavRoute): Boolean =
+        bookId == companion.bookId && chapterNumber == companion.chapterNumber
 }

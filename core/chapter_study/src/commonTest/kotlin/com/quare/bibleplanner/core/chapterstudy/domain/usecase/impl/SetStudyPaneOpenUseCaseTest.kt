@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterstudy.fake.FakeStudyPaneRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class SetStudyPaneOpenUseCaseTest {
@@ -23,5 +24,17 @@ internal class SetStudyPaneOpenUseCaseTest {
 
         // Then
         assertTrue(repository.isOpen.value)
+    }
+
+    @Test
+    fun `GIVEN a disk that refuses the write WHEN opening the pane THEN nothing is thrown`() = runTest {
+        // Given
+        repository.writeError = IllegalStateException("disk full")
+
+        // When
+        useCase(true)
+
+        // Then
+        assertFalse(repository.isOpen.value)
     }
 }

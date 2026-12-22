@@ -19,6 +19,9 @@ internal class DayScreenViewModel(
     val isWide: StateFlow<Boolean?>
         field = MutableStateFlow<Boolean?>(null)
 
+    val isShown: StateFlow<Boolean?>
+        field = MutableStateFlow<Boolean?>(null)
+
     val studyPaneSupport: StateFlow<StudyPaneSupport?>
         field = MutableStateFlow<StudyPaneSupport?>(null)
 
@@ -30,6 +33,7 @@ internal class DayScreenViewModel(
             DayScreenUiEvent.OnBackClick -> navigator.navigateBack()
             DayScreenUiEvent.OnCount -> count.value++
             is DayScreenUiEvent.OnWidthClassChanged -> isWide.value = event.isWide
+            is DayScreenUiEvent.OnShownChange -> isShown.value = event.isShown
             is DayScreenUiEvent.OnStudyPaneSupportChanged -> studyPaneSupport.value = event.support
         }
     }
