@@ -51,15 +51,17 @@ enum NoteStrokeConverter {
     }
 
     /// What is left of a stroke: the whole of it, or the pieces between the cuts of an eraser that takes only what it
-    /// touches, since the shared format has no field for a cut.
-    static func noteStrokes(from stroke: PKStroke, lineWidth: Double) -> [NoteStroke] {
+    /// touches, since the shared format has no field for a cut. `source` is the shared stroke a cut one came from,
+    /// whose color and width its pieces keep.
+    static func noteStrokes(from stroke: PKStroke, lineWidth: Double, source: NoteStroke? = nil) -> [NoteStroke] {
         guard stroke.mask != nil else {
             return [
                 noteStroke(
                     from: stroke,
                     points: Array(stroke.path),
                     curveKind: .splineControlPoints,
-                    lineWidth: lineWidth
+                    lineWidth: lineWidth,
+                    source: source
                 ),
             ]
         }
@@ -68,23 +70,26 @@ enum NoteStrokeConverter {
                 from: stroke,
                 points: Array(stroke.path.interpolatedPoints(in: range, by: .distance(pieceStep))),
                 curveKind: .samples,
-                lineWidth: lineWidth
+                lineWidth: lineWidth,
+                source: source
             )
         }.filter { !$0.strokePoints.isEmpty }
     }
 
-    /// The color comes from the tool, not from the ink: PencilKit gives back a color it has already resolved.
+    /// The color comes from the tool, or from the stroke it came from, not from the ink: PencilKit gives back a color
+    /// it has already resolved.
     private static func noteStroke(
         from stroke: PKStroke,
         points: [PKStrokePoint],
         curveKind: NoteStrokeCurveKind,
-        lineWidth: Double
+        lineWidth: Double,
+        source: NoteStroke?
     ) -> NoteStroke {
         let isMarker = stroke.ink.inkType == .marker
         return NoteStroke(
             strokeTool: isMarker ? .marker : .pen,
-            inkColor: isMarker ? markerColor : nil,
-            lineWidth: lineWidth,
+            inkColor: source.map(\.inkColor) ?? (isMarker ? markerColor : nil),
+            lineWidth: source?.lineWidth ?? lineWidth,
             curveKind: curveKind,
             strokePoints: points.map { point in
                 let location = point.location.applying(stroke.transform)
@@ -119,6 +124,15 @@ struct NoteStrokeLedger {
             creationDate = stroke.path.creationDate
             remainingRanges = stroke.mask == nil ? nil : stroke.maskedPathRanges
         }
+
+        private init(seed: UInt32, creationDate: Date) {
+            self.seed = seed
+            self.creationDate = creationDate
+            remainingRanges = nil
+        }
+
+        /// The stroke before any eraser cut it.
+        var whole: Key { Key(seed: seed, creationDate: creationDate) }
     }
 
     private var noteStrokes: [Key: [NoteStroke]] = [:]
@@ -138,12 +152,18 @@ struct NoteStrokeLedger {
         })
     }
 
-    /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool that drew the new ones.
+    /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool that drew the new ones; what an
+    /// eraser left of a known stroke keeps that stroke's color and width.
     mutating func noteStrokes(from drawing: PKDrawing, lineWidth: (PKInk) -> Double) -> [NoteStroke] {
         drawing.strokes.flatMap { stroke in
             let key = Key(stroke)
             if let known = noteStrokes[key] { return known }
-            let converted = NoteStrokeConverter.noteStrokes(from: stroke, lineWidth: lineWidth(stroke.ink))
+            let whole = key.remainingRanges == nil ? nil : noteStrokes[key.whole]
+            let converted = NoteStrokeConverter.noteStrokes(
+                from: stroke,
+                lineWidth: lineWidth(stroke.ink),
+                source: whole?.count == 1 ? whole?.first : nil
+            )
             noteStrokes[key] = converted
             return converted
         }

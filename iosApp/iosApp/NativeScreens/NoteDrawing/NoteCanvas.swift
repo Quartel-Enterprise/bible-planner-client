@@ -82,7 +82,7 @@ final class NoteCanvasModel: NSObject {
         if let drawing {
             // A file can hold any number; one that is no width is replaced by the view's, as on a new note.
             canvas.unitWidth = drawing.canvasWidth.isFinite && drawing.canvasWidth > 0 ? drawing.canvasWidth : nil
-            canvas.unitHeight = drawing.canvasHeight
+            canvas.unitHeight = drawing.canvasHeight.isFinite ? CGFloat(max(drawing.canvasHeight, 0)) : 0
             show(ledger.pencilDrawing(from: drawing.strokes))
         } else {
             show(PKDrawing())
