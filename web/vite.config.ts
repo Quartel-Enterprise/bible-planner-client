@@ -52,12 +52,21 @@ function sqliteWorker(): Plugin {
 function publicFolderPages(): Plugin {
   const servePagesOf =
     (directory: string): Connect.NextHandleFunction =>
-    (request, _response, next) => {
+    (request, response, next) => {
       const [pathname, query] = splitQuery(request.url ?? '')
       // Why: a request with an extension is a file, and checking the disk for each module the app loads is wasted.
       if (pathname !== '/' && path.posix.extname(pathname) === '') {
         const page = path.posix.join(pathname, 'index.html')
-        if (fs.existsSync(path.join(directory, page))) request.url = page + query
+        if (fs.existsSync(path.join(directory, page))) {
+          // Why: Cloudflare Pages redirects to the folder's address, which the page's relative links resolve from.
+          if (!pathname.endsWith('/')) {
+            // Why: joined from the root, so an address starting with // can't redirect to another host.
+            response.writeHead(308, { Location: path.posix.join('/', pathname, '/') + query })
+            response.end()
+            return
+          }
+          request.url = page + query
+        }
       }
       next()
     }
