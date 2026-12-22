@@ -52,6 +52,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(PaywallTeaserNavRoute::class, PaywallTeaserNavRoute.serializer())
             subclass(PendingBibleUpdatesNavRoute::class, PendingBibleUpdatesNavRoute.serializer())
             subclass(PixQrNavRoute::class, PixQrNavRoute.serializer())
+            subclass(MobileAppNavRoute::class, MobileAppNavRoute.serializer())
             subclass(ReadNavRoute::class, ReadNavRoute.serializer())
             subclass(ReaderAppearanceNavRoute::class, ReaderAppearanceNavRoute.serializer())
             subclass(DeleteHighlightColorNavRoute::class, DeleteHighlightColorNavRoute.serializer())

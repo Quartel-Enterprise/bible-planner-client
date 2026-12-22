@@ -16,6 +16,20 @@ sealed interface MainScreenUiEvent : UiEvent {
             params = mapOf(AnalyticsParams.TAB to route.toTabName()),
         )
     }
+
+    data object MobileAppCalloutClicked : MainScreenUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.MOBILE_APP_CALLOUT_CLICKED,
+            params = emptyMap(),
+        )
+    }
+
+    data object MobileAppCalloutDismissed : MainScreenUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.MOBILE_APP_CALLOUT_DISMISSED,
+            params = emptyMap(),
+        )
+    }
 }
 
 private fun NavKey.toTabName(): String = when (this) {

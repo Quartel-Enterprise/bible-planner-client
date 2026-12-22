@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
@@ -151,6 +152,8 @@ class ProfileViewModel internal constructor(
                     ProfileOptionItemType.CHECK_FOR_UPDATE -> checkForUpdateClick()
 
                     ProfileOptionItemType.ANNOTATIONS -> goToRoute(AnnotationsNavRoute)
+
+                    ProfileOptionItemType.GET_MOBILE_APP -> goToRoute(MobileAppNavRoute)
                 }
             }
 

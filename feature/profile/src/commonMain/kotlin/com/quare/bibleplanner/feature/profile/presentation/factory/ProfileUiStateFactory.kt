@@ -97,6 +97,8 @@ internal class ProfileUiStateFactory(
         isCheckingForUpdate = false,
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
         isRatingStoreChooserVisible = false,
+        // Why: the web and the Mac invite the user to get the phone app; a phone already runs it.
+        isMobileAppRowVisible = !platform.isMobile(),
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(

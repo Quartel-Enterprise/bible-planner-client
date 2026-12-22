@@ -96,6 +96,7 @@ internal class NavigationSavedStateConfigurationTest {
         PaywallTeaserNavRoute(reason = PaywallTeaserReason.CHAPTER_STUDY_LIMIT),
         PendingBibleUpdatesNavRoute,
         PixQrNavRoute,
+        MobileAppNavRoute,
         ReadNavRoute(
             bookId = "JHN",
             chapterNumber = 3,

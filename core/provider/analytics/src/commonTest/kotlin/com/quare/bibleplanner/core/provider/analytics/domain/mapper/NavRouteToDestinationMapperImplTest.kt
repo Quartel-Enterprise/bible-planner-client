@@ -38,6 +38,7 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.MaterialYouBottomSheetNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
@@ -139,6 +140,7 @@ class NavRouteToDestinationMapperImplTest {
             PaywallNavRoute(source = PaywallEntrySource.PROFILE_MENU) to ("paywall" to DestinationType.SCREEN),
             PendingBibleUpdatesNavRoute to ("pending_bible_updates" to DestinationType.DIALOG),
             PixQrNavRoute to ("pix_qr" to DestinationType.DIALOG),
+            MobileAppNavRoute to ("mobile_app" to DestinationType.DIALOG),
             ReadNavRoute(
                 bookId = "exodus",
                 chapterNumber = 4,

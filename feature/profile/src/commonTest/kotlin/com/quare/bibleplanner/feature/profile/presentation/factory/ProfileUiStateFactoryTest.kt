@@ -115,6 +115,34 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN a computer WHEN creating the initial state THEN offers the phone app`() = runTest {
+        listOf(Platform.Web, Platform.Desktop.MacOs).forEach { platform ->
+            // Given
+            prepareScenario(platform = platform)
+
+            // When
+            val state = factory.createInitialState()
+
+            // Then
+            assertTrue(state.isMobileAppRowVisible, "on $platform")
+        }
+    }
+
+    @Test
+    fun `GIVEN a phone WHEN creating the initial state THEN does not offer the app it already runs`() = runTest {
+        listOf(Platform.Android, Platform.Ios).forEach { platform ->
+            // Given
+            prepareScenario(platform = platform)
+
+            // When
+            val state = factory.createInitialState()
+
+            // Then
+            assertFalse(state.isMobileAppRowVisible, "on $platform")
+        }
+    }
+
+    @Test
     fun `GIVEN iOS WHEN creating the initial state THEN shows the update row`() = runTest {
         // Given
         prepareScenario(platform = Platform.Ios)

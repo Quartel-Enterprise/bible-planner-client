@@ -28,12 +28,12 @@ enum DonationScreens {
             { try NativeViewModels.shared.createPixQr() },
             deliver: { viewModel, event in viewModel.onEvent(event: event) }
         )
-        let qrImage = PixQrImage()
+        let qrImage = QrCodeImageModel.pix()
         model.followActions { viewModel in
             viewModel.actionWatcher.observe { action in
                 guard let share = action as? PixQrUiActionShareQrCode else { return }
                 // The shared share presents from the topmost controller, which is this sheet.
-                Task { @MainActor in await qrImage.share(message: share.message) }
+                Task { @MainActor in await qrImage.sharePix(message: share.message) }
             }
         }
         return SwiftUISheetScreen(

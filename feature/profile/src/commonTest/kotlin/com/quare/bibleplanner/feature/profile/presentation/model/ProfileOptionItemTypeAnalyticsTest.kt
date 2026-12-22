@@ -26,6 +26,7 @@ internal class ProfileOptionItemTypeAnalyticsTest {
             ProfileOptionItemType.RATE_APP to "rate_app",
             ProfileOptionItemType.CHECK_FOR_UPDATE to "check_for_update",
             ProfileOptionItemType.ANNOTATIONS to "annotations",
+            ProfileOptionItemType.GET_MOBILE_APP to "get_mobile_app",
         )
 
         // When

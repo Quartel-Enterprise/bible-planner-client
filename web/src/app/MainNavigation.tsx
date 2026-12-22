@@ -52,6 +52,8 @@ interface Props {
   /** Whether the phone keeps the tabs under the screen; a screen with a bar of its own there (the reader) doesn't. */
   hasBottomBar: boolean
   onTabSelect: (key: TabKey) => void
+  /** What the desktop's sidebar shows at its end (the callout to get the phone app), where there is room for it. */
+  sidebarFooter?: ReactNode
   /** The screens, the one that shows in the column next to the rail. */
   children: ReactNode
 }
@@ -104,6 +106,7 @@ export function MainNavigation({
   isFramed,
   hasBottomBar,
   onTabSelect,
+  sidebarFooter,
   children,
 }: Props) {
   const strings = useMessages()
@@ -175,6 +178,8 @@ export function MainNavigation({
             ))}
           </nav>
         )}
+        {/* Why: the tablet's rail is too narrow for it; the Profile tab's row opens the same dialog there. */}
+        {sidebarFooter !== undefined && <div className="mt-auto hidden lg:block">{sidebarFooter}</div>}
       </aside>
 
       {/* Why: the panel clips its rounded corners itself, so a bar that sticks to its top needs none of its own; clip

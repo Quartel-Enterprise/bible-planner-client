@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
@@ -57,6 +58,7 @@ internal class NativeSheetEntries(
         CongratsNavRoute to screenFactory::createCongratsScreen,
         DonationNavRoute to screenFactory::createDonationScreen,
         PixQrNavRoute to screenFactory::createPixQrScreen,
+        MobileAppNavRoute to screenFactory::createMobileAppScreen,
         SubscriptionDetailsNavRoute to screenFactory::createSubscriptionDetailsScreen,
         ReaderAppearanceNavRoute to screenFactory::createReaderAppearanceScreen,
         // Why: the shared UI draws these as dialogs; Swift shows them as alerts or small sheets over the screens below.

@@ -89,6 +89,7 @@ kotlin {
             export(projects.feature.subscriptionDetails)
             export(projects.feature.donation)
             export(projects.feature.donation.pixQr)
+            export(projects.feature.mobileApp)
             export(projects.feature.studyUnlock)
             export(projects.feature.addNotesFreeWarning)
             export(projects.feature.congrats)
@@ -296,6 +297,7 @@ kotlin {
             api(projects.feature.subscriptionDetails)
             api(projects.feature.donation)
             api(projects.feature.donation.pixQr)
+            api(projects.feature.mobileApp)
             api(projects.feature.studyUnlock)
             api(projects.feature.addNotesFreeWarning)
             api(projects.feature.congrats)
@@ -328,6 +330,7 @@ kotlin {
             api(projects.core.utils)
             api(projects.core.devices)
             implementation(projects.core.installAttribution)
+            implementation(projects.core.mobileApp)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

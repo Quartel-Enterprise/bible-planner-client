@@ -55,6 +55,8 @@ export interface ProfileState {
   readonly isCheckingForUpdate: boolean
   readonly isPrivacyOptionsVisible: boolean
   readonly isRatingStoreChooserVisible: boolean
+  /** Whether the row to get the phone app shows: on the web and the Mac, never on a phone's app. */
+  readonly isMobileAppRowVisible: boolean
 }
 
 /** The rows the ViewModel opens, by their ProfileOptionItemType name. */
@@ -77,6 +79,7 @@ export type ProfileItemType =
   | 'RATE_APP'
   | 'CHECK_FOR_UPDATE'
   | 'ANNOTATIONS'
+  | 'GET_MOBILE_APP'
 
 /** The stores "Rate the app" asks between, by their RatingStore name. */
 export type RatingStore = 'PLAY_STORE' | 'APP_STORE'

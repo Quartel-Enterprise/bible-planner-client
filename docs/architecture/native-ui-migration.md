@@ -304,7 +304,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   `Map` keyed by `Pair` reaches it with boxed keys.
 - The paywall (`Pro/PaywallView`) is a root route drawn the same way; a failed purchase
   shows an alert in place of the Compose snackbar. The sheets and dialogs around it (paywall teaser, study unlock,
-  free notes limit, congrats, subscription details, donation, PIX QR code) are drawn as [SwiftUI sheets](#swiftui-sheets).
+  free notes limit, congrats, subscription details, donation, PIX QR code), and the sheet to get the phone app, are drawn as [SwiftUI sheets](#swiftui-sheets).
 - The reader (`Read`) is a root route too, which `toRootLayout` pairs with the verse selection panel and the study
   panel as the shared scenes do: tapping a verse selects it, and the shared selection panel (highlight, note,
   share, copy) opens over the SwiftUI text. `createReadScreen` also gets a `NativeHeightHost`, through which the
@@ -563,7 +563,10 @@ with the SwiftUI screens, without Compose:
   swipe, since the shared stack would only drop the panel.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
-  sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a
+  sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar, and the sidebar ends
+  (`.tabViewSidebarBottomBar`) with the callout to get the phone app while `mobileAppCalloutWatcher` says it shows:
+  a click opens the sheet (`MobileAppNavRoute`) and its X hides it for good. The sidebar is narrow, so the callout
+  is its invitation alone, on up to two lines. Inside the `TabView` a
   `UINavigationController` gets neither the screen's title nor its toolbar, so on iOS `SwiftUITabScreen` hosts each
   tab in a SwiftUI `NavigationStack`.
 - `NativeAppSession` does what `AndroidAppRoot` does besides drawing: `AppViewModel` starts the app's content, follows the
@@ -748,7 +751,7 @@ while it is on the stack, since a plain `object` route has no readable `toString
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
 `"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
 `"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
-`"pix_qr"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
+`"pix_qr"`, `"mobile_app"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
 `"edit_photo_source"`, `"expanded_photo"`, `"crop_photo"`, `"logout"`, `"delete_account"`, `"delete_all_progress"`,
@@ -802,7 +805,9 @@ The app's frame shows the main screen's tabs as Blitz Split's home does (`src/ap
 wide an icon rail on the left, which widens into a sidebar with the app's name from 1024, and on a phone a bottom
 navigation (the snackbar stands on it through `--bottom-bar-height` and centers beside the rail through `--rail-width`,
 which `useElementSizeVariable` sets), with the screen that shows beside them, from the tablet up in a panel on the
-sidebar surface. `AppFrame` draws it once, around `NavigationHost`, and keeps the tabs (`MainPresenter`) and the
+sidebar surface. The sidebar ends with the callout to get the phone app (`src/features/mobile-app/MobileAppCallout`,
+while `MainPresenter.observeMobileAppCalloutVisible` says it shows), which the icon rail is too narrow for.
+`AppFrame` draws it once, around `NavigationHost`, and keeps the tabs (`MainPresenter`) and the
 selected one (`MainTabsContext`, which the main screen reads), so the frame stays in place while a screen of the reading
 flow opens inside it: the main screen, a day, the reader, the day and chapter studies, the chat, the paywall, the
 annotations and the release notes are framed (the reader without the phone's tabs, since it has a bar of its own there,
@@ -1028,7 +1033,11 @@ snackbar (`RootSnackbar`, the web's `AppSnackbarController`), since the sheet cl
 `PendingBibleUpdatesPromptOverlay` does in the Compose root. The delete confirmation takes no other answer while
 `DeleteVersionViewModel` deletes, and a failed deletion lets the user confirm again. The PIX QR code is the PNG the
 other UIs share, read through `PixQrPresenter.loadImage`; the web shares it with the ViewModel's message through the Web
-Share API, and offers no share button in a browser without it. The study unlock route stays on the placeholder: it
+Share API, and offers no share button in a browser without it. The dialog to get the phone app
+(`src/features/mobile-app`), which the sidebar's callout and the Profile tab open, draws its QR code the same way
+(`MobileAppPresenter.loadImage`) over the two stores' buttons; the code holds the address of `web/public/download`, a
+static page that sends a phone to its own store, and a phone-sized window hides the code, which can't be scanned from
+its own screen. The study unlock route stays on the placeholder: it
 plays a rewarded video, the web graph's `RewardedAdService` is unsupported (no ad provider), so no shared ViewModel
 offers the unlock on JS and the route is never pushed there.
 
@@ -1168,8 +1177,12 @@ the ViewModel of a screen that only has a state, actions and events. Subscriptio
 `SubscriptionDetailsUiEvent.Dismiss`, like every other sheet; its plan switch and cancel confirmations are sheets of
 their own over it, and `OpenAppleSubscriptions` presents Apple's subscriptions sheet (`manageSubscriptionsSheet` on iOS,
 `AppStore.showManageSubscriptions(from:)` on macOS 27.3 and later, the App Store's page before). The PIX QR code is a bundled file of `:feature:donation:pix_qr` (see [Bundled files](data-sources.md#bundled-files)), read through `PixQrCode`, which `NativePixQrImage`
-hands to Swift as `Data`; the PIX sheet (`PixQrImage`) decodes it once and shares that same image through the iOS
-`shareContent(message:image:)`, which presents from the topmost presented controller.
+hands to Swift as `Data`; the PIX sheet (`QrCodeImageModel`, drawn by `QrCodeImage`) decodes it once and shares that same image through the iOS
+`shareContent(message:image:)`, which presents from the topmost presented controller. The sheet to get the phone app
+(`MobileApp/MobileAppView`, the Mac's only: no phone lists its row or its callout) draws its code the same way, from
+`:feature:mobile_app` through `NativeMobileAppQrImage`, over the App Store's button alone: App Review refuses an app
+that names another mobile platform or its store, so the Mac never says them, while the code takes any phone to its own
+store.
 
 The account screens (`Account`) take the same path for their dialog routes too: `SwiftUISheetScreen` takes a
 `NativePresentationStyle`, and `.dialog` presents a clear full-screen layer instead of a page sheet, which shows the
