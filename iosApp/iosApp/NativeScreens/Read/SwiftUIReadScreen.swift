@@ -137,7 +137,11 @@ struct ReadChapterKey: Hashable {
     }
 
     init(_ chapter: ReadChapterUiModel) {
-        self.init(bookId: chapter.chapter.bookId, chapterNumber: chapter.chapter.chapterNumber)
+        self.init(chapter.chapter)
+    }
+
+    init(_ chapter: ChapterRef) {
+        self.init(bookId: chapter.bookId, chapterNumber: chapter.chapterNumber)
     }
 
     static func == (lhs: ReadChapterKey, rhs: ReadChapterKey) -> Bool {

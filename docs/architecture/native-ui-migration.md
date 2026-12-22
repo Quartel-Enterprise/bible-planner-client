@@ -343,6 +343,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
   `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
   the body in the same way.
+- Selecting a phrase (`Read/ReadPhraseGestures.swift`, iOS): `VerseTextLayout` finds the character under a touch, and a
+  handle's place, in the `Text.Layout` SwiftUI made of the verse (`Text.LayoutKey`), so the words stay a plain `Text`
+  and there is no second text engine to keep in step with it. Each row leaves its layout and frame in
+  `VerseTextPlacements`, which only a touch reads. The gestures are three UIKit recognizers on the whole text
+  (`UIGestureRecognizerRepresentable`), since a drag leaves the verse it began on: a tap and a hold, which only begin on
+  a verse's words, and a handle's drag, which only receives a touch beside a handle and is the only one the scroll and
+  the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
+  VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish

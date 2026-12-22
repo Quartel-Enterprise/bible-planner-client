@@ -152,9 +152,16 @@ struct VerseNoteView: View {
                     .textSelection(.enabled)
             }
         } header: {
-            Text(reference(state))
+            Text(passageTitle(state))
                 .textCase(nil)
         }
+    }
+
+    /// The passage's reference, saying so when the note is about a phrase of it.
+    private func passageTitle(_ state: VerseNoteUiState) -> String {
+        let reference = reference(state)
+        guard state.isPhraseQuote else { return reference }
+        return VerseNoteText(localization: localization).format("phrase_reference", reference)
     }
 
     private func reference(_ state: VerseNoteUiState) -> String {

@@ -4,8 +4,11 @@ import SwiftUI
 /// A verse: its section heading, if any, then its number and text. A tap selects it for the shared selection panel
 /// (highlight, note, share, copy); a note over it shows at the trailing edge. While the narration reads it, it is
 /// tinted and the word being read is marked.
+///
+/// On iOS the words answer to `readPhraseGestures`, on the whole text, which select a phrase of the verse too; the row's
+/// own tap is its number's. A Mac's row is one button.
 struct ReadVerseRow: View {
-    private static let verticalPadding: CGFloat = 6
+    private static let verticalPadding = VerseTextPlacements.verticalReach
     private static let noteMarkWidth: CGFloat = 40
     private static let listeningOpacity = 0.12
 
@@ -16,6 +19,10 @@ struct ReadVerseRow: View {
     let isListening: Bool
     /// The word being read, in the heading or the verse text; only on the verse being read.
     let spokenWord: ListeningWordSpanUiModel?
+    /// The edges of the selected phrase that stand in this verse.
+    let phraseEdges: ReadPhraseEdges
+    /// Kept up to date with where the words are, for the touches on them.
+    let placement: VerseTextPlacement
     let strings: ReadText
     let onTap: () -> Void
     let onNoteTap: (VerseNoteMarkUiModel) -> Void
@@ -35,41 +42,65 @@ struct ReadVerseRow: View {
                     .textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader)
             }
-            Button(action: onTap) {
-                verseLine
-                    .padding(.vertical, Self.verticalPadding)
-                    .padding(.trailing, noteMark == nil ? 0 : Self.noteMarkWidth)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(strings.format("verse_label", Int(verse.number), verse.text))
-            .accessibilityValue(accessibilityValue)
-            .accessibilityHint(strings.text(verse.isSelected ? "deselect_verse_hint" : "select_verse_hint"))
-            .accessibilityAddTraits(verse.isSelected ? .isSelected : [])
-            .overlay(alignment: .topTrailing) {
-                if let noteMark {
-                    ReadNoteMark(
-                        position: noteMark.position,
-                        iconTop: Self.verticalPadding + (style.lineHeight - ReadNoteMark.iconSize) / 2,
-                        strings: strings,
-                        onTap: { onNoteTap(noteMark) }
-                    )
-                    .frame(width: Self.noteMarkWidth)
-                    .frame(maxHeight: .infinity)
+            verseTarget(trailingInset: noteMark == nil ? 0 : Self.noteMarkWidth)
+                .accessibilityLabel(strings.format("verse_label", Int(verse.number), verse.text))
+                .accessibilityValue(accessibilityValue)
+                .accessibilityHint(strings.text(verse.isSelected ? "deselect_verse_hint" : "select_verse_hint"))
+                .accessibilityAddTraits(verse.isSelected ? .isSelected : [])
+                .overlay(alignment: .topTrailing) {
+                    if let noteMark {
+                        ReadNoteMark(
+                            position: noteMark.position,
+                            iconTop: Self.verticalPadding + (style.lineHeight - ReadNoteMark.iconSize) / 2,
+                            strings: strings,
+                            onTap: { onNoteTap(noteMark) }
+                        )
+                        .frame(width: Self.noteMarkWidth)
+                        .frame(maxHeight: .infinity)
+                    }
                 }
-            }
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.accentColor.opacity(max(flashOpacity, isListening ? Self.listeningOpacity : 0)))
-                    .animation(.easeInOut(duration: 0.3), value: isListening)
-            )
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.accentColor.opacity(max(flashOpacity, isListening ? Self.listeningOpacity : 0)))
+                        .animation(.easeInOut(duration: 0.3), value: isListening)
+                )
         }
+    }
+
+    /// The verse as one element that selects it whole, for VoiceOver too, which can't hold a word to pick a phrase.
+    @ViewBuilder
+    private func verseTarget(trailingInset: CGFloat) -> some View {
+        let line = verseLine
+            .padding(.trailing, trailingInset)
+        #if os(iOS)
+        line
+            // Behind the words, whose own shape keeps their touches from it.
+            .background {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onTap)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, onTap)
+        #else
+        Button(action: onTap) {
+            line.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        #endif
     }
 
     private var accessibilityValue: String {
         var values: [String] = []
         if verse.highlightColor != nil {
             values.append(strings.text("highlighted"))
+        }
+        if !verse.highlightRanges.isEmpty {
+            values.append(strings.text("phrase_highlighted"))
+        }
+        if verse.selectedPhrase != nil {
+            values.append(VerseText(localization: strings.localization).text("phrase_selected"))
         }
         if isListening {
             values.append(ListeningText(localization: strings.localization, bookNames: [:]).text("being_read"))
@@ -97,12 +128,27 @@ struct ReadVerseRow: View {
                 .font(ReadTextStyle.displayFont(size: style.fontSize * 0.68, weight: .semibold, faces: style.faces))
                 .foregroundStyle(.secondary)
                 .frame(minWidth: style.fontSize * 1.2, alignment: .trailing)
+                .allowsHitTesting(false)
             Text(verseText)
                 .font(style.font())
-                .underline(verse.isSelected, pattern: .dot)
                 .lineSpacing(style.lineSpacing)
                 .foregroundStyle(.primary)
+                .onPreferenceChange(Text.LayoutKey.self) { [placement, text = verse.text] layouts in
+                    placement.layout = layouts.first?.layout
+                    placement.text = text
+                }
+                .overlayPreferenceValue(Text.LayoutKey.self, alignment: .topLeading) { layouts in
+                    if !phraseEdges.isEmpty, let layout = layouts.first?.layout {
+                        PhraseHandles(edges: phraseEdges, layout: layout, text: verse.text)
+                    }
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: VerseTextPlacements.space) } action: { frame in
+                    placement.frame = frame
+                }
+                // Inside the words' shape, so the gap between two verses is theirs and not the whole verse's tap.
+                .padding(.vertical, Self.verticalPadding)
+                .contentShape(Rectangle())
         }
     }
 
@@ -111,6 +157,10 @@ struct ReadVerseRow: View {
         var text = AttributedString(verse.text)
         if let background = ReadHighlight.background(verse.highlightColor) {
             text.backgroundColor = background
+        }
+        ReadPhraseStyle.apply(to: &text, verse: verse)
+        if verse.isSelected {
+            text.underlineStyle = Text.LineStyle(pattern: .dot)
         }
         // The narration counts the verse's offsets from its trimmed text.
         if let spokenWord, spokenWord.targetKind == .verse {
