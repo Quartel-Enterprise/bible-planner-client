@@ -2,6 +2,7 @@ import { Check, ChevronRight, CircleCheck, NotebookPen, Sparkles } from 'lucide-
 import { memo, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
 import { StudyBadge } from '@/features/study/StudyBadge'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { bookName } from '@/lib/format'
@@ -12,6 +13,7 @@ import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
 import type { ListeningMark } from './listeningMarks'
 import { versePointAt, verseTextSelector } from './versePosition'
+import type { ChapterMargin } from './NoteMargin'
 
 /**
  * The chapter's read button, the reader's only filled one: "Mark as Read" until it is read, then a pressed "Read" that
@@ -176,13 +178,16 @@ const VerseRow = memo(function VerseRow({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={strings.openNote}
-            className="ml-1 size-7 align-middle text-primary hover:text-primary"
+            aria-label={verse.isNoteHandwritten ? strings.openHandwrittenNote : strings.openNote}
+            // Why: the margin shows the note instead, once its notes arrive; the mark keeps its place, since the margin
+            // gives way while the verse selection panel is beside the text, and the lines must not move under what is
+            // being selected.
+            className="ml-1 size-7 align-middle text-primary group-has-data-note-margin/chapter:invisible hover:text-primary"
             onClick={() => {
               events.handleNoteClick(bookId, chapterNumber, verse.number)
             }}
           >
-            <NotebookPen aria-hidden />
+            {verse.isNoteHandwritten ? <HandwritingIcon /> : <NotebookPen aria-hidden />}
           </Button>
         )}
       </p>
@@ -236,6 +241,8 @@ interface Props {
   flashingVerses: ReadonlySet<string>
   /** What the chapter's study costs ("3 free"), null when the reader has nothing to say about this chapter's. */
   studyBadge: string | null
+  /** Draws the chapter's notes beside its verses, null while there is no room for them. */
+  Margin: ChapterMargin | null
   /** The verse and word being read, while this chapter plays. */
   listeningMark: ListeningMark | null
   events: ReadEvents
@@ -252,6 +259,7 @@ export const ChapterSection = memo(function ChapterSection({
   bookNames,
   flashingVerses,
   studyBadge,
+  Margin,
   listeningMark,
   events,
 }: Props) {
@@ -266,7 +274,11 @@ export const ChapterSection = memo(function ChapterSection({
   const phraseStartIndex = phraseIndexes.at(0)
   const phraseEndIndex = phraseIndexes.at(-1)
   return (
-    <section data-chapter-key={chapterKey(chapter)} aria-label={chapterTitle(chapter, bookNames, strings)}>
+    <section
+      data-chapter-key={chapterKey(chapter)}
+      aria-label={chapterTitle(chapter, bookNames, strings)}
+      className="group/chapter relative"
+    >
       <ChapterHeader
         chapter={chapter}
         bookNames={bookNames}
@@ -289,6 +301,7 @@ export const ChapterSection = memo(function ChapterSection({
           />
         ))}
       </div>
+      {Margin && <Margin chapter={chapter} />}
       <StudyCard
         label={settings.isVerticalReadingEnabled ? chapterTitle(chapter, bookNames, strings) : null}
         badge={studyBadge}

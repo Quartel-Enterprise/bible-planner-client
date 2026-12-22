@@ -107,6 +107,7 @@ private fun AnnotationItemUiModel.toJs(): JsAnnotationItem = JsAnnotationItem(
                 color = phrase.color.toJs(),
             )
         }.toTypedArray(),
+    handwrittenNoteId = passage.note?.takeIf { it.hasDrawing }?.id,
 )
 
 // Why: the verse selection panel's mapping draws its custom colors the same way.

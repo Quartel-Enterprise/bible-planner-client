@@ -309,6 +309,18 @@ describe('ReadContent', () => {
       expect(screen.queryByRole('button', { name: 'Open note' })).toBeNull()
     })
 
+    it('tells a handwritten note from a typed one', () => {
+      const verses = [
+        aVerse({ number: 1, hasNoteIcon: true }),
+        aVerse({ number: 2, hasNoteIcon: true, isNoteHandwritten: true }),
+      ]
+      const { events } = renderContent(aState({ chapters: [aChapter({ verses })] }))
+
+      expect(screen.getAllByRole('button', { name: 'Open note' })).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Open handwritten note' }))
+      expect(events.handleNoteClick).toHaveBeenCalledWith('GEN', 1, 2)
+    })
+
     it('says what the study costs on the card of the chapter the badge is for', () => {
       const chapters = [aChapter(), aChapter({ chapterNumber: 2 })]
       const settings = someSettings({ isVerticalReadingEnabled: true })

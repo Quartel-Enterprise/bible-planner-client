@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { aDrawing } from '@/features/note-drawing/testData'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { VerseNoteContent } from './VerseNoteContent'
@@ -19,6 +20,9 @@ function aNote(overrides: Partial<VerseNoteState> = {}): VerseNoteState {
     isSaveEnabled: false,
     isExisting: false,
     isDeleteConfirmationVisible: false,
+    drawing: null,
+    drawingStatus: 'none',
+    isClearDrawingConfirmationVisible: false,
     ...overrides,
   }
 }
@@ -30,6 +34,9 @@ function fakeEvents() {
     handleDeleteClick: vi.fn<() => void>(),
     handleDeleteConfirm: vi.fn<() => void>(),
     handleDeleteCancel: vi.fn<() => void>(),
+    handleClearDrawingClick: vi.fn<() => void>(),
+    handleClearDrawingConfirm: vi.fn<() => void>(),
+    handleClearDrawingCancel: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies VerseNoteEvents
 }
@@ -124,10 +131,16 @@ describe('VerseNoteContent', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
     expect(events.handleDeleteClick).toHaveBeenCalledOnce()
-    rerender(aNote({ isExisting: true, text: 'Stored', isSaveEnabled: true, isDeleteConfirmationVisible: true }))
+    const showConfirmation = (isDeleteConfirmationVisible: boolean) => {
+      rerender(aNote({ isExisting: true, text: 'Stored', isSaveEnabled: true, isDeleteConfirmationVisible }))
+    }
+    showConfirmation(true)
     const confirmation = screen.getByRole('alertdialog', { name: 'Delete the note on John 3:16-17?' })
     expect(confirmation.textContent).toContain('The text of this note will be deleted.')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    showConfirmation(false)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    showConfirmation(true)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -150,5 +163,57 @@ describe('VerseNoteContent', () => {
 
     expect(screen.getByRole('dialog', { name: 'Nota' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy()
+  })
+
+  describe('with something written by hand', () => {
+    const handwritten = aNote({ isExisting: true, isSaveEnabled: true, drawing: aDrawing(), drawingStatus: 'ready' })
+
+    it('shows it over the text field, says it is read-only and asks before clearing it', () => {
+      const { events, rerender } = renderEditor(handwritten)
+
+      const drawing = screen.getByRole('img', { name: 'Handwritten' })
+      const field = screen.getByRole('textbox')
+      expect(drawing.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getByText(/to write, use the keyboard/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Clear handwriting' }))
+      expect(events.handleClearDrawingClick).toHaveBeenCalledTimes(1)
+      expect(events.handleClearDrawingConfirm).not.toHaveBeenCalled()
+
+      rerender({ ...handwritten, isClearDrawingConfirmationVisible: true })
+      const confirmation = screen.getByRole('alertdialog', { name: 'Clear the handwriting?' })
+      expect(confirmation.textContent).toContain('The typed text stays.')
+      fireEvent.click(within(confirmation).getByRole('button', { name: 'Clear' }))
+      expect(events.handleClearDrawingConfirm).toHaveBeenCalledTimes(1)
+      expect(events.handleClearDrawingCancel).not.toHaveBeenCalled()
+      expect(events.handleDismiss).not.toHaveBeenCalled()
+    })
+
+    it('keeps the drawing when the question is dismissed', () => {
+      const { events, rerender } = renderEditor(handwritten)
+      rerender({ ...handwritten, isClearDrawingConfirmationVisible: true })
+
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+
+      expect(events.handleClearDrawingCancel).toHaveBeenCalledTimes(1)
+      expect(events.handleClearDrawingConfirm).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['not_downloaded', /not in this browser yet/],
+      ['unsupported', /newer version of Bible Planner/],
+    ])('says why a drawing that is %s is not shown, with no way to clear it', (drawingStatus, message) => {
+      renderEditor({ ...handwritten, drawing: null, drawingStatus })
+
+      expect(screen.getByText(message)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Clear handwriting' })).toBeNull()
+      expect(screen.getByRole('textbox')).toBeTruthy()
+    })
+
+    it('says the handwriting goes too when the note is deleted', () => {
+      const { rerender } = renderEditor(handwritten)
+      rerender({ ...handwritten, isDeleteConfirmationVisible: true })
+
+      expect(screen.getByRole('alertdialog').textContent).toContain('The text and the handwriting of this note')
+    })
   })
 })

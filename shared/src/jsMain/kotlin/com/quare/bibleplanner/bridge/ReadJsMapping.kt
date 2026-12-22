@@ -69,6 +69,7 @@ private fun JsReadVerse.hasSameValues(other: JsReadVerse): Boolean = number == o
     text == other.text &&
     highlight == other.highlight &&
     hasNoteIcon == other.hasNoteIcon &&
+    isNoteHandwritten == other.isNoteHandwritten &&
     isSelected == other.isSelected &&
     highlightRanges.hasSameRanges(other.highlightRanges) &&
     selectedPhrase?.start == other.selectedPhrase?.start &&

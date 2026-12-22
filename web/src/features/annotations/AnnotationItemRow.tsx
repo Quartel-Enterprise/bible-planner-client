@@ -7,6 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
+import { NoteDrawingById } from '@/features/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'
@@ -19,7 +21,7 @@ function AnnotationTile({ item }: { item: AnnotationItem }) {
   const marks = [
     { key: 'highlight', Icon: Highlighter, isShown: color != null },
     { key: 'saved', Icon: Bookmark, isShown: item.isSaved },
-    { key: 'note', Icon: NotebookPen, isShown: item.note != null },
+    { key: 'note', Icon: item.handwrittenNoteId == null ? NotebookPen : HandwritingIcon, isShown: item.note != null },
   ].filter((mark) => mark.isShown)
   const isHighlighted = color != null
   return (
@@ -149,9 +151,10 @@ export function AnnotationItemRow({
               </span>
             </span>
           ))}
-          {item.note != null && (
+          {item.note != null && item.note !== '' && (
             <span className="mt-1 line-clamp-3 text-xs text-muted-foreground italic">“{item.note}”</span>
           )}
+          {item.handwrittenNoteId != null && <NoteDrawingById noteId={item.handwrittenNoteId} />}
         </span>
       </button>
       <div className="pt-2.5">

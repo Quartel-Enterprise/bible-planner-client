@@ -30,10 +30,12 @@ export interface AnnotationItem {
   readonly versionAbbreviation: string
   readonly highlightColor: HighlightColor | null | undefined
   readonly isSaved: boolean
-  /** The note's text, null without one. */
+  /** The note's text, null without one and empty in one written only by hand. */
   readonly note: string | null | undefined
   /** The phrases highlighted in it, empty when only whole verses are marked. */
   readonly phrases: readonly AnnotationPhrase[]
+  /** The note's id when it has something written by hand. */
+  readonly handwrittenNoteId: string | null | undefined
 }
 
 export interface AnnotationGroup {

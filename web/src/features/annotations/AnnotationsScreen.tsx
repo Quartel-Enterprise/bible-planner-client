@@ -3,9 +3,13 @@ import { AnnotationsPresenter, loadBookNames, type JsAnnotationsState } from 'bi
 import { Snackbar } from '@/components/Snackbar'
 import { useBookNames } from '@/bridge/useBookNames'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
+import { LoadedNoteDrawing } from '@/features/note-drawing/LoadedNoteDrawing'
+import { RenderNoteDrawingContext } from '@/features/note-drawing/renderNoteDrawing'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useSnackbarMessage } from '@/lib/useSnackbarMessage'
 import { AnnotationsContent } from './AnnotationsContent'
+
+const renderNoteDrawing = (noteId: string) => <LoadedNoteDrawing noteId={noteId} />
 
 /** The annotations route over the shared AnnotationsViewModel, through its presenter. */
 export function AnnotationsScreen() {
@@ -22,9 +26,9 @@ export function AnnotationsScreen() {
     },
   )
   return (
-    <>
+    <RenderNoteDrawingContext value={renderNoteDrawing}>
       <AnnotationsContent state={presenter && state ? state : null} bookNames={bookNames} events={presenter} />
       <Snackbar message={message} dismissLabel={strings.ok} onDismiss={dismissMessage} />
-    </>
+    </RenderNoteDrawingContext>
   )
 }

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Play, Sparkles } from 'lucide-react'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
@@ -27,6 +27,8 @@ import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import { useBarsHiddenOnScroll } from './useBarsOnScroll'
 import { usePhraseGestures } from './usePhraseGestures'
+import type { ChapterMargin } from './NoteMargin'
+import { useMarginWidth } from './useMarginWidth'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
 
 function ErrorContent({ state, bookNames, events }: { state: ReadState; bookNames: BookNames; events: ReadEvents }) {
@@ -332,6 +334,8 @@ interface Props {
   /** Listening, null until its presenter's first state; the reader draws without it meanwhile. */
   listening?: ReadListeningState | null
   listeningEvents?: ReadListeningEvents | null
+  /** Draws a chapter's notes beside its verses where there is room; without it they stay behind their marks. */
+  Margin?: ChapterMargin | null
 }
 
 /**
@@ -340,7 +344,7 @@ interface Props {
  * to the chapters around it. It only draws the state and sends events; ReadScreen connects it to the shared ViewModel,
  * which navigates.
  */
-export function ReadContent({ state, bookNames, events, listening = null, listeningEvents = null }: Props) {
+export function ReadContent({ state, bookNames, events, listening = null, listeningEvents = null, Margin = null }: Props) {
   const strings = useMessages()
   const isTopScreen = useIsTopScreen()
   const rootRef = useRef<HTMLElement>(null)
@@ -389,6 +393,12 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
   // Why: a drag would have every word it crosses read out; the phrase is said once it ends.
   const quote = useIsPhraseDragging() ? null : state.phraseSelection?.quote
   usePhraseGestures(rootRef, chapters, state.phraseSelection, events, isTopScreen)
+  /*
+   * Why: the margin is the marks' note put beside the verse, so hiding the marks hides it too, and the ruler lights the
+   * text alone, its controls standing where the margin would be.
+   */
+  const noteMarginWidth = useMarginWidth(rootRef)
+  const hasMargin = noteMarginWidth > 0 && settings.isNoteIconEnabled && !settings.isRulerEnabled
 
   const player = listening?.player
   const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)
@@ -436,6 +446,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
       <div className="flex flex-1 flex-col transition-[padding] duration-200 motion-reduce:transition-none xl:pr-(--side-overlay-width,0px)">
         <main
           ref={rootRef}
+          style={{ '--note-margin-width': `${String(noteMarginWidth)}px` } as CSSProperties}
           className={cn(
             'mx-auto w-full max-w-[42.5rem] flex-1 px-5 pt-1 pb-[calc(2.5rem+var(--bottom-overlay-height,0px))] [overflow-anchor:none] md:pt-3',
             // Why: the ruler's controls ride on the edges, which a phone's and a tablet's text reach; wider, there is room.
@@ -474,6 +485,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
                   flashingVerses={flashingVerses}
                   // Why: as its text, so the memoized chapters only draw again when what their badge says changes.
                   studyBadge={studyBadgeText(state.studyBadges, chapter, strings.study)}
+                  Margin={hasMargin ? Margin : null}
                   listeningMark={listeningMarks.get(chapterKey(chapter)) ?? null}
                   events={events}
                 />
