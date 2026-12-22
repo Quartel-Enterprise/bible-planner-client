@@ -8,7 +8,8 @@ A control of the episode's Picture-in-Picture window was used.
 
 Android: the window's back 10 s, play/pause or next episode button (next only shows for an episode the person can
 play). iOS: the window's play/pause or skip ±10 s buttons. Web: the window's skip ±10 s, play/pause or next
-episode button. The system's own expand and close buttons are not tracked.
+episode button, or Space and the arrow keys in it; its Try again and Listen again count as the watch page's own
+(`episode_player_control_clicked`, `retry` or `replay`). The system's own expand and close buttons are not tracked.
 
 ## Trigger source
 

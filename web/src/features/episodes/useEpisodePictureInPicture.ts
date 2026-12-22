@@ -71,15 +71,15 @@ export function useEpisodePictureInPicture(
   events: EpisodePlayerEvents,
 ): Window | null {
   const [openWindow, setOpenWindow] = useState<Window | null>(null)
-  // Why: the window takes a moment to open, and the page may close or be covered meanwhile.
-  const isShown = useRef(false)
-  useEffect(() => {
-    isShown.current = isTop
-    return () => {
-      isShown.current = false
-    }
-  }, [isTop])
   const hasVideo = player !== null && !player.isAudioOnly
+  // Why: the window takes a moment to open, and meanwhile the page may close or be covered, or its video go.
+  const isWanted = useRef(false)
+  useEffect(() => {
+    isWanted.current = isTop && hasVideo
+    return () => {
+      isWanted.current = false
+    }
+  }, [isTop, hasVideo])
   const isOffered = hasVideo && isTop && player.status === 'playing'
   useEffect(() => {
     const api = window.documentPictureInPicture
@@ -91,7 +91,7 @@ export function useEpisodePictureInPicture(
       })
       await dressAsPage(opened.document)
       if (opened.closed) return
-      if (!isShown.current) {
+      if (!isWanted.current) {
         opened.close()
         return
       }

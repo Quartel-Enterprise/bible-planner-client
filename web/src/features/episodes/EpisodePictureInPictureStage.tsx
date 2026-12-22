@@ -8,8 +8,10 @@ import { PlaybackActionIcon, StageIconButton } from './EpisodeStageButtons'
 import { StageProgress, StageTime } from './EpisodeStageControls'
 import { EpisodeStageElements } from './EpisodeStageElements'
 import { SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
+import { toggleEpisodeMute } from './episodeVolume'
 import type { EpisodePictureInPictureControl, EpisodePlayer, EpisodePlayerEvents } from './model'
 import { canSkip, playbackActionLabel, sceneKey } from './playerFormat'
+import { usePlayerShortcuts } from './usePlayerShortcuts'
 
 /** The 10 seconds a skip button moves by, written inside its arrow. */
 function SkipIcon({ children }: { children: ReactNode }) {
@@ -38,7 +40,16 @@ const SUBTITLE_WHILE_PLAYING = cn(
  * for a small window, with back and forward 10 seconds, play or pause and the next episode over them, and the position
  * along the bottom. A locked next episode isn't offered and references don't open, as both lead to the hidden tab.
  */
-export function EpisodePictureInPictureStage({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+export function EpisodePictureInPictureStage({
+  player,
+  events,
+  keySource,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  /** The window it is drawn in, which gets the keys pressed there. */
+  keySource: Window
+}) {
   const { episodePlayer: strings } = useMessages()
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const elements = player.frame?.elements ?? []
@@ -46,6 +57,31 @@ export function EpisodePictureInPictureStage({ player, events }: { player: Episo
   const send = (control: EpisodePictureInPictureControl) => () => {
     events.handlePictureInPictureControlClick(control)
   }
+  // Why: retry and replay are the page's own, which tell them from a play.
+  const playPauseRetryOrReplay = () => {
+    if (player.status === 'failed') events.handleRetryClick()
+    else if (player.status === 'ended') events.handleReplayClick()
+    else events.handlePictureInPictureControlClick('play_pause')
+  }
+  // Why: the other letters open or widen something in the tab behind.
+  usePlayerShortcuts(
+    true,
+    canSkip(player.status),
+    {
+      onPlayPause: playPauseRetryOrReplay,
+      onSkipBackward: send('skip_backward'),
+      onSkipForward: send('skip_forward'),
+      letters: {
+        c: () => {
+          events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
+        },
+        m: () => {
+          toggleEpisodeMute(events)
+        },
+      },
+    },
+    keySource,
+  )
   return (
     <div className="group flex h-svh items-center justify-center bg-black font-sans">
       <div
@@ -83,7 +119,7 @@ export function EpisodePictureInPictureStage({ player, events }: { player: Episo
               isDisabled={player.status === 'loading'}
               aria-busy={player.status === 'loading'}
               className="size-14 bg-episode-stage/60 [&_svg]:size-7"
-              onClick={send('play_pause')}
+              onClick={playPauseRetryOrReplay}
             >
               <PlaybackActionIcon status={player.status} />
             </StageIconButton>

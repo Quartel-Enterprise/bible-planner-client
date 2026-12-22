@@ -200,6 +200,40 @@ describe('the episode in Picture-in-Picture', () => {
     expect(events.handleSeek).toHaveBeenLastCalledWith(90)
   })
 
+  it('takes the player keys pressed in the window', async () => {
+    const { events, update } = renderPlayer()
+    const { opened } = await browser.enter()
+    const { body } = opened.document
+
+    for (const key of [' ', 'ArrowLeft', 'ArrowRight', 'c']) fireEvent.keyDown(body, { key })
+    // Why: Space on a button presses that button, and the full screen, theater, transcript and mini player are the tab's.
+    fireEvent.keyDown(within(body).getByRole('button', { name: 'Forward 10 seconds' }), { key: ' ' })
+    for (const key of ['f', 't', 'r', 'i']) fireEvent.keyDown(body, { key })
+
+    expect(events.handlePictureInPictureControlClick.mock.calls).toEqual([['play_pause'], ['skip_backward'], ['skip_forward']])
+    expect(events.handleSubtitlesToggle).toHaveBeenCalledOnce()
+    expect(events.handleTheaterModeToggle).not.toHaveBeenCalled()
+    expect(events.handleTranscriptOpen).not.toHaveBeenCalled()
+    expect(events.handleCloseClick).not.toHaveBeenCalled()
+
+    update({ status: 'loading' })
+    fireEvent.keyDown(body, { key: 'ArrowRight' })
+    expect(events.handlePictureInPictureControlClick).toHaveBeenCalledTimes(3)
+  })
+
+  it('leaves the hidden page as it was while the window follows the episode, and catches up on the return', async () => {
+    const { update } = renderPlayer({ subtitle: { text: 'In the garden.', speakerName: null } })
+    setHidden(true)
+    const window = within((await browser.enter()).opened.document.body)
+
+    update({ subtitle: { text: 'Where are you?', speakerName: null } })
+    expect(window.getByText('Where are you?')).toBeTruthy()
+    expect(screen.queryByText('Where are you?')).toBeNull()
+
+    setHidden(false)
+    expect(screen.getByText('Where are you?')).toBeTruthy()
+  })
+
   it('offers no next episode when it is locked or there is none', async () => {
     const { update } = renderPlayer({ nextEpisode: aNext({ isLocked: true }) })
     const window = within((await browser.enter()).opened.document.body)
@@ -211,14 +245,18 @@ describe('the episode in Picture-in-Picture', () => {
   })
 
   it('plays an ended episode again and retries a failed one from the same button', async () => {
-    const { update } = renderPlayer()
+    const { events, update } = renderPlayer()
     const window = within((await browser.enter()).opened.document.body)
 
     update({ status: 'ended' })
-    expect(window.getByRole('button', { name: 'Listen again' })).toBeTruthy()
+    fireEvent.click(window.getByRole('button', { name: 'Listen again' }))
+    expect(events.handleReplayClick).toHaveBeenCalledOnce()
 
     update({ status: 'failed' })
-    expect(window.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    fireEvent.click(window.getByRole('button', { name: 'Try again' }))
+    expect(events.handleRetryClick).toHaveBeenCalledOnce()
+    // Why: the page's own retry and replay, so they aren't counted as a play.
+    expect(events.handlePictureInPictureControlClick).not.toHaveBeenCalled()
     expect(window.getByRole('button', { name: 'Forward 10 seconds' }).hasAttribute('disabled')).toBe(true)
   })
 
@@ -269,6 +307,7 @@ describe('the episode in Picture-in-Picture', () => {
   it.each([
     ['the page closes', ({ view }: ReturnType<typeof renderPlayer>) => { view.unmount() }],
     ['another screen covers it', ({ cover }: ReturnType<typeof renderPlayer>) => { cover() }],
+    ['the episode turns to audio only', ({ update }: ReturnType<typeof renderPlayer>) => { update({ isAudioOnly: true }) }],
   ])('never shows a window still opening when %s', async (_, leave) => {
     const player = renderPlayer()
     let resolveWindow: (opened: Window) => void = () => undefined

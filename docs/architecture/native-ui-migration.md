@@ -883,7 +883,8 @@ Leaving the tab while a video plays on the watch page keeps it in a small window
 session's `enterpictureinpicture` action only while a video plays with no screen over the player, and the browser calls
 it once the tab hides; the page then opens a Document Picture-in-Picture window and draws the stage there through a
 portal: the scenes, the subtitle, the position, skip 10 seconds, play or pause and the next episode when it isn't
-locked. The browser decides the rest:
+locked. Space, the arrows, C and M work in it too (`usePlayerShortcuts`, listening to that window). Meanwhile the hidden
+page stays as last drawn (`WhileSeen`), so only the window follows every tick. The browser decides the rest:
 
 - Only Chromium's desktop browsers have it, and only over `https`, so `http://localhost` never opens it. Elsewhere
   nothing changes: the episode plays on in the hidden tab.
