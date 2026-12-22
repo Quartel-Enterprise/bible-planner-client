@@ -458,8 +458,7 @@ final class NativeRootController: PlatformViewController {
                 trailingPane: trailingPane?.record,
                 trailingPaneWidth: trailingPane?.width ?? (main.entry.isMain ? bookBeside?.width : nil) ?? 0,
                 isPanelBeside: state.isSelectionBeside,
-                savedReadingFraction: savedReadingFraction,
-                isSplitAtHinge: state.studyPaneSupport == .alwaysShown
+                savedReadingFraction: savedReadingFraction
             )
             #if os(macOS)
             if isBesideList {

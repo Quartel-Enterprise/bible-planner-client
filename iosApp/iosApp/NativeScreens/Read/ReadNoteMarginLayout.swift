@@ -62,6 +62,12 @@ struct ReadNoteMarginCell: Identifiable, Equatable {
     let verseNumber: Int32
     let note: MarginNoteUiModel?
 
+    /// Whether it has room of its own, and not only what the notes before it leave: a note, or the canvas of one just
+    /// erased, which can still be undone.
+    var hasOwnRoom: Bool {
+        if case .note = id { true } else { note != nil }
+    }
+
     static func == (lhs: ReadNoteMarginCell, rhs: ReadNoteMarginCell) -> Bool {
         lhs.id == rhs.id && lhs.verseNumber == rhs.verseNumber && lhs.note === rhs.note
     }
@@ -97,8 +103,8 @@ struct ReadNoteMarginLayout {
     /// How far the notes reach past the chapter's last row.
     private(set) var overflow: CGFloat = 0
 
-    /// `isWritable` leaves no part of the margin that can't be written on: a verse's last note goes on to the end of its
-    /// row, and the notes touch, since each already ends with room for its next line.
+    /// `isWritable` leaves no part of the margin that can't be written on: a verse's last note goes on to the end of
+    /// its row, and the notes touch, since each already ends with room for its next line.
     init(
         rows: [ReadItemID],
         cells: [Int32: [ReadNoteMarginCell]],
@@ -114,7 +120,7 @@ struct ReadNoteMarginLayout {
             if case let .verse(_, number) = row, let starting = cells[number] {
                 for cell in starting {
                     let top = max(freeFrom, headingHeights[row] ?? 0)
-                    guard cell.note != nil else {
+                    guard cell.hasOwnRoom else {
                         guard let rowHeight = rowHeights[row], rowHeight - top >= Self.minBlankHeight else { continue }
                         reaching.append((cell, top, rowHeight))
                         freeFrom = rowHeight

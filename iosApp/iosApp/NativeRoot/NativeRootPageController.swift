@@ -31,7 +31,6 @@ final class NativeRootPageController: PlatformViewController {
     /// The share of the width the main screen keeps beside its study, nil until the person drags the divider.
     private var savedReadingFraction: CGFloat?
     /// Whether an iPhone Duo's hinge is the line between the two panes, so there is nothing to drag.
-    private var isSplitAtHinge = false
     private var dragStartFraction: CGFloat = 0
     /// While the user drags the divider, the page keeps the drag's share instead of the committed one a render brings.
     private var draggedFraction: CGFloat?
@@ -166,8 +165,7 @@ final class NativeRootPageController: PlatformViewController {
         trailingPane: RootEntryRecord? = nil,
         trailingPaneWidth: CGFloat = 0,
         isPanelBeside: Bool,
-        savedReadingFraction: CGFloat?,
-        isSplitAtHinge: Bool
+        savedReadingFraction: CGFloat?
     ) {
         loadViewIfNeeded()
         self.detail = detail
@@ -176,8 +174,6 @@ final class NativeRootPageController: PlatformViewController {
         self.trailingPaneWidth = trailingPaneWidth
         self.isPanelBeside = isPanelBeside
         self.savedReadingFraction = savedReadingFraction
-        self.isSplitAtHinge = isSplitAtHinge
-        divider.isDraggable = !isSplitAtHinge
         panel?.onPanelHeightChange = { [weak self] in self?.view.invalidateLayout() }
         // Screens that left this page (a study no longer beside its reader) go, unless another page took them already.
         let kept = [
@@ -237,6 +233,8 @@ final class NativeRootPageController: PlatformViewController {
         // On a narrow page the panel covers the bottom, and a study under it stays hidden until the selection ends.
         let sideController = isPanelBeside ? (panelController ?? detailController) : nil
         divider.isHidden = sideController == nil
+        // The fold is where the two parts of an iPhone Duo meet, with nothing to drag.
+        divider.isDraggable = view.verticalFoldFrame == nil
         detailController?.view.isHidden = detailController !== sideController
         if let sideController {
             panelController?.view.isHidden = panelController !== sideController
@@ -261,7 +259,7 @@ final class NativeRootPageController: PlatformViewController {
     /// The main pane's width and the gap before the one beside it: the fold's own place and room on an iPhone Duo, never
     /// a gap narrower than the divider.
     private func splitPanes(in width: CGFloat) -> (mainWidth: CGFloat, gap: CGFloat) {
-        if isSplitAtHinge, let fold = view.verticalFoldFrame {
+        if let fold = view.verticalFoldFrame {
             let gap = max(fold.width, PaneDividerView.width)
             let foldCenter = view.isRightToLeft ? width - fold.midX : fold.midX
             return (max((foldCenter - gap / 2).rounded(), 0), gap)

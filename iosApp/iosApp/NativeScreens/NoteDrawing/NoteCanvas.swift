@@ -441,12 +441,15 @@ struct NoteMarginCanvas: UIViewRepresentable {
     let roomAboveInk: CGFloat
 
     func makeUIView(context _: Context) -> UIView {
-        let container = Container()
-        container.addSubview(model.canvas)
-        return container
+        Container()
     }
 
-    func updateUIView(_: UIView, context _: Context) {
+    func updateUIView(_ container: UIView, context _: Context) {
+        // A cell can stay while its canvas is another, and one nobody listens to would lose what is written on it.
+        if model.canvas.superview !== container {
+            container.subviews.forEach { $0.removeFromSuperview() }
+            container.addSubview(model.canvas)
+        }
         guard model.canvas.roomAboveInk != roomAboveInk else { return }
         model.canvas.roomAboveInk = roomAboveInk
         model.canvas.fitContent()

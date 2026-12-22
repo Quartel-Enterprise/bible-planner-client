@@ -11,6 +11,8 @@ final class ReadNoteMarginWriting {
     enum Change {
         /// The writing takes another height.
         case room
+        /// A stroke starts.
+        case stroke
         case drawing(noteId: String?, verseNumber: Int32, drawing: NoteDrawing)
         case tap(noteId: String)
     }
@@ -26,17 +28,22 @@ final class ReadNoteMarginWriting {
     private var surfaces: [ReadNoteMarginCellID: Surface] = [:]
     /// The notes started in the margin, by their ids.
     private var startedNotes: [String: ReadNoteMarginCellID] = [:]
+    /// The verses whose note was erased here, which goes with its last stroke: its canvas stays as the verse's, so the
+    /// erasing can be undone. The strokes then bring the note back by the same id.
+    private var erasedNotes: [ReadItemID: ReadNoteMarginCellID] = [:]
     private var isWriting = false
     private var lastWrittenAt = Date.distantPast
 
     private final class Surface {
         let canvas: NoteCanvasModel
         let chapter: ReadChapterKey
+        let verseNumber: Int32
         var inkHeight: CGFloat = 0
 
-        init(canvas: NoteCanvasModel, chapter: ReadChapterKey) {
+        init(canvas: NoteCanvasModel, chapter: ReadChapterKey, verseNumber: Int32) {
             self.canvas = canvas
             self.chapter = chapter
+            self.verseNumber = verseNumber
         }
     }
 
@@ -47,12 +54,16 @@ final class ReadNoteMarginWriting {
         in chapter: ReadChapterKey
     ) -> [Int32: [ReadNoteMarginCell]] {
         matchStartedNotes(notes, in: chapter)
+        keepErasedNotes(besides: notes, in: chapter)
         let noteCells = notes.map { note in
             ReadNoteMarginCell(id: id(of: note), verseNumber: note.firstVerseNumber, note: note)
         }
         var cells = Dictionary(grouping: noteCells, by: \.verseNumber)
-        for case let .verse(_, number) in rows where cells[number] == nil {
-            cells[number] = [ReadNoteMarginCell(id: .verse(.verse(chapter, number)), verseNumber: number, note: nil)]
+        for case let .verse(_, number) in rows {
+            let erased = erasedNotes[.verse(chapter, number)]
+            guard cells[number] == nil || erased != nil else { continue }
+            let id = erased ?? .verse(.verse(chapter, number))
+            cells[number, default: []].append(ReadNoteMarginCell(id: id, verseNumber: number, note: nil))
         }
         let drawings = Dictionary(
             noteCells.map { ($0.id, $0.note?.noteDrawing) },
@@ -69,7 +80,7 @@ final class ReadNoteMarginWriting {
         for cells: some Sequence<ReadNoteMarginCell>
     ) -> [ReadNoteMarginCellID: CGFloat] {
         var heights: [ReadNoteMarginCellID: CGFloat] = [:]
-        for cell in cells where cell.note?.isDrawingEditable == true {
+        for cell in cells where cell.hasOwnRoom && cell.note?.isDrawingEditable ?? true {
             let inkHeight = surfaces[cell.id]?.inkHeight ?? 0
             heights[cell.id] = inkHeight + (inkHeight > 0 ? Self.nextLineHeight : Self.firstLineHeight)
         }
@@ -83,7 +94,7 @@ final class ReadNoteMarginWriting {
     ) -> NoteCanvasModel {
         if let surface = surfaces[cell.id] { return surface.canvas }
         let canvas = NoteCanvasModel(marginPicker: picker)
-        let surface = Surface(canvas: canvas, chapter: chapter)
+        let surface = Surface(canvas: canvas, chapter: chapter, verseNumber: cell.verseNumber)
         surfaces[cell.id] = surface
         canvas.onDrawingChange = { [weak self] drawing in
             let noteId = self?.noteId(of: cell.id)
@@ -92,6 +103,7 @@ final class ReadNoteMarginWriting {
         canvas.onWritingChange = { [weak self] isWriting in
             self?.isWriting = isWriting
             self?.lastWrittenAt = .now
+            if isWriting { onChange(.stroke) }
         }
         canvas.canvas.onTap = { [weak self] in
             guard let self, !isWriting, lastWrittenAt.distance(to: .now) > Self.palmInterval else { return }
@@ -119,10 +131,11 @@ final class ReadNoteMarginWriting {
             remove(id)
         }
         startedNotes = startedNotes.filter { $0.value.verseRow?.chapter != chapter }
+        erasedNotes = erasedNotes.filter { $0.key.chapter != chapter }
     }
 
     func discardStrokes(beside row: ReadItemID) {
-        surfaces[.verse(row)]?.canvas.discardStrokes()
+        surfaces[erasedNotes[row] ?? .verse(row)]?.canvas.discardStrokes()
         putToolsAway()
     }
 
@@ -146,6 +159,16 @@ final class ReadNoteMarginWriting {
                 continue
             }
             startedNotes[note.noteId] = id
+        }
+    }
+
+    private func keepErasedNotes(besides notes: [MarginNoteUiModel], in chapter: ReadChapterKey) {
+        let noteIds = Set(notes.map(\.noteId))
+        erasedNotes = erasedNotes.filter { $0.key.chapter != chapter }
+        for (id, surface) in surfaces where surface.chapter == chapter {
+            guard case let .note(noteId) = id, !noteIds.contains(noteId) else { continue }
+            guard surface.canvas.isEmpty, surface.canvas.canUndo else { continue }
+            erasedNotes[.verse(chapter, surface.verseNumber)] = id
         }
     }
 

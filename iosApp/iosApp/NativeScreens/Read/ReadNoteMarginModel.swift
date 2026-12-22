@@ -12,6 +12,7 @@ final class ReadNoteMarginModel {
     /// How far each chapter's notes reach past its last row, which then ends lower.
     private(set) var overflows: [ReadChapterKey: CGFloat] = [:]
 
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private var margins: [ReadChapterKey: ChapterMargin] = [:]
     @ObservationIgnored private var rows: [ReadChapterKey: [ReadItemID]] = [:]
     // Kept while the margin is hidden: a row tells its height only as it changes.
@@ -24,9 +25,11 @@ final class ReadNoteMarginModel {
     private(set) var rowTops: [ReadItemID: CGFloat] = [:]
     /// Where each row was last. One that comes back to the same place doesn't tell it again.
     @ObservationIgnored private var lastRowTops: [ReadItemID: CGFloat] = [:]
-    /// How many views each row has on screen: as the text is built again, a new one can come before the old one goes.
+    /// How many views each row has on screen: as the text is built again, a new one can come before the old goes.
     @ObservationIgnored private var rowViews: [ReadItemID: Int] = [:]
     @ObservationIgnored private let writing = ReadNoteMarginWriting()
+    /// Goes up as each stroke starts.
+    private(set) var strokeCount = 0
     #endif
 
     /// Follows the notes of `chapters`, whose text is `rows`, and lets go of those of any other.
@@ -86,7 +89,8 @@ final class ReadNoteMarginModel {
 
     private func follow(_ chapter: ChapterRef, as key: ReadChapterKey) {
         let connection = ViewModelConnection { try NativeViewModels.shared.createNoteMargin(chapter: chapter) }
-        margins[key] = ChapterMargin(chapter: chapter, connection: connection)
+        generation += 1
+        margins[key] = ChapterMargin(chapter: chapter, connection: connection, generation: generation)
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in
@@ -161,6 +165,8 @@ final class ReadNoteMarginModel {
     private struct ChapterMargin {
         let chapter: ChapterRef
         let connection: ViewModelConnection<NoteMarginViewModel>
+        /// Another for the same chapter in another Bible version, whose canvases are new ones.
+        let generation: Int
         var notes: [MarginNoteUiModel] = []
     }
 }
@@ -172,11 +178,17 @@ extension ReadNoteMarginModel {
     struct Place: Identifiable {
         let cell: ReadNoteMarginCell
         let chapter: ReadChapterKey
+        let generation: Int
         let top: CGFloat
         let height: CGFloat
 
-        var id: ReadNoteMarginCellID {
-            cell.id
+        var id: ID {
+            ID(cell: cell.id, generation: generation)
+        }
+
+        struct ID: Hashable {
+            let cell: ReadNoteMarginCellID
+            let generation: Int
         }
     }
 
@@ -185,11 +197,12 @@ extension ReadNoteMarginModel {
     var places: [Place] {
         var places: [ReadNoteMarginCellID: Place] = [:]
         for (row, rowTop) in rowTops.sorted(by: { $0.value < $1.value }) {
-            guard let chapter = row.chapter else { continue }
+            guard let chapter = row.chapter, let generation = margins[chapter]?.generation else { continue }
             for slice in slices[row] ?? [] where places[slice.id] == nil {
                 places[slice.id] = Place(
                     cell: slice.cell,
                     chapter: chapter,
+                    generation: generation,
                     top: rowTop + slice.offset,
                     height: slice.height
                 )
@@ -225,7 +238,8 @@ extension ReadNoteMarginModel {
 
     /// Lets go of the canvas of a cell that left the screen, unless there is something on it.
     func leaveCanvas(of place: Place) {
-        writing.releaseIfUnused(place.id)
+        guard margins[place.chapter]?.generation == place.generation else { return }
+        writing.releaseIfUnused(place.cell.id)
     }
 
     /// Puts the tools away, as the person goes back to reading.
@@ -237,6 +251,8 @@ extension ReadNoteMarginModel {
         switch change {
         case .room:
             layOut(chapter)
+        case .stroke:
+            strokeCount += 1
         case let .drawing(noteId, verseNumber, drawing):
             margins[chapter]?.connection.viewModel?.onEvent(
                 event: NoteMarginUiEventOnDrawingChange(noteId: noteId, verseNumber: verseNumber, noteDrawing: drawing)
