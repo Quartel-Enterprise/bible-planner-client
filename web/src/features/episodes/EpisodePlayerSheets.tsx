@@ -10,26 +10,44 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { SheetDialog } from '@/components/SheetDialog'
 import { SwitchCard } from '@/components/SwitchCard'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { isSleepTimerOption } from '@/features/listening/format'
 import { ChoiceList } from '@/features/preferences/ChoiceList'
 import { useMessages } from '@/i18n/I18nProvider'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+import { cn } from '@/lib/utils'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { EpisodeSpeedPanel } from './EpisodeSpeedPanel'
+import { EpisodeSpeedControls } from './EpisodeSpeedControls'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerSheetKey } from './model'
-import { clock, PHONE_WIDTH_QUERY } from './playerFormat'
+import { clock } from './playerFormat'
+import { useSheetTitle } from './useSheetTitle'
 import { useLanguageName, useSpeedText } from './usePlayerText'
 
+/** A row of the panel over the video: no card of its own, and closer together, so the settings fit a small stage. */
+const STAGE_ROW = 'min-h-10 rounded-lg bg-transparent px-2.5 py-1.5 @max-[34rem]:min-h-8 @max-[34rem]:py-1 hover:bg-white/10'
+
 /** A row of the settings that opens one of its choices, saying what it is set to. */
-function ChoiceRow({ icon: Icon, title, value, onClick }: { icon: LucideIcon; title: string; value: string; onClick: () => void }) {
+function ChoiceRow({
+  icon: Icon,
+  title,
+  value,
+  className,
+  onClick,
+}: {
+  icon: LucideIcon
+  title: string
+  value: string
+  className?: string
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
       aria-haspopup="dialog"
-      className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className={cn(
+        'flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        className,
+      )}
       onClick={onClick}
     >
       <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
@@ -40,12 +58,20 @@ function ChoiceRow({ icon: Icon, title, value, onClick }: { icon: LucideIcon; ti
   )
 }
 
+interface SettingsProps {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  /** The panel over the video, whose rows are plain and short; a phone's drawer draws them as cards. */
+  isInStage: boolean
+}
+
 /** The subtitles and who speaks, switched in place in the gear's settings. */
-function SubtitleSwitches({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+function SubtitleSwitches({ player, events, isInStage }: SettingsProps) {
   const { episodePlayer: strings } = useMessages()
   return (
     <>
       <SwitchCard
+        className={isInStage ? STAGE_ROW : undefined}
         icon={<Captions aria-hidden />}
         title={strings.subtitles}
         checked={player.isSubtitlesEnabled}
@@ -54,9 +80,10 @@ function SubtitleSwitches({ player, events }: { player: EpisodePlayer; events: E
         }}
       />
       <SwitchCard
+        className={isInStage ? STAGE_ROW : undefined}
         icon={<UserRound aria-hidden />}
         title={strings.showSpeaker}
-        description={strings.showSpeakerDescription}
+        description={isInStage ? undefined : strings.showSpeakerDescription}
         checked={player.isSpeakerNameShown}
         onCheckedChange={(checked) => {
           events.handleSpeakerNameToggle(checked)
@@ -67,14 +94,15 @@ function SubtitleSwitches({ player, events }: { player: EpisodePlayer; events: E
 }
 
 /** The gear's settings: the choices it opens, and what turns on and off in place. */
-function SettingsContent({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+function SettingsContent({ player, events, isInStage }: SettingsProps) {
   const { episodePlayer: strings } = useMessages()
   const speedText = useSpeedText()
   const languageName = useLanguageName()
   const remaining = player.sleepTimerRemainingSeconds
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn('flex flex-col', !isInStage && 'gap-2')}>
       <ChoiceRow
+        className={isInStage ? STAGE_ROW : undefined}
         icon={Gauge}
         title={strings.speed}
         value={speedText(player.speed)}
@@ -82,8 +110,9 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
           events.handleSheetOpen('speed')
         }}
       />
-      <SubtitleSwitches player={player} events={events} />
+      <SubtitleSwitches player={player} events={events} isInStage={isInStage} />
       <ChoiceRow
+        className={isInStage ? STAGE_ROW : undefined}
         icon={Globe}
         title={strings.audioLanguage}
         value={languageName(player.language)}
@@ -92,6 +121,7 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
         }}
       />
       <ChoiceRow
+        className={isInStage ? STAGE_ROW : undefined}
         icon={MoonStar}
         title={strings.sleepTimer}
         value={
@@ -106,6 +136,7 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
         }}
       />
       <SwitchCard
+        className={isInStage ? STAGE_ROW : undefined}
         icon={<AudioLines aria-hidden />}
         title={strings.audioOnly}
         checked={player.isAudioOnly}
@@ -117,18 +148,17 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
   )
 }
 
-function SheetContent({
+/** What a sheet holds, for the phone's drawer and the panel over the video. */
+export function EpisodeSheetContent({
   sheet,
   player,
   events,
-}: {
-  sheet: Exclude<EpisodePlayerSheetKey, 'speed'>
-  player: EpisodePlayer
-  events: EpisodePlayerEvents
-}) {
+  isInStage,
+}: SettingsProps & { sheet: EpisodePlayerSheetKey }) {
   const { episodePlayer: strings } = useMessages()
   const languageName = useLanguageName()
-  if (sheet === 'settings') return <SettingsContent player={player} events={events} />
+  if (sheet === 'settings') return <SettingsContent player={player} events={events} isInStage={isInStage} />
+  if (sheet === 'speed') return <EpisodeSpeedControls player={player} events={events} />
   if (sheet === 'audio_language') {
     return (
       <>
@@ -186,11 +216,10 @@ function PhoneSheet({ title, onDismiss, children }: { title: string; onDismiss: 
 
 /*
  * Why: the player's sheets belong to its state rather than the back stack, so the ViewModel says which one is open: the
- * gear opens the settings, a choice there replaces them with its own sheet (the speed its own panel), picking a language
- * or timer closes it, and the X, Escape, a swipe down or a click outside send the dismiss. A phone draws them as a
- * drawer, wider windows as a dialog.
+ * gear opens the settings, a choice there replaces them with its own sheet, and picking a language or timer closes it.
+ * A phone draws them as a drawer, here; wider windows as a panel over the video (EpisodeStagePanel).
  */
-export function EpisodePlayerSheet({
+export function EpisodePlayerDrawer({
   sheet,
   player,
   events,
@@ -199,29 +228,15 @@ export function EpisodePlayerSheet({
   player: EpisodePlayer
   events: EpisodePlayerEvents
 }) {
-  const { episodePlayer: strings } = useMessages()
-  const isPhone = useMediaQuery(PHONE_WIDTH_QUERY)
-  const titles: Record<EpisodePlayerSheetKey, string> = {
-    settings: strings.settings,
-    audio_language: strings.audioLanguage,
-    speed: strings.speed,
-    sleep_timer: strings.sleepTimer,
-  }
-  if (sheet === 'speed') return <EpisodeSpeedPanel player={player} events={events} isPhone={isPhone} />
-  const dismiss = () => {
-    events.handleSheetDismiss()
-  }
-  const content = <SheetContent sheet={sheet} player={player} events={events} />
-  if (isPhone) {
-    return (
-      <PhoneSheet key={sheet} title={titles[sheet]} onDismiss={dismiss}>
-        {content}
-      </PhoneSheet>
-    )
-  }
   return (
-    <SheetDialog key={sheet} title={titles[sheet]} className="sm:max-w-md" onDismiss={dismiss}>
-      {content}
-    </SheetDialog>
+    <PhoneSheet
+      key={sheet}
+      title={useSheetTitle(sheet)}
+      onDismiss={() => {
+        events.handleSheetDismiss()
+      }}
+    >
+      <EpisodeSheetContent sheet={sheet} player={player} events={events} isInStage={false} />
+    </PhoneSheet>
   )
 }
