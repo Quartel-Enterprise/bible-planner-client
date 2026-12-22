@@ -26,3 +26,9 @@ Android draws handwritten notes with [androidx.ink](https://developer.android.co
 (Apache 2.0, with no `NOTICE` file in its artifacts). The pen, marker and eraser icons of its toolbar
 (`android/note_drawing/src/main/res/drawable`) are `ink_pen`, `ink_highlighter` and `ink_eraser` of
 [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE` file).
+
+The store buttons of the web's download page (`web/public/download/index.html`) draw the App Store's mark with
+the `apple` icon of [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0) and Google Play's with the
+`logo-google-playstore` icon of [Ionicons](https://github.com/ionic-team/ionicons) (MIT license, copyright Ionic),
+in four colors. Apple and its logo are trademarks of Apple Inc., and Google Play and its logo are trademarks of
+Google LLC, used only to link to the app's own store listings.

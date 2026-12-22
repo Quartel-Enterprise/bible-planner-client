@@ -1,0 +1,14 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "betaOnly": true,
+      "text": {
+        "en": "The page for getting the app on your phone now shows each store's icon on its button and responds with smooth animations.",
+        "pt": "A página para baixar o app no celular agora mostra o ícone de cada loja no seu botão e responde com animações suaves.",
+        "es": "La página para descargar la app en el teléfono ahora muestra el ícono de cada tienda en su botón y responde con animaciones suaves."
+      }
+    }
+  ]
+}

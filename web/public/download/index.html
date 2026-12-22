@@ -9,6 +9,8 @@
     <style>
       :root {
         color-scheme: light dark;
+        /* The logo's #4a6cf7, as channels so each use sets its own alpha. */
+        --brand: 74 108 247;
       }
       body {
         display: flex;
@@ -39,12 +41,117 @@
         gap: 12px;
       }
       a {
-        padding: 12px 20px;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-width: 176px;
+        padding: 14px 24px;
+        box-sizing: border-box;
+        overflow: hidden;
+        /* Why: isolated, so WebKit clips the transformed shine to the rounded corners too. */
+        isolation: isolate;
+        /* Why: a browser without color-mix() drops the declaration below and keeps this full-color border. */
         border: 1px solid;
+        border-color: color-mix(in srgb, currentColor 40%, transparent);
         border-radius: 999px;
         color: inherit;
-        font-weight: 500;
+        font-weight: 600;
         text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          border-color 0.25s,
+          background-color 0.25s,
+          box-shadow 0.25s;
+      }
+      a svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      a:focus-visible {
+        outline: 2px solid rgb(var(--brand));
+        outline-offset: 3px;
+      }
+      @media (hover: hover) {
+        a:hover {
+          border-color: rgb(var(--brand));
+          background-color: rgb(var(--brand) / 12%);
+          box-shadow: 0 10px 24px -8px rgb(var(--brand) / 55%);
+        }
+      }
+      a:active {
+        background-color: rgb(var(--brand) / 22%);
+        transition-duration: 0.08s;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        a {
+          transition:
+            transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+            border-color 0.25s,
+            background-color 0.25s,
+            box-shadow 0.25s;
+        }
+        a svg {
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* The light that crosses a button under the pointer. */
+        a::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(110deg, transparent 30%, rgb(var(--brand) / 28%) 50%, transparent 70%);
+          transform: translateX(-100%);
+          pointer-events: none;
+        }
+        @media (hover: hover) {
+          a:hover {
+            transform: translateY(-3px) scale(1.03);
+          }
+          a:hover svg {
+            transform: scale(1.18) rotate(-8deg);
+          }
+          a:hover::after {
+            transform: translateX(100%);
+            transition: transform 0.7s ease;
+          }
+        }
+        a:active {
+          transform: scale(0.95);
+        }
+        img {
+          animation:
+            pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+            float 4s ease-in-out 0.7s 3;
+        }
+        h1 {
+          animation: rise 0.55s ease-out 0.15s backwards;
+        }
+        /* Why: rise moves `translate`, which leaves `transform` to hover and press, also while the entrance runs. */
+        a {
+          animation: rise 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.28s backwards;
+        }
+        a + a {
+          animation-delay: 0.38s;
+        }
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.5);
+        }
+      }
+      @keyframes float {
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          translate: 0 16px;
+        }
       }
     </style>
     <script>
@@ -73,8 +180,6 @@
         document.addEventListener('DOMContentLoaded', function () {
           document.documentElement.lang = language.slice(0, 2)
           document.querySelector('h1').textContent = title
-          document.getElementById('app-store').href = links.appStore
-          document.getElementById('play-store').href = links.play
         })
       })()
     </script>
@@ -83,8 +188,24 @@
     <img src="/logo.svg" alt="" />
     <h1>Get Bible Planner</h1>
     <nav>
-      <a id="app-store" href="https://apps.apple.com/app/id6756151777">App Store</a>
-      <a id="play-store" href="https://play.google.com/store/apps/details?id=com.quare.bibleplanner">Google Play</a>
+      <a id="app-store" href="https://apps.apple.com/app/id6756151777">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+          />
+        </svg>
+        App Store
+      </a>
+      <a id="play-store" href="https://play.google.com/store/apps/details?id=com.quare.bibleplanner">
+        <!-- Ionicons logo-google-playstore, recolored. MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). -->
+        <svg viewBox="32 24 448 464" aria-hidden="true">
+          <path fill="#00c3ff" d="M48 59.49v393a4.33 4.33 0 007.37 3.07L260 256 55.37 56.42A4.33 4.33 0 0048 59.49z" />
+          <path fill="#00e676" d="M345.8 174L89.22 32.64l-.16-.09c-4.42-2.4-8.62 3.58-5 7.06l201.13 192.32z" />
+          <path fill="#ff3d47" d="M84.08 472.39c-3.64 3.48.56 9.46 5 7.06l.16-.09L345.8 338l-60.61-57.95z" />
+          <path fill="#ffca28" d="M449.38 231l-71.65-39.46L310.36 256l67.37 64.43L449.38 281c19.5-10.81 19.5-39.25 0-50z" />
+        </svg>
+        Google Play
+      </a>
     </nav>
   </body>
 </html>
