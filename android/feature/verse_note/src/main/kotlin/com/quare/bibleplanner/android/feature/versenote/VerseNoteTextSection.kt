@@ -71,6 +71,6 @@ private fun canWriteInFieldWithStylus(): Boolean {
     return remember(context, isTablet) {
         isTablet &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            context.getSystemService(InputMethodManager::class.java).isStylusHandwritingAvailable
+            context.getSystemService(InputMethodManager::class.java)?.isStylusHandwritingAvailable == true
     }
 }

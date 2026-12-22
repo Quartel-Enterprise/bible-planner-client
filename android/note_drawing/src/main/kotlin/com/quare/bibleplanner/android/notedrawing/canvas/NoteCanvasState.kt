@@ -59,6 +59,11 @@ class NoteCanvasState internal constructor(
         )
     }
 
+    // Why: the clear comes back as a null, just like the echo of an undo to the empty canvas, and must not pass for one.
+    fun prepareForClear() {
+        sentDrawings.clear()
+    }
+
     // Why: the canvas may have grown past the size it was drawn on, never its unit, which is what its width stands for.
     internal fun addStroke(
         noteStroke: NoteStroke,
@@ -107,7 +112,8 @@ class NoteCanvasState internal constructor(
 
     internal fun onDrawingReceived(receivedDrawing: NoteDrawing?) {
         if (receivedDrawing === noteDrawing && sentDrawings.isEmpty()) return
-        val echoIndex = sentDrawings.indexOfFirst { sentDrawing -> sentDrawing === receivedDrawing }
+        // Why: the last match, since the view model's state only keeps the newest of the echoes it had no time to give.
+        val echoIndex = sentDrawings.indexOfLast { sentDrawing -> sentDrawing === receivedDrawing }
         if (echoIndex >= 0) {
             repeat(echoIndex + 1) { sentDrawings.removeFirst() }
             return

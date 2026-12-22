@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.android.notedrawing.canvas
 
+import android.view.MotionEvent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
@@ -54,14 +56,24 @@ internal fun Modifier.eraserInput(
                     }
                     event.changes.forEach(PointerInputChange::consume)
                     eraser = change?.takeIf { it.pressed }
-                    if (eraser == null) state.finishErase()
+                    if (eraser == null) {
+                        if (event.isLiftCancelled()) state.cancelErase() else state.finishErase()
+                    }
                 }
             } while (event.changes.any { it.pressed })
         } finally {
-            state.finishErase()
+            // Why: a pass that ended is already settled; one still open was taken away, often a palm the screen rejected.
+            state.cancelErase()
         }
     }
 }
+
+/*
+ * Why: from Android 13 on, a palm the screen rejects while another pointer is down is lifted like any other, and only
+ * this flag tells. The constant is inlined, and older versions never set it.
+ */
+internal fun PointerEvent.isLiftCancelled(): Boolean =
+    motionEvent?.let { it.flags and MotionEvent.FLAG_CANCELED != 0 } ?: true
 
 internal fun PointerInputChange.isEraserEnd(): Boolean = type == PointerType.Eraser
 

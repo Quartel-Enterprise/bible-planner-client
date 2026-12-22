@@ -51,8 +51,11 @@ internal fun SheetSideCard(
         SideEffect {
             (view.parent as? DialogWindowProvider)?.window?.let { window ->
                 window.setDimAmount(0f)
-                // Why: the dialog's window owns the status bar while it is open, and it stands over the page's own color.
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = isThemeLight
+                // Why: the dialog's window owns the system bars while it is open, and they stand over the page's own color.
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = isThemeLight
+                    isAppearanceLightNavigationBars = isThemeLight
+                }
             }
         }
         Box(

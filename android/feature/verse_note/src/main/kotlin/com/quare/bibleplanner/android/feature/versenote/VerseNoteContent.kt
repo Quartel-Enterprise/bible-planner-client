@@ -103,6 +103,7 @@ internal fun VerseNoteContent(
         footer = if (hasCanvas) {
             {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (uiState.isDrawingTooLarge) TooLargeMessage()
                     NoteCanvasBar(
                         state = canvasState,
                         onClearClick = { onEvent(VerseNoteUiEvent.OnClearDrawingClick) },
@@ -127,6 +128,7 @@ internal fun VerseNoteContent(
         )
         VerseNoteDialogOverlay(
             uiState = uiState,
+            canvasState = canvasState,
             reference = reference,
             sheetCloseGuard = sheetCloseGuard,
             onEvent = onEvent,
@@ -182,15 +184,8 @@ private fun VerseNoteEditorContent(
                 canvasMinHeight = minHeight,
             )
         }
-        // Why: Save is on both pages, and a note it refuses must say so on either.
-        if (uiState.isDrawingTooLarge) {
-            Text(
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                text = stringResource(R.string.verse_note_too_large),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        // Why: Save is on both pages, and a note it refuses must say so on either; the canvas's page says it by its tools.
+        if (uiState.isDrawingTooLarge && uiState.inputMode == VerseNoteInputMode.TEXT) TooLargeMessage()
         if (hasDeleteButton) {
             DeleteButton(onClick = { onEvent(VerseNoteUiEvent.OnDeleteClick) })
         }
@@ -199,6 +194,16 @@ private fun VerseNoteEditorContent(
 
 // Why: a note that is only handwriting opens on it a moment later, and the keyboard would flash up before that.
 private fun VerseNoteUiState.isLoadingDrawing(): Boolean = drawingStatus == NoteDrawingStatus.NONE && !isDrawingEditable
+
+@Composable
+private fun TooLargeMessage() {
+    Text(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        text = stringResource(R.string.verse_note_too_large),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
 
 @Composable
 private fun DeleteButton(onClick: () -> Unit) {
@@ -222,6 +227,7 @@ private fun DeleteButton(onClick: () -> Unit) {
 @Composable
 private fun VerseNoteDialogOverlay(
     uiState: VerseNoteUiState,
+    canvasState: NoteCanvasState,
     reference: String,
     sheetCloseGuard: SheetCloseGuard,
     onEvent: (VerseNoteUiEvent) -> Unit,
@@ -235,7 +241,10 @@ private fun VerseNoteDialogOverlay(
     }
     if (uiState.isClearDrawingConfirmationVisible) {
         ClearNoteDrawingDialog(
-            onConfirm = { onEvent(VerseNoteUiEvent.OnClearDrawingConfirm) },
+            onConfirm = {
+                canvasState.prepareForClear()
+                onEvent(VerseNoteUiEvent.OnClearDrawingConfirm)
+            },
             onDismiss = { onEvent(VerseNoteUiEvent.OnClearDrawingCancel) },
         )
     }

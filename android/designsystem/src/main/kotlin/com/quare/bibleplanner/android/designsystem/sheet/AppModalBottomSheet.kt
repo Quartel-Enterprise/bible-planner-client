@@ -33,7 +33,7 @@ private val bottomPadding = 16.dp
  * through it too, and a second tap while the sheet leaves does not pop the screen below. A header action takes the place
  * of the close button, except where a tap outside doesn't close it either: the card at the side, and a dialog that
  * ignores that tap, which a sheet always has its handle for. The footer stays in
- * reach while the content scrolls.
+ * reach while the content scrolls, and the header with it: such content may take the drags that would scroll back to it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +65,18 @@ fun AppModalBottomSheet(
     ) {
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {
+            val header: @Composable () -> Unit = {
+                SheetHeader(
+                    title = title,
+                    subtitle = subtitle,
+                    onClose = onClose.takeIf { hasCloseButton },
+                    action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
+                )
+            }
             Column(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
+                if (footer != null) {
+                    Box(modifier = Modifier.padding(horizontal = horizontalPadding)) { header() }
+                }
                 Column(
                     modifier = Modifier
                         .weight(
@@ -79,12 +90,7 @@ fun AppModalBottomSheet(
                             bottom = if (footer == null) bottomPadding else 0.dp,
                         ),
                 ) {
-                    SheetHeader(
-                        title = title,
-                        subtitle = subtitle,
-                        onClose = onClose.takeIf { hasCloseButton },
-                        action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
-                    )
+                    if (footer == null) header()
                     content(sheetCloseGuard)
                 }
                 footer?.let { safeFooter ->
@@ -126,7 +132,10 @@ private fun SheetHeader(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 8.dp),
+                .padding(
+                    top = 8.dp,
+                    end = if (action == null) 0.dp else 12.dp,
+                ),
         ) {
             Text(
                 text = title,

@@ -190,6 +190,42 @@ internal class NoteCanvasStateTest {
         assertTrue(sentDrawings.isEmpty())
     }
 
+    @Test
+    fun `GIVEN steps the view model gave back as one WHEN the drawing is emptied later THEN empties the canvas`() {
+        // Given
+        prepareScenario(initialDrawing = null)
+        state.draw(firstStroke)
+        state.undo()
+        state.redo()
+        state.undo()
+        state.onDrawingReceived(null)
+        state.redo()
+        state.onDrawingReceived(sentDrawings.last())
+
+        // When
+        state.onDrawingReceived(null)
+
+        // Then
+        assertNull(state.noteDrawing)
+    }
+
+    @Test
+    fun `GIVEN an undo and a redo nobody echoed WHEN clearing THEN empties the canvas`() {
+        // Given
+        prepareScenario(initialDrawing = null)
+        state.draw(firstStroke)
+        state.undo()
+        state.redo()
+
+        // When
+        state.prepareForClear()
+        state.onDrawingReceived(null)
+
+        // Then
+        assertNull(state.noteDrawing)
+        assertTrue(state.canUndo)
+    }
+
     private fun NoteCanvasState.draw(noteStroke: NoteStroke) {
         addStroke(
             noteStroke = noteStroke,

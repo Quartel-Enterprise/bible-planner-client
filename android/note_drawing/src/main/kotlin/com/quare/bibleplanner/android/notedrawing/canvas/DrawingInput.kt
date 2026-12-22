@@ -16,7 +16,8 @@ import com.quare.bibleplanner.android.notedrawing.mapper.toStrokeInputs
 
 /*
  * Why: one pointer draws at a time, and a pen takes over from a finger, since the finger that got there first is the
- * side of the hand that holds it. Every pointer is consumed, so the sheet stays still under the writing.
+ * side of the hand that holds it. Every pointer on the screen is consumed, so the sheet stays still under the writing; the
+ * wheel of a mouse is not, and still scrolls it.
  */
 internal fun Modifier.drawingInput(
     wetStroke: WetStroke,
@@ -62,7 +63,7 @@ private suspend fun AwaitPointerEventScope.drawStrokes(
                     pixelsPerUnit = pixelsPerUnit,
                 )
             }
-            if (strokeInputs == null) {
+            if (strokeInputs == null || (!change.pressed && event.isLiftCancelled())) {
                 wetStroke.cancel()
             } else {
                 wetStroke.extend(strokeInputs)
@@ -70,7 +71,7 @@ private suspend fun AwaitPointerEventScope.drawStrokes(
             }
             if (!wetStroke.isDrawing) drawingPointer = null
         }
-        event.changes.forEach(PointerInputChange::consume)
+        event.changes.filter { it.pressed || it.previousPressed }.forEach(PointerInputChange::consume)
     } while (event.changes.any { it.pressed })
 }
 
