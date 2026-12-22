@@ -67,6 +67,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -3658,6 +3659,313 @@ internal class EpisodePlayerViewModelTest {
         assertTrue(savedVotes.isEmpty())
         assertEquals(listOf<EpisodeVoteModel?>(EpisodeVoteModel.LIKE), keptVotes)
     }
+
+    @Test
+    fun `GIVEN the episode playing WHEN pressing play pause THEN pauses it and tracks the pause and the shortcut`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.PLAY_PAUSE)
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(listOf("pause"), trackedControls())
+            assertEquals(listOf("play_pause"), trackedShortcuts())
+        }
+
+    @Test
+    fun `GIVEN the episode ended WHEN pressing play pause THEN plays it again as listen again does`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.PLAY_PAUSE)
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(listOf("replay"), trackedControls())
+        }
+
+    @Test
+    fun `GIVEN the episode failed WHEN pressing play pause THEN tries again`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.UNAVAILABLE))
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.PLAY_PAUSE)
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+        assertEquals(listOf("retry"), trackedControls())
+    }
+
+    @Test
+    fun `GIVEN the first load with nothing on screen WHEN pressing play pause THEN leaves the player alone`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(
+                    status = EpisodePlaybackStatusModel.PREPARING,
+                    media = null,
+                ),
+            )
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.PLAY_PAUSE)
+
+            // Then
+            assertEquals(0, controller.toggleCount)
+            assertTrue(trackedControls().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode 42 s in WHEN pressing the short skip twice THEN tracks each skip and the shortcut once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(position = 42.seconds)
+
+            // When
+            repeat(2) { pressShortcut(EpisodePlayerShortcut.SKIP_FORWARD_SHORT) }
+
+            // Then
+            assertEquals(listOf(47.seconds, 47.seconds), controller.seekPositions)
+            assertEquals(listOf("skip_forward", "skip_forward"), trackedControls())
+            assertEquals(listOf("skip_forward_short"), trackedShortcuts())
+        }
+
+    @Test
+    fun `GIVEN the episode 42 s in WHEN holding the long skip back THEN seeks on each repeat and tracks one skip`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(position = 42.seconds)
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.SKIP_BACKWARD)
+            repeat(2) { holdShortcut(EpisodePlayerShortcut.SKIP_BACKWARD) }
+
+            // Then
+            assertEquals(listOf(32.seconds, 32.seconds, 32.seconds), controller.seekPositions)
+            assertEquals(listOf("skip_backward"), trackedControls())
+            assertEquals(listOf("skip_backward"), trackedShortcuts())
+        }
+
+    @Test
+    fun `GIVEN an episode of 600 s WHEN pressing two percent keys THEN seeks to each and counts the shortcut once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            listOf(30, 90).forEach { percent ->
+                viewModel.onEvent(EpisodePlayerUiEvent.OnShortcutPercentPress(percent))
+            }
+
+            // Then
+            assertEquals(listOf(180.seconds, 540.seconds), controller.seekPositions)
+            assertEquals(listOf("seek", "seek"), trackedControls())
+            assertEquals(listOf("seek_to_percent"), trackedShortcuts())
+        }
+
+    @Test
+    fun `GIVEN the normal speed WHEN pressing faster THEN plays at the next step and tracks it as a step`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.FASTER)
+
+            // Then
+            assertEquals(listOf(1.05f), controller.speeds)
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "speed" to 1.05,
+                        "source" to "step",
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the fastest speed WHEN pressing faster THEN keeps the speed`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        controller.state.value = controller.state.value.copy(speed = 2f)
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.FASTER)
+
+        // Then
+        assertTrue(controller.speeds.isEmpty())
+        assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED).isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a free user WHEN pressing next with a locked next episode THEN opens the paywall and starts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = false)
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.NEXT_EPISODE)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(1, paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED).size)
+        }
+
+    @Test
+    fun `GIVEN a Pro user WHEN pressing previous THEN plays the previous episode in place`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.PREVIOUS_EPISODE)
+
+        // Then
+        assertEquals(listOf(0), controller.startedRequests.map { request -> request.episode })
+        assertEquals(1, paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).size)
+    }
+
+    @Test
+    fun `GIVEN the theater mode off WHEN pressing its key THEN saves it on`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isTheaterModeEnabled = false)
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.THEATER_MODE)
+
+        // Then
+        assertTrue(isTheaterModeSaved.value)
+        assertTrue(loadedState().isTheaterModeEnabled)
+    }
+
+    @Test
+    fun `GIVEN the transcript opened by its key WHEN pressing it again THEN closes the transcript`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            pressShortcut(EpisodePlayerShortcut.TRANSCRIPT)
+            val wasOpen = loadedState().isTranscriptOpen
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.TRANSCRIPT)
+
+            // Then
+            assertTrue(wasOpen)
+            assertFalse(loadedState().isTranscriptOpen)
+        }
+
+    @Test
+    fun `GIVEN the subtitles on WHEN pressing their key THEN turns them off`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.SUBTITLES)
+
+        // Then
+        assertFalse(loadedState().isSubtitlesEnabled)
+    }
+
+    @Test
+    fun `GIVEN the player WHEN pressing the shortcuts list key THEN opens the shortcuts sheet`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.SHORTCUTS_LIST)
+
+            // Then
+            assertEquals(EpisodePlayerSheet.SHORTCUTS, loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the player WHEN pressing the full screen key THEN only counts the shortcut`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        val shown = loadedState()
+        trackedEvents.clear()
+
+        // When
+        pressShortcut(EpisodePlayerShortcut.FULL_SCREEN)
+
+        // Then
+        assertEquals(
+            listOf<Pair<String, Map<String, Any>>>(
+                AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_USED to mapOf("shortcut" to "full_screen"),
+            ),
+            trackedEvents,
+        )
+        assertEquals(shown, loadedState())
+    }
+
+    @Test
+    fun `GIVEN the subtitles on WHEN their key repeats THEN keeps them on and counts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            holdShortcut(EpisodePlayerShortcut.SUBTITLES)
+
+            // Then
+            assertTrue(loadedState().isSubtitlesEnabled)
+            assertTrue(trackedShortcuts().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode stopped WHEN pressing play pause and a percent key THEN neither acts nor counts`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            controller.setSession(null)
+            assertIs<EpisodePlayerUiState.Stopped>(viewModel.uiState.value)
+
+            // When
+            pressShortcut(EpisodePlayerShortcut.PLAY_PAUSE)
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShortcutPercentPress(percent = 50))
+
+            // Then
+            assertEquals(0, controller.toggleCount)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(controller.seekPositions.isEmpty())
+            assertTrue(trackedShortcuts().isEmpty())
+        }
+
+    private fun pressShortcut(shortcut: EpisodePlayerShortcut) {
+        viewModel.onEvent(
+            EpisodePlayerUiEvent.OnShortcutPress(
+                shortcut = shortcut,
+                isRepeat = false,
+            ),
+        )
+    }
+
+    private fun holdShortcut(shortcut: EpisodePlayerShortcut) {
+        viewModel.onEvent(
+            EpisodePlayerUiEvent.OnShortcutPress(
+                shortcut = shortcut,
+                isRepeat = true,
+            ),
+        )
+    }
+
+    private fun trackedShortcuts(): List<Any?> = paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SHORTCUT_USED)
+        .map { params -> params[AnalyticsParams.SHORTCUT] }
+
+    private fun trackedControls(): List<Any?> = paramsOf(AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED)
+        .map { params -> params[AnalyticsParams.CONTROL] }
 
     private fun endOnScreen() {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))

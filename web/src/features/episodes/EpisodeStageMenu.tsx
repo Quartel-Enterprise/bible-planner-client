@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Keyboard,
   Link,
   Maximize,
   Minimize,
@@ -157,6 +158,15 @@ export function EpisodeStageMenu({
             <TextQuote aria-hidden />
             {player.isTranscriptOpen ? strings.closeTranscript : strings.openTranscript}
             <ContextMenuShortcut>R</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              events.handleSheetOpen('shortcuts')
+            }}
+          >
+            <Keyboard aria-hidden />
+            {strings.shortcuts}
+            <ContextMenuShortcut>?</ContextMenuShortcut>
           </ContextMenuItem>
         </ContextMenuGroup>
         <ContextMenuSeparator />

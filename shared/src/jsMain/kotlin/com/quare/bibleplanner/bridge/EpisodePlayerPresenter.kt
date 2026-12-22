@@ -15,7 +15,7 @@ import org.koin.mp.KoinPlatform
  * Why: the JS analogue of NativeViewModels.createEpisodePlayer(): the episode player screen. React reaches its
  * ViewModel through this presenter, which maps its state to exported types and clears its ViewModelHolder on dispose().
  * The ViewModel navigates through the shared back stack itself (closing, the paywall of a locked next episode, a
- * reference opening the reader). The keys React sends (sheet, language, sleep timer) map back to their enums,
+ * reference opening the reader). The keys React sends (sheet, shortcut, language, sleep timer) map back to their enums,
  * and one this app doesn't know (a newer web build) is ignored.
  */
 class EpisodePlayerPresenter(
@@ -31,6 +31,8 @@ class EpisodePlayerPresenter(
 
     private val rowsCache = EpisodeRowsJsCache()
 
+    private val shortcutsCache = ShortcutsJsCache()
+
     fun observeState(onChange: (JsEpisodePlayerState) -> Unit): JsWatch {
         val watch = holder.viewModel.stateWatcher.observe { state ->
             onChange(
@@ -38,6 +40,7 @@ class EpisodePlayerPresenter(
                     transcriptCache = transcriptCache,
                     partsCache = partsCache,
                     rowsCache = rowsCache,
+                    shortcutsCache = shortcutsCache,
                 ),
             )
         }
@@ -58,6 +61,26 @@ class EpisodePlayerPresenter(
 
     fun handleSeek(positionSeconds: Double) {
         send(EpisodePlayerUiEvent.OnSeek(positionSeconds))
+    }
+
+    /*
+     * Why: a key of the player was pressed: shortcut is the EpisodePlayerShortcut's key, and isRepeat a held key's. The
+     * full screen, the mini player and the volume are the page's, which does them and reports the key here.
+     */
+    fun handleShortcutPress(
+        shortcut: String,
+        isRepeat: Boolean,
+    ) {
+        send(
+            EpisodePlayerUiEvent.OnShortcutPress(
+                shortcut = shortcut.toEpisodePlayerShortcutOrNull() ?: return,
+                isRepeat = isRepeat,
+            ),
+        )
+    }
+
+    fun handleShortcutPercentPress(percent: Int) {
+        send(EpisodePlayerUiEvent.OnShortcutPercentPress(percent))
     }
 
     fun handleTranscriptLineClick(lineNumber: Int) {

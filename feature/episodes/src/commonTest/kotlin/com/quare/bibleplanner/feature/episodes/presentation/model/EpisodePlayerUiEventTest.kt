@@ -136,6 +136,80 @@ internal class EpisodePlayerUiEventTest {
         )
     }
 
+    @Test
+    fun `GIVEN a skip forward by a key WHEN reading its analytics THEN tracks it as the skip forward button`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnSkipBy(
+            seconds = 5,
+            isRepeat = false,
+        )
+
+        // When
+        val analytics = event.analytics
+
+        // Then
+        assertEquals(controlClicked("skip_forward"), analytics)
+    }
+
+    @Test
+    fun `GIVEN a skip backward by a key WHEN reading its analytics THEN tracks it as the skip backward button`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnSkipBy(
+            seconds = -10,
+            isRepeat = false,
+        )
+
+        // When
+        val analytics = event.analytics
+
+        // Then
+        assertEquals(controlClicked("skip_backward"), analytics)
+    }
+
+    @Test
+    fun `GIVEN the repeats of a held skip key WHEN reading their analytics THEN tracks none`() {
+        // Given
+        val events = listOf(-5, 5).map { seconds ->
+            EpisodePlayerUiEvent.OnSkipBy(
+                seconds = seconds,
+                isRepeat = true,
+            )
+        }
+
+        // When
+        val analytics = events.map { event -> event.analytics }
+
+        // Then
+        assertEquals(
+            listOf<EventAnalytics>(EventAnalytics.NotTracked, EventAnalytics.NotTracked),
+            analytics,
+        )
+    }
+
+    @Test
+    fun `GIVEN a shortcut and a percent key WHEN reading their analytics THEN the shortcut event is tracked by hand`() {
+        // Given
+        val events = listOf(
+            EpisodePlayerUiEvent.OnShortcutPress(
+                shortcut = EpisodePlayerShortcut.PLAY_PAUSE,
+                isRepeat = false,
+            ),
+            EpisodePlayerUiEvent.OnShortcutPercentPress(percent = 30),
+        )
+
+        // When
+        val analytics = events.map { event -> event.analytics }
+
+        // Then
+        val shortcutUsed = EventAnalytics.Track.Manual("episode_player_shortcut_used")
+        assertEquals(listOf<EventAnalytics>(shortcutUsed, shortcutUsed), analytics)
+    }
+
+    private fun controlClicked(control: String): EventAnalytics = EventAnalytics.Track.Automatic(
+        name = "episode_player_control_clicked",
+        params = mapOf("control" to control),
+    )
+
     private fun automaticParams(analytics: EventAnalytics): Map<String, Any> =
         assertIs<EventAnalytics.Track.Automatic>(analytics).params
 }

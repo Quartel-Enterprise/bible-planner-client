@@ -86,6 +86,14 @@ class JsEpisodePlayer internal constructor(
     val shareLink: String,
     val shareLinkAtPosition: String?,
     val pendingCelebrationEpisodeCount: Int?,
+    val shortcuts: Array<JsEpisodePlayerShortcut>,
+)
+
+// Why: shortcut and group are the EpisodePlayerShortcut's and its group's keys, and keys are named as its defaultKeys.
+class JsEpisodePlayerShortcut internal constructor(
+    val shortcut: String,
+    val group: String,
+    val keys: Array<String>,
 )
 
 // Why: what the stage draws at this instant: the scenes under, the elements over them.

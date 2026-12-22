@@ -10,12 +10,12 @@ import {
   setEpisodeVolume,
   toggleEpisodeMute,
   useEpisodeVolume,
+  VOLUME_STEP,
   volumeAt,
   type EpisodeVolume,
 } from './episodeVolume'
 import type { EpisodePlayerEvents } from './model'
 
-const VOLUME_STEP = 5
 const LOUD_PERCENT = 50
 
 function VolumeIcon({ percent, isMuted }: EpisodeVolume) {

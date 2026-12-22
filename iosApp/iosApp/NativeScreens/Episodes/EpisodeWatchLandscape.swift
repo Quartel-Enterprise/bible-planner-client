@@ -77,7 +77,8 @@ struct EpisodeWatchFullScreen: View {
     let onFullScreenToggle: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
-    @State private var isPanelOpen = false
+    /// The episodes and the transcript beside the video, which a key opens and closes too.
+    @Binding var isPanelOpen: Bool
 
     var body: some View {
         GeometryReader { proxy in

@@ -32,6 +32,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
@@ -333,6 +335,12 @@ internal class EpisodePlayerUiStateMapperTest {
                 shareLink = "https://www.bibleplanner.app/e/gen/1?lang=en",
                 shareLinkAtPosition = "https://www.bibleplanner.app/e/gen/1?t=42&lang=en",
                 pendingCelebrationEpisodeCount = null,
+                shortcuts = EpisodePlayerShortcut.entries.map { shortcut ->
+                    EpisodePlayerShortcutUiModel(
+                        shortcut = shortcut,
+                        keys = shortcut.defaultKeys,
+                    )
+                },
             ),
             state,
         )

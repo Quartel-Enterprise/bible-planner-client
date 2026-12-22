@@ -624,13 +624,27 @@ with the SwiftUI screens, without Compose:
   video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
   them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
   on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
-  under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
+  under it, all in one scroll; the stage's button, its menu and its key turn it on and off. It follows the shared
   `EpisodePlayerUiState.Loaded.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
   column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
-  tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button and the key, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.
+- The player's keys are the shared `EpisodePlayerShortcut`, with the keys of each in
+  `EpisodePlayerUiState.Loaded.shortcuts`, named by the character they type so they work on any keyboard layout. Each UI
+  keeps the ones it can do in the layout on screen, and shows that same set in the list `?` opens
+  (`EpisodePlayerSheet.SHORTCUTS`). A key sends `OnShortcutPress`, or `OnShortcutPercentPress` for a digit, and the ViewModel
+  turns it into the event of its button, so progress, the paywall and the analytics follow the button's rules; the full
+  screen, minimizing and the web's volume belong to the UI, which does them and sends the event to be counted. Volume
+  and mute exist only on the web, and elsewhere are the device's.
+  - On Apple (`Episodes/EpisodePlayerKeys.swift`) the page takes the focus and reads `onKeyPress`; the Mac also listens
+    to the window's key events (`WindowKeyMonitor`), which come before the menu and work after a click took the focus.
+    `EpisodePlayerCommands` lists them in the Mac's and the iPad's menu bar, and so in the overlay of a held Command key,
+    through `EpisodePlayerCommandTarget`, which the page on screen fills and empties.
+  - On Android (`EpisodePlayerKeysBox`) the page holds the focus, taking it again when nothing inside it has it, and gives
+    its keys to the system's shortcuts helper through `KeyboardShortcutsHelper` (`:core:provider:platform`), which
+    `MainActivity.onProvideKeyboardShortcuts` reads.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
@@ -883,9 +897,11 @@ and Mark as completed. From 1024 pixels wide a card beside the stage holds the E
 is the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
 the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
 scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the spoken
-line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, M, T, R and I toggle the
-full screen, the subtitles, the sound, the theater mode and the transcript and minimize, except where a control uses
-those keys, a field is being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is
+line, and a click on a line seeks. The keys are the shared
+shortcuts (`usePlayerShortcuts`, over `playerShortcuts.ts`), except where a control uses the key, a field is being typed
+in or a sheet is open; the Up and Down arrows change the volume after a click on the video and in full screen, and scroll
+the page anywhere else. `?` and the video's menu open their list (`EpisodeShortcutsDialog`), drawn inside the stage in
+full screen. The gear opens the settings (speed, subtitles, who is
 speaking, audio language, sleep timer, audio only) in a panel over the picture, above the end of the bar
 (`EpisodeStagePanel`), or as shadcn/ui's `Drawer` on a phone; a choice there replaces them with its own sheet, and the
 panel's back arrow returns to them. The panel is drawn inside the stage rather than in a portal, so it also shows in the

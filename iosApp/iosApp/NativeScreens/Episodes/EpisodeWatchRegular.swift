@@ -131,6 +131,11 @@ struct EpisodeStageMenu: View {
                 }
             }
         }
+        Section {
+            Button(strings.text("shortcuts"), systemImage: "keyboard") {
+                onEvent(EpisodePlayerUiEventOnSheetOpen(sheet: .shortcuts))
+            }
+        }
     }
 
     private func copyLink(_ link: String, hasStartTime: Bool) {
@@ -246,71 +251,5 @@ struct EpisodeWatchColumnPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .background(Color(uiColor: .systemGroupedBackground))
-    }
-}
-
-/// The keys a video player answers to: space plays and pauses (not under a status card), the left and right arrows skip
-/// 10 seconds, and T turns theater mode on and off where the page has room for it, on the Mac and on an iPad with a
-/// keyboard. The page takes keyboard focus for them, and a control focused inside it (a
-/// capsule, a row, the segmented control) answers its own space and arrows first.
-private struct EpisodeWatchKeys: ViewModifier {
-    private static let theaterCharacters = CharacterSet(charactersIn: "tT")
-
-    let state: EpisodePlayerUiStateLoaded?
-    let isEnabled: Bool
-    let onTheaterModeToggle: (() -> Void)?
-    let onEvent: (any EpisodePlayerUiEvent) -> Void
-
-    @FocusState private var isFocused: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .focusable(isEnabled && state != nil)
-            .focusEffectDisabled()
-            .focused($isFocused)
-            // Why: the page appears before it is reported shown and while the episode loads, when it can't take
-            // focus yet, and it takes it back when a page pushed over it leaves.
-            .onChange(of: isEnabled && state != nil, initial: true) { _, canFocus in
-                if canFocus { isFocused = true }
-            }
-            .onKeyPress(.space) {
-                // Why: a status card (loading, a failure, the end) has its own buttons, and the stage's play button
-                // hides under it.
-                guard isEnabled, let state, !state.isShowingStatusOverlay else { return .ignored }
-                onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
-                return .handled
-            }
-            .onKeyPress(.leftArrow) { skip(EpisodePlayerUiEventOnSkipBackwardClick.shared) }
-            .onKeyPress(.rightArrow) { skip(EpisodePlayerUiEventOnSkipForwardClick.shared) }
-            .onKeyPress(characters: Self.theaterCharacters, phases: .down) { press in
-                // Command-T and the like belong to the system.
-                guard isEnabled, press.modifiers.isSubset(of: [.shift, .capsLock]), let onTheaterModeToggle
-                else { return .ignored }
-                onTheaterModeToggle()
-                return .handled
-            }
-    }
-
-    /// Nothing to skip in while the episode loads or after it failed, as for the buttons.
-    private func skip(_ event: any EpisodePlayerUiEvent) -> KeyPress.Result {
-        guard isEnabled, let state, state.canSkip else { return .ignored }
-        onEvent(event)
-        return .handled
-    }
-}
-
-extension View {
-    func episodeWatchKeys(
-        state: EpisodePlayerUiStateLoaded?,
-        isEnabled: Bool,
-        onTheaterModeToggle: (() -> Void)?,
-        onEvent: @escaping (any EpisodePlayerUiEvent) -> Void
-    ) -> some View {
-        modifier(EpisodeWatchKeys(
-            state: state,
-            isEnabled: isEnabled,
-            onTheaterModeToggle: onTheaterModeToggle,
-            onEvent: onEvent
-        ))
     }
 }

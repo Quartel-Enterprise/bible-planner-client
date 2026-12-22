@@ -5,6 +5,15 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import type { EpisodePlayerEvents } from './model'
 
+/*
+ * Why: a clicked button keeps the focus, and Space on it would press it again instead of playing or pausing. The stage
+ * takes it, as from a click on the picture, so Up and Down change the volume after it.
+ */
+function releaseFocus(button: HTMLElement) {
+  button.blur()
+  button.closest<HTMLElement>('[data-episode-stage]')?.focus({ preventScroll: true })
+}
+
 /** A round button of the stage. shortcut is the key that does the same, shown with its name under the pointer. */
 export function StageIconButton({
   label,
@@ -34,8 +43,7 @@ export function StageIconButton({
         className,
       )}
       onClick={(event) => {
-        // Why: a clicked button keeps the focus, and Space on it would press it again instead of playing or pausing.
-        if (event.detail > 0) event.currentTarget.blur()
+        if (event.detail > 0) releaseFocus(event.currentTarget)
         onClick(event)
       }}
       {...rest}
@@ -76,7 +84,7 @@ export function EpisodeStepButton({
       disabled={!isEnabled}
       className="flex size-12 items-center justify-center rounded-full bg-episode-stage/45 text-white outline-none enabled:hover:bg-episode-stage/65 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-40 [&_svg]:size-6 [&_svg]:fill-current"
       onClick={(event) => {
-        if (event.detail > 0) event.currentTarget.blur()
+        if (event.detail > 0) releaseFocus(event.currentTarget)
         onClick()
       }}
     >
@@ -108,7 +116,7 @@ export function AutoPlaySwitch({
         className,
       )}
       onClick={(event) => {
-        if (event.detail > 0) event.currentTarget.blur()
+        if (event.detail > 0) releaseFocus(event.currentTarget)
         onToggle()
       }}
     >
@@ -136,7 +144,7 @@ export function LargePlayPauseButton({ status, events }: { status: string; event
       aria-busy={status === 'loading'}
       className="flex size-18 items-center justify-center rounded-full bg-episode-stage/60 text-white outline-none hover:bg-episode-stage/75 focus-visible:ring-[3px] focus-visible:ring-white/60 [&_svg]:size-8"
       onClick={(event) => {
-        if (event.detail > 0) event.currentTarget.blur()
+        if (event.detail > 0) releaseFocus(event.currentTarget)
         events.handlePlayPauseClick()
       }}
     >

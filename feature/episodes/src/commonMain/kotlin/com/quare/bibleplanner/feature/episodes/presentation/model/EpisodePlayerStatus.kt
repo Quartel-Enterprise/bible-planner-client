@@ -8,3 +8,7 @@ enum class EpisodePlayerStatus {
     ENDED,
     FAILED,
 }
+
+// Why: nothing to skip in while the episode loads or after it failed.
+val EpisodePlayerStatus.canSkip: Boolean
+    get() = this != EpisodePlayerStatus.FAILED && this != EpisodePlayerStatus.LOADING

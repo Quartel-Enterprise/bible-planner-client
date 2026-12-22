@@ -84,8 +84,13 @@ describe('the watch page', () => {
       for (const key of ['f', 'c', 'R', 'm', 'i']) fireEvent.keyDown(document.body, { key })
 
       expect(fullScreen.request).toHaveBeenCalledOnce()
-      expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
-      expect(events.handleTranscriptOpen).toHaveBeenCalledOnce()
+      expect(events.handleShortcutPress.mock.calls.map(([shortcut]) => shortcut)).toEqual([
+        'full_screen',
+        'subtitles',
+        'transcript',
+        'mute',
+        'minimize',
+      ])
       expect(events.handleMuteToggle).toHaveBeenCalledWith(true)
       expect(events.handleCloseClick).toHaveBeenCalledOnce()
     } finally {
@@ -93,17 +98,15 @@ describe('the watch page', () => {
     }
   })
 
-  it('leaves the letters to a field being typed in, and closes an open transcript with R', () => {
-    const { events } = renderLoaded({ isTranscriptOpen: true })
+  it('leaves the letters to a field being typed in', () => {
+    const { events } = renderLoaded()
     const field = document.createElement('input')
     document.body.append(field)
 
     fireEvent.keyDown(field, { key: 'c' })
-    fireEvent.keyDown(document.body, { key: 'r' })
     field.remove()
 
-    expect(events.handleSubtitlesToggle).not.toHaveBeenCalled()
-    expect(events.handleTranscriptClose).toHaveBeenCalledOnce()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
   it('keeps the letters working from the position slider, which a drag leaves focused and takes no letters', () => {
@@ -111,7 +114,7 @@ describe('the watch page', () => {
 
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'c' })
 
-    expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
+    expect(events.handleShortcutPress).toHaveBeenCalledWith('subtitles', false)
   })
 
   it('hides the controls after a press on the position slider, but keeps them while the keyboard focuses it', () => {
@@ -288,7 +291,7 @@ describe('the watch page', () => {
     fireEvent.keyDown(document.body, { key: ' ' })
     fireEvent.keyDown(document.body, { key: 'i' })
 
-    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
     expect(events.handleCloseClick).not.toHaveBeenCalled()
   })
 
@@ -324,8 +327,8 @@ describe('the watch page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Theater mode' }))
     fireEvent.keyDown(document.body, { key: 't' })
-    expect(events.handleTheaterModeToggle).toHaveBeenCalledTimes(2)
-    expect(events.handleTheaterModeToggle).toHaveBeenLastCalledWith(true)
+    expect(events.handleTheaterModeToggle).toHaveBeenCalledExactlyOnceWith(true)
+    expect(events.handleShortcutPress).toHaveBeenCalledExactlyOnceWith('theater_mode', false)
 
     view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isTheaterModeEnabled: true }))} events={events} />)
     fireEvent.click(screen.getByRole('button', { name: 'Default view' }))
@@ -354,6 +357,7 @@ describe('the watch page', () => {
     expect(screen.queryByRole('button', { name: 'Default view', hidden: true })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: /Default view/ })).toBeNull()
     expect(events.handleTheaterModeToggle).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
   it('keeps the same stage element when the theater mode turns on, so the full screen is never lost', () => {

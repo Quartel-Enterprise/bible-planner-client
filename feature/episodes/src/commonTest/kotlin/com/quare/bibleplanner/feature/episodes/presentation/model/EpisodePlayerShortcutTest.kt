@@ -1,0 +1,56 @@
+package com.quare.bibleplanner.feature.episodes.presentation.model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class EpisodePlayerShortcutTest {
+    @Test
+    fun `GIVEN every shortcut WHEN reading the default keys THEN no two shortcuts share a key`() {
+        // Given
+        val shortcuts = EpisodePlayerShortcut.entries
+
+        // When
+        val repeatedKeys = shortcuts
+            .flatMap(EpisodePlayerShortcut::defaultKeys)
+            .groupingBy { key -> key }
+            .eachCount()
+            .filterValues { count -> count > 1 }
+
+        // Then
+        assertEquals(emptyMap(), repeatedKeys)
+    }
+
+    @Test
+    fun `GIVEN every shortcut WHEN looking for those without a default key THEN there are none`() {
+        // Given
+        val shortcuts = EpisodePlayerShortcut.entries
+
+        // When
+        val shortcutsWithoutKey = shortcuts.filter { shortcut -> shortcut.defaultKeys.isEmpty() }
+
+        // Then
+        assertEquals(emptyList(), shortcutsWithoutKey)
+    }
+
+    @Test
+    fun `GIVEN every shortcut WHEN looking for those a held key repeats THEN they are the skips and the volume`() {
+        // Given
+        val shortcuts = EpisodePlayerShortcut.entries
+
+        // When
+        val repeatable = shortcuts.filter(EpisodePlayerShortcut::isRepeatable).toSet()
+
+        // Then
+        assertEquals(
+            setOf(
+                EpisodePlayerShortcut.SKIP_BACKWARD_SHORT,
+                EpisodePlayerShortcut.SKIP_FORWARD_SHORT,
+                EpisodePlayerShortcut.SKIP_BACKWARD,
+                EpisodePlayerShortcut.SKIP_FORWARD,
+                EpisodePlayerShortcut.VOLUME_UP,
+                EpisodePlayerShortcut.VOLUME_DOWN,
+            ),
+            repeatable,
+        )
+    }
+}

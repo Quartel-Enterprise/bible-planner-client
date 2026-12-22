@@ -394,6 +394,7 @@ object AnalyticsEventNames {
     const val EPISODE_PLAYER_THEATER_MODE_TOGGLED = "episode_player_theater_mode_toggled"
     const val EPISODE_PLAYER_VOLUME_CHANGED = "episode_player_volume_changed"
     const val EPISODE_PLAYER_MUTE_TOGGLED = "episode_player_mute_toggled"
+    const val EPISODE_PLAYER_SHORTCUT_USED = "episode_player_shortcut_used"
     const val EPISODE_PLAYER_SHEET_OPENED = "episode_player_sheet_opened"
     const val EPISODE_PLAYER_SHEET_DISMISSED = "episode_player_sheet_dismissed"
     const val EPISODE_PLAYER_SUBTITLES_TOGGLED = "episode_player_subtitles_toggled"

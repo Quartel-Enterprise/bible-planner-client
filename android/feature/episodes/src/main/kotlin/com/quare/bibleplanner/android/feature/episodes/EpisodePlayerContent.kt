@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,10 +22,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.canSkip
 
 private const val STAGE_MAX_HEIGHT_FRACTION = 0.6f
+private const val SHORT_SKIP_SECONDS = 5
+private const val SKIP_SECONDS = 10
 private val compactHeightMaxHeight = 480.dp
 private val mediumMinWidth = 600.dp
 private val expandedMinWidth = 840.dp
@@ -49,6 +55,7 @@ internal fun EpisodePlayerContent(
      * work where the rotation request is ignored (split screen, a free-form window).
      */
     var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
+    var keySkip by remember { mutableStateOf<StageKeySkip?>(null) }
     val orientation = rememberPlayerOrientation()
     BoxWithConstraints(
         modifier = Modifier
@@ -111,81 +118,146 @@ internal fun EpisodePlayerContent(
         }
         val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
         val bookSplit = rememberFoldPaneSplit(windowWidthPx = constraints.maxWidth)
-        when {
-            loaded != null && isFullScreen -> {
-                HiddenSystemBarsEffect()
-                EpisodeWatchFullScreenLayout(
-                    state = loaded,
-                    isPanelOpen = isPanelOpen,
-                    onPanelOpenChange = { isOpen -> isPanelOpen = isOpen },
-                    onFullScreenToggle = onFullScreenToggle,
-                    controlsShownState = stageControlsShownState,
-                    onEvent = onEvent,
-                )
+        val hasTheaterMode = maxWidth >= expandedMinWidth && !isFullScreen && onTheaterModeToggle != null &&
+            tabletopFold == null && bookSplit == null
+        val hasFullScreen = canShowFullScreen && loaded != null
+        // Why: the page recomposes ten times a second, while the keys only change with the layout.
+        val shortcuts = remember(loaded?.shortcuts, hasTheaterMode, hasFullScreen) {
+            loaded
+                ?.getSupportedShortcuts(
+                    hasTheaterMode = hasTheaterMode,
+                    hasFullScreen = hasFullScreen,
+                ).orEmpty()
+        }
+        // Why: the shared player does what the key's button does; the full screen, its panel and the way out are here.
+        val onShortcutPress = { shortcut: EpisodePlayerShortcut, isRepeat: Boolean ->
+            val isTranscriptBehindPanel = isFullScreen && !isPanelOpen && loaded?.isTranscriptOpen == true
+            when {
+                isRepeat && !shortcut.isRepeatable -> Unit
+
+                shortcut == EpisodePlayerShortcut.TRANSCRIPT && isTranscriptBehindPanel -> isPanelOpen = true
+
+                else -> {
+                    shortcut.skippedSeconds?.takeIf { loaded?.status?.canSkip == true }?.let { seconds ->
+                        keySkip = StageKeySkip(
+                            seconds = seconds,
+                            id = (keySkip?.id ?: 0) + 1,
+                        )
+                    }
+                    onEvent(
+                        EpisodePlayerUiEvent.OnShortcutPress(
+                            shortcut = shortcut,
+                            isRepeat = isRepeat,
+                        ),
+                    )
+                    when (shortcut) {
+                        EpisodePlayerShortcut.FULL_SCREEN -> onFullScreenToggle()
+
+                        EpisodePlayerShortcut.MINIMIZE -> onEvent(EpisodePlayerUiEvent.OnCloseClick)
+
+                        EpisodePlayerShortcut.TRANSCRIPT ->
+                            isPanelOpen =
+                                isFullScreen && loaded?.isTranscriptOpen != true
+
+                        else -> Unit
+                    }
+                }
             }
+        }
+        val hasTheKeys = loaded?.openSheet == null && loaded?.pendingCelebrationEpisodeCount == null
+        EpisodePlayerKeysBox(
+            shortcuts = if (hasTheKeys) shortcuts else emptyList(),
+            onPress = onShortcutPress,
+            onPercentPress = { percent -> onEvent(EpisodePlayerUiEvent.OnShortcutPercentPress(percent)) },
+        ) {
+            CompositionLocalProvider(LocalStageKeySkip provides keySkip) {
+                when {
+                    loaded != null && isFullScreen -> {
+                        HiddenSystemBarsEffect()
+                        EpisodeWatchFullScreenLayout(
+                            state = loaded,
+                            isPanelOpen = isPanelOpen,
+                            onPanelOpenChange = { isOpen -> isPanelOpen = isOpen },
+                            onFullScreenToggle = onFullScreenToggle,
+                            controlsShownState = stageControlsShownState,
+                            onEvent = onEvent,
+                        )
+                    }
 
-            loaded?.isAudioOnly == true && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
-                state = loaded,
-                onEvent = onEvent,
-                modifier = Modifier.episodeMinimizeFade(),
-            )
+                    loaded?.isAudioOnly == true && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
+                        state = loaded,
+                        onEvent = onEvent,
+                        modifier = Modifier.episodeMinimizeFade(),
+                    )
 
-            tabletopFold != null -> EpisodeWatchTabletopLayout(
-                state = state,
-                fold = tabletopFold,
-                onFullScreenToggle = onFullScreenToggle,
-                controlsShownState = stageControlsShownState,
-                onEvent = onEvent,
-            )
+                    tabletopFold != null -> EpisodeWatchTabletopLayout(
+                        state = state,
+                        fold = tabletopFold,
+                        onFullScreenToggle = onFullScreenToggle,
+                        controlsShownState = stageControlsShownState,
+                        onEvent = onEvent,
+                    )
 
-            bookSplit != null -> EpisodeWatchBookLayout(
-                state = state,
-                split = bookSplit,
-                onFullScreenToggle = onFullScreenToggle,
-                controlsShownState = stageControlsShownState,
-                onEvent = onEvent,
-            )
+                    bookSplit != null -> EpisodeWatchBookLayout(
+                        state = state,
+                        split = bookSplit,
+                        onFullScreenToggle = onFullScreenToggle,
+                        controlsShownState = stageControlsShownState,
+                        onEvent = onEvent,
+                    )
 
-            maxWidth >= expandedMinWidth && loaded?.isTheaterModeEnabled == true && onTheaterModeToggle != null -> {
-                LightStatusBarIconsEffect()
-                EpisodeWatchTheaterLayout(
-                    state = loaded,
-                    onFullScreenToggle = onFullScreenToggle,
-                    onTheaterModeToggle = onTheaterModeToggle,
-                    controlsShownState = stageControlsShownState,
-                    onEvent = onEvent,
-                )
-            }
+                    hasTheaterMode && loaded?.isTheaterModeEnabled == true && onTheaterModeToggle != null -> {
+                        LightStatusBarIconsEffect()
+                        EpisodeWatchTheaterLayout(
+                            state = loaded,
+                            onFullScreenToggle = onFullScreenToggle,
+                            onTheaterModeToggle = onTheaterModeToggle,
+                            controlsShownState = stageControlsShownState,
+                            onEvent = onEvent,
+                        )
+                    }
 
-            maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
-                state = state,
-                onFullScreenToggle = onFullScreenToggle,
-                onTheaterModeToggle = onTheaterModeToggle,
-                controlsShownState = stageControlsShownState,
-                onEvent = onEvent,
-            )
+                    maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
+                        state = state,
+                        onFullScreenToggle = onFullScreenToggle,
+                        onTheaterModeToggle = onTheaterModeToggle,
+                        controlsShownState = stageControlsShownState,
+                        onEvent = onEvent,
+                    )
 
-            else -> {
-                LightStatusBarIconsEffect()
-                EpisodeWatchPageLayout(
-                    state = state,
-                    stageModifier = Modifier
-                        .widthIn(max = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO)
-                        .fillMaxWidth()
-                        .aspectRatio(STAGE_ASPECT_RATIO),
-                    isWide = maxWidth >= mediumMinWidth,
-                    onFullScreenToggle = onFullScreenToggle,
-                    controlsShownState = stageControlsShownState,
-                    onEvent = onEvent,
-                )
+                    else -> {
+                        LightStatusBarIconsEffect()
+                        EpisodeWatchPageLayout(
+                            state = state,
+                            stageModifier = Modifier
+                                .widthIn(max = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO)
+                                .fillMaxWidth()
+                                .aspectRatio(STAGE_ASPECT_RATIO),
+                            isWide = maxWidth >= mediumMinWidth,
+                            onFullScreenToggle = onFullScreenToggle,
+                            controlsShownState = stageControlsShownState,
+                            onEvent = onEvent,
+                        )
+                    }
+                }
             }
         }
         loaded?.let { safeState ->
             EpisodePlayerSheetsContent(
                 state = safeState,
+                shortcuts = shortcuts,
                 isWide = maxWidth >= expandedMinWidth,
                 onEvent = onEvent,
             )
         }
     }
 }
+
+private val EpisodePlayerShortcut.skippedSeconds: Int?
+    get() = when (this) {
+        EpisodePlayerShortcut.SKIP_BACKWARD_SHORT -> -SHORT_SKIP_SECONDS
+        EpisodePlayerShortcut.SKIP_FORWARD_SHORT -> SHORT_SKIP_SECONDS
+        EpisodePlayerShortcut.SKIP_BACKWARD -> -SKIP_SECONDS
+        EpisodePlayerShortcut.SKIP_FORWARD -> SKIP_SECONDS
+        else -> null
+    }

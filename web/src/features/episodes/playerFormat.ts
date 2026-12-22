@@ -22,6 +22,7 @@ const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>([
   'audio_language',
   'speed',
   'sleep_timer',
+  'shortcuts',
 ])
 
 export function isSheetKey(key: string | null | undefined): key is EpisodePlayerSheetKey {
