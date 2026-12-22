@@ -77,7 +77,6 @@ private struct ReadContent: View {
     @State private var verticalFold: CGRect?
     @State private var readerWidth: CGFloat = 0
     #endif
-    @State private var windowWidth: CGFloat = 0
     /// Where the words on screen are, for the touches that select a phrase.
     @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
@@ -92,7 +91,6 @@ private struct ReadContent: View {
             faces: faces
         )
         text(style: style)
-            .background { WindowSizeReader { windowWidth = $0.width } }
             #if os(iOS)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
             .background { ReadFoldReader(fold: $verticalFold) }
@@ -331,8 +329,15 @@ private struct ReadContent: View {
                 noteMarginColumns = columns
             }
             #endif
-            .onChange(of: noteMarginRoom(textInset: horizontalPadding), initial: true) { old, new in
-                noteMargin.updateRoom(from: old, to: new)
+            .background {
+                ReadNoteMarginRoomKeeper(
+                    model: model,
+                    margin: noteMargin,
+                    isTurnedOff: isNoteMarginTurnedOff,
+                    hasPlace: hasNoteMarginPlace(textInset: horizontalPadding),
+                    textWidth: readingColumnMaxWidth,
+                    textInset: horizontalPadding
+                )
             }
             .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
             .onAppear {
@@ -447,25 +452,13 @@ private struct ReadContent: View {
     }
     #endif
 
-    private func noteMarginRoom(textInset: CGFloat) -> ReadNoteMarginRoom {
+    private func hasNoteMarginPlace(textInset: CGFloat) -> Bool {
         #if os(iOS)
         // Not `noteMarginColumns`, which follows a new width an update later.
-        let hasPlace = writableMarginColumns(textInset: textInset) != nil
+        writableMarginColumns(textInset: textInset) != nil
         #else
-        let hasPlace = noteMarginColumns != nil
+        noteMarginColumns != nil
         #endif
-        return ReadNoteMarginRoom(
-            isTurnedOff: isNoteMarginTurnedOff,
-            hasPlace: hasPlace,
-            isSelecting: !hasPlace && noteMargin.keepsRoom && isSelecting,
-            windowWidth: windowWidth
-        )
-    }
-
-    private var isSelecting: Bool {
-        state.phraseSelection != nil || rows.contains { row in
-            if case let .verse(_, verse) = row.kind { verse.isSelected } else { false }
-        }
     }
 
     private struct NoteMarginRequest: Equatable {
@@ -919,10 +912,16 @@ private struct ReadTextColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(maxWidth: margin.map { $0.textWidth + $0.gap + $0.noteWidth } ?? textWidth)
+            // Beside a margin no narrower either: the margin leaves an update after the reader narrows, and in between
+            // the text would wrap into the little left, a passing height the list loses its place by.
+            .frame(minWidth: columnsWidth, maxWidth: columnsWidth ?? textWidth)
             .padding(.leading, margin?.leading ?? horizontalPadding)
             .padding(.trailing, margin == nil ? horizontalPadding : 0)
             .frame(maxWidth: .infinity, alignment: margin == nil ? .center : .leading)
+    }
+
+    private var columnsWidth: CGFloat? {
+        margin.map { $0.textWidth + $0.gap + $0.noteWidth }
     }
 }
 

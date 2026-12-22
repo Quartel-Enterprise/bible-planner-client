@@ -8,14 +8,6 @@ final class ReadNoteMarginRowNotes {
     fileprivate(set) var slices: [ReadNoteMarginSlice] = []
 }
 
-/// What decides whether the chapters keep the room of their notes.
-struct ReadNoteMarginRoom: Equatable {
-    let isTurnedOff: Bool
-    let hasPlace: Bool
-    let isSelecting: Bool
-    let windowWidth: CGFloat
-}
-
 /// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text. On a Mac they
 /// are only read; elsewhere every verse has a place to write in (`ReadNoteMarginWriting`).
 @Observable
@@ -24,8 +16,9 @@ final class ReadNoteMarginModel {
     private(set) var chaptersWithNotes: Set<ReadChapterKey> = []
     /// How far each chapter's notes reach past its last row, which then ends lower.
     private(set) var overflows: [ReadChapterKey: CGFloat] = [:]
-    /// Whether the chapters end below their notes, as they do beside the margin and while a selection hides it.
-    private(set) var keepsRoom = false
+    /// Whether the chapters end below their notes: beside the margin, and while the selection panel has its place, or
+    /// the verse just tapped would jump up as the room over it went.
+    var keepsRoom = false
 
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var rowNotes: [ReadItemID: ReadNoteMarginRowNotes] = [:]
@@ -80,15 +73,6 @@ final class ReadNoteMarginModel {
 
     func hide() {
         show([], rows: [])
-    }
-
-    /// The selection panel takes the margin's place only for a moment: without the room under the chapter before it, the
-    /// verse just tapped would jump up. The selection ends before its panel leaves, so what ends the room is not that but
-    /// another width of the window, as when it is rotated.
-    func updateRoom(from old: ReadNoteMarginRoom, to new: ReadNoteMarginRoom) {
-        let isStillHiddenByPanel = old.hasPlace ? new.isSelecting : new.windowWidth == old.windowWidth
-        let keepsRoom = !new.isTurnedOff && (new.hasPlace || self.keepsRoom && isStillHiddenByPanel)
-        if self.keepsRoom != keepsRoom { self.keepsRoom = keepsRoom }
     }
 
     /// Whether the margin follows its chapters while the reader has no room for it. What is written on may only be out

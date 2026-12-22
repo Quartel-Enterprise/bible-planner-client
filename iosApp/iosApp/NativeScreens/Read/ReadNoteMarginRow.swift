@@ -170,3 +170,27 @@ extension VerseNoteText {
         format("margin_verses", NativeVerseReferences.shared.getVerseNumbersLabel(verseNumbers: note.verseNumbers))
     }
 }
+
+/// Tells the margin whether the chapters keep the room of their notes.
+///
+/// A view of its own, so that the panel coming and going updates only it and not the whole text.
+struct ReadNoteMarginRoomKeeper: View {
+    let model: ReadScreenModel
+    let margin: ReadNoteMarginModel
+    let isTurnedOff: Bool
+    /// Whether the margin fits beside the text as wide as the reader is now.
+    let hasPlace: Bool
+    let textWidth: CGFloat
+    let textInset: CGFloat
+
+    var body: some View {
+        Color.clear
+            .onChange(of: keepsRoom, initial: true) { _, keepsRoom in margin.keepsRoom = keepsRoom }
+    }
+
+    private var keepsRoom: Bool {
+        guard !isTurnedOff else { return false }
+        let page = model.pageWithSelectionPanel
+        return hasPlace || page?.fitsNoteMargin(textWidth: textWidth, textInset: textInset) == true
+    }
+}

@@ -110,6 +110,10 @@ final class NativeRootController: PlatformViewController {
             screenFactory: screenFactory
         )
         super.init(nibName: nil, bundle: nil)
+        #if os(iOS)
+        // From the start, so it hears of a keyboard that leaves before the first canvas is made.
+        _ = LeavingKeyboard.shared
+        #endif
     }
 
     @available(*, unavailable)
