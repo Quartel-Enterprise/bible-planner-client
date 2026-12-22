@@ -87,7 +87,7 @@ object StoreVideo {
                         ).setDriver(AndroidSQLiteDriver())
                 }
                 single<DataStoreFactory> {
-                    DataStoreFactory { name ->
+                    DataStoreFactory { name, _ ->
                         createCommonDataStore(name) { fileName -> File(data, fileName).absolutePath }
                     }
                 }

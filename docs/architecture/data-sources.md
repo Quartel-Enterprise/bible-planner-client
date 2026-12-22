@@ -38,9 +38,11 @@ Compose's `getString(resource, args)` did. The `strings.xml` files under `bundle
 
 Expose `Flow<T>` from `dataStore.data.map { preferences -> ... }`. See `ReadingPlanRepositoryImpl` for reference.
 
-The preferences share one file (`createDataStore("prefs")`), rewritten whole on every change. A large value the app can
+The preferences share one file (the `prefs` DataStore), rewritten whole on every change. A large value the app can
 fetch again, such as the catalog of episodes (`EpisodeCatalogStore`), takes a DataStore of its own under a Koin
-qualifier, made by the injected `DataStoreFactory`, which the end-to-end tests and the store captures replace.
+qualifier, made by the injected `DataStoreFactory`, which the end-to-end tests and the store captures replace. Created
+with `isRefetchable = true`, its file stays out of the device's backups: Caches on iOS and the Mac, `noBackupFilesDir` on
+Android.
 
 On the web a DataStore is a `localStorage` entry, written by `LocalStorage` (`core/provider/data_store`, `webMain`) and
 not by DataStore's own `WebLocalStorage`, whose base64 comes out empty for 4 KB or more with okio 3.18.

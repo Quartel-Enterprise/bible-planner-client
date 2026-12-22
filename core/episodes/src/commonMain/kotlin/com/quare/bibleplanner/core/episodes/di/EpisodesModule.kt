@@ -121,7 +121,12 @@ val episodesModule = module {
     // Why: one copy of each published plan for the session, which playing and downloading share.
     singleOf(::EpisodeSeriesFetcher)
     singleOf(::EpisodeMediaOrigin)
-    single(named(EPISODE_CATALOG_DATA_STORE)) { get<DataStoreFactory>().create(EPISODE_CATALOG_DATA_STORE) }
+    single(named(EPISODE_CATALOG_DATA_STORE)) {
+        get<DataStoreFactory>().create(
+            name = EPISODE_CATALOG_DATA_STORE,
+            isRefetchable = true,
+        )
+    }
     factory {
         EpisodeCatalogStore(
             dataStore = get(named(EPISODE_CATALOG_DATA_STORE)),
@@ -137,6 +142,7 @@ val episodesModule = module {
             accessRequester = get(),
             offlineSource = get(),
             catalogStore = get(),
+            applicationScope = get(),
             currentTimestampProvider = get(),
             getAuthenticatedUserId = get(),
             observeIsProUser = get(),

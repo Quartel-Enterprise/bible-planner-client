@@ -2,7 +2,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
-import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -15,7 +14,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
@@ -39,8 +37,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.seconds
 
 // Why: the card of the book's series between its synopsis and its chapters, or a note that it's coming.
 class BookEpisodesSectionViewModel internal constructor(
@@ -72,12 +68,12 @@ class BookEpisodesSectionViewModel internal constructor(
     val actionWatcher: FlowWatcher<BookEpisodesSectionUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val bookId = BookId.valueOf(route.bookId)
-    private val proWait = 3.seconds
 
     // Why: null until the store answers, which may take a request, or never happen offline: only playing asks for it.
     private val isPro = MutableStateFlow<Boolean?>(null)
     private var input: BookEpisodesSectionInputModel? = null
     private var continueJob: Job? = null
+    private var isContinueLoading = false
 
     init {
         if (areEpisodesAvailable()) {
@@ -149,6 +145,7 @@ class BookEpisodesSectionViewModel internal constructor(
                     continueAction = continueSelector
                         .findContinueEpisodeOrNull(listOf(bookSeries.seriesProgress))
                         ?.toSeriesContinueUiModel(),
+                    isContinueLoading = isContinueLoading,
                 )
             }
         }
@@ -162,7 +159,7 @@ class BookEpisodesSectionViewModel internal constructor(
             playbackRequester
                 .requestContinuePlayback(
                     seriesProgress = listOf(seriesProgress),
-                    isPro = isProUser(seriesProgress),
+                    isPro = ::awaitIsProUser,
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.BOOK_DETAILS,
                 )?.let { started ->
@@ -175,12 +172,18 @@ class BookEpisodesSectionViewModel internal constructor(
     }
 
     /*
-     * Why: a free episode plays without asking. A store that doesn't answer counts as free, as a locked row does,
-     * rather than leaving the tap unanswered.
+     * Why: a store that hasn't answered isn't a free account, whose tap opens the paywall: the button says it waits, as
+     * a share link to a Pro episode does.
      */
-    private suspend fun isProUser(seriesProgress: EpisodeSeriesProgressModel): Boolean {
-        val continueEpisode = continueSelector.findContinueEpisodeOrNull(listOf(seriesProgress))
-        if (continueEpisode?.episode?.isFree == true) return false
-        return withTimeoutOrNull(proWait) { isPro.filterNotNull().first() } ?: false
+    private suspend fun awaitIsProUser(): Boolean = isPro.value ?: run {
+        setContinueLoading(true)
+        val isProUser = isPro.filterNotNull().first()
+        setContinueLoading(false)
+        isProUser
+    }
+
+    private fun setContinueLoading(isLoading: Boolean) {
+        isContinueLoading = isLoading
+        input?.let { latestInput -> uiState.value = toUiState(latestInput) }
     }
 }

@@ -49,17 +49,15 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BookEpisodesSectionViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
-    private val proWait = 3.seconds
     private val genesis = seriesProgress(
         bookId = BookId.GEN,
         episodes = listOf(episode(0), episode(1), episode(2), episode(3)),
@@ -143,7 +141,7 @@ internal class BookEpisodesSectionViewModelTest {
         }
 
     @Test
-    fun `GIVEN the store never saying who is Pro WHEN clicking continue THEN opens the paywall as for a free user`() =
+    fun `GIVEN the store not saying who is Pro WHEN clicking continue THEN counts the click and waits on the button`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -156,11 +154,10 @@ internal class BookEpisodesSectionViewModelTest {
             advanceTimeBy(1.minutes)
 
             // Then
+            assertTrue(assertIs<BookEpisodesSectionUiState.Loaded>(viewModel.uiState.value).isContinueLoading)
+            assertEquals(listOf("episode_series_continue_clicked"), trackedEvents.map { (name, _) -> name })
             assertTrue(controller.startedRequests.isEmpty())
-            assertEquals(
-                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
-                commands,
-            )
+            assertTrue(commands.isEmpty())
         }
 
     @Test
@@ -181,13 +178,13 @@ internal class BookEpisodesSectionViewModelTest {
         }
 
     @Test
-    fun `GIVEN the store slow to answer WHEN it says Pro within the wait THEN plays the episode`() =
+    fun `GIVEN a tap waiting for the store WHEN it says Pro a minute later THEN plays the episode and stops waiting`() =
         viewModelStore.runTest {
             // Given
             val isProFlow = MutableSharedFlow<Boolean>()
             prepareScenario(isProFlow = isProFlow)
             viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
-            advanceTimeBy(proWait - 1.milliseconds)
+            advanceTimeBy(1.minutes)
 
             // When
             isProFlow.emit(true)
@@ -196,10 +193,11 @@ internal class BookEpisodesSectionViewModelTest {
             // Then
             assertEquals(1, controller.startedRequests.single().episode)
             assertTrue(commands.isEmpty())
+            assertFalse(assertIs<BookEpisodesSectionUiState.Loaded>(viewModel.uiState.value).isContinueLoading)
         }
 
     @Test
-    fun `GIVEN the store slow to answer WHEN the wait ends THEN opens the paywall and a late Pro plays nothing`() =
+    fun `GIVEN a tap waiting for the store WHEN it says free THEN opens the paywall and stops waiting`() =
         viewModelStore.runTest {
             // Given
             val isProFlow = MutableSharedFlow<Boolean>()
@@ -207,8 +205,7 @@ internal class BookEpisodesSectionViewModelTest {
             viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
 
             // When
-            advanceTimeBy(proWait + 1.milliseconds)
-            isProFlow.emit(true)
+            isProFlow.emit(false)
             runCurrent()
 
             // Then
@@ -217,6 +214,7 @@ internal class BookEpisodesSectionViewModelTest {
                 listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
                 commands,
             )
+            assertFalse(assertIs<BookEpisodesSectionUiState.Loaded>(viewModel.uiState.value).isContinueLoading)
         }
 
     @Test
@@ -317,6 +315,7 @@ internal class BookEpisodesSectionViewModelTest {
                         episodeNumber = 1,
                         kind = ContinueEpisodeKind.START,
                     ),
+                    isContinueLoading = false,
                 ),
                 state,
             )

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -31,6 +31,7 @@ describe('BookEpisodesCard', () => {
     const { container } = renderCard(state)
 
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+    expect(within(screen.getByRole('status')).getByText('Loading').closest('[aria-hidden]')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -52,6 +53,13 @@ describe('BookEpisodesCard', () => {
 
     expect(events.handleContinueClick).toHaveBeenCalledOnce()
     expect(events.handleCardClick).not.toHaveBeenCalled()
+  })
+
+  it('says the button waits, under the same name', () => {
+    renderCard(aSectionState({ isContinueLoading: true }))
+
+    expect(screen.getByRole('button', { name: 'Continue · Ep. 4' }).getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading')
   })
 
   it('leaves the button out with nothing to play, and counts one episode', () => {

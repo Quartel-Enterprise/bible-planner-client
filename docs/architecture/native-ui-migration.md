@@ -88,7 +88,8 @@ platform after each one.
      DataStore of its own) and the series card of a book's page shows it at once and refreshes it behind
      (`ObserveSavedFirstBookSeries`). With nothing saved the card starts `Loading`, and every UI draws the loaded
      card's own layout as blocks from the first frame, so the chapters below don't move; a load that fails with
-     nothing saved hides it. The player, the series screen and a share link still wait for the published series
+     nothing saved hides it. Only a tap on the card's button for a Pro episode asks the store who is Pro, and until it
+     answers the button shows a spinner (`Loaded.isContinueLoading`): no answer isn't a free account. The player, the series screen and a share link still wait for the published series
      (`ObserveBookSeries`). The tab list is fixed per platform from the first value of
      `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series

@@ -8,5 +8,10 @@ private const val PREFERENCES_NAME = "prefs"
 
 val dataStoreProviderModule = module {
     single<DataStoreFactory> { DataStoreFactory(::createDataStore) }
-    single { get<DataStoreFactory>().create(PREFERENCES_NAME) }
+    single {
+        get<DataStoreFactory>().create(
+            name = PREFERENCES_NAME,
+            isRefetchable = false,
+        )
+    }
 }

@@ -9,6 +9,8 @@ import com.quare.bibleplanner.core.episodes.data.dto.SeriesPartDto
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
 import com.quare.bibleplanner.core.episodes.fake.FaultyPreferencesDataStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -108,8 +110,11 @@ internal class EpisodeCatalogStoreTest {
     @Test
     fun `GIVEN an empty catalog saved WHEN finding it THEN returns an empty catalog instead of null`() = runTest {
         // Given
+        saveInEarlierSession(
+            catalog = emptyList(),
+            mediaBaseUrl = null,
+        )
         prepareScenario()
-        store.save(emptyList())
 
         // When
         val found = store.findOrNull()
@@ -129,6 +134,7 @@ internal class EpisodeCatalogStoreTest {
 
         // Then
         assertEquals(listOf(exodus), store.findOrNull())
+        assertEquals(listOf(exodus), findInNewSession())
     }
 
     @Test
@@ -187,9 +193,12 @@ internal class EpisodeCatalogStoreTest {
     @Test
     fun `GIVEN a corrupt saved value WHEN finding the catalog THEN returns null`() = runTest {
         // Given
-        prepareScenario()
-        store.save(listOf(genesis))
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = null,
+        )
         overwriteSavedValue("""{"catalog": [{"book": "gen""")
+        prepareScenario()
 
         // When
         val found = store.findOrNull()
@@ -201,9 +210,12 @@ internal class EpisodeCatalogStoreTest {
     @Test
     fun `GIVEN a value saved in the format of another version WHEN finding the catalog THEN returns null`() = runTest {
         // Given
-        prepareScenario()
-        store.save(listOf(genesis))
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = null,
+        )
         overwriteSavedValue("""{"catalog": [{"slug": "genesis", "total": 16}], "media_base_url": "$SAVED_ORIGIN"}""")
+        prepareScenario()
 
         // When
         val found = store.findOrNull()
@@ -215,22 +227,29 @@ internal class EpisodeCatalogStoreTest {
     @Test
     fun `GIVEN a saved value that cannot be read WHEN saving a catalog THEN it is found again`() = runTest {
         // Given
-        prepareScenario()
-        store.save(listOf(genesis))
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = null,
+        )
         overwriteSavedValue("not json")
+        prepareScenario()
 
         // When
         store.save(listOf(exodus))
 
         // Then
         assertEquals(listOf(exodus), store.findOrNull())
+        assertEquals(listOf(exodus), findInNewSession())
     }
 
     @Test
     fun `GIVEN a data store that fails to read WHEN finding the catalog THEN returns null`() = runTest {
         // Given
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = null,
+        )
         prepareScenario()
-        store.save(listOf(genesis))
         dataStore.readError = IOException("broken disk")
 
         // When
@@ -282,6 +301,184 @@ internal class EpisodeCatalogStoreTest {
         assertIs<CancellationException>(result.exceptionOrNull())
     }
 
+    @Test
+    fun `GIVEN a saved catalog already found WHEN finding it again THEN does not read the data store again`() =
+        runTest {
+            // Given
+            saveInEarlierSession(
+                catalog = listOf(genesis),
+                mediaBaseUrl = SAVED_ORIGIN,
+            )
+            prepareScenario()
+            store.findOrNull()
+
+            // When
+            val found = store.findOrNull()
+
+            // Then
+            assertEquals(listOf(genesis), found)
+            assertEquals(1, dataStore.readAttempts)
+        }
+
+    @Test
+    fun `GIVEN an empty catalog already found WHEN finding it again THEN does not read the data store again`() =
+        runTest {
+            // Given
+            saveInEarlierSession(
+                catalog = emptyList(),
+                mediaBaseUrl = null,
+            )
+            prepareScenario()
+            store.findOrNull()
+
+            // When
+            val found = store.findOrNull()
+
+            // Then
+            assertEquals(emptyList(), found)
+            assertEquals(1, dataStore.readAttempts)
+        }
+
+    @Test
+    fun `GIVEN a saved catalog WHEN two books look for it at once THEN reads the data store once`() = runTest {
+        // Given
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = SAVED_ORIGIN,
+        )
+        prepareScenario()
+
+        // When
+        val found = List(2) { async { store.findOrNull() } }.awaitAll()
+
+        // Then
+        assertEquals(
+            listOf(
+                listOf(genesis),
+                listOf(genesis),
+            ),
+            found,
+        )
+        assertEquals(1, dataStore.readAttempts)
+    }
+
+    @Test
+    fun `GIVEN nothing found at first WHEN finding again after a catalog is there THEN returns it`() = runTest {
+        // Given
+        prepareScenario()
+        val emptyHandedStore = store
+        emptyHandedStore.findOrNull()
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = SAVED_ORIGIN,
+        )
+
+        // When
+        val found = emptyHandedStore.findOrNull()
+
+        // Then
+        assertEquals(listOf(genesis), found)
+    }
+
+    @Test
+    fun `GIVEN a read that failed WHEN finding again once the data store reads THEN returns the catalog`() = runTest {
+        // Given
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = SAVED_ORIGIN,
+        )
+        prepareScenario()
+        dataStore.readError = IOException("broken disk")
+        store.findOrNull()
+        dataStore.readError = null
+
+        // When
+        val found = store.findOrNull()
+
+        // Then
+        assertEquals(listOf(genesis), found)
+        assertEquals(SAVED_ORIGIN, mediaOrigin.baseUrl)
+    }
+
+    @Test
+    fun `GIVEN a catalog saved WHEN saving the same one again THEN writes nothing`() = runTest {
+        // Given
+        prepareScenario(mediaBaseUrl = SAVED_ORIGIN)
+        store.save(listOf(genesis))
+
+        // When
+        store.save(listOf(genesis.copy()))
+
+        // Then
+        assertEquals(1, dataStore.writeAttempts)
+    }
+
+    @Test
+    fun `GIVEN a catalog read from an earlier session WHEN saving the same one THEN writes nothing`() = runTest {
+        // Given
+        saveInEarlierSession(
+            catalog = listOf(genesis),
+            mediaBaseUrl = SAVED_ORIGIN,
+        )
+        val writesOfEarlierSession = dataStore.writeAttempts
+        prepareScenario()
+        store.findOrNull()
+
+        // When
+        store.save(listOf(genesis))
+
+        // Then
+        assertEquals(writesOfEarlierSession, dataStore.writeAttempts)
+    }
+
+    @Test
+    fun `GIVEN a new media origin WHEN saving the same series again THEN a new session has the new origin`() = runTest {
+        // Given
+        prepareScenario(mediaBaseUrl = SAVED_ORIGIN)
+        store.save(listOf(genesis))
+        mediaOrigin.update(LEARNED_ORIGIN)
+
+        // When
+        store.save(listOf(genesis))
+
+        // Then
+        val newSessionOrigin = EpisodeMediaOrigin()
+        assertEquals(listOf(genesis), createStore(newSessionOrigin).findOrNull())
+        assertEquals(LEARNED_ORIGIN, newSessionOrigin.baseUrl)
+    }
+
+    @Test
+    fun `GIVEN a save that failed WHEN saving the same catalog again THEN writes it`() = runTest {
+        // Given
+        prepareScenario()
+        store.save(listOf(genesis))
+        dataStore.writeError = IOException("full disk")
+        store.save(listOf(exodus))
+        dataStore.writeError = null
+
+        // When
+        store.save(listOf(exodus))
+
+        // Then
+        assertEquals(listOf(exodus), store.findOrNull())
+        assertEquals(listOf(exodus), findInNewSession())
+    }
+
+    @Test
+    fun `GIVEN a save that was cancelled WHEN saving the same catalog again THEN writes it`() = runTest {
+        // Given
+        prepareScenario()
+        dataStore.writeError = CancellationException("cancelled")
+        runCatching { store.save(listOf(genesis)) }
+        dataStore.writeError = null
+
+        // When
+        store.save(listOf(genesis))
+
+        // Then
+        assertEquals(listOf(genesis), findInNewSession())
+    }
+
     private suspend fun TestScope.saveInEarlierSession(
         catalog: List<SeriesDto>,
         mediaBaseUrl: String?,
@@ -300,15 +497,20 @@ internal class EpisodeCatalogStoreTest {
         dataStore.edit { preferences -> preferences[stringPreferencesKey(savedKey.name)] = text }
     }
 
+    // What the data store holds, not what the store under test remembers.
+    private suspend fun TestScope.findInNewSession(): List<SeriesDto>? = createStore(EpisodeMediaOrigin()).findOrNull()
+
+    private fun TestScope.createStore(origin: EpisodeMediaOrigin): EpisodeCatalogStore = EpisodeCatalogStore(
+        dataStore = dataStore,
+        json = createEpisodesJson(Json { ignoreUnknownKeys = true }),
+        mediaOrigin = origin,
+        dispatcher = StandardTestDispatcher(testScheduler),
+    )
+
     // Each call is a new session over the same data store.
     private fun TestScope.prepareScenario(mediaBaseUrl: String? = null) {
         mediaOrigin = EpisodeMediaOrigin().apply { update(mediaBaseUrl) }
-        store = EpisodeCatalogStore(
-            dataStore = dataStore,
-            json = createEpisodesJson(Json { ignoreUnknownKeys = true }),
-            mediaOrigin = mediaOrigin,
-            dispatcher = StandardTestDispatcher(testScheduler),
-        )
+        store = createStore(mediaOrigin)
     }
 
     private companion object {

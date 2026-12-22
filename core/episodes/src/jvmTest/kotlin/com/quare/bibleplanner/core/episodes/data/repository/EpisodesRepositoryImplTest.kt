@@ -30,6 +30,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
@@ -47,9 +48,14 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -1681,17 +1687,101 @@ internal class EpisodesRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a save that is cancelled WHEN fetching the catalog THEN propagates the cancellation`() = runTest {
-        // Given
-        prepareScenario(respond = respondEpisodes())
-        catalogDataStore.writeError = CancellationException("cancelled")
+    fun `GIVEN a write that never ends WHEN fetching the catalog THEN answers it and its series are available`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            catalogDataStore.writeGate = CompletableDeferred()
 
-        // When
-        val result = runCatching { repository.fetchCatalog() }
+            // When
+            val result = repository.fetchCatalog()
 
-        // Then
-        assertIs<CancellationException>(result.exceptionOrNull())
-    }
+            // Then
+            val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+            assertEquals(listOf(BookId.GEN), series.map(EpisodeSeriesModel::bookId))
+            assertEquals(EpisodeSeriesResultModel.Success(series.single()), repository.fetchSeries(BookId.GEN))
+            assertEquals(1, functionRequests().size)
+            assertEquals(1, catalogDataStore.writeAttempts)
+        }
+
+    @Test
+    fun `GIVEN a caller cancelled after its answer WHEN the slow write ends THEN a new session finds the catalog`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            val writeGate = CompletableDeferred<Unit>()
+            catalogDataStore.writeGate = writeGate
+            val fetchingRepository = repository
+            val answered = CompletableDeferred<Unit>()
+            val caller = launch {
+                fetchingRepository.fetchCatalog()
+                answered.complete(Unit)
+                awaitCancellation()
+            }
+            answered.await()
+            caller.cancelAndJoin()
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            writeGate.complete(Unit)
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a catalog that could not be saved WHEN the same one is fetched again THEN a new session finds it`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            catalogDataStore.writeError = IOException("full disk")
+            repository.fetchCatalog()
+            catalogDataStore.writeError = null
+            advanceClock(5.minutes)
+            val fetchingRepository = repository
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            fetchingRepository.fetchCatalog()
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(repository.findSavedSeriesOrNull(BookId.GEN))
+        }
+
+    @Test
+    fun `GIVEN a catalog fetched 5 minutes ago WHEN the same one is fetched again THEN does not write it again`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchCatalog()
+            advanceClock(5.minutes)
+
+            // When
+            repository.fetchCatalog()
+
+            // Then
+            assertEquals(2, functionRequests().size)
+            assertEquals(1, catalogDataStore.writeAttempts)
+        }
+
+    @Test
+    fun `GIVEN a saved catalog WHEN finding the saved series of several books THEN reads the data store once`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchCatalog()
+            prepareScenario(respond = { throw IOException("offline") })
+
+            // When
+            val genesis = repository.findSavedSeriesOrNull(BookId.GEN)
+            val exodus = repository.findSavedSeriesOrNull(BookId.EXO)
+
+            // Then
+            assertIs<EpisodeSeriesResultModel.Success>(genesis)
+            assertEquals(EpisodeSeriesResultModel.NotPublished, exodus)
+            assertEquals(1, catalogDataStore.readAttempts)
+        }
 
     private fun withMediaBaseUrl(
         response: String,
@@ -1887,6 +1977,7 @@ internal class EpisodesRepositoryImplTest {
                 mediaOrigin = mediaOrigin,
                 dispatcher = Dispatchers.Unconfined,
             ),
+            applicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)),
             currentTimestampProvider = { now },
             getAuthenticatedUserId = { userId },
             observeIsProUser = { flowOf(isPro) },

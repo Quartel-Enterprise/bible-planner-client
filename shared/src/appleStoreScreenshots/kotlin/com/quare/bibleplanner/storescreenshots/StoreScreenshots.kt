@@ -118,7 +118,7 @@ object StoreScreenshots {
                         .setDriver(BundledSQLiteDriver())
                 }
                 single<DataStoreFactory> {
-                    DataStoreFactory { name ->
+                    DataStoreFactory { name, _ ->
                         createCommonDataStore(name) { fileName -> "$directory/$fileName" }
                     }
                 }

@@ -180,6 +180,7 @@ export function aSectionState(overrides: Partial<BookEpisodesSectionState> = {})
     percent: 25,
     isCompleted: false,
     continueAction: { episodeNumber: 4, kind: 'continue' },
+    isContinueLoading: false,
     ...overrides,
   }
 }

@@ -47,7 +47,7 @@ internal fun e2eKoinModule(
     currentTimestamp: Long,
 ): Module = module {
     single<DataStoreFactory> {
-        DataStoreFactory { name ->
+        DataStoreFactory { name, _ ->
             createCommonDataStore(name) { dataStoreFileName -> "$dataStoreDirectory/$dataStoreFileName" }
         }
     }

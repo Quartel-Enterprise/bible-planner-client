@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,9 +14,11 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +35,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
@@ -61,6 +65,7 @@ private val skeletonState = BookEpisodesSectionUiState.Loaded(
         episodeNumber = 1,
         kind = ContinueEpisodeKind.START,
     ),
+    isContinueLoading = false,
 )
 
 // Why: the card of the book's series of episodes, between its synopsis and its chapters.
@@ -189,19 +194,45 @@ private fun EpisodesSeriesColumn(
                 .clearAndSetSemantics {},
         )
         state.continueAction?.let { continueAction ->
+            val loadingLabel = stringResource(DesignSystemR.string.progress_dialog_loading)
             FilledTonalButton(
                 onClick = { onContinueClick?.invoke() },
-                modifier = blockModifier(CircleShape).fillMaxWidth(),
+                modifier = blockModifier(CircleShape)
+                    .fillMaxWidth()
+                    .semantics { if (state.isContinueLoading) stateDescription = loadingLabel },
                 enabled = onContinueClick != null,
             ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
+                ContinueIcon(
+                    isLoading = state.isContinueLoading,
                     modifier = Modifier.padding(end = 8.dp),
                 )
                 Text(text = continueAction.toLabel())
             }
         }
+    }
+}
+
+// Why: the indicator takes the icon's size, so the label doesn't move while the tap waits.
+@Composable
+private fun ContinueIcon(
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (isLoading) {
+        CircularProgressIndicator(
+            modifier = modifier
+                .size(24.dp)
+                .padding(2.dp)
+                .clearAndSetSemantics {},
+            color = LocalContentColor.current,
+            strokeWidth = 2.5.dp,
+        )
+    } else {
+        Icon(
+            imageVector = Icons.Default.PlayArrow,
+            contentDescription = null,
+            modifier = modifier,
+        )
     }
 }
 

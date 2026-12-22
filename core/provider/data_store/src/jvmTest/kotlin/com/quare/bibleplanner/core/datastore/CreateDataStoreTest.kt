@@ -61,7 +61,10 @@ internal class CreateDataStoreTest {
         System.setProperty(USER_DIR, workingDirectory.absolutePath)
 
         // When
-        val dataStore = createDataStore(DATA_STORE_NAME)
+        val dataStore = createDataStore(
+            name = DATA_STORE_NAME,
+            isRefetchable = false,
+        )
 
         // Then
         assertEquals("light", dataStore.read(themeKey))

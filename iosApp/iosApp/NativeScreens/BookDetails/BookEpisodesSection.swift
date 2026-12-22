@@ -86,7 +86,8 @@ private struct BookEpisodesCardSkeleton: View {
         listenedCount: 0,
         percent: 0,
         isCompleted: false,
-        continueAction: SeriesContinueUiModel(episodeNumber: 1, kind: .start)
+        continueAction: SeriesContinueUiModel(episodeNumber: 1, kind: .start),
+        isContinueLoading: false
     )
 
     var body: some View {
@@ -131,15 +132,27 @@ private struct BookEpisodesCard: View {
                 Button {
                     onEvent(BookEpisodesSectionUiEventOnContinueClick.shared)
                 } label: {
-                    Label(
-                        strings.continueLabel(kind: continueAction.kind, episodeNumber: continueAction.episodeNumber),
-                        systemImage: "play.fill"
-                    )
+                    Label {
+                        Text(strings.continueLabel(
+                            kind: continueAction.kind,
+                            episodeNumber: continueAction.episodeNumber
+                        ))
+                    } icon: {
+                        // The spinner takes the icon's place, so the label doesn't move while the tap waits.
+                        Image(systemName: "play.fill")
+                            .opacity(state.isContinueLoading ? 0 : 1)
+                            .overlay {
+                                if state.isContinueLoading {
+                                    ProgressView().controlSize(.small)
+                                }
+                            }
+                    }
                     .labelStyle(.rowButton)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .tint(.accentColor)
+                .accessibilityValue(state.isContinueLoading ? strings.text("loading") : "")
             }
         }
         .padding(.vertical, 4)

@@ -26,12 +26,14 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -44,6 +46,7 @@ internal class EpisodesRepositoryImpl(
     private val accessRequester: EpisodeAccessRequester,
     private val offlineSource: EpisodeOfflineSource,
     private val catalogStore: EpisodeCatalogStore,
+    private val applicationScope: ApplicationScope,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val observeIsProUser: ObserveIsProUser,
@@ -140,7 +143,8 @@ internal class EpisodesRepositoryImpl(
                 )
             }
         }
-        catalogStore.save(dtos)
+        // Why: whoever waits for the catalog doesn't wait for the disk.
+        applicationScope.launch { catalogStore.save(dtos) }
         return result
     }
 

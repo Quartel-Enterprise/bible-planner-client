@@ -1,4 +1,4 @@
-import { ChevronRight, Play } from 'lucide-react'
+import { ChevronRight, LoaderCircle, Play } from 'lucide-react'
 import { useId } from 'react'
 
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -27,23 +27,26 @@ const placeholderEpisodeCount = 10
 export function BookEpisodesCardSkeleton() {
   const strings = useMessages()
   return (
-    <div
-      data-testid="book-episodes-skeleton"
-      aria-hidden
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
-    >
-      <div className="flex items-center gap-3.5">
-        <SkeletonBlock className="aspect-video w-24 shrink-0" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className={cn('font-medium', textBlock)}>{strings.bookDetails.episodesSeries(placeholderEpisodeCount)}</p>
-          <p className={cn('text-xs tabular-nums', textBlock)}>
-            {strings.episodes.progress(0, placeholderEpisodeCount, 0)}
-          </p>
+    <div role="status">
+      <span className="sr-only">{strings.loading}</span>
+      <div
+        data-testid="book-episodes-skeleton"
+        aria-hidden
+        className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
+      >
+        <div className="flex items-center gap-3.5">
+          <SkeletonBlock className="aspect-video w-24 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className={cn('font-medium', textBlock)}>{strings.bookDetails.episodesSeries(placeholderEpisodeCount)}</p>
+            <p className={cn('text-xs tabular-nums', textBlock)}>
+              {strings.episodes.progress(0, placeholderEpisodeCount, 0)}
+            </p>
+          </div>
+          <SkeletonBlock className="size-5 shrink-0" />
         </div>
-        <SkeletonBlock className="size-5 shrink-0" />
+        <SkeletonBlock className="h-2 rounded-full" />
+        <SkeletonBlock className="h-9 rounded-md" />
       </div>
-      <SkeletonBlock className="h-2 rounded-full" />
-      <SkeletonBlock className="h-9 rounded-md" />
     </div>
   )
 }
@@ -108,15 +111,23 @@ export function BookEpisodesCard({ state, events }: Props) {
       {state.continueAction && (
         <Button
           variant="secondary"
+          aria-busy={state.isContinueLoading}
           className="relative z-[1] w-full bg-primary/12 text-primary shadow-none hover:bg-primary/20"
           onClick={() => {
             events.handleContinueClick()
           }}
         >
-          <Play aria-hidden className="fill-current" />
+          {state.isContinueLoading ? (
+            <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />
+          ) : (
+            <Play aria-hidden className="fill-current" />
+          )}
           {continueLabel(state.continueAction.kind, state.continueAction.episodeNumber, strings.episodes)}
         </Button>
       )}
+      <span role="status" className="sr-only">
+        {state.isContinueLoading && strings.loading}
+      </span>
     </section>
   )
 }
