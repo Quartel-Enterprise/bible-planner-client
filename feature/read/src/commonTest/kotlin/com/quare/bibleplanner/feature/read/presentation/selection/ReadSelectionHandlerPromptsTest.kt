@@ -185,6 +185,30 @@ internal class ReadSelectionHandlerPromptsTest {
     }
 
     @Test
+    fun `GIVEN a stroke still being written WHEN a verse is selected THEN its notice does not show`() = runTest {
+        // Given
+        prepareScenario(isHintPending = false)
+        reader.strokeWithStylus(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "God",
+            ),
+        )
+
+        // When
+        reader.toggleVerse(2)
+        runCurrent()
+
+        // Then
+        assertNull(reader.getPrompts().highlightNotice)
+        assertFalse(reader.phraseHighlights.getHighlightedQuotes().isEmpty())
+    }
+
+    @Test
     fun `GIVEN a pending hint WHEN holding a place with no word THEN it is still pending`() = runTest {
         // Given
         prepareScenario(isHintPending = true)

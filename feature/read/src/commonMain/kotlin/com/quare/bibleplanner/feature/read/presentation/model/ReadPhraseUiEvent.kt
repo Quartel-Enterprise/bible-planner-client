@@ -38,7 +38,8 @@ sealed interface ReadPhraseUiEvent : ReadUiEvent {
 
     /*
      * Why: a drag over the text with a mouse, or with the finger that held a word. It may be sent as the pointer moves,
-     * and counts once: when it opens the phrase.
+     * and counts once: when it opens the phrase. The start stays where the pointer went down, even in a drag backwards,
+     * since another start is another drag.
      */
     data class OnPhraseDrag(
         val chapter: ChapterRef,

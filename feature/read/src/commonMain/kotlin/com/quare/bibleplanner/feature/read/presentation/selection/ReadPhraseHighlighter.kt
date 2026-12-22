@@ -29,6 +29,7 @@ internal class ReadPhraseHighlighter(
     private var lastEdit: PhraseHighlightEdit? = null
     private var noticeEdit: PhraseHighlightEdit? = null
     private var strokeCount = 0
+    private var selectionCount = 0
     private var noticeJob: Job? = null
 
     val notice: StateFlow<PhraseHighlightNoticeUiModel?>
@@ -37,6 +38,7 @@ internal class ReadPhraseHighlighter(
     // Why: one at a time, so quick strokes are painted in order and the undo is always of the last one.
     fun highlight(phrase: List<PhraseFragment>) {
         if (phrase.isEmpty()) return
+        val selectionCountAtStroke = selectionCount
         scope.launch {
             editMutex.withLock {
                 val color = selectionUseCases.loadLastHighlightColor()
@@ -46,7 +48,8 @@ internal class ReadPhraseHighlighter(
                 )
                 // Why: a stroke over words that already had the colour changed nothing, so there is nothing to undo.
                 if (edit.changesByVerse.isEmpty()) return@withLock
-                showNotice(edit)
+                lastEdit = edit
+                if (selectionCount == selectionCountAtStroke) showNotice(edit)
                 trackEvent(
                     name = AnalyticsEventNames.PHRASE_HIGHLIGHT_APPLIED,
                     params = mapOf(
@@ -79,6 +82,12 @@ internal class ReadPhraseHighlighter(
         }
     }
 
+    // Why: the panel of a selection takes the place of the message, also of a stroke still being written as it opens.
+    fun onSelectionOpened() {
+        selectionCount += 1
+        dismissNotice()
+    }
+
     fun dismissNotice() {
         noticeJob?.cancel()
         noticeEdit = null
@@ -87,7 +96,6 @@ internal class ReadPhraseHighlighter(
 
     private fun showNotice(edit: PhraseHighlightEdit) {
         noticeJob?.cancel()
-        lastEdit = edit
         noticeEdit = edit
         strokeCount += 1
         notice.value = PhraseHighlightNoticeUiModel(strokeNumber = strokeCount)

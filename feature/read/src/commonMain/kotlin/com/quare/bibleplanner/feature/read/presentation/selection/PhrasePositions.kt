@@ -18,10 +18,3 @@ internal fun PhraseFragment.getEnd(): VersePosition = VersePosition(
 internal fun VerseSelection.getPhraseStart(): VersePosition = phrase.first().getStart()
 
 internal fun VerseSelection.getPhraseEnd(): VersePosition = phrase.last().getEnd()
-
-internal infix fun VersePosition.isBefore(other: VersePosition): Boolean = compareValuesBy(
-    this,
-    other,
-    VersePosition::verseNumber,
-    VersePosition::offset,
-) < 0
