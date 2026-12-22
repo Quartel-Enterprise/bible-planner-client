@@ -18,7 +18,7 @@ kotlin=true
 tests=true
 
 # What runs the job itself: a change to it runs every step, so it is seen working before it merges.
-own='^\.github/workflows/ios-app\.yml$|^\.github/actions/(gradle|select-xcode)/|^scripts/ci/ios-app-'
+own='^\.github/workflows/ios-app\.yml$|^\.github/actions/(gradle|select-xcode)/|^scripts/ci/ios-app-[^/]*\.sh$'
 # What the build of every module reads: the convention plugins, the version catalog and the wrapper,
 # the root's scripts and properties, and the app version the root script hands to every module.
 build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew$|^version\.xcconfig$'

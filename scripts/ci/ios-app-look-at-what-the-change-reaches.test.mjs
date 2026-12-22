@@ -81,7 +81,14 @@ test("a change to the Swift apps alone reaches no Kotlin", () => {
 });
 
 test("what starts no run doesn't count next to the Swift apps", () => {
-  const changed = [SWIFT, "release-notes/unreleased/login.json", "docs/ci.md", "web/src/App.tsx", "android/feature/read/src/main/kotlin/Read.kt"];
+  const changed = [
+    SWIFT,
+    "release-notes/unreleased/login.json",
+    "docs/ci.md",
+    "web/src/App.tsx",
+    "android/feature/read/src/main/kotlin/Read.kt",
+    "scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs",
+  ];
 
   assert.deepEqual(reach(changed), NO_KOTLIN);
 });
@@ -195,10 +202,11 @@ const toRegExp = (pattern) =>
 
 /** Whether a change to this path alone starts the workflow: the last pattern that matches it decides. */
 const starts = (path) =>
-  pathLists()[0].reduce((started, pattern) => {
-    const negative = pattern.startsWith("!");
-    return toRegExp(negative ? pattern.slice(1) : pattern).test(path) ? !negative : started;
-  }, false);
+  pullRequestPatterns.reduce((started, { negative, regExp }) => (regExp.test(path) ? !negative : started), false);
+const pullRequestPatterns = (pathLists()[0] ?? []).map((pattern) => {
+  const negative = pattern.startsWith("!");
+  return { negative, regExp: toRegExp(negative ? pattern.slice(1) : pattern) };
+});
 
 test("pull requests and main start the workflow on the same paths", () => {
   const lists = pathLists();
