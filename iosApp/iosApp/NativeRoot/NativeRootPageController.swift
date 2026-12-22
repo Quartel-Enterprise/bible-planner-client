@@ -223,7 +223,8 @@ final class NativeRootPageController: PlatformViewController {
         let detailController = detail?.screen?.viewController
         let panelController = panel?.screen?.viewController
         // The panel takes the study's place beside the reader, or the place a closed study pane would have.
-        let sideController = isPanelBeside ? (panelController ?? detailController) : detailController
+        // On a narrow page the panel covers the bottom, and a study under it stays hidden until the selection ends.
+        let sideController = isPanelBeside ? (panelController ?? detailController) : nil
         divider.isHidden = sideController == nil
         detailController?.view.isHidden = detailController !== sideController
         if let sideController {

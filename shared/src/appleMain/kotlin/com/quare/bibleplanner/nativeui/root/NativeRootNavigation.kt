@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.navigation.toRootLayout
+import com.quare.bibleplanner.core.model.navigation.toStackWithoutHiddenStudies
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
@@ -15,6 +16,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPa
 import com.quare.bibleplanner.nativeui.NativeScreenFactory
 import com.quare.bibleplanner.navigation.hostBackStack
 import com.quare.bibleplanner.navigation.promptPendingBibleUpdates
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,16 +51,15 @@ class NativeRootNavigation(
             fitsWideDialog = false,
             isSelectionBeside = false,
             studyPaneSupport = StudyPaneSupport.UNAVAILABLE,
+            isStudyPaneShown = false,
         ),
     )
-    private val isStudyPaneShown = MutableStateFlow(false)
     private var entries: List<NativeRootEntry> = emptyList()
 
     val stateWatcher: FlowWatcher<NativeRootState> = FlowWatcher(
         flow = combine(
             flow = backStack.entries,
             flow2 = size,
-            flow3 = isStudyPaneShown,
             transform = ::toState,
         ),
         scope = scope,
@@ -78,7 +79,7 @@ class NativeRootNavigation(
             // Why: as AndroidRootNavDisplay does on each new top, so a reader opened wide gets its study.
             onNewTop = {
                 backStack.updateLayout(
-                    isStudyPaneShown = isStudyPaneShown.value,
+                    isStudyPaneShown = size.value.isStudyPaneShown,
                     isClosingStudyPane = false,
                 )
             },
@@ -87,13 +88,13 @@ class NativeRootNavigation(
             shouldShowBibleUpdatePrompt = koin.get<ShouldShowBibleUpdatePromptUseCase>(),
             navigator = navigator,
         )
-        scope.launch {
+        // Why: immediate, so the pane is there before the commands of a reader that learned of it at the same time.
+        scope.launch(Dispatchers.Main.immediate) {
             panelHolder.viewModel.isStudyPaneOpen
                 .filterNotNull()
                 .collect { isOpen ->
-                    updateStudyPane(
-                        support = size.value.studyPaneSupport,
-                        isPaneOpen = isOpen,
+                    updateLayout(
+                        size.value.copy(isStudyPaneShown = size.value.studyPaneSupport.isPaneShown(isOpen)),
                     )
                 }
         }
@@ -116,18 +117,19 @@ class NativeRootNavigation(
             height = height,
             isSplitByVerticalHinge = isSplitByVerticalHinge,
         )
-        updateStudyPane(
-            support = support,
-            isPaneOpen = panelHolder.viewModel.isStudyPaneOpen.value == true,
-        )
-        size.value = NativeRootSize(
-            isWide = isWide,
-            fitsWideDialog = fitsWideDialog,
-            isSelectionBeside = support.isSelectionBeside(
+        updateLayout(
+            NativeRootSize(
                 isWide = isWide,
-                height = height,
+                fitsWideDialog = fitsWideDialog,
+                isSelectionBeside = support.isSelectionBeside(
+                    isWide = isWide,
+                    height = height,
+                ),
+                studyPaneSupport = support,
+                isStudyPaneShown = support.isPaneShown(
+                    isPaneOpen = panelHolder.viewModel.isStudyPaneOpen.value == true,
+                ),
             ),
-            studyPaneSupport = support,
         )
     }
 
@@ -141,21 +143,20 @@ class NativeRootNavigation(
         defaultPaneWidth = defaultStudyPaneWidth,
     )
 
-    private fun updateStudyPane(
-        support: StudyPaneSupport,
-        isPaneOpen: Boolean,
-    ) {
-        val isShown = support.isPaneShown(isPaneOpen)
-        if (isShown == isStudyPaneShown.value) return
-        // Why: each change publishes a state, and a study on the stack with no pane shown would be a page for a moment.
+    // Why: the pane is there before the study that goes in it, and until after the study left it.
+    private fun updateLayout(newSize: NativeRootSize) {
+        val isShown = newSize.isStudyPaneShown
+        val isPaneChanging = isShown != size.value.isStudyPaneShown
         if (isShown) {
-            isStudyPaneShown.value = true
+            size.value = newSize
         }
-        backStack.updateLayout(
-            isStudyPaneShown = isShown,
-            isClosingStudyPane = !isShown,
-        )
-        isStudyPaneShown.value = isShown
+        if (isPaneChanging) {
+            backStack.updateLayout(
+                isStudyPaneShown = isShown,
+                isClosingStudyPane = !isShown,
+            )
+        }
+        size.value = newSize
     }
 
     // Why: the back swipe moves the stack directly, as NavDisplay's onBack does; the study beside a reader leaves with it.
@@ -180,11 +181,16 @@ class NativeRootNavigation(
     private fun toState(
         routes: List<NavKey>,
         size: NativeRootSize,
-        isStudyPaneShown: Boolean,
     ): NativeRootState {
-        entries = routes.toEntries(entries)
+        // Why: a study that only came along with the pane never shows as a page of its own, as on Android.
+        val shownRoutes = if (size.isStudyPaneShown) {
+            routes
+        } else {
+            routes.toStackWithoutHiddenStudies(isClosingStudyPane = false)
+        }
+        entries = shownRoutes.toEntries(entries)
         val layout = entries.toRootLayout(
-            isStudyPaneShown = isStudyPaneShown,
+            isStudyPaneShown = size.isStudyPaneShown,
             routeOf = NativeRootEntry::route,
             isOverlay = { route ->
                 screens.isOverlay(
@@ -201,7 +207,7 @@ class NativeRootNavigation(
             isSelectionBeside = size.isSelectionBeside,
             studyPaneSupport = size.studyPaneSupport,
             isWide = size.isWide,
-            isStudyPaneShown = isStudyPaneShown,
+            isStudyPaneShown = size.isStudyPaneShown,
         )
     }
 

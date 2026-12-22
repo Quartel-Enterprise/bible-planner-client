@@ -15,8 +15,8 @@ a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts 
 
 The chapter study sits beside the reader only where the window can hold a pane and while the person keeps it open.
 `StudyPaneSupport.getForWindow` (`core/model`) is the rule for the window: from 840 wide and 480 tall the pane can be
-opened and closed (`TOGGLEABLE`), a fold standing like a book always shows it since the hinge splits the window anyway
-(`ALWAYS_SHOWN`), and anything smaller has none (`UNAVAILABLE`). The choice is one for the device, starts closed and is
+opened and closed (`TOGGLEABLE`), a fold standing like a book, or an open iPhone Duo on its side, always shows it since
+the hinge splits the window anyway (`ALWAYS_SHOWN`), and anything smaller has none (`UNAVAILABLE`). The choice is one for the device, starts closed and is
 kept by `StudyPaneRepository` (`core/chapter_study`): the reader's button writes it through
 `ReadUiEvent.OnStudyPaneToggleClick`, and the root and `ReadViewModel` both read it. `support.isPaneShown(isPaneOpen)`
 is the answer each host gives `AppBackStack.updateLayout`, which adds the companion study over a reader or drops it.

@@ -96,6 +96,8 @@ final class NativeRootController: PlatformViewController {
     #if os(iOS)
     /// Whether an iPhone Duo is unfolded, flat or half open.
     private var isHingeOpen = false
+    private var hingeOpening: Task<Void, Never>?
+    private var hasHingeReport = false
     #endif
     private var theme: Theme?
     private var hasForegrounded = false
@@ -233,11 +235,31 @@ final class NativeRootController: PlatformViewController {
         view.addInteraction(UIHingeInteraction { [weak self] _, update in
             guard let self else { return }
             let isOpen = update.hinge.map { $0.status == .partiallyOpen || $0.status == .fullyOpen } ?? false
+            // The first report describes a window already laid out. Unfolding, the window takes the inner screen's size
+            // a moment after the hinge opens: with the outer screen's, wide on its side, the pane would show for that
+            // moment and take a study the person opened with it as it goes.
+            let isSettled = !hasHingeReport || !isOpen
+            hasHingeReport = true
             // Only on a change: the angle is reported all the way as the device unfolds.
-            guard isOpen != isHingeOpen else { return }
-            isHingeOpen = isOpen
-            view.setNeedsLayout()
+            guard isOpen != (isHingeOpen || hingeOpening != nil) else { return }
+            hingeOpening?.cancel()
+            hingeOpening = nil
+            if isSettled {
+                setHingeOpen(isOpen)
+                return
+            }
+            hingeOpening = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, let self else { return }
+                hingeOpening = nil
+                setHingeOpen(true)
+            }
         })
+    }
+
+    private func setHingeOpen(_ isOpen: Bool) {
+        isHingeOpen = isOpen
+        view.setNeedsLayout()
     }
     #endif
 
