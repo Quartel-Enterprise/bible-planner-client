@@ -109,3 +109,13 @@ back as they were, and converts only what was drawn since.
 
 React only shows drawings. `JsNoteDrawing` already brings each stroke as the points the line goes through and the width
 at each one.
+
+`NoteDrawingImage` (`web/src/features/note-drawing`) draws them as an SVG: ink with no color is `currentColor`, so it
+follows the theme; the marker goes under the pen, each of its strokes see-through as a whole; and a line is cut into
+another path where its width changes, since an SVG path has only one. The view keeps the canvas's width and leaves out
+the empty paper above and below what is written.
+
+The browser keeps drawings in memory and downloads one only while something shows it: the note editor
+(`VerseNotePresenter`), the reader's margin (`NoteMarginPresenter`, one per chapter) or a row of the annotations near
+the screen (`NoteDrawingPresenter`). The margin takes the place of the verses' note marks when 220 pixels are free beside
+the text (`useMarginWidth`), unless the marks are turned off or the reading ruler is on.

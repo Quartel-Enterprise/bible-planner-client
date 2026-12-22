@@ -70,7 +70,14 @@ internal fun VerseNoteContent(
     )
     AppModalBottomSheet(
         title = stringResource(if (uiState.isExisting) R.string.verse_note_edit_title else R.string.verse_note_title),
-        subtitle = reference,
+        subtitle = if (uiState.isPhraseQuote) {
+            stringResource(
+                R.string.verse_note_phrase_reference,
+                reference,
+            )
+        } else {
+            reference
+        },
         onDismiss = { onEvent(VerseNoteUiEvent.OnDismiss) },
         sheetMaxWidth = if (sheetForm == SheetForm.DIALOG) dialogMaxWidth else sheetMaxWidth,
         // Why: the side of a writing hand lands outside often, and closing would lose what is being written.

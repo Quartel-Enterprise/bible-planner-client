@@ -31,6 +31,7 @@ export function anItem(overrides: Partial<AnnotationItem> = {}): AnnotationItem 
     highlightColor: yellow,
     isSaved: false,
     note: null,
+    handwrittenNoteId: null,
     ...overrides,
   }
 }

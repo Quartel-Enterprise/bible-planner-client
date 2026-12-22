@@ -21,6 +21,7 @@ from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:andr
 | Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro; write a note by hand, reopen it and go on from the drawing, with undo, redo and the eraser, and clear it after the confirmation | `VerseNoteFlowUiTest` |
 | Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `PreferencesFlowUiTest` |
 | Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `AnnotationsFlowUiTest` |
+| A phrase inside a verse: holding a word selects it, and a tap, a slide without lifting or a handle takes it further; "Whole verse" goes back to the verse; a phrase with a colour is selected again by a tap, and Annotations lists only its words | `PhraseHighlightFlowUiTest` |
 | The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), Annotations opens its screen, and Reading appearance opens its sheet from the menu on a phone held upright and from the bar's button in a wide window | `ReaderMoreOptionsFlowUiTest` |
 | Unmarking a finished book: cancelling the question keeps every chapter read, confirming unmarks them all | `BookUnmarkAllFlowUiTest` |
 | The day's "Mark as read" button marks every passage and takes them back | `DayReadFlowUiTest` |

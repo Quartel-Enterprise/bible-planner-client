@@ -7,4 +7,5 @@ internal class ReadListBindings(
     val verseFlash: VerseFlash,
     val visibleChapter: ReadChapterUiModel?,
     val listeningFollow: ListeningFollow,
+    val verseTextPlacements: VerseTextPlacements,
 )

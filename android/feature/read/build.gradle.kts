@@ -18,6 +18,7 @@ dependencies {
     implementation(projects.core.verseAnnotations)
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.quare.loadable)
+    testImplementation(libs.kotlin.test.junit)
 }
 
 configurePlayStoreScreenshots()
