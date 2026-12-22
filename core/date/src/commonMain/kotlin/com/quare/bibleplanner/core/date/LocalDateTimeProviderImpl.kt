@@ -6,7 +6,8 @@ import kotlin.time.Instant
 
 /*
  * Why: the time zone is read on every call, since whoever holds this (a repository, a ViewModel) can outlive a trip
- * to another time zone, and would go on showing the dates of the place the app was opened in.
+ * to another time zone, and would go on converting to the dates of the place the app was opened in. A date already
+ * converted stays as it was until its caller converts again: nothing here tells a screen that the zone changed.
  */
 internal class LocalDateTimeProviderImpl : LocalDateTimeProvider {
     override fun getLocalDateTime(timestamp: Long): LocalDateTime = Instant
