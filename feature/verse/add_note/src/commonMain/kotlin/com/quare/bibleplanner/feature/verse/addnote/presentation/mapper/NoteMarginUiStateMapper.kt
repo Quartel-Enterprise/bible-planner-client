@@ -9,12 +9,13 @@ import com.quare.bibleplanner.feature.verse.addnote.presentation.model.SavedMarg
 
 internal class NoteMarginUiStateMapper {
     fun map(
-        notes: List<MarginNote>,
+        notes: List<MarginNote>?,
         drafts: Map<String, MarginDrawingDraft>,
         savedDrawings: Map<String, SavedMarginDrawing>,
     ): NoteMarginUiState {
+        val loadedNotes = notes.orEmpty()
         // Why: a row the account sent with no verses has no line to stand beside.
-        val storedNotes = notes.filter { it.verseNote.verseNumbers.isNotEmpty() }.map { note ->
+        val storedNotes = loadedNotes.filter { it.verseNote.verseNumbers.isNotEmpty() }.map { note ->
             val draft = drafts[note.verseNote.id]?.takeUnless { it.hasLanded(note.verseNote) }
             if (draft == null) {
                 note.toUiModel().withSavedDrawing(
@@ -26,11 +27,12 @@ internal class NoteMarginUiStateMapper {
                 note.toUiModel().withDraft(draft)
             }
         }
-        val storedIds = notes.map { it.verseNote.id }.toSet()
+        val storedIds = loadedNotes.map { it.verseNote.id }.toSet()
         val newNotes = drafts.values
             .filter { it.noteId !in storedIds && it.isNewNote && it.noteDrawing.strokes.isNotEmpty() }
             .map(::createNewNote)
         return NoteMarginUiState(
+            isLoaded = notes != null,
             marginNotes = (storedNotes + newNotes).sortedBy { it.verseNumbers.min() },
         )
     }
