@@ -116,6 +116,7 @@ enum ProScreens {
                 appleSubscriptions: appleSubscriptions,
                 onClose: { close(SubscriptionDetailsUiEventDismiss.shared) }
             ),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 close(SubscriptionDetailsUiEventDismiss.shared)
             },

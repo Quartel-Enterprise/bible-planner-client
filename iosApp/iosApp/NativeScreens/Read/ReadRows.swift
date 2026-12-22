@@ -8,13 +8,6 @@ enum ReadItemID: Hashable {
     case verse(ReadChapterKey, Int32)
     case study(ReadChapterKey)
     case end(ReadChapterKey)
-
-    var chapter: ReadChapterKey? {
-        switch self {
-        case .loadingPrevious, .loadingNext: nil
-        case let .header(chapter), let .verse(chapter, _), let .study(chapter), let .end(chapter): chapter
-        }
-    }
 }
 
 struct ReadRow: Identifiable {

@@ -34,7 +34,9 @@ short; the Mac asks for its sheet's 640 points): wider than 700dp on Android (`W
 points on iPad and the Mac (`NativeRootScreens.isOverlay`) and from 768px on the web (`WIDE_LAYOUT_QUERY`, with `JsRoute.isWideDialog`). The back stack is the same either way, so only the drawing changes when the window is resized: each
 host keeps the screen's ViewModel. A route pushed over the dialog (the reader, the chat, the day study) is an ordinary
 page, and going back shows the dialog again. A foldable standing like a laptop keeps the full screen day, split at the
-hinge. Each screen draws its own chrome for both: a back arrow and the page's bar on narrow windows, a title and an X
+hinge. Contact support is drawn this way on Apple devices only, so its route doesn't implement
+`WideDialogNavRoute` and `NativeRootScreens.isOverlay` names it: Android keeps its bottom sheet and the web its dialog
+at every width (`dialogKinds` in `stackLayout.ts`). Each screen draws its own chrome for both: a back arrow and the page's bar on narrow windows, a title and an X
 in the dialog (Android reads `LocalWideDialog`, SwiftUI gets `isDialog` from its `WideDialogScreen`, React from
 `ScreenControls.isDialog`).
 

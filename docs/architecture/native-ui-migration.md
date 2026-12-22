@@ -231,6 +231,19 @@ dismiss event as Escape, the system back and a swipe down:
 Alerts, confirmations and anything that asks for a choice (Cancel and Save, "Not now" beside an upgrade) keep their
 buttons.
 
+### Naming a sheet
+
+A screen the root presents as a sheet (`NativeSheetPresenter`) takes its title with `.sheetNavigationTitle(...)`, which
+`SheetNavigation` does for its content, not with `.navigationTitle(...)`: SwiftUI gives a Mac sheet's window only a title
+that changes while the sheet shows, so one that is there from the start would read "Untitled". A sheet that names itself
+in its content (donating, the day's reading complete) sets none, and its title bar stays empty. One whose title is a
+`.principal` toolbar item (the listening player) sets none on the Mac either, or its bar would show the title twice.
+
+A Mac hosting controller that was in a window with a toolbar hands the next one neither its title nor its toolbar items,
+so the presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that
+lives in the screen's model, not in the view's `@State`, and nothing keeps the old controller. A dialog that draws its
+own header (the day, the Bible versions) has no toolbar and keeps its controller.
+
 ### Making a screen reachable from Swift
 
 A screen is ready for its SwiftUI version once Swift can create its ViewModel and watch it:
@@ -290,8 +303,8 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
 - The `iosApp` folder is a synchronized group in the Xcode project, so new Swift files and `.lproj` tables
   need no `project.pbxproj` change.
 - The Day screen (`Day`) is a root route drawn this way. On wide windows the SwiftUI root and `AndroidRootNavDisplay` draw the day as a
-  dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIDayScreen` shows one
-  `DayScreenModel` as the page or as the dialog, so a resized window keeps the day as it was. The reader and the
+  dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIWideDialogScreen` shows one
+  `DayScreenModel` as the page or as the dialog, as it does the Bible versions and contact support, so a resized window keeps the day as it was. The reader and the
   chapter study get the root's width through `NativeWideLayoutScreen.onWideLayoutChange`, a `NativeScreen` that is also
   `NativeWideLayoutAware`, the one interface a sheet that needs the width (the reader appearance) implements too, and
   the root sends it. Each of these screens also gets the width as it is built, so a study beside the reader never
@@ -316,6 +329,12 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   export. The reader fonts ship in the app bundle (`iosApp/iosApp/Fonts`), and `NativeReaderFonts.load` hands Swift each
   font file's bytes (`ReaderFont.bundledFile` maps the setting to its file) and `ReaderFontRegistry` registers them with
   Core Text off the main actor; the closest system design stands in only while a font loads or when its file fails to.
+  The text's scroll position lives in `Read/ReaderScroll`, not in the reader's own `@State`: SwiftUI reports the
+  topmost row at each verse and the offset on every frame of a scroll, and a state the reader's body reads there
+  rebuilds the whole screen each time, which a finger feels as a scroll that sticks. The body reads only what changes
+  what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
+  `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
+  the body in the same way.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish
@@ -520,13 +539,16 @@ name:
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
-- Three things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
+- Four things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
   unless it takes `.formStyle(.grouped)`, which `SheetNavigation` gives every sheet's content, so a Mac sheet is the
   grouped list iOS draws. A button that is a row of a list or a form would be a push button across the row, so a row
   takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus order, and the row's own
   style on iOS); `ProfileSection` gives it to every row of the profile's list. And AppKit draws the Sign in with
   Apple button at its own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and the
-  Apple one is told to span the width (`sizeThatFits`).
+  Apple one is told to span the width (`sizeThatFits`). And a `List` removed while its view is in a live resize (an edge
+  or the sidebar's divider being dragged, a window zoom, the sidebar hiding) crashes AppKit, so a screen that swaps its
+  `List` by width reads that width with `readsWidth(atLeast:)` or `readsRegularWidth`, never `onGeometryChange`: on the
+  Mac they report the new width once the resize ends.
 - Loading is a skeleton of the content's shape (`SkeletonBlock`), not a spinner in an empty screen. It pulses
   unless Reduce Motion is on, and the screen labels it once for VoiceOver. `.redacted(reason: .placeholder)` stays
   for a value that loads inside content already on screen, such as the study badge.
@@ -561,7 +583,9 @@ with the SwiftUI screens, without Compose:
 - A back swipe the user finishes (an interactive pop, never a page count that differs) pops a page in UIKit and tells
   `NativeRootNavigation.navigateBack()`, so the shared stack stays the
   source of truth (the study beside a reader leaves with it); a page with the verse selection panel takes no back
-  swipe, since the shared stack would only drop the panel.
+  swipe, since the shared stack would only drop the panel. UIKit refuses the swipe while the stack's bar is hidden, so
+  the root is the gesture's delegate, set only once the stack's view is loaded: before that there is no gesture yet. A screen whose content is dragged up
+  to the edge (the photo crop) refuses the swipe, and the Mac's Back command, by being a `BackSwipeRefusingScreen`.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
   sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a
@@ -623,7 +647,12 @@ with the SwiftUI screens, without Compose:
   or the transcript in their place. The page draws its own way out on the stage, so only the wide layout (an iPad, the
   Mac) keeps the page's bar (`EpisodePlayerScreenModel.setBarHidden`). An iPhone on its side fills the screen with the
   video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
-  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. The gear opens the settings root
+  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
+  on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
+  under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
+  `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
+  column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.
@@ -1153,6 +1182,16 @@ sends the screen's dismiss `UiEvent`, so the ViewModel pops the route (and track
 Compose sheet's close button; a screen with no ViewModel pops its own route instead, through the `popRoute` Kotlin
 hands `present(host:popRoute:)` (`Navigator.navigateBackFrom`, a command applied in order with the others that pops
 only while that route is on top).
+
+A sheet picks its height with a `NativePresentationStyle`. `.fullHeightSheet` opens over the whole screen, for content
+half of it would cut or that grows (the theme, the app language, the study suggestion, the account and subscription
+details, the donation and its PIX QR code, and any form with a field to type in). `.resizableSheet`, the default, rests
+at half the screen and goes up when dragged, for a title, a few lines and buttons that fit there (login, the paywall
+teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. Below its full height the
+system draws a sheet as glass, which left dark mode's text and the blue rows over the blurred screen below, so
+`NativeSheetPresenter` gives every sheet an opaque background. On the Mac both heights are the same sheet. Contact
+support is no sheet: it is a page on an iPhone and a dialog on wide windows, as the Bible versions are (see
+[Wide dialogs](navigation.md#wide-dialogs)).
 
 The login sheet, the pending Bible updates sheet and the study suggestion sheet are drawn this way,
 and so are a few dialog routes, with the same overlay entry: the login warning and the notification permission as

@@ -100,6 +100,9 @@ struct ReadListeningFollower: View {
     }
 
     private func scroll(to verseID: ReadItemID) {
+        // Why: a check left from the reader's own scroll would run on the way there, with the verse not in view yet, and
+        // stop following it.
+        follow.isCheckPending = false
         withAnimation(.easeInOut(duration: 0.45)) {
             proxy.scrollTo(verseID, anchor: Self.anchor)
         }
