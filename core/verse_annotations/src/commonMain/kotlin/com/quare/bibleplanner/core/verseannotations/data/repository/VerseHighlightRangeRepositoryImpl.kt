@@ -49,18 +49,6 @@ internal class VerseHighlightRangeRepositoryImpl(
     override suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
         toPhrases(getStoredRanges(refs)).associateBy(VersePhraseHighlights::ref)
 
-    override suspend fun loadVerseTexts(
-        chapter: ChapterRef,
-        verseNumbers: IntRange,
-    ): Map<Int, String> = verseHighlightRangeDao
-        .getVerseTexts(
-            bibleVersionId = chapter.bibleVersionId,
-            bookId = chapter.bookId.name,
-            chapterNumber = chapter.chapterNumber,
-            firstVerse = verseNumbers.first,
-            lastVerse = verseNumbers.last,
-        ).associate { verse -> verse.verseNumber to verse.text }
-
     override suspend fun updateColor(
         fragments: List<PhraseFragment>,
         color: HighlightColor?,
@@ -304,15 +292,19 @@ internal class VerseHighlightRangeRepositoryImpl(
         .groupBy(VerseRef::chapter)
         .flatMap { (chapter, chapterRefs) ->
             val verseNumbers = chapterRefs.map(VerseRef::verseNumber)
-            loadVerseTexts(
-                chapter = chapter,
-                verseNumbers = verseNumbers.min()..verseNumbers.max(),
-            ).map { (verseNumber, text) ->
-                VerseRef(
-                    chapter = chapter,
-                    verseNumber = verseNumber,
-                ) to text
-            }
+            verseHighlightRangeDao
+                .getVerseTexts(
+                    bibleVersionId = chapter.bibleVersionId,
+                    bookId = chapter.bookId.name,
+                    chapterNumber = chapter.chapterNumber,
+                    firstVerse = verseNumbers.min(),
+                    lastVerse = verseNumbers.max(),
+                ).map { verse ->
+                    VerseRef(
+                        chapter = chapter,
+                        verseNumber = verse.verseNumber,
+                    ) to verse.text
+                }
         }.toMap()
 
     private fun List<VerseHighlightRangeWithText>.toRangesByRef(): Map<VerseRef, List<VerseHighlightRangeWithText>> =

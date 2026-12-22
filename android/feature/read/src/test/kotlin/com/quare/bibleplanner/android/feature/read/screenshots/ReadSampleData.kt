@@ -171,6 +171,8 @@ private fun createReadUiState(
                             noteVerseNumbers = listOf(NOTED_VERSE),
                             position = VerseNoteMarkPosition.SINGLE,
                         ).takeIf { isAnnotated && number == NOTED_VERSE },
+                        highlightRanges = emptyList(),
+                        selectedPhrase = null,
                     )
                 },
             ),
@@ -193,6 +195,9 @@ private fun createReadUiState(
     isChapterStudyBeside = false,
     chapterStudyBadge = null,
     chapterStudyBadges = emptyList(),
+    phraseSelection = null,
+    phraseHighlightNotice = null,
+    isPhraseHintShown = false,
 )
 
 /**

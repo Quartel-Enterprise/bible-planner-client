@@ -263,6 +263,13 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [verse_selection_cleared](events/verse_selection_cleared.md) | P2 | Verse annotations |
 | [verse_highlight_applied](events/verse_highlight_applied.md) | P1 | Verse annotations |
 | [verse_highlight_removed](events/verse_highlight_removed.md) | P1 | Verse annotations |
+| [phrase_selected](events/phrase_selected.md) | P1 | Verse annotations |
+| [phrase_extended](events/phrase_extended.md) | P2 | Verse annotations |
+| [phrase_expanded_to_verses](events/phrase_expanded_to_verses.md) | P2 | Verse annotations |
+| [phrase_highlight_applied](events/phrase_highlight_applied.md) | P1 | Verse annotations |
+| [phrase_highlight_removed](events/phrase_highlight_removed.md) | P1 | Verse annotations |
+| [phrase_highlight_undone](events/phrase_highlight_undone.md) | P1 | Verse annotations |
+| [phrase_hint_dismissed](events/phrase_hint_dismissed.md) | P2 | Verse annotations |
 | [highlight_color_picker_opened](events/highlight_color_picker_opened.md) | P2 | Verse annotations |
 | [highlight_color_picker_dismissed](events/highlight_color_picker_dismissed.md) | P2 | Verse annotations |
 | [highlight_custom_color_locked_clicked](events/highlight_custom_color_locked_clicked.md) | P2 | Verse annotations |

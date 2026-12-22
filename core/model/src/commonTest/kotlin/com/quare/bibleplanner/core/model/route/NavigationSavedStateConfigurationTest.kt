@@ -111,17 +111,20 @@ internal class NavigationSavedStateConfigurationTest {
             chapterNumber = 3,
             verseNumbers = listOf(16, 17),
             noteId = null,
+            phraseQuote = null,
         ),
         VerseSelectionNavRoute,
         ShareVerseNavRoute(
             bookId = "PSA",
             chapterNumber = 23,
             verseNumbers = listOf(1),
+            phraseQuote = null,
         ),
         ShareVerseImageNavRoute(
             bookId = "PSA",
             chapterNumber = 23,
             verseNumbers = listOf(1, 2),
+            phraseQuote = null,
         ),
         RenameDeviceNavRoute(
             deviceRowId = "row-1",

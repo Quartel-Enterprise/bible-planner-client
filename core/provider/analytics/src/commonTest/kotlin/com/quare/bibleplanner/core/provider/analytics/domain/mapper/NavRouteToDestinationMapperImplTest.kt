@@ -477,17 +477,20 @@ class NavRouteToDestinationMapperImplTest {
                 chapterNumber = 1,
                 verseNumbers = listOf(1),
                 noteId = null,
+                phraseQuote = null,
             ),
             VerseSelectionNavRoute,
             ShareVerseNavRoute(
                 bookId = "GEN",
                 chapterNumber = 1,
                 verseNumbers = listOf(1),
+                phraseQuote = null,
             ),
             ShareVerseImageNavRoute(
                 bookId = "GEN",
                 chapterNumber = 1,
                 verseNumbers = listOf(1),
+                phraseQuote = null,
             ),
             RenameDeviceNavRoute(
                 deviceRowId = "row-1",

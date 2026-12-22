@@ -38,6 +38,7 @@ class VerseNoteViewModel internal constructor(
         chapterNumber = route.chapterNumber,
     )
     private val verseNumbers = route.verseNumbers
+    private val phraseQuote = route.phraseQuote
 
     // Why: a second save or delete tap before the write finishes would write twice and leave twice.
     private var writeJob: Job? = null
@@ -51,7 +52,8 @@ class VerseNoteViewModel internal constructor(
                 bookId = chapter.bookId,
                 chapterNumber = chapter.chapterNumber,
                 verseNumbers = verseNumbers,
-                quote = "",
+                quote = phraseQuote.orEmpty(),
+                isPhraseQuote = phraseQuote != null,
                 text = "",
                 isSaveEnabled = false,
                 isExisting = noteId != null,
@@ -106,6 +108,7 @@ class VerseNoteViewModel internal constructor(
     }
 
     private fun loadQuote() {
+        if (phraseQuote != null) return
         viewModelScope.launch {
             val shareContent = getVersesShareContent(
                 bookId = chapter.bookId,

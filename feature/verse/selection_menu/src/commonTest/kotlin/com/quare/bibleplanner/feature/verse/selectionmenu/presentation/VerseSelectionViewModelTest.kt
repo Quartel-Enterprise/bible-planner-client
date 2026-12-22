@@ -19,6 +19,8 @@ import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotations
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseHighlightEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
@@ -63,6 +65,8 @@ internal class VerseSelectionViewModelTest {
     private val navigator = Navigator()
     private lateinit var commands: List<NavigationCommand>
     private lateinit var selection: MutableStateFlow<VerseSelection?>
+    private lateinit var toggledPhrases: MutableList<Pair<List<PhraseFragment>, HighlightColor>>
+    private lateinit var savedLastColors: MutableList<HighlightColor>
     private lateinit var appliedHighlights: MutableList<Pair<List<VerseRef>, HighlightColor>>
     private lateinit var clearedCount: MutableList<Unit>
     private lateinit var trackedEvents: MutableList<String>
@@ -341,6 +345,7 @@ internal class VerseSelectionViewModelTest {
                         chapterNumber = testChapter.chapterNumber,
                         verseNumbers = listOf(1, 2),
                         noteId = null,
+                        phraseQuote = null,
                     ),
                 ),
                 actual = commands.single(),
@@ -401,6 +406,7 @@ internal class VerseSelectionViewModelTest {
                         chapterNumber = testChapter.chapterNumber,
                         verseNumbers = listOf(1, 4),
                         noteId = "note-1",
+                        phraseQuote = null,
                     ),
                 ),
                 actual = commands.single(),
@@ -446,6 +452,7 @@ internal class VerseSelectionViewModelTest {
                     bookId = BookId.GEN.name,
                     chapterNumber = 3,
                     verseNumbers = listOf(1, 2),
+                    phraseQuote = null,
                 ),
             ),
             actual = commands.single(),
@@ -1468,6 +1475,7 @@ internal class VerseSelectionViewModelTest {
     private fun verseSelection(verseNumbers: List<Int>): VerseSelection = VerseSelection(
         chapter = testChapter,
         verseNumbers = verseNumbers,
+        phrase = emptyList(),
     )
 
     private fun TestScope.prepareScenario(
@@ -1479,6 +1487,8 @@ internal class VerseSelectionViewModelTest {
         addedCustomColors = mutableListOf()
         toggledSavedRefs = mutableListOf()
         appliedHighlights = mutableListOf()
+        toggledPhrases = mutableListOf()
+        savedLastColors = mutableListOf()
         clearedCount = mutableListOf()
         trackedEvents = mutableListOf()
         trackedParams = mutableMapOf()
@@ -1506,6 +1516,17 @@ internal class VerseSelectionViewModelTest {
                             )
                         },
                         observeHighlightPalette = { flowOf(emptyList()) },
+                        selectWholeVerses = {
+                            selection.value = selection.value?.copy(phrase = emptyList())
+                        },
+                        togglePhraseHighlight = { fragments, color ->
+                            toggledPhrases += fragments to color
+                            PhraseHighlightEdit(
+                                isApplied = isColorApplied,
+                                previousRangesByVerse = emptyMap(),
+                            )
+                        },
+                        saveLastHighlightColor = { color -> savedLastColors += color },
                         applyHighlightColor = { refs, color ->
                             appliedHighlights += refs to color
                             isColorApplied

@@ -27,7 +27,10 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetMaxFreeVer
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterAnnotations
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveHighlightPalette
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVerseSelection
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveLastHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectWholeVerses
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ShouldBlockAddVerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.TogglePhraseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ToggleSavedVerses
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.SelectionNoteUiModel
@@ -55,7 +58,10 @@ import kotlinx.coroutines.launch
 class VerseSelectionViewModel internal constructor(
     private val observeVerseSelection: ObserveVerseSelection,
     private val clearVerseSelection: ClearVerseSelection,
+    private val selectWholeVerses: SelectWholeVerses,
     private val applyHighlightColor: ApplyHighlightColor,
+    private val togglePhraseHighlight: TogglePhraseHighlight,
+    private val saveLastHighlightColor: SaveLastHighlightColor,
     private val addCustomHighlightColor: AddCustomHighlightColor,
     private val toggleSavedVerses: ToggleSavedVerses,
     private val getVersesShareContent: GetVersesShareContent,
@@ -110,11 +116,9 @@ class VerseSelectionViewModel internal constructor(
             VerseSelectionUiState(
                 chapter = selection.chapter,
                 verseNumbers = selection.verseNumbers,
+                phraseQuote = selection.phraseQuote,
                 customColors = customColors,
-                activeColor = selection.verseNumbers
-                    .map { annotations.highlightColorByVerse[it] }
-                    .distinct()
-                    .singleOrNull(),
+                activeColor = annotations.getActiveColorOrNull(selection),
                 isSelectionSaved = selection.verseNumbers.all { it in annotations.savedVerseNumbers },
                 note = selection.verseNumbers
                     .firstNotNullOfOrNull { annotations.noteIdByVerse[it] }
@@ -152,6 +156,8 @@ class VerseSelectionViewModel internal constructor(
     override fun handleEvent(event: VerseSelectionUiEvent) {
         when (event) {
             VerseSelectionUiEvent.OnClearSelectionClick -> close()
+
+            VerseSelectionUiEvent.OnWholeVersesClick -> expandToWholeVerses()
 
             is VerseSelectionUiEvent.OnHighlightColorClick -> applyColor(event.color)
 
@@ -204,6 +210,15 @@ class VerseSelectionViewModel internal constructor(
         navigator.navigateBack()
     }
 
+    private fun expandToWholeVerses() {
+        val selection = getCurrentSelection()?.takeIf(VerseSelection::isPhrase) ?: return
+        selectWholeVerses()
+        trackEvent(
+            name = AnalyticsEventNames.PHRASE_EXPANDED_TO_VERSES,
+            params = mapOf(AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size),
+        )
+    }
+
     private fun openCustomColorPicker() {
         if (uiState.value?.isProUser == false) {
             openColorPaywall()
@@ -227,23 +242,41 @@ class VerseSelectionViewModel internal constructor(
     private fun applyColor(color: HighlightColor) {
         val selection = getCurrentSelection() ?: return
         viewModelScope.launch {
-            val isApplied = applyHighlightColor(
-                refs = selection.refs,
-                color = color,
-            )
+            val isApplied = if (selection.isPhrase) {
+                togglePhraseHighlight(
+                    fragments = selection.phrase,
+                    color = color,
+                ).isApplied
+            } else {
+                applyHighlightColor(
+                    refs = selection.refs,
+                    color = color,
+                )
+            }
             trackEvent(
-                name = if (isApplied) {
-                    AnalyticsEventNames.VERSE_HIGHLIGHT_APPLIED
-                } else {
-                    AnalyticsEventNames.VERSE_HIGHLIGHT_REMOVED
-                },
-                params = mapOf(
-                    AnalyticsParams.COLOR to color.key,
-                    AnalyticsParams.IS_CUSTOM to (color is HighlightColor.Custom),
-                    AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size,
+                name = getHighlightEventName(
+                    isApplied = isApplied,
+                    isPhrase = selection.isPhrase,
                 ),
+                params = buildMap {
+                    put(AnalyticsParams.COLOR, color.key)
+                    put(AnalyticsParams.IS_CUSTOM, color is HighlightColor.Custom)
+                    put(AnalyticsParams.VERSE_COUNT, selection.verseNumbers.size)
+                    if (selection.isPhrase && isApplied) put(AnalyticsParams.SOURCE, PHRASE_HIGHLIGHT_SOURCE)
+                },
             )
+            if (isApplied) saveLastHighlightColor(color)
         }
+    }
+
+    private fun getHighlightEventName(
+        isApplied: Boolean,
+        isPhrase: Boolean,
+    ): String = when {
+        isPhrase && isApplied -> AnalyticsEventNames.PHRASE_HIGHLIGHT_APPLIED
+        isPhrase -> AnalyticsEventNames.PHRASE_HIGHLIGHT_REMOVED
+        isApplied -> AnalyticsEventNames.VERSE_HIGHLIGHT_APPLIED
+        else -> AnalyticsEventNames.VERSE_HIGHLIGHT_REMOVED
     }
 
     private fun applyCustomColor() {
@@ -277,6 +310,7 @@ class VerseSelectionViewModel internal constructor(
                 params = mapOf(
                     AnalyticsParams.IS_SAVED to isSaved,
                     AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size,
+                    AnalyticsParams.IS_PHRASE to selection.isPhrase,
                 ),
             )
         }
@@ -295,6 +329,7 @@ class VerseSelectionViewModel internal constructor(
             params = mapOf(
                 AnalyticsParams.IS_EXISTING to (note != null),
                 AnalyticsParams.VERSE_COUNT to verseNumbers.size,
+                AnalyticsParams.IS_PHRASE to selection.isPhrase,
             ),
         )
         viewModelScope.launch {
@@ -308,6 +343,7 @@ class VerseSelectionViewModel internal constructor(
                         chapterNumber = selection.chapter.chapterNumber,
                         verseNumbers = verseNumbers,
                         noteId = note?.noteId,
+                        phraseQuote = selection.phraseQuote.takeIf { note == null },
                     ),
                 )
             }
@@ -338,10 +374,13 @@ class VerseSelectionViewModel internal constructor(
                 bookId = selection.chapter.bookId,
                 chapterNumber = selection.chapter.chapterNumber,
                 verseNumbers = selection.verseNumbers,
-            ) ?: return@launch
+            )?.withPhrase(selection.phraseQuote) ?: return@launch
             trackEvent(
                 name = AnalyticsEventNames.VERSES_COPIED,
-                params = mapOf(AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size),
+                params = mapOf(
+                    AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size,
+                    AnalyticsParams.IS_PHRASE to selection.isPhrase,
+                ),
             )
             uiAction.emit(
                 VerseSelectionUiAction.CopyToClipboard(shareContent.shareText),
@@ -354,15 +393,30 @@ class VerseSelectionViewModel internal constructor(
         val selection = getCurrentSelection() ?: return
         trackEvent(
             name = AnalyticsEventNames.VERSE_SHARE_OPENED,
-            params = mapOf(AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size),
+            params = mapOf(
+                AnalyticsParams.VERSE_COUNT to selection.verseNumbers.size,
+                AnalyticsParams.IS_PHRASE to selection.isPhrase,
+            ),
         )
         navigator.navigate(
             ShareVerseNavRoute(
                 bookId = selection.chapter.bookId.name,
                 chapterNumber = selection.chapter.chapterNumber,
                 verseNumbers = selection.verseNumbers,
+                phraseQuote = selection.phraseQuote,
             ),
         )
+    }
+
+    private fun ChapterAnnotations.getActiveColorOrNull(selection: VerseSelection): HighlightColor? {
+        val colors = if (selection.isPhrase) {
+            selection.phrase.map { fragment ->
+                fragment.getActiveColorOrNull(highlightRangesByVerse[fragment.ref.verseNumber].orEmpty())
+            }
+        } else {
+            selection.verseNumbers.map { verseNumber -> highlightColorByVerse[verseNumber] }
+        }
+        return colors.distinct().singleOrNull()
     }
 
     private fun ChapterAnnotations.toSelectionNote(noteId: String): SelectionNoteUiModel = SelectionNoteUiModel(
@@ -378,5 +432,6 @@ class VerseSelectionViewModel internal constructor(
 
     companion object {
         private const val VERSE_NOTES_LIMIT_SOURCE = "selection_menu"
+        private const val PHRASE_HIGHLIGHT_SOURCE = "panel"
     }
 }

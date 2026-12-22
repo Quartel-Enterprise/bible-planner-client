@@ -9,3 +9,4 @@
 "delete_cancel" = "Cancelar";
 "save" = "Guardar";
 "placeholder" = "Escribe tu reflexión, oración u observación sobre este pasaje…";
+"phrase_reference" = "%1$@ · fragmento";

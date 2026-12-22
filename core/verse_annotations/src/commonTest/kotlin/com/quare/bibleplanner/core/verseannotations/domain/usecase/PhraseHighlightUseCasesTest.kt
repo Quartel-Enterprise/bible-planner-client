@@ -65,7 +65,14 @@ internal class PhraseHighlightUseCasesTest {
             )
 
             // When
-            val result = getPhraseFragments(selection)
+            val result = getPhraseFragments(
+                selection = selection,
+                textByVerse = mapOf(
+                    1 to TEXT,
+                    2 to TEXT,
+                    3 to TEXT,
+                ),
+            )
 
             // Then
             assertEquals(
@@ -272,18 +279,10 @@ internal class PhraseHighlightUseCasesTest {
 
     private fun prepareScenario(phrases: List<VersePhraseHighlights> = emptyList()) {
         repository = FakeVerseHighlightRangeRepository(
-            textByVerse = mapOf(
-                1 to TEXT,
-                2 to TEXT,
-                3 to TEXT,
-            ),
             previousRangesByVerse = previousRangesByVerse,
             initialPhrases = phrases,
         )
-        getPhraseFragments = GetPhraseFragmentsUseCase(
-            verseHighlightRangeRepository = repository,
-            phraseFragmentFactory = PhraseFragmentFactory(),
-        )
+        getPhraseFragments = GetPhraseFragmentsUseCase(PhraseFragmentFactory())
         applyPhraseHighlight = ApplyPhraseHighlightUseCase(repository)
         removePhraseHighlight = RemovePhraseHighlightUseCase(repository)
         togglePhraseHighlight = TogglePhraseHighlightUseCase(

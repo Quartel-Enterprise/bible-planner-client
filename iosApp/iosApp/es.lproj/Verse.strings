@@ -4,6 +4,8 @@
 "verse_reference" = "%1$@ %2$ld:%3$@";
 "loading" = "Cargando…";
 "close" = "Cerrar";
+"phrase_selected" = "Fragmento seleccionado";
+"whole_verse" = "Versículo completo";
 "save_verses" = "Guardar";
 "saved_verses" = "Guardado";
 "add_note" = "Nota";

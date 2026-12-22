@@ -18,6 +18,7 @@ internal class VerseSelectionTest {
         val selection = VerseSelection(
             chapter = testChapter,
             verseNumbers = listOf(1, 4),
+            phrase = emptyList(),
         )
 
         // When

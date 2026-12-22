@@ -1,0 +1,294 @@
+package com.quare.bibleplanner.feature.read.presentation.selection
+
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
+import com.quare.bibleplanner.feature.read.domain.repository.PhraseHintRepository
+import com.quare.bibleplanner.feature.read.domain.usecase.ReadSelectionUseCases
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
+import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
+import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+// Why: what a gesture over the text selects, whole verses or a phrase; the panel then acts on the selection.
+internal class ReadSelectionHandler(
+    private val selectionUseCases: ReadSelectionUseCases,
+    private val phraseHintRepository: PhraseHintRepository,
+    private val navigator: Navigator,
+    private val trackEvent: TrackEvent,
+    private val phraseHighlighter: ReadPhraseHighlighter,
+    private val scope: CoroutineScope,
+) {
+    val selection: StateFlow<VerseSelection?> = selectionUseCases.observeVerseSelection()
+
+    val prompts: Flow<PhrasePromptsUiModel> = combine(
+        phraseHighlighter.notice,
+        phraseHintRepository.observeIsPending(),
+        selection,
+    ) { notice, isHintPending, selection ->
+        PhrasePromptsUiModel(
+            highlightNotice = notice,
+            // Why: the panel of a selection and the message of a stylus stroke take the place the hint would.
+            isHintShowable = isHintPending && selection == null && notice == null,
+        )
+    }
+
+    fun clear() {
+        selectionUseCases.clearVerseSelection()
+    }
+
+    fun toggleVerse(
+        chapter: ChapterRef,
+        verseNumber: Int,
+    ) {
+        val selection = selectionUseCases.toggleVerseSelection(
+            chapter = chapter,
+            verseNumber = verseNumber,
+        )
+        val verseNumbers = selection?.verseNumbers.orEmpty()
+        if (selection == null) {
+            navigator.navigateBack()
+        }
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_SELECTION_TOGGLED,
+            params = mapOf(
+                AnalyticsParams.IS_SELECTED to (verseNumber in verseNumbers),
+                AnalyticsParams.VERSE_COUNT to verseNumbers.size,
+            ),
+        )
+    }
+
+    fun onEvent(
+        event: ReadPhraseUiEvent,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        when (event) {
+            is ReadPhraseUiEvent.OnVerseTextClick -> onTextClick(
+                event = event,
+                chapters = chapters,
+            )
+
+            is ReadPhraseUiEvent.OnVerseTextHold -> startPhrase(
+                phrase = chapters.getPhrase(
+                    chapter = event.chapter,
+                    start = event.position,
+                    end = event.position,
+                ),
+                method = METHOD_HOLD,
+            )
+
+            is ReadPhraseUiEvent.OnPhraseDrag -> dragPhrase(
+                chapters.getPhrase(
+                    chapter = event.chapter,
+                    start = event.start,
+                    end = event.end,
+                ),
+            )
+
+            is ReadPhraseUiEvent.OnPhraseHandleMove -> moveHandle(
+                event = event,
+                chapters = chapters,
+            )
+
+            is ReadPhraseUiEvent.OnStylusStroke -> phraseHighlighter.highlight(
+                chapters.getPhrase(
+                    chapter = event.chapter,
+                    start = event.start,
+                    end = event.end,
+                ),
+            )
+
+            ReadPhraseUiEvent.OnPhraseHighlightUndoClick -> phraseHighlighter.undo()
+
+            ReadPhraseUiEvent.OnPhraseHighlightNoticeDismiss -> phraseHighlighter.dismissNotice()
+
+            ReadPhraseUiEvent.OnPhraseHintDismissClick -> setHintAsSeen()
+        }
+    }
+
+    private fun onTextClick(
+        event: ReadPhraseUiEvent.OnVerseTextClick,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val word = chapters.getPhrase(
+            chapter = event.chapter,
+            start = event.position,
+            end = event.position,
+        )
+        val current = selection.value?.takeIf { it.chapter == event.chapter }
+        if (current?.isPhrase == true) {
+            extendPhrase(
+                current = current,
+                word = word,
+                chapters = chapters,
+            )
+            return
+        }
+        // Why: while whole verses are being picked a tap keeps picking verses, highlighted words or not.
+        val highlighted = if (current == null) {
+            chapters.getHighlightedPhrase(
+                event = event,
+                word = word,
+            )
+        } else {
+            emptyList()
+        }
+        if (highlighted.isEmpty()) {
+            toggleVerse(
+                chapter = event.chapter,
+                verseNumber = event.position.verseNumber,
+            )
+        } else {
+            startPhrase(
+                phrase = highlighted,
+                method = METHOD_HIGHLIGHT,
+            )
+        }
+    }
+
+    private fun startPhrase(
+        phrase: List<PhraseFragment>,
+        method: String,
+    ) {
+        if (phrase.isEmpty()) return
+        selectionUseCases.selectPhrase(phrase)
+        trackEvent(
+            name = AnalyticsEventNames.PHRASE_SELECTED,
+            params = mapOf(
+                AnalyticsParams.METHOD to method,
+                AnalyticsParams.VERSE_COUNT to phrase.size,
+            ),
+        )
+        // Why: whoever selected a phrase by its words already knows the gesture the hint teaches.
+        if (method != METHOD_HIGHLIGHT) setHintAsSeen()
+    }
+
+    private fun dragPhrase(phrase: List<PhraseFragment>) {
+        if (selection.value?.isPhrase == true) {
+            selectionUseCases.selectPhrase(phrase)
+        } else {
+            startPhrase(
+                phrase = phrase,
+                method = METHOD_DRAG,
+            )
+        }
+    }
+
+    // Why: a word before the phrase becomes its new start; any other becomes its last word, also to make it shorter.
+    private fun extendPhrase(
+        current: VerseSelection,
+        word: List<PhraseFragment>,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val target = word.firstOrNull() ?: return
+        val isBeforePhrase = target.getStart() isBefore current.getPhraseStart()
+        val phrase = chapters.getPhrase(
+            chapter = current.chapter,
+            start = if (isBeforePhrase) target.getStart() else current.getPhraseStart(),
+            end = if (isBeforePhrase) current.getPhraseEnd() else target.getEnd(),
+        )
+        selectionUseCases.selectPhrase(phrase)
+        trackEvent(
+            name = AnalyticsEventNames.PHRASE_EXTENDED,
+            params = mapOf(AnalyticsParams.VERSE_COUNT to phrase.size),
+        )
+    }
+
+    /*
+     * Why: a handle stops at the last word before the other one instead of passing it: the phrase never empties under
+     * the finger, and the handle being dragged stays the one the reader is told about.
+     */
+    private fun moveHandle(
+        event: ReadPhraseUiEvent.OnPhraseHandleMove,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val current = selection.value?.takeIf(VerseSelection::isPhrase) ?: return
+        val start = current.getPhraseStart()
+        val end = current.getPhraseEnd()
+        selectionUseCases.selectPhrase(
+            when (event.handle) {
+                PhraseHandle.START -> chapters.getPhrase(
+                    chapter = current.chapter,
+                    start = if (event.position isBefore end) {
+                        event.position
+                    } else {
+                        end.copy(offset = end.offset - 1)
+                    },
+                    end = end,
+                )
+
+                PhraseHandle.END -> chapters.getPhrase(
+                    chapter = current.chapter,
+                    start = start,
+                    end = if (start isBefore event.position) {
+                        event.position
+                    } else {
+                        start.copy(offset = start.offset + 1)
+                    },
+                )
+            },
+        )
+    }
+
+    private fun setHintAsSeen() {
+        scope.launch { phraseHintRepository.setAsSeen() }
+    }
+
+    private fun List<ReadChapterUiModel>.getPhrase(
+        chapter: ChapterRef,
+        start: VersePosition,
+        end: VersePosition,
+    ): List<PhraseFragment> = selectionUseCases.getPhraseFragments(
+        selection = PhraseSelection(
+            chapter = chapter,
+            start = start,
+            end = end,
+        ),
+        textByVerse = getVerses(chapter).associate { verse -> verse.number to verse.text },
+    )
+
+    private fun List<ReadChapterUiModel>.getHighlightedPhrase(
+        event: ReadPhraseUiEvent.OnVerseTextClick,
+        word: List<PhraseFragment>,
+    ): List<PhraseFragment> {
+        val (verseNumber, offset) = event.position
+        val wordStart = word.firstOrNull()?.startOffset ?: offset
+        val range = getVerses(event.chapter)
+            .find { verse -> verse.number == verseNumber }
+            ?.highlightRanges
+            ?.find { range -> wordStart in range.start until range.endExclusive }
+            ?: return emptyList()
+        return getPhrase(
+            chapter = event.chapter,
+            start = VersePosition(
+                verseNumber = verseNumber,
+                offset = range.start,
+            ),
+            end = VersePosition(
+                verseNumber = verseNumber,
+                offset = range.endExclusive,
+            ),
+        )
+    }
+
+    private fun List<ReadChapterUiModel>.getVerses(chapter: ChapterRef): List<VerseUiModel> =
+        find { shown -> shown.chapter == chapter }?.verses.orEmpty()
+
+    private companion object {
+        const val METHOD_HOLD = "hold"
+        const val METHOD_DRAG = "drag"
+        const val METHOD_HIGHLIGHT = "highlight"
+    }
+}

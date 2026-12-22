@@ -16,4 +16,8 @@ data class ReadUiState(
     val chapterStudyBadge: ReadChapterStudyBadgeUiModel?,
     // Why: one per chapter on screen whose badge is known, so in vertical reading each study entry keeps its own.
     val chapterStudyBadges: List<ReadChapterStudyBadgeUiModel>,
+    // Why: null while no phrase of a chapter on screen is selected, whole verses included.
+    val phraseSelection: PhraseSelectionUiModel?,
+    val phraseHighlightNotice: PhraseHighlightNoticeUiModel?,
+    val isPhraseHintShown: Boolean,
 )

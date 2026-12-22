@@ -129,6 +129,8 @@ internal fun readUiState(locale: String): ReadUiState = ReadUiState(
                         highlightColor = null,
                         isSaved = false,
                         noteMark = null,
+                        highlightRanges = emptyList(),
+                        selectedPhrase = null,
                     )
                 },
             ),
@@ -151,4 +153,7 @@ internal fun readUiState(locale: String): ReadUiState = ReadUiState(
     isChapterStudyBeside = false,
     chapterStudyBadge = null,
     chapterStudyBadges = emptyList(),
+    phraseSelection = null,
+    phraseHighlightNotice = null,
+    isPhraseHintShown = false,
 )

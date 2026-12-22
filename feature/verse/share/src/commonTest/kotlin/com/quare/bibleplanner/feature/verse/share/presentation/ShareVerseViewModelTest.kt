@@ -159,6 +159,7 @@ internal class ShareVerseViewModelTest {
                         bookId = BookId.GEN.name,
                         chapterNumber = 3,
                         verseNumbers = verseNumbers,
+                        phraseQuote = null,
                     ),
                 ),
                 actual = commands.single(),
@@ -1048,6 +1049,7 @@ internal class ShareVerseViewModelTest {
                 bookId = BookId.GEN.name,
                 chapterNumber = 3,
                 verseNumbers = verseNumbers,
+                phraseQuote = null,
             ),
             getVersesShareContent = { _, _, _ ->
                 VersesShareContentModel(

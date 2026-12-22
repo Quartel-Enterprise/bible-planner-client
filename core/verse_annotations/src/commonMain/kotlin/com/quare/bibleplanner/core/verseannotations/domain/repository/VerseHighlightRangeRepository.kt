@@ -16,11 +16,6 @@ interface VerseHighlightRangeRepository {
     // Why: verses without ranges are left out.
     suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights>
 
-    suspend fun loadVerseTexts(
-        chapter: ChapterRef,
-        verseNumbers: IntRange,
-    ): Map<Int, String>
-
     // Why: a null color erases; both return the ranges the changed verses had, which is what restore takes back.
     suspend fun updateColor(
         fragments: List<PhraseFragment>,

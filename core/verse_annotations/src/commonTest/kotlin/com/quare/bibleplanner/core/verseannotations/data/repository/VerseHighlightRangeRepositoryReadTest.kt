@@ -256,35 +256,6 @@ internal class VerseHighlightRangeRepositoryReadTest {
         )
     }
 
-    @Test
-    fun `GIVEN the texts of a chapter WHEN getting those of some verses THEN returns them exactly as stored`() =
-        runTest {
-            // Given
-            prepareScenario(
-                initialTexts = mapOf(
-                    verseRef(1) to TEXT,
-                    verseRef(2) to "  E a terra ",
-                    verseRef(4) to "E viu Deus",
-                    verseRef(5) to "E Deus chamou",
-                ),
-            )
-
-            // When
-            val texts = repository.loadVerseTexts(
-                chapter = chapter,
-                verseNumbers = 2..4,
-            )
-
-            // Then
-            assertEquals(
-                expected = mapOf(
-                    2 to "  E a terra ",
-                    4 to "E viu Deus",
-                ),
-                actual = texts,
-            )
-        }
-
     private fun prepareScenario(
         initialRows: List<VerseHighlightRangeRow> = emptyList(),
         initialTexts: Map<VerseRef, String> = mapOf(

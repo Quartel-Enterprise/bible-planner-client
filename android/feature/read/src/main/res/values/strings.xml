@@ -84,4 +84,8 @@
     <string name="day_reading_complete_banner_title_today">Today\'s reading complete · %1$s</string>
     <string name="day_reading_complete_banner_title_other_day">Reading for %1$s complete</string>
     <string name="day_reading_complete_banner_cta_subscribe">Daily study is Pro · subscribe</string>
+    <string name="read_phrase_highlighted">Phrase highlighted</string>
+    <string name="read_phrase_highlight_undo">Undo</string>
+    <string name="read_phrase_hint">Hold a word to highlight just a phrase.</string>
+    <string name="read_phrase_hint_dismiss">Got it</string>
 </resources>

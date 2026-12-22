@@ -303,6 +303,7 @@ object NativeViewModels {
                         bookId = route.bookId,
                         chapterNumber = route.chapterNumber,
                         verseNumbers = route.verseNumbers,
+                        phraseQuote = route.phraseQuote,
                     ),
                 )
             }

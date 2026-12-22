@@ -328,6 +328,7 @@ internal class VerseNoteViewModelTest {
                 chapterNumber = testChapter.chapterNumber,
                 verseNumbers = verseNumbers,
                 noteId = existingNote?.id,
+                phraseQuote = null,
             ),
             getVerseNote = { pendingNote?.await() ?: existingNote },
             saveVerseNote = { noteId, _, _, text ->

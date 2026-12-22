@@ -57,8 +57,10 @@ import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
+import com.quare.bibleplanner.feature.read.domain.usecase.ReadSelectionUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.fake.FakeObserveReadData
+import com.quare.bibleplanner.feature.read.fake.FakePhraseHintRepository
 import com.quare.bibleplanner.feature.read.fake.FakeVerseSelectionStore
 import com.quare.bibleplanner.feature.read.fake.RecordingBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFacade
@@ -77,6 +79,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
@@ -363,6 +366,7 @@ internal class ReadViewModelTest {
                             chapterNumber = testChapter.chapterNumber,
                             verseNumbers = listOf(2, 3, 5),
                             noteId = "note-1",
+                            phraseQuote = null,
                         ),
                     ),
                 ),
@@ -2311,6 +2315,8 @@ internal class ReadViewModelTest {
                     highlightColor = null,
                     isSaved = false,
                     noteMark = null,
+                    highlightRanges = emptyList(),
+                    selectedPhrase = null,
                 )
             },
         )
@@ -2414,14 +2420,26 @@ internal class ReadViewModelTest {
                             setReaderVerticalReading = { isEnabled -> verticalReadingWrites += isEnabled },
                             trackEvent = trackEvent,
                         ),
-                        observeVerseSelection = { selectionStore.selection },
-                        toggleVerseSelection = { chapter, verseNumber ->
-                            selectionStore.toggle(
-                                chapter = chapter,
-                                verseNumber = verseNumber,
-                            )
-                        },
-                        clearVerseSelection = { selectionStore.clear() },
+                        selectionHandlerFactory = ReadSelectionHandlerFactory(
+                            selectionUseCases = ReadSelectionUseCases(
+                                observeVerseSelection = { selectionStore.selection },
+                                toggleVerseSelection = { chapter, verseNumber ->
+                                    selectionStore.toggle(
+                                        chapter = chapter,
+                                        verseNumber = verseNumber,
+                                    )
+                                },
+                                clearVerseSelection = { selectionStore.clear() },
+                                getPhraseFragments = { _, _ -> emptyList() },
+                                selectPhrase = selectionStore::selectPhrase,
+                                loadLastHighlightColor = { error("unused") },
+                                applyPhraseHighlight = { _, _ -> error("unused") },
+                                undoPhraseHighlight = { error("unused") },
+                            ),
+                            phraseHintRepository = FakePhraseHintRepository(isInitiallyPending = false),
+                            navigator = navigator,
+                            trackEvent = trackEvent,
+                        ),
                         navigator = navigator,
                         trackEvent = trackEvent,
                         platform = Platform.Android,

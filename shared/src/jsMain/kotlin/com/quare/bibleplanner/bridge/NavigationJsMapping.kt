@@ -149,4 +149,5 @@ private fun ShareVerseImageNavRoute.toShareVerseRoute(): ShareVerseNavRoute = Sh
     bookId = bookId,
     chapterNumber = chapterNumber,
     verseNumbers = verseNumbers,
+    phraseQuote = phraseQuote,
 )

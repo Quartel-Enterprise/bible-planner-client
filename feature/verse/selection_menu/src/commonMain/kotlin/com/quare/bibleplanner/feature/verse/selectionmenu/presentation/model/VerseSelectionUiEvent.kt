@@ -13,6 +13,12 @@ sealed interface VerseSelectionUiEvent : UiEvent {
         )
     }
 
+    data object OnWholeVersesClick : VerseSelectionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.PHRASE_EXPANDED_TO_VERSES,
+        )
+    }
+
     data class OnHighlightColorClick(
         val color: HighlightColor,
     ) : VerseSelectionUiEvent {
@@ -20,6 +26,8 @@ sealed interface VerseSelectionUiEvent : UiEvent {
             setOf(
                 AnalyticsEventNames.VERSE_HIGHLIGHT_APPLIED,
                 AnalyticsEventNames.VERSE_HIGHLIGHT_REMOVED,
+                AnalyticsEventNames.PHRASE_HIGHLIGHT_APPLIED,
+                AnalyticsEventNames.PHRASE_HIGHLIGHT_REMOVED,
             ),
         )
     }
