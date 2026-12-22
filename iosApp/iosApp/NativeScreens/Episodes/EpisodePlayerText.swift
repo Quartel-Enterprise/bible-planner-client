@@ -66,6 +66,16 @@ extension EpisodePlayerUiStateLoaded {
         NativeEpisodePlayer.shared.getDurationSeconds(state: self)
     }
 
+    /// The symbol of what the theater mode's button does: the video alone across the page, or the two columns again.
+    var theaterModeSymbol: String {
+        isTheaterModeEnabled ? "rectangle.split.2x1" : "rectangle"
+    }
+
+    /// The name of what the theater mode's button does, a key of EpisodePlayer.strings.
+    var theaterModeLabelKey: String {
+        isTheaterModeEnabled ? "default_view" : "theater_mode"
+    }
+
     /// Nothing to skip in while the episode loads or after it failed.
     var canSkip: Bool {
         statusKind != .failed && statusKind != .loading

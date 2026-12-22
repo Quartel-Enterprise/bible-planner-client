@@ -37,7 +37,7 @@ struct ShareVerseImageView: View {
                     }
                 }
             }
-            .navigationTitle(strings.text("share_verse_image_title"))
+            .sheetNavigationTitle(strings.text("share_verse_image_title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -397,7 +397,7 @@ class EpisodesViewModel internal constructor(
             playbackRequester
                 .requestContinuePlayback(
                     seriesProgress = catalogSeries,
-                    isPro = isProUser,
+                    isPro = { isProUser },
                     locale = currentLocale,
                     source = EpisodeAnalyticsSources.EPISODES_TAB,
                 )?.let { started ->

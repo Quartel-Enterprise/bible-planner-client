@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.analytics.domain.mapper
 
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
@@ -31,6 +32,7 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -147,6 +149,11 @@ class NavRouteToDestinationMapperImplTest {
                 targetVerseNumbers = emptyList(),
             ) to
                 ("read" to DestinationType.SCREEN),
+            LegalDocumentNavRoute(
+                page = LegalPage.PRIVACY_POLICY,
+                anchor = null,
+            ) to
+                ("legal_document" to DestinationType.SCREEN),
             ReleaseNotesNavRoute to ("release_notes" to DestinationType.SCREEN),
             AnnotationsNavRoute to ("annotations" to DestinationType.SCREEN),
             SubscriptionDetailsNavRoute to ("subscription_details" to DestinationType.RESPONSIVE),

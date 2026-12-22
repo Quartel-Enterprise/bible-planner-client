@@ -6,9 +6,10 @@ import SwiftUI
 ///
 /// An iPhone on its side fills the screen with the video, the episodes and the transcript a tap away in a panel; in
 /// audio only, with no video to show, it puts the controls beside them instead. A wide window (an iPad on its side, the
-/// Mac) keeps the stage and the episodes side by side under the page's bar, and a tall one (an iPad held upright, a
-/// narrow Mac window) keeps one column with the text at a readable width. An open iPhone Duo keeps everything clear of
-/// its fold, and half folded it leaves the video alone on the half that stands.
+/// Mac) keeps the stage and the episodes side by side under the page's bar, or the stage across both in theater mode,
+/// and a tall one (an iPad held upright, a narrow Mac window) keeps one column with the text at a readable width. An
+/// open iPhone Duo keeps everything clear of its fold, and half folded it leaves the video alone on the half that
+/// stands.
 struct EpisodePlayerView: View {
     private static let twoPaneMinWidth: CGFloat = 840
 
@@ -93,9 +94,17 @@ struct EpisodePlayerView: View {
         }
         if isPhoneOnItsSide { return .audioLandscape }
         if isRegularDevice {
-            return (isTwoPaneWide ?? isLikelyTwoPane) ? .twoPane : .column
+            guard isTwoPaneWide ?? isLikelyTwoPane else { return .column }
+            // Audio only has no video to widen; the choice stays saved, and comes back with the video or the room.
+            return loaded?.isTheaterModeEnabled == true && !hasNoVideo ? .theater : .twoPane
         }
         return .narrow
+    }
+
+    /// Theater mode's switch, where the page has two columns and a video to widen.
+    private var onTheaterModeToggle: (() -> Void)? {
+        guard let loaded, !loaded.isAudioOnly, layout == .twoPane || layout == .theater else { return nil }
+        return { model.send(EpisodePlayerUiEventOnTheaterModeToggle(isEnabled: !loaded.isTheaterModeEnabled)) }
     }
 
     /// An iPhone's watch page draws its own way out (the stage's chevron, or a close button while there is no stage),
@@ -138,7 +147,12 @@ struct EpisodePlayerView: View {
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
             // Only while the player is the page on screen, so a page pushed over it keeps its own keys.
-            .episodeWatchKeys(state: loaded, isEnabled: isShown, onEvent: model.send)
+            .episodeWatchKeys(
+                state: loaded,
+                isEnabled: isShown,
+                onTheaterModeToggle: onTheaterModeToggle,
+                onEvent: model.send
+            )
             .pageBar { bar in
                 bar
                     .navigationTitle(loaded.map(strings.title) ?? "")
@@ -289,6 +303,16 @@ struct EpisodePlayerView: View {
                     state: loaded,
                     strings: strings,
                     onFullScreenToggle: toggleFullScreen,
+                    onTheaterModeToggle: onTheaterModeToggle,
+                    onMinimize: model.close,
+                    onEvent: model.send
+                )
+            case .theater:
+                EpisodeWatchTheaterPage(
+                    state: loaded,
+                    strings: strings,
+                    onFullScreenToggle: toggleFullScreen,
+                    onTheaterModeToggle: onTheaterModeToggle,
                     onMinimize: model.close,
                     onEvent: model.send
                 )
@@ -466,6 +490,7 @@ enum EpisodeWatchLayout {
     case narrow
     case column
     case twoPane
+    case theater
     case duoSplit
     case duoPortrait
     case duoHalfFolded

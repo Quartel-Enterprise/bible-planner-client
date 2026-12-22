@@ -198,6 +198,7 @@ private fun ReadTabletopControlsColumn(
             ReaderAppearanceButton(onClick = { onEvent(ReadUiEvent.OnAppearanceClick) })
             ReadMoreOptionsButton(
                 settings = state.settings,
+                isAppearanceInMenu = false,
                 onEvent = onEvent,
             )
         }

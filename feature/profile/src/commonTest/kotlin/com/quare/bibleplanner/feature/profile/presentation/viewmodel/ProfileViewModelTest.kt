@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.VerseModel
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
@@ -25,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
@@ -171,7 +173,7 @@ internal class ProfileViewModelTest {
     }
 
     @Test
-    fun `GIVEN the profile WHEN tapping the legal rows THEN opens the legal pages`() = runTest(testDispatcher) {
+    fun `GIVEN the profile WHEN tapping the legal rows THEN opens the texts in the app`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
 
@@ -182,12 +184,69 @@ internal class ProfileViewModelTest {
 
         // Then
         assertEquals(
-            expected = listOf(
-                ProfileUiAction.OpenLink(LegalUrl.PRIVACY_POLICY),
-                ProfileUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE),
+            expected = listOf<NavigationCommand>(
+                NavigationCommand.Navigate(
+                    LegalDocumentNavRoute(
+                        page = LegalPage.PRIVACY_POLICY,
+                        anchor = null,
+                    ),
+                ),
+                NavigationCommand.Navigate(
+                    LegalDocumentNavRoute(
+                        page = LegalPage.TERMS_OF_SERVICE,
+                        anchor = null,
+                    ),
+                ),
             ),
-            actual = actions,
+            actual = commands,
         )
+        assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the web WHEN tapping the legal rows THEN opens the pages of the site and navigates nowhere`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.PRIVACY_POLICY))
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink(LegalUrl.PRIVACY_POLICY),
+                    ProfileUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE),
+                ),
+                actual = actions,
+            )
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the Mac app WHEN tapping a legal row THEN opens the text in the app`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(platform = Platform.Desktop.MacOs)
+
+        // When
+        viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf<NavigationCommand>(
+                NavigationCommand.Navigate(
+                    LegalDocumentNavRoute(
+                        page = LegalPage.TERMS_OF_SERVICE,
+                        anchor = null,
+                    ),
+                ),
+            ),
+            actual = commands,
+        )
+        assertTrue(actions.isEmpty())
     }
 
     @Test
@@ -593,7 +652,7 @@ internal class ProfileViewModelTest {
     @Test
     fun `GIVEN a link just opened WHEN tapping the link again THEN opens it only once`() = runTest(testDispatcher) {
         // Given
-        prepareScenario()
+        prepareScenario(platform = Platform.Web)
         viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.PRIVACY_POLICY))
 
         // When
@@ -610,7 +669,7 @@ internal class ProfileViewModelTest {
     @Test
     fun `GIVEN a link opened a while ago WHEN tapping the link again THEN opens it again`() = runTest(testDispatcher) {
         // Given
-        prepareScenario()
+        prepareScenario(platform = Platform.Web)
         viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS))
         advanceTimeBy(1.seconds + 1.milliseconds)
 

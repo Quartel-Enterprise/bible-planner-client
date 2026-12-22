@@ -9,7 +9,8 @@ final class DeleteAccountScreenModel {
     var isErrorShown = false
 
     /// The dialog's or sheet's own controller, which a message sent as it closes doesn't count as covering the root.
-    @ObservationIgnored weak var screenController: PlatformViewController?
+    /// Asked for when needed: a Mac sheet that comes back has a new one.
+    @ObservationIgnored var screenController: () -> PlatformViewController? = { nil }
     @ObservationIgnored private let connection = ViewModelConnection<DeleteAccountViewModel> {
         try NativeViewModels.shared.createDeleteAccount()
     }
@@ -49,7 +50,7 @@ final class DeleteAccountScreenModel {
             AccountMessage.show(
                 strings.text("delete_account_success_message"),
                 isDismissible: false,
-                besides: screenController
+                besides: screenController()
             )
         }
     }
@@ -73,7 +74,7 @@ struct DeleteAccountView: View {
                     ProgressView()
                 }
             }
-            .navigationTitle(strings.text("delete_account_title"))
+            .sheetNavigationTitle(strings.text("delete_account_title"))
             .inlineNavigationTitle()
             .toolbar {
                 if model.isIdle {
@@ -124,7 +125,9 @@ private struct DeleteAccountForm: View {
             }
             if let keyword = state.confirmationKeyword {
                 Section {
-                    TextField(keyword, text: $confirmationText)
+                    TextField(keyword, text: $confirmationText, prompt: Text(keyword))
+                        // A Mac form draws the title as a label beside the field.
+                        .labelsHidden()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
                         #endif
@@ -141,7 +144,9 @@ private struct DeleteAccountForm: View {
                 } label: {
                     Text(strings.text("delete_account_confirm"))
                         .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                 }
+                .destructiveRowButtonStyle()
                 .disabled(!state.isConfirmEnabled)
             }
         }

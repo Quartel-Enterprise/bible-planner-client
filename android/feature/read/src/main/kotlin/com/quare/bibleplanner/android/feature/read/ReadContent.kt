@@ -35,10 +35,10 @@ internal fun ReadContent(
         onListeningEvent = onListeningEvent,
     )
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
-    val windowWidth = with(LocalDensity.current) {
-        LocalWindowInfo.current.containerSize.width
-            .toDp()
-    }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val windowWidth = with(LocalDensity.current) { windowSize.width.toDp() }
+    // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
+    val isPane = windowWidth >= foldLayoutMinWidth
     if (tabletopFold != null) {
         ReadTabletopScreen(
             state = state,
@@ -61,8 +61,9 @@ internal fun ReadContent(
             state = state,
             listening = shownListening,
             listState = listState,
-            // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
-            isPane = windowWidth >= foldLayoutMinWidth,
+            isPane = isPane,
+            // Why: only a phone held upright is short of room in its bar.
+            isAppearanceInMenu = !isPane && windowSize.width <= windowSize.height,
             onEvent = onEvent,
             onListeningEvent = onListeningEvent,
         )

@@ -77,7 +77,7 @@ struct PendingBibleUpdatesView: View {
                     Text(strings.text("updates_description"))
                 }
             }
-            .navigationTitle(strings.text(items.count > 1 ? "updates_available" : "update_available"))
+            .sheetNavigationTitle(strings.text(items.count > 1 ? "updates_available" : "update_available"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

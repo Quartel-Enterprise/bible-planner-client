@@ -200,7 +200,11 @@ private fun BookDetailsLoadedContent(
             { BookDetailsEpisodesComingSoonCard() }
         }
 
-        BookEpisodesSectionUiState.Hidden, BookEpisodesSectionUiState.Loading -> null
+        BookEpisodesSectionUiState.Loading -> {
+            { BookDetailsEpisodesSkeleton() }
+        }
+
+        BookEpisodesSectionUiState.Hidden -> null
     }
     val bookName = state.id.getBookName()
     val synopsis = state.id.readSynopsis()
