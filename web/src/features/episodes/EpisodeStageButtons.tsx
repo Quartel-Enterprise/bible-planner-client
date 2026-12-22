@@ -5,7 +5,8 @@ import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import type { EpisodePlayerEvents } from './model'
-import { useShortcutText } from './useShortcutText'
+import { ariaKey } from './playerShortcuts'
+import { useShortcutKey, useShortcutText } from './useShortcutText'
 
 /*
  * Why: a clicked button keeps the focus, and Space on it would press it again instead of playing or pausing. The stage
@@ -34,11 +35,12 @@ export function StageIconButton({
   children: ReactNode
 } & Pick<ComponentProps<'button'>, 'ref' | 'aria-busy' | 'aria-expanded' | 'aria-haspopup'>) {
   const keyShown = useShortcutText(shortcut)
+  const key = useShortcutKey(shortcut)
   return (
     <button
       type="button"
       aria-label={label}
-      aria-keyshortcuts={keyShown}
+      aria-keyshortcuts={key === undefined ? undefined : ariaKey(key)}
       title={keyShown === undefined ? label : `${label} (${keyShown})`}
       disabled={isDisabled}
       className={cn(

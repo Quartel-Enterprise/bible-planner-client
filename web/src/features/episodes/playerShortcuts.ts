@@ -135,3 +135,11 @@ export function shortcutCaps({ shortcut, keys }: EpisodePlayerShortcut, strings:
   if (shortcut === 'seek_to_percent') return [{ caps: [DIGITS_KEY_TEXT], spoken: strings.keyNames.digits }]
   return keys.map((key) => keyCaps(key, strings))
 }
+
+/** The key as aria-keyshortcuts names it, whatever the language: "Shift+ArrowLeft", "Space". */
+export function ariaKey(key: string): string {
+  const name = key.replace(/^shift\+/, '')
+  const typed = Object.entries(NAMED_KEYS).find(([, named]) => named === name)?.[0] ?? name.toUpperCase()
+  const spelled = typed === ' ' ? 'Space' : typed === '+' ? 'Plus' : typed
+  return key.startsWith('shift+') ? `Shift+${spelled}` : spelled
+}

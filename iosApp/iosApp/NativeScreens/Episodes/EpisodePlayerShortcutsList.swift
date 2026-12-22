@@ -81,7 +81,12 @@ private struct EpisodePlayerShortcutRow: View {
     @ViewBuilder
     private func slot(_ key: String?, isEdited: Bool) -> some View {
         if isEdited {
-            EpisodePlayerNewKey(isConflict: edit?.refusal is EpisodePlayerShortcutRefusalConflict, strings: strings, onEvent: onEvent)
+            EpisodePlayerNewKey(
+                shortcutName: strings.shortcut(item.shortcut),
+                isConflict: edit?.refusal is EpisodePlayerShortcutRefusalConflict,
+                strings: strings,
+                onEvent: onEvent
+            )
         } else if item.shortcut.isEditable {
             Button {
                 onEvent(EpisodePlayerShortcutEditUiEventOnKeyClick(shortcut: item.shortcut, key: key))
@@ -116,13 +121,18 @@ private struct EpisodePlayerShortcutRow: View {
 }
 
 /// Where the new key is waited for. It reads the key before the list does, so the arrows don't scroll it. Return answers
-/// "Replace" to a conflict, and Escape leaves the key as it was.
+/// "Replace" to a conflict, Escape leaves the key as it was, and Tab goes on to the buttons.
 private struct EpisodePlayerNewKey: View {
+    let shortcutName: String
     let isConflict: Bool
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     @FocusState private var isFocused: Bool
+
+    private var spokenPrompt: String {
+        "\(shortcutName): \(strings.text("shortcut_press_key"))"
+    }
 
     var body: some View {
         Text(strings.text("shortcut_press_key"))
@@ -132,6 +142,8 @@ private struct EpisodePlayerNewKey: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.accentColor)
             }
+            .accessibilityLabel(spokenPrompt)
+            .onAppear { AccessibilityNotification.Announcement(spokenPrompt).post() }
             #if os(macOS)
             .background(WindowKeyMonitor(includesControls: true, onKey: handle))
             #else
@@ -140,6 +152,7 @@ private struct EpisodePlayerNewKey: View {
             .focused($isFocused)
             .onAppear { isFocused = true }
             .onKeyPress(phases: .down) { press in
+                guard press.key != .tab else { return .ignored }
                 if press.key == .return, isConflict {
                     onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
                     return .handled
@@ -157,8 +170,10 @@ private struct EpisodePlayerNewKey: View {
     #if os(macOS)
     private static let escapeKeyCode: UInt16 = 53
     private static let returnKeyCode: UInt16 = 36
+    private static let tabKeyCode: UInt16 = 48
 
     private func handle(_ event: NSEvent) -> Bool {
+        guard event.keyCode != Self.tabKeyCode else { return false }
         guard !event.isARepeat else { return true }
         switch event.keyCode {
         case Self.escapeKeyCode:

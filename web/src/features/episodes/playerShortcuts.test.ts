@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { isKeyOwned, keyCaps, pressedKey, supportedShortcuts } from './playerShortcuts'
+import { ariaKey, isKeyOwned, keyCaps, pressedKey, supportedShortcuts } from './playerShortcuts'
 import { aPlayer } from './testData'
 
 const strings = messages.en.episodePlayer
@@ -9,6 +9,18 @@ const strings = messages.en.episodePlayer
 function press(init: KeyboardEventInit): string | null {
   return pressedKey(new KeyboardEvent('keydown', init))
 }
+
+describe('ariaKey', () => {
+  it('names the keys as the attribute does, not as the language shows them', () => {
+    expect(['space', 'shift+left', 'f', 'shift+n', '+'].map(ariaKey)).toEqual([
+      'Space',
+      'Shift+ArrowLeft',
+      'F',
+      'Shift+N',
+      'Plus',
+    ])
+  })
+})
 
 describe('pressedKey', () => {
   it('names a letter in lower case, with Shift only when it is held', () => {

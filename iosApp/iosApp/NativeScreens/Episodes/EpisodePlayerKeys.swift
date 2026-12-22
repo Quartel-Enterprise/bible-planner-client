@@ -38,6 +38,8 @@ struct EpisodePlayerKey: Hashable {
             name = String(character)
             return
         }
+        // Option types some keyboards' symbols, but turns a letter into another one ("ƒ"), which no key cap shows.
+        guard !modifiers.contains(.option) else { return nil }
         name = (isShifted ? Self.shiftPrefix : "") + character.lowercased()
     }
 
