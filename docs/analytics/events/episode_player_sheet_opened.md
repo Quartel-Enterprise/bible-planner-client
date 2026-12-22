@@ -10,7 +10,7 @@ Tap on the gear (`settings`), or on Speed, the audio language or Sleep timer ins
 layouts the back arrow of one of those choices opens `settings` again.
 
 The `?` key opens the list of keyboard shortcuts (`shortcuts`), as does "Keyboard shortcuts" in the video's menu (the
-web, the iPad, the Mac) and in the Mac's and the iPad's menu bar.
+web, the iPad, the Mac), in the Mac's and the iPad's menu bar and, where there is a keyboard, in the gear's settings.
 
 ## Trigger source
 

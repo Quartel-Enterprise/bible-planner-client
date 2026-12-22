@@ -645,7 +645,14 @@ with the SwiftUI screens, without Compose:
   (`EpisodePlayerSheet.SHORTCUTS`). A key sends `OnShortcutPress`, or `OnShortcutPercentPress` for a digit, and the ViewModel
   turns it into the event of its button, so progress, the paywall and the analytics follow the button's rules; the full
   screen, minimizing and the web's volume belong to the UI, which does them and sends the event to be counted. Volume
-  and mute exist only on the web, and elsewhere are the device's.
+  and mute exist only on the web, and elsewhere are the device's (`isEpisodeVolumeInPlayer`), so the state leaves them out.
+- The person can change those keys, in the same list, which the gear's settings open too where there is a keyboard. The
+  rules are shared: `EpisodePlayerShortcutKeysResolver` lays the keys saved on the device over the defaults, and
+  `EpisodePlayerShortcutEditor` takes the next key pressed, or says why it can't (`EpisodePlayerShortcutRefusal`: one the
+  player can't use, one that never changes, or one another shortcut has, which `OnReplaceClick` takes from it). A shortcut
+  left without a key stays in the list with an empty slot, and a default key comes back once the shortcut that took it
+  lets it go. The UI only hears the key and draws `EpisodePlayerUiState.Loaded.shortcutEdit`, and every place that names a
+  key (menus, tooltips, the system's shortcuts helper) reads the state's `keys`, never `defaultKeys`.
   - On Apple (`Episodes/EpisodePlayerKeys.swift`) the page takes the focus and reads `onKeyPress`; the Mac also listens
     to the window's key events (`WindowKeyMonitor`), which come before the menu and work after a click took the focus.
     `EpisodePlayerCommands` lists them in the Mac's and the iPad's menu bar, and so in the overlay of a held Command key,
@@ -657,6 +664,9 @@ with the SwiftUI screens, without Compose:
     its keys to the system's shortcuts helper through `KeyboardShortcutsHelper` (`:core:provider:platform`), which
     `MainActivity.onProvideKeyboardShortcuts` reads. Escape isn't the system back there, so the box gives it to the
     full screen's panel, then to the full screen, and `WindowEscapeKeyEffect` closes every `SheetOrSidePanel` sheet.
+  - While a key is being changed, the box that waits for it takes the focus and hears every key before the list and the
+    sheet do (`onPreviewKeyEvent`, `onKeyPress`, and `WindowKeyMonitor` on the Mac), so Escape ends the change first. On
+    the iPhone and the iPad Escape still arrives through the sheet's `onEscapeKey`.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
@@ -915,8 +925,9 @@ line, and a click on a line seeks. The keys are the shared
 shortcuts (`usePlayerShortcuts`, over `playerShortcuts.ts`), except where a control uses the key, a field is being typed
 in or a sheet is open; the Up and Down arrows change the volume after a click on the video and in full screen, and scroll
 the page anywhere else. `?` and the video's menu open their list (`EpisodeShortcutsDialog`), drawn inside the stage in
-full screen. The gear opens the settings (speed, subtitles, who is
-speaking, audio language, sleep timer, audio only) in a panel over the picture, above the end of the bar
+full screen, where a click on a key changes it: `useNewShortcutKey` hears the next key before the dialog does. The
+buttons and the video's menu show the chosen keys through `PlayerShortcutsContext`. The gear opens the settings (speed, subtitles, who is
+speaking, audio language, sleep timer, audio only, and the keyboard shortcuts but on a phone) in a panel over the picture, above the end of the bar
 (`EpisodeStagePanel`), or as shadcn/ui's `Drawer` on a phone; a choice there replaces them with its own sheet, and the
 panel's back arrow returns to them. The panel is drawn inside the stage rather than in a portal, so it also shows in the
 full screen, and always in the dark theme's colors, as the stage is. The sheets belong to the player's state, so Escape,
