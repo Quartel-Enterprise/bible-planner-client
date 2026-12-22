@@ -49,6 +49,22 @@ struct ReadNoteMarginColumns: Equatable {
     }
 }
 
+/// The page the reader shares with the verse selection panel, which has the margin's place while it is there.
+struct ReaderPageWithPanel: Equatable {
+    let width: CGFloat
+    /// Whether the panel is on the other side of an open iPhone Duo's fold, where the margin is a page of its own.
+    let hasFold: Bool
+
+    /// Whether the margin has a place once the panel leaves.
+    func fitsNoteMargin(textWidth: CGFloat, textInset: CGFloat) -> Bool {
+        #if os(iOS)
+        hasFold || ReadNoteMarginColumns(readerWidth: width, textWidth: textWidth) != nil
+        #else
+        ReadNoteMarginColumns(readerWidth: width, textWidth: textWidth, textInset: textInset) != nil
+        #endif
+    }
+}
+
 /// Where in the margin something is written: on a note, or beside a verse with none. A note started in the margin
 /// keeps the place of its verse, so what is being written on never moves to another one.
 enum ReadNoteMarginCellID: Hashable {

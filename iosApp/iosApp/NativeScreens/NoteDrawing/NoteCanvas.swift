@@ -79,13 +79,18 @@ final class NoteCanvasModel: NSObject {
 
     /// Takes the keyboard's place, which brings the tool picker up.
     func takeFocus() {
-        guard canvas.isDrawingEnabled, canvas.window != nil, !canvas.isFirstResponder else { return }
-        canvas.becomeFirstResponder()
+        LeavingKeyboard.shared.focus(canvas)
+    }
+
+    /// Gives up the focus, the one still waiting for the keyboard to be gone too.
+    func giveUpFocus() {
+        LeavingKeyboard.shared.stopWaiting(canvas)
+        if canvas.isFirstResponder { canvas.resignFirstResponder() }
     }
 
     /// Leaves the shared picker, for a canvas that goes while the others stay.
     func leavePicker() {
-        canvas.resignFirstResponder()
+        giveUpFocus()
         picker.setVisible(false, forFirstResponder: canvas)
         picker.removeObserver(canvas)
     }

@@ -11,6 +11,8 @@ final class ReadScreenModel {
     private(set) var listening: ReadListeningUiState? = nil
     /// Whether the shared root lays the app out wide, where the listen and read buttons move to the navigation bar.
     private(set) var isWide = false
+    /// The page's own size while the verse selection panel sits beside the text, nil without one there.
+    private(set) var pageWithSelectionPanel: ReaderPageWithPanel?
     /// Goes up by one on each `ShowSleepTimerEnded`, so the view shows its notice.
     private(set) var sleepTimerEndedCount = 0
     /// The banner over the bottom bar once the chapter completes its plan day, for that day.
@@ -68,6 +70,10 @@ final class ReadScreenModel {
 
     func setWideLayout(_ isWide: Bool) {
         self.isWide = isWide
+    }
+
+    func setPageWithSelectionPanel(_ page: ReaderPageWithPanel?) {
+        pageWithSelectionPanel = page
     }
 
     func setStudyPaneSupport(_ support: StudyPaneSupport) {
@@ -155,7 +161,7 @@ struct ReadChapterKey: Hashable {
 }
 
 /// Hosts the SwiftUI reader in place of the shared Read entry; the root disposes it when the entry leaves the back stack.
-final class SwiftUIReadScreen: NativeWideLayoutScreen, StudyPaneSupportAware {
+final class SwiftUIReadScreen: NativeWideLayoutScreen, StudyPaneSupportAware, SelectionPanelAwareScreen {
     let viewController: PlatformViewController
     private let model: ReadScreenModel
 
@@ -177,6 +183,10 @@ final class SwiftUIReadScreen: NativeWideLayoutScreen, StudyPaneSupportAware {
 
     func onStudyPaneSupportChange(_ support: StudyPaneSupport) {
         model.setStudyPaneSupport(support)
+    }
+
+    func onSelectionPanelBesideChange(_ page: ReaderPageWithPanel?) {
+        model.setPageWithSelectionPanel(page)
     }
 
     func dispose() {

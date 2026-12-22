@@ -16,6 +16,9 @@ final class ReadNoteMarginModel {
     private(set) var chaptersWithNotes: Set<ReadChapterKey> = []
     /// How far each chapter's notes reach past its last row, which then ends lower.
     private(set) var overflows: [ReadChapterKey: CGFloat] = [:]
+    /// Whether the chapters end below their notes: beside the margin, and while the selection panel has its place, or
+    /// the verse just tapped would jump up as the room over it went.
+    var keepsRoom = false
 
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var rowNotes: [ReadItemID: ReadNoteMarginRowNotes] = [:]
@@ -78,7 +81,7 @@ final class ReadNoteMarginModel {
         #if os(iOS)
         !margins.isEmpty
         #else
-        false
+        keepsRoom
         #endif
     }
 

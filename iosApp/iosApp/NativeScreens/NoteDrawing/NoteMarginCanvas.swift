@@ -70,7 +70,8 @@ final class NoteMarginPaper: UIView {
 
     fileprivate var isInUse: Bool {
         guard let canvas else { return false }
-        return canvas.isFirstResponder || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
+        return canvas.isFirstResponder || LeavingKeyboard.shared.waitingCanvas === canvas
+            || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
     }
 
     private let liveCanvases: NoteLiveCanvases

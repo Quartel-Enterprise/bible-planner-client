@@ -10,6 +10,11 @@ import AppKit
 /// it goes back through its own controls only, on the Mac too.
 protocol BackSwipeRefusingScreen: AnyObject {}
 
+/// A screen told when the verse selection panel sits beside it, and in what page.
+protocol SelectionPanelAwareScreen: AnyObject {
+    func onSelectionPanelBesideChange(_ page: ReaderPageWithPanel?)
+}
+
 /// A page of the root's stack: an entry's screen, with the study beside it while the study pane shows, and the verse
 /// selection panel beside it where the root says so (`isSelectionBeside`) or over its bottom elsewhere, as
 /// `StudyPanelScene` and `VerseSelectionScene` lay them out.
@@ -28,6 +33,7 @@ final class NativeRootPageController: PlatformViewController {
     private var isCovered = false
     /// Whether the verse selection panel sits beside the main screen, not over its bottom.
     private var isPanelBeside = false
+    private var pageWithPanel: ReaderPageWithPanel?
     /// The share of the width the main screen keeps beside its study, nil until the person drags the divider.
     private var savedReadingFraction: CGFloat?
     private var dragStartFraction: CGFloat = 0
@@ -235,6 +241,10 @@ final class NativeRootPageController: PlatformViewController {
         // On a narrow page the panel covers the bottom, and a study under it stays hidden until the selection ends.
         let sideController = isPanelBeside ? (panelController ?? detailController) : nil
         divider.isHidden = sideController == nil
+        let hasPanelBeside = sideController != nil && sideController === panelController
+        reportPageWithPanel(
+            hasPanelBeside ? ReaderPageWithPanel(width: bounds.width, hasFold: view.verticalFoldFrame != nil) : nil
+        )
         // The fold is where the two parts of an iPhone Duo meet, with nothing to drag.
         divider.isDraggable = view.verticalFoldFrame == nil
         detailController?.view.isHidden = detailController !== sideController
@@ -256,6 +266,22 @@ final class NativeRootPageController: PlatformViewController {
         // At least a point until SwiftUI reports its height, so the hosted view is laid out to measure.
         let height = min(max(panel.panelHeight, 1), bounds.height * 0.9)
         panelController.view.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+    }
+
+    /// Tells the main screen of a panel before it gives the panel its room, and that the panel left only once it has its
+    /// own width back, so it never takes a passing width for one with no panel beside it.
+    private func reportPageWithPanel(_ page: ReaderPageWithPanel?) {
+        guard page != pageWithPanel else { return }
+        pageWithPanel = page
+        guard let screen = main.screen as? SelectionPanelAwareScreen else { return }
+        if let page {
+            screen.onSelectionPanelBesideChange(page)
+        } else {
+            DispatchQueue.main.async { [weak self, weak screen] in
+                guard let self, pageWithPanel == nil else { return }
+                screen?.onSelectionPanelBesideChange(nil)
+            }
+        }
     }
 
     /// The main pane's width and the gap before the one beside it: the fold's own place and room on an iPhone Duo, never

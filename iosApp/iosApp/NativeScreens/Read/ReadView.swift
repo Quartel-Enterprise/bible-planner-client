@@ -329,6 +329,16 @@ private struct ReadContent: View {
                 noteMarginColumns = columns
             }
             #endif
+            .background {
+                ReadNoteMarginRoomKeeper(
+                    model: model,
+                    margin: noteMargin,
+                    isTurnedOff: isNoteMarginTurnedOff,
+                    hasPlace: hasNoteMarginPlace(textInset: horizontalPadding),
+                    textWidth: readingColumnMaxWidth,
+                    textInset: horizontalPadding
+                )
+            }
             .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
             .onAppear {
                 #if os(iOS)
@@ -391,9 +401,13 @@ private struct ReadContent: View {
     /// The margin has no place beside the study pane, nor under the ruler, which dims the text around its band; and
     /// with the note marks off the reader shows no note at all. On an open iPhone Duo it is a page of its own, which
     /// stays: the ruler dims the text's side alone, and that half would be empty without it.
+    private var isNoteMarginTurnedOff: Bool {
+        guard !state.isChapterStudyBeside else { return true }
+        return !isMarginPageShown && (!state.settings.isNoteIconEnabled || state.settings.isRulerEnabled)
+    }
+
     private var isNoteMarginOffered: Bool {
-        guard noteMarginColumns != nil, !state.isChapterStudyBeside else { return false }
-        return isMarginPageShown || state.settings.isNoteIconEnabled && !state.settings.isRulerEnabled
+        noteMarginColumns != nil && !isNoteMarginTurnedOff
     }
 
     /// Where the margin is written on it is there from the start. On a Mac only once a chapter has notes: without any
@@ -437,6 +451,15 @@ private struct ReadContent: View {
         return ReadNoteMarginColumns(readerWidth: readerWidth, textWidth: readingColumnMaxWidth)
     }
     #endif
+
+    private func hasNoteMarginPlace(textInset: CGFloat) -> Bool {
+        #if os(iOS)
+        // Not `noteMarginColumns`, which follows a new width an update later.
+        writableMarginColumns(textInset: textInset) != nil
+        #else
+        noteMarginColumns != nil
+        #endif
+    }
 
     private struct NoteMarginRequest: Equatable {
         let bibleVersionId: String?
@@ -889,10 +912,16 @@ private struct ReadTextColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .frame(maxWidth: margin.map { $0.textWidth + $0.gap + $0.noteWidth } ?? textWidth)
+            // Beside a margin no narrower either: the margin leaves an update after the reader narrows, and in between
+            // the text would wrap into the little left, a passing height the list loses its place by.
+            .frame(minWidth: columnsWidth, maxWidth: columnsWidth ?? textWidth)
             .padding(.leading, margin?.leading ?? horizontalPadding)
             .padding(.trailing, margin == nil ? horizontalPadding : 0)
             .frame(maxWidth: .infinity, alignment: margin == nil ? .center : .leading)
+    }
+
+    private var columnsWidth: CGFloat? {
+        margin.map { $0.textWidth + $0.gap + $0.noteWidth }
     }
 }
 
