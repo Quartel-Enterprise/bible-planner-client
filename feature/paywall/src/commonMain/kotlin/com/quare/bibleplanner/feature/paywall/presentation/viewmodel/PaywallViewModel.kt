@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.paywall.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.legal.LegalPage
-import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
@@ -293,22 +292,18 @@ class PaywallViewModel internal constructor(
                 name = AnalyticsEventNames.PAYWALL_LEGAL_LINK_CLICKED,
                 params = mapOf(AnalyticsParams.OPTION to link.name.lowercase()),
             )
+            val page = link.toPage()
             if (platform == Platform.Web) {
-                uiAction.emit(PaywallUiAction.OpenLink(link.toUrl()))
+                uiAction.emit(PaywallUiAction.OpenLink(page.url))
             } else {
                 navigator.navigate(
                     LegalDocumentNavRoute(
-                        page = link.toPage(),
+                        page = page,
                         anchor = null,
                     ),
                 )
             }
         }
-    }
-
-    private fun PaywallLegalLink.toUrl(): String = when (this) {
-        PaywallLegalLink.TERMS_OF_SERVICE -> LegalUrl.TERMS_OF_SERVICE
-        PaywallLegalLink.PRIVACY_POLICY -> LegalUrl.PRIVACY_POLICY
     }
 
     private fun PaywallLegalLink.toPage(): LegalPage = when (this) {

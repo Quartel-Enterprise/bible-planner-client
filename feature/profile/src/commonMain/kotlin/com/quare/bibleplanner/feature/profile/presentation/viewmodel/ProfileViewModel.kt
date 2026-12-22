@@ -9,7 +9,6 @@ import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ShowUpdatePrompt
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.legal.LegalPage
-import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
@@ -121,13 +120,11 @@ class ProfileViewModel internal constructor(
                     ProfileOptionItemType.PRIVACY_POLICY -> openLegalPage(
                         type = event.type,
                         page = LegalPage.PRIVACY_POLICY,
-                        url = LegalUrl.PRIVACY_POLICY,
                     )
 
                     ProfileOptionItemType.TERMS -> openLegalPage(
                         type = event.type,
                         page = LegalPage.TERMS_OF_SERVICE,
-                        url = LegalUrl.TERMS_OF_SERVICE,
                     )
 
                     ProfileOptionItemType.PRIVACY_OPTIONS -> privacyOptionsClick()
@@ -284,12 +281,11 @@ class ProfileViewModel internal constructor(
     private fun openLegalPage(
         type: ProfileOptionItemType,
         page: LegalPage,
-        url: String,
     ) {
         if (platform == Platform.Web) {
             openLink(
                 type = type,
-                url = url,
+                url = page.url,
             )
         } else {
             goToRoute(
