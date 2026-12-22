@@ -11,6 +11,9 @@ import UIKit
 /// The canvas keeps its own strokes, so writing never waits for the ViewModel, which echoes each change back and also
 /// changes the drawing by itself (the stored one arriving, the clear). Lives as long as its screen: what was undone
 /// comes back after a look at the typed text.
+///
+/// The note's sheet has one with a tool picker of its own. The reader's margin has one for each verse, which share a
+/// picker: it follows the canvas last written on.
 @Observable
 final class NoteCanvasModel: NSObject {
     private(set) var canUndo = false
@@ -19,12 +22,14 @@ final class NoteCanvasModel: NSObject {
     /// How much of the bottom of the screen the docked tool picker covers; 0 while it floats or is away.
     private(set) var pickerRoom: CGFloat = 0
 
-    @ObservationIgnored let canvas = NoteCanvasUIView()
+    @ObservationIgnored let canvas: NoteCanvasUIView
     @ObservationIgnored var onDrawingChange: (NoteDrawing) -> Void = { _ in }
+    @ObservationIgnored var onWritingChange: (_ isWriting: Bool) -> Void = { _ in }
     /// The view `pickerRoom` is measured in.
     @ObservationIgnored fileprivate weak var roomView: UIView?
 
-    @ObservationIgnored private let picker = NoteToolPicker.make()
+    @ObservationIgnored private let picker: PKToolPicker
+    @ObservationIgnored private let isInMargin: Bool
     @ObservationIgnored private var ledger = NoteStrokeLedger()
     /// The strokes last shown or sent, to tell what the person did from PencilKit reporting what this put there.
     @ObservationIgnored private var shownStrokes: [NoteStrokeLedger.Key] = []
@@ -33,11 +38,17 @@ final class NoteCanvasModel: NSObject {
     /// The width each tool last wrote with: a stroke can be reported after the person moved on to another tool.
     @ObservationIgnored private var lineWidths: [PKInkingTool.InkType: CGFloat] = [:]
 
-    override init() {
+    /// `marginPicker` is the picker the reader's margin shares, or nil for the note's sheet.
+    init(marginPicker: PKToolPicker? = nil) {
+        isInMargin = marginPicker != nil
+        picker = marginPicker ?? NoteToolPicker.make()
+        canvas = NoteCanvasUIView(isInMargin: isInMargin)
         super.init()
         canvas.delegate = self
+        // The margin's first stroke comes before its picker does, so the tool can't wait for it.
+        canvas.tool = NoteToolPicker.selectedTool(of: picker)
         picker.addObserver(canvas)
-        picker.addObserver(self)
+        if !isInMargin { picker.addObserver(self) }
         picker.setVisible(true, forFirstResponder: canvas)
         for name in [
             Notification.Name.NSUndoManagerDidCloseUndoGroup,
@@ -53,6 +64,11 @@ final class NoteCanvasModel: NSObject {
         }
     }
 
+    /// Whether another canvas would show the same after `receive`: nothing was written on this one, or only undone.
+    var isAsStored: Bool {
+        !canUndo && !canRedo && sentDrawings.isEmpty && (isEmpty || canvas.trimmedInkTop != nil)
+    }
+
     func undo() {
         canvas.undoManager?.undo()
     }
@@ -65,6 +81,47 @@ final class NoteCanvasModel: NSObject {
     func takeFocus() {
         guard canvas.isDrawingEnabled, canvas.window != nil, !canvas.isFirstResponder else { return }
         canvas.becomeFirstResponder()
+    }
+
+    /// Leaves the shared picker, for a canvas that goes while the others stay.
+    func leavePicker() {
+        canvas.resignFirstResponder()
+        picker.setVisible(false, forFirstResponder: canvas)
+        picker.removeObserver(canvas)
+    }
+
+    /// `receive` where each pause saves: the note comes back from the storage rounded, as another object, and loading
+    /// it would drop the undo and the stroke under the Pencil. A state older than what was last sent is skipped, since
+    /// the one with it is on its way.
+    func receiveWhileWriting(_ drawing: NoteDrawing?) {
+        guard sentDrawings.isEmpty else {
+            // What was sent after this one is still on its way.
+            if sentDrawings.contains(where: { $0 === drawing }) { receive(drawing) }
+            return
+        }
+        guard drawing !== receivedDrawing else { return }
+        if let drawing, let receivedDrawing, drawing.isSameWritingAs(other: receivedDrawing) {
+            self.receivedDrawing = drawing
+            return
+        }
+        // Cleared or deleted somewhere else, which is not for this canvas to undo.
+        if drawing == nil {
+            discardStrokes()
+        } else {
+            receive(drawing)
+        }
+    }
+
+    /// Wipes the canvas with nothing to undo back to, when its strokes have no note to be in.
+    func discardStrokes() {
+        sentDrawings = []
+        receivedDrawing = nil
+        canvas.unitWidth = nil
+        canvas.unitHeight = 0
+        canvas.trimmedInkTop = nil
+        show(PKDrawing())
+        canvas.undoManager?.removeAllActions()
+        refreshUndo()
     }
 
     /// Shows the drawing of the ViewModel's state, unless it is one this canvas sent.
@@ -83,7 +140,9 @@ final class NoteCanvasModel: NSObject {
             // A file can hold any number; one that is no width is replaced by the view's, as on a new note.
             canvas.unitWidth = drawing.canvasWidth.isFinite && drawing.canvasWidth > 0 ? drawing.canvasWidth : nil
             canvas.unitHeight = drawing.canvasHeight.isFinite ? CGFloat(max(drawing.canvasHeight, 0)) : 0
-            show(ledger.pencilDrawing(from: drawing.strokes))
+            let pencilDrawing = ledger.pencilDrawing(from: drawing.strokes)
+            canvas.trimmedInkTop = pencilDrawing.strokes.isEmpty ? nil : pencilDrawing.bounds.minY
+            show(pencilDrawing)
         } else {
             show(PKDrawing())
             // The clear asks first, but what it took can still come back while the note is open.
@@ -142,8 +201,19 @@ final class NoteCanvasModel: NSObject {
 
 extension NoteCanvasModel: PKCanvasViewDelegate {
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        onWritingChange(true)
         guard let tool = canvasView.tool as? PKInkingTool else { return }
         lineWidths[tool.inkType] = tool.width
+    }
+
+    func canvasViewDidEndUsingTool(_: PKCanvasView) {
+        onWritingChange(false)
+        // Once the stroke is over, so that bringing the picker up can't take it from the Pencil.
+        if isInMargin { takeFocus() }
+    }
+
+    func canvasViewDidFinishRendering(_: PKCanvasView) {
+        canvas.onRender?()
     }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
@@ -170,13 +240,21 @@ extension NoteCanvasModel: PKToolPickerObserver {
 /// The system's tool picker with only what the shared format stores: a pen in the theme's ink, a marker in a highlight
 /// color, and an eraser that starts by taking whole strokes. Its own menu may offer one that takes only what it
 /// touches, which `NoteStrokeConverter` stores as the pieces left.
-private enum NoteToolPicker {
+enum NoteToolPicker {
     /// The widths Android's canvas draws with.
     private static let penWidth: CGFloat = 2.5
     private static let markerWidth: CGFloat = 14
 
     static func width(of ink: PKInk) -> CGFloat {
         ink.inkType == .marker ? markerWidth : penWidth
+    }
+
+    static func selectedTool(of picker: PKToolPicker) -> any PKTool {
+        switch picker.selectedToolItem {
+        case let item as PKToolPickerInkingItem: item.inkingTool
+        case let item as PKToolPickerEraserItem: item.eraserTool
+        default: PKInkingTool(ink: NoteStrokeConverter.ink(tool: .pen, color: nil), width: penWidth)
+        }
     }
 
     static func make() -> PKToolPicker {
@@ -200,14 +278,31 @@ private enum NoteToolPicker {
 
 /// A PencilKit canvas drawn in the units of its note: it zooms so the width the note was first written on fills the
 /// view, and scrolls with two fingers once the writing outgrows it.
+///
+/// In the reader's margin only the Pencil writes: a finger scrolls the text the canvas is beside, and a tap is the
+/// margin's. It never scrolls there, since its place in the margin grows with the writing.
 final class NoteCanvasUIView: PKCanvasView {
     /// The width of the note's canvas, nil until its first stroke, which takes the view's.
     var unitWidth: CGFloat?
     var unitHeight: CGFloat = 0
 
+    /// In the margin, the top of a drawing that was not written there, in its units: the empty paper over it is left
+    /// out, but for `roomAboveInk`.
+    var trimmedInkTop: CGFloat?
+    /// In points, for what the margin shows over the ink.
+    var roomAboveInk: CGFloat = 0
+    /// Hears where the ink ends from the canvas's top, in points; 0 with none.
+    var onInkHeightChange: ((CGFloat) -> Void)?
+    var onTap: (() -> Void)?
+    /// Hears that the drawing or where it stands changed, in the margin.
+    var onContentChange: (() -> Void)?
+    /// Hears that what was drawn is on screen.
+    var onRender: (() -> Void)?
+
     private static let roomBelowInk: CGFloat = 96
     private static let marginBelowInk: CGFloat = 16
 
+    private let isInMargin: Bool
     private let ownUndoManager = UndoManager()
     private var fittedSize = CGSize.zero
     private var isShownInWindow = false
@@ -217,16 +312,25 @@ final class NoteCanvasUIView: PKCanvasView {
     /// Its own, so a change of the typed text is never undone from here nor the reverse.
     override var undoManager: UndoManager? { ownUndoManager }
 
-    init() {
+    init(isInMargin: Bool) {
+        self.isInMargin = isInMargin
         super.init(frame: .zero)
-        drawingPolicy = .anyInput
+        drawingPolicy = isInMargin ? .pencilOnly : .anyInput
         backgroundColor = .clear
         isOpaque = false
         contentInsetAdjustmentBehavior = .never
         showsHorizontalScrollIndicator = false
-        addGestureRecognizer(SheetPanBlocker())
-        isAccessibilityElement = true
-        accessibilityTraits = .allowsDirectInteraction
+        addGestureRecognizer(OuterPanBlocker(isPencilOnly: isInMargin))
+        if isInMargin {
+            isScrollEnabled = false
+            showsVerticalScrollIndicator = false
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+            tap.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
+            addGestureRecognizer(tap)
+        } else {
+            isAccessibilityElement = true
+            accessibilityTraits = .allowsDirectInteraction
+        }
     }
 
     @available(*, unavailable)
@@ -237,7 +341,18 @@ final class NoteCanvasUIView: PKCanvasView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if bounds.size != fittedSize { fitContent() }
+        if isInMargin { subviews.forEach(leaveFingersOut) }
         showInWindow()
+    }
+
+    /// A finger only scrolls and opens the note in the margin, where PencilKit would also select strokes under it and
+    /// bring up its menu.
+    private func leaveFingersOut(of view: UIView) {
+        let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
+        for recognizer in view.gestureRecognizers ?? [] where !recognizer.allowedTouchTypes.contains(pencil) {
+            recognizer.isEnabled = false
+        }
+        view.subviews.forEach(leaveFingersOut)
     }
 
     override func didMoveToWindow() {
@@ -274,6 +389,10 @@ final class NoteCanvasUIView: PKCanvasView {
         unitHeight = max(unitHeight, drawing.bounds.maxY + Self.marginBelowInk)
     }
 
+    @objc private func tapped() {
+        onTap?()
+    }
+
     func fitContent() {
         guard bounds.width > 0 else { return }
         fittedSize = bounds.size
@@ -285,17 +404,29 @@ final class NoteCanvasUIView: PKCanvasView {
         }
         minimumZoomScale = scale
         maximumZoomScale = scale
-        let inkHeight = drawing.strokes.isEmpty ? 0 : drawing.bounds.maxY * scale + Self.roomBelowInk
+        let inkBottom = drawing.strokes.isEmpty ? 0 : drawing.bounds.maxY * scale
+        guard !isInMargin else {
+            let topTrim = trimmedInkTop.map { $0 * scale - roomAboveInk } ?? 0
+            contentSize = CGSize(width: bounds.width, height: bounds.height + max(topTrim, 0))
+            contentInset.top = max(-topTrim, 0)
+            contentOffset = CGPoint(x: 0, y: topTrim)
+            onInkHeightChange?(drawing.strokes.isEmpty ? 0 : max(inkBottom - topTrim, 0))
+            onContentChange?()
+            return
+        }
+        let inkHeight = drawing.strokes.isEmpty ? 0 : inkBottom + Self.roomBelowInk
         contentSize = CGSize(width: bounds.width, height: max(bounds.height, inkHeight))
     }
 }
 
-/// Holds back the pans of the views the canvas is in while a finger is on it: a stroke down the page would otherwise
-/// drag the sheet away with what was written. It never recognizes anything itself, and the pans that wait for it only
-/// do so for touches on the canvas.
-private final class SheetPanBlocker: UIGestureRecognizer, UIGestureRecognizerDelegate {
-    init() {
+/// Holds back the pans of the views the canvas is in while it is being written on: a stroke down the page would
+/// otherwise drag the sheet away with what was written, or scroll the text beside the margin. It never recognizes
+/// anything itself, and the pans that wait for it only do so for the touches it gets: on the canvas, and in the margin
+/// the Pencil's alone.
+private final class OuterPanBlocker: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    init(isPencilOnly: Bool) {
         super.init(target: nil, action: nil)
+        if isPencilOnly { allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)] }
         cancelsTouchesInView = false
         delaysTouchesEnded = false
         delegate = self

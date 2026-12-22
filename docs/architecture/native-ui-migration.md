@@ -1422,6 +1422,18 @@ it, so writing never waits for the state. `NoteStrokeConverter` goes between Pen
 a limited width on an iPad, stands at the side of an iPhone in landscape from iOS 27 on, and takes the lower half of an
 iPhone Duo standing half open while the person writes by hand.
 
+The reader's margin is written on in place, with the Apple Pencil alone (`.pencilOnly`): a finger scrolls the text and
+taps a note open. It is the same margin as the Mac's, with the notes read by the same `ReadNoteMarginModel` and placed by
+the same `ReadNoteMarginLayout`, where every verse also gets a cell to write in. It shows from the start, without moving
+the text, where 220 points are free on each side of it (an iPad held upright has none), and on an open iPhone Duo as a
+page on the right of the fold, which is what a closed study pane leaves there. `ReadNoteMarginLayer` draws the cells over
+the rows instead of in them: a live canvas can't be drawn in slices, and one inside a row would leave with it.
+`ReadNoteMarginWriting` keeps the canvases, which share one tool picker, made as their verse shows and dropped with it when
+empty. A note started on a verse keeps that verse's canvas, so nothing moves under the Pencil. The storage rounds a
+drawing, so each save brings back another object: `NoteDrawing.isSameWritingAs` tells it from an edit made elsewhere,
+which is what the canvas loads. The reading ruler takes the margin's place on an iPad and a Mac, and dims only the text's
+side of a Duo.
+
 ### The macOS target
 
 The JVM desktop app, since removed, was replaced on the Mac by a native SwiftUI app that shares the iOS app's screens (step 4). Its

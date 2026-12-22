@@ -1,8 +1,10 @@
-#if os(macOS)
 import Shared
 import SwiftUI
 
 /// A row of the text with its part of the margin beside it. With no margin it is the row alone.
+///
+/// A Mac's row draws the notes' part itself. Where the margin is written on, its canvases are in `ReadNoteMarginLayer`
+/// over all of the rows, and the row only makes room for them and tells where it is.
 struct ReadNoteMarginRow: ViewModifier {
     let row: ReadItemID
     let margin: ReadNoteMarginModel
@@ -13,8 +15,15 @@ struct ReadNoteMarginRow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { margin.setRowHeight($0, for: row) }
+            #if os(iOS)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                geometry.frame(in: .named(ReadNoteMarginLayer.space)).minY
+            } action: { margin.setRowTop($0, for: row) }
+            .onAppear { margin.rowDidAppear(row) }
+            .onDisappear { margin.rowDidDisappear(row) }
+            #endif
             .padding(.bottom, columns == nil ? 0 : overflow)
-            .padding(.trailing, columns.map { ReadNoteMarginColumns.gap + $0.noteWidth } ?? 0)
+            .padding(.trailing, columns.map { $0.gap + $0.noteWidth } ?? 0)
             .overlay(alignment: .topTrailing) {
                 if let columns, let chapter = row.chapter {
                     notes(in: chapter)
@@ -32,14 +41,21 @@ struct ReadNoteMarginRow: ViewModifier {
     @ViewBuilder
     private func notes(in chapter: ReadChapterKey) -> some View {
         if case .header = row {
+            #if os(iOS)
+            ReadNoteMarginTitle(strings: VerseNoteText(localization: strings.localization))
+            #else
             if margin.chaptersWithNotes.contains(chapter) {
                 ReadNoteMarginTitle(strings: VerseNoteText(localization: strings.localization))
             }
+            #endif
         } else {
+            #if os(macOS)
             sliced(margin.notes(beside: row).slices, in: chapter)
+            #endif
         }
     }
 
+    #if os(macOS)
     @ViewBuilder
     private func sliced(_ slices: [ReadNoteMarginSlice], in chapter: ReadChapterKey) -> some View {
         if !slices.isEmpty {
@@ -48,33 +64,44 @@ struct ReadNoteMarginRow: ViewModifier {
                 .overlay(alignment: .topLeading) {
                     ZStack(alignment: .topLeading) {
                         ForEach(slices) { slice in
-                            ReadMarginNote(
-                                note: slice.note,
-                                shapes: margin.drawingShapes(of: slice.note),
-                                strings: VerseNoteText(localization: strings.localization),
-                                onTap: { margin.open(slice.note, in: chapter) }
-                            )
-                            .fixedSize(horizontal: false, vertical: true)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                                margin.setNoteHeight(height, for: slice.note, in: chapter)
+                            if let note = slice.cell.note {
+                                ReadMarginNote(
+                                    note: note,
+                                    shapes: margin.drawingShapes(of: note),
+                                    strings: VerseNoteText(localization: strings.localization),
+                                    onTap: { margin.open(note, in: chapter) }
+                                )
+                                .fixedSize(horizontal: false, vertical: true)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                    margin.setNoteHeight(height, for: slice.cell, in: chapter)
+                                }
+                                .offset(y: slice.offset)
+                                // One note for VoiceOver, whatever the rows it runs beside.
+                                .accessibilityHidden(!slice.isStart)
                             }
-                            .offset(y: slice.offset)
-                            // One note for VoiceOver, whatever the rows it runs beside.
-                            .accessibilityHidden(!slice.isStart)
                         }
                     }
                 }
                 .clipped()
         }
     }
+    #endif
 }
 
 /// Names the margin beside the chapter's big number.
 private struct ReadNoteMarginTitle: View {
+    private static var key: String {
+        #if os(iOS)
+        "margin_title_writable"
+        #else
+        "margin_title"
+        #endif
+    }
+
     let strings: VerseNoteText
 
     var body: some View {
-        Label(strings.text("margin_title"), systemImage: "pencil.line")
+        Label(strings.text(Self.key), systemImage: "pencil.line")
             .textCase(.uppercase)
             .font(.caption2.weight(.semibold))
             .tracking(0.6)
@@ -86,30 +113,39 @@ private struct ReadNoteMarginTitle: View {
 }
 
 /// A note beside its verse, read-only: what was typed and what was written by hand on another device. A click opens it.
-private struct ReadMarginNote: View {
+struct ReadMarginNote: View {
     private static let textLineLimit = 6
     private static let maxDrawingHeight: CGFloat = 240
 
     let note: MarginNoteUiModel
     let shapes: NoteDrawingShapeCache
     let strings: VerseNoteText
+    /// Not where the drawing is on a canvas under the note.
+    var isDrawingShown = true
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(strings.format("margin_verses", verses))
+                Text(strings.marginVerses(of: note))
                     .font(.caption.weight(.semibold))
-                if !note.typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if note.hasTypedText {
                     Text(note.typedText)
                         .font(.callout)
                         .lineLimit(Self.textLineLimit)
                 }
-                NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus, strings: strings, shapes: shapes)
+                if isDrawingShown {
+                    NoteDrawingPreview(
+                        drawing: note.noteDrawing,
+                        status: note.drawingStatus,
+                        strings: strings,
+                        shapes: shapes
+                    )
                     // At its own height first, so that a tall drawing is cut rather than made smaller.
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)
                     .clipped()
+                }
             }
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)
@@ -120,9 +156,17 @@ private struct ReadMarginNote: View {
         .buttonStyle(.plain)
         .accessibilityHint(strings.text("edit_title"))
     }
+}
 
-    private var verses: String {
-        NativeVerseReferences.shared.getVerseNumbersLabel(verseNumbers: note.verseNumbers)
+extension MarginNoteUiModel {
+    var hasTypedText: Bool {
+        !typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
-#endif
+
+extension VerseNoteText {
+    /// The verses a note of the margin is about, as "v. 3-5".
+    func marginVerses(of note: MarginNoteUiModel) -> String {
+        format("margin_verses", NativeVerseReferences.shared.getVerseNumbersLabel(verseNumbers: note.verseNumbers))
+    }
+}

@@ -20,6 +20,7 @@
 "clear_drawing_confirm" = "Clear";
 "text_label" = "Text";
 "margin_title" = "Margin · read-only";
+"margin_title_writable" = "Margin";
 "margin_verses" = "v. %@";
 "mode_label" = "How to write the note";
 "mode_handwriting" = "By hand";

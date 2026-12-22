@@ -22,6 +22,6 @@ Tap on the "Side panel" button in the reader's bar, which only shows on a window
 ## Notes
 
 - The choice is remembered on the device, so a reader opened later with the pane already open sends no event.
-- A foldable half opened like a book, and an open iPhone Duo held on its side (flat or half open), always show the pane
-  and have no button.
+- An Android foldable half opened like a book, or an open iPhone Duo held on its side, has the button at any size:
+  closing the pane there shows the notes margin.
 - What the pane shows is `reader_side_panel_selected`.
