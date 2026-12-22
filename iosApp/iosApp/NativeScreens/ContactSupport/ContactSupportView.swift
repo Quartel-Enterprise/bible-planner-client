@@ -62,13 +62,17 @@ struct ContactSupportView: View {
     /// Over the screen below on a wide window, where it closes with an X instead of going back.
     let isDialog: Bool
     @State private var localization = NativeLocalization.current()
+    /// The copy the notice is for, 0 until this view sees one: the model outlives the view, which a window resized
+    /// between the page and the dialog builds anew, and an older copy shows no notice there.
+    @State private var noticedCopy = 0
     @State private var isCopiedNoticeShown = false
 
     var body: some View {
         let strings = ContactSupportText(localization: localization)
         chrome(strings: strings)
-            .task(id: model.emailCopiedCount) {
-                guard model.emailCopiedCount > 0 else { return }
+            .onChange(of: model.emailCopiedCount) { _, count in noticedCopy = count }
+            .task(id: noticedCopy) {
+                guard noticedCopy > 0 else { return }
                 AccessibilityNotification.Announcement(strings.text("email_copied")).post()
                 withAnimation { isCopiedNoticeShown = true }
                 // Cancelled by a new copy, which shows the notice for its own full duration.

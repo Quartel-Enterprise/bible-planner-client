@@ -6,7 +6,7 @@ Captures the user copying the support email address to the clipboard instead of 
 
 ## When it fires
 
-User taps the copy-email button in the contact-support sheet; the address is copied and a confirmation snackbar is shown.
+User taps the copy-email button on the contact support screen; the address is copied and a confirmation snackbar is shown.
 
 ## Trigger source
 

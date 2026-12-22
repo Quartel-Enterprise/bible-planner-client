@@ -302,8 +302,8 @@ private struct CropCircleOverlay: View {
 }
 
 /// Hosts the SwiftUI crop screen in place of the shared entry; Compose disposes it when the entry leaves the back
-/// stack.
-final class SwiftUICropPhotoScreen: NativeScreen {
+/// stack. A photo panned from the edge must not leave the screen and lose the crop.
+final class SwiftUICropPhotoScreen: NativeScreen, BackSwipeRefusingScreen {
     let viewController: PlatformViewController
     private let model: CropPhotoScreenModel
 

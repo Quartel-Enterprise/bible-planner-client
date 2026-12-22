@@ -561,7 +561,8 @@ with the SwiftUI screens, without Compose:
   `NativeRootNavigation.navigateBack()`, so the shared stack stays the
   source of truth (the study beside a reader leaves with it); a page with the verse selection panel takes no back
   swipe, since the shared stack would only drop the panel. UIKit refuses the swipe while the stack's bar is hidden, so
-  the root is the gesture's delegate, set only once the stack's view is loaded: before that there is no gesture yet.
+  the root is the gesture's delegate, set only once the stack's view is loaded: before that there is no gesture yet. A screen whose content is dragged up
+  to the edge (the photo crop) refuses the swipe by being a `BackSwipeRefusingScreen`.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
   sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a

@@ -2,11 +2,11 @@
 
 **Tier:** P1 | **Domain:** Settings
 
-Captures the user opening a pre-filled support email from the contact-support sheet. Support contact volume, segmented by login and Pro status, shows who needs help and whether paying users hit more friction.
+Captures the user opening a pre-filled support email from the contact support screen. Support contact volume, segmented by login and Pro status, shows who needs help and whether paying users hit more friction.
 
 ## When it fires
 
-User taps "send email" in the contact-support sheet; the ViewModel builds the mailto link with diagnostic context and opens the mail client.
+User taps "send email" on the contact support screen; the ViewModel builds the mailto link with diagnostic context and opens the mail client.
 
 ## Trigger source
 
@@ -23,4 +23,4 @@ User taps "send email" in the contact-support sheet; the ViewModel builds the ma
 
 - The UiState does not carry these booleans directly — instrumentation derives them from `accountStatusModel` and `subscriptionStatus`; while either is still `Loading` the value should be omitted rather than defaulted.
 - Opening the mail client is fire-and-forget: this does not confirm an email was actually sent.
-- Related: [contact_support_email_copied](contact_support_email_copied.md); sheet impressions are covered by [screen_view](screen_view.md) (`contact_support`).
+- Related: [contact_support_email_copied](contact_support_email_copied.md); screen impressions are covered by [screen_view](screen_view.md) (`contact_support`).
