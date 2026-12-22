@@ -128,6 +128,17 @@ extension View {
         #endif
     }
 
+    /// The Mac layout of a SwiftUI `.sheet`, which inherits neither the form style nor a size from the page that shows
+    /// it: a form would lay out in columns, and a list or a form would shrink to nothing.
+    func macSheet(idealWidth: CGFloat = 400, minHeight: CGFloat = 300, idealHeight: CGFloat) -> some View {
+        #if os(macOS)
+        formStyle(.grouped)
+            .frame(minWidth: 360, idealWidth: idealWidth, minHeight: minHeight, idealHeight: idealHeight)
+        #else
+        self
+        #endif
+    }
+
     /// The navigation title of a screen the root presents as a sheet. On the Mac it also names the sheet's window:
     /// SwiftUI gives that window only a title that changes while it shows, so one there from the start would leave it
     /// "Untitled".

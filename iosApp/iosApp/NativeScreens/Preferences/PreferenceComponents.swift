@@ -134,7 +134,31 @@ extension View {
         self
         #endif
     }
+
+    /// `choiceRowButtonStyle` for a row that deletes, red as iOS draws it: the Mac leaves a borderless button gray
+    /// whatever its role.
+    @ViewBuilder
+    func destructiveRowButtonStyle() -> some View {
+        #if os(macOS)
+        modifier(DestructiveRowButton())
+        #else
+        self
+        #endif
+    }
 }
+
+#if os(macOS)
+private struct DestructiveRowButton: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.borderless)
+            // A color set on the button stays as it is when disabled.
+            .foregroundStyle(isEnabled ? Color.red : Color.secondary)
+    }
+}
+#endif
 
 /// Saving a preference to the account needs one, so logged out the switch stays off and a tap explains why instead
 /// of toggling it, as the shared row does.
