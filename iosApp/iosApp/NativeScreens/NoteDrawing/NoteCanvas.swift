@@ -211,6 +211,8 @@ final class NoteCanvasUIView: PKCanvasView {
     private let ownUndoManager = UndoManager()
     private var fittedSize = CGSize.zero
     private var isShownInWindow = false
+    /// The drawing set before the canvas is on screen, which PencilKit gets once it is.
+    private var waitingDrawing: PKDrawing?
 
     /// Its own, so a change of the typed text is never undone from here nor the reverse.
     override var undoManager: UndoManager? { ownUndoManager }
@@ -243,13 +245,26 @@ final class NoteCanvasUIView: PKCanvasView {
         if window == nil { isShownInWindow = false } else { setNeedsLayout() }
     }
 
-    /// Why: in a sheet, PencilKit leaves the whole canvas blank when a drawing with a marker stroke was set before the
-    /// canvas was laid out in a window. Setting it again then paints it, and keeps what there is to undo.
+    /// Why: in a sheet, PencilKit leaves the whole canvas blank when it got a drawing with a marker stroke before the
+    /// canvas was laid out in a window. Handing it over only then paints it.
+    override var drawing: PKDrawing {
+        get { waitingDrawing ?? super.drawing }
+        set {
+            if isShownInWindow {
+                super.drawing = newValue
+            } else {
+                waitingDrawing = newValue
+            }
+        }
+    }
+
     private func showInWindow() {
         guard !isShownInWindow, window != nil, bounds.width > 0 else { return }
         isShownInWindow = true
         let shown = drawing
-        if !shown.strokes.isEmpty { drawing = shown }
+        waitingDrawing = nil
+        // Also one that was here before, as after a look at the typed text; what there is to undo stays.
+        if !shown.strokes.isEmpty || !super.drawing.strokes.isEmpty { super.drawing = shown }
     }
 
     /// Called as a stroke lands: the note's canvas is the view it was first written on, tall enough for its ink.
