@@ -41,7 +41,7 @@ overrides what reaches outside the process:
 | --- | --- |
 | Room, in memory, a new database per test | the Supabase client: a `MockEngine` (`FakeSupabaseServer`) that serves two Bible versions from Storage and answers every other call as it would a signed-out user |
 | DataStore, on a file in a new temporary directory per test | billing: a free user, no store (`Purchases` is an expect class, so the domain interfaces are faked) |
-| the bundled books and reading plans | remote config (every key at its default), analytics and crash reporting (no-ops) |
+| the bundled books and reading plans | remote config (every key at its default, but the ones a flow turns on with `turnOnRemoteConfig`), analytics and crash reporting (no-ops) |
 | every use case, repository and ViewModel, and the Bible download pipeline | the clock, fixed on 2 March 2026, so the plan starts that day and day 1 is today |
 | | connectivity (always online) and the download notifier (silent) |
 

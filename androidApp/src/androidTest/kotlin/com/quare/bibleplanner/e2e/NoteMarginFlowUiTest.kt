@@ -24,6 +24,7 @@ import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
+import com.quare.bibleplanner.e2e.harness.turnOnRemoteConfig
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -175,7 +176,10 @@ internal class NoteMarginFlowUiTest {
         with(app) {
             launch(
                 window = E2eWindow.TABLET,
-                arrange = { typeNotes(noteCount) },
+                arrange = {
+                    turnOnRemoteConfig(NOTES_LIMIT_KEY)
+                    typeNotes(noteCount)
+                },
             )
         }
         openGenesisChapterFromTheBooksTab(chapter = 1)
@@ -187,5 +191,6 @@ internal class NoteMarginFlowUiTest {
         const val NOTE = "Light on the first day"
         const val MARGIN_LABEL = "MARGIN"
         const val FREE_NOTE_COUNT = 3
+        const val NOTES_LIMIT_KEY = "verse_notes_limit_enabled"
     }
 }

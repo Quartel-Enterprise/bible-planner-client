@@ -70,6 +70,10 @@ class NoteCanvasState internal constructor(
         sentDrawings.clear()
     }
 
+    internal fun forgetEchoes() {
+        sentDrawings.clear()
+    }
+
     internal fun discard() {
         sentDrawings.clear()
         undoDrawings.clear()

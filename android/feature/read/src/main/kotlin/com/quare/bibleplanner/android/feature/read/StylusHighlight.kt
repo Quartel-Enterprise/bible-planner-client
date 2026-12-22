@@ -20,7 +20,9 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
 import com.quare.bibleplanner.android.notedrawing.canvas.isPen
@@ -43,6 +45,7 @@ internal fun Modifier.stylusHighlight(
     onEvent: (ReadPhraseUiEvent) -> Unit,
 ): Modifier {
     val currentOnEvent by rememberUpdatedState(onEvent)
+    val layoutDirection = LocalLayoutDirection.current
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Why: the colour arrives a moment after the stylus lifts, once it is saved, and the mark fades out over it.
     LaunchedEffect(state) {
@@ -62,12 +65,17 @@ internal fun Modifier.stylusHighlight(
             state,
             placements,
             noteMarginStart,
+            layoutDirection,
         ),
     ) {
         awaitPointerEventScope {
             while (true) {
                 val down = awaitPenDown()
-                if (noteMarginStart != null && down.position.x >= noteMarginStart.toPx()) {
+                val distanceFromStart = when (layoutDirection) {
+                    LayoutDirection.Ltr -> down.position.x
+                    LayoutDirection.Rtl -> size.width - down.position.x
+                }
+                if (noteMarginStart != null && distanceFromStart >= noteMarginStart.toPx()) {
                     keepHandStill(down)
                     continue
                 }

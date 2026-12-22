@@ -23,8 +23,8 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +91,7 @@ private fun NoteMarginNoteBox(
     val openNoteLabel = stringResource(R.string.read_open_verse_note)
     val modifier = if (note == null) {
         // Why: with nothing to open, and only a pen to write with, it would be one empty stop per verse for a screen reader.
-        Modifier.semantics { hideFromAccessibility() }
+        Modifier.clearAndSetSemantics {}
     } else {
         Modifier.clickable(
             interactionSource = interactionSource,

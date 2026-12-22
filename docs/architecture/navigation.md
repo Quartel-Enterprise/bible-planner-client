@@ -26,8 +26,8 @@ On Android the room the closed pane leaves is the margin for notes, when at leas
 text, or the whole half after the hinge on a fold standing like a book. `NoteMarginRow` (`android/feature/read`) lays
 each verse and its cell in one item of the reader's list, so both scroll together, and `NoteMarginChaptersEffect` keeps
 one `NoteMarginViewModel` per chapter shown. A stylus writes there, a finger scrolls or opens the note, and the reading
-ruler dims only the text. While the study is open, or the selected verses' panel in
-a window too narrow for both, the verse's mark stands for the note.
+ruler dims only the text. While the study or the selected verses'
+panel is open, the verse's mark stands for the note.
 
 The selected verses' panel takes the pane's area whether the pane is open or not, and gives it back when the selection
 ends. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own until they do.

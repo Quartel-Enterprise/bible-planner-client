@@ -71,13 +71,14 @@ class AndroidE2ePlatform(
         appPreferences.edit(commit = true) { putString(APP_LANGUAGE_KEY, ENGLISH_LANGUAGE_TAG) }
         allowNotifications()
         turnTheDevice(window)
-        // Undone here too: a tablet's flow that failed to launch leaves its density behind.
-        if (window == E2eWindow.TABLET) widenTheDevice() else runShellCommand("wm density reset")
+        // Here too, since a tablet's flow that failed to launch leaves its density behind.
+        resetDensity()
+        if (window == E2eWindow.TABLET) widenTheDevice()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         return AutoCloseable {
             scenario.close()
             uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
-            if (window == E2eWindow.TABLET) runShellCommand("wm density reset")
+            if (window == E2eWindow.TABLET) resetDensity()
             appPreferences.edit(commit = true) { clear() }
         }
     }
@@ -109,6 +110,15 @@ class AndroidE2ePlatform(
         runShellCommand("wm density $density")
         waitUntil(timeoutMillis = ROTATION_TIMEOUT_MILLIS) {
             context.resources.configuration.densityDpi == density
+        }
+    }
+
+    // The change reaches the app a moment later, and would recreate the next flow's activity halfway through it.
+    @OptIn(ExperimentalTestApi::class)
+    private fun ComposeUiTest.resetDensity() {
+        runShellCommand("wm density reset")
+        waitUntil(timeoutMillis = ROTATION_TIMEOUT_MILLIS) {
+            context.resources.configuration.densityDpi == DisplayMetrics.DENSITY_DEVICE_STABLE
         }
     }
 

@@ -87,6 +87,14 @@ class NoteCanvasGroupState<Key : Any> {
         }
     }
 
+    /*
+     * Why: an undo and a redo in a row may reach the view model as no change at all, so the echo of the empty canvas
+     * never comes. Kept, it would make the note's deletion pass for that echo. Call it once the canvases are still.
+     */
+    fun forgetEchoes() {
+        canvases.values.forEach(NoteCanvasState::forgetEchoes)
+    }
+
     // Why: strokes nobody saved leave the screen too, or they would look kept.
     fun discardDrawing(key: Key) {
         receivedDrawings[key] = null

@@ -141,6 +141,24 @@ internal class NoteCanvasGroupStateTest {
     }
 
     @Test
+    fun `GIVEN an undo and a redo that never came back WHEN the note is deleted THEN clears its canvas`() {
+        // Given
+        val canvas = getCanvas(FIRST_KEY)
+        canvas.draw(firstStroke)
+        val drawnDrawing = canvas.noteDrawing
+        group.onDrawingsReceived { drawnDrawing }
+        group.undo()
+        group.redo()
+        group.forgetEchoes()
+
+        // When
+        group.onDrawingsReceived { null }
+
+        // Then
+        assertNull(canvas.noteDrawing)
+    }
+
+    @Test
     fun `GIVEN a canvas WHEN asking for its key again THEN gives the same one`() {
         // Given
         val canvas = getCanvas(FIRST_KEY)
