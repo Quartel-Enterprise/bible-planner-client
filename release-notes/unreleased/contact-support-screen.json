@@ -39,9 +39,9 @@
         "ios"
       ],
       "text": {
-        "en": "Fixed swiping from the left edge of the screen to go back, which did nothing on iPhone and iPad.",
-        "pt": "Corrigimos o gesto de deslizar a partir da borda esquerda da tela para voltar, que não fazia nada no iPhone e no iPad.",
-        "es": "Corregimos el gesto de deslizar desde el borde izquierdo de la pantalla para volver, que no hacía nada en iPhone y iPad."
+        "en": "Fixed swiping from the left edge of the screen to go back, which did nothing.",
+        "pt": "Corrigimos o gesto de deslizar a partir da borda esquerda da tela para voltar, que não fazia nada.",
+        "es": "Corregimos el gesto de deslizar desde el borde izquierdo de la pantalla para volver, que no hacía nada."
       }
     }
   ]

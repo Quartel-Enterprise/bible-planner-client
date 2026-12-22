@@ -95,9 +95,7 @@ enum ProfileScreens {
         let model = ContactSupportScreenModel()
         return SwiftUIWideDialogScreen(
             rootView: { isDialog in ContactSupportView(model: model, isDialog: isDialog) },
-            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
-                model.send(ContactSupportUiEventOnDismiss.shared)
-            },
+            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel, model.dismiss),
             onDispose: model.clear
         )
     }

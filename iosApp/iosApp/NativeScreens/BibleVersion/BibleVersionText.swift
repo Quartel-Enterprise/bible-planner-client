@@ -77,9 +77,7 @@ enum BibleVersionScreens {
         let model = BibleVersionScreenModel()
         return SwiftUIWideDialogScreen(
             rootView: { isDialog in BibleVersionView(model: model, isDialog: isDialog) },
-            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
-                model.send(BibleVersionUiEventOnDismiss.shared)
-            },
+            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel, model.dismiss),
             onDispose: model.clear
         )
     }
