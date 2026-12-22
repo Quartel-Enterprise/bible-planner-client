@@ -196,6 +196,7 @@ internal class PhraseHighlightFlowUiTest {
             move()
         }
         awaitText("“WEB”")
+        waitForIdle()
         val end = verseText().getPointInWord(offset = SECOND_WORD_OFFSET)
         verseText().performTouchInput {
             moveTo(end)

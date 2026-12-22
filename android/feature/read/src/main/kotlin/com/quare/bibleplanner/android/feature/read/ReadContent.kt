@@ -31,6 +31,10 @@ internal fun ReadContent(
     val listState = rememberLazyListState()
     // Why: a finger that holds a word opens the panel, which may swap the layout, and goes on over the new one's verses.
     val verseTextPlacements = remember { VerseTextPlacements() }
+    KeepPhraseInViewEffect(
+        state = state,
+        listState = listState,
+    )
     ReaderSidePaneLinkEffect(
         state = state,
         listening = listening,

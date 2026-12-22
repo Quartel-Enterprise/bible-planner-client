@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.read.ReadNarrowScreen
 import com.quare.bibleplanner.android.feature.read.ReadWideScreen
 import com.quare.bibleplanner.android.feature.read.ReaderWidthLayout
+import com.quare.bibleplanner.android.feature.read.VerseTextPlacements
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -41,6 +43,7 @@ internal fun ReadStoreScreenshotContent(
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val listState = rememberLazyListState()
+                val verseTextPlacements = remember { VerseTextPlacements() }
                 // Why: the app's own rule for a reader alone in its window, so the shot picks the layout the app would.
                 ReaderWidthLayout {
                     if (LocalIsWideLayout.current) {
@@ -48,6 +51,7 @@ internal fun ReadStoreScreenshotContent(
                             state = state,
                             listening = listening,
                             listState = listState,
+                            verseTextPlacements = verseTextPlacements,
                             onEvent = {},
                             onListeningEvent = {},
                         )
@@ -56,6 +60,7 @@ internal fun ReadStoreScreenshotContent(
                             state = state,
                             listening = listening,
                             listState = listState,
+                            verseTextPlacements = verseTextPlacements,
                             isPane = false,
                             // Why: only the phone gets this layout, and its shots are upright.
                             isAppearanceInMenu = true,
