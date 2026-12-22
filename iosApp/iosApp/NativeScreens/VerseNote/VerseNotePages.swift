@@ -23,7 +23,10 @@ struct VerseNotePages<TypedPage: View>: View {
 
     /// The writing takes the lower half of a half open iPhone Duo, the one that lies flat, and leaves the text on the
     /// upper one. Typing needs that half for the keyboard.
-    private var restsBelowFold: Bool { isHandwriting && fold.isHalfOpen }
+    /// Held on its side, the fold runs between left and right and there is no lower half.
+    private var restsBelowFold: Bool {
+        isHandwriting && fold.isHalfOpen && fold.windowSize.height > fold.windowSize.width
+    }
 
     /// The passage steps aside where it would take the room of what is being written.
     private var isQuoteShown: Bool {

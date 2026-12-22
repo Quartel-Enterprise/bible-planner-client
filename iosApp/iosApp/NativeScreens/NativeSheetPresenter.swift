@@ -136,7 +136,9 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
         configurePresentation()
         guard case .writingSheet? = style else { return }
         presentation.onRestChange = { [weak self] in self?.updateWritingSheet() }
-        viewController.registerForTraitChanges([UITraitVerticalSizeClass.self]) { [weak self] (_: UIViewController, _) in
+        viewController.registerForTraitChanges(
+            [UITraitVerticalSizeClass.self]
+        ) { [weak self] (_: UIViewController, _) in
             self?.updateWritingSheet()
         }
     }
@@ -262,7 +264,9 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
 
     private func configureWritingSheet(_ sheet: UISheetPresentationController) {
         // Before it is presented the controller has no traits of its own yet, so the host's.
-        let traits = viewController.presentingViewController == nil ? host?.traitCollection : viewController.traitCollection
+        let traits = viewController.presentingViewController == nil
+            ? host?.traitCollection
+            : viewController.traitCollection
         let isShort = traits?.verticalSizeClass == .compact
         viewController.preferredContentSize = isShort ? Self.sideSheetSize : Self.writingSheetSize
         if #available(iOS 27.0, *) {
@@ -271,7 +275,9 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
             sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
             sheet.preferredPlacement = isShort ? .trailing : .automatic
         }
-        sheet.detents = presentation.restsBelowFold ? [.belowFold { [weak self] in self?.viewController.view.window }] : [.large()]
+        sheet.detents = presentation.restsBelowFold
+            ? [.belowFold { [weak self] in self?.viewController.view.window }]
+            : [.large()]
     }
 
     /// The width of a page of notes, and a height an iPad on its side still has.

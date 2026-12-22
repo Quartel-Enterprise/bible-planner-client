@@ -2,7 +2,8 @@ import PencilKit
 import Shared
 import SwiftUI
 
-/// Turns the shared strokes of a handwritten note into PencilKit's and back (see `docs/architecture/note-drawing-format.md`).
+/// Turns the shared strokes of a handwritten note into PencilKit's and back (see
+/// `docs/architecture/note-drawing-format.md`).
 ///
 /// Close, not exact: PencilKit rounds what it keeps. So a canvas sends back the shared stroke each of its strokes came
 /// from, and converts only what was drawn since (`NoteStrokeLedger`).

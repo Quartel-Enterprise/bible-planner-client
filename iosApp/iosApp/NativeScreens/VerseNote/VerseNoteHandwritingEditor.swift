@@ -13,9 +13,6 @@ struct VerseNoteHandwritingEditor: View {
     let strings: VerseNoteText
     let onEvent: (VerseNoteUiEvent) -> Void
 
-    /// The confirmation the user already answered, so it doesn't come back before the ViewModel closes it.
-    @State private var isClearAnswered = false
-
     var body: some View {
         VStack(spacing: 12) {
             if let unavailableText {
@@ -35,23 +32,7 @@ struct VerseNoteHandwritingEditor: View {
         .padding(.bottom, canvas.pickerRoom)
         .background { NotePickerRoomReader(model: canvas) }
         .ignoresSafeArea(.keyboard)
-        .alert(strings.text("clear_drawing_title"), isPresented: clearBinding) {
-            Button(strings.text("clear_drawing_confirm"), role: .destructive) {
-                isClearAnswered = true
-                onEvent(VerseNoteUiEventOnClearDrawingConfirm.shared)
-            }
-            Button(strings.text("delete_cancel"), role: .cancel) {
-                isClearAnswered = true
-                onEvent(VerseNoteUiEventOnClearDrawingCancel.shared)
-            }
-        } message: {
-            Text(strings.text("clear_drawing_body"))
-        }
-        .onChange(of: state.isClearDrawingConfirmationVisible) { _, isVisible in
-            guard !isVisible else { return }
-            isClearAnswered = false
-            canvas.takeFocus()
-        }
+        .clearDrawingAlert(state: state, strings: strings, onEvent: onEvent, onClose: canvas.takeFocus)
     }
 
     private var writingBox: some View {
@@ -119,16 +100,6 @@ struct VerseNoteHandwritingEditor: View {
         case .unsupported: strings.text("handwritten_unsupported")
         default: nil
         }
-    }
-
-    /// The alert's buttons send their own events; this only keeps it closed until the ViewModel catches up.
-    private var clearBinding: Binding<Bool> {
-        Binding(
-            get: { state.isClearDrawingConfirmationVisible && !isClearAnswered },
-            set: { isShowing in
-                if !isShowing { isClearAnswered = true }
-            }
-        )
     }
 }
 #endif
