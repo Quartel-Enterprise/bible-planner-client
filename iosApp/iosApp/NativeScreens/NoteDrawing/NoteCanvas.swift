@@ -30,6 +30,8 @@ final class NoteCanvasModel: NSObject {
     @ObservationIgnored private var shownStrokes: [NoteStrokeLedger.Key] = []
     @ObservationIgnored private var sentDrawings: [NoteDrawing?] = []
     @ObservationIgnored private var receivedDrawing: NoteDrawing?
+    /// The width each tool last wrote with: a stroke can be reported after the person moved on to another tool.
+    @ObservationIgnored private var lineWidths: [PKInkingTool.InkType: CGFloat] = [:]
 
     override init() {
         super.init()
@@ -78,7 +80,8 @@ final class NoteCanvasModel: NSObject {
         let previous = canvas.drawing
         canvas.undoManager?.removeAllActions()
         if let drawing {
-            canvas.unitWidth = drawing.canvasWidth
+            // A file can hold any number; one that is no width is replaced by the view's, as on a new note.
+            canvas.unitWidth = drawing.canvasWidth.isFinite && drawing.canvasWidth > 0 ? drawing.canvasWidth : nil
             canvas.unitHeight = drawing.canvasHeight
             show(ledger.pencilDrawing(from: drawing.strokes))
         } else {
@@ -106,12 +109,11 @@ final class NoteCanvasModel: NSObject {
     }
 
     private func send() {
-        let lineWidth = (canvas.tool as? PKInkingTool)?.width ?? NoteToolPicker.penWidth
         canvas.keepUnits()
         let drawing = NoteDrawing(
             canvasWidth: canvas.unitWidth ?? canvas.bounds.width,
             canvasHeight: canvas.unitHeight,
-            strokes: ledger.noteStrokes(from: canvas.drawing, lineWidth: lineWidth)
+            strokes: ledger.noteStrokes(from: canvas.drawing) { lineWidths[$0.inkType] ?? NoteToolPicker.width(of: $0) }
         )
         // The ViewModel turns a drawing with no strokes into none, so that is the echo it brings.
         sentDrawings.append(drawing.strokes.isEmpty ? nil : drawing)
@@ -131,14 +133,19 @@ final class NoteCanvasModel: NSObject {
 
     fileprivate func measurePicker() {
         guard let roomView, roomView.window != nil else { return }
-        // Null while the picker floats, as on an iPad, where the person moves it out of the way.
+        // Empty while the picker floats, as on an iPad, where the person moves it out of the way.
         let covered = picker.isVisible ? picker.frameObscured(in: roomView) : .null
-        let room = covered.isNull ? 0 : max(roomView.bounds.maxY - covered.minY, 0)
+        let room = covered.isEmpty ? 0 : max(roomView.bounds.maxY - covered.minY, 0)
         if room != pickerRoom { pickerRoom = room }
     }
 }
 
 extension NoteCanvasModel: PKCanvasViewDelegate {
+    func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        guard let tool = canvasView.tool as? PKInkingTool else { return }
+        lineWidths[tool.inkType] = tool.width
+    }
+
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         let strokes = canvasView.drawing.strokes.map(NoteStrokeLedger.Key.init)
         guard strokes != shownStrokes else { return }
@@ -165,8 +172,12 @@ extension NoteCanvasModel: PKToolPickerObserver {
 /// touches, which `NoteStrokeConverter` stores as the pieces left.
 private enum NoteToolPicker {
     /// The widths Android's canvas draws with.
-    static let penWidth: CGFloat = 2.5
+    private static let penWidth: CGFloat = 2.5
     private static let markerWidth: CGFloat = 14
+
+    static func width(of ink: PKInk) -> CGFloat {
+        ink.inkType == .marker ? markerWidth : penWidth
+    }
 
     static func make() -> PKToolPicker {
         let pen = PKToolPickerInkingItem(
@@ -227,7 +238,7 @@ final class NoteCanvasUIView: PKCanvasView {
 
     /// Called as a stroke lands: the note's canvas is the view it was first written on, tall enough for its ink.
     func keepUnits() {
-        if unitWidth == nil { unitWidth = bounds.width }
+        if unitWidth == nil, bounds.width > 0 { unitWidth = bounds.width }
         guard !drawing.strokes.isEmpty else { return }
         unitHeight = max(unitHeight, drawing.bounds.maxY + Self.marginBelowInk)
     }

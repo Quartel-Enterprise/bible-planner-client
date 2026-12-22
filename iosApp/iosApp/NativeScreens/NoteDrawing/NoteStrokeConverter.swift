@@ -138,12 +138,12 @@ struct NoteStrokeLedger {
         })
     }
 
-    /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool in hand, which drew the new ones.
-    mutating func noteStrokes(from drawing: PKDrawing, lineWidth: Double) -> [NoteStroke] {
+    /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool that drew the new ones.
+    mutating func noteStrokes(from drawing: PKDrawing, lineWidth: (PKInk) -> Double) -> [NoteStroke] {
         drawing.strokes.flatMap { stroke in
             let key = Key(stroke)
             if let known = noteStrokes[key] { return known }
-            let converted = NoteStrokeConverter.noteStrokes(from: stroke, lineWidth: lineWidth)
+            let converted = NoteStrokeConverter.noteStrokes(from: stroke, lineWidth: lineWidth(stroke.ink))
             noteStrokes[key] = converted
             return converted
         }

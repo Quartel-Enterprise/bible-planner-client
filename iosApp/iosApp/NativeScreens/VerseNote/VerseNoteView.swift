@@ -62,6 +62,11 @@ final class VerseNoteScreenModel {
     }
 
     #if os(iOS)
+    /// Brings the tool picker back after an alert took its place. The typed text has no canvas on screen to focus.
+    func refocusCanvas() {
+        if hasCanvas { canvas.takeFocus() }
+    }
+
     private func makeCanvas() -> NoteCanvasModel {
         let canvas = NoteCanvasModel()
         canvas.onDrawingChange = { [weak self] drawing in
@@ -120,7 +125,11 @@ struct VerseNoteView: View {
             Text(strings.text("delete_body"))
         }
         .onChange(of: model.state?.isDeleteConfirmationVisible == true) { _, isVisible in
-            if !isVisible { isDeleteAnswered = false }
+            guard !isVisible else { return }
+            isDeleteAnswered = false
+            #if os(iOS)
+            model.refocusCanvas()
+            #endif
         }
         .onAppear { isEditorFocused = true }
         .environment(\.locale, localization.locale)
