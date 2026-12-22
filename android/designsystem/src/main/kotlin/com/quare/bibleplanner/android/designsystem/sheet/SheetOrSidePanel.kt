@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
+import com.quare.bibleplanner.android.designsystem.fold.getFoldHalfSheetInsets
 import com.quare.bibleplanner.android.designsystem.key.WindowEscapeKeyEffect
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 
@@ -79,6 +80,7 @@ private fun BottomSheet(
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        contentWindowInsets = { getFoldHalfSheetInsets() },
         content = {
             WindowEscapeKeyEffect(onDismissRequest)
             content()

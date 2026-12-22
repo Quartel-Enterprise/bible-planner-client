@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,7 @@ import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNote
 
 private val sheetMaxWidth = 600.dp
 private val dialogMaxWidth = 520.dp
+private val headerToggleWidth = 280.dp
 private val pageMinHeight = 200.dp
 private val shortPageMinHeight = 112.dp
 
@@ -55,7 +57,8 @@ internal fun VerseNoteContent(
         onDrawingChange = { noteDrawing -> onEvent(VerseNoteUiEvent.OnDrawingChange(noteDrawing)) },
     )
     val sheetForm = LocalSheetForm.current
-    val isShort = sheetForm == SheetForm.SIDE_CARD || rememberTabletopFold(foldLayoutMinWidth) != null
+    val isTabletop = sheetForm == SheetForm.BOTTOM_SHEET && rememberTabletopFold(foldLayoutMinWidth) != null
+    val isShort = isTabletop || sheetForm == SheetForm.SIDE_CARD
     val hasCanvas = uiState.isDrawingEditable && uiState.inputMode == VerseNoteInputMode.HANDWRITING
     // Why: under the tools like in the text's page, except where the page is too short to spare its height to it.
     val isDeleteInFooter = uiState.isExisting && hasCanvas && !isShort
@@ -70,6 +73,16 @@ internal fun VerseNoteContent(
         onDismiss = { onEvent(VerseNoteUiEvent.OnDismiss) },
         sheetMaxWidth = if (sheetForm == SheetForm.DIALOG) dialogMaxWidth else sheetMaxWidth,
         headerAction = { sheetCloseGuard ->
+            // Why: half a window is too low for a row of its own, which would come out of the room to write.
+            if (isTabletop) {
+                VerseNoteInputModeToggle(
+                    modifier = Modifier
+                        .width(headerToggleWidth)
+                        .padding(end = 12.dp),
+                    selectedMode = uiState.inputMode,
+                    onModeClick = { inputMode -> onEvent(VerseNoteUiEvent.OnInputModeClick(inputMode)) },
+                )
+            }
             SaveButton(
                 // Why: the typed text reaches the view model a frame later, so the field decides; the click sends it.
                 isEnabled = synced.textFieldState.text.isNotBlank() || uiState.drawingStatus != NoteDrawingStatus.NONE,
@@ -103,6 +116,7 @@ internal fun VerseNoteContent(
             synced = synced,
             canvasState = canvasState,
             isShort = isShort,
+            hasToggle = !isTabletop,
             hasDeleteButton = uiState.isExisting && !isDeleteInFooter,
             onEvent = onEvent,
         )
@@ -135,6 +149,7 @@ private fun VerseNoteEditorContent(
     synced: SyncedTextFieldState,
     canvasState: NoteCanvasState,
     isShort: Boolean,
+    hasToggle: Boolean,
     hasDeleteButton: Boolean,
     onEvent: (VerseNoteUiEvent) -> Unit,
 ) {
@@ -143,10 +158,12 @@ private fun VerseNoteEditorContent(
         if (uiState.quote.isNotEmpty() && !isShort) {
             VerseNoteQuoteCard(quote = uiState.quote)
         }
-        VerseNoteInputModeToggle(
-            selectedMode = uiState.inputMode,
-            onModeClick = { inputMode -> onEvent(VerseNoteUiEvent.OnInputModeClick(inputMode)) },
-        )
+        if (hasToggle) {
+            VerseNoteInputModeToggle(
+                selectedMode = uiState.inputMode,
+                onModeClick = { inputMode -> onEvent(VerseNoteUiEvent.OnInputModeClick(inputMode)) },
+            )
+        }
         when (uiState.inputMode) {
             VerseNoteInputMode.TEXT -> VerseNoteTextSection(
                 textFieldState = synced.textFieldState,
