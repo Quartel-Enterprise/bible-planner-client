@@ -1,22 +1,17 @@
 package com.quare.bibleplanner.e2e
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLayoutResult
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -118,9 +113,9 @@ internal class PhraseHighlightFlowUiTest {
             holdTheFirstWord()
 
             // When
-            val handle = verseText().getPointBelowOffset(offset = "WEB".length)
-            val nextWordEnd = verseText().getPointBelowOffset(offset = "WEB Gn".length)
-            verseText().performTouchInput {
+            val handle = verseText(VERSE).getPointBelowOffset(offset = "WEB".length)
+            val nextWordEnd = verseText(VERSE).getPointBelowOffset(offset = "WEB Gn".length)
+            verseText(VERSE).performTouchInput {
                 down(handle)
                 moveTo(handle + (nextWordEnd - handle) / 2f)
                 moveTo(nextWordEnd)
@@ -182,53 +177,31 @@ internal class PhraseHighlightFlowUiTest {
     }
 
     private fun ComposeUiTest.holdTheFirstWord() {
-        val point = verseText().getPointInWord(offset = 1)
-        verseText().performTouchInput { longClick(point) }
+        val point = verseText(VERSE).getPointInWord(offset = 1)
+        verseText(VERSE).performTouchInput { longClick(point) }
         awaitText("“WEB”")
     }
 
     // Why: aimed again after the hold, since the panel that opens may move the verse.
     private fun ComposeUiTest.holdTheFirstWordAndSlideToTheSecond() {
-        val start = verseText().getPointInWord(offset = 1)
-        verseText().performTouchInput {
+        val start = verseText(VERSE).getPointInWord(offset = 1)
+        verseText(VERSE).performTouchInput {
             down(start)
             advanceEventTime(HOLD_MILLIS)
             move()
         }
         awaitText("“WEB”")
         waitForIdle()
-        val end = verseText().getPointInWord(offset = SECOND_WORD_OFFSET)
-        verseText().performTouchInput {
+        val end = verseText(VERSE).getPointInWord(offset = SECOND_WORD_OFFSET)
+        verseText(VERSE).performTouchInput {
             moveTo(end)
             up()
         }
     }
 
     private fun ComposeUiTest.tapWord(offset: Int) {
-        val point = verseText().getPointInWord(offset = offset)
-        verseText().performTouchInput { click(point) }
-    }
-
-    // Why: the row merges its number and its words, and only the words' own node answers for where a word is.
-    private fun ComposeUiTest.verseText(): SemanticsNodeInteraction = onAllNodes(
-        matcher = hasText(VERSE) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-        useUnmergedTree = true,
-    ).onFirst()
-
-    private fun SemanticsNodeInteraction.getPointInWord(offset: Int): Offset =
-        getTextLayout().getBoundingBox(offset).center
-
-    // Why: a handle hangs under the line, right below where the phrase starts or ends.
-    private fun SemanticsNodeInteraction.getPointBelowOffset(offset: Int): Offset =
-        getTextLayout().getBoundingBox(offset - 1).bottomRight
-
-    private fun SemanticsNodeInteraction.getTextLayout(): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
-        return layouts.single()
+        val point = verseText(VERSE).getPointInWord(offset = offset)
+        verseText(VERSE).performTouchInput { click(point) }
     }
 
     private suspend fun Koin.highlightTheFirstWord() {

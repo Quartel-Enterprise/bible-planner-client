@@ -52,6 +52,7 @@ internal fun VerseLine(
     fontSizeSp: Float,
     textStyle: TextStyle,
     placements: VerseTextPlacements,
+    stylusStroke: StylusStrokeState,
     onPhraseEvent: (ReadPhraseUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,6 +108,18 @@ internal fun VerseLine(
                 .drawWithContent {
                     drawContent()
                     val layout = placement.layout ?: return@drawWithContent
+                    stylusStroke.stroke
+                        ?.takeIf { stroke -> stroke.chapter == chapter }
+                        ?.getMarkedWords(
+                            verseNumber = verse.number,
+                            text = verse.text,
+                        )?.let { words ->
+                            drawStylusMark(
+                                layout = layout,
+                                words = words,
+                                color = handleColor.copy(alpha = PHRASE_TINT_ALPHA * stylusStroke.alpha),
+                            )
+                        }
                     underlinedSpans.forEach { span ->
                         drawSelectionUnderline(
                             layout = layout,
@@ -145,6 +158,26 @@ internal fun VerseLine(
     }
 }
 
+private fun DrawScope.drawStylusMark(
+    layout: TextLayoutResult,
+    words: IntRange,
+    color: Color,
+) {
+    // Why: for a frame after the version changes, the layout still is the older text's.
+    if (words.last >= layout.layoutInput.text.length) return
+    layout
+        .getLineRects(
+            start = words.first,
+            endExclusive = words.last + 1,
+        ).forEach { rect ->
+            drawRect(
+                color = color,
+                topLeft = rect.topLeft,
+                size = rect.size,
+            )
+        }
+}
+
 private fun VerseUiModel.getUnderlinedSpans(): List<VersePhraseSpanUiModel> = if (isSelected) {
     listOf(
         VersePhraseSpanUiModel(
@@ -168,39 +201,27 @@ private fun DrawScope.drawSelectionUnderline(
     val offsetPx = fontSize.toPx() * SELECTION_UNDERLINE_OFFSET_RATIO
     val dotWidthPx = selectionUnderlineDotWidth.toPx()
     val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dotWidthPx, selectionUnderlineDotGap.toPx()))
-    val firstLine = layout.getLineForOffset(span.start)
-    val lastLine = layout.getLineForOffset(end - 1)
-    for (lineIndex in firstLine..lastLine) {
-        val y = layout.getLineBaseline(lineIndex) + offsetPx
-        drawLine(
-            color = color,
-            start = Offset(
-                x = if (lineIndex == firstLine) {
-                    layout.getHorizontalPosition(
-                        offset = span.start,
-                        usePrimaryDirection = true,
-                    )
-                } else {
-                    layout.getLineLeft(lineIndex)
-                },
-                y = y,
-            ),
-            end = Offset(
-                x = if (lineIndex == lastLine) {
-                    layout.getHorizontalPositionInLine(
-                        offset = end,
-                        line = lineIndex,
-                    )
-                } else {
-                    layout.getLineRight(lineIndex)
-                },
-                y = y,
-            ),
-            strokeWidth = dotWidthPx,
-            cap = StrokeCap.Round,
-            pathEffect = pathEffect,
-        )
-    }
+    layout
+        .getLineRects(
+            start = span.start,
+            endExclusive = end,
+        ).forEachIndexed { index, rect ->
+            val y = layout.getLineBaseline(layout.getLineForOffset(span.start) + index) + offsetPx
+            drawLine(
+                color = color,
+                start = Offset(
+                    x = rect.left,
+                    y = y,
+                ),
+                end = Offset(
+                    x = rect.right,
+                    y = y,
+                ),
+                strokeWidth = dotWidthPx,
+                cap = StrokeCap.Round,
+                pathEffect = pathEffect,
+            )
+        }
 }
 
 /*

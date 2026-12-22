@@ -45,6 +45,28 @@ internal class VerseTextPlacements {
             }
         }
 
+    // Why: a stroke belongs to the verse it starts on; one that starts on the chapter's title or in a gap has none.
+    fun getStrokeStart(
+        positionInRoot: Offset,
+        maxDistance: Float,
+    ): StylusStroke? = placements
+        .filterValues { placement ->
+            placement.isShown && placement.getVerticalDistance(positionInRoot) <= maxDistance
+        }.minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
+        ?.let { (key, placement) ->
+            placement.getOffset(positionInRoot)?.let { offset ->
+                val start = VersePosition(
+                    verseNumber = key.second,
+                    offset = offset,
+                )
+                StylusStroke(
+                    chapter = key.first,
+                    start = start,
+                    end = start,
+                )
+            }
+        }
+
     fun getCaretInRoot(
         chapter: ChapterRef,
         position: VersePosition,
