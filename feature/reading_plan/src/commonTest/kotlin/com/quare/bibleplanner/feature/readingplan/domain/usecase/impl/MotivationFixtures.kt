@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.feature.readingplan.domain.usecase.impl
 
+import com.quare.bibleplanner.core.date.getSystemTimeZone
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 
 internal fun passage(
@@ -46,5 +46,4 @@ internal fun day(
     isToday = isToday,
 )
 
-internal fun LocalDate.toEpochMillisLocal(): Long =
-    atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+internal fun LocalDate.toEpochMillisLocal(): Long = atStartOfDayIn(getSystemTimeZone()).toEpochMilliseconds()

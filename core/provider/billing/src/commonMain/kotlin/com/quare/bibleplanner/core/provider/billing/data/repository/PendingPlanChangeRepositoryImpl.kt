@@ -6,13 +6,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.repository.PendingPlanChangeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 
 /*
  * Why: kept on this device only; the store applies the change at the renewal on every device anyway. The renewal is
@@ -46,9 +46,7 @@ internal class PendingPlanChangeRepositoryImpl(
         dataStore.edit { preferences ->
             preferences[targetPlanKey] = pendingPlanChange.targetPlan.name
             preferences[fromProductKey] = pendingPlanChange.fromProductIdentifier
-            preferences[effectiveAtKey] = pendingPlanChange.effectiveDate
-                .toInstant(TimeZone.currentSystemDefault())
-                .toEpochMilliseconds()
+            preferences[effectiveAtKey] = pendingPlanChange.effectiveDate.toTimestampIn(getSystemTimeZone())
         }
     }
 

@@ -1,11 +1,12 @@
 package com.quare.bibleplanner.feature.day.domain
 
+import com.quare.bibleplanner.core.date.getTimeZone
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.date.toTimestampUTC
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -38,8 +39,8 @@ internal class EditDaySelectableDatesTest {
         month = 1,
         day = 1,
     )
-    private val eastOfUtc = TimeZone.of("Asia/Tokyo")
-    private val westOfUtc = TimeZone.of("America/Sao_Paulo")
+    private val eastOfUtc = getTimeZone("Asia/Tokyo")
+    private val westOfUtc = getTimeZone("America/Sao_Paulo")
     private lateinit var selectableDates: EditDaySelectableDates
 
     @Test
@@ -152,7 +153,7 @@ internal class EditDaySelectableDatesTest {
         now: LocalDateTime,
     ) {
         val getLatestSelectableDate = GetLatestSelectableDateUseCase(
-            currentTimestampProvider = { now.toInstant(timeZone).toEpochMilliseconds() },
+            currentTimestampProvider = { now.toTimestampIn(timeZone) },
             localDateTimeProvider = { timestamp ->
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(timeZone)
             },

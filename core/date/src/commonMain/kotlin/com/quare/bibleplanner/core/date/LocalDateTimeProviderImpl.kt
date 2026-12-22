@@ -6,7 +6,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 internal class LocalDateTimeProviderImpl : LocalDateTimeProvider {
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault()
+    private val timeZone: TimeZone = getSystemTimeZone()
 
     override fun getLocalDateTime(timestamp: Long): LocalDateTime = Instant
         .fromEpochMilliseconds(timestamp)

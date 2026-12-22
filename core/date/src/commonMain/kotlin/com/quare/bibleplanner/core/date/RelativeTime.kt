@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.date
 
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -33,7 +32,7 @@ fun Instant.toRelativeTime(now: Instant = Clock.System.now()): RelativeTime {
         elapsed < 24.hours -> RelativeTime.HoursAgo(elapsed.inWholeHours.toInt())
 
         else -> RelativeTime.OlderThanADay(
-            toLocalDateTime(TimeZone.currentSystemDefault()).date.toDateRepresentation(),
+            toLocalDateTime(getSystemTimeZone()).date.toDateRepresentation(),
         )
     }
 }

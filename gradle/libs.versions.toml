@@ -51,7 +51,7 @@ work = "2.12.0"
 # KotlinX
 kotlinx-coroutines = "1.11.0"
 kotlinx-browser = "0.6.1"
-kotlinx-datetime = "0.8.0"
+kotlinx-datetime = "0.9.0"
 kotlinx-io = "0.9.3"
 kotlinx-serialization = "1.13.0"
 

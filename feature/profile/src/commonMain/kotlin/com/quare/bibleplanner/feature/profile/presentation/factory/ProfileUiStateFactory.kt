@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.profile.presentation.factory
 
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
+import com.quare.bibleplanner.core.date.getSystemTimeZone
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
@@ -43,7 +44,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import software.quare.loadable.Loadable
 import software.quare.loadable.toLoaded
@@ -224,7 +224,7 @@ internal class ProfileUiStateFactory(
 
     private fun getCurrentDate(): LocalDate = Clock.System
         .now()
-        .toLocalDateTime(TimeZone.currentSystemDefault())
+        .toLocalDateTime(getSystemTimeZone())
         .date
 
     private fun observeAccountStatus(): Flow<AccountStatusModel> = sessionStatus.flatMapLatest { status ->
