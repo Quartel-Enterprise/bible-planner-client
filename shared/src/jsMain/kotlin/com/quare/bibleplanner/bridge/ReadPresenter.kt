@@ -56,7 +56,7 @@ class JsReadState internal constructor(
 )
 
 /*
- * Why: the ends of the selected phrase, null while none is open here. Every offset of the reader is an index into a
+ * Why: the ends of the selected phrase and its words, null while none is open here. Every offset of the reader is an index into a
  * verse's text as it crosses, and an end is exclusive.
  */
 class JsReadPhraseSelection internal constructor(
@@ -66,6 +66,7 @@ class JsReadPhraseSelection internal constructor(
     val startOffset: Int,
     val endVerseNumber: Int,
     val endOffset: Int,
+    val quote: String,
 )
 
 /*

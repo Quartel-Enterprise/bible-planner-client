@@ -55,13 +55,3 @@ export function phraseKeyMove(
   // Why: an end is exclusive, so it has to pass the word's first letter to take the word.
   return { kind: 'move', isStart, point: pointAt(word, isStart ? word.start : word.start + 1) }
 }
-
-/** The selected phrase's words, its verses joined by a space; null while no phrase is selected. */
-export function phraseQuote(chapters: readonly ReadChapter[]): string | null {
-  const parts = chapters.flatMap((chapter) =>
-    chapter.verses.flatMap(({ text, selectedPhrase }) =>
-      selectedPhrase ? [text.slice(selectedPhrase.start, selectedPhrase.end)] : [],
-    ),
-  )
-  return parts.length === 0 ? null : parts.join(' ')
-}

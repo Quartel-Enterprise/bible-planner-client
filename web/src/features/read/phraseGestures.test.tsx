@@ -48,6 +48,7 @@ function aPhraseState(start: number, end: number): ReadState {
       startOffset: start,
       endVerseNumber: 1,
       endOffset: end,
+      quote: 'In the beginning God'.slice(start, end),
     },
   })
 }
@@ -380,6 +381,19 @@ describe('drawing a phrase', () => {
     expect(selected[0]?.querySelector('[data-phrase-handle="start"]')).toBeTruthy()
     expect(selected[1]?.querySelector('[data-phrase-handle="end"]')).toBeTruthy()
     expect(document.querySelectorAll('[data-phrase-handle]')).toHaveLength(2)
+    expect(screen.getByText('Phrase selected: the beginning')).toBeTruthy()
+  })
+
+  it('says a phrase once the drag that selects it ends', () => {
+    act(() => {
+      setPhraseDragging(true)
+    })
+    renderReader(aPhraseState(3, 16))
+    expect(screen.queryByText('Phrase selected: the beginning')).toBeNull()
+
+    act(() => {
+      setPhraseDragging(false)
+    })
     expect(screen.getByText('Phrase selected: the beginning')).toBeTruthy()
   })
 

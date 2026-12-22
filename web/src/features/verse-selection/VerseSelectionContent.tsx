@@ -95,6 +95,8 @@ interface Props {
   events: VerseSelectionEvents
   /** Runs in the copy click before the event is sent, so the page can start the clipboard write in the user's gesture. */
   onCopyClick?: () => void
+  /** Whether the panel opened before and only comes back from under another screen, where the page was left as it is. */
+  isReturning?: boolean
 }
 
 /**
@@ -105,16 +107,17 @@ interface Props {
  * its end by the panel's height. Escape closes it like its button, wherever the focus is: clicking a verse leaves the
  * focus on the verse, outside the panel.
  */
-export function VerseSelectionContent({ state, bookNames, events, onCopyClick }: Props) {
+export function VerseSelectionContent({ state, bookNames, events, onCopyClick, isReturning = false }: Props) {
   const strings = useMessages().verseSelection
   const isBeside = useMediaQuery(besideQuery)
   const panelRef = useElementSizeVariable<HTMLElement>(
     isBeside ? '--side-overlay-width' : '--bottom-overlay-height',
     isBeside ? 'width' : 'height',
   )
+  const isReturningRef = useRef(isReturning)
   // Why: once, as the panel opens over the words that opened it; the next ones are chosen beside it, in sight.
   useEffect(() => {
-    if (!isBeside) revealSelectedPhrase(cssPixels('--bottom-overlay-height') + cssPixels('--mini-player-height'))
+    if (!isBeside && !isReturningRef.current) revealSelectedPhrase(cssPixels('--bottom-overlay-height') + cssPixels('--mini-player-height'))
   }, [isBeside])
   // Why: closing pops the panel's route once it lands, so a second click or Escape meanwhile would pop the reader too.
   const closeOnce = useOnce()

@@ -23,9 +23,14 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
+/** True while a pointer that selects a phrase drags or holds. */
+export function useIsPhraseDragging(): boolean {
+  return useSyncExternalStore(subscribe, () => isDragging)
+}
+
 /** False until the drag a panel opened in ends; a panel that already shows stays through the next drags. */
 export function useShownAfterPhraseDrag(): boolean {
-  const isDraggingNow = useSyncExternalStore(subscribe, () => isDragging)
+  const isDraggingNow = useIsPhraseDragging()
   const [hasShown, setHasShown] = useState(!isDraggingNow)
   if (!hasShown && !isDraggingNow) setHasShown(true)
   return hasShown || !isDraggingNow

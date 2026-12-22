@@ -4,7 +4,7 @@ import { clamp } from '@/lib/clamp'
 import { isInDialog } from '@/lib/isInDialog'
 import { chapterKey } from './format'
 import { setPhraseDragging } from './phraseDrag'
-import { phraseKeyMove, phraseQuote } from './phraseKeys'
+import { phraseKeyMove } from './phraseKeys'
 import type { ReadChapter, ReadEvents, ReadPhraseSelection } from './model'
 import {
   phraseHandleSelector,
@@ -276,7 +276,7 @@ export function usePhraseGestures(
       if (!current.current.isTopScreen || isInDialog(target)) return null
       const selection = window.getSelection()
       if (isEditing() || (selection && !selection.isCollapsed)) return null
-      return phraseQuote(current.current.chapters)
+      return current.current.phraseSelection?.quote ?? null
     }
     const onCopy = (event: ClipboardEvent) => {
       const quote = quoteToCopy(event.target)

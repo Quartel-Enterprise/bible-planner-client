@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { revealSelectedPhrase } from '@/features/read/revealPhrase'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { VerseSelectionContent } from './VerseSelectionContent'
 import type { VerseSelectionState } from './model'
 import { aPicker, aSelection, bookNames, fakeEvents } from './testData'
+
+vi.mock('@/features/read/revealPhrase', () => ({ revealSelectedPhrase: vi.fn() }))
 
 function renderPanel(state: VerseSelectionState, events = fakeEvents()) {
   const view = render(<VerseSelectionContent state={state} bookNames={bookNames} events={events} />)
@@ -30,6 +33,16 @@ const custom = { key: 'c:200:60', hue: 200, saturation: 80, lightness: 60 }
 describe('VerseSelectionContent', () => {
   afterEach(() => {
     document.documentElement.style.removeProperty('--bottom-overlay-height')
+  })
+
+  it('scrolls to the phrase as it opens, not as it comes back from under another screen', () => {
+    const props = { state: aSelection({ phraseQuote: 'the serpent' }), bookNames, events: fakeEvents() }
+    const opened = render(<VerseSelectionContent {...props} />)
+    expect(revealSelectedPhrase).toHaveBeenCalledOnce()
+    opened.unmount()
+
+    render(<VerseSelectionContent {...props} isReturning />)
+    expect(revealSelectedPhrase).toHaveBeenCalledOnce()
   })
 
   it('names the panel by the selected verses and closes it once, from its button or Escape', () => {

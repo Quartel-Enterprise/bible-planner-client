@@ -22,7 +22,7 @@ import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
 import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
 import { PhraseHint } from './PhraseHint'
-import { phraseQuote } from './phraseKeys'
+import { useIsPhraseDragging } from './phraseDrag'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import { useBarsHiddenOnScroll } from './useBarsOnScroll'
@@ -386,7 +386,8 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     events.handleVerseFocusShown()
   })
 
-  const quote = phraseQuote(chapters)
+  // Why: a drag would have every word it crosses read out; the phrase is said once it ends.
+  const quote = useIsPhraseDragging() ? null : state.phraseSelection?.quote
   usePhraseGestures(rootRef, chapters, state.phraseSelection, events, isTopScreen)
 
   const player = listening?.player
@@ -460,9 +461,9 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
                 <EdgeLoading isLoading={state.isLoadingPreviousChapter} className="absolute inset-x-0 top-0 py-1" />
               </div>
               <p className="sr-only">{strings.read.phraseKeyboardHelp}</p>
-              {/* Why: the panel opens away from the focus, so the phrase is said as the keyboard moves its ends. */}
+              {/* Why: the panel opens away from the focus, so the phrase is said as the keyboard moves its ends, or a drag ends. */}
               <p aria-live="polite" className="sr-only">
-                {quote !== null && `${strings.verseSelection.phraseSelected}: ${quote}`}
+                {quote != null && `${strings.verseSelection.phraseSelected}: ${quote}`}
               </p>
               {chapters.map((chapter) => (
                 <ChapterSection

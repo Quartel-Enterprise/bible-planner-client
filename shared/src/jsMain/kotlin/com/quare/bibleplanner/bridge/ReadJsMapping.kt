@@ -124,6 +124,7 @@ private fun PhraseSelectionUiModel.toJs(): JsReadPhraseSelection = JsReadPhraseS
     startOffset = start.offset,
     endVerseNumber = end.verseNumber,
     endOffset = end.offset,
+    quote = quote,
 )
 
 private fun ReadChapterStudyBadgeUiModel.toJs(): JsReadStudyBadge {

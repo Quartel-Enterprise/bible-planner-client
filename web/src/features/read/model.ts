@@ -41,6 +41,7 @@ export interface ReadPhraseSelection extends ReadChapterLink {
   readonly startOffset: number
   readonly endVerseNumber: number
   readonly endOffset: number
+  readonly quote: string
 }
 
 export interface ReadChapter {

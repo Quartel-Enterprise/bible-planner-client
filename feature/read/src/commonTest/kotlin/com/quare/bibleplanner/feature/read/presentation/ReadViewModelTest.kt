@@ -2794,6 +2794,7 @@ internal class ReadViewModelTest {
                     verseNumber = 2,
                     offset = 5,
                 ),
+                quote = "Verse",
             ),
             actual = viewModel.uiState.value.phraseSelection,
         )

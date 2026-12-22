@@ -1,5 +1,5 @@
 import { loadBookNames, VerseSelectionPresenter, type JsVerseSelectionState } from 'bibleplanner-shared'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useBookNames } from '@/bridge/useBookNames'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
@@ -26,6 +26,8 @@ export function VerseSelectionPanel() {
   const showSnackbar = useRootSnackbar()
   const isTop = useIsTopScreen()
   const isShown = useShownAfterPhraseDrag()
+  const [isReturning, setIsReturning] = useState(false)
+  if (!isTop && !isReturning) setIsReturning(true)
   const pendingCopy = useRef<PendingCopy | null>(null)
   useEffect(
     () => () => {
@@ -50,6 +52,7 @@ export function VerseSelectionPanel() {
       state={state}
       bookNames={bookNames}
       events={presenter}
+      isReturning={isReturning}
       onCopyClick={() => {
         pendingCopy.current?.cancel()
         pendingCopy.current = beginCopy()
