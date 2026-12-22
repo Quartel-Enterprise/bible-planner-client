@@ -382,9 +382,12 @@ private struct ReadContent: View {
         #endif
     }
 
-    private func reportHeadingHeight(_ height: CGFloat, of row: ReadItemID) {
+    /// Only the margin needs the heights.
+    private func headingHeightReporter(of row: ReadItemID) -> ((CGFloat) -> Void)? {
         #if os(macOS)
-        noteMargin.setHeadingHeight(height, for: row)
+        { noteMargin.setHeadingHeight($0, for: row) }
+        #else
+        nil
         #endif
     }
 
@@ -421,7 +424,7 @@ private struct ReadContent: View {
                 isNoteInMargin: isNoteInMargin(chapter),
                 flashOpacity: flash.opacity(chapter: ReadChapterKey(chapter), verseNumber: verse.number),
                 strings: strings,
-                onHeadingHeightChange: { reportHeadingHeight($0, of: row.id) }
+                onHeadingHeightChange: headingHeightReporter(of: row.id)
             )
         case let .study(chapter):
             ReadChapterStudyCard(

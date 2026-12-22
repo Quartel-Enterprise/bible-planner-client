@@ -61,7 +61,13 @@ struct ReadNoteMarginLayout {
         headingHeights: [ReadItemID: CGFloat],
         noteHeights: [String: CGFloat]
     ) {
-        let notesByVerse = Dictionary(grouping: notes) { note in note.verseNumbers.map(\.int32Value).min() ?? 0 }
+        let shownVerses = Set(rows.compactMap { row -> Int32? in
+            if case let .verse(_, number) = row { number } else { nil }
+        })
+        // Beside the first of its verses this Bible version has: some versions leave verses out.
+        let notesByVerse = Dictionary(grouping: notes) { note in
+            note.verseNumbers.map(\.int32Value).filter(shownVerses.contains).min()
+        }
         /// The notes that reach the row, by where each starts and ends from its top.
         var reaching: [(note: MarginNoteUiModel, top: CGFloat, bottom: CGFloat)] = []
         var freeFrom: CGFloat = 0

@@ -35,7 +35,14 @@ struct ReadNoteMarginRow: ViewModifier {
             if margin.chaptersWithNotes.contains(chapter) {
                 ReadNoteMarginTitle(strings: VerseNoteText(localization: strings.localization))
             }
-        } else if let slices = margin.slices[row] {
+        } else {
+            sliced(margin.notes(beside: row).slices, in: chapter)
+        }
+    }
+
+    @ViewBuilder
+    private func sliced(_ slices: [ReadNoteMarginSlice], in chapter: ReadChapterKey) -> some View {
+        if !slices.isEmpty {
             // Takes the row's height whatever the notes', and cuts them there: the rows around draw the rest.
             Color.clear
                 .overlay(alignment: .topLeading) {
@@ -43,6 +50,7 @@ struct ReadNoteMarginRow: ViewModifier {
                         ForEach(slices) { slice in
                             ReadMarginNote(
                                 note: slice.note,
+                                shapes: margin.drawingShapes(of: slice.note),
                                 strings: VerseNoteText(localization: strings.localization),
                                 onTap: { margin.open(slice.note, in: chapter) }
                             )
@@ -83,6 +91,7 @@ private struct ReadMarginNote: View {
     private static let maxDrawingHeight: CGFloat = 240
 
     let note: MarginNoteUiModel
+    let shapes: NoteDrawingShapeCache
     let strings: VerseNoteText
     let onTap: () -> Void
 
@@ -91,12 +100,12 @@ private struct ReadMarginNote: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(strings.format("margin_verses", verses))
                     .font(.caption.weight(.semibold))
-                if !note.typedText.isEmpty {
+                if !note.typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(note.typedText)
                         .font(.callout)
                         .lineLimit(Self.textLineLimit)
                 }
-                NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus)
+                NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus, strings: strings, shapes: shapes)
                     // At its own height first, so that a tall drawing is cut rather than made smaller.
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)

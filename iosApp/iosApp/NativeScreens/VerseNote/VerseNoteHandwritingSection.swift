@@ -14,7 +14,7 @@ struct VerseNoteHandwritingSection: View {
     var body: some View {
         Section {
             if let drawing = state.noteDrawing {
-                NoteDrawingView(drawing: drawing)
+                NoteDrawingView(drawing: drawing, strings: strings)
                     .padding(Self.boxPadding)
                     .frame(maxWidth: .infinity)
                 Button(role: .destructive) {
