@@ -6,19 +6,34 @@ import SwiftUI
 final class VerseTextPlacement {
     /// The words' frame in `VerseTextPlacements.space`.
     var frame: CGRect = .zero
-    var layout: Text.Layout?
-    var text = ""
+    var layout: Text.Layout? {
+        didSet { cachedWords = nil }
+    }
+
+    var text = "" {
+        didSet { cachedWords = nil }
+    }
+
+    /// Read from the layout at the first touch after it changes, not at every point a drag reports.
+    private var cachedWords: VerseTextLayout?
+
+    private var words: VerseTextLayout? {
+        if cachedWords == nil, let layout {
+            cachedWords = VerseTextLayout(layout, text: text)
+        }
+        return cachedWords
+    }
 
     var isMeasured: Bool {
         layout != nil && !frame.isEmpty
     }
 
     func offset(closestTo point: CGPoint) -> Int? {
-        layout.map { VerseTextLayout($0, text: text) }?.offset(closestTo: point.relative(to: frame.origin))
+        words?.offset(closestTo: point.relative(to: frame.origin))
     }
 
     func caret(at offset: Int, isEnd: Bool) -> CGRect? {
-        layout.map { VerseTextLayout($0, text: text) }?
+        words?
             .caret(at: offset, isEnd: isEnd)?
             .offsetBy(dx: frame.minX, dy: frame.minY)
     }
@@ -37,10 +52,11 @@ final class VerseTextPlacements {
         let verseNumber: Int32
     }
 
-    private var placements: [Key: (chapter: ReadChapterUiModel, placement: VerseTextPlacement)] = [:]
+    /// Only the chapter's reference: a row keeps its entry while the chapter's model is replaced at every change.
+    private var placements: [Key: (chapter: ChapterRef, placement: VerseTextPlacement)] = [:]
 
     func add(_ placement: VerseTextPlacement, chapter: ReadChapterUiModel, verseNumber: Int32) {
-        placements[Key(chapter: ReadChapterKey(chapter), verseNumber: verseNumber)] = (chapter, placement)
+        placements[Key(chapter: ReadChapterKey(chapter), verseNumber: verseNumber)] = (chapter.chapter, placement)
     }
 
     /// A row that comes back may show before the older one leaves, so only the row that is still there is removed.
@@ -58,7 +74,7 @@ final class VerseTextPlacements {
         }
         guard let touched, let offset = touched.value.placement.offset(closestTo: point) else { return nil }
         return (
-            touched.value.chapter.chapter,
+            touched.value.chapter,
             VersePosition(verseNumber: touched.key.verseNumber, offset: Int32(offset))
         )
     }
