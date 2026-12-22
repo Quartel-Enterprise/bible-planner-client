@@ -58,7 +58,8 @@ final class EditPhotoSourceScreenModel {
     @ObservationIgnored private var isPickerOnScreen = false
     @ObservationIgnored private var pendingMessage: EditProfileMessageKind? = nil
     /// The dialog's or sheet's own controller, which a message sent as it closes doesn't count as covering the root.
-    @ObservationIgnored weak var screenController: PlatformViewController?
+    /// Asked for when needed: a Mac sheet that comes back has a new one.
+    @ObservationIgnored var screenController: () -> PlatformViewController? = { nil }
     @ObservationIgnored private let routeExit = RouteExit()
     @ObservationIgnored private let strategy: PhotoScreenStrategy
 
@@ -174,7 +175,7 @@ final class EditPhotoSourceScreenModel {
         guard let message else { return }
         if message.isShownAfterClosing, let showClosingMessage = strategy.showClosingMessage {
             let strings = AccountText(localization: NativeLocalization.current())
-            showClosingMessage(strings.editProfileMessage(message), screenController)
+            showClosingMessage(strings.editProfileMessage(message), screenController())
         } else if isPickerOnScreen {
             pendingMessage = message
         } else {

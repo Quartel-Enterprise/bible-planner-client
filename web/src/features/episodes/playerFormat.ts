@@ -80,6 +80,23 @@ export function nextKicker(
   return strings.episode(next.number)
 }
 
+/** The name of a small player's one button, whose icon is PlaybackActionIcon. */
+export function playbackActionLabel(
+  status: string,
+  strings: Pick<EpisodePlayerMessages, 'play' | 'pause' | 'retry' | 'listenAgain'>,
+): string {
+  switch (status) {
+    case 'playing':
+      return strings.pause
+    case 'failed':
+      return strings.retry
+    case 'ended':
+      return strings.listenAgain
+    default:
+      return strings.play
+  }
+}
+
 /** Whether the episode can move by 10 seconds: not while it loads nor after a failure, which have no position yet. */
 export function canSkip(status: string): boolean {
   return status !== 'failed' && status !== 'loading'

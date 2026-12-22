@@ -30,18 +30,20 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private val tabsColumnWidth = 400.dp
+internal val tabsColumnWidth = 400.dp
+internal val watchColumnSpacing = 20.dp
 private val paneSpacing = 24.dp
 private val stageShape = RoundedCornerShape(16.dp)
 
 /*
  * Why: a tablet on its side keeps the video and the episode on the left and, on the right, a column with the episodes
- * and the transcript as tabs.
+ * and the transcript as tabs. EpisodeWatchTheaterLayout is the same page with the video across both.
  */
 @Composable
 internal fun EpisodeWatchExpandedLayout(
     state: EpisodePlayerUiState,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
@@ -60,6 +62,7 @@ internal fun EpisodeWatchExpandedLayout(
             state = state,
             isStageRounded = true,
             onFullScreenToggle = onFullScreenToggle,
+            onTheaterModeToggle = onTheaterModeToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier
@@ -98,6 +101,7 @@ internal fun EpisodeWatchBookLayout(
             state = state,
             isStageRounded = false,
             onFullScreenToggle = onFullScreenToggle,
+            onTheaterModeToggle = null,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier
@@ -142,6 +146,7 @@ private fun StageAndDetailsColumn(
     state: EpisodePlayerUiState,
     isStageRounded: Boolean,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -151,7 +156,7 @@ private fun StageAndDetailsColumn(
         modifier = modifier
             .fillMaxHeight()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(watchColumnSpacing),
     ) {
         EpisodeWatchStageSlotBox(
             state = state,
@@ -159,30 +164,16 @@ private fun StageAndDetailsColumn(
             controlsShownState = controlsShownState,
             onEvent = onEvent,
             isMinimizeDraggable = false,
+            onTheaterModeToggle = onTheaterModeToggle,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)
                 .then(if (isStageRounded) Modifier.clip(stageShape) else Modifier),
         )
         if (state is EpisodePlayerUiState.Loaded) {
-            EpisodeWatchHeadingColumn(
+            EpisodeWatchDetailsSection(
                 state = state,
-                modifier = Modifier
-                    .episodeMinimizeFade()
-                    .padding(horizontal = detailsPadding),
-            )
-            EpisodeWatchActionsRow(
-                state = state,
-                onEvent = onEvent,
-                // Why: the page's end gap goes under the parts, or under the actions when there are none.
-                modifier = Modifier.episodeMinimizeFade().padding(
-                    start = detailsPadding,
-                    end = detailsPadding,
-                    bottom = if (state.timelineParts.isEmpty()) 24.dp else 0.dp,
-                ),
-            )
-            EpisodeWatchPartsCard(
-                state = state,
+                spacing = watchColumnSpacing,
                 onEvent = onEvent,
                 modifier = Modifier.episodeMinimizeFade().padding(
                     start = detailsPadding,

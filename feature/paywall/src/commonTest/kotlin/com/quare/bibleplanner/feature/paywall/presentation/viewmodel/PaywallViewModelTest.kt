@@ -2,9 +2,11 @@ package com.quare.bibleplanner.feature.paywall.presentation.viewmodel
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -53,6 +55,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PaywallViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT)
     private lateinit var viewModel: PaywallViewModel
     private lateinit var actions: List<PaywallUiAction>
     private lateinit var commands: List<NavigationCommand>
@@ -573,7 +576,35 @@ internal class PaywallViewModelTest {
             isProUser.value = true
 
             // Then
-            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
+        }
+
+    @Test
+    fun `GIVEN a purchase that failed WHEN the user becomes pro elsewhere THEN closes the paywall`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(purchaseResult = { Result.failure(BillingException.UserCancelled()) })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            isProUser.value = true
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
+        }
+
+    @Test
+    fun `GIVEN a restore that failed WHEN the user becomes pro elsewhere THEN closes the paywall`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(restoreResult = { Result.failure(BillingException.RestorePurchaseFailed()) })
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            isProUser.value = true
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
         }
 
     @Test
@@ -891,7 +922,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
             assertEquals(
                 "paywall_legal_link_clicked" to mapOf<String, Any>("option" to "terms_of_service"),
                 trackedEvents.last(),
@@ -908,7 +939,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.PRIVACY_POLICY)), actions)
+            assertEquals(listOf(openLegal(LegalPage.PRIVACY_POLICY)), commands)
             assertEquals(
                 "paywall_legal_link_clicked" to mapOf<String, Any>("option" to "privacy_policy"),
                 trackedEvents.last(),
@@ -925,8 +956,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
-            assertTrue(commands.isEmpty())
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
         }
 
     @Test
@@ -939,7 +969,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.PRIVACY_POLICY)), actions)
+            assertEquals(listOf(openLegal(LegalPage.PRIVACY_POLICY)), commands)
             assertEquals(PaywallUiState.Error, viewModel.uiState.value)
             assertEquals(1, offeringsRequests)
         }
@@ -954,12 +984,12 @@ internal class PaywallViewModelTest {
         viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
 
         // Then
-        assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+        assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
         assertEquals(PaywallUiState.Loading, viewModel.uiState.value)
     }
 
     @Test
-    fun `GIVEN a purchase in progress WHEN tapping a legal link THEN opens it`() = runTest(testDispatcher) {
+    fun `GIVEN a purchase in progress WHEN tapping a legal link THEN stays on the paywall`() = runTest(testDispatcher) {
         // Given
         val pendingPurchase = CompletableDeferred<Result<Unit>>()
         prepareScenario(purchaseResult = { pendingPurchase.await() })
@@ -969,8 +999,91 @@ internal class PaywallViewModelTest {
         viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
 
         // Then
-        assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+        assertTrue(commands.isEmpty())
+        assertTrue(trackedEvents.none { it.first == "paywall_legal_link_clicked" })
     }
+
+    @Test
+    fun `GIVEN a restore in progress WHEN tapping a legal link THEN stays on the paywall`() = runTest(testDispatcher) {
+        // Given
+        val pendingRestore = CompletableDeferred<Result<Unit>>()
+        prepareScenario(restoreResult = { pendingRestore.await() })
+        viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+        // When
+        viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
+
+        // Then
+        assertTrue(commands.isEmpty())
+        assertTrue(trackedEvents.none { it.first == "paywall_legal_link_clicked" })
+    }
+
+    @Test
+    fun `GIVEN a legal link ignored during a purchase WHEN tapping it after the purchase failed THEN opens it`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(purchaseResult = { pendingPurchase.await() })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
+            pendingPurchase.complete(Result.failure(IllegalStateException("boom")))
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
+
+            // Then
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
+        }
+
+    @Test
+    fun `GIVEN a purchase the user cancelled WHEN tapping a legal link THEN opens it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(purchaseResult = { Result.failure(BillingException.UserCancelled()) })
+        viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+        // When
+        viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
+
+        // Then
+        assertEquals(listOf(openLegal(LegalPage.PRIVACY_POLICY)), commands)
+    }
+
+    @Test
+    fun `GIVEN the web WHEN tapping the terms of service THEN opens the page of the site and navigates nowhere`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.TERMS_OF_SERVICE))
+
+            // Then
+            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a checkout running on the web WHEN tapping a legal link THEN still opens the page of the site`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Web,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
+
+            // Then
+            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.PRIVACY_POLICY)), actions)
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                "paywall_legal_link_clicked" to mapOf<String, Any>("option" to "privacy_policy"),
+                trackedEvents.last(),
+            )
+        }
 
     @Test
     fun `GIVEN a legal link just tapped WHEN tapping it again THEN opens the page only once`() =
@@ -984,7 +1097,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(link))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
         }
 
     @Test
@@ -1001,7 +1114,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(link))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.PRIVACY_POLICY)), actions)
+            assertEquals(listOf(openLegal(LegalPage.PRIVACY_POLICY)), commands)
         }
 
     @Test
@@ -1019,11 +1132,11 @@ internal class PaywallViewModelTest {
 
             // Then
             assertEquals(
-                listOf<PaywallUiAction>(
-                    PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE),
-                    PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE),
+                listOf(
+                    openLegal(LegalPage.TERMS_OF_SERVICE),
+                    openLegal(LegalPage.TERMS_OF_SERVICE),
                 ),
-                actions,
+                commands,
             )
         }
 
@@ -1038,7 +1151,7 @@ internal class PaywallViewModelTest {
             viewModel.onEvent(PaywallUiEvent.OnLegalLinkClick(PaywallLegalLink.PRIVACY_POLICY))
 
             // Then
-            assertEquals(listOf<PaywallUiAction>(PaywallUiAction.OpenLink(LegalUrl.TERMS_OF_SERVICE)), actions)
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
         }
 
     @Test
@@ -1058,10 +1171,10 @@ internal class PaywallViewModelTest {
         }
 
     @Test
-    fun `GIVEN a native UI watches the actions WHEN tapping a legal link THEN receives the link to open`() =
+    fun `GIVEN the web watches the actions WHEN tapping a legal link THEN receives the link to open`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario()
+            prepareScenario(platform = Platform.Web)
             val watchedActions = mutableListOf<PaywallUiAction>()
             viewModel.actionWatcher.observe { watchedActions += it }
 
@@ -1692,6 +1805,13 @@ internal class PaywallViewModelTest {
         Platform.Android, Platform.Ios, Platform.Desktop.MacOs -> CheckoutKind.STORE_SHEET
     }
 
+    private fun openLegal(page: LegalPage): NavigationCommand = NavigationCommand.Navigate(
+        LegalDocumentNavRoute(
+            page = page,
+            anchor = null,
+        ),
+    )
+
     private fun TestScope.prepareScenario(
         platform: Platform = Platform.Android,
         checkoutKind: CheckoutKind = getDefaultCheckoutKind(platform),
@@ -1734,7 +1854,7 @@ internal class PaywallViewModelTest {
             navigator = navigator,
             checkoutKind = checkoutKind,
             platform = platform,
-            route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT),
+            route = route,
             factory = PaywallUiStateFactory(
                 getOfferingsResult = {
                     offeringsRequests++

@@ -505,6 +505,36 @@ internal class ReadSelectionHandlerDragTest {
     }
 
     @Test
+    fun `GIVEN an open phrase WHEN moving its end handle into the next chapter THEN keeps the phrase`() = runTest {
+        // Given
+        prepareScenario()
+        reader.hold(
+            verseNumber = 1,
+            word = "beginning",
+        )
+
+        // When
+        reader.moveHandle(
+            handle = PhraseHandle.END,
+            position = reader.positionInside(
+                verseNumber = 2,
+                word = "earth",
+            ),
+            movedChapter = reader.otherChapter,
+        )
+
+        // Then
+        assertEquals(
+            expected = "beginning",
+            actual = reader.selection?.phraseQuote,
+        )
+        assertEquals(
+            expected = reader.chapter,
+            actual = reader.selection?.chapter,
+        )
+    }
+
+    @Test
     fun `GIVEN nothing selected WHEN moving a handle THEN does nothing`() = runTest {
         // Given
         prepareScenario()

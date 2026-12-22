@@ -1,9 +1,8 @@
 package com.quare.bibleplanner.e2e.harness
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.datastore.DataStoreFactory
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.analytics.SilentAnalyticsService
@@ -47,8 +46,10 @@ internal fun e2eKoinModule(
     dataStoreDirectory: String,
     currentTimestamp: Long,
 ): Module = module {
-    single<DataStore<Preferences>> {
-        createCommonDataStore { dataStoreFileName -> "$dataStoreDirectory/$dataStoreFileName" }
+    single<DataStoreFactory> {
+        DataStoreFactory { name, _ ->
+            createCommonDataStore(name) { dataStoreFileName -> "$dataStoreDirectory/$dataStoreFileName" }
+        }
     }
     single<CurrentTimestampProvider> { CurrentTimestampProvider { currentTimestamp } }
     single<NetworkConnectivityObserver> { NetworkConnectivityObserver { flowOf(true) } }

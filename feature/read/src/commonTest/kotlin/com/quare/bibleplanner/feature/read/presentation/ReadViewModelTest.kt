@@ -350,6 +350,12 @@ internal class ReadViewModelTest {
             expected = listOf<NavigationCommand>(NavigationCommand.Navigate(ReaderAppearanceNavRoute)),
             actual = commands,
         )
+        assertEquals(
+            expected = listOf<Map<String, Any>>(mapOf("source" to "read_screen")),
+            actual = trackedEventParams
+                .filter { (name, _) -> name == "reader_appearance_opened" }
+                .map { (_, params) -> params },
+        )
     }
 
     @Test

@@ -8,7 +8,15 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.time.Duration
 
 sealed interface EpisodePlayerUiState {
-    data object Loading : EpisodePlayerUiState
+    /*
+     * Why: the video over the full width where the player has two columns; one column ignores it. Every state has it, so
+     * the page opens in its layout rather than change it once the episode loads.
+     */
+    val isTheaterModeEnabled: Boolean
+
+    data class Loading(
+        override val isTheaterModeEnabled: Boolean,
+    ) : EpisodePlayerUiState
 
     /*
      * Why: the episode no longer plays (stopped from the notification, an account change, a paywall the person left)
@@ -19,6 +27,7 @@ sealed interface EpisodePlayerUiState {
         val bookName: String,
         val episodeNumber: Int,
         val title: String?,
+        override val isTheaterModeEnabled: Boolean,
     ) : EpisodePlayerUiState
 
     /*
@@ -55,8 +64,7 @@ sealed interface EpisodePlayerUiState {
         val isSubtitlesEnabled: Boolean,
         val isSpeakerNameShown: Boolean,
         val isAutoPlayNextEnabled: Boolean,
-        // Why: the video over the full width where the player has two columns; one column ignores it.
-        val isTheaterModeEnabled: Boolean,
+        override val isTheaterModeEnabled: Boolean,
         val language: Language,
         val languages: List<Language>,
         val speed: Float,

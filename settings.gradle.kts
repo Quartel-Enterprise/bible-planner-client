@@ -20,6 +20,8 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        // Why: these filters don't keep Renovate from asking the other repositories for Google's groups: the package
+        // rule of renovate.json that names dl.google.com does, and lists fewer groups on purpose (see its description).
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -84,6 +86,7 @@ include(":core:chapter_study:testing")
 include(":core:study_unlock")
 include(":core:chapter_listening")
 include(":core:episodes")
+include(":core:legal")
 include(":feature:reading_plan")
 include(":feature:day")
 include(":feature:day_study")
@@ -140,6 +143,7 @@ include(":feature:books")
 include(":feature:book_details")
 include(":feature:episodes")
 include(":feature:release_notes")
+include(":feature:legal")
 include(":feature:donation")
 include(":feature:donation:pix_qr")
 include(":core:utils:json_reader")

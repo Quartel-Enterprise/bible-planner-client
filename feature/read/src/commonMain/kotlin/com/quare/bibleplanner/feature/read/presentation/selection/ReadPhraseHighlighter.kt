@@ -27,6 +27,7 @@ internal class ReadPhraseHighlighter(
     private val noticeDuration = 6.seconds
     private val editMutex = Mutex()
     private var lastEdit: PhraseHighlightEdit? = null
+    private var noticeEdit: PhraseHighlightEdit? = null
     private var strokeCount = 0
     private var noticeJob: Job? = null
 
@@ -60,16 +61,15 @@ internal class ReadPhraseHighlighter(
     }
 
     /*
-     * Why: a stroke still being written takes the place of the one the tap was for, and undoing that one after it would
-     * erase the newer words too. The notice stops leaving by itself meanwhile, or the tap would find nothing to undo.
+     * Why: a newer stroke still being written takes the place of the one the tap was for, so then nothing is undone. The
+     * notice leaves at the tap, and a UI that also dismisses it as it closes does not cancel the undo.
      */
     fun undo() {
-        val edit = lastEdit ?: return
-        noticeJob?.cancel()
+        val edit = noticeEdit ?: return
+        dismissNotice()
         scope.launch {
             editMutex.withLock {
                 if (lastEdit !== edit) return@withLock
-                dismissNotice()
                 selectionUseCases.undoPhraseHighlight(edit)
                 trackEvent(
                     name = AnalyticsEventNames.PHRASE_HIGHLIGHT_UNDONE,
@@ -81,13 +81,14 @@ internal class ReadPhraseHighlighter(
 
     fun dismissNotice() {
         noticeJob?.cancel()
-        lastEdit = null
+        noticeEdit = null
         notice.value = null
     }
 
     private fun showNotice(edit: PhraseHighlightEdit) {
         noticeJob?.cancel()
         lastEdit = edit
+        noticeEdit = edit
         strokeCount += 1
         notice.value = PhraseHighlightNoticeUiModel(strokeNumber = strokeCount)
         noticeJob = scope.launch {

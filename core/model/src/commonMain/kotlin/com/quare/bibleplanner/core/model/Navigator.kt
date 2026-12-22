@@ -53,6 +53,14 @@ class Navigator {
         send(NavigationCommand.NavigateBackFrom(route))
     }
 
+    /*
+     * Why: a screen can be done while another one covers it (the user became Pro while reading the terms opened from
+     * the paywall); its own entry leaves, and what is shown over it stays.
+     */
+    fun close(route: NavKey) {
+        send(NavigationCommand.Close(route))
+    }
+
     private fun send(command: NavigationCommand) {
         _commands.trySend(command)
     }

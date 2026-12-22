@@ -61,13 +61,15 @@ export function StageFit({ className, children }: { className?: string; children
   useLayoutEffect(() => {
     const box = boxRef.current
     const content = contentRef.current
-    if (!box || !content || typeof ResizeObserver === 'undefined') return
+    // Why: an observer only reports while its own window draws, and the stage also shows in a Picture-in-Picture window.
+    const Observer = box?.ownerDocument.defaultView?.ResizeObserver
+    if (!box || !content || !Observer) return
     const measure = () => {
       const height = content.offsetHeight
       setScale(height > box.clientHeight && height > 0 ? box.clientHeight / height : 1)
     }
     measure()
-    const observer = new ResizeObserver(measure)
+    const observer = new Observer(measure)
     observer.observe(box)
     observer.observe(content)
     return () => {
@@ -83,10 +85,15 @@ export function StageFit({ className, children }: { className?: string; children
   )
 }
 
-export function StageSubtitle({ subtitle }: { subtitle: EpisodeSubtitle }) {
+export function StageSubtitle({ subtitle, className }: { subtitle: EpisodeSubtitle; className?: string }) {
   const { episodePlayer: strings } = useMessages()
   return (
-    <p className="mx-auto max-w-[90%] rounded-md bg-black/62 px-[1cqw] py-[0.4cqw] text-center text-[1.9cqw] text-white">
+    <p
+      className={cn(
+        'mx-auto max-w-[90%] rounded-md bg-black/62 px-[1cqw] py-[0.4cqw] text-center text-[1.9cqw] text-white',
+        className,
+      )}
+    >
       {subtitle.speakerName && <strong>{strings.subtitleSpeaker(subtitle.speakerName)} </strong>}
       {subtitle.text}
     </p>

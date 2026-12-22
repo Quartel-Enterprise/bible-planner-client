@@ -62,6 +62,8 @@
 "settings" = "Player settings";
 "full_screen" = "Full screen";
 "exit_full_screen" = "Exit full screen";
+"theater_mode" = "Theater mode";
+"default_view" = "Default view";
 "time" = "%1$@ / %2$@";
 "transcript" = "Transcript";
 "close_transcript" = "Close transcript";

@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -32,8 +33,11 @@ internal class ReadSelectionHandler(
     private val phraseHighlighter: ReadPhraseHighlighter,
     private val scope: CoroutineScope,
 ) {
+    private var isHintSetAsSeen = false
+
     val selection: StateFlow<VerseSelection?> = selectionUseCases.observeVerseSelection()
 
+    // Why: the selection changes at every word a drag crosses, which leaves the prompts as they were.
     val prompts: Flow<PhrasePromptsUiModel> = combine(
         phraseHighlighter.notice,
         phraseHintRepository.observeIsPending(),
@@ -44,7 +48,7 @@ internal class ReadSelectionHandler(
             // Why: the panel of a selection and the message of a stylus stroke take the place the hint would.
             isHintShowable = isHintPending && selection == null && notice == null,
         )
-    }
+    }.distinctUntilChanged()
 
     fun clear() {
         selectionUseCases.clearVerseSelection()
@@ -221,7 +225,8 @@ internal class ReadSelectionHandler(
         event: ReadPhraseUiEvent.OnPhraseHandleMove,
         chapters: List<ReadChapterUiModel>,
     ) {
-        val current = selection.value?.takeIf(VerseSelection::isPhrase) ?: return
+        // Why: in vertical reading a handle dragged into the next chapter reports that chapter's verse numbers.
+        val current = selection.value?.takeIf { it.isPhrase && it.chapter == event.chapter } ?: return
         val start = current.getPhraseStart()
         val end = current.getPhraseEnd()
         selectionUseCases.selectPhrase(
@@ -249,9 +254,11 @@ internal class ReadSelectionHandler(
         )
     }
 
+    // Why: a drag asks at every word it crosses, and only the first one has something to write.
     private fun setHintAsSeen() {
+        if (isHintSetAsSeen) return
+        isHintSetAsSeen = true
         scope.launch {
-            // Why: a drag asks at every word it crosses, and only the first one has something to write.
             if (phraseHintRepository.observeIsPending().first()) phraseHintRepository.setAsSeen()
         }
     }

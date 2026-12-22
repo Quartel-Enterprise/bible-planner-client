@@ -101,6 +101,8 @@
     <string name="episode_player_settings">Ajustes del reproductor</string>
     <string name="episode_player_full_screen">Pantalla completa</string>
     <string name="episode_player_exit_full_screen">Salir de pantalla completa</string>
+    <string name="episode_player_theater_mode">Modo cine</string>
+    <string name="episode_player_default_view">Vista predeterminada</string>
     <string name="episode_player_position">Posición en el episodio</string>
     <string name="episode_player_time">%1$s / %2$s</string>
     <string name="episode_player_transcript">Transcripción</string>

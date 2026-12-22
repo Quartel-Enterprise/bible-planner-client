@@ -54,7 +54,7 @@ struct SubscriptionDetailsView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .navigationTitle(strings.text("subscription_title"))
+            .sheetNavigationTitle(strings.text("subscription_title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
