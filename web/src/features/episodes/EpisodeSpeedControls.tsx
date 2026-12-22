@@ -1,11 +1,9 @@
 import { Minus, Plus } from 'lucide-react'
-import { Dialog as DialogPrimitive } from 'radix-ui'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
-import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useRangeCommit } from '@/lib/useRangeCommit'
 import { cn } from '@/lib/utils'
-import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
 import { useSpeedNumber } from './usePlayerText'
 
@@ -42,7 +40,7 @@ function StepButton({
  * send the neighbour step the state holds, and the slider sends its speed once it is let go, while the speed on top
  * follows it. The panel stays open, so the person can try a few.
  */
-function SpeedControls({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+export function EpisodeSpeedControls({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   const { episodePlayer: strings } = useMessages()
   const valueNumber = useSpeedNumber(2)
   const presetNumber = useSpeedNumber(1)
@@ -55,26 +53,9 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
   const draggedSpeed = drag?.from === player.speed ? drag.speed : null
   const shownSpeed = draggedSpeed ?? player.speed
   const inputRef = useRef<HTMLInputElement>(null)
-  const latest = useRef({ speed: player.speed, events })
-  useEffect(() => {
-    latest.current = { speed: player.speed, events }
+  useRangeCommit(inputRef, (speed) => {
+    if (speed !== player.speed) events.handleSpeedChange(speed, 'slider')
   })
-  /*
-   * Why: the browser's own change event fires once per drag, wherever the pointer is let go, and once per key step,
-   * so the speed is sent once even when the release lands outside the slider.
-   */
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const onRelease = () => {
-      const speed = Number(input.value)
-      if (speed !== latest.current.speed) latest.current.events.handleSpeedChange(speed, 'slider')
-    }
-    input.addEventListener('change', onRelease)
-    return () => {
-      input.removeEventListener('change', onRelease)
-    }
-  }, [])
   const step = (speed: number) => {
     events.handleSpeedChange(speed, 'step')
   }
@@ -139,49 +120,5 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
         })}
       </div>
     </div>
-  )
-}
-
-/*
- * Why: a phone gets the panel as a drawer from the bottom; a wider window as a popover by the stage's top corner,
- * without a scrim, so the video stays in view. Escape, a click outside or a swipe down send the dismiss.
- */
-export function EpisodeSpeedPanel({
-  player,
-  events,
-  isPhone,
-}: {
-  player: EpisodePlayer
-  events: EpisodePlayerEvents
-  isPhone: boolean
-}) {
-  const { episodePlayer: strings } = useMessages()
-  const isTop = useIsTopScreen()
-  const onOpenChange = (open: boolean) => {
-    if (!open) events.handleSheetDismiss()
-  }
-  const controls = <SpeedControls player={player} events={events} />
-  if (isPhone) {
-    return (
-      <Drawer open={isTop} onOpenChange={onOpenChange}>
-        <DrawerContent aria-describedby={undefined}>
-          <DrawerTitle className="sr-only">{strings.speed}</DrawerTitle>
-          <div className="px-4 pt-3 pb-6">{controls}</div>
-        </DrawerContent>
-      </Drawer>
-    )
-  }
-  return (
-    <DialogPrimitive.Root open={isTop} modal={false} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          className="fixed top-20 right-4 z-50 w-80 rounded-xl border border-border bg-background p-3.5 pb-2 text-foreground shadow-lg outline-none"
-        >
-          <DialogPrimitive.Title className="sr-only">{strings.speed}</DialogPrimitive.Title>
-          {controls}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
   )
 }

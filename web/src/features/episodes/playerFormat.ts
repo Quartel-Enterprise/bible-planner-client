@@ -7,6 +7,12 @@ export const CONTROLS_HIDE_MS = 3000
 /** Below the tablet layout: the stage runs edge to edge and the gear's sheets rise from the bottom as a drawer. */
 export const PHONE_WIDTH_QUERY = '(max-width: 767px)'
 
+/** A phone on its side, as in the full screen: wider than the tablet layout starts, but no taller than a phone is wide. */
+export const PHONE_LANDSCAPE_QUERY = '(pointer: coarse) and (max-height: 500px)'
+
+/** How long a click waits for a second one, which skips or goes full screen, before it plays or pauses. */
+export const DOUBLE_CLICK_MS = 250
+
 /** How much a scene zooms across its length, and how far a panning one moves, as a share of the stage. */
 const KEN_BURNS_ZOOM = 0.12
 const PAN_SHIFT = 0.04

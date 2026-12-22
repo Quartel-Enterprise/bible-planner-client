@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterlistening.data.datasource.BrowserChapt
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioCacheDataSource
 import com.quare.bibleplanner.core.chapterlistening.data.service.BrowserAudioInterruptions
 import com.quare.bibleplanner.core.chapterlistening.data.service.BrowserChapterAudioPlayer
+import com.quare.bibleplanner.core.chapterlistening.data.service.BrowserEpisodeVolume
 import com.quare.bibleplanner.core.chapterlistening.data.service.BrowserListeningMediaSession
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
@@ -23,6 +24,7 @@ internal actual val platformChapterListeningModule: Module = module {
         )
     }
     singleOf(::BrowserAudioInterruptions)
+    singleOf(::BrowserEpisodeVolume)
     singleOf(::BrowserChapterAudioPlayer).bind<ChapterAudioPlayer>()
     singleOf(::BrowserListeningMediaSession).bind<ListeningMediaSession>()
 }

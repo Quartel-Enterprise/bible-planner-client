@@ -85,6 +85,30 @@ internal class ChapterListeningSettingsRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN nothing saved WHEN observing the episode theater mode THEN reads it off`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val isEnabled = repository.observeEpisodeTheaterModeEnabled().first()
+
+        // Then
+        assertFalse(isEnabled)
+    }
+
+    @Test
+    fun `GIVEN the episode theater mode turned on WHEN observing THEN reads it on`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.setEpisodeTheaterModeEnabled(true)
+
+        // Then
+        assertTrue(repository.observeEpisodeTheaterModeEnabled().first())
+    }
+
+    @Test
     fun `GIVEN each speed saved before the steps WHEN observing THEN reads it back unchanged`() = runTest {
         // Given
         val legacySpeeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)

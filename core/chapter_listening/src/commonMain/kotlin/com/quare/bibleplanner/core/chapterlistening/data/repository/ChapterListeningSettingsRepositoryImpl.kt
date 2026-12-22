@@ -19,6 +19,7 @@ internal class ChapterListeningSettingsRepositoryImpl(
     private val autoNextEnabledKey = booleanPreferencesKey("listening_auto_next_enabled")
     private val wordHighlightEnabledKey = booleanPreferencesKey("listening_word_highlight_enabled")
     private val episodeAutoPlayEnabledKey = booleanPreferencesKey("episode_autoplay_enabled")
+    private val episodeTheaterModeEnabledKey = booleanPreferencesKey("episode_theater_mode_enabled")
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = dataStore.data.map { preferences ->
         ChapterListeningSettingsModel(
@@ -58,6 +59,17 @@ internal class ChapterListeningSettingsRepositoryImpl(
     override suspend fun setEpisodeAutoPlayEnabled(isEnabled: Boolean) {
         dataStore.write(
             key = episodeAutoPlayEnabledKey,
+            value = isEnabled,
+        )
+    }
+
+    override fun observeEpisodeTheaterModeEnabled(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[episodeTheaterModeEnabledKey] == true }
+        .distinctUntilChanged()
+
+    override suspend fun setEpisodeTheaterModeEnabled(isEnabled: Boolean) {
+        dataStore.write(
+            key = episodeTheaterModeEnabledKey,
             value = isEnabled,
         )
     }

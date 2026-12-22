@@ -63,7 +63,9 @@
   --ring: #00207d;
 }
 
-:root[data-theme='dark'] {
+/* Why: the panel over the episode player's stage, artwork that is dark in the light theme too, asks for these itself. */
+:root[data-theme='dark'],
+:root:not([data-theme='dark']) [data-theme='dark'] {
   color-scheme: dark;
   --background: #09090b;
   --foreground: #fafafa;
@@ -86,7 +88,8 @@
   --sidebar: #18181b;
 }
 
-:root[data-theme='dark'][data-contrast='medium'] {
+:root[data-theme='dark'][data-contrast='medium'],
+:root[data-contrast='medium']:not([data-theme='dark']) [data-theme='dark'] {
   --foreground: #ffffff;
   --card-foreground: #ffffff;
   --popover-foreground: #ffffff;
@@ -99,7 +102,8 @@
   --ring: #d5daff;
 }
 
-:root[data-theme='dark'][data-contrast='high'] {
+:root[data-theme='dark'][data-contrast='high'],
+:root[data-contrast='high']:not([data-theme='dark']) [data-theme='dark'] {
   --foreground: #ffffff;
   --card-foreground: #ffffff;
   --popover-foreground: #ffffff;

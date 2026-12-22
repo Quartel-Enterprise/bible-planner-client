@@ -238,7 +238,7 @@ export interface EpisodeMiniPlayerDrag {
 }
 
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close' | 'undock'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'unmute' | 'close' | 'undock'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {
@@ -357,6 +357,8 @@ export interface EpisodePlayer {
   readonly isSpeakerNameShown: boolean
   /** Autoplay, the switch over the video, kept on the device; off, an episode that ends shows the next one without the countdown. */
   readonly isAutoPlayNextEnabled: boolean
+  /** The theater mode, kept on the device: the video over the full width where the page has two columns. */
+  readonly isTheaterModeEnabled: boolean
   readonly language: string
   readonly languages: readonly string[]
   readonly speed: number
@@ -431,6 +433,10 @@ export interface EpisodePlayerEvents {
   handleTranscriptOpen(): void
   handleTranscriptClose(): void
   handleAutoPlayNextToggle(isEnabled: boolean): void
+  handleTheaterModeToggle(isEnabled: boolean): void
+  /** Only report the volume let go and the mute: the page keeps them itself (episodeVolume.ts). */
+  handleVolumeChange(percent: number): void
+  handleMuteToggle(isMuted: boolean): void
   /** A row of the series in the player: it plays there, or opens the paywall when locked. */
   handleEpisodeRowClick(episodeNumber: number): void
   /** isFinished is what the episode is marked as. */

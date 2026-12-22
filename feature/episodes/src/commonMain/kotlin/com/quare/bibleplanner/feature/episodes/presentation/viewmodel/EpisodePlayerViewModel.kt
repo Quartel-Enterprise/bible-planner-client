@@ -22,7 +22,6 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCountdown
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeEndingTracker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
@@ -33,6 +32,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerPlaybackControls
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
@@ -49,6 +49,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSavedSwitchUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -93,7 +94,7 @@ class EpisodePlayerViewModel internal constructor(
     private val celebration: EpisodePlayerCelebration,
     private val uiStateMapper: EpisodePlayerUiStateMapper,
     private val linkShareFeedback: EpisodeLinkShareFeedback,
-    private val autoPlaySetting: EpisodeAutoPlaySetting,
+    private val savedSettings: EpisodePlayerSavedSettings,
     private val voteActions: EpisodePlayerVoteActions,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
@@ -123,6 +124,7 @@ class EpisodePlayerViewModel internal constructor(
             isSubtitlesEnabled = true,
             isSpeakerNameShown = false,
             isAutoPlayNextEnabled = true,
+            isTheaterModeEnabled = false,
             openSheet = null,
             countdownSeconds = null,
             hasCheckedPlayback = false,
@@ -160,11 +162,8 @@ class EpisodePlayerViewModel internal constructor(
                 )
         }
 
-    // Why: autoplay is the device's saved choice, so the screen waits for it rather than show or count down on a default.
-    private val localWithAutoPlay: Flow<EpisodePlayerLocalStateModel> = combine(
-        localState,
-        autoPlaySetting.observe(),
-    ) { local, isAutoPlayEnabled -> local.copy(isAutoPlayNextEnabled = isAutoPlayEnabled) }
+    // Why: the screen waits for the device's saved choices rather than show or count down on a default.
+    private val localWithSaved: Flow<EpisodePlayerLocalStateModel> = savedSettings.applyTo(localState)
 
     // Why: audio plays on unseen (screen off, background, covered), where no frame is drawn to follow it.
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
@@ -190,7 +189,7 @@ class EpisodePlayerViewModel internal constructor(
         ending,
         playbackController.observeFrameTicks(frameTick),
         input,
-        localWithAutoPlay,
+        localWithSaved,
         voteActions.observeVote(
             bookId = bookId,
             episodeNumbers = localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
@@ -241,7 +240,7 @@ class EpisodePlayerViewModel internal constructor(
         }
         val countdownTarget = celebration.observeCountdownTarget(
             ending = ending,
-            local = localWithAutoPlay,
+            local = localWithSaved,
             input = input,
             bookId = bookId,
         )
@@ -260,7 +259,10 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(event.lineNumber)
 
-            is EpisodePlayerUiEvent.OnTimelinePartsToggle -> Unit
+            is EpisodePlayerUiEvent.OnTimelinePartsToggle,
+            is EpisodePlayerUiEvent.OnVolumeChange,
+            is EpisodePlayerUiEvent.OnMuteToggle,
+            -> Unit
 
             EpisodePlayerUiEvent.OnRetryClick -> retry()
 
@@ -272,9 +274,7 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnTranscriptClose -> localState.update { it.copy(isTranscriptOpen = false) }
 
-            is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> viewModelScope.launch {
-                autoPlaySetting.set(event.isEnabled)
-            }
+            is EpisodePlayerSavedSwitchUiEvent -> viewModelScope.launch { savedSettings.set(event) }
 
             is EpisodePlayerUiEvent.OnSheetOpen -> localState.update { it.copy(openSheet = event.sheet) }
 

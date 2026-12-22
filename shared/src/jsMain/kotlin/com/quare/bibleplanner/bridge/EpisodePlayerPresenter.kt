@@ -96,6 +96,18 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled))
     }
 
+    fun handleVolumeChange(percent: Int) {
+        send(EpisodePlayerUiEvent.OnVolumeChange(percent))
+    }
+
+    fun handleMuteToggle(isMuted: Boolean) {
+        send(EpisodePlayerUiEvent.OnMuteToggle(isMuted))
+    }
+
+    fun handleTheaterModeToggle(isEnabled: Boolean) {
+        send(EpisodePlayerUiEvent.OnTheaterModeToggle(isEnabled))
+    }
+
     // Why: a row of the series in the player; it plays there, or opens the paywall when locked.
     fun handleEpisodeRowClick(episodeNumber: Int) {
         send(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber))

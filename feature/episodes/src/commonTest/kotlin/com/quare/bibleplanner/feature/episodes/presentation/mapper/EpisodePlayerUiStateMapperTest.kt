@@ -305,6 +305,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 isSubtitlesEnabled = true,
                 isSpeakerNameShown = false,
                 isAutoPlayNextEnabled = true,
+                isTheaterModeEnabled = false,
                 language = Language.ENGLISH,
                 languages = listOf(Language.ENGLISH),
                 speed = 1f,
@@ -748,6 +749,7 @@ internal class EpisodePlayerUiStateMapperTest {
             isAudioOnly = true,
             isTranscriptOpen = true,
             isAutoPlayNextEnabled = false,
+            isTheaterModeEnabled = true,
             openSheet = EpisodePlayerSheet.SPEED,
             countdownSeconds = 3,
         )
@@ -763,6 +765,7 @@ internal class EpisodePlayerUiStateMapperTest {
         assertTrue(loaded.isAudioOnly)
         assertTrue(loaded.isTranscriptOpen)
         assertEquals(false, loaded.isAutoPlayNextEnabled)
+        assertTrue(loaded.isTheaterModeEnabled)
         assertEquals(EpisodePlayerSheet.SPEED, loaded.openSheet)
         assertEquals(3, loaded.countdownSeconds)
     }
@@ -1719,6 +1722,7 @@ private fun local(
     isSubtitlesEnabled: Boolean = true,
     isSpeakerNameShown: Boolean = false,
     isAutoPlayNextEnabled: Boolean = true,
+    isTheaterModeEnabled: Boolean = false,
     openSheet: EpisodePlayerSheet? = null,
     countdownSeconds: Int? = null,
     hasCheckedPlayback: Boolean = false,
@@ -1729,6 +1733,7 @@ private fun local(
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
     isAutoPlayNextEnabled = isAutoPlayNextEnabled,
+    isTheaterModeEnabled = isTheaterModeEnabled,
     openSheet = openSheet,
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,

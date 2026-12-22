@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play, RotateCcw, RotateCw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play, RotateCcw, RotateCw, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
@@ -6,6 +6,7 @@ import type { EpisodeMiniPlayerMessages } from '@/i18n/messages'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { SceneImage } from './EpisodeStagePicture'
+import { getEpisodeVolume, saveEpisodeVolume, useEpisodeVolume, withMuteToggled } from './episodeVolume'
 import { dockedRectsIn, MINI_VIDEO_GAP, miniVideoArea, miniVideoRectIn, rememberMiniVideoCorner } from './miniVideo'
 import type {
   EpisodeMiniPlayerDrag,
@@ -51,6 +52,28 @@ function playLabelOf(status: string, strings: EpisodeMiniPlayerMessages): string
 
 const controlClass =
   'pointer-events-auto flex size-10 items-center justify-center rounded-full text-white outline-none hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-white/60 [&_svg]:size-5'
+
+// Why: an episode muted on the watch page plays on muted here, which says so and brings the sound back.
+function UnmuteButton({ onUnmute }: { onUnmute: () => void }) {
+  const { episodePlayer: strings } = useMessages()
+  const { isMuted } = useEpisodeVolume()
+  if (!isMuted) return null
+  return (
+    <button
+      type="button"
+      aria-label={strings.unmute}
+      title={strings.unmute}
+      className={controlClass}
+      onClick={() => {
+        saveEpisodeVolume(withMuteToggled(getEpisodeVolume()))
+        onUnmute()
+      }}
+    >
+      <VolumeX aria-hidden />
+    </button>
+  )
+}
+
 // Why: a drag let go keeps the video where it was dropped until its new place comes back from the ViewModel.
 const SETTLE_FALLBACK_MS = 150
 
@@ -200,9 +223,12 @@ export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Pro
                 <PlayIcon status={player.status} />
               </button>
             )}
-            <button type="button" aria-label={strings.stop} className={controlClass} onClick={send('close')}>
-              <X aria-hidden />
-            </button>
+            <div className="flex">
+              <UnmuteButton onUnmute={send('unmute')} />
+              <button type="button" aria-label={strings.stop} className={controlClass} onClick={send('close')}>
+                <X aria-hidden />
+              </button>
+            </div>
           </div>
           {player.progress != null && (
             <span

@@ -847,29 +847,47 @@ An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`
 `F9WebWatch`): the `episode_player` route, a framed screen under its breadcrumb (the tab, the book, the episode), owned
 by the Episodes tab (`tabOfKind`) or by Books when it was opened over a book. The presenter maps the state to plain
 values (times in seconds, enums as lower case keys, languages as locale tags) and takes keys back for the sheets, the
-language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls (minimize, the autoplay
-switch, subtitles, the gear, play or pause between the previous and next episodes, the position and length, full
-screen): the pointer or a tap shows them, and they hide 3 seconds after the last move while the episode plays. The
-autoplay switch says "Autoplay is on" or "Autoplay is off" over the picture for a moment, and the choice is kept on the
-device. A double click on either side skips 10 seconds, with "-10" or "+10" on that side, and a right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys
-and the episode's (mark as completed, open its first chapter in the reader). The position runs along the stage's bottom
-edge (the shared `SeekSlider`, which the chapter listening player uses too: a drag keeps its value and seeks once it is
-let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text scales with
-it, a size container. Each scene's picture is keyed by its `imageCacheKey` (the URL without its short-lived grant), so a
-renewed grant keeps the picture it shows, and one that failed, or a remembered URL that no longer loads, tries the
-scene's current URL. "Audio only" shows the episode's cover in place of the scenes; loading, a failure, the end with
-the next episode's countdown and a Pro next episode cover the stage with today's texts. Under it the title in the serif
-face, the book, episode and length, and the actions as outline buttons: Transcript (its icon alone on a phone) and
-Mark as completed. From 1024 pixels wide a card beside the stage holds the Episodes | Transcript tabs, whose choice is
-the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
+language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls: the pointer or a tap
+shows them, and they hide 3 seconds after the last move while the episode plays. From 768 pixels wide they are a video
+site's bar (`StageBar`) under the position: the previous episode, play or pause, the next one, the volume and the time
+on the left; the autoplay switch, subtitles, the gear, the theater mode and the full screen on the right; the way to the
+mini player stays at the top. There the mouse's click plays or pauses, and a double click in the middle of the stage
+goes full screen. A phone, upright or on its side, keeps large buttons in the middle and a tap that shows or hides them
+(`TouchStageControls`). The autoplay switch says "Autoplay is on" or "Autoplay is off" over the picture for a moment, and
+the choice is kept on the device. A double click on either side skips 10 seconds, with "-10" or "+10" on that side, and a
+right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys and the episode's
+(mark as completed, open its first chapter in the reader).
+
+The volume is the web's alone, since a phone or a computer app has the device's. `episodeVolume.ts` keeps it in
+`localStorage` and `RootEpisodeMiniPlayer` hands it to the shared player (`setEpisodeVolume`), which applies it to the
+episodes only: a chapter has no volume control of its own, so an episode left muted must not silence it. Safari on the
+iPhone and the iPad doesn't let a page set its volume, so there only the mute button shows. A phone's layout has no volume,
+only "Unmute" while the episode is muted, but a computer's window as narrow as a phone keeps it: the pointer tells them
+apart. The mini player shows "Unmute" too while its episode is muted.
+
+The theater mode (`isTheaterModeEnabled`, kept on the device by the shared player) exists only where the page has two
+columns: the stage takes the page's whole width, no taller than the window, with the details and the card under it. The
+page stays one tree with and without it, so the stage, which is the full screen's element, is never remounted.
+
+The position is the shared `SeekSlider`, which the chapter listening player uses too (a drag keeps its value and seeks
+once it is let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text
+scales with it, a size container. Each scene's picture is keyed by its `imageCacheKey` (the URL without its short-lived
+grant), so a renewed grant keeps the picture it shows, and one that failed, or a remembered URL that no longer loads,
+tries the scene's current URL. "Audio only" shows the episode's cover in place of the scenes; loading, a failure, the
+end with the next episode's countdown and a Pro next episode cover the stage with today's texts. Under it the title in
+the serif face, the book, episode and length, and the actions as outline buttons: Transcript (its icon alone on a phone)
+and Mark as completed. From 1024 pixels wide a card beside the stage holds the Episodes | Transcript tabs, whose choice
+is the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
 the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
-scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the
-spoken line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, T and I toggle
-the full screen, the subtitles and the transcript and minimize, except where a control uses those keys, a field is
-being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is speaking, audio language,
-sleep timer, audio only) as the app's dialog, or shadcn/ui's `Drawer` on a phone; a choice
-there replaces them with its own sheet. The sheets belong to the player's state, so Escape, the X, a swipe down and a
-click outside send the dismiss event.
+scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the spoken
+line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, M, T, R and I toggle the
+full screen, the subtitles, the sound, the theater mode and the transcript and minimize, except where a control uses
+those keys, a field is being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is
+speaking, audio language, sleep timer, audio only) in a panel over the picture, above the end of the bar
+(`EpisodeStagePanel`), or as shadcn/ui's `Drawer` on a phone; a choice there replaces them with its own sheet, and the
+panel's back arrow returns to them. The panel is drawn inside the stage rather than in a portal, so it also shows in the
+full screen, and always in the dark theme's colors, as the stage is. The sheets belong to the player's state, so Escape,
+the gear, a swipe down and a click outside send the dismiss event.
 
 The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
 buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is

@@ -233,6 +233,7 @@ internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMin
 internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = when (key) {
     "open" -> EpisodeMiniPlayerUiEvent.OnClick
     "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
+    "unmute" -> EpisodeMiniPlayerUiEvent.OnUnmuteClick
     "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
     "undock" -> EpisodeMiniPlayerUiEvent.OnDockedTabClick
     else -> null

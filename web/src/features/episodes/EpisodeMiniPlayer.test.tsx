@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { EpisodeMiniPlayer } from './EpisodeMiniPlayer'
+import { getEpisodeVolume, saveEpisodeVolume } from './episodeVolume'
 import type {
   EpisodeMiniPlayerDrag,
   EpisodeMiniPlayer as EpisodeMiniPlayerModel,
@@ -65,6 +66,20 @@ describe('EpisodeMiniPlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop episode' }))
 
     expect(onEvent.mock.calls).toEqual([['play_pause'], ['open'], ['close']])
+  })
+
+  it('says the episode is muted and brings its sound back', () => {
+    const { onEvent } = renderMiniPlayer(anEpisode())
+    expect(screen.queryByRole('button', { name: 'Unmute' })).toBeNull()
+    act(() => {
+      saveEpisodeVolume({ percent: 40, isMuted: true })
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unmute' }))
+
+    expect(getEpisodeVolume()).toEqual({ percent: 40, isMuted: false })
+    expect(onEvent.mock.calls).toEqual([['unmute']])
+    expect(screen.queryByRole('button', { name: 'Unmute' })).toBeNull()
   })
 
   it('offers to play while paused', () => {

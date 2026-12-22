@@ -62,6 +62,7 @@ class JsEpisodePlayer internal constructor(
     val isSubtitlesEnabled: Boolean,
     val isSpeakerNameShown: Boolean,
     val isAutoPlayNextEnabled: Boolean,
+    val isTheaterModeEnabled: Boolean,
     val language: String,
     val languages: Array<String>,
     val speed: Double,

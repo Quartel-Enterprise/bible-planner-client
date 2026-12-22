@@ -137,6 +137,7 @@ internal class EpisodePlayerUiStateMapper(
             isSubtitlesEnabled = local.isSubtitlesEnabled,
             isSpeakerNameShown = local.isSpeakerNameShown,
             isAutoPlayNextEnabled = local.isAutoPlayNextEnabled,
+            isTheaterModeEnabled = local.isTheaterModeEnabled,
             language = session.language,
             languages = details.languages,
             speed = playback.speed,

@@ -135,6 +135,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
     isAutoPlayNextEnabled = isAutoPlayNextEnabled,
+    isTheaterModeEnabled = isTheaterModeEnabled,
     language = language.toLocaleTag(),
     languages = languages.map { it.toLocaleTag() }.toTypedArray(),
     speed = speed.toDouble(),

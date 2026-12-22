@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EpisodePlayerContent } from './EpisodePlayerContent'
+import { getEpisodeVolume, saveEpisodeVolume } from './episodeVolume'
 import type { EpisodePlayer } from './model'
-import { CONTROLS_HIDE_MS } from './playerFormat'
+import { CONTROLS_HIDE_MS, DOUBLE_CLICK_MS } from './playerFormat'
 import { anElement, aPlayer, aPlayerState, aRow, fakePlayerEvents } from './testData'
 
 /** Makes the window match the queries this returns true for, as a desktop or a phone would. */
@@ -31,41 +32,74 @@ function stageOf(title = 'The fall'): HTMLElement {
   return screen.getByRole('region', { name: title })
 }
 
+const isWideQuery = (query: string) => query === '(min-width: 1024px)'
+
+/** Lets the browser's full screen work in jsdom, which has none, until the returned function puts it back. */
+function fakeFullScreen() {
+  let element: Element | null = null
+  const change = (next: Element | null) => {
+    element = next
+    document.dispatchEvent(new Event('fullscreenchange'))
+  }
+  const request = vi.fn(function (this: Element) {
+    change(this)
+    return Promise.resolve()
+  })
+  const exit = vi.fn(() => {
+    change(null)
+    return Promise.resolve()
+  })
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'requestFullscreen')
+  Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
+  Object.defineProperty(document, 'fullscreenElement', { get: () => element, configurable: true })
+  Object.defineProperty(document, 'exitFullscreen', { value: exit, configurable: true })
+  HTMLElement.prototype.requestFullscreen = request
+  return {
+    request,
+    exit,
+    restore: () => {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', original)
+      else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+      for (const key of ['fullscreenEnabled', 'fullscreenElement', 'exitFullscreen']) {
+        Reflect.deleteProperty(document, key)
+      }
+    },
+  }
+}
+
 describe('the watch page', () => {
+  beforeEach(() => {
+    saveEpisodeVolume({ percent: 100, isMuted: false })
+  })
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
-  it('toggles the full screen, the subtitles and the transcript, and minimizes, with F, C, T and I', () => {
-    const requestFullscreen = vi.fn(() => Promise.resolve())
-    // Why: put back as it was after the test, so the other tests see the browser's full screen as jsdom draws it.
-    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'requestFullscreen')
-    Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
-    HTMLElement.prototype.requestFullscreen = requestFullscreen
+  it('toggles the full screen, the subtitles and the transcript, mutes and minimizes, with F, C, R, M and I', () => {
+    const fullScreen = fakeFullScreen()
     try {
       const { events } = renderLoaded()
 
-      for (const key of ['f', 'c', 'T', 'i']) fireEvent.keyDown(document.body, { key })
+      for (const key of ['f', 'c', 'R', 'm', 'i']) fireEvent.keyDown(document.body, { key })
 
-      expect(requestFullscreen).toHaveBeenCalledOnce()
+      expect(fullScreen.request).toHaveBeenCalledOnce()
       expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
       expect(events.handleTranscriptOpen).toHaveBeenCalledOnce()
+      expect(events.handleMuteToggle).toHaveBeenCalledWith(true)
       expect(events.handleCloseClick).toHaveBeenCalledOnce()
     } finally {
-      if (original) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', original)
-      else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
-      Reflect.deleteProperty(document, 'fullscreenEnabled')
+      fullScreen.restore()
     }
   })
 
-  it('leaves the letters to a field being typed in, and closes an open transcript with T', () => {
+  it('leaves the letters to a field being typed in, and closes an open transcript with R', () => {
     const { events } = renderLoaded({ isTranscriptOpen: true })
     const field = document.createElement('input')
     document.body.append(field)
 
     fireEvent.keyDown(field, { key: 'c' })
-    fireEvent.keyDown(document.body, { key: 't' })
+    fireEvent.keyDown(document.body, { key: 'r' })
     field.remove()
 
     expect(events.handleSubtitlesToggle).not.toHaveBeenCalled()
@@ -149,7 +183,7 @@ describe('the watch page', () => {
     fireEvent.contextMenu(stageOf())
     const menu = screen.getByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: /Minimize player/ }).textContent).toContain('I')
-    expect(within(menu).getByRole('menuitem', { name: /Open transcript/ }).textContent).toContain('T')
+    expect(within(menu).getByRole('menuitem', { name: /Open transcript/ }).textContent).toContain('R')
     fireEvent.click(within(menu).getByRole('menuitem', { name: /Hide subtitles/ }))
 
     expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
@@ -282,6 +316,306 @@ describe('the watch page', () => {
 
     // Why: the first click hides them; the second, part of the double click, doesn't bring them back.
     expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).not.toBeNull()
+  })
+
+  it('turns the theater mode on and off with its button and with T where the page has two columns', () => {
+    matchQueries(isWideQuery)
+    const { events, view } = renderLoaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Theater mode' }))
+    fireEvent.keyDown(document.body, { key: 't' })
+    expect(events.handleTheaterModeToggle).toHaveBeenCalledTimes(2)
+    expect(events.handleTheaterModeToggle).toHaveBeenLastCalledWith(true)
+
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isTheaterModeEnabled: true }))} events={events} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Default view' }))
+    expect(events.handleTheaterModeToggle).toHaveBeenLastCalledWith(false)
+    expect(screen.getByRole('tab', { name: 'Episodes', selected: true })).toBeTruthy()
+  })
+
+  it("offers the theater mode in the stage's menu too", () => {
+    matchQueries(isWideQuery)
+    const { events } = renderLoaded()
+
+    fireEvent.contextMenu(stageOf())
+    const item = screen.getByRole('menuitem', { name: /Theater mode/ })
+    expect(item.textContent).toContain('T')
+    fireEvent.click(item)
+
+    expect(events.handleTheaterModeToggle).toHaveBeenCalledWith(true)
+  })
+
+  it('has no theater mode in one column, even with it saved on', () => {
+    const { events } = renderLoaded({ isTheaterModeEnabled: true })
+
+    fireEvent.keyDown(document.body, { key: 't' })
+    fireEvent.contextMenu(stageOf())
+
+    expect(screen.queryByRole('button', { name: 'Default view', hidden: true })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Default view/ })).toBeNull()
+    expect(events.handleTheaterModeToggle).not.toHaveBeenCalled()
+  })
+
+  it('keeps the same stage element when the theater mode turns on, so the full screen is never lost', () => {
+    matchQueries(isWideQuery)
+    const { events, view } = renderLoaded()
+    const stage = stageOf()
+
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isTheaterModeEnabled: true }))} events={events} />)
+
+    expect(stageOf()).toBe(stage)
+  })
+
+  it('keeps the full screen while the settings open inside the stage, without the theater mode there', () => {
+    matchQueries(isWideQuery)
+    const fullScreen = fakeFullScreen()
+    try {
+      const { events, view } = renderLoaded()
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+      expect(screen.queryByRole('button', { name: 'Theater mode' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Player settings' }))
+      expect(events.handleSheetOpen).toHaveBeenCalledWith('settings')
+      expect(fullScreen.exit).not.toHaveBeenCalled()
+      view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'settings' }))} events={events} />)
+
+      expect(within(stageOf()).getByRole('dialog', { name: 'Player settings' })).toBeTruthy()
+    } finally {
+      fullScreen.restore()
+    }
+  })
+
+  it('goes back from a choice to the settings with the arrow, and the gear closes them', () => {
+    const { events } = renderLoaded({ openSheet: 'speed' })
+    const panel = within(stageOf()).getByRole('dialog', { name: 'Speed' })
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Back to settings' }))
+    expect(events.handleSheetOpen).toHaveBeenCalledWith('settings')
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings', expanded: true }))
+
+    expect(events.handleSheetDismiss).toHaveBeenCalledOnce()
+  })
+
+  it('has no way back on the settings themselves, and Escape closes them', () => {
+    const { events } = renderLoaded({ openSheet: 'settings' })
+
+    expect(screen.queryByRole('button', { name: 'Back to settings' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    expect(events.handleSheetDismiss).toHaveBeenCalledOnce()
+  })
+
+  it('gives the gear its focus back after the keyboard closes the settings past the countdown', () => {
+    vi.useFakeTimers()
+    const { events, view } = renderLoaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings' }), { detail: 0 })
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'settings' }))} events={events} />)
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS * 2)
+    })
+
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer())} events={events} />)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    const gear = screen.getByRole('button', { name: 'Player settings' })
+    expect(gear.closest('[inert]')).toBeNull()
+    expect(document.activeElement).toBe(gear)
+  })
+
+  it("plays or pauses on the mouse's click, but not on a double click, which goes full screen in the middle", () => {
+    vi.useFakeTimers()
+    const fullScreen = fakeFullScreen()
+    try {
+      const { events } = renderLoaded()
+      const stage = stageOf()
+      vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 900 } as DOMRect)
+      fireEvent.pointerDown(stage, { pointerType: 'mouse' })
+      fireEvent.click(stage, { detail: 1 })
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+      })
+      expect(events.handlePlayPauseClick).toHaveBeenCalledOnce()
+
+      fireEvent.click(stage, { detail: 1 })
+      fireEvent.click(stage, { detail: 2 })
+      fireEvent.doubleClick(stage, { clientX: 450 })
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+      })
+
+      expect(events.handlePlayPauseClick).toHaveBeenCalledOnce()
+      expect(fullScreen.request).toHaveBeenCalledOnce()
+    } finally {
+      fullScreen.restore()
+    }
+  })
+
+  it('takes back the play or pause of a double click slower than the wait for its second click', () => {
+    vi.useFakeTimers()
+    const { events } = renderLoaded()
+    const stage = stageOf()
+    fireEvent.pointerDown(stage, { pointerType: 'mouse' })
+    fireEvent.click(stage, { detail: 1 })
+    act(() => {
+      vi.advanceTimersByTime(DOUBLE_CLICK_MS + 100)
+    })
+
+    fireEvent.click(stage, { detail: 2 })
+    act(() => {
+      vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+    })
+
+    expect(events.handlePlayPauseClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives Space and the arrows back to the player once the mouse lets the volume slider go', () => {
+    vi.useFakeTimers()
+    vi.spyOn(HTMLMediaElement.prototype, 'volume', 'get').mockReturnValue(0.5)
+    renderLoaded()
+    const slider = screen.getByRole('slider', { name: 'Volume' })
+    fireEvent.pointerDown(slider, { pointerType: 'mouse' })
+    act(() => {
+      slider.focus()
+    })
+
+    fireEvent.pointerUp(document.body, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    expect(document.activeElement).not.toBe(slider)
+  })
+
+  it('keeps the controls while a slider is dragged, held still or past the edge of the stage', () => {
+    vi.useFakeTimers()
+    renderLoaded()
+    const slider = screen.getByRole('slider', { name: 'Position' })
+    const isHidden = () => slider.closest('[inert]') !== null
+
+    fireEvent.pointerDown(slider, { pointerType: 'mouse' })
+    fireEvent.pointerLeave(stageOf(), { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS * 2)
+    })
+    expect(isHidden()).toBe(false)
+    fireEvent.pointerUp(document.body, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS)
+    })
+
+    expect(isHidden()).toBe(true)
+  })
+
+  it('drops the play or pause of a click on the picture when a control is pressed right after it', () => {
+    vi.useFakeTimers()
+    const { events } = renderLoaded()
+    const next = screen.getByRole('button', { name: 'Next episode' })
+    fireEvent.pointerDown(stageOf(), { pointerType: 'mouse' })
+    fireEvent.click(stageOf(), { detail: 1 })
+
+    fireEvent.pointerDown(next, { pointerType: 'mouse' })
+    fireEvent.click(next, { detail: 1 })
+    act(() => {
+      vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+    })
+
+    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+  })
+
+  it('leaves the focus where leaving the settings put it', () => {
+    vi.useFakeTimers()
+    const { events, view } = renderLoaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings' }), { detail: 0 })
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'settings' }))} events={events} />)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    const share = screen.getByRole('button', { name: 'Share' })
+    act(() => {
+      share.focus()
+    })
+    expect(events.handleSheetDismiss).toHaveBeenCalledOnce()
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer())} events={events} />)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    expect(document.activeElement).toBe(share)
+  })
+
+  it('does not pause on the click that closes the open settings', () => {
+    vi.useFakeTimers()
+    const { events } = renderLoaded({ openSheet: 'settings' })
+    const stage = stageOf()
+
+    fireEvent.pointerDown(stage, { pointerType: 'mouse' })
+    fireEvent.click(stage, { detail: 1 })
+    act(() => {
+      vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+    })
+
+    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+  })
+
+  it('follows the volume slider as it moves and reports it once it is let go', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'volume', 'get').mockReturnValue(0.5)
+    const { events } = renderLoaded()
+    const slider = screen.getByRole('slider', { name: 'Volume' })
+
+    fireEvent.input(slider, { target: { value: '40' } })
+    expect(getEpisodeVolume()).toEqual({ percent: 40, isMuted: false })
+    expect(events.handleVolumeChange).not.toHaveBeenCalled()
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+
+    expect(events.handleVolumeChange).toHaveBeenCalledExactlyOnceWith(40)
+  })
+
+  it('mutes and brings the sound back with the volume button', () => {
+    const { events } = renderLoaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unmute' }))
+
+    expect(events.handleMuteToggle.mock.calls).toEqual([[true], [false]])
+    expect(getEpisodeVolume().isMuted).toBe(false)
+  })
+
+  it('keeps the large buttons of a phone, with the sound button only while the episode is muted', () => {
+    matchQueries((query) => query === '(max-width: 767px)')
+    renderLoaded()
+    expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull()
+    expect(screen.queryByRole('slider', { name: 'Volume' })).toBeNull()
+
+    act(() => {
+      saveEpisodeVolume({ percent: 100, isMuted: true })
+    })
+
+    expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy()
+  })
+
+  it("keeps the volume in a computer's window as narrow as a phone", () => {
+    matchQueries((query) => query === '(max-width: 767px)' || query === '(pointer: fine)')
+    renderLoaded()
+
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy()
+  })
+
+  it('does not go full screen on a double click on the card that covers the stage', () => {
+    const fullScreen = fakeFullScreen()
+    try {
+      renderLoaded({ status: 'failed' })
+      const stage = stageOf()
+      vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 900 } as DOMRect)
+
+      fireEvent.doubleClick(stage, { clientX: 450 })
+
+      expect(fullScreen.request).not.toHaveBeenCalled()
+    } finally {
+      fullScreen.restore()
+    }
   })
 
   it('says the sleep timer stops at the end of the episode in the settings', () => {
