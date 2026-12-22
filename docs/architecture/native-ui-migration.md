@@ -630,7 +630,9 @@ with the SwiftUI screens, without Compose:
   of a narrowed tab view (`NativeRootPageController`'s trailing pane; `ListSidePane.paneWidth` gives the list 380
   points on an iPad, half an open Duo, and 300 beside the Mac's sidebar). The narrowed list drops to one column by
   itself. The root finds the book by its screen, a `BesideListScreen`: beside the list it closes with an X, and on
-  the Mac it leaves the window's title and toolbar to the list (no scene bridging) and draws its own header. One
+  the Mac it leaves the window's title and toolbar to the list and draws its own header. There the book keeps a page of
+  its own (`NativeRootController.panePage`), laid over the room the main page leaves at its trailing side, so a window
+  that narrows or widens only changes that page's frame and bar and its view never leaves the window. One
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
   switch or the Mac's Back command pops it too. A page pushed from the book (the reader) covers both.
 - The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
@@ -1396,6 +1398,9 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   screens are disposed after it. A study never feeds the toolbar (`makePageController(bridgesToWindow: false)`):
   beside the reader it shows no back button or title, and alone it draws them in its own header, so the
   window never shows two back buttons.
+- The Mac root never renders inside its own layout pass, where a change to the window's toolbar makes AppKit throw: a
+  layout that crosses a width class or the width of the pane beside a list schedules the render for the next turn
+  (`renderAfterLayout`), and until then `layoutPages` places the pages by the window's new size.
 
 The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
 [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
