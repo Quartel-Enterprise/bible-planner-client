@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashRepo
 import com.quare.bibleplanner.core.provider.koin.commonKoinInitializer
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
+import com.quare.bibleplanner.domain.usecase.PreferenceSyncUseCases
 import com.quare.bibleplanner.domain.usecase.impl.InitializeAppContentUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
@@ -26,6 +27,7 @@ import org.koin.mp.KoinPlatform
 
 private val appModule = module {
     factoryOf(::ObserveSelectedVersionUseCase)
+    factoryOf(::PreferenceSyncUseCases)
     factoryOf(::InitializeAppContentUseCase).bind<InitializeAppContent>()
     viewModelOf(::AppViewModel)
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
@@ -50,7 +50,9 @@ describe('EpisodePlayerContent', () => {
     const { events } = renderPlayer(aPlayerState(aPlayer()))
     const setHidden = (isHidden: boolean) => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: isHidden })
-      document.dispatchEvent(new Event('visibilitychange'))
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
     }
 
     setHidden(true)

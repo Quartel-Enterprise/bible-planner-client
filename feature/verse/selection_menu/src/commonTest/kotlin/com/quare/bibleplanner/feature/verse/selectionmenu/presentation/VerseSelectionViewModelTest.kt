@@ -1495,6 +1495,7 @@ internal class VerseSelectionViewModelTest {
                             flowOf(
                                 ChapterAnnotations(
                                     highlightColorByVerse = emptyMap(),
+                                    highlightRangesByVerse = emptyMap(),
                                     savedVerseNumbers = emptySet(),
                                     noteIdByVerse = noteIdByVerse,
                                     noteVerseNumbersById = noteIdByVerse.entries.groupBy(

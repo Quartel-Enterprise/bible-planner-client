@@ -3,6 +3,8 @@ package com.quare.bibleplanner.core.chapterlistening.domain.usecase
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioWordModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
+import com.quare.bibleplanner.core.utils.findWordEnd
+import com.quare.bibleplanner.core.utils.isWordStart
 
 class GetListeningWordsUseCase {
     operator fun invoke(
@@ -52,14 +54,10 @@ class GetListeningWordsUseCase {
         val starts = words.map { word -> word.offset - shift }
         return words.mapIndexed { index, word ->
             val start = starts[index]
-            val isAtWordStart = isWordStart(
-                text = text,
-                index = start,
-            )
-            val range = if (isAtWordStart) {
+            // Why: a text that changed after the audio was made would otherwise highlight the wrong letters or half a word.
+            val range = if (text.isWordStart(start)) {
                 val limit = starts.getOrNull(index + 1)?.coerceIn(start + 1, text.length) ?: text.length
-                start until findWordEnd(
-                    text = text,
+                start until text.findWordEnd(
                     start = start,
                     limit = limit,
                 )
@@ -68,29 +66,5 @@ class GetListeningWordsUseCase {
             }
             word to range
         }
-    }
-
-    // Why: a text that changed after the audio was made would otherwise highlight the wrong letters or half a word.
-    private fun isWordStart(
-        text: String,
-        index: Int,
-    ): Boolean = index in text.indices &&
-        text[index].isLetterOrDigit() &&
-        (index == 0 || !text[index - 1].isLetterOrDigit())
-
-    private fun findWordEnd(
-        text: String,
-        start: Int,
-        limit: Int,
-    ): Int {
-        var end = start
-        while (end < limit && (text[end].isLetterOrDigit() || text[end] in WORD_JOINERS)) end++
-        // Why: a joiner at the end is a closing quote or a dash, not part of the word.
-        while (text[end - 1] in WORD_JOINERS) end--
-        return end
-    }
-
-    private companion object {
-        const val WORD_JOINERS = "'’-"
     }
 }

@@ -33,6 +33,7 @@ internal fun ReadTopBar(
     isTitleVisible: Boolean,
     isOpeningChapterStudy: Boolean,
     isChapterStudyBeside: Boolean,
+    isAppearanceInMenu: Boolean,
     settings: ReaderSettingsModel,
     topAppBarScrollBehavior: TopAppBarScrollBehavior,
     onEvent: (ReadUiEvent) -> Unit,
@@ -65,7 +66,9 @@ internal fun ReadTopBar(
             ReadBackButton(onClick = { onEvent(ReadUiEvent.OnArrowBackClick) })
         },
         actions = {
-            ReaderAppearanceButton(onClick = { onEvent(ReadUiEvent.OnAppearanceClick) })
+            if (!isAppearanceInMenu) {
+                ReaderAppearanceButton(onClick = { onEvent(ReadUiEvent.OnAppearanceClick) })
+            }
             if (!isChapterStudyBeside) {
                 ChapterStudyPill(
                     isLoading = isOpeningChapterStudy,
@@ -87,6 +90,7 @@ internal fun ReadTopBar(
             )
             ReadMoreOptionsButton(
                 settings = settings,
+                isAppearanceInMenu = isAppearanceInMenu,
                 onEvent = onEvent,
             )
         },

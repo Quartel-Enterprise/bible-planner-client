@@ -82,6 +82,7 @@ class VerseSelectionViewModel internal constructor(
      */
     private val emptyAnnotations = ChapterAnnotations(
         highlightColorByVerse = emptyMap(),
+        highlightRangesByVerse = emptyMap(),
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),

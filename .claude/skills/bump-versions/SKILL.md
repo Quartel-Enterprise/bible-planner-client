@@ -54,8 +54,8 @@ skipped.
 
 ## The pins that move together or stay put
 
-Read the comment above each `[versions]` line before moving it: a comment that explains a pin
-(`play-hsdp`, for instance) wins over the script's `BUMP`.
+Read the comment above each `[versions]` line before moving it: a comment that explains a pin wins
+over the script's `BUMP`.
 Keep each comment true after the bump, and drop a workaround whose reason the bump removes.
 
 - **`kotlin`** is shared by the Kotlin plugins and the Compose compiler. **`ksp`** has its own line

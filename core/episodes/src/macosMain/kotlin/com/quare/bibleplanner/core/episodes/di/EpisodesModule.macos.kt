@@ -8,5 +8,5 @@ import org.koin.dsl.module
 
 internal actual val platformEpisodesModule: Module = module {
     single<EpisodeDownloadKeeper> { InProcessEpisodeDownloadKeeper() }
-    single { createExcludedFromBackupDirectory(resolveAppDataDirectory()) }
+    single { createEpisodeDownloadDirectory(resolveAppDataDirectory()) }
 }

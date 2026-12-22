@@ -171,11 +171,7 @@ private struct BooksContent: View {
                 zoomableGrid(state: state, density: kind)
             }
         }
-        .onGeometryChange(for: Bool.self) { geometry in
-            geometry.size.width >= wideMinWidth
-        } action: { isWide in
-            self.isWide = isWide
-        }
+        .readsWidth(atLeast: wideMinWidth, $isWide)
         #if os(macOS)
         // The View menu's ⌘+ and ⌘− (MacApp), which only the books on screen answer.
         .onAppear { isOnScreen = true }

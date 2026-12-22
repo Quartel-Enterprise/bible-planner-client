@@ -196,6 +196,7 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
         percent = percent,
         isCompleted = isCompleted,
         continueAction = continueAction?.toJs(),
+        isContinueLoading = isContinueLoading,
     )
 }
 
@@ -207,6 +208,7 @@ private fun createEmptySectionState(status: String): JsBookEpisodesSectionState 
     percent = 0,
     isCompleted = false,
     continueAction = null,
+    isContinueLoading = false,
 )
 
 private fun SeriesContinueUiModel.toJs(): JsSeriesContinue = JsSeriesContinue(

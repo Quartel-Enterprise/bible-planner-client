@@ -21,6 +21,8 @@ struct EpisodeWatchStage: View {
     let strings: EpisodePlayerText
     let isFullScreen: Bool
     let onFullScreenToggle: () -> Void
+    /// Turns theater mode on or off; nil hides its button, where the page has one column or no video to widen.
+    var onTheaterModeToggle: (() -> Void)? = nil
     var onPanelClick: (() -> Void)? = nil
     var hasControls = true
     /// The video's menu, opened by a right-click or a long press anywhere on the stage but its progress bar.
@@ -184,6 +186,7 @@ struct EpisodeWatchStage: View {
                         isFullScreen: isFullScreen,
                         shownSeconds: scrubFraction.map { $0 * state.durationSeconds } ?? state.positionSeconds,
                         onFullScreenToggle: touching(onFullScreenToggle),
+                        onTheaterModeToggle: onTheaterModeToggle.map(touching),
                         onPanelClick: onPanelClick.map { onClick in
                             {
                                 areControlsShown = false
@@ -291,6 +294,7 @@ private struct StageControls: View {
     let isFullScreen: Bool
     let shownSeconds: Double
     let onFullScreenToggle: () -> Void
+    let onTheaterModeToggle: (() -> Void)?
     let onPanelClick: (() -> Void)?
     let onMinimize: () -> Void
     let onAutoPlayToggle: () -> Void
@@ -379,6 +383,13 @@ private struct StageControls: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let onPanelClick {
                 StageSymbolButton(systemImage: "list.bullet.rectangle", label: strings.text("panel"), action: onPanelClick)
+            }
+            if let onTheaterModeToggle {
+                StageSymbolButton(
+                    systemImage: state.theaterModeSymbol,
+                    label: strings.text(state.theaterModeLabelKey),
+                    action: onTheaterModeToggle
+                )
             }
             // Audio only has no video to fill the screen with.
             if !state.isAudioOnly {

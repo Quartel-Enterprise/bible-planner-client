@@ -23,6 +23,10 @@ internal class FakeEpisodesRepository(
     var catalogResult: EpisodeCatalogResultModel? = null
     var catalogFetchCount = 0
 
+    // Why: what the server answers when it isn't results, which holds the downloads' series too.
+    val publishedResults = mutableMapOf<BookId, EpisodeSeriesResultModel>()
+    val savedResults = mutableMapOf<BookId, EpisodeSeriesResultModel>()
+
     override suspend fun fetchCatalog(): EpisodeCatalogResultModel {
         catalogFetchCount++
         fetchGate?.await()
@@ -38,6 +42,13 @@ internal class FakeEpisodesRepository(
         fetchGate?.await()
         return results.getValue(bookId)
     }
+
+    override suspend fun fetchPublishedSeries(bookId: BookId): EpisodeSeriesResultModel {
+        val downloadedOrPublished = fetchSeries(bookId)
+        return publishedResults[bookId] ?: downloadedOrPublished
+    }
+
+    override suspend fun findSavedSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel? = savedResults[bookId]
 
     override suspend fun fetchEpisodeMedia(
         bookId: BookId,

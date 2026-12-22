@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Crop169
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -67,7 +69,7 @@ private val fullScreenBottomRowPadding = 44.dp
  * between the previous and next episodes in the middle, the time and full screen at the bottom, above the progress bar
  * the stage keeps drawing. Full screen leaves it at the top instead, beside the episode's title, lifts the bottom row
  * over the bar it raises, and onPanelClick adds the button that opens the episodes and the transcript beside a phone's
- * full screen stage.
+ * full screen stage. onTheaterModeToggle adds the theater mode's button where the page has two columns.
  */
 @Composable
 internal fun BoxScope.EpisodeStageControlsOverlay(
@@ -75,6 +77,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     isFullScreen: Boolean,
     shownPosition: Duration,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     onPanelClick: (() -> Unit)?,
     onAutoPlayToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
@@ -148,6 +151,23 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             StageIconButton(
                 icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                 label = stringResource(R.string.episode_player_panel),
+                onClick = onClick,
+            )
+        }
+        onTheaterModeToggle?.let { onClick ->
+            StageIconButton(
+                icon = if (state.isTheaterModeEnabled) {
+                    Icons.AutoMirrored.Outlined.ViewSidebar
+                } else {
+                    Icons.Rounded.Crop169
+                },
+                label = stringResource(
+                    if (state.isTheaterModeEnabled) {
+                        R.string.episode_player_default_view
+                    } else {
+                        R.string.episode_player_theater_mode
+                    },
+                ),
                 onClick = onClick,
             )
         }

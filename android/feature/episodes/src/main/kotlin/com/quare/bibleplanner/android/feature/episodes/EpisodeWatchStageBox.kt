@@ -94,6 +94,7 @@ internal fun EpisodeWatchStageBox(
     hasControls: Boolean,
     controlsShownState: MutableState<Boolean>,
     onFullScreenToggle: () -> Unit,
+    onTheaterModeToggle: (() -> Unit)?,
     onPanelClick: (() -> Unit)?,
     onPanelDismiss: (() -> Unit)?,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
@@ -282,6 +283,12 @@ internal fun EpisodeWatchStageBox(
                             onFullScreenToggle = {
                                 lastTouch++
                                 onFullScreenToggle()
+                            },
+                            onTheaterModeToggle = onTheaterModeToggle?.let { onToggle ->
+                                {
+                                    lastTouch++
+                                    onToggle()
+                                }
                             },
                             onPanelClick = onPanelClick?.let { onClick ->
                                 {

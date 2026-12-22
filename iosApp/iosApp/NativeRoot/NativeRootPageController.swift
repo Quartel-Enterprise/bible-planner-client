@@ -17,11 +17,13 @@ final class NativeRootPageController: PlatformViewController {
     private let mainController: PlatformViewController
     private var detail: RootEntryRecord?
     private var panel: RootEntryRecord?
-    /// A screen beside the main one, at its trailing side (a book beside the Books list), and how wide.
+    /// A screen beside the main one, at its trailing side, and how wide: a book beside the Books list or a profile
+    /// screen beside the Profile tab. On the Mac the book is a page the root lays over the room this one leaves it, so
+    /// there is a width without a screen.
     private var trailingPane: RootEntryRecord?
     private var trailingPaneWidth: CGFloat = 0
     private let trailingPaneSeparator = SeparatorLineView()
-    /// Whether another page covers this one (the Mac), which hides the book beside the list and its separator.
+    /// Whether another page covers this one (the Mac), which hides the pane beside the tabs and its separator.
     private var isCovered = false
     private var isWide = false
     private var readingFraction: CGFloat = 0.4
@@ -72,12 +74,10 @@ final class NativeRootPageController: PlatformViewController {
     #if os(macOS)
     /// Takes the page's bar away while another page covers it, and hides the page, without taking it out of the
     /// window (`PageCover`). The study and the verse selection never feed the window's bar. A book beside the list
-    /// never does either: its `pageBar` stays out for good, the list's title and items holding the bar, and its own
-    /// header closing it. It is covered only with the page, so it knows when it is on screen (`reportsShown`).
-    func setCovered(_ isCovered: Bool, isHidden: Bool) {
-        let covers = [(mainController, false), (trailingPane?.screen?.viewController, true)]
-        for (controller, isBarSuppressed) in covers {
-            guard let cover = (controller as? PageHostingController)?.cover else { continue }
+    /// doesn't either (`isBarSuppressed`): the list's title and items hold the bar, and its own header closes it. It is
+    /// covered only with the list, so it knows when it is on screen (`reportsShown`).
+    func setCovered(_ isCovered: Bool, isHidden: Bool, isBarSuppressed: Bool = false) {
+        if let cover = (mainController as? PageHostingController)?.cover {
             // Only on a change: every assignment of an observed property updates the screen's SwiftUI body.
             if cover.isCovered != isCovered {
                 cover.isCovered = isCovered
@@ -86,7 +86,7 @@ final class NativeRootPageController: PlatformViewController {
                 cover.isBarSuppressed = isBarSuppressed
             }
         }
-        // The tabs stay on screen for their sidebar, but the book beside the list goes under the page with their content.
+        // The tabs stay on screen for their sidebar, but the pane beside them goes under the page with their content.
         if self.isCovered != isCovered {
             self.isCovered = isCovered
             view.invalidateLayout()
@@ -94,6 +94,13 @@ final class NativeRootPageController: PlatformViewController {
         if view.isHidden != isHidden {
             view.isHidden = isHidden
         }
+    }
+
+    /// Follows the window as it resizes, before the root's next render.
+    func setTrailingPaneWidth(_ width: CGFloat) {
+        guard trailingPaneWidth != width else { return }
+        trailingPaneWidth = width
+        view.invalidateLayout()
     }
     #endif
 
@@ -198,16 +205,19 @@ final class NativeRootPageController: PlatformViewController {
 
     private func layoutPanes() {
         let bounds = view.bounds
-        trailingPaneSeparator.isHidden = trailingPane == nil || isCovered
-        if let paneController = trailingPane?.screen?.viewController {
+        let hasTrailingPane = trailingPaneWidth > 0
+        trailingPaneSeparator.isHidden = !hasTrailingPane || isCovered
+        if hasTrailingPane {
             // The main screen keeps the room the pane leaves, with its own bars: the tab bar and the list's search
             // and filters stay in reach beside the pane.
             divider.isHidden = true
-            paneController.view.isHidden = isCovered
             let width = min(trailingPaneWidth, bounds.width)
             let paneX = bounds.width - width
             setFrame(of: mainController.view, CGRect(x: 0, y: 0, width: paneX, height: bounds.height))
-            setFrame(of: paneController.view, CGRect(x: paneX, y: 0, width: width, height: bounds.height))
+            if let paneController = trailingPane?.screen?.viewController {
+                paneController.view.isHidden = isCovered
+                setFrame(of: paneController.view, CGRect(x: paneX, y: 0, width: width, height: bounds.height))
+            }
             setFrame(of: trailingPaneSeparator, CGRect(x: paneX - 0.5, y: 0, width: 0.5, height: bounds.height))
             return
         }
