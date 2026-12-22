@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { searchForWorkspaceRoot, type Plugin } from 'vite'
+import { searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
@@ -10,6 +10,11 @@ const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provide
 const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../shared/build/dist/js/productionLibrary')
 // Why: the share card imports its logo from the module the native apps bundle it in.
 const shareCardLogoDirectory = path.resolve(import.meta.dirname, '../feature/verse/share/src/commonMain/bundledFiles')
+
+const splitQuery = (url: string): [string, string] => {
+  const queryStart = url.indexOf('?')
+  return queryStart === -1 ? [url, ''] : [url.slice(0, queryStart), url.slice(queryStart)]
+}
 
 /*
  * Why: :core:provider:room starts its SQLite worker with new URL("bibleplanner-sqlite-worker/worker.js",
@@ -21,9 +26,7 @@ function sqliteWorker(): Plugin {
   const worker = path.join(sqliteWorkerDirectory, 'worker.js')
   // Why: Vite asks for the worker as worker.js?worker_file&type=module, a query it still needs, so it is kept.
   const redirect = (id: string): string | null => {
-    const queryStart = id.indexOf('?')
-    const file = queryStart === -1 ? id : id.slice(0, queryStart)
-    const query = queryStart === -1 ? '' : id.slice(queryStart)
+    const [file, query] = splitQuery(id)
     return file.endsWith(sqliteWorkerSpecifier) ? worker + query : null
   }
   return {
@@ -43,20 +46,28 @@ function sqliteWorker(): Plugin {
 }
 
 /*
- * Why: Cloudflare Pages answers a folder of public/ with its index.html, while the dev server answers it with the
- * app, so /download wouldn't open the download page here.
+ * Why: Cloudflare Pages answers a folder of public/ with its index.html, while the dev and preview servers answer it
+ * with the app, so /download wouldn't open the download page here.
  */
 function publicFolderPages(): Plugin {
+  const servePagesOf =
+    (directory: string): Connect.NextHandleFunction =>
+    (request, _response, next) => {
+      const [pathname, query] = splitQuery(request.url ?? '')
+      // Why: a request with an extension is a file, and checking the disk for each module the app loads is wasted.
+      if (pathname !== '/' && path.posix.extname(pathname) === '') {
+        const page = path.posix.join(pathname, 'index.html')
+        if (fs.existsSync(path.join(directory, page))) request.url = page + query
+      }
+      next()
+    }
   return {
     name: 'bibleplanner-public-folder-pages',
     configureServer(server) {
-      server.middlewares.use((request, _response, next) => {
-        const [pathname, ...query] = (request.url ?? '').split('?')
-        if (pathname === '/download' || pathname === '/download/') {
-          request.url = ['/download/index.html', ...query].join('?')
-        }
-        next()
-      })
+      if (server.config.publicDir !== '') server.middlewares.use(servePagesOf(server.config.publicDir))
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(servePagesOf(path.resolve(server.config.root, server.config.build.outDir)))
     },
   }
 }
