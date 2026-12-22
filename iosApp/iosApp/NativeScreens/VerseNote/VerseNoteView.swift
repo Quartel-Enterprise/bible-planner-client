@@ -145,11 +145,9 @@ struct VerseNoteView: View {
             if !isVisible { isDeleteAnswered = false }
         }
         .onAppear { isEditorFocused = true }
-        // The drawing arrives with the note, and the form rebuilds the field under its header, which drops the focus.
-        .onChange(of: isDrawingShown) {
-            isEditorFocused = false
-            // Only once the field is back: asked for now, the focus goes to the one that is leaving.
-            Task { isEditorFocused = true }
+        // A note with a drawing opens at the drawing: the focus would scroll a tall one away to reach the text.
+        .onChange(of: isDrawingShown) { _, isShown in
+            if isShown { isEditorFocused = false }
         }
         .environment(\.locale, localization.locale)
         .task {
