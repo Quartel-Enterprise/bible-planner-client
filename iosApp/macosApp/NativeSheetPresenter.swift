@@ -94,16 +94,16 @@ final class NativeSheetPresenter: NSObject {
         self.host = host
         self.popRoute = popRoute
         isWanted = true
-        renewControllerIfItHadABar()
+        renewControllerIfItLostItsBar()
         presentWhenReady(attemptsLeft: Self.maxAttempts)
     }
 
     /// A hosting view that was in a window with a toolbar, beside the profile or as a sheet that stepped aside, hands
     /// the next window neither its title nor its X. A screen that draws its own header (the day, the Bible versions)
     /// has none to lose and keeps its controller, and with it its scroll position.
-    private func renewControllerIfItHadABar() {
+    private func renewControllerIfItLostItsBar() {
         guard case .sheet = style, viewController.presentingViewController == nil,
-              (viewController as? SheetHostingController)?.leftWindowWithToolbar == true
+              (viewController as? SheetHostingController)?.hasLostItsBar == true
         else { return }
         let controller = makeController()
         takeCancel(of: controller)
@@ -191,7 +191,8 @@ final class NativeSheetPresenter: NSObject {
 /// Hands Escape to the presenter, which closes the sheet the way a swipe down does on iOS.
 final class SheetHostingController: NSHostingController<AnyView> {
     var onCancel: (() -> Void)?
-    private(set) var leftWindowWithToolbar = false
+    /// Set once it leaves a window with a toolbar or is drawn beside the profile (`NativeSheetPresenter.present`).
+    var hasLostItsBar = false
 
     private static var sheetWidth: CGFloat {
         520
@@ -215,7 +216,9 @@ final class SheetHostingController: NSHostingController<AnyView> {
 
     override func viewWillDisappear() {
         super.viewWillDisappear()
-        leftWindowWithToolbar = view.window?.toolbar != nil
+        if view.window?.toolbar != nil {
+            hasLostItsBar = true
+        }
     }
 
     override func cancelOperation(_ sender: Any?) {

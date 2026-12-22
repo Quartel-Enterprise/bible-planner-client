@@ -70,6 +70,7 @@ final class SwiftUISheetScreen: NativeSheetScreen {
         guard let controller = viewController as? SheetHostingController else { return }
         if isInPane {
             controller.sceneBridgingOptions = []
+            controller.hasLostItsBar = true
             sheetCancel = controller.onCancel
             controller.onCancel = { [weak self] in self?.closeFromPane(popRoute: popRoute) }
         } else {
