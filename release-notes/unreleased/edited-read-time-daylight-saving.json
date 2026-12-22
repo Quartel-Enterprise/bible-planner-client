@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Fixed a problem where the time you set for a completed reading was saved an hour off on days when the clocks change for daylight saving time.",
+        "pt": "Corrigimos um problema em que a hora que você definia para uma leitura concluída era salva com uma hora de diferença nos dias em que o horário de verão começa ou termina.",
+        "es": "Corregimos un problema por el que la hora que definías para una lectura completada se guardaba con una hora de diferencia en los días en que empieza o termina el horario de verano."
+      }
+    }
+  ]
+}
