@@ -86,7 +86,7 @@
 "like" = "Me gusta";
 "dislike" = "No me gusta";
 "copy_link" = "Copiar enlace del episodio";
-"copy_link_at" = "Copiar enlace en este momento (%@)";
+"copy_link_at" = "Copiar enlace en este momento";
 "autoplay" = "Reproducción automática";
 "autoplay_on" = "Reproducción automática activada";
 "autoplay_off" = "Reproducción automática desactivada";

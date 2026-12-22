@@ -215,9 +215,20 @@ private struct EpisodePlayerShortcutSection: Identifiable {
     ]
 }
 
-/// What a menu's item does, as of the page's last update: the menu keeps the first closure it is given.
+/// What a menu's item and a key do, as of the page's last update: both keep the first closure they are given.
 private final class LatestPress {
     var onPress: ((EpisodePlayerShortcut, Bool) -> Void)?
+    var onKeyPress: ((KeyPress) -> KeyPress.Result)?
+}
+
+/// Why: `onKeyPress` keeps its closure in the environment, and one that is new on every playback tick rebuilds the
+/// stage's open menu (`EpisodeStageMenu`). `latest` is the same object on every tick, so this is never built again.
+private struct EpisodeKeyListener: ViewModifier {
+    let latest: LatestPress
+
+    func body(content: Content) -> some View {
+        content.onKeyPress(phases: [.down, .repeat]) { press in latest.onKeyPress?(press) ?? .ignored }
+    }
 }
 
 /// The player's keys, on the Mac and on an iPad or iPhone with a keyboard. The page takes the keyboard's focus for them,
@@ -242,6 +253,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         latest.onPress = onPress
+        latest.onKeyPress = handleKeyPress
         return content
             .focusable(isEnabled)
             .focusEffectDisabled()
@@ -262,12 +274,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
                 if !hasFocus { takeFocusBack() }
             }
             #endif
-            .onKeyPress(phases: [.down, .repeat]) { press in
-                if press.key == .escape { return isEnabled && onEscape() ? .handled : .ignored }
-                guard let key = EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
-                else { return .ignored }
-                return handle(key, isRepeat: press.phase == .repeat) ? .handled : .ignored
-            }
+            .modifier(EpisodeKeyListener(latest: latest))
             #if os(macOS)
             // The window's key events come first, so the keys work after a click took the focus from the page, and the
             // menu's items, which show the same keys, don't act on them again.
@@ -289,6 +296,13 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
         if isEnabled, !isFocused, !isFocusElsewhere { isFocused = true }
     }
     #endif
+
+    private func handleKeyPress(_ press: KeyPress) -> KeyPress.Result {
+        if press.key == .escape { return isEnabled && onEscape() ? .handled : .ignored }
+        guard let key = EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
+        else { return .ignored }
+        return handle(key, isRepeat: press.phase == .repeat) ? .handled : .ignored
+    }
 
     private func handle(_ key: EpisodePlayerKey, isRepeat: Bool) -> Bool {
         guard let shortcut = shortcuts.first(where: { $0.keys.contains(key.name) })?.shortcut else { return false }

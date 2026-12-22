@@ -26,7 +26,7 @@ struct EpisodeWatchStage: View {
     var onPanelClick: (() -> Void)? = nil
     var hasControls = true
     /// The video's menu, opened by a right-click or a long press anywhere on the stage but its progress bar.
-    var menu: AnyView? = nil
+    var menu: EpisodeStageMenu? = nil
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -221,7 +221,7 @@ struct EpisodeWatchStage: View {
     @ViewBuilder
     private func withMenu(_ content: some View) -> some View {
         if let menu {
-            content.contextMenu { menu }
+            content.contextMenu { menu.equatable() }
         } else {
             content
         }

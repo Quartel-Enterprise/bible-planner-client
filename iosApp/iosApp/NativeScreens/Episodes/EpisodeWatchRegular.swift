@@ -17,6 +17,8 @@ struct EpisodeWatchStageSlot: View {
     /// Turns theater mode on or off, where the page is wide enough for it.
     var onTheaterModeToggle: (() -> Void)? = nil
 
+    @State private var positionLink = EpisodePositionLink()
+
     var body: some View {
         Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
@@ -30,14 +32,18 @@ struct EpisodeWatchStageSlot: View {
                     hasControls: hasControls,
                     // Why: without a menu there is no menu interaction at all, so a phone's long press and drags stay
                     // the stage's own.
-                    menu: hasMenu ? AnyView(EpisodeStageMenu(
-                        state: state,
+                    menu: hasMenu ? EpisodeStageMenu(
+                        content: EpisodeStageMenuContent(
+                            state: state,
+                            hasTheaterModeToggle: onTheaterModeToggle != nil
+                        ),
                         strings: strings,
+                        positionLink: positionLink,
                         onFullScreenToggle: onFullScreenToggle,
                         onTheaterModeToggle: onTheaterModeToggle,
                         onMinimize: onMinimize,
                         onEvent: onEvent
-                    )) : nil,
+                    ) : nil,
                     onMinimize: onMinimize,
                     onEvent: onEvent
                 )
@@ -46,64 +52,114 @@ struct EpisodeWatchStageSlot: View {
             #if os(iOS)
             .modifier(EpisodeMinimizeDragModifier(isDragEnabled: isMinimizeDraggable))
             #endif
+            .onChange(of: state.shareLinkAtPosition, initial: true) { _, link in positionLink.url = link }
+    }
+}
+
+/// The episode's link at the moment being played, read by the menu only when it is tapped.
+/// Why: not observable, since a menu that followed the position would be rebuilt while it is open.
+final class EpisodePositionLink {
+    var url: String?
+}
+
+/// What the entries of the video's menu show, and nothing that moves with the playback.
+struct EpisodeStageMenuContent: Equatable {
+    let bookId: BookId
+    let bookName: String
+    let episodeNumber: Int32
+    let firstChapter: Int?
+    let shareLink: String
+    let hasLinkAtPosition: Bool
+    let isAudioOnly: Bool
+    let hasTheaterModeToggle: Bool
+    let theaterModeLabelKey: String
+    let theaterModeSymbol: String
+    let isSubtitlesEnabled: Bool
+    let isTranscriptOpen: Bool
+    let isFinished: Bool
+    let isDownloadable: Bool
+
+    init(state: EpisodePlayerUiStateLoaded, hasTheaterModeToggle: Bool) {
+        bookId = state.bookId
+        bookName = state.bookName
+        episodeNumber = state.episodeNumber
+        firstChapter = state.firstChapter?.intValue
+        shareLink = state.shareLink
+        hasLinkAtPosition = state.shareLinkAtPosition != nil
+        isAudioOnly = state.isAudioOnly
+        self.hasTheaterModeToggle = hasTheaterModeToggle
+        theaterModeLabelKey = state.theaterModeLabelKey
+        theaterModeSymbol = state.theaterModeSymbol
+        isSubtitlesEnabled = state.isSubtitlesEnabled
+        isTranscriptOpen = state.isTranscriptOpen
+        isFinished = state.isFinished
+        isDownloadable = EpisodeRowDownloadKind(state.download) == .notDownloaded
     }
 }
 
 /// The video's menu: the episode's link (as it is, or at this moment), the player (minimize, full screen, theater mode,
 /// audio only, subtitles, transcript) and then the episode (completed, its chapter in the reader, its download).
-struct EpisodeStageMenu: View {
-    let state: EpisodePlayerUiStateLoaded
+///
+/// Why: the iPad drops the tap in progress whenever an open menu is rebuilt, and the player's state is new several times
+/// a second while an episode plays. Equal menus are not rebuilt, so what an entry shows has to be in the content, and
+/// what moves with the playback has to be read when the entry is tapped. An environment value that changes above the
+/// stage rebuilds the menu all the same, so none may follow the playback.
+struct EpisodeStageMenu: View, Equatable {
+    let content: EpisodeStageMenuContent
     let strings: EpisodePlayerText
+    let positionLink: EpisodePositionLink
     let onFullScreenToggle: () -> Void
     let onTheaterModeToggle: (() -> Void)?
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
+    static func == (lhs: EpisodeStageMenu, rhs: EpisodeStageMenu) -> Bool {
+        lhs.content == rhs.content && lhs.strings == rhs.strings
+    }
+
     var body: some View {
         let episodesText = EpisodesText(localization: strings.localization)
         Section {
             Button(strings.text("copy_link"), systemImage: "link") {
-                copyLink(state.shareLink, hasStartTime: false)
+                copyLink(content.shareLink, hasStartTime: false)
             }
-            if let linkAtPosition = state.shareLinkAtPosition {
-                Button(
-                    strings.format("copy_link_at", strings.clock(state.positionSeconds)),
-                    systemImage: "clock"
-                ) {
-                    copyLink(linkAtPosition, hasStartTime: true)
+            if content.hasLinkAtPosition {
+                Button(strings.text("copy_link_at"), systemImage: "clock") {
+                    guard let link = positionLink.url else { return }
+                    copyLink(link, hasStartTime: true)
                 }
             }
         }
         Section {
             Button(strings.text("minimize"), systemImage: "chevron.down", action: onMinimize)
-            if !state.isAudioOnly {
+            if !content.isAudioOnly {
                 Button(strings.text("full_screen"), systemImage: "arrow.up.left.and.arrow.down.right", action: onFullScreenToggle)
             }
             if let onTheaterModeToggle {
                 Button(
-                    strings.text(state.theaterModeLabelKey),
-                    systemImage: state.theaterModeSymbol,
+                    strings.text(content.theaterModeLabelKey),
+                    systemImage: content.theaterModeSymbol,
                     action: onTheaterModeToggle
                 )
             }
             Toggle(isOn: Binding(
-                get: { state.isAudioOnly },
+                get: { content.isAudioOnly },
                 set: { isEnabled in onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: isEnabled)) }
             )) {
                 Label(strings.text("audio_only"), systemImage: "headphones")
             }
             Button(
-                strings.text(state.isSubtitlesEnabled ? "hide_subtitles" : "show_subtitles"),
-                systemImage: state.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble"
+                strings.text(content.isSubtitlesEnabled ? "hide_subtitles" : "show_subtitles"),
+                systemImage: content.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble"
             ) {
-                onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: !state.isSubtitlesEnabled))
+                onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: !content.isSubtitlesEnabled))
             }
             Button(
-                strings.text(state.isTranscriptOpen ? "close_transcript" : "open_transcript"),
+                strings.text(content.isTranscriptOpen ? "close_transcript" : "open_transcript"),
                 systemImage: "text.quote"
             ) {
                 onEvent(
-                    state.isTranscriptOpen
+                    content.isTranscriptOpen
                         ? EpisodePlayerUiEventOnTranscriptClose.shared
                         : EpisodePlayerUiEventOnTranscriptOpen.shared
                 )
@@ -111,23 +167,23 @@ struct EpisodeStageMenu: View {
         }
         Section {
             Button(
-                episodesText.listenedToggleLabel(isFinished: state.isFinished),
-                systemImage: state.isFinished ? "circle.dashed" : "checkmark.circle"
+                episodesText.listenedToggleLabel(isFinished: content.isFinished),
+                systemImage: content.isFinished ? "circle.dashed" : "checkmark.circle"
             ) {
                 onEvent(
-                    EpisodePlayerUiEventOnFinishedToggle(episodeNumber: state.episodeNumber, isFinished: !state.isFinished)
+                    EpisodePlayerUiEventOnFinishedToggle(episodeNumber: content.episodeNumber, isFinished: !content.isFinished)
                 )
             }
-            if let chapter = state.firstChapter?.intValue {
+            if let chapter = content.firstChapter {
                 // The reader takes the chapter as it is written in the app's language, "Genesis 1".
-                let reference = strings.format("chapter", state.bookName, chapter)
+                let reference = strings.format("chapter", content.bookName, chapter)
                 Button(strings.format("open_reference", reference), systemImage: "book") {
                     onEvent(EpisodePlayerUiEventOnReferenceClick(reference: reference))
                 }
             }
-            if case .notDownloaded = EpisodeRowDownloadKind(state.download) {
+            if content.isDownloadable {
                 Button(episodesText.text("download"), systemImage: "arrow.down.circle") {
-                    onEvent(EpisodePlayerUiEventOnDownloadClick(episodeNumber: state.episodeNumber))
+                    onEvent(EpisodePlayerUiEventOnDownloadClick(episodeNumber: content.episodeNumber))
                 }
             }
         }
@@ -142,8 +198,8 @@ struct EpisodeStageMenu: View {
         PlatformActions.copy(link)
         onEvent(
             EpisodePlayerUiEventOnLinkShare(
-                bookId: state.bookId,
-                episodeNumber: state.episodeNumber,
+                bookId: content.bookId,
+                episodeNumber: content.episodeNumber,
                 method: .clipboard,
                 source: .contextMenu,
                 hasStartTime: hasStartTime
