@@ -6,9 +6,12 @@ import SwiftUI
 @Observable
 final class ContactSupportScreenModel {
     private(set) var state: ContactSupportUiState? = nil
-    /// Goes up by one on each `NotifyEmailCopied` action, so the view shows that the address was copied.
-    private(set) var emailCopiedCount = 0
+    /// Shown for a moment after each copy. Here and not in the view: the page and the dialog are two views over this
+    /// model, and one that a resize brings back must not tell an older copy again.
+    private(set) var isCopiedNoticeShown = false
 
+    @ObservationIgnored private let copiedNoticeDuration: Duration = .seconds(2)
+    @ObservationIgnored private var copiedNotice: Task<Void, Never>?
     @ObservationIgnored private let connection = ViewModelConnection<ContactSupportViewModel> {
         try NativeViewModels.shared.createContactSupport()
     }
@@ -38,6 +41,7 @@ final class ContactSupportScreenModel {
     }
 
     func clear() {
+        copiedNotice?.cancel()
         connection.clear()
     }
 
@@ -48,7 +52,20 @@ final class ContactSupportScreenModel {
         } else if let copy = action as? ContactSupportUiActionCopy {
             PlatformActions.copy(copy.text)
         } else if action is ContactSupportUiActionNotifyEmailCopied {
-            emailCopiedCount += 1
+            showCopiedNotice()
+        }
+    }
+
+    private func showCopiedNotice() {
+        let strings = ContactSupportText(localization: NativeLocalization.current())
+        AccessibilityNotification.Announcement(strings.text("email_copied")).post()
+        withAnimation { isCopiedNoticeShown = true }
+        // A new copy shows the notice for its own full duration.
+        copiedNotice?.cancel()
+        copiedNotice = Task { @MainActor [weak self, copiedNoticeDuration] in
+            try? await Task.sleep(for: copiedNoticeDuration)
+            guard !Task.isCancelled else { return }
+            withAnimation { self?.isCopiedNoticeShown = false }
         }
     }
 }
@@ -56,30 +73,14 @@ final class ContactSupportScreenModel {
 /// Contact support: the support address, what the email will include, and the buttons to send or copy it. A page on
 /// narrow windows and a dialog over the screen below on wide ones.
 struct ContactSupportView: View {
-    private let copiedNoticeDuration: Duration = .seconds(2)
-
     let model: ContactSupportScreenModel
     /// Over the screen below on a wide window, where it closes with an X instead of going back.
     let isDialog: Bool
     @State private var localization = NativeLocalization.current()
-    /// The copy the notice is for, 0 until this view sees one: the model outlives the view, which a window resized
-    /// between the page and the dialog builds anew, and an older copy shows no notice there.
-    @State private var noticedCopy = 0
-    @State private var isCopiedNoticeShown = false
 
     var body: some View {
         let strings = ContactSupportText(localization: localization)
         chrome(strings: strings)
-            .onChange(of: model.emailCopiedCount) { _, count in noticedCopy = count }
-            .task(id: noticedCopy) {
-                guard noticedCopy > 0 else { return }
-                AccessibilityNotification.Announcement(strings.text("email_copied")).post()
-                withAnimation { isCopiedNoticeShown = true }
-                // Cancelled by a new copy, which shows the notice for its own full duration.
-                try? await Task.sleep(for: copiedNoticeDuration)
-                guard !Task.isCancelled else { return }
-                withAnimation { isCopiedNoticeShown = false }
-            }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
     }
@@ -115,7 +116,7 @@ struct ContactSupportView: View {
     private func content(strings: ContactSupportText) -> some View {
         ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
             .overlay(alignment: .bottom) {
-                if isCopiedNoticeShown {
+                if model.isCopiedNoticeShown {
                     CopiedNotice(text: strings.text("email_copied"))
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }

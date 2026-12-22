@@ -50,6 +50,10 @@ final class SwiftUIWideDialogScreen: NativeScreen, WideDialogScreen {
 
     func dismissDialog() {
         dialog?.dismiss()
+        #if os(macOS)
+        // As the page: a hosting view that fed its window's toolbar comes back without its title and X.
+        dialog = nil
+        #endif
     }
 
     func releasePage() {

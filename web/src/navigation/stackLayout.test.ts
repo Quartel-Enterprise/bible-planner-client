@@ -25,9 +25,9 @@ describe('topScreenIndex', () => {
 
 describe('contact support', () => {
   it('is a dialog at every width here, though a page on the iPhone', () => {
-    const [route] = aStack('contact_support')
-    expect(isDialogRoute(route!)).toBe(true)
-    expect(isDialogRoute(route!, true)).toBe(true)
+    const stack = aStack('main', 'contact_support')
+    expect(topScreenIndex(stack)).toBe(0)
+    expect(topScreenIndex(stack, true)).toBe(0)
   })
 })
 
