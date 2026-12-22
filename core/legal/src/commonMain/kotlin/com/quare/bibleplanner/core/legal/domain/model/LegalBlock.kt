@@ -23,11 +23,10 @@ sealed interface LegalBlock {
         val items: List<LegalText>,
     ) : LegalBlock
 
-    // Why: a highlighted box: the policy's summary or the terms' acknowledgment, with one paragraph or one list.
+    // Why: a highlighted box: the policy's summary or the terms' acknowledgment, its content in the text's own order.
     data class Callout(
         val title: LegalText,
-        val paragraph: LegalText?,
-        val items: List<LegalText>,
+        val blocks: List<LegalBlock>,
     ) : LegalBlock
 
     /*

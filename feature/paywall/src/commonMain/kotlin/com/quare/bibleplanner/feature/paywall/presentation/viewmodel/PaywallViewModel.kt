@@ -89,6 +89,7 @@ class PaywallViewModel internal constructor(
 
     private var storePackages: List<StorePackage> = emptyList()
 
+    // Why: a purchase or restore that worked opens congrats itself; one that failed leaves a later Pro to close the paywall.
     private var purchaseInitiated = false
 
     // Why: billingOperation is set only after the suspending login check, so a second tap in between would start twice.
@@ -195,6 +196,7 @@ class PaywallViewModel internal constructor(
                                 setBillingOperation(null)
                                 navigator.navigateReplacingTop(CongratsNavRoute)
                             }.onFailure { error ->
+                                purchaseInitiated = false
                                 trackEvent(
                                     name = AnalyticsEventNames.PURCHASE_FAILED,
                                     params = mapOf(
@@ -262,6 +264,7 @@ class PaywallViewModel internal constructor(
                         setBillingOperation(null)
                         navigator.navigateReplacingTop(CongratsNavRoute)
                     }.onFailure { error ->
+                        purchaseInitiated = false
                         trackEvent(
                             name = AnalyticsEventNames.RESTORE_FAILED,
                             params = mapOf(
@@ -283,7 +286,7 @@ class PaywallViewModel internal constructor(
 
     /*
      * Why: the app draws the legal texts itself, over the paywall, and the web opens the site's pages. Not while a
-     * purchase or a restore runs in the app: its result replaces or closes the screen on top, which must be the paywall.
+     * purchase or a restore runs in the app: its congrats or its error belong on screen, and a text would cover them.
      */
     private fun openLegalLink(link: PaywallLegalLink) {
         if (platform != Platform.Web && billingJob?.isActive == true) return

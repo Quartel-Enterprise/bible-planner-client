@@ -129,16 +129,9 @@ private fun CalloutCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            callout.paragraph?.let { paragraph ->
-                LegalRichText(
-                    text = paragraph,
-                    onLinkClick = onLinkClick,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (callout.items.isNotEmpty()) {
-                BulletList(
-                    items = callout.items,
+            callout.blocks.forEach { block ->
+                LegalBlockItem(
+                    block = block,
                     onLinkClick = onLinkClick,
                 )
             }

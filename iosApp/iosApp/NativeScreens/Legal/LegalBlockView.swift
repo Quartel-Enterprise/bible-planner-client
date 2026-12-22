@@ -57,11 +57,8 @@ private struct LegalCalloutCard: View {
             Text(callout.title.attributed)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            if let paragraph = callout.paragraph {
-                Text(paragraph.attributed)
-            }
-            if !callout.items.isEmpty {
-                LegalBulletList(items: callout.items)
+            ForEach(Array(callout.blocks.enumerated()), id: \.offset) { _, block in
+                LegalBlockView(block: block)
             }
         }
         .legalCard()

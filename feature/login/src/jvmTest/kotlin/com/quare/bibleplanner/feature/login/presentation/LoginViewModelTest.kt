@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.platform.Platform
@@ -37,6 +38,7 @@ import kotlin.test.assertTrue
 internal class LoginViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val credentialUnavailableException = IllegalStateException("no credential")
+    private val route = LoginNavRoute(notifyResultViaSnackbar = true)
     private lateinit var viewModel: LoginViewModel
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private lateinit var actions: List<LoginUiAction>
@@ -75,7 +77,7 @@ internal class LoginViewModelTest {
     }
 
     @Test
-    fun `GIVEN the user signs in WHEN the session becomes authenticated THEN navigates back`() =
+    fun `GIVEN the sheet is open WHEN a session appears THEN closes the sheet itself whatever covers it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -85,7 +87,7 @@ internal class LoginViewModelTest {
 
             // Then
             assertTrue(actions.isEmpty())
-            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
         }
 
     @Test
@@ -118,7 +120,7 @@ internal class LoginViewModelTest {
                 AnalyticsEventNames.LOGIN to mapOf<String, Any>(AnalyticsParams.METHOD to "apple"),
                 trackedEvents.single(),
             )
-            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
         }
 
     @Test
@@ -591,6 +593,7 @@ internal class LoginViewModelTest {
             addGoogleAccountLauncher = { addGoogleAccountLaunches++ },
             isNewAccount = { isNewAccount },
             navigator = navigator,
+            route = route,
             observeAuthenticatedUserId = { authenticatedUserId },
             uiStateFactory = LoginUiStateFactory(Platform.Android),
             pendingRedirectSignIn = FakePendingRedirectSignIn(pendingRedirectProvider),

@@ -312,6 +312,82 @@ internal class LegalDocumentParserImplTest {
     }
 
     @Test
+    fun `GIVEN list items that go on in the next line WHEN parsing THEN keeps each one whole`() {
+        // Given
+        val body = "- We keep your data\n  for 30 days\n- Then we\ndelete it\n\nThe end."
+
+        // When
+        val blocks = parseBlocks(body)
+
+        // Then
+        assertEquals(
+            listOf(
+                LegalBlock.Bullets(listOf(text("We keep your data for 30 days"), text("Then we delete it"))),
+                LegalBlock.Paragraph(text("The end.")),
+            ),
+            blocks,
+        )
+    }
+
+    @Test
+    fun `GIVEN an empty list item WHEN parsing THEN keeps the items after it`() {
+        // Given
+        val body = "The list:\n- \n- Photo"
+
+        // When
+        val blocks = parseBlocks(body)
+
+        // Then
+        assertEquals(
+            listOf(
+                LegalBlock.Paragraph(text("The list:")),
+                LegalBlock.Bullets(listOf(LegalText(emptyList()), text("Photo"))),
+            ),
+            blocks,
+        )
+    }
+
+    @Test
+    fun `GIVEN a list inside a list WHEN parsing THEN every item is one of the same list`() {
+        // Given
+        val body = "- Account\n  - Name\n- Photo"
+
+        // When
+        val blocks = parseBlocks(body)
+
+        // Then
+        assertEquals(
+            listOf<LegalBlock>(LegalBlock.Bullets(listOf(text("Account"), text("Name"), text("Photo")))),
+            blocks,
+        )
+    }
+
+    @Test
+    fun `GIVEN a callout of paragraphs around a list WHEN parsing THEN keeps their breaks and their order`() {
+        // Given
+        val body = "> **Summary**\n>\n> First.\n>\n> Second.\n>\n> - An item\n>\n> Third."
+
+        // When
+        val blocks = parseBlocks(body)
+
+        // Then
+        assertEquals(
+            listOf<LegalBlock>(
+                LegalBlock.Callout(
+                    title = text("Summary"),
+                    blocks = listOf(
+                        LegalBlock.Paragraph(text("First.")),
+                        LegalBlock.Paragraph(text("Second.")),
+                        LegalBlock.Bullets(listOf(text("An item"))),
+                        LegalBlock.Paragraph(text("Third.")),
+                    ),
+                ),
+            ),
+            blocks,
+        )
+    }
+
+    @Test
     fun `GIVEN a callout with a paragraph WHEN parsing THEN reads its title and its paragraph`() {
         // Given
         val body = "> **20. Acknowledgment**\n>\n> By using the App, you accept these Terms."
@@ -324,8 +400,7 @@ internal class LegalDocumentParserImplTest {
             listOf<LegalBlock>(
                 LegalBlock.Callout(
                     title = text("20. Acknowledgment"),
-                    paragraph = text("By using the App, you accept these Terms."),
-                    items = emptyList(),
+                    blocks = listOf(LegalBlock.Paragraph(text("By using the App, you accept these Terms."))),
                 ),
             ),
             blocks,
@@ -360,8 +435,9 @@ internal class LegalDocumentParserImplTest {
             listOf<LegalBlock>(
                 LegalBlock.Callout(
                     title = text("Summary"),
-                    paragraph = null,
-                    items = listOf(text("It works offline"), text("Signing in is optional")),
+                    blocks = listOf(
+                        LegalBlock.Bullets(listOf(text("It works offline"), text("Signing in is optional"))),
+                    ),
                 ),
             ),
             blocks,

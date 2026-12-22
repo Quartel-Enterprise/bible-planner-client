@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.legal.domain.model.LegalBlock
 import com.quare.bibleplanner.core.legal.domain.model.LegalDate
 import com.quare.bibleplanner.core.legal.domain.model.LegalDocument
 import com.quare.bibleplanner.core.legal.domain.model.LegalTableRow
-import com.quare.bibleplanner.core.legal.domain.model.LegalText
 
 internal class LegalDocumentParserImpl : LegalDocumentParser {
     private val frontMatterLine = Regex("([a-z_]+):(.*)")
@@ -107,17 +106,26 @@ internal class LegalDocumentParserImpl : LegalDocumentParser {
         }
 
         private fun readParagraph(): LegalBlock.Paragraph {
-            val text = takeLines { it.isNotBlank() && blockMarks.none(it::startsWith) }
+            val text = takeLines(::isPlainText)
                 .ifEmpty { listOf(lines[index++]) }
                 .joinToString(separator = " ") { it.trim() }
             return LegalBlock.Paragraph(LegalInlineParser.parse(text))
         }
 
-        private fun readBullets(): LegalBlock.Bullets =
-            LegalBlock.Bullets(toBullets(takeLines { it.startsWith(BULLET_MARK) }))
+        // Why: an item may go on in the next line, and one nested in another reads as an item of the same list.
+        private fun readBullets(): LegalBlock.Bullets {
+            val items = mutableListOf<String>()
+            takeLines { it.startsWith(BULLET_MARK) || isPlainText(it) }.map(String::trimStart).forEach { line ->
+                if (line.startsWith(BULLET_MARK)) {
+                    items += line.removePrefix(BULLET_MARK).trim()
+                } else {
+                    items[items.lastIndex] += " ${line.trimEnd()}"
+                }
+            }
+            return LegalBlock.Bullets(items.map(LegalInlineParser::parse))
+        }
 
-        private fun toBullets(items: List<String>): List<LegalText> =
-            items.map { LegalInlineParser.parse(it.removePrefix(BULLET_MARK)) }
+        private fun isPlainText(line: String): Boolean = line.isNotBlank() && blockMarks.none(line::startsWith)
 
         private fun readTable(): LegalBlock {
             val rows = takeLines { it.startsWith(TABLE_MARK) }.map(::splitRow)
@@ -144,15 +152,10 @@ internal class LegalDocumentParserImpl : LegalDocumentParser {
         private fun readCallout(): LegalBlock.Callout {
             val quoted = takeLines { it.startsWith(CALLOUT_MARK) }
                 .map { it.removePrefix(CALLOUT_MARK).removePrefix(" ") }
-                .filter { it.isNotBlank() }
-            val title = quoted.firstOrNull().orEmpty()
-            val body = quoted.drop(1)
-            val items = body.filter { it.startsWith(BULLET_MARK) }
-            val paragraph = body.filterNot { it.startsWith(BULLET_MARK) }.joinToString(separator = " ")
+                .dropWhile { it.isBlank() }
             return LegalBlock.Callout(
-                title = LegalInlineParser.parse(title.toUnwrappedBold()),
-                paragraph = paragraph.takeIf { it.isNotEmpty() }?.let(LegalInlineParser::parse),
-                items = toBullets(items),
+                title = LegalInlineParser.parse(quoted.firstOrNull().orEmpty().toUnwrappedBold()),
+                blocks = BlockReader(quoted.drop(1)).read(),
             )
         }
 

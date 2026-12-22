@@ -8,6 +8,8 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.accept
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -19,6 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class SiteLegalRemoteDataSourceTest {
     private val englishPrivacy = LegalTextKey(
@@ -98,6 +101,27 @@ internal class SiteLegalRemoteDataSourceTest {
             requests.map { it.url.toString() },
         )
         assertEquals(setOf(HttpMethod.Get), requests.map { it.method }.toSet())
+    }
+
+    @Test
+    fun `GIVEN a client that asks for JSON WHEN fetching THEN accepts Markdown and any other type too`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        dataSource.fetchMarkdown(
+            key = englishPrivacy,
+            etag = null,
+        )
+
+        // Then
+        val acceptedTypes = requests
+            .single()
+            .headers
+            .getAll(HttpHeaders.Accept)
+            .orEmpty()
+            .flatMap { it.split(", ") }
+        assertTrue(acceptedTypes.containsAll(listOf("text/markdown", "*/*")))
     }
 
     @Test
@@ -224,9 +248,12 @@ internal class SiteLegalRemoteDataSourceTest {
                 },
             )
         }
-        // The app's client sends every relative request to its API, as this one does.
+        // The app's client sends every relative request to its API and asks for JSON, as this one does.
         val httpClient = HttpClient(engine) {
-            defaultRequest { url("https://api.example.test") }
+            defaultRequest {
+                url("https://api.example.test")
+                accept(ContentType.Application.Json)
+            }
         }
         dataSource = SiteLegalRemoteDataSource(httpClient)
     }

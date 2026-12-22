@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -339,8 +340,8 @@ object NativeViewModels {
         }
 
     @Throws(Exception::class)
-    fun createLogin(): ViewModelHolder<LoginViewModel> = ViewModelHolder(LoginViewModel::class) {
-        KoinPlatform.getKoin().get()
+    fun createLogin(route: LoginNavRoute): ViewModelHolder<LoginViewModel> = ViewModelHolder(LoginViewModel::class) {
+        KoinPlatform.getKoin().get { parametersOf(route) }
     }
 
     @Throws(Exception::class)

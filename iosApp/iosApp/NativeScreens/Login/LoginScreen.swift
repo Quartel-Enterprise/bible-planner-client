@@ -14,12 +14,13 @@ final class LoginScreenModel {
     /// the result does; the ViewModel stays until then, to track the result and report it.
     @ObservationIgnored private var signInTask: Task<Void, Never>? = nil
     @ObservationIgnored private var isCleared = false
-    @ObservationIgnored private let connection = ViewModelConnection<LoginViewModel> {
-        try NativeViewModels.shared.createLogin()
-    }
+    @ObservationIgnored private let connection: ViewModelConnection<LoginViewModel>
 
-    init(notifiesResult: Bool) {
-        self.notifiesResult = notifiesResult
+    init(route: LoginNavRoute) {
+        notifiesResult = route.notifyResultViaSnackbar
+        connection = ViewModelConnection {
+            try NativeViewModels.shared.createLogin(route: route)
+        }
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in self?.state = state },
@@ -95,7 +96,7 @@ final class LoginScreenModel {
 /// Builds the login sheet and the dialogs that lead to it, each with its own ViewModel.
 enum LoginScreens {
     static func login(route: LoginNavRoute) -> any NativeSheetScreen {
-        let model = LoginScreenModel(notifiesResult: route.notifyResultViaSnackbar)
+        let model = LoginScreenModel(route: route)
         return SwiftUISheetScreen(
             rootView: LoginView(model: model),
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {

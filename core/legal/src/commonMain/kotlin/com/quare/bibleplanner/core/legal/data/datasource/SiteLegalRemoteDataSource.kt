@@ -24,6 +24,11 @@ internal class SiteLegalRemoteDataSource(
         etag: String?,
     ): LegalRemoteAnswer = withContext(ioDispatcher) {
         val response = httpClient.get("$BASE_URL/${key.page.slug}.${key.languageCode}.md") {
+            // Why: the app's client accepts only JSON by default, and a host may refuse a type that isn't accepted.
+            header(
+                key = HttpHeaders.Accept,
+                value = ACCEPTED_TYPES,
+            )
             etag?.let {
                 header(
                     key = HttpHeaders.IfNoneMatch,
@@ -48,5 +53,6 @@ internal class SiteLegalRemoteDataSource(
 
     private companion object {
         const val BASE_URL = "https://www.bibleplanner.app/legal"
+        const val ACCEPTED_TYPES = "text/markdown, text/plain, */*"
     }
 }

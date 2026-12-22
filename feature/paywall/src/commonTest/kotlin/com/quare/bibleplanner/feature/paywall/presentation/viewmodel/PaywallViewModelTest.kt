@@ -580,6 +580,34 @@ internal class PaywallViewModelTest {
         }
 
     @Test
+    fun `GIVEN a purchase that failed WHEN the user becomes pro elsewhere THEN closes the paywall`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(purchaseResult = { Result.failure(BillingException.UserCancelled()) })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            isProUser.value = true
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
+        }
+
+    @Test
+    fun `GIVEN a restore that failed WHEN the user becomes pro elsewhere THEN closes the paywall`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(restoreResult = { Result.failure(BillingException.RestorePurchaseFailed()) })
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            isProUser.value = true
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
+        }
+
+    @Test
     fun `GIVEN a purchase started WHEN the user becomes pro THEN leaves the navigation to the purchase flow`() =
         runTest(testDispatcher) {
             // Given
