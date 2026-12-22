@@ -18,6 +18,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -72,6 +75,8 @@ internal fun VerseNoteContent(
         subtitle = reference,
         onDismiss = { onEvent(VerseNoteUiEvent.OnDismiss) },
         sheetMaxWidth = if (sheetForm == SheetForm.DIALOG) dialogMaxWidth else sheetMaxWidth,
+        // Why: the side of a writing hand lands outside often, and closing would lose what is being written.
+        isTapOutsideIgnored = true,
         headerAction = { sheetCloseGuard ->
             // Why: half a window is too low for a row of its own, which would come out of the room to write.
             if (isTabletop) {
@@ -175,6 +180,15 @@ private fun VerseNoteEditorContent(
                 uiState = uiState,
                 canvasState = canvasState,
                 canvasMinHeight = minHeight,
+            )
+        }
+        // Why: Save is on both pages, and a note it refuses must say so on either.
+        if (uiState.isDrawingTooLarge) {
+            Text(
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                text = stringResource(R.string.verse_note_too_large),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
             )
         }
         if (hasDeleteButton) {

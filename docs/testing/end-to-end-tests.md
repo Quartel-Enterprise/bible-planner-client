@@ -18,7 +18,7 @@ from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:andr
 | --- | --- |
 | Plan → day → reading: read the first day's chapters, then see the day complete and the plan progress move | `PlanReadingFlowUiTest` |
 | Books → chapter: open a book, read a chapter, see it counted in the book's progress | `BookChapterFlowUiTest` |
-| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro | `VerseNoteFlowUiTest` |
+| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro; write a note by hand, reopen it and go on from the drawing, with undo, redo and the eraser, and clear it after the confirmation | `VerseNoteFlowUiTest` |
 | Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `PreferencesFlowUiTest` |
 | Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `AnnotationsFlowUiTest` |
 | The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), Annotations opens its screen, and Reading appearance opens its sheet from the menu on a phone held upright and from the bar's button in a wide window | `ReaderMoreOptionsFlowUiTest` |

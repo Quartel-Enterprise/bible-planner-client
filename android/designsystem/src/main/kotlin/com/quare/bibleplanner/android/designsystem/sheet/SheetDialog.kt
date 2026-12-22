@@ -20,11 +20,13 @@ private val contentTopPadding = 24.dp
 internal fun SheetDialog(
     onDismissRequest: () -> Unit,
     maxWidth: Dp,
+    isTapOutsideIgnored: Boolean,
     content: @Composable () -> Unit,
 ) {
     BoundedDialog(
         onDismissRequest = onDismissRequest,
         maxWidth = maxWidth,
+        isTapOutsideIgnored = isTapOutsideIgnored,
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),

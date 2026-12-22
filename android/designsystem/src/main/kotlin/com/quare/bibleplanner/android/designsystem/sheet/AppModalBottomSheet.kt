@@ -31,7 +31,8 @@ private val bottomPadding = 16.dp
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
  * through it too, and a second tap while the sheet leaves does not pop the screen below. A header action takes the place
- * of the close button, except in the card at the side, which has nothing else to close it by touch. The footer stays in
+ * of the close button, except where a tap outside doesn't close it either: the card at the side, and a dialog that
+ * ignores that tap, which a sheet always has its handle for. The footer stays in
  * reach while the content scrolls.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +42,7 @@ fun AppModalBottomSheet(
     onDismiss: () -> Unit,
     subtitle: String? = null,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+    isTapOutsideIgnored: Boolean = false,
     snackbarHostState: SnackbarHostState? = null,
     headerAction: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
@@ -48,13 +50,18 @@ fun AppModalBottomSheet(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onClose = { sheetCloseGuard.close(onDismiss) }
-    val hasCloseButton = headerAction == null || LocalSheetForm.current == SheetForm.SIDE_CARD
+    val hasCloseButton = when (LocalSheetForm.current) {
+        SheetForm.BOTTOM_SHEET -> headerAction == null
+        SheetForm.DIALOG -> headerAction == null || isTapOutsideIgnored
+        SheetForm.SIDE_CARD -> true
+    }
     // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
     val scrollState = rememberScrollState()
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onDismiss,
         sheetMaxWidth = sheetMaxWidth,
+        isTapOutsideIgnored = isTapOutsideIgnored,
     ) {
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {

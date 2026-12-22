@@ -172,6 +172,24 @@ internal class NoteCanvasStateTest {
         assertTrue(sentDrawings.isEmpty())
     }
 
+    @Test
+    fun `GIVEN the hand erased a stroke WHEN the pen takes over THEN brings the stroke back and sends nothing`() {
+        // Given
+        val drawing = createNoteDrawing(firstStroke)
+        prepareScenario(initialDrawing = drawing)
+        state.startErase()
+        state.eraseStrokes { true }
+
+        // When
+        state.cancelErase()
+        state.finishErase()
+
+        // Then
+        assertSame(drawing, state.noteDrawing)
+        assertFalse(state.canUndo)
+        assertTrue(sentDrawings.isEmpty())
+    }
+
     private fun NoteCanvasState.draw(noteStroke: NoteStroke) {
         addStroke(
             noteStroke = noteStroke,

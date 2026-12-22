@@ -31,6 +31,7 @@ fun SheetOrSidePanel(
     sheetCloseGuard: SheetCloseGuard,
     onDismiss: () -> Unit,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+    isTapOutsideIgnored: Boolean = false,
     content: @Composable (hasCloseButton: Boolean) -> Unit,
 ) {
     val onClose = { sheetCloseGuard.close(onDismiss) }
@@ -43,6 +44,7 @@ fun SheetOrSidePanel(
         SheetForm.DIALOG -> SheetDialog(
             onDismissRequest = onClose,
             maxWidth = sheetMaxWidth,
+            isTapOutsideIgnored = isTapOutsideIgnored,
         ) {
             content(true)
         }

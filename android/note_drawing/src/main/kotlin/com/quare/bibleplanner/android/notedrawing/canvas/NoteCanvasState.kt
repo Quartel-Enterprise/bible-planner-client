@@ -87,6 +87,12 @@ class NoteCanvasState internal constructor(
         noteDrawing = drawing.copy(strokes = keptStrokes)
     }
 
+    internal fun cancelErase() {
+        val previousDrawing = drawingBeforeErase ?: return
+        drawingBeforeErase = null
+        noteDrawing = previousDrawing
+    }
+
     // Why: one pass of the eraser is one step to undo, however many strokes it took.
     internal fun finishErase() {
         val previousDrawing = drawingBeforeErase ?: return
