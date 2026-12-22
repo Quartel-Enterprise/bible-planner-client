@@ -60,6 +60,9 @@ struct ReaderScrollPosition: ViewModifier {
     @Bindable var scroll: ReaderScroll
 
     func body(content: Content) -> some View {
+        // Why: the read that makes a position set by the reader (a verse to focus) redraw this modifier, whether or not
+        // `scrollPosition` reads the binding itself.
+        let _ = scroll.topItem
         content.scrollPosition(id: $scroll.topItem, anchor: .top)
     }
 }
