@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
@@ -44,6 +46,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import kotlin.math.roundToInt
 
 private val readingColumnMaxWidth = 640.dp
 private val titleMinColumnWidth = 520.dp
@@ -56,6 +59,7 @@ internal fun ReadWideScreen(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    verseTextPlacements: VerseTextPlacements,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -63,10 +67,12 @@ internal fun ReadWideScreen(
         state = state,
         listening = listening,
         listState = listState,
+        verseTextPlacements = verseTextPlacements,
         onEvent = onEvent,
     )
-    var shownBannerHeightPx by remember { mutableFloatStateOf(0f) }
-    val bannerHeightPx = if (state.dayCompletionBanner != null) shownBannerHeightPx else 0f
+    var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
+    // Why: read while placing, so a notice that grows or goes moves the bars without recomposing the screen.
+    val noticesHeightPx = { if (state.hasBottomNotice) shownNoticesHeightPx else 0f }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -85,20 +91,37 @@ internal fun ReadWideScreen(
                     onEvent = onEvent,
                     onListeningEvent = onListeningEvent,
                 )
-                ReadColumnContent(
-                    state = state,
-                    listening = listening,
-                    listState = listState,
-                    listBindings = listBindings,
-                    // Why: the header's listen button is always there, in both reading modes.
-                    isListenShortcutShown = false,
-                    isRulerBarShown = true,
-                    // Why: the day's banner lies over the bottom of the pane, where the ruler's bar floats.
-                    rulerBarLiftPx = { bannerHeightPx },
-                    onEvent = onEvent,
-                    onListeningEvent = onListeningEvent,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                )
+                // Why: only over the text, so that a notice never covers the mini player below it.
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    ReadColumnContent(
+                        state = state,
+                        listening = listening,
+                        listState = listState,
+                        listBindings = listBindings,
+                        // Why: the header's listen button is always there, in both reading modes.
+                        isListenShortcutShown = false,
+                        isRulerBarShown = true,
+                        // Why: the notices lie over the bottom of the text, where the ruler's bar and the listening chip float.
+                        bottomLiftPx = noticesHeightPx,
+                        onEvent = onEvent,
+                        onListeningEvent = onListeningEvent,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (state.hasBottomNotice) {
+                        ReadBottomNoticesColumn(
+                            state = state,
+                            onEvent = onEvent,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .widthIn(max = readBannerMaxWidth)
+                                .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
+                                .padding(
+                                    horizontal = 24.dp,
+                                    vertical = 20.dp,
+                                ),
+                        )
+                    }
+                }
                 rememberMiniPlayer(listening)?.let { player ->
                     ListeningMiniPlayerCard(
                         player = player,
@@ -106,20 +129,6 @@ internal fun ReadWideScreen(
                     )
                 }
             }
-        }
-        state.dayCompletionBanner?.let { day ->
-            DayReadingCompleteBanner(
-                day = day,
-                onDismissRequest = { onEvent(ReadUiEvent.OnDayCompletionBannerDismissed) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = readBannerMaxWidth)
-                    .onSizeChanged { size -> shownBannerHeightPx = size.height.toFloat() }
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 20.dp,
-                    ),
-            )
         }
     }
 }
@@ -132,7 +141,7 @@ internal fun ReadColumnContent(
     listBindings: ReadListBindings,
     isListenShortcutShown: Boolean,
     isRulerBarShown: Boolean,
-    rulerBarLiftPx: () -> Float,
+    bottomLiftPx: () -> Float,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -184,7 +193,11 @@ internal fun ReadColumnContent(
             is ReadContentUiState.Success -> LazyColumn(
                 modifier = Modifier
                     .testTag(READ_CHAPTERS_TAG)
-                    .widthIn(max = readingColumnMaxWidth)
+                    .phraseHandleDrag(
+                        selection = state.phraseSelection,
+                        placements = listBindings.verseTextPlacements,
+                        onEvent = onEvent,
+                    ).widthIn(max = readingColumnMaxWidth)
                     .fillMaxHeight()
                     .padding(horizontal = columnHorizontalPadding),
                 state = listState,
@@ -204,6 +217,8 @@ internal fun ReadColumnContent(
                         chapter = chapter,
                         header = state.header,
                         settings = state.settings,
+                        phraseSelection = state.phraseSelection,
+                        placements = listBindings.verseTextPlacements,
                         isChapterStudyBeside = state.isChapterStudyBeside,
                         studyBadges = state.chapterStudyBadges,
                         isListenShortcutShown = isListenShortcutShown,
@@ -234,7 +249,12 @@ internal fun ReadColumnContent(
         ListeningOverlay(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .widthIn(max = readingColumnMaxWidth),
+                .offset {
+                    IntOffset(
+                        x = 0,
+                        y = -bottomLiftPx().roundToInt(),
+                    )
+                }.widthIn(max = readingColumnMaxWidth),
             listening = listening,
             follow = listBindings.listeningFollow,
             onEvent = onEvent,
@@ -245,7 +265,7 @@ internal fun ReadColumnContent(
                 settings = state.settings,
                 bandState = rulerBandState,
                 isPaneNarrow = false,
-                liftPx = rulerBarLiftPx,
+                liftPx = bottomLiftPx,
                 onEvent = onEvent,
             )
         }

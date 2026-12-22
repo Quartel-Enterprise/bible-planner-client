@@ -12,6 +12,7 @@ internal fun observeReadListBindings(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    verseTextPlacements: VerseTextPlacements,
     onEvent: (ReadUiEvent) -> Unit,
 ): ReadListBindings {
     val chapters = (state.content as? ReadContentUiState.Success)?.chapters.orEmpty()
@@ -56,5 +57,6 @@ internal fun observeReadListBindings(
         verseFlash = verseFlash,
         visibleChapter = visibleChapter,
         listeningFollow = listeningFollow,
+        verseTextPlacements = verseTextPlacements,
     )
 }
