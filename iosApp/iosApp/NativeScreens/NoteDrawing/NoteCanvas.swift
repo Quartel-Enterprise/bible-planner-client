@@ -32,6 +32,9 @@ final class NoteCanvasModel: NSObject {
     @ObservationIgnored private var receivedDrawing: NoteDrawing?
     /// The width each tool last wrote with: a stroke can be reported after the person moved on to another tool.
     @ObservationIgnored private var lineWidths: [PKInkingTool.InkType: CGFloat] = [:]
+    /// Whether the keyboard is sliding away, as when the typed text gives its place to the canvas.
+    @ObservationIgnored private var isKeyboardLeaving = false
+    @ObservationIgnored private var takesFocusAfterKeyboard = false
 
     override init() {
         super.init()
@@ -51,6 +54,13 @@ final class NoteCanvasModel: NSObject {
                 object: canvas.undoManager
             )
         }
+        for (name, selector) in [
+            (UIResponder.keyboardWillShowNotification, #selector(keyboardWillShow)),
+            (UIResponder.keyboardWillHideNotification, #selector(keyboardWillHide)),
+            (UIResponder.keyboardDidHideNotification, #selector(keyboardDidHide)),
+        ] {
+            NotificationCenter.default.addObserver(self, selector: selector, name: name, object: nil)
+        }
     }
 
     func undo() {
@@ -62,8 +72,15 @@ final class NoteCanvasModel: NSObject {
     }
 
     /// Takes the keyboard's place, which brings the tool picker up.
+    ///
+    /// Why it waits: when the focus changes hands while the keyboard slides away, SwiftUI goes on as if the keyboard were
+    /// up, and every screen built from then on (the study pane) ends where its top was.
     func takeFocus() {
         guard canvas.isDrawingEnabled, canvas.window != nil, !canvas.isFirstResponder else { return }
+        guard !isKeyboardLeaving else {
+            takesFocusAfterKeyboard = true
+            return
+        }
         canvas.becomeFirstResponder()
     }
 
@@ -118,6 +135,23 @@ final class NoteCanvasModel: NSObject {
         // The ViewModel turns a drawing with no strokes into none, so that is the echo it brings.
         sentDrawings.append(drawing.strokes.isEmpty ? nil : drawing)
         onDrawingChange(drawing)
+    }
+
+    @objc private func keyboardWillShow() {
+        isKeyboardLeaving = false
+        takesFocusAfterKeyboard = false
+    }
+
+    @objc private func keyboardWillHide() {
+        isKeyboardLeaving = true
+    }
+
+    @objc private func keyboardDidHide() {
+        isKeyboardLeaving = false
+        guard takesFocusAfterKeyboard else { return }
+        takesFocusAfterKeyboard = false
+        // On the next turn, once everyone else heard that the keyboard is gone.
+        DispatchQueue.main.async { [weak self] in self?.takeFocus() }
     }
 
     @objc private func undoManagerDidChange() {
