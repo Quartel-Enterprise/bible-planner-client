@@ -25,9 +25,8 @@ sealed interface MainScreenUiEvent : UiEvent {
     }
 
     data object MobileAppCalloutDismissed : MainScreenUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             name = AnalyticsEventNames.MOBILE_APP_CALLOUT_DISMISSED,
-            params = emptyMap(),
         )
     }
 }

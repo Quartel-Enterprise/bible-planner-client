@@ -535,6 +535,24 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
+    fun `GIVEN a shown callout WHEN its X is clicked twice THEN dismisses and tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isCalloutVisible = true)
+
+            // When
+            viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
+            viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
+
+            // Then
+            assertEquals(1, mobileAppCalloutDismissals)
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>("mobile_app_callout_dismissed" to emptyMap()),
+                trackedEvents,
+            )
+        }
+
+    @Test
     fun `GIVEN a shown callout WHEN dismissing it THEN dismisses it once for good`() = runTest(testDispatcher) {
         // Given
         prepareScenario(isCalloutVisible = true)

@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -49,6 +50,7 @@ class MainScreenViewModel internal constructor(
 
     val uiAction: SharedFlow<MainScreenUiAction>
         field = MutableSharedFlow<MainScreenUiAction>()
+    private var isMobileAppCalloutDismissed = false
 
     // Why: fixed for the platform, so the tab host builds its back stacks from it once.
     val tabRoutes: List<MainNavRouteDestination> = toTabRoutes(areEpisodesAvailable())
@@ -104,8 +106,19 @@ class MainScreenViewModel internal constructor(
 
             MainScreenUiEvent.MobileAppCalloutClicked -> navigator.navigate(MobileAppNavRoute)
 
-            MainScreenUiEvent.MobileAppCalloutDismissed -> viewModelScope.launch { dismissMobileAppCallout() }
+            MainScreenUiEvent.MobileAppCalloutDismissed -> mobileAppCalloutDismissed()
         }
+    }
+
+    // Why: a second click on the X lands before the stored answer hides the callout, and would be tracked twice.
+    private fun mobileAppCalloutDismissed() {
+        if (isMobileAppCalloutDismissed) return
+        isMobileAppCalloutDismissed = true
+        trackEvent(
+            name = AnalyticsEventNames.MOBILE_APP_CALLOUT_DISMISSED,
+            params = emptyMap(),
+        )
+        viewModelScope.launch { dismissMobileAppCallout() }
     }
 
     private fun emitAction(action: MainScreenUiAction) {

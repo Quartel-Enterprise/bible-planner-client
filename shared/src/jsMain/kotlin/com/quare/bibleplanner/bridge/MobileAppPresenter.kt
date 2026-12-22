@@ -3,7 +3,6 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
-import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.feature.mobileapp.presentation.MobileAppQrCode
 import com.quare.bibleplanner.feature.mobileapp.presentation.model.MobileAppUiAction
 import com.quare.bibleplanner.feature.mobileapp.presentation.model.MobileAppUiEvent
@@ -35,9 +34,8 @@ class MobileAppPresenter {
         return JsWatch(watch::cancel)
     }
 
-    // Why: store is a RatingStore name ("PLAY_STORE", "APP_STORE"); one the app doesn't have is ignored.
     fun handleStoreClick(store: String) {
-        val ratingStore = RatingStore.entries.find { it.name == store } ?: return
+        val ratingStore = ratingStoreOrNull(store) ?: return
         holder.viewModel.onEvent(MobileAppUiEvent.StoreClick(ratingStore))
     }
 

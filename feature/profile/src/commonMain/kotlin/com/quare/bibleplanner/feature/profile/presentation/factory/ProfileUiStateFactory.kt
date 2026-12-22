@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstag
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.isMobile
+import com.quare.bibleplanner.core.provider.platform.offersMobileApp
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
@@ -97,8 +98,7 @@ internal class ProfileUiStateFactory(
         isCheckingForUpdate = false,
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
         isRatingStoreChooserVisible = false,
-        // Why: the web and the Mac invite the user to get the phone app; a phone already runs it.
-        isMobileAppRowVisible = !platform.isMobile(),
+        isMobileAppRowVisible = platform.offersMobileApp(),
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(

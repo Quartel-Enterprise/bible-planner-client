@@ -118,11 +118,18 @@ final class NativeRootTabsModel {
                           self?.tabs.contains(tab) == true else { return }
                     self?.show(tab)
                 },
+            ]
+        }
+        #if os(macOS)
+        // Only the Mac's sidebar draws the callout, so a phone keeps no watch on it.
+        connection.watch { viewModel in
+            [
                 viewModel.mobileAppCalloutWatcher.observe { [weak self] isVisible in
                     self?.isMobileAppCalloutVisible = isVisible.boolValue
                 },
             ]
         }
+        #endif
         onTabShown(selected)
     }
 

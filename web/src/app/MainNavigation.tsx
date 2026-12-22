@@ -178,8 +178,9 @@ export function MainNavigation({
             ))}
           </nav>
         )}
-        {/* Why: the tablet's rail is too narrow for it; the Profile tab's row opens the same dialog there. */}
-        {sidebarFooter !== undefined && <div className="mt-auto hidden lg:block">{sidebarFooter}</div>}
+        {/* Why: the tablet's rail is too narrow for it, and a touch device (a tablet wide enough for the sidebar) could
+            run the app itself; the Profile tab's row opens the same dialog there. */}
+        {sidebarFooter !== undefined && <div className="mt-auto hidden lg:pointer-fine:block">{sidebarFooter}</div>}
       </aside>
 
       {/* Why: the panel clips its rounded corners itself, so a bar that sticks to its top needs none of its own; clip

@@ -26,8 +26,8 @@ interface Props {
 /*
  * Why: a computer's user gets the phone app by pointing the phone at one code, which opens that phone's own store, so
  * there is no picking between two codes; the code is dark on white in either theme so cameras read it best. The two
- * stores stay as buttons for who would rather open the listing here. On a phone the code can't be scanned from its own
- * screen, so only the buttons show. The dialog stays open until its ViewModel pops it, so closing it only sends the
+ * stores stay as buttons for who would rather open the listing here. A touch device (a phone or a tablet, upright or on
+ * its side) can't scan a code on its own screen, so only the buttons show there. The dialog stays open until its ViewModel pops it, so closing it only sends the
  * dismiss event, once.
  */
 export function MobileAppContent({ image, events }: Props) {
@@ -49,7 +49,7 @@ export function MobileAppContent({ image, events }: Props) {
       className="sm:max-w-sm"
     >
       <p className="text-sm text-muted-foreground">{strings.description}</p>
-      <div className="hidden flex-col items-center gap-3 md:flex">
+      <div className="hidden flex-col items-center gap-3 pointer-fine:flex">
         <div className="flex size-52 items-center justify-center rounded-2xl bg-white p-4">
           {url ? (
             <img src={url} alt={strings.qrDescription} className="size-full [image-rendering:pixelated]" />
