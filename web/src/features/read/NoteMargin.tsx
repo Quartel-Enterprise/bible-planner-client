@@ -43,8 +43,8 @@ function useNotesBesideVerses(chapter: ReadChapter, notes: readonly MarginNote[]
       // Why: a screen covered by another has no layout, and must keep its height to come back where it was left.
       if (section.offsetWidth === 0) return
       const sectionTop = section.getBoundingClientRect().top
-      let freeFrom = 0
-      items.forEach((item, index) => {
+      // Why: every place is read before any is written, so the page is laid out once rather than once per note.
+      const measured = items.map((item, index) => {
         const verseNumber = notes[index]?.firstVerseNumber
         const verse =
           verseNumber === undefined
@@ -53,9 +53,17 @@ function useNotesBesideVerses(chapter: ReadChapter, notes: readonly MarginNote[]
               section.querySelector(`[id="${verseElementId({ bookId, chapterNumber }, verseNumber)}"]`)
         // Why: a verse that opens a passage has the passage's title above its text.
         const text = verse?.querySelector('p') ?? verse
-        const top = Math.max(freeFrom, text ? text.getBoundingClientRect().top - sectionTop : 0)
+        return {
+          item,
+          verseTop: text ? text.getBoundingClientRect().top - sectionTop : 0,
+          height: item.offsetHeight,
+        }
+      })
+      let freeFrom = 0
+      measured.forEach(({ item, verseTop, height }) => {
+        const top = Math.max(freeFrom, verseTop)
         item.style.top = `${String(top)}px`
-        freeFrom = top + item.offsetHeight + NOTE_GAP
+        freeFrom = top + height + NOTE_GAP
       })
       setSectionMinHeight(section, `${String(freeFrom)}px`)
     }
