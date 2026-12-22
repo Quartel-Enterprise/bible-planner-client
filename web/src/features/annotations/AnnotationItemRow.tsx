@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { NoteDrawingById } from '@/features/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'
@@ -135,9 +136,10 @@ export function AnnotationItemRow({
             <span className="shrink-0 text-xs text-muted-foreground">· {item.versionAbbreviation}</span>
           </span>
           {item.text.trim() !== '' && <span className="mt-0.5 line-clamp-2 font-serif text-sm">{item.text}</span>}
-          {item.note != null && (
+          {item.note != null && item.note !== '' && (
             <span className="mt-1 line-clamp-3 text-xs text-muted-foreground italic">“{item.note}”</span>
           )}
+          {item.handwrittenNoteId != null && <NoteDrawingById noteId={item.handwrittenNoteId} />}
         </span>
       </button>
       <div className="pt-2.5">

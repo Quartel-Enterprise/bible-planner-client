@@ -1,16 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,57 +9,9 @@ import { bookName } from '@/lib/format'
 import { useEchoedText } from '@/lib/useEchoedText'
 import { useOnce } from '@/lib/useOnce'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { ConfirmationDialog } from './ConfirmationDialog'
+import { HandwritingSection } from './HandwritingSection'
 import type { BookNames, VerseNoteEvents, VerseNoteState } from './model'
-
-function DeleteConfirmation({
-  reference,
-  isOpen,
-  events,
-  answer,
-}: {
-  reference: string
-  isOpen: boolean
-  events: VerseNoteEvents
-  answer: (action: () => void) => void
-}) {
-  const strings = useMessages().verseNote
-  return (
-    <AlertDialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (!open) events.handleDeleteCancel()
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{strings.deleteTitle(reference)}</AlertDialogTitle>
-          <AlertDialogDescription>{strings.deleteBody}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            onClick={(event) => {
-              event.preventDefault()
-              events.handleDeleteCancel()
-            }}
-          >
-            {strings.cancel}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
-            onClick={(event) => {
-              event.preventDefault()
-              answer(() => {
-                events.handleDeleteConfirm()
-              })
-            }}
-          >
-            {strings.deleteConfirm}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
 
 /*
  * Why: the verse note editor, a dialog route over the reader or the annotations, like the other UIs' sheet: the passage
@@ -97,6 +39,7 @@ export function VerseNoteContent({
     events.handleTextChange(next)
   })
   const reference = `${bookName(state.bookId, bookNames)} ${String(state.chapterNumber)}:${state.verseNumbers}`
+  const hasHandwriting = state.drawingStatus !== 'none'
   const dismiss = () => {
     answer(() => {
       events.handleDismiss()
@@ -119,8 +62,10 @@ export function VerseNoteContent({
             {state.quote}
           </blockquote>
         )}
+        <HandwritingSection state={state} isDisabled={isSaveSent} events={events} />
         <form
           id={fieldId}
+          className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             if (!state.isSaveEnabled) return
@@ -130,12 +75,18 @@ export function VerseNoteContent({
             })
           }}
         >
+          {/* Why: the field stands alone in a note only typed, whose title already names it. */}
+          {hasHandwriting && (
+            <span aria-hidden className="text-sm font-medium">
+              {strings.text}
+            </span>
+          )}
           <Textarea
             aria-label={state.isExisting ? strings.editTitle : strings.title}
             placeholder={strings.placeholder}
             value={text}
             autoFocus
-            className="min-h-40"
+            className={hasHandwriting ? 'min-h-24' : 'min-h-40'}
             onChange={(event) => {
               setText(event.target.value)
             }}
@@ -167,11 +118,20 @@ export function VerseNoteContent({
           </div>
         </DialogFooter>
       </DialogContent>
-      <DeleteConfirmation
-        reference={reference}
+      <ConfirmationDialog
         isOpen={isTop && state.isDeleteConfirmationVisible}
-        events={events}
-        answer={answer}
+        title={strings.deleteTitle(reference)}
+        body={hasHandwriting ? strings.deleteBodyWithHandwriting : strings.deleteBody}
+        cancelLabel={strings.cancel}
+        confirmLabel={strings.deleteConfirm}
+        onCancel={() => {
+          events.handleDeleteCancel()
+        }}
+        onConfirm={() => {
+          answer(() => {
+            events.handleDeleteConfirm()
+          })
+        }}
       />
     </Dialog>
   )

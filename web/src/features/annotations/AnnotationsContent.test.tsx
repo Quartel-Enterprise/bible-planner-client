@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { RenderNoteDrawingContext } from '@/features/note-drawing/renderNoteDrawing'
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext } from '@/navigation/screenPath'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { AnnotationsContent } from './AnnotationsContent'
 import type { AnnotationsState } from './model'
-import { aContent, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
+import { aContent, aGroup, aState, bookNames, fakeEvents, highlighted, noted, yellow } from './testData'
 
 function renderContent(state: AnnotationsState | null, events = fakeEvents(), isTop = true) {
   const tree = (next: AnnotationsState | null, top: boolean) => (
@@ -28,7 +29,23 @@ function openMenu(name: string | RegExp) {
 
 describe('AnnotationsContent', () => {
   describe('loading', () => {
-    it('shows a loading status under its breadcrumb', () => {
+    it('shows the drawing of a note written only by hand, without the quotes of an empty text', () => {
+    const handwritten = { ...noted, note: '', handwrittenNoteId: 'note-1' }
+    render(
+      <RenderNoteDrawingContext value={(noteId) => <span>Drawing of {noteId}</span>}>
+        <AnnotationsContent
+          state={aState({ content: aContent({ groups: [aGroup({ items: [handwritten, highlighted] })] }) })}
+          bookNames={bookNames}
+          events={fakeEvents()}
+        />
+      </RenderNoteDrawingContext>,
+    )
+
+    expect(screen.getAllByText(/Drawing of/).map((drawing) => drawing.textContent)).toEqual(['Drawing of note-1'])
+    expect(screen.queryByText(/“/)).toBeNull()
+  })
+
+  it('shows a loading status under its breadcrumb', () => {
       renderContent(aState({ content: null }))
 
       expect(screen.getByRole('status').textContent).toBe('Loading')

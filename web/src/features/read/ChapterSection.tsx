@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleCheck, NotebookPen, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, LineSquiggle, NotebookPen, Sparkles } from 'lucide-react'
 import { memo, useRef, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
 import { splitAtWord } from '@/features/listening/format'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
 import type { ListeningMark } from './listeningMarks'
+import type { ChapterMargin } from './NoteMargin'
 
 /**
  * The chapter's read button, the reader's only filled one: "Mark as Read" until it is read, then a pressed "Read" that
@@ -110,6 +111,8 @@ interface VerseProps {
   verse: ReadVerse
   settings: ReaderSettings
   isFlashing: boolean
+  /** Whether the verse's note is in the margin beside it. */
+  hasMargin: boolean
   /** Set while the narration reads this verse: the word being read in it, or null between words. */
   listening: ListeningMark | null
   events: ReadEvents
@@ -136,6 +139,7 @@ const VerseRow = memo(function VerseRow({
   verse,
   settings,
   isFlashing,
+  hasMargin,
   listening,
   events,
 }: VerseProps) {
@@ -205,13 +209,15 @@ const VerseRow = memo(function VerseRow({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={strings.openNote}
-            className="ml-1 size-7 align-middle text-primary hover:text-primary"
+            aria-label={verse.isNoteHandwritten ? strings.openHandwrittenNote : strings.openNote}
+            // Why: the margin shows the note instead; the mark keeps its place, since the margin gives way while the
+            // verse selection panel is beside the text, and the lines must not move under what is being selected.
+            className={cn('ml-1 size-7 align-middle text-primary hover:text-primary', hasMargin && 'invisible')}
             onClick={() => {
               events.handleNoteClick(bookId, chapterNumber, verse.number)
             }}
           >
-            <NotebookPen aria-hidden />
+            {verse.isNoteHandwritten ? <LineSquiggle aria-hidden /> : <NotebookPen aria-hidden />}
           </Button>
         )}
       </p>
@@ -265,6 +271,8 @@ interface Props {
   flashingVerses: ReadonlySet<string>
   /** What the chapter's study costs ("3 free"), null when the reader has nothing to say about this chapter's. */
   studyBadge: string | null
+  /** Draws the chapter's notes beside its verses, null while there is no room for them. */
+  Margin: ChapterMargin | null
   /** The verse and word being read, while this chapter plays. */
   listeningMark: ListeningMark | null
   events: ReadEvents
@@ -281,6 +289,7 @@ export const ChapterSection = memo(function ChapterSection({
   bookNames,
   flashingVerses,
   studyBadge,
+  Margin,
   listeningMark,
   events,
 }: Props) {
@@ -291,7 +300,11 @@ export const ChapterSection = memo(function ChapterSection({
     lineHeight: readerLineHeight,
   }
   return (
-    <section data-chapter-key={chapterKey(chapter)} aria-label={chapterTitle(chapter, bookNames, strings)}>
+    <section
+      data-chapter-key={chapterKey(chapter)}
+      aria-label={chapterTitle(chapter, bookNames, strings)}
+      className="relative"
+    >
       <ChapterHeader
         chapter={chapter}
         bookNames={bookNames}
@@ -305,6 +318,7 @@ export const ChapterSection = memo(function ChapterSection({
             chapterNumber={chapter.chapterNumber}
             verse={verse}
             settings={settings}
+            hasMargin={Margin !== null}
             isFlashing={flashingVerses.has(verseElementId(chapter, verse.number))}
             // Why: only the verse being read gets the mark, so a new word draws that verse alone again.
             listening={listeningMark?.verseNumber === verse.number ? listeningMark : null}
@@ -312,6 +326,7 @@ export const ChapterSection = memo(function ChapterSection({
           />
         ))}
       </div>
+      {Margin && <Margin chapter={chapter} />}
       <StudyCard
         label={settings.isVerticalReadingEnabled ? chapterTitle(chapter, bookNames, strings) : null}
         badge={studyBadge}

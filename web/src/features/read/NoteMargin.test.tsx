@@ -1,0 +1,146 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { aDrawing } from '@/features/note-drawing/testData'
+import { verseElementId } from './format'
+import type { MarginNote } from './model'
+import { NoteMargin } from './NoteMargin'
+import { ReadContent } from './ReadContent'
+import { aChapter, aState, aVerse, bookNames, fakeEvents, someSettings } from './testData'
+import { marginWidth } from './useMarginWidth'
+
+function aMarginNote(overrides: Partial<MarginNote> = {}): MarginNote {
+  return {
+    noteId: 'note-1',
+    firstVerseNumber: 1,
+    verseNumbers: '1',
+    text: 'It was good',
+    drawing: null,
+    drawingStatus: 'none',
+    ...overrides,
+  }
+}
+
+const chapter = aChapter()
+
+/** The chapter at the page's top 100, its verses 30 apart, and every note 50 high. */
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(50)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const verse = Number(this.closest('[data-top]')?.getAttribute('data-top') ?? 100)
+    return new DOMRect(0, verse, 600, 20)
+  })
+}
+
+function renderMargin(notes: MarginNote[]) {
+  const onNoteClick = vi.fn<(noteId: string) => void>()
+  render(
+    <section aria-label="Genesis 1">
+      {[1, 2, 3].map((number) => (
+        <div key={number} id={verseElementId(chapter, number)}>
+          <p data-top={100 + number * 30}>Verse</p>
+        </div>
+      ))}
+      <NoteMargin chapter={chapter} notes={notes} onNoteClick={onNoteClick} />
+    </section>,
+  )
+  return onNoteClick
+}
+
+describe('NoteMargin', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('shows what was typed and what was written by hand, and opens the note clicked', () => {
+    const onNoteClick = renderMargin([
+      aMarginNote(),
+      aMarginNote({ noteId: 'note-2', firstVerseNumber: 2, verseNumbers: '2-3', text: '', drawing: aDrawing(), drawingStatus: 'ready' }),
+    ])
+
+    expect(screen.getByRole('complementary', { name: 'Margin · read-only' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /v\. 1.*It was good/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /v\. 2-3.*Handwritten/ }))
+    expect(onNoteClick.mock.calls).toEqual([['note-2']])
+  })
+
+  it('puts a note beside its verse, or under the one before when they would touch', () => {
+    layOut()
+    renderMargin([
+      aMarginNote(),
+      aMarginNote({ noteId: 'note-2', firstVerseNumber: 2 }),
+      aMarginNote({ noteId: 'note-3', firstVerseNumber: 3 }),
+    ])
+
+    expect(screen.getAllByRole('listitem').map((item) => item.style.top)).toEqual(['30px', '96px', '162px'])
+    expect(screen.getByRole('region', { name: 'Genesis 1' }).style.minHeight).toBe('228px')
+  })
+
+  it('takes no room in a chapter with no notes', () => {
+    renderMargin([])
+
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('the reader', () => {
+  const Margin = () => <aside>Notes</aside>
+  const noted = aChapter({ verses: [aVerse({ hasNoteIcon: true })] })
+
+  /** Lays the text's right edge out this far from what holds it. */
+  function renderReader(freeRoom: number, settings = someSettings()) {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, 0, this.tagName === 'MAIN' ? 1000 - freeRoom : 1000, 100)
+    })
+    render(
+      <ReadContent
+        state={aState({ chapters: [noted], settings })}
+        bookNames={bookNames}
+        events={fakeEvents()}
+        Margin={Margin}
+      />,
+    )
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the notes in the margin instead of behind their marks when there is room beside the text', () => {
+    renderReader(260)
+
+    expect(screen.getByText('Notes')).toBeTruthy()
+    expect(screen.getByLabelText('Open note').className).toContain('invisible')
+  })
+
+  it('keeps them behind the marks when there is none', () => {
+    renderReader(200)
+
+    expect(screen.queryByText('Notes')).toBeNull()
+    expect(screen.getByLabelText('Open note').className).not.toContain('invisible')
+  })
+
+  it('leaves the margin out while the marks are off or the ruler is on', () => {
+    renderReader(260, someSettings({ isNoteIconEnabled: false }))
+    renderReader(260, someSettings({ isRulerEnabled: true }))
+
+    expect(screen.queryByText('Notes')).toBeNull()
+  })
+})
+
+describe('marginWidth', () => {
+  it('fits from 220 of free room, no wider than a note reads well', () => {
+    expect(marginWidth(219)).toBe(0)
+    expect(marginWidth(220)).toBe(180)
+    expect(marginWidth(900)).toBe(280)
+  })
+})
