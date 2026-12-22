@@ -271,7 +271,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             #if os(macOS)
             // The window's key events come first, so the keys work after a click took the focus from the page, and the
             // menu's items, which show the same keys, don't act on them again.
-            .background(WindowKeyMonitor(includesControls: true, onKey: handleWindowKey))
+            .background(WindowKeyMonitor(scope: .pageWithControls, onKey: handleWindowKey))
             #endif
             .onChange(of: shortcuts, initial: true) { _, supported in
                 EpisodePlayerCommandTarget.shared.set(owner: owner, shortcuts: supported) { [latest] shortcut, isRepeat in

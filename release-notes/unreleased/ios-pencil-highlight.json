@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Highlight with Apple Pencil on iPad: draw it over the words in the Bible text and they get the last color you used, with Undo right there.",
+        "pt": "Destaque com o Apple Pencil no iPad: passe por cima das palavras no texto bíblico e elas ganham a última cor que você usou, com Desfazer logo ali.",
+        "es": "Resalta con el Apple Pencil en el iPad: pásalo por encima de las palabras del texto bíblico y toman el último color que usaste, con Deshacer a mano."
+      }
+    }
+  ]
+}

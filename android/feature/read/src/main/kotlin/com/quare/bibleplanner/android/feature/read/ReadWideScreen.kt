@@ -197,6 +197,10 @@ internal fun ReadColumnContent(
                         selection = state.phraseSelection,
                         placements = listBindings.verseTextPlacements,
                         onEvent = onEvent,
+                    ).stylusHighlight(
+                        state = listBindings.stylusStroke,
+                        placements = listBindings.verseTextPlacements,
+                        onEvent = onEvent,
                     ).widthIn(max = readingColumnMaxWidth)
                     .fillMaxHeight()
                     .padding(horizontal = columnHorizontalPadding),
@@ -219,6 +223,7 @@ internal fun ReadColumnContent(
                         settings = state.settings,
                         phraseSelection = state.phraseSelection,
                         placements = listBindings.verseTextPlacements,
+                        stylusStroke = listBindings.stylusStroke,
                         isChapterStudyBeside = state.isChapterStudyBeside,
                         studyBadges = state.chapterStudyBadges,
                         isListenShortcutShown = isListenShortcutShown,

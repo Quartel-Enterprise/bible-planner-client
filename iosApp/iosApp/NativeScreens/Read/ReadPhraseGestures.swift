@@ -2,8 +2,9 @@ import Shared
 import SwiftUI
 
 extension View {
-    /// Selecting a phrase with a finger, on the whole text: a tap or a hold on a verse's words, a hold that goes on as a
-    /// drag, and a drag of a handle. A Mac's pointer keeps selecting whole verses, through each row's button.
+    /// Selecting a phrase, on the whole text. With a finger: a tap or a hold on a verse's words, a hold that goes on as a
+    /// drag, and a drag of a handle. With a Mac's mouse: a click on the words, and a drag over them. An Apple Pencil's
+    /// strokes highlight instead.
     func readPhraseGestures(
         placements: VerseTextPlacements,
         selection: PhraseSelectionUiModel?,
@@ -15,10 +16,43 @@ extension View {
             .gesture(VerseTextTapGesture(context: context))
             .gesture(VerseTextHoldGesture(context: context))
             .gesture(PhraseHandleGesture(context: context))
+            .gesture(PencilHighlightGesture(context: context))
+            // A text that goes away under a finger or the Pencil may never tell how the touch ended.
+            .onDisappear {
+                placements.pencilStroke.clear()
+                PhraseDrag.shared.isActive = false
+            }
             .coordinateSpace(VerseTextPlacements.space)
         #else
-        return coordinateSpace(VerseTextPlacements.space)
+        return modifier(PhraseMouseGestures(placements: placements, onEvent: onEvent))
         #endif
+    }
+}
+
+/// Whether a finger or the mouse is dragging over the text to select a phrase. The panel opens at the drag's first word:
+/// beside the text it would lay the words out again under the finger, and over it cover the ones the drag is going to, so
+/// the root waits for the drag to end before it shows it.
+final class PhraseDrag {
+    static let shared = PhraseDrag()
+
+    /// Shows the panel that waited. A drag that held none back doesn't call it.
+    var onEnd: (() -> Void)?
+
+    private var hasPanelWaiting = false
+
+    fileprivate(set) var isActive = false {
+        didSet {
+            if !isActive, hasPanelWaiting {
+                hasPanelWaiting = false
+                onEnd?()
+            }
+        }
+    }
+
+    /// Whether a panel about to open has to wait for the drag to end.
+    func holdBackPanelIfDragging() -> Bool {
+        hasPanelWaiting = isActive
+        return isActive
     }
 }
 
@@ -29,7 +63,7 @@ extension View {
  * would keep the text's buttons from firing: each only answers for touches on the words or on a handle.
  */
 
-private struct PhraseGestureContext {
+struct PhraseGestureContext {
     let placements: VerseTextPlacements
     let selection: PhraseSelectionUiModel?
     let onEvent: (any ReadUiEvent) -> Void
@@ -55,20 +89,20 @@ private struct PhraseGestureContext {
     }
 }
 
-private struct PhraseHandleGrab {
+struct PhraseHandleGrab {
     let handle: PhraseHandle
     let chapter: ChapterRef
     let fingerToLine: CGPoint
 }
 
-private enum PhraseHandleReach {
+enum PhraseHandleReach {
     /// The dot itself, which a tap doesn't go through.
     static let dot: CGFloat = 14
     /// The room around it a drag may start from.
     static let drag: CGFloat = 26
 }
 
-private class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
+class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
     let converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter
     var context: PhraseGestureContext
 
@@ -82,19 +116,24 @@ private class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
 private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
     /// The words the touch began on.
     private(set) var touched: (chapter: ChapterRef, position: VersePosition)?
+    private var isPencil = false
+    private var touchStart: TimeInterval = 0
 
     /// A touch that stops the text while it still scrolls is only that.
-    func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        var view = touch.view
-        while let current = view {
-            if let scroll = current as? UIScrollView, scroll.isDecelerating || scroll.isDragging { return false }
-            view = current.superview
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Another touch meanwhile, as a hand's beside the Pencil, doesn't change whose this one is.
+        if gestureRecognizer.numberOfTouches == 0 {
+            isPencil = touch.type == .pencil
+            touchStart = touch.timestamp
         }
-        return true
+        let scrolls = touch.view?.enclosingScrollViews ?? []
+        return !scrolls.contains { $0.isDecelerating || $0.isDragging }
     }
 
     /// Whether the touch is on words, and no closer than `handleReach` to a handle.
     func beginsOnWords(handleReach: CGFloat) -> Bool {
+        // The hand that rests on the screen while the Pencil highlights picks no verse.
+        guard isPencil || !context.placements.pencilStroke.wasDown(since: touchStart) else { return false }
         let point = converter.localLocation
         touched = context.handle(at: point, reach: handleReach) == nil ? context.placements.words(at: point) : nil
         return touched != nil
@@ -171,6 +210,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
             guard let words = coordinator.touched else { return }
             coordinator.held = (words.chapter, words.position, point)
             coordinator.isMoving = false
+            PhraseDrag.shared.isActive = true
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             self.context.onEvent(ReadPhraseUiEventOnVerseTextHold(chapter: words.chapter, position: words.position))
         case .changed:
@@ -182,6 +222,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
             self.context.onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: held.chapter, start: held.start, end: end))
         default:
             coordinator.held = nil
+            PhraseDrag.shared.isActive = false
         }
     }
 }
@@ -236,6 +277,79 @@ private struct PhraseHandleGesture: UIGestureRecognizerRepresentable {
         self.context.onEvent(
             ReadPhraseUiEventOnPhraseHandleMove(chapter: grab.chapter, handle: grab.handle, position: position)
         )
+    }
+}
+#endif
+
+#if os(macOS)
+/// A click and a drag of the mouse, which the scroll leaves alone, so SwiftUI's own gestures do.
+private struct PhraseMouseGestures: ViewModifier {
+    /// Where the drag began. Not observable: only the gesture reads it.
+    private final class Origin {
+        /// Nothing for a drag that began off the words, which selects nothing.
+        var words: (chapter: ChapterRef, position: VersePosition)?
+        var isSet = false
+        /// The end last sent: the pointer moves many times over one character, which changes no phrase.
+        var end: VersePosition?
+    }
+
+    /// A hand that clicks moves the mouse a little.
+    private static let movementToDrag: CGFloat = 4
+
+    let placements: VerseTextPlacements
+    let onEvent: (any ReadUiEvent) -> Void
+
+    @State private var origin = Origin()
+    /// Also goes back when the system ends the drag, which has no other callback.
+    @GestureState private var isDragging = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .gesture(drag.exclusively(before: click))
+            .coordinateSpace(VerseTextPlacements.space)
+            .onChange(of: isDragging) { _, isDragging in
+                if !isDragging {
+                    end()
+                }
+            }
+            .onDisappear(perform: end)
+    }
+
+    private var click: some Gesture {
+        SpatialTapGesture(coordinateSpace: VerseTextPlacements.space).onEnded { value in
+            guard let words = placements.words(at: value.location) else { return }
+            NSApp.endTextSelection()
+            onEvent(ReadPhraseUiEventOnVerseTextClick(chapter: words.chapter, position: words.position))
+        }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: Self.movementToDrag, coordinateSpace: VerseTextPlacements.space)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
+            .onChanged { value in
+                if !origin.isSet {
+                    origin.words = placements.words(at: value.startLocation)
+                    origin.isSet = true
+                    if origin.words != nil {
+                        NSApp.endTextSelection()
+                    }
+                }
+                guard let start = origin.words,
+                      let end = placements.position(in: ReadChapterKey(start.chapter), closestTo: value.location)
+                else { return }
+                PhraseDrag.shared.isActive = true
+                guard end != origin.end else { return }
+                origin.end = end
+                onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: start.chapter, start: start.position, end: end))
+            }
+    }
+
+    private func end() {
+        origin.words = nil
+        origin.isSet = false
+        origin.end = nil
+        PhraseDrag.shared.isActive = false
     }
 }
 #endif

@@ -71,10 +71,15 @@ struct VerseTextLayout {
         self.lines = Self.measured(lines)
     }
 
+    /// Whether `point` is over the words of the line closest to it, or no farther than `reach` beside them.
+    func isOnWords(_ point: CGPoint, reach: CGFloat) -> Bool {
+        guard let line = line(closestTo: point) else { return false }
+        return (line.bounds.minX - reach ... line.bounds.maxX + reach).contains(point.x)
+    }
+
     /// The place between two characters closest to `point`, on the line closest to it.
     func offset(closestTo point: CGPoint) -> Int? {
-        let line = lines.min { abs($0.bounds.midY - point.y) < abs($1.bounds.midY - point.y) }
-        guard let line, let last = line.glyphs.last else { return nil }
+        guard let line = line(closestTo: point), let last = line.glyphs.last else { return nil }
         guard let glyph = line.glyphs.first(where: { point.x < $0.maxX }) else { return last.offset + last.length }
         return point.x < (glyph.minX + glyph.maxX) / 2 ? glyph.offset : glyph.offset + glyph.length
     }
@@ -92,6 +97,19 @@ struct VerseTextLayout {
             return CGRect(x: x, y: line.bounds.minY, width: 0, height: line.bounds.height)
         }
         return nil
+    }
+
+    /// What the characters in `range` cover, line by line.
+    func rects(of range: Range<Int>) -> [CGRect] {
+        lines.compactMap { line in
+            let covered = line.glyphs.filter { range.overlaps($0.offset ..< $0.offset + $0.length) }
+            guard let minX = covered.map(\.minX).min(), let maxX = covered.map(\.maxX).max() else { return nil }
+            return CGRect(x: minX, y: line.bounds.minY, width: maxX - minX, height: line.bounds.height)
+        }
+    }
+
+    private func line(closestTo point: CGPoint) -> Line? {
+        lines.min { abs($0.bounds.midY - point.y) < abs($1.bounds.midY - point.y) }
     }
 
     private static func paragraphStarts(of text: String) -> [Int] {

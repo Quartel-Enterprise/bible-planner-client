@@ -167,6 +167,9 @@ final class NativeRootPageController: PlatformViewController {
         savedReadingFraction: CGFloat?
     ) {
         loadViewIfNeeded()
+        // One that opens while a finger or the mouse still drags over the text waits for the drag to end (`PhraseDrag`).
+        let opensPanel = panel != nil && panel !== self.panel
+        let panel = opensPanel && PhraseDrag.shared.holdBackPanelIfDragging() ? nil : panel
         self.detail = detail
         self.panel = panel
         self.trailingPane = trailingPane

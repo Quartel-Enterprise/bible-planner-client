@@ -366,6 +366,7 @@ private struct ReadContent: View {
                 ReadListeningFollower(
                     model: model,
                     state: state,
+                    pencilStroke: placements.pencilStroke,
                     follow: $follow,
                     noteMargin: noteMargin,
                     proxy: proxy
