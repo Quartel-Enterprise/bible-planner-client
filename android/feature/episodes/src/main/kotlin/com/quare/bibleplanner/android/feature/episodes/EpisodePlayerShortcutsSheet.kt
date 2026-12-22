@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.key.WindowEscapeKeyEffect
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiEvent
@@ -70,6 +71,10 @@ internal fun EpisodePlayerShortcutsSheet(
         subtitle = stringResource(R.string.episode_player_shortcuts_hint),
         onDismiss = onDismiss,
     ) {
+        // Why: the last one added hears Escape first, so it ends the change before the sheet, wherever the focus went.
+        if (edit != null) {
+            WindowEscapeKeyEffect { onEvent(EpisodePlayerShortcutEditUiEvent.OnCancelClick) }
+        }
         EpisodePlayerShortcutGroup.entries.forEach { group ->
             Text(
                 text = stringResource(group.toNameRes()),

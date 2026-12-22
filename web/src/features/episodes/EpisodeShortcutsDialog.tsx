@@ -77,7 +77,7 @@ function EditMessage({ edit, events }: { edit: EpisodePlayerShortcutEdit; events
         ? strings.shortcutEdit.unsupported
         : null
   return (
-    <div className="flex basis-full flex-wrap items-center justify-end gap-2">
+    <dd className="flex basis-full flex-wrap items-center justify-end gap-2">
       <p role="status" className="flex-1 text-xs text-destructive">
         {message}
       </p>
@@ -102,7 +102,7 @@ function EditMessage({ edit, events }: { edit: EpisodePlayerShortcutEdit; events
           </Button>
         )}
       </div>
-    </div>
+    </dd>
   )
 }
 
