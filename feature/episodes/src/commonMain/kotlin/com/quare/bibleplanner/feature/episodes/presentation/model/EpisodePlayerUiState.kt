@@ -55,6 +55,8 @@ sealed interface EpisodePlayerUiState {
         val isSubtitlesEnabled: Boolean,
         val isSpeakerNameShown: Boolean,
         val isAutoPlayNextEnabled: Boolean,
+        // Why: the video over the full width where the player has two columns; one column ignores it.
+        val isTheaterModeEnabled: Boolean,
         val language: Language,
         val languages: List<Language>,
         val speed: Float,

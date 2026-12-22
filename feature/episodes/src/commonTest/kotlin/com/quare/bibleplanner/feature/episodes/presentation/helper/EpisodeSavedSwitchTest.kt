@@ -8,10 +8,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-internal class EpisodeAutoPlaySettingTest {
+internal class EpisodeSavedSwitchTest {
     private lateinit var saved: MutableSharedFlow<Boolean>
     private lateinit var savedWrites: MutableList<Boolean>
-    private lateinit var setting: EpisodeAutoPlaySetting
+    private lateinit var setting: EpisodeSavedSwitch
 
     @Test
     fun `GIVEN nothing read yet WHEN observing THEN emits nothing until the saved value arrives`() =
@@ -69,9 +69,9 @@ internal class EpisodeAutoPlaySettingTest {
     private fun prepareScenario(isSaveHanging: Boolean = false) {
         saved = MutableSharedFlow()
         savedWrites = mutableListOf()
-        setting = EpisodeAutoPlaySetting(
-            observeEpisodeAutoPlayEnabled = { saved },
-            setEpisodeAutoPlayEnabled = { isEnabled ->
+        setting = EpisodeSavedSwitch(
+            observeSaved = { saved },
+            save = { isEnabled ->
                 if (isSaveHanging) awaitCancellation()
                 savedWrites += isEnabled
             },

@@ -27,18 +27,22 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListe
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeAutoPlayEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeAutoPlayEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeTheaterModeEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeAutoPlayEnabledUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeTheaterModeEnabledUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +86,9 @@ val chapterListeningModule = module {
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
     factoryOf(::AreEpisodesAvailableUseCase).bind<AreEpisodesAvailable>()
     factoryOf(::ObserveEpisodeAutoPlayEnabledUseCase).bind<ObserveEpisodeAutoPlayEnabled>()
+    factoryOf(::ObserveEpisodeTheaterModeEnabledUseCase).bind<ObserveEpisodeTheaterModeEnabled>()
     factoryOf(::SetEpisodeAutoPlayEnabledUseCase).bind<SetEpisodeAutoPlayEnabled>()
+    factoryOf(::SetEpisodeTheaterModeEnabledUseCase).bind<SetEpisodeTheaterModeEnabled>()
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
     // Why: the player calls back on its own threads, and the listening state is only touched on main.

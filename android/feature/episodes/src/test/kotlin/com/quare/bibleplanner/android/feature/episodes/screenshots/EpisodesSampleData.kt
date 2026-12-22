@@ -290,6 +290,7 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
         isSubtitlesEnabled = true,
         isSpeakerNameShown = false,
         isAutoPlayNextEnabled = true,
+        isTheaterModeEnabled = false,
         language = language,
         languages = Language.entries,
         speed = 1f,

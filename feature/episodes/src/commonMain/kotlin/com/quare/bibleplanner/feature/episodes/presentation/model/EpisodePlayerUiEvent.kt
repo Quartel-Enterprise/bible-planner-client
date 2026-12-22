@@ -91,10 +91,20 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
 
     // Why: off, an episode that ends shows the next one without counting down to it.
     data class OnAutoPlayNextToggle(
-        val isEnabled: Boolean,
-    ) : EpisodePlayerUiEvent {
+        override val isEnabled: Boolean,
+    ) : EpisodePlayerSavedSwitchUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_AUTOPLAY_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
+        )
+    }
+
+    // Why: on, the player gives the video the full width where it has two columns.
+    data class OnTheaterModeToggle(
+        override val isEnabled: Boolean,
+    ) : EpisodePlayerSavedSwitchUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_THEATER_MODE_TOGGLED,
             params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
         )
     }

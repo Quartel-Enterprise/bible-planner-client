@@ -12,6 +12,7 @@ internal data class EpisodePlayerLocalStateModel(
     val isSubtitlesEnabled: Boolean,
     val isSpeakerNameShown: Boolean,
     val isAutoPlayNextEnabled: Boolean,
+    val isTheaterModeEnabled: Boolean,
     val openSheet: EpisodePlayerSheet?,
     val countdownSeconds: Int?,
     val hasCheckedPlayback: Boolean,

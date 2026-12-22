@@ -29,6 +29,7 @@ import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -43,7 +44,6 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
@@ -54,6 +54,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
@@ -237,6 +238,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
+    private lateinit var isTheaterModeSaved: MutableStateFlow<Boolean>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private val keptVotes = mutableListOf<EpisodeVoteModel?>()
@@ -3145,6 +3147,62 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN the theater mode never chosen WHEN opening the player THEN shows it off`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val loaded = loadedState()
+
+        // Then
+        assertFalse(loaded.isTheaterModeEnabled)
+    }
+
+    @Test
+    fun `GIVEN the theater mode saved on WHEN opening the player THEN shows it on`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isTheaterModeEnabled = true)
+
+        // When
+        val loaded = loadedState()
+
+        // Then
+        assertTrue(loaded.isTheaterModeEnabled)
+    }
+
+    @Test
+    fun `GIVEN the theater mode off WHEN turning it on THEN saves it and leaves autoplay as it was`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnTheaterModeToggle(isEnabled = true))
+
+            // Then
+            val loaded = loadedState()
+            assertTrue(isTheaterModeSaved.value)
+            assertTrue(loaded.isTheaterModeEnabled)
+            assertTrue(loaded.isAutoPlayNextEnabled)
+        }
+
+    @Test
+    fun `GIVEN the theater mode on WHEN turning it off THEN tracks it with the new value`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isTheaterModeEnabled = true)
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnTheaterModeToggle(isEnabled = false))
+
+        // Then
+        assertFalse(isTheaterModeSaved.value)
+        assertEquals(
+            listOf<Map<String, Any>>(mapOf(AnalyticsParams.IS_ENABLED to false)),
+            paramsOf(AnalyticsEventNames.EPISODE_PLAYER_THEATER_MODE_TOGGLED),
+        )
+    }
+
+    @Test
     fun `GIVEN no sheet open WHEN opening the settings THEN shows the settings sheet`() = viewModelStore.runTest {
         // Given
         prepareScenario()
@@ -3703,6 +3761,7 @@ internal class EpisodePlayerViewModelTest {
         ),
         isAutoPlayEnabled: Boolean = true,
         isAutoPlaySaveHanging: Boolean = false,
+        isTheaterModeEnabled: Boolean = false,
         votes: Map<Int, EpisodeVoteModel?> = emptyMap(),
     ) {
         bookSeries = MutableStateFlow(series)
@@ -3720,6 +3779,7 @@ internal class EpisodePlayerViewModelTest {
         states = mutableListOf()
         downloadEvents = MutableSharedFlow()
         isAutoPlaySaved = MutableStateFlow(isAutoPlayEnabled)
+        isTheaterModeSaved = MutableStateFlow(isTheaterModeEnabled)
         actions = mutableListOf()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
@@ -3820,12 +3880,14 @@ internal class EpisodePlayerViewModelTest {
                     shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
                 linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
-                autoPlaySetting = EpisodeAutoPlaySetting(
+                savedSettings = EpisodePlayerSavedSettings(
                     observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
                     setEpisodeAutoPlayEnabled = { isEnabled ->
                         if (isAutoPlaySaveHanging) awaitCancellation()
                         isAutoPlaySaved.value = isEnabled
                     },
+                    observeEpisodeTheaterModeEnabled = { isTheaterModeSaved },
+                    setEpisodeTheaterModeEnabled = { isEnabled -> isTheaterModeSaved.value = isEnabled },
                 ),
                 voteActions = EpisodePlayerVoteActions(
                     observeEpisodeVote = { bookId, episode ->

@@ -418,6 +418,7 @@ internal class EpisodePlayerVoteActionsTest {
         isSubtitlesEnabled = true,
         isSpeakerNameShown = false,
         isAutoPlayNextEnabled = true,
+        isTheaterModeEnabled = false,
         language = Language.PORTUGUESE_BRAZIL,
         languages = listOf(Language.ENGLISH, Language.PORTUGUESE_BRAZIL),
         speed = 1f,
