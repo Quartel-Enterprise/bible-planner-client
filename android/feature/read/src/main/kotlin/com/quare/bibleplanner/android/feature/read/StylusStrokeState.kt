@@ -13,23 +13,29 @@ internal class StylusStrokeState {
     var stroke by mutableStateOf<PhraseSelection?>(null)
         private set
 
-    var isLifted by mutableStateOf(false)
+    // Why: a number, as two quick strokes may both lift within a frame, and the second one's fade starts over.
+    var liftedStrokeNumber by mutableStateOf<Int?>(null)
         private set
+
+    val isLifted: Boolean
+        get() = liftedStrokeNumber != null
 
     var alpha by mutableFloatStateOf(1f)
 
+    private var liftCount = 0
+
     fun mark(stroke: PhraseSelection) {
         this.stroke = stroke
-        isLifted = false
+        liftedStrokeNumber = null
         alpha = 1f
     }
 
     fun lift() {
-        isLifted = true
+        liftedStrokeNumber = ++liftCount
     }
 
     fun clear() {
         stroke = null
-        isLifted = false
+        liftedStrokeNumber = null
     }
 }

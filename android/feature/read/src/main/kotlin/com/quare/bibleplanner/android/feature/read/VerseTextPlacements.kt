@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.read
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
@@ -49,13 +50,16 @@ internal class VerseTextPlacements(
             }
         }
 
-    // Why: a stroke belongs to the verse it starts on; one that starts on the chapter's title or in a gap has none.
+    // Why: a stroke belongs to the verse it starts on; one from the title, a gap or the margin has none.
     fun getStrokeStart(
         positionInRoot: Offset,
-        maxDistance: Float,
-    ): PhraseSelection? = placements
-        .filterValues { placement ->
-            placement.isShown && placement.getVerticalDistance(positionInRoot) <= maxDistance
+        maxDistance: Size,
+    ): PhraseSelection? = getShownVerses()
+        .filter { (_, placement) ->
+            placement.isBesideWords(
+                positionInRoot = positionInRoot,
+                maxDistance = maxDistance,
+            )
         }.minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
         ?.let { (key, placement) ->
             placement.getOffset(positionInRoot)?.let { offset ->

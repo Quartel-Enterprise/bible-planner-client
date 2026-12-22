@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -19,12 +20,14 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARK_FADE_MILLIS = 250
+private val strokeStartMargin = 16.dp
 
 /*
  * Why: a stroke may run over several verses, each a list item, so the list owns it. It looks before its items and its
@@ -40,8 +43,8 @@ internal fun Modifier.stylusHighlight(
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Why: the colour arrives a moment after the stylus lifts, once it is saved, and the mark fades out over it.
     LaunchedEffect(state) {
-        snapshotFlow { state.isLifted }.collectLatest { isLifted ->
-            if (isLifted) {
+        snapshotFlow { state.liftedStrokeNumber }.collectLatest { strokeNumber ->
+            if (strokeNumber != null) {
                 animate(
                     initialValue = 1f,
                     targetValue = 0f,
@@ -60,7 +63,10 @@ internal fun Modifier.stylusHighlight(
                     ?.let { positionInRoot ->
                         placements.getStrokeStart(
                             positionInRoot = positionInRoot,
-                            maxDistance = verseVerticalPadding.toPx(),
+                            maxDistance = Size(
+                                width = strokeStartMargin.toPx(),
+                                height = verseVerticalPadding.toPx(),
+                            ),
                         )
                     }
                 val stroke = try {

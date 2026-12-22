@@ -129,6 +129,30 @@ internal class StylusHighlightFlowUiTest {
     }
 
     @Test
+    fun `GIVEN a short verse WHEN a stroke starts in the space after it THEN highlights nothing`() = runComposeUiTest {
+        // Given
+        prepareScenario(window = E2eWindow.PORTRAIT)
+        val verse = verseText(VERSE)
+        val afterTheText = verse.getPointInWord(offset = VERSE.length - 1) + Offset(
+            x = with(density) { 60.dp.toPx() },
+            y = 0f,
+        )
+
+        // When
+        verse.fetchSemanticsNode().strokeWithStylus(
+            from = afterTheText,
+            to = verse.getPointInWord(offset = 1),
+        )
+
+        // Then
+        waitForIdle()
+        awaitGone(hasText(HIGHLIGHTED))
+        tapTheFirstWord()
+        awaitText("Genesis 1:3")
+        awaitGone(hasText(PHRASE_SELECTED))
+    }
+
+    @Test
     fun `GIVEN a word held with a stylus WHEN dragging from beside its end handle THEN takes the next word in`() =
         runComposeUiTest {
             // Given
