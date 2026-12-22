@@ -239,9 +239,10 @@ that changes while the sheet shows, so one that is there from the start would re
 in its content (donating, the day's reading complete) sets none, and its title bar stays empty. One whose title is a
 `.principal` toolbar item (the listening player) sets none on the Mac either, or its bar would show the title twice.
 
-A Mac hosting controller that was in a window hands the next one neither its title nor its toolbar items, so the
-presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that lives in
-the screen's model, not in the view's `@State`.
+A Mac hosting controller that was in a window with a toolbar hands the next one neither its title nor its toolbar items,
+so the presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that
+lives in the screen's model, not in the view's `@State`, and nothing keeps the old controller. A dialog that draws its
+own header (the day, the Bible versions) has no toolbar and keeps its controller.
 
 ### Making a screen reachable from Swift
 

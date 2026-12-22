@@ -43,7 +43,7 @@ final class NativePresentation {
 /// sheet. The root decides when it shows; Escape is the user closing it, which goes to the screen's ViewModel, or, for
 /// a screen without a ViewModel to tell, pops its own route.
 final class NativeSheetPresenter: NSObject {
-    /// What the screen is drawn in. A sheet that was on screen before gets a new one (`present`).
+    /// What the screen is drawn in. A sheet that comes back gets a new one if its window drew its bar (`present`).
     private(set) var viewController: NSViewController
     private let makeController: () -> SheetHostingController
     private let presentation: NativePresentation
@@ -94,15 +94,16 @@ final class NativeSheetPresenter: NSObject {
         self.host = host
         self.popRoute = popRoute
         isWanted = true
-        renewControllerIfShownBefore()
+        renewControllerIfItHadABar()
         presentWhenReady(attemptsLeft: Self.maxAttempts)
     }
 
-    /// A hosting view that was in a window, beside the profile or as a sheet that stepped aside, hands the next window
-    /// neither its title nor its X.
-    private func renewControllerIfShownBefore() {
+    /// A hosting view that was in a window with a toolbar, beside the profile or as a sheet that stepped aside, hands
+    /// the next window neither its title nor its X. A screen that draws its own header (the day, the Bible versions)
+    /// has none to lose and keeps its controller, and with it its scroll position.
+    private func renewControllerIfItHadABar() {
         guard case .sheet = style, viewController.presentingViewController == nil,
-              (viewController as? SheetHostingController)?.hasAppeared == true
+              (viewController as? SheetHostingController)?.leftWindowWithToolbar == true
         else { return }
         let controller = makeController()
         takeCancel(of: controller)
@@ -190,7 +191,7 @@ final class NativeSheetPresenter: NSObject {
 /// Hands Escape to the presenter, which closes the sheet the way a swipe down does on iOS.
 final class SheetHostingController: NSHostingController<AnyView> {
     var onCancel: (() -> Void)?
-    fileprivate(set) var hasAppeared = false
+    private(set) var leftWindowWithToolbar = false
 
     private static var sheetWidth: CGFloat {
         520
@@ -213,9 +214,9 @@ final class SheetHostingController: NSHostingController<AnyView> {
         return controller
     }
 
-    override func viewWillAppear() {
-        super.viewWillAppear()
-        hasAppeared = true
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        leftWindowWithToolbar = view.window?.toolbar != nil
     }
 
     override func cancelOperation(_ sender: Any?) {

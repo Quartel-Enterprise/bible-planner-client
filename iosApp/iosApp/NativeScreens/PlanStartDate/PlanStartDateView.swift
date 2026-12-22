@@ -44,6 +44,8 @@ struct PlanStartDateText: Equatable, LocalizedStringTable {
 @Observable
 final class PlanStartDateScreenModel {
     private(set) var state: EditPlanStartDateUiState? = nil
+    /// The day the user picked, until OK saves it. Here and not in the view, which a Mac sheet that comes back rebuilds.
+    var selection: Date? = nil
     /// The ViewModel closes the sheet once the date is saved; a second close meanwhile (a tap or a swipe down) would
     /// close the screen below.
     private(set) var isClosing = false
@@ -77,7 +79,6 @@ final class PlanStartDateScreenModel {
 struct PlanStartDateView: View {
     let model: PlanStartDateScreenModel
     @State private var localization = NativeLocalization.current()
-    @State private var selection: Date? = nil
 
     var body: some View {
         let strings = PlanStartDateText(localization: localization)
@@ -88,8 +89,8 @@ struct PlanStartDateView: View {
                     DatePicker(
                         strings.text("title"),
                         selection: Binding(
-                            get: { selection ?? PlanStartDay.localDate(utcMillis: loaded.initialTimestamp) },
-                            set: { selection = $0 }
+                            get: { model.selection ?? PlanStartDay.localDate(utcMillis: loaded.initialTimestamp) },
+                            set: { model.selection = $0 }
                         ),
                         displayedComponents: .date
                     )
@@ -113,7 +114,7 @@ struct PlanStartDateView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(strings.text("ok")) {
                         guard let loaded else { return }
-                        let date = selection ?? PlanStartDay.localDate(utcMillis: loaded.initialTimestamp)
+                        let date = model.selection ?? PlanStartDay.localDate(utcMillis: loaded.initialTimestamp)
                         model.close(
                             with: EditPlanStartDateUiEventOnDateSelected(utcDateMillis: PlanStartDay.utcMillis(of: date))
                         )
