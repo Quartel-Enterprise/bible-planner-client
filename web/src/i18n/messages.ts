@@ -507,7 +507,6 @@ export interface DeleteHighlightColorMessages {
   removed: string
 }
 
-/** The verse note editor, from the SwiftUI sheet's VerseNote.strings. */
 /** What a note has written by hand, which a browser only shows: in the note editor, the reader's margin and a list. */
 export interface NoteDrawingMessages {
   /** Names the drawing, and stands for it while there is none to show. */
@@ -524,6 +523,7 @@ export interface NoteDrawingMessages {
   marginVerses: (verses: string) => string
 }
 
+/** The verse note editor, from the SwiftUI sheet's VerseNote.strings. */
 export interface VerseNoteMessages {
   title: string
   editTitle: string

@@ -28,8 +28,7 @@ function openMenu(name: string | RegExp) {
 }
 
 describe('AnnotationsContent', () => {
-  describe('loading', () => {
-    it('shows the drawing of a note written only by hand, without the quotes of an empty text', () => {
+  it('shows the drawing of a note written only by hand, without the quotes of an empty text', () => {
     const handwritten = { ...noted, note: '', handwrittenNoteId: 'note-1' }
     render(
       <RenderNoteDrawingContext value={(noteId) => <span>Drawing of {noteId}</span>}>
@@ -45,7 +44,8 @@ describe('AnnotationsContent', () => {
     expect(screen.queryByText(/“/)).toBeNull()
   })
 
-  it('shows a loading status under its breadcrumb', () => {
+  describe('loading', () => {
+    it('shows a loading status under its breadcrumb', () => {
       renderContent(aState({ content: null }))
 
       expect(screen.getByRole('status').textContent).toBe('Loading')

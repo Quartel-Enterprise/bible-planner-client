@@ -13,6 +13,19 @@ const NOTE_GAP = 16
 export type ChapterMargin = ComponentType<{ chapter: ReadChapter }>
 
 /*
+ * Why: the text reads on below a chapter's end, so one scrolled past, that ends above the middle of the window, would
+ * move what is being read as it grows or shrinks; the page scrolls by as much instead, since the reader turns the
+ * browser's own anchoring off. One whose start is still on screen stays put: scrolling would take that start away.
+ */
+function setSectionMinHeight(section: HTMLElement, minHeight: string) {
+  const before = section.getBoundingClientRect()
+  section.style.minHeight = minHeight
+  const change = section.getBoundingClientRect().height - before.height
+  const isScrolledPast = before.top < 0 && before.bottom < window.innerHeight / 2
+  if (change !== 0 && isScrolledPast) window.scrollBy({ top: change, behavior: 'instant' })
+}
+
+/*
  * Why: a note goes beside its verse, whose place only the laid out page knows, and under the note before it when that
  * one is longer than its verse. The places are written straight to the elements, before the page is painted, and again
  * whenever the text or a note changes size (another font, a drawing that arrives). Notes that reach past the chapter's
@@ -27,29 +40,44 @@ function useNotesBesideVerses(chapter: ReadChapter, notes: readonly MarginNote[]
     if (!list || !section) return
     const items = Array.from(list.children).filter((child) => child instanceof HTMLElement)
     const place = () => {
+      // Why: a screen covered by another has no layout, and must keep its height to come back where it was left.
+      if (section.offsetWidth === 0) return
       const sectionTop = section.getBoundingClientRect().top
       let freeFrom = 0
       items.forEach((item, index) => {
         const verseNumber = notes[index]?.firstVerseNumber
         const verse =
-          verseNumber === undefined ? null : document.getElementById(verseElementId({ bookId, chapterNumber }, verseNumber))
+          verseNumber === undefined
+            ? null
+            : // Why: a reader covered by this one may have the same chapter, with the same ids, and no layout.
+              section.querySelector(`[id="${verseElementId({ bookId, chapterNumber }, verseNumber)}"]`)
         // Why: a verse that opens a passage has the passage's title above its text.
         const text = verse?.querySelector('p') ?? verse
         const top = Math.max(freeFrom, text ? text.getBoundingClientRect().top - sectionTop : 0)
         item.style.top = `${String(top)}px`
         freeFrom = top + item.offsetHeight + NOTE_GAP
       })
-      section.style.minHeight = `${String(freeFrom)}px`
+      setSectionMinHeight(section, `${String(freeFrom)}px`)
     }
     place()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
-    observer?.observe(section)
-    items.forEach((item) => observer?.observe(item))
+    // Why: a chapter as tall as its notes keeps its height when its text reflows, so the text is watched, not the chapter.
+    const texts = Array.from(section.children).filter((child) => !child.contains(list))
+    ;[...texts, ...items].forEach((element) => observer?.observe(element))
     return () => {
       observer?.disconnect()
-      section.style.minHeight = ''
     }
   }, [bookId, chapterNumber, notes])
+
+  const hasNotes = notes.length > 0
+  // Why: apart from the places, so a note that changes doesn't take the room away and give it back, moving the page.
+  useLayoutEffect(() => {
+    const section = listRef.current?.closest('section')
+    if (!hasNotes || !section) return
+    return () => {
+      setSectionMinHeight(section, '')
+    }
+  }, [hasNotes])
   return listRef
 }
 

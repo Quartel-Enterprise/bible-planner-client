@@ -23,8 +23,9 @@ function aMarginNote(overrides: Partial<MarginNote> = {}): MarginNote {
 
 const chapter = aChapter()
 
-/** The chapter at the page's top 100, its verses 30 apart, and every note 50 high. */
-function layOut() {
+/** The chapter at the page's top 100, its verses 30 apart, and every note 50 high; or none, under another screen. */
+function layOut({ width = 600 } = {}) {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(50)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const verse = Number(this.closest('[data-top]')?.getAttribute('data-top') ?? 100)
@@ -74,6 +75,68 @@ describe('NoteMargin', () => {
 
     expect(screen.getAllByRole('listitem').map((item) => item.style.top)).toEqual(['30px', '96px', '162px'])
     expect(screen.getByRole('region', { name: 'Genesis 1' }).style.minHeight).toBe('228px')
+  })
+
+  it('leaves its places alone while another screen covers the reader', () => {
+    layOut({ width: 0 })
+    renderMargin([aMarginNote()])
+
+    expect(screen.getByRole('listitem').style.top).toBe('')
+    expect(screen.getByRole('region', { name: 'Genesis 1' }).style.minHeight).toBe('')
+  })
+
+  it.each([
+    { place: 'scrolled past', top: -300, scrolls: [40, -40] },
+    { place: 'reaching the lower half of the window', top: -20, height: 700, scrolls: [] },
+    { place: 'whose start is on screen', top: 10, scrolls: [] },
+  ])('scrolls by the room its notes take only for a chapter $place', ({ top, height = 100, scrolls }) => {
+    layOut()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, top, 600, this.style.minHeight === '' ? height : height + 40)
+    })
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const tree = (notes: MarginNote[]) => (
+      <section>
+        <NoteMargin chapter={chapter} notes={notes} onNoteClick={() => {}} />
+      </section>
+    )
+    const { rerender } = render(tree([aMarginNote()]))
+    rerender(tree([aMarginNote({ text: 'Changed' })]))
+    rerender(tree([]))
+
+    expect(scrollBy.mock.calls).toEqual(scrolls.map((change) => [{ top: change, behavior: 'instant' }]))
+  })
+
+  it('finds its verses in its own chapter while a covered reader has the same one', () => {
+    layOut()
+    render(
+      <div hidden>
+        <div id={verseElementId(chapter, 1)}>
+          <p data-top={0}>Covered</p>
+        </div>
+      </div>,
+    )
+    renderMargin([aMarginNote()])
+
+    expect(screen.getByRole('listitem').style.top).toBe('30px')
+  })
+
+  it('places its notes again when the text reflows in a chapter that keeps its height', () => {
+    const observed: Element[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          observed.push(element)
+        }
+        disconnect() {}
+      },
+    )
+    renderMargin([aMarginNote()])
+    vi.unstubAllGlobals()
+
+    expect(observed).toContain(document.getElementById(verseElementId(chapter, 1)))
+    expect(observed).toContain(screen.getByRole('listitem'))
   })
 
   it('takes no room in a chapter with no notes', () => {
