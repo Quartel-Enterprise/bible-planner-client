@@ -203,6 +203,9 @@ final class NativeRootPageController: PlatformViewController {
     }
 
     private func layoutPanes() {
+        // A page on its way out may have lost its screen to another one (a study that went beside its reader), whose
+        // layout it would undo.
+        guard mainController.parent === self else { return }
         let bounds = view.bounds
         trailingPaneSeparator.isHidden = trailingPane == nil || isCovered
         if let paneController = trailingPane?.screen?.viewController {

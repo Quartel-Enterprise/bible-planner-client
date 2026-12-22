@@ -147,6 +147,10 @@ class NativeRootNavigation(
     ) {
         val isShown = support.isPaneShown(isPaneOpen)
         if (isShown == isStudyPaneShown.value) return
+        // Why: each change publishes a state, and a study on the stack with no pane shown would be a page for a moment.
+        if (isShown) {
+            isStudyPaneShown.value = true
+        }
         backStack.updateLayout(
             isStudyPaneShown = isShown,
             isClosingStudyPane = !isShown,

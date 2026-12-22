@@ -213,11 +213,12 @@ final class NativeRootController: PlatformViewController {
     private static let wideDialogMinHeight = SheetDetent.large().height
     #endif
 
-    /// How wide the study pane is until the person drags its divider.
+    /// How much the study pane takes until the person drags its divider: 380 points on an iPad and 300 on a Mac, plus
+    /// the divider's 20.
     #if os(iOS)
-    private static let defaultStudyPaneWidth: Float = 380
+    private static let defaultStudyPaneWidth: Float = 400
     #else
-    private static let defaultStudyPaneWidth: Float = 300
+    private static let defaultStudyPaneWidth: Float = 320
     #endif
 
     private struct ReportedLayout: Equatable {
