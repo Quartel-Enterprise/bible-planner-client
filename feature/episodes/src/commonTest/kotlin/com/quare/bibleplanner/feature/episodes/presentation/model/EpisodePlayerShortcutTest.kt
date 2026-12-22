@@ -76,4 +76,20 @@ internal class EpisodePlayerShortcutTest {
             skips,
         )
     }
+
+    // Why: the web's list finds the headings by these names.
+    @Test
+    fun `GIVEN every group WHEN reading its key THEN it is its name in snake case`() {
+        // Given
+        val groups = EpisodePlayerShortcutGroup.entries
+
+        // When
+        val result = groups.map(EpisodePlayerShortcutGroup::key)
+
+        // Then
+        assertEquals(
+            listOf("playback", "picture_and_sound"),
+            result,
+        )
+    }
 }
