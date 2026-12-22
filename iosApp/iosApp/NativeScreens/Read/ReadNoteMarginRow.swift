@@ -50,15 +50,15 @@ struct ReadNoteMarginRow: ViewModifier {
             #endif
         } else {
             #if os(macOS)
-            slices(in: chapter)
+            sliced(margin.notes(beside: row).slices, in: chapter)
             #endif
         }
     }
 
     #if os(macOS)
     @ViewBuilder
-    private func slices(in chapter: ReadChapterKey) -> some View {
-        if let slices = margin.slices[row] {
+    private func sliced(_ slices: [ReadNoteMarginSlice], in chapter: ReadChapterKey) -> some View {
+        if !slices.isEmpty {
             // Takes the row's height whatever the notes', and cuts them there: the rows around draw the rest.
             Color.clear
                 .overlay(alignment: .topLeading) {
@@ -67,6 +67,7 @@ struct ReadNoteMarginRow: ViewModifier {
                             if let note = slice.cell.note {
                                 ReadMarginNote(
                                     note: note,
+                                    shapes: margin.drawingShapes(of: note),
                                     strings: VerseNoteText(localization: strings.localization),
                                     onTap: { margin.open(note, in: chapter) }
                                 )
@@ -117,6 +118,7 @@ struct ReadMarginNote: View {
     private static let maxDrawingHeight: CGFloat = 240
 
     let note: MarginNoteUiModel
+    let shapes: NoteDrawingShapeCache
     let strings: VerseNoteText
     /// Not where the drawing is on a canvas under the note.
     var isDrawingShown = true
@@ -127,17 +129,22 @@ struct ReadMarginNote: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(strings.marginVerses(of: note))
                     .font(.caption.weight(.semibold))
-                if !note.typedText.isEmpty {
+                if note.hasTypedText {
                     Text(note.typedText)
                         .font(.callout)
                         .lineLimit(Self.textLineLimit)
                 }
                 if isDrawingShown {
-                    NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus)
-                        // At its own height first, so that a tall drawing is cut rather than made smaller.
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)
-                        .clipped()
+                    NoteDrawingPreview(
+                        drawing: note.noteDrawing,
+                        status: note.drawingStatus,
+                        strings: strings,
+                        shapes: shapes
+                    )
+                    // At its own height first, so that a tall drawing is cut rather than made smaller.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)
+                    .clipped()
                 }
             }
             .foregroundStyle(.secondary)
@@ -148,6 +155,12 @@ struct ReadMarginNote: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(strings.text("edit_title"))
+    }
+}
+
+extension MarginNoteUiModel {
+    var hasTypedText: Bool {
+        !typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 

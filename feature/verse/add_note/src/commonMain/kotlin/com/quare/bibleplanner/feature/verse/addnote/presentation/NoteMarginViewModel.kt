@@ -70,10 +70,11 @@ class NoteMarginViewModel internal constructor(
     // Why: a save outlives the reader, and what it finds must not then open over the screen the person moved to.
     private var isReaderGone = false
 
-    private val notes: StateFlow<List<MarginNote>> = observeChapterMarginNotes(chapter).stateIn(
+    // Why: null until the notes are read.
+    private val notes: StateFlow<List<MarginNote>?> = observeChapterMarginNotes(chapter).stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = emptyList(),
+        initialValue = null,
     )
 
     val uiAction: SharedFlow<NoteMarginUiAction>
@@ -86,7 +87,10 @@ class NoteMarginViewModel internal constructor(
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = NoteMarginUiState(marginNotes = emptyList()),
+        initialValue = NoteMarginUiState(
+            isLoaded = false,
+            marginNotes = emptyList(),
+        ),
     )
 
     val stateWatcher: FlowWatcher<NoteMarginUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
@@ -152,7 +156,7 @@ class NoteMarginViewModel internal constructor(
         newNoteIdByVerse[verseNumber] = noteId
     }
 
-    private fun findNote(noteId: String): MarginNote? = notes.value.find { it.verseNote.id == noteId }
+    private fun findNote(noteId: String): MarginNote? = notes.value?.find { it.verseNote.id == noteId }
 
     /*
      * Why: it runs in the app's scope, where a failure nobody catches (a full disk) would close the app. The draft stays

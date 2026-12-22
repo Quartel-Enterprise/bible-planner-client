@@ -55,8 +55,11 @@ final class ReadNoteMarginWriting {
     ) -> [Int32: [ReadNoteMarginCell]] {
         matchStartedNotes(notes, in: chapter)
         keepErasedNotes(besides: notes, in: chapter)
-        let noteCells = notes.map { note in
-            ReadNoteMarginCell(id: id(of: note), verseNumber: note.firstVerseNumber, note: note)
+        let shownVerses = rows.verseNumbers
+        let noteCells = notes.compactMap { note in
+            note.firstVerseNumber(in: shownVerses).map { number in
+                ReadNoteMarginCell(id: id(of: note), verseNumber: number, note: note)
+            }
         }
         var cells = Dictionary(grouping: noteCells, by: \.verseNumber)
         for case let .verse(_, number) in rows {
@@ -155,7 +158,7 @@ final class ReadNoteMarginWriting {
         let noteIds = Set(notes.map(\.noteId))
         startedNotes = startedNotes.filter { $0.value.verseRow?.chapter != chapter || noteIds.contains($0.key) }
         for note in notes where startedNotes[note.noteId] == nil && note.verseNumbers.count == 1 {
-            let id = ReadNoteMarginCellID.verse(.verse(chapter, note.firstVerseNumber))
+            let id = ReadNoteMarginCellID.verse(.verse(chapter, note.verseNumbers[0].int32Value))
             guard let canvas = surfaces[id]?.canvas, !canvas.isEmpty, !startedNotes.values.contains(id) else {
                 continue
             }

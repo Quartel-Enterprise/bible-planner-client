@@ -40,7 +40,13 @@ private struct ReadNoteMarginCellView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let note, isHeadShown {
-                ReadMarginNote(note: note, strings: strings, isDrawingShown: !note.isDrawingEditable, onTap: open)
+                ReadMarginNote(
+                    note: note,
+                    shapes: margin.drawingShapes(of: note),
+                    strings: strings,
+                    isDrawingShown: !note.isDrawingEditable,
+                    onTap: open
+                )
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                         margin.setNoteHeight(height, for: place.cell, in: place.chapter)
@@ -62,7 +68,7 @@ private struct ReadNoteMarginCellView: View {
     /// Only what is not handwriting stands over the canvas: a note that starts being written on would otherwise push
     /// down what is under the Pencil.
     private var isHeadShown: Bool {
-        note.map { !$0.typedText.isEmpty || !$0.isDrawingEditable } ?? false
+        note.map { $0.hasTypedText || !$0.isDrawingEditable } ?? false
     }
 
     private var writing: some View {

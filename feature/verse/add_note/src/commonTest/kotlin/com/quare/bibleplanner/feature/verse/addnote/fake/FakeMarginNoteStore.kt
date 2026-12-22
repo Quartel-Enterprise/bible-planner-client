@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 
 /**
  * The notes of a chapter in memory. As in the database, a save is readable at once through [GetVerseNote], but the
@@ -24,6 +25,7 @@ internal class FakeMarginNoteStore(
     ObserveChapterMarginNotes {
     val requests = mutableListOf<SaveNoteRequest>()
     var saveResult = SaveVerseNoteResult.SAVED
+    var pendingRead: CompletableDeferred<Unit>? = null
     var pendingSave: CompletableDeferred<Unit>? = null
     var saveFailure: Throwable? = null
     val noteCount: Int
@@ -35,7 +37,7 @@ internal class FakeMarginNoteStore(
 
     override suspend fun invoke(noteId: String): VerseNote? = storedNotes[noteId]?.verseNote
 
-    override fun invoke(chapter: ChapterRef): Flow<List<MarginNote>> = observedNotes
+    override fun invoke(chapter: ChapterRef): Flow<List<MarginNote>> = observedNotes.onStart { pendingRead?.await() }
 
     override suspend fun invoke(
         noteId: String?,
