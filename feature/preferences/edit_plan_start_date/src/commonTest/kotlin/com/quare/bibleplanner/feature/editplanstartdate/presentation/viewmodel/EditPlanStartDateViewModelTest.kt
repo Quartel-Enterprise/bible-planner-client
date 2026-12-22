@@ -2,7 +2,6 @@ package com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel
 
 import com.quare.bibleplanner.core.date.ConvertUtcDateToLocalDateUseCase
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
-import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toTimestampUTC
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -21,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EditPlanStartDateViewModelTest {
+    private val newYork = TimeZoneContext.System.get("America/New_York")
     private val testDispatcher = UnconfinedTestDispatcher()
     private val today = LocalDate(
         year = 2024,
@@ -125,7 +126,7 @@ internal class EditPlanStartDateViewModelTest {
 
             // Then
             assertEquals(
-                listOf(pickedDate.atStartOfDayIn(systemTimeZone).toEpochMilliseconds()),
+                listOf(pickedDate.atStartOfDayIn(newYork).toEpochMilliseconds()),
                 planRepository.startTimestamps,
             )
             assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
@@ -162,7 +163,7 @@ internal class EditPlanStartDateViewModelTest {
                 planRepository = planRepository,
                 currentTimestampProvider = { NOW },
             ),
-            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { newYork },
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),
             currentTimestampProvider = { NOW },
             localDateTimeProvider = {
