@@ -120,6 +120,40 @@ internal class AnnotatedVersionDaoTest {
         assertTrue(versionIds.isEmpty())
     }
 
+    @Test
+    fun `GIVEN only a live range WHEN observing the annotated versions THEN lists its version`() = runTest {
+        // Given
+        database.verseHighlightRangeDao().upsertRanges(listOf(highlightRange(bibleVersionId = "A21")))
+
+        // When
+        val versionIds = dao.getAnnotatedVersionIdsFlow().first()
+
+        // Then
+        assertEquals(
+            expected = listOf("A21"),
+            actual = versionIds,
+        )
+    }
+
+    @Test
+    fun `GIVEN only a removed range WHEN observing the annotated versions THEN leaves its version out`() = runTest {
+        // Given
+        database.verseHighlightRangeDao().upsertRanges(
+            listOf(
+                highlightRange(
+                    bibleVersionId = "A21",
+                    color = null,
+                ),
+            ),
+        )
+
+        // When
+        val versionIds = dao.getAnnotatedVersionIdsFlow().first()
+
+        // Then
+        assertTrue(versionIds.isEmpty())
+    }
+
     private fun highlight(
         versionId: String,
         verseNumber: Int,

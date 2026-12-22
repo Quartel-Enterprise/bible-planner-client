@@ -26,6 +26,8 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
@@ -180,6 +182,23 @@ internal class ProfileUiStateFactoryTest {
                     verseNumbers = listOf(17),
                     highlightColor = null,
                 ),
+                passage.copy(
+                    verseNumbers = listOf(18),
+                    highlightColor = null,
+                    highlightRanges = listOf(
+                        VerseHighlightRange(
+                            ref = VerseRef(
+                                chapter = chapter,
+                                verseNumber = 18,
+                            ),
+                            startOffset = 0,
+                            endOffset = 4,
+                            color = HighlightColor.Preset(PresetHighlightColor.GREEN),
+                            quote = "Quem",
+                            updatedAtEpochMillis = 0L,
+                        ),
+                    ),
+                ),
                 passage.copy(chapter = chapter.copy(bibleVersionId = "WEB")),
             ),
         )
@@ -191,8 +210,8 @@ internal class ProfileUiStateFactoryTest {
         assertEquals(
             expected = Loadable.Loaded(
                 AnnotationsSummaryModel(
-                    highlightCount = 1,
-                    savedCount = 2,
+                    highlightCount = 2,
+                    savedCount = 3,
                     noteCount = 0,
                     otherVersions = emptyList(),
                 ),
