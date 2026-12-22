@@ -19,6 +19,7 @@ internal class VerseNoteSyncMapper(
         chapterNumber = relation.note.chapterNumber,
         verseNumbers = relation.verses.sortedBy { it.position }.map { it.verseNumber },
         text = relation.note.text,
+        drawingUpdatedAt = relation.note.drawingUpdatedAtEpochMillis?.let(syncTimestampMapper::toIso),
         isDeleted = relation.note.isDeleted,
         updatedAt = syncTimestampMapper.toIso(relation.note.updatedAtEpochMillis),
     )
@@ -35,6 +36,7 @@ internal class VerseNoteSyncMapper(
             bookId = dto.bookId,
             chapterNumber = dto.chapterNumber,
             text = dto.text,
+            drawingUpdatedAtEpochMillis = dto.drawingUpdatedAt?.let(syncTimestampMapper::toEpochMillis),
             isDeleted = dto.isDeleted,
             createdAtEpochMillis = updatedAt,
             updatedAtEpochMillis = updatedAt,

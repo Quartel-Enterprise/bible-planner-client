@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCas
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.SetThemeOption
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighlightColor
@@ -154,6 +155,7 @@ internal class StoreScreenshotsSeed(
             chapter = chapter,
             verseNumbers = listOf(NOTED_VERSE),
             text = getSampleNote(language),
+            drawingEdit = NoteDrawingEdit.Keep,
         )
     }
 

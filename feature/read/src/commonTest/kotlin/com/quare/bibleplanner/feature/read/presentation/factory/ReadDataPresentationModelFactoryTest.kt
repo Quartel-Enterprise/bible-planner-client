@@ -415,6 +415,7 @@ internal class ReadDataPresentationModelFactoryTest {
                         savedVerseNumbers = setOf(1),
                         noteIdByVerse = emptyMap(),
                         noteVerseNumbersById = emptyMap(),
+                        handwrittenNoteIds = emptySet(),
                     ),
                 )
             },

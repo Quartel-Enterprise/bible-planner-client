@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.verseannotations.fake
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
@@ -46,5 +47,6 @@ internal class RecordingSupabaseClient(
             },
         )
         install(Postgrest)
+        install(Storage)
     }
 }

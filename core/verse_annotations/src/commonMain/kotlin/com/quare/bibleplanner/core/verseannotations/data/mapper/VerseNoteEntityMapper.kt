@@ -17,6 +17,7 @@ internal class VerseNoteEntityMapper {
         ),
         verseNumbers = relation.verses.sortedBy { it.position }.map { it.verseNumber },
         text = relation.note.text,
+        drawingUpdatedAtEpochMillis = relation.note.drawingUpdatedAtEpochMillis,
         createdAtEpochMillis = relation.note.createdAtEpochMillis,
         updatedAtEpochMillis = relation.note.updatedAtEpochMillis,
     )
@@ -30,6 +31,7 @@ internal class VerseNoteEntityMapper {
         bookId = note.chapter.bookId.name,
         chapterNumber = note.chapter.chapterNumber,
         text = note.text,
+        drawingUpdatedAtEpochMillis = note.drawingUpdatedAtEpochMillis,
         isDeleted = false,
         createdAtEpochMillis = note.createdAtEpochMillis,
         updatedAtEpochMillis = note.updatedAtEpochMillis,

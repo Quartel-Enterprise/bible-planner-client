@@ -6,10 +6,14 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
+import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -309,6 +313,7 @@ internal class VerseNoteViewModelTest {
         chapter = testChapter,
         verseNumbers = verseNumbers,
         text = "Texto original",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = 0L,
         updatedAtEpochMillis = 0L,
     )
@@ -330,9 +335,18 @@ internal class VerseNoteViewModelTest {
                 noteId = existingNote?.id,
             ),
             getVerseNote = { pendingNote?.await() ?: existingNote },
-            saveVerseNote = { noteId, _, _, text ->
+            saveVerseNote = { noteId, _, _, text, _ ->
                 savedNotes += noteId to text
                 pendingWrite?.await()
+                SaveVerseNoteResult.SAVED
+            },
+            observeNoteDrawing = {
+                flowOf(
+                    NoteDrawingContent(
+                        drawingStatus = NoteDrawingStatus.NONE,
+                        drawing = null,
+                    ),
+                )
             },
             deleteVerseNote = { noteId ->
                 deletedNoteIds += noteId

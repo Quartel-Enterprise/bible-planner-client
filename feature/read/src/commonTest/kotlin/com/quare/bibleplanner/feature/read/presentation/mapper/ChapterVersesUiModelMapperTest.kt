@@ -17,6 +17,7 @@ internal class ChapterVersesUiModelMapperTest {
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),
+        handwrittenNoteIds = emptySet(),
     )
     private lateinit var mapper: ChapterVersesUiModelMapper
 
@@ -119,6 +120,7 @@ internal class ChapterVersesUiModelMapperTest {
             savedVerseNumbers = setOf(2),
             noteIdByVerse = mapOf(2 to "note-id"),
             noteVerseNumbersById = mapOf("note-id" to listOf(2)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -137,6 +139,7 @@ internal class ChapterVersesUiModelMapperTest {
                     noteId = "note-id",
                     noteVerseNumbers = listOf(2),
                     position = VerseNoteMarkPosition.SINGLE,
+                    isHandwritten = false,
                 ),
             ),
             actual = result.map { it.noteMark },
@@ -161,6 +164,7 @@ internal class ChapterVersesUiModelMapperTest {
                 6 to "long-note",
             ),
             noteVerseNumbersById = mapOf("long-note" to listOf(2, 3, 4, 6)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -222,6 +226,7 @@ internal class ChapterVersesUiModelMapperTest {
                 noteId = "long-note",
                 noteVerseNumbers = listOf(1, 2),
                 position = VerseNoteMarkPosition.LAST,
+                isHandwritten = false,
             ),
             actual = result[1].noteMark,
         )

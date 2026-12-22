@@ -83,3 +83,8 @@ in `:core:utils`, which chapter listening shares.
 
 Scalar settings share one generic table (`SyncedPreferenceDao`): a new synced setting is just a new key, reusing the
 same pending flag and Last-Write-Wins mechanics, with no sync plumbing of its own.
+
+A verse note's drawing is the one synced thing that isn't a row: its strokes are a file per note, on the device and in
+the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`
+(`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't
+upload never holds the notes back. The format is in [note-drawing-format.md](note-drawing-format.md).

@@ -13,6 +13,7 @@ internal data class VerseNoteDto(
     @SerialName("chapter_number") val chapterNumber: Int,
     @SerialName("verse_numbers") val verseNumbers: List<Int>,
     @SerialName("text") val text: String,
+    @SerialName("drawing_updated_at") val drawingUpdatedAt: String?,
     @SerialName("is_deleted") val isDeleted: Boolean,
     @SerialName("updated_at") val updatedAt: String,
 )

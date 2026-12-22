@@ -257,6 +257,7 @@ internal class VerseNoteDaoTest {
         bookId = BOOK_ID,
         chapterNumber = CHAPTER,
         text = text,
+        drawingUpdatedAtEpochMillis = null,
         isDeleted = false,
         createdAtEpochMillis = 1L,
         updatedAtEpochMillis = updatedAt,

@@ -202,6 +202,7 @@ internal class ObserveChapterAnnotationsUseCaseTest {
                         chapter = testChapter,
                         verseNumbers = listOf(4, 5),
                         text = "Reflexao",
+                        drawingUpdatedAtEpochMillis = null,
                         createdAtEpochMillis = 0L,
                         updatedAtEpochMillis = 0L,
                     ),

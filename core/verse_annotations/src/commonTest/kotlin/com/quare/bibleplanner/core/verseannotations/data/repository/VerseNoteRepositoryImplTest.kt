@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityMapper
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.core.verseannotations.fake.FakeNoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -269,6 +270,7 @@ internal class VerseNoteRepositoryImplTest {
         chapter = testChapter,
         verseNumbers = verseNumbers,
         text = "The Lord is my shepherd",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = CREATED_AT,
         updatedAtEpochMillis = OLD_TIMESTAMP,
     )
@@ -285,6 +287,7 @@ internal class VerseNoteRepositoryImplTest {
         bookId = testChapter.bookId.name,
         chapterNumber = chapterNumber,
         text = "The Lord is my shepherd",
+        drawingUpdatedAtEpochMillis = null,
         isDeleted = isDeleted,
         createdAtEpochMillis = CREATED_AT,
         updatedAtEpochMillis = updatedAt,
@@ -303,6 +306,7 @@ internal class VerseNoteRepositoryImplTest {
             verseNoteDao = dao,
             verseNoteEntityMapper = VerseNoteEntityMapper(),
             currentTimestampProvider = { NOW },
+            noteDrawingRepository = FakeNoteDrawingRepository(),
         )
     }
 

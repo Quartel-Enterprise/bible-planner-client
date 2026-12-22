@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.model)
             implementation(projects.core.provider.analytics)
+            implementation(projects.core.utils)
             implementation(projects.core.verseAnnotations)
 
             // Koin

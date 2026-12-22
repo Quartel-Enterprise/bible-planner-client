@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.dao.VerseNoteDao
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityMapper
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.repository.NoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseNoteRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -13,6 +14,7 @@ internal class VerseNoteRepositoryImpl(
     private val verseNoteDao: VerseNoteDao,
     private val verseNoteEntityMapper: VerseNoteEntityMapper,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val noteDrawingRepository: NoteDrawingRepository,
 ) : VerseNoteRepository {
     override fun observeChapterNotes(chapter: ChapterRef): Flow<List<VerseNote>> = verseNoteDao
         .getChapterNotesFlow(
@@ -47,6 +49,10 @@ internal class VerseNoteRepositoryImpl(
         verseNoteDao.markNoteDeleted(
             noteId = noteId,
             updatedAt = currentTimestampProvider.getCurrentTimestamp(),
+        )
+        noteDrawingRepository.deleteFiles(
+            noteId = noteId,
+            keptDrawingUpdatedAtEpochMillis = null,
         )
     }
 }

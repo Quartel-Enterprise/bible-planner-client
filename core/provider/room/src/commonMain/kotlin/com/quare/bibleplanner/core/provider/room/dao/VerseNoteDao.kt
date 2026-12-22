@@ -8,6 +8,7 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
+import com.quare.bibleplanner.core.provider.room.relation.VerseNoteDrawingState
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
 import kotlinx.coroutines.flow.Flow
 
@@ -93,6 +94,7 @@ interface VerseNoteDao {
                 bookId = note.bookId,
                 chapterNumber = note.chapterNumber,
                 text = note.text,
+                drawingUpdatedAt = note.drawingUpdatedAtEpochMillis,
                 isDeleted = note.isDeleted,
                 remoteUpdatedAt = note.updatedAtEpochMillis,
             )
@@ -110,7 +112,8 @@ interface VerseNoteDao {
 
     @Query(
         "UPDATE verse_notes SET bibleVersionId = :bibleVersionId, bookId = :bookId, " +
-            "chapterNumber = :chapterNumber, text = :text, isDeleted = :isDeleted, " +
+            "chapterNumber = :chapterNumber, text = :text, " +
+            "drawingUpdatedAtEpochMillis = :drawingUpdatedAt, isDeleted = :isDeleted, " +
             "updatedAtEpochMillis = :remoteUpdatedAt " +
             "WHERE id = :noteId AND isPendingSync = 0 AND updatedAtEpochMillis < :remoteUpdatedAt",
     )
@@ -120,9 +123,33 @@ interface VerseNoteDao {
         bookId: String,
         chapterNumber: Int,
         text: String,
+        drawingUpdatedAt: Long?,
         isDeleted: Boolean,
         remoteUpdatedAt: Long,
     ): Int
+
+    @Query("SELECT drawingUpdatedAtEpochMillis FROM verse_notes WHERE id = :noteId AND isDeleted = 0")
+    fun getNoteDrawingUpdatedAtFlow(noteId: String): Flow<Long?>
+
+    @Query("SELECT id, drawingUpdatedAtEpochMillis, isDeleted, updatedAtEpochMillis FROM verse_notes")
+    fun getNoteDrawingStatesFlow(): Flow<List<VerseNoteDrawingState>>
+
+    @Query("SELECT id, drawingUpdatedAtEpochMillis, isDeleted, updatedAtEpochMillis FROM verse_notes")
+    suspend fun getNoteDrawingStates(): List<VerseNoteDrawingState>
+
+    /*
+     * Why: one millisecond past the deletion is enough for the server to take it, and a note another device revived
+     * after the deletion still wins.
+     */
+    @Query(
+        "UPDATE verse_notes SET drawingUpdatedAtEpochMillis = NULL, " +
+            "updatedAtEpochMillis = updatedAtEpochMillis + 1, isPendingSync = 1 " +
+            "WHERE id = :noteId AND isDeleted = 1 AND updatedAtEpochMillis = :expectedUpdatedAt",
+    )
+    suspend fun clearDeletedNoteDrawing(
+        noteId: String,
+        expectedUpdatedAt: Long,
+    )
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNoteVerses(verses: List<VerseNoteVerseEntity>)

@@ -348,6 +348,7 @@ internal class ReadViewModelTest {
                         noteId = "note-1",
                         noteVerseNumbers = listOf(2, 3, 5),
                         position = VerseNoteMarkPosition.MIDDLE,
+                        isHandwritten = false,
                     ),
                 ),
             )

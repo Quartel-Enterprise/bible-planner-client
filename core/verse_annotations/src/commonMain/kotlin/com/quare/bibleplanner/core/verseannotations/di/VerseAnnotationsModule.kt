@@ -1,7 +1,11 @@
 package com.quare.bibleplanner.core.verseannotations.di
 
+import com.quare.bibleplanner.core.provider.supabase.NOTE_DRAWINGS_BUCKET
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import com.quare.bibleplanner.core.utils.ioDispatcher
+import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteDrawingCodec
+import com.quare.bibleplanner.core.verseannotations.data.mapper.NoteStrokeMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SavedVerseMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
@@ -10,11 +14,16 @@ import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityM
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteSyncMapper
 import com.quare.bibleplanner.core.verseannotations.data.repository.AnnotatedVersionRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.HighlightPaletteRepositoryImpl
+import com.quare.bibleplanner.core.verseannotations.data.repository.NoteDrawingRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.SavedVerseRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseHighlightRangeRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseHighlightRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseNoteRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseSelectionRepositoryImpl
+import com.quare.bibleplanner.core.verseannotations.data.sync.NoteDrawingRemoteStore
+import com.quare.bibleplanner.core.verseannotations.data.sync.NoteDrawingSyncRequests
+import com.quare.bibleplanner.core.verseannotations.data.sync.NoteDrawingSynchronizer
+import com.quare.bibleplanner.core.verseannotations.data.sync.NoteDrawingTransfer
 import com.quare.bibleplanner.core.verseannotations.data.sync.SavedVerseLocalStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.SavedVerseRemoteStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.VerseHighlightLocalStore
@@ -29,6 +38,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.factory.PhraseFragmen
 import com.quare.bibleplanner.core.verseannotations.domain.factory.VersePhraseHighlightsFactory
 import com.quare.bibleplanner.core.verseannotations.domain.repository.AnnotatedVersionRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.HighlightPaletteRepository
+import com.quare.bibleplanner.core.verseannotations.domain.repository.NoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.SavedVerseRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRepository
@@ -44,7 +54,9 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetPhraseFrag
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveAnnotatedPassages
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterAnnotations
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterMarginNotes
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveHighlightPalette
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveNoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVerseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVersionAnnotationCounts
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemoveCustomHighlightColor
@@ -66,7 +78,9 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetPhras
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveAnnotatedPassagesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveChapterAnnotationsUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveChapterMarginNotesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveHighlightPaletteUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveNoteDrawingUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveVerseSelectionUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveVersionAnnotationCountsUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemoveCustomHighlightColorUseCase
@@ -78,6 +92,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.TogglePh
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ToggleSavedVersesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ToggleVerseSelectionUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.UndoPhraseHighlightUseCase
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -85,12 +100,16 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val verseAnnotationsModule = module {
+    includes(platformVerseAnnotationsModule)
+
     factoryOf(::SyncTimestampMapper)
     factoryOf(::VerseHighlightMapper)
     factoryOf(::VerseHighlightRangeMapper)
     factoryOf(::SavedVerseMapper)
     factoryOf(::VerseNoteEntityMapper)
     factoryOf(::VerseNoteSyncMapper)
+    factoryOf(::NoteStrokeMapper)
+    factoryOf(::NoteDrawingCodec)
     factoryOf(::AnnotatedPassageFactory)
     factoryOf(::HighlightRangePainter)
     factoryOf(::VersePhraseHighlightsFactory)
@@ -100,6 +119,15 @@ val verseAnnotationsModule = module {
     singleOf(::VerseHighlightRangeRepositoryImpl).bind<VerseHighlightRangeRepository>()
     singleOf(::SavedVerseRepositoryImpl).bind<SavedVerseRepository>()
     singleOf(::VerseNoteRepositoryImpl).bind<VerseNoteRepository>()
+    single<NoteDrawingRepository> {
+        NoteDrawingRepositoryImpl(
+            verseNoteDao = get(),
+            fileStore = get(),
+            codec = get(),
+            requests = get(),
+            dispatcher = ioDispatcher,
+        )
+    }
     singleOf(::HighlightPaletteRepositoryImpl).bind<HighlightPaletteRepository>()
     singleOf(::VerseSelectionRepositoryImpl).bind<VerseSelectionRepository>()
     singleOf(::AnnotatedVersionRepositoryImpl).bind<AnnotatedVersionRepository>()
@@ -114,6 +142,8 @@ val verseAnnotationsModule = module {
     factoryOf(::ToggleSavedVersesUseCase).bind<ToggleSavedVerses>()
     factoryOf(::SaveVerseNoteUseCase).bind<SaveVerseNote>()
     factoryOf(::GetVerseNoteUseCase).bind<GetVerseNote>()
+    factoryOf(::ObserveNoteDrawingUseCase).bind<ObserveNoteDrawing>()
+    factoryOf(::ObserveChapterMarginNotesUseCase).bind<ObserveChapterMarginNotes>()
     factoryOf(::DeleteVerseNoteUseCase).bind<DeleteVerseNote>()
     factoryOf(::GetMaxFreeVerseNotesAmountUseCase).bind<GetMaxFreeVerseNotesAmount>()
     factoryOf(::ShouldBlockAddVerseNoteUseCase).bind<ShouldBlockAddVerseNote>()
@@ -133,6 +163,14 @@ val verseAnnotationsModule = module {
     factoryOf(::VerseHighlightRangeRemoteStore)
     factoryOf(::SavedVerseLocalStore)
     factoryOf(::SavedVerseRemoteStore)
+    singleOf(::NoteDrawingSyncRequests)
+    factory {
+        NoteDrawingRemoteStore(
+            bucketApi = get(named(NOTE_DRAWINGS_BUCKET)),
+            supabaseClient = get(),
+        )
+    }
+    singleOf(::NoteDrawingTransfer)
     factoryOf(::VerseNoteLocalStore)
     factoryOf(::VerseNoteRemoteStore)
 
@@ -176,4 +214,19 @@ val verseAnnotationsModule = module {
             logTag = "VerseNoteSync",
         )
     }
+    single<Synchronizer>(named("noteDrawingSync")) {
+        NoteDrawingSynchronizer(
+            verseNoteDao = get(),
+            fileStore = get(),
+            transfer = get(),
+            requests = get(),
+            networkConnectivityObserver = get(),
+            getAuthenticatedUserId = get(),
+        )
+    }
 }
+
+internal const val NOTE_DRAWINGS_DIRECTORY = "note_drawings"
+
+// Why: the drawings sit beside the database that names them, so a backup or a restore keeps both or neither.
+internal expect val platformVerseAnnotationsModule: Module

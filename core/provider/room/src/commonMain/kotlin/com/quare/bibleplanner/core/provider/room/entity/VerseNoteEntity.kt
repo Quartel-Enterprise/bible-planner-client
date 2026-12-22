@@ -19,6 +19,8 @@ data class VerseNoteEntity(
     val bookId: String,
     val chapterNumber: Int,
     val text: String,
+    // Why: null means no drawing; the strokes live in a file per note, never in a column.
+    val drawingUpdatedAtEpochMillis: Long?,
     val isDeleted: Boolean,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
