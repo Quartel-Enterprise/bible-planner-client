@@ -75,8 +75,8 @@ private struct ReadContent: View {
     #if os(iOS)
     /// Where the fold of an open iPhone Duo crosses the reader, which it does only with the study pane closed.
     @State private var verticalFold: CGRect?
-    @State private var readerWidth: CGFloat = 0
     #endif
+    @State private var readerWidth: CGFloat = 0
     /// Where the words on screen are, for the touches that select a phrase.
     @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
@@ -91,8 +91,8 @@ private struct ReadContent: View {
             faces: faces
         )
         text(style: style)
-            #if os(iOS)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
+            #if os(iOS)
             .background { ReadFoldReader(fold: $verticalFold) }
             #endif
             // Laid out wide only the text dims: under the listening overlay and inside the safe area, so the
@@ -329,6 +329,9 @@ private struct ReadContent: View {
                 noteMarginColumns = columns
             }
             #endif
+            .onChange(of: noteMarginRoom(textInset: horizontalPadding), initial: true) { old, new in
+                noteMargin.updateRoom(from: old, to: new)
+            }
             .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
             .onAppear {
                 #if os(iOS)
@@ -391,9 +394,13 @@ private struct ReadContent: View {
     /// The margin has no place beside the study pane, nor under the ruler, which dims the text around its band; and
     /// with the note marks off the reader shows no note at all. On an open iPhone Duo it is a page of its own, which
     /// stays: the ruler dims the text's side alone, and that half would be empty without it.
+    private var isNoteMarginTurnedOff: Bool {
+        guard !state.isChapterStudyBeside else { return true }
+        return !isMarginPageShown && (!state.settings.isNoteIconEnabled || state.settings.isRulerEnabled)
+    }
+
     private var isNoteMarginOffered: Bool {
-        guard noteMarginColumns != nil, !state.isChapterStudyBeside else { return false }
-        return isMarginPageShown || state.settings.isNoteIconEnabled && !state.settings.isRulerEnabled
+        noteMarginColumns != nil && !isNoteMarginTurnedOff
     }
 
     /// Where the margin is written on it is there from the start. On a Mac only once a chapter has notes: without any
@@ -437,6 +444,27 @@ private struct ReadContent: View {
         return ReadNoteMarginColumns(readerWidth: readerWidth, textWidth: readingColumnMaxWidth)
     }
     #endif
+
+    private func noteMarginRoom(textInset: CGFloat) -> ReadNoteMarginRoom {
+        #if os(iOS)
+        // Not `noteMarginColumns`, which follows a new width an update later.
+        let hasPlace = writableMarginColumns(textInset: textInset) != nil
+        #else
+        let hasPlace = noteMarginColumns != nil
+        #endif
+        return ReadNoteMarginRoom(
+            isTurnedOff: isNoteMarginTurnedOff,
+            hasPlace: hasPlace,
+            isSelecting: !hasPlace && noteMargin.keepsRoom && isSelecting,
+            readerWidth: readerWidth
+        )
+    }
+
+    private var isSelecting: Bool {
+        state.phraseSelection != nil || rows.contains { row in
+            if case let .verse(_, verse) = row.kind { verse.isSelected } else { false }
+        }
+    }
 
     private struct NoteMarginRequest: Equatable {
         let bibleVersionId: String?

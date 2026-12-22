@@ -8,6 +8,14 @@ final class ReadNoteMarginRowNotes {
     fileprivate(set) var slices: [ReadNoteMarginSlice] = []
 }
 
+/// What decides whether the chapters keep the room of their notes.
+struct ReadNoteMarginRoom: Equatable {
+    let isTurnedOff: Bool
+    let hasPlace: Bool
+    let isSelecting: Bool
+    let readerWidth: CGFloat
+}
+
 /// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text. On a Mac they
 /// are only read; elsewhere every verse has a place to write in (`ReadNoteMarginWriting`).
 @Observable
@@ -16,6 +24,8 @@ final class ReadNoteMarginModel {
     private(set) var chaptersWithNotes: Set<ReadChapterKey> = []
     /// How far each chapter's notes reach past its last row, which then ends lower.
     private(set) var overflows: [ReadChapterKey: CGFloat] = [:]
+    /// Whether the chapters end below their notes, as they do beside the margin and while a selection hides it.
+    private(set) var keepsRoom = false
 
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var rowNotes: [ReadItemID: ReadNoteMarginRowNotes] = [:]
@@ -72,13 +82,23 @@ final class ReadNoteMarginModel {
         show([], rows: [])
     }
 
+    /// The selection panel takes the margin's place only for a moment: without the room under the chapter before it, the
+    /// verse just tapped would jump up. The selection ends before its panel leaves, so the room stays until the reader
+    /// gets another width with no place for the margin, as when it is rotated.
+    func updateRoom(from old: ReadNoteMarginRoom, to new: ReadNoteMarginRoom) {
+        let isPanelOpening = old.hasPlace && new.isSelecting
+        let staysHidden = !new.hasPlace && !isPanelOpening && new.readerWidth != old.readerWidth
+        let keepsRoom = !new.isTurnedOff && !staysHidden && (new.hasPlace || self.keepsRoom)
+        if self.keepsRoom != keepsRoom { self.keepsRoom = keepsRoom }
+    }
+
     /// Whether the margin follows its chapters while the reader has no room for it. What is written on may only be out
     /// of sight for a moment, as while verses are selected, and its undo would go with its canvas.
     var isKeptWhileHidden: Bool {
         #if os(iOS)
         !margins.isEmpty
         #else
-        false
+        keepsRoom
         #endif
     }
 

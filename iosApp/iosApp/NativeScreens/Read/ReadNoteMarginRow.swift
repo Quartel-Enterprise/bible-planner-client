@@ -22,7 +22,7 @@ struct ReadNoteMarginRow: ViewModifier {
             .onAppear { margin.rowDidAppear(row) }
             .onDisappear { margin.rowDidDisappear(row) }
             #endif
-            .padding(.bottom, columns == nil ? 0 : overflow)
+            .padding(.bottom, overflow)
             .padding(.trailing, columns.map { $0.gap + $0.noteWidth } ?? 0)
             .overlay(alignment: .topTrailing) {
                 if let columns, let chapter = row.chapter {
@@ -34,7 +34,7 @@ struct ReadNoteMarginRow: ViewModifier {
 
     /// The chapter's last row ends below its notes, so they never run into the next chapter's.
     private var overflow: CGFloat {
-        guard case let .end(chapter) = row else { return 0 }
+        guard case let .end(chapter) = row, margin.keepsRoom else { return 0 }
         return margin.overflows[chapter, default: 0]
     }
 
