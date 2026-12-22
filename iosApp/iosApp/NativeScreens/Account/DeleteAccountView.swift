@@ -73,7 +73,7 @@ struct DeleteAccountView: View {
                     ProgressView()
                 }
             }
-            .navigationTitle(strings.text("delete_account_title"))
+            .sheetNavigationTitle(strings.text("delete_account_title"))
             .inlineNavigationTitle()
             .toolbar {
                 if model.isIdle {

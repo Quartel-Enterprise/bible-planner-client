@@ -101,7 +101,7 @@ struct PlanStartDateView: View {
                         .padding()
                 }
             }
-            .navigationTitle(strings.text("title"))
+            .sheetNavigationTitle(strings.text("title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

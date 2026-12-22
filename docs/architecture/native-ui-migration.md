@@ -231,6 +231,18 @@ dismiss event as Escape, the system back and a swipe down:
 Alerts, confirmations and anything that asks for a choice (Cancel and Save, "Not now" beside an upgrade) keep their
 buttons.
 
+### Naming a sheet
+
+A screen the root presents as a sheet (`NativeSheetPresenter`) takes its title with `.sheetNavigationTitle(...)`, which
+`SheetNavigation` does for its content, not with `.navigationTitle(...)`: SwiftUI gives a Mac sheet's window only a title
+that changes while the sheet shows, so one that is there from the start would read "Untitled". A sheet that names itself
+in its content (donating, the day's reading complete) sets none, and its title bar stays empty. One whose title is a
+`.principal` toolbar item (the listening player) sets none on the Mac either, or its bar would show the title twice.
+
+A Mac hosting controller that was in a window hands the next one neither its title nor its toolbar items, so the
+presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that lives in
+the screen's model, not in the view's `@State`.
+
 ### Making a screen reachable from Swift
 
 A screen is ready for its SwiftUI version once Swift can create its ViewModel and watch it:

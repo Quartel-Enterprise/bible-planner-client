@@ -43,7 +43,9 @@ final class NativePresentation {
 /// sheet. The root decides when it shows; Escape is the user closing it, which goes to the screen's ViewModel, or, for
 /// a screen without a ViewModel to tell, pops its own route.
 final class NativeSheetPresenter: NSObject {
-    let viewController: NSViewController
+    /// What the screen is drawn in. A sheet that was on screen before gets a new one (`present`).
+    private(set) var viewController: NSViewController
+    private let makeController: () -> SheetHostingController
     private let presentation: NativePresentation
     private let style: NativePresentationStyle
     /// The ViewModel's dismissal, or nil when the sheet pops its own route.
@@ -60,23 +62,31 @@ final class NativeSheetPresenter: NSObject {
         onUserDismiss: (() -> Void)? = nil
     ) {
         let presentation = NativePresentation()
-        let controller: SheetHostingController
-        switch style {
-        case let .sheet(detents):
-            controller = SheetHostingController.sheet(
-                rootView: rootView.environment(presentation),
-                height: detents.map(\.height).max() ?? SheetDetent.large().height
-            )
-        case .dialog:
-            controller = SheetHostingController(rootView: AnyView(rootView.environment(presentation)))
-            controller.sizingOptions = []
+        let content = AnyView(rootView.environment(presentation))
+        makeController = {
+            switch style {
+            case let .sheet(detents):
+                return SheetHostingController.sheet(
+                    rootView: content,
+                    height: detents.map(\.height).max() ?? SheetDetent.large().height
+                )
+            case .dialog:
+                let controller = SheetHostingController(rootView: content)
+                controller.sizingOptions = []
+                return controller
+            }
         }
+        let controller = makeController()
         viewController = controller
         self.presentation = presentation
         self.style = style
         self.canUserDismiss = canUserDismiss
         self.onUserDismiss = onUserDismiss
         super.init()
+        takeCancel(of: controller)
+    }
+
+    private func takeCancel(of controller: SheetHostingController) {
         controller.onCancel = { [weak self] in self?.userDidDismiss() }
     }
 
@@ -84,7 +94,19 @@ final class NativeSheetPresenter: NSObject {
         self.host = host
         self.popRoute = popRoute
         isWanted = true
+        renewControllerIfShownBefore()
         presentWhenReady(attemptsLeft: Self.maxAttempts)
+    }
+
+    /// A hosting view that was in a window, beside the profile or as a sheet that stepped aside, hands the next window
+    /// neither its title nor its X.
+    private func renewControllerIfShownBefore() {
+        guard case .sheet = style, viewController.presentingViewController == nil,
+              (viewController as? SheetHostingController)?.hasAppeared == true
+        else { return }
+        let controller = makeController()
+        takeCancel(of: controller)
+        viewController = controller
     }
 
     func dismiss() {
@@ -168,6 +190,7 @@ final class NativeSheetPresenter: NSObject {
 /// Hands Escape to the presenter, which closes the sheet the way a swipe down does on iOS.
 final class SheetHostingController: NSHostingController<AnyView> {
     var onCancel: (() -> Void)?
+    fileprivate(set) var hasAppeared = false
 
     private static var sheetWidth: CGFloat {
         520
@@ -175,7 +198,14 @@ final class SheetHostingController: NSHostingController<AnyView> {
 
     /// A sheet of the window at a fixed size, whose toolbar items the window draws.
     static func sheet(rootView: some View, height: CGFloat) -> SheetHostingController {
-        let controller = SheetHostingController(rootView: AnyView(rootView))
+        let windowTitle = SheetWindowTitle()
+        let controller = SheetHostingController(
+            rootView: AnyView(rootView.environment(\.setSheetWindowTitle) { windowTitle.controller?.title = $0 })
+        )
+        windowTitle.controller = controller
+        // The window follows its controller's title. Without one it reads "Untitled", also over a sheet that names
+        // itself in its content.
+        controller.title = ""
         controller.sizingOptions = []
         controller.preferredContentSize = CGSize(width: sheetWidth, height: height)
         // The window draws the screen's Done and Cancel buttons from its toolbar items.
@@ -183,9 +213,19 @@ final class SheetHostingController: NSHostingController<AnyView> {
         return controller
     }
 
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        hasAppeared = true
+    }
+
     override func cancelOperation(_ sender: Any?) {
         onCancel?()
     }
+}
+
+/// The controller a sheet's screen names, known only once the screen it hosts is made.
+private final class SheetWindowTitle {
+    weak var controller: NSViewController?
 }
 
 /// Shows a dialog route as a clear layer over the whole content of its presenter's window, fading in and out.

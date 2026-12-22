@@ -62,13 +62,14 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     /// Tells the screen whether the root draws it beside the profile. On the Mac the pane leaves the window's toolbar
     /// to the profile, as a book beside the Books list does, so the screen draws its own title and X there, and
     /// Escape, which the sheet's presenter only takes while it presents, closes the pane.
+    /// The sheet it becomes when the window narrows is a new controller (`NativeSheetPresenter`), with its own toolbar.
     func setShownInPane(_ isInPane: Bool, popRoute: @escaping () -> Void) {
         guard placement.isInPane != isInPane else { return }
         placement.isInPane = isInPane
         #if os(macOS)
         guard let controller = viewController as? SheetHostingController else { return }
-        controller.sceneBridgingOptions = isInPane ? [] : [.toolbars]
         if isInPane {
+            controller.sceneBridgingOptions = []
             sheetCancel = controller.onCancel
             controller.onCancel = { [weak self] in self?.closeFromPane(popRoute: popRoute) }
         } else {
