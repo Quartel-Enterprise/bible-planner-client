@@ -28,6 +28,11 @@ final class VerseTextPlacement {
         layout != nil && !frame.isEmpty
     }
 
+    /// Whether `point` is on a line's words, or no farther than `reach` from the first or the last.
+    func isOnWords(_ point: CGPoint, reach: CGFloat) -> Bool {
+        words?.isOnWords(point.relative(to: frame.origin), reach: reach) ?? false
+    }
+
     func offset(closestTo point: CGPoint) -> Int? {
         words?.offset(closestTo: point.relative(to: frame.origin))
     }
@@ -46,11 +51,16 @@ final class VerseTextPlacements {
     static let space: NamedCoordinateSpace = .named("readerText")
     /// The gap between two verses counts as text of the closer one, so a touch there isn't lost.
     static let verticalReach: CGFloat = 6
+    /// How far beside a line's words a Pencil's stroke may start.
+    private static let strokeReach: CGFloat = 16
 
     private struct Key: Hashable {
         let chapter: ReadChapterKey
         let verseNumber: Int32
     }
+
+    /// The stroke of an Apple Pencil over these verses.
+    let pencilStroke = PencilStroke()
 
     /// Only the chapter's reference: a row keeps its entry while the chapter's model is replaced at every change.
     private var placements: [Key: (chapter: ChapterRef, placement: VerseTextPlacement)] = [:]
@@ -69,9 +79,23 @@ final class VerseTextPlacements {
 
     /// The words under `point`, or nothing over a verse's number, a heading or anything else of the text.
     func words(at point: CGPoint) -> (chapter: ChapterRef, position: VersePosition)? {
-        let touched = placements.first { _, value in
-            value.placement.frame.insetBy(dx: 0, dy: -Self.verticalReach).contains(point)
+        words(at: point) { $0.frame.insetBy(dx: 0, dy: -Self.verticalReach).contains(point) }
+    }
+
+    /// The words a Pencil that goes down at `point` starts its stroke on. Unlike a finger's touch, not the blank after a
+    /// short line.
+    func strokeStart(at point: CGPoint) -> (chapter: ChapterRef, position: VersePosition)? {
+        words(at: point) {
+            $0.frame.insetBy(dx: -Self.strokeReach, dy: -Self.verticalReach).contains(point)
+                && $0.isOnWords(point, reach: Self.strokeReach)
         }
+    }
+
+    private func words(
+        at point: CGPoint,
+        in isTouched: (VerseTextPlacement) -> Bool
+    ) -> (chapter: ChapterRef, position: VersePosition)? {
+        let touched = placements.first { isTouched($0.value.placement) }
         guard let touched, let offset = touched.value.placement.offset(closestTo: point) else { return nil }
         return (
             touched.value.chapter,

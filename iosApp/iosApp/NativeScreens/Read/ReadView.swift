@@ -316,7 +316,13 @@ private struct ReadContent: View {
                 }
             }
             .background {
-                ReadListeningFollower(model: model, state: state, follow: $follow, proxy: proxy)
+                ReadListeningFollower(
+                    model: model,
+                    state: state,
+                    pencilStroke: placements.pencilStroke,
+                    follow: $follow,
+                    proxy: proxy
+                )
             }
             .onChange(of: ReadFocusRequest(state: state, hasChapters: !chapters.isEmpty), initial: true) { _, request in
                 position(for: request)

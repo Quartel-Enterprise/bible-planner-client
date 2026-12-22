@@ -48,4 +48,5 @@
 "phrase_highlighted" = "Trecho destacado";
 "phrase_highlight_undo" = "Desfazer";
 "phrase_hint" = "Segure numa palavra para destacar só um trecho.";
+"phrase_hint_mouse" = "Arraste sobre o texto para destacar só um trecho.";
 "phrase_hint_dismiss" = "Entendi";

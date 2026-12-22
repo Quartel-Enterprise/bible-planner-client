@@ -29,6 +29,9 @@ struct VerseSelectionView: View {
             }
         }
         .environment(\.locale, localization.locale)
+        #if os(macOS)
+        .background(WindowKeyMonitor(scope: .window, onKey: copyWithCommandC))
+        #endif
         .task {
             // Runs on the main actor, which Kotlin suspend functions called from Swift require.
             if let names = try? await NativeBookNames.shared.load() {
@@ -36,6 +39,20 @@ struct VerseSelectionView: View {
             }
         }
     }
+
+    #if os(macOS)
+    /// Command-C is the panel's copy button, unless a text with the focus has its own copy.
+    private func copyWithCommandC(_ event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+              event.characters(byApplyingModifiers: .command)?.lowercased() == "c", model.state != nil
+        else { return false }
+        // A key held down repeats, which would copy the same words again and again.
+        if !event.isARepeat {
+            model.send(VerseSelectionUiEventOnCopyClick.shared)
+        }
+        return true
+    }
+    #endif
 }
 
 /// The panel in the pane beside the reader: it fills the pane and scrolls when its content is taller.
