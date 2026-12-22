@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationIcon
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItemModel
+import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiEvent
 import com.quare.bibleplanner.feature.main.presentation.viewmodel.MainScreenViewModel
 import org.koin.mp.KoinPlatform
 
@@ -34,6 +35,19 @@ class MainPresenter {
             onChange(items.map(::toJsMainTab).toTypedArray())
         }
         return JsWatch(watch::cancel)
+    }
+
+    fun observeMobileAppCalloutVisible(onChange: (Boolean) -> Unit): JsWatch {
+        val watch = holder.viewModel.mobileAppCalloutWatcher.observe(onChange)
+        return JsWatch(watch::cancel)
+    }
+
+    fun handleMobileAppCalloutClick() {
+        holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutClicked)
+    }
+
+    fun handleMobileAppCalloutDismiss() {
+        holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
     }
 
     fun dispose() {

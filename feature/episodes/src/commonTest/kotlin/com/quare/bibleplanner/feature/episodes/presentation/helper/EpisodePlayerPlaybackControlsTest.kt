@@ -6,23 +6,30 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
+import com.quare.bibleplanner.feature.episodes.loadedPlayerState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerPlaybackUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.session
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 internal class EpisodePlayerPlaybackControlsTest {
     private lateinit var controls: EpisodePlayerPlaybackControls
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var sentEvents: MutableList<EpisodePlayerUiEvent>
     private var nextPlays = 0
 
     @BeforeTest
     fun setUp() {
         controller = FakeEpisodePlaybackController()
         trackedEvents = mutableListOf()
+        sentEvents = mutableListOf()
         nextPlays = 0
         controls = EpisodePlayerPlaybackControls(
             playbackController = controller,
@@ -282,6 +289,104 @@ internal class EpisodePlayerPlaybackControlsTest {
         assertEquals(0, controller.toggleCount)
         assertEquals(0, controller.skipBackwardCount)
         assertEquals(0, controller.skipForwardCount)
+    }
+
+    @Test
+    fun `GIVEN the live position WHEN a key skips forward and back THEN seeks from it by those seconds`() {
+        // Given
+        controller.currentPosition = 42.seconds
+
+        // When
+        listOf(5, -10).forEach { seconds ->
+            sendEvent(
+                EpisodePlayerUiEvent.OnSkipBy(
+                    seconds = seconds,
+                    isRepeat = false,
+                ),
+            )
+        }
+
+        // Then
+        assertEquals(listOf(47.seconds, 32.seconds), controller.seekPositions)
+    }
+
+    @Test
+    fun `GIVEN a held skip key WHEN it repeats THEN goes on seeking from the live position`() {
+        // Given
+        controller.currentPosition = 47.seconds
+
+        // When
+        sendEvent(
+            EpisodePlayerUiEvent.OnSkipBy(
+                seconds = 5,
+                isRepeat = true,
+            ),
+        )
+
+        // Then
+        assertEquals(listOf(52.seconds), controller.seekPositions)
+    }
+
+    @Test
+    fun `GIVEN the episode playing WHEN seeking THEN seeks the player to that second`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnSeek(positionSeconds = 12.5)
+
+        // When
+        sendEvent(event)
+
+        // Then
+        assertEquals(listOf(12.5.seconds), controller.seekPositions)
+    }
+
+    @Test
+    fun `GIVEN the episode playing WHEN pressing a shortcut THEN sends its event back and leaves the player alone`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnShortcutPress(
+            shortcut = EpisodePlayerShortcut.SKIP_FORWARD,
+            isRepeat = false,
+        )
+
+        // When
+        sendEvent(event)
+
+        // Then
+        assertEquals(
+            listOf<EpisodePlayerUiEvent>(
+                EpisodePlayerUiEvent.OnSkipBy(
+                    seconds = 10,
+                    isRepeat = false,
+                ),
+            ),
+            sentEvents,
+        )
+        assertTrue(controller.seekPositions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode of 600 s WHEN pressing a percent key THEN sends the seek to its share`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnShortcutPercentPress(percent = 20)
+
+        // When
+        sendEvent(event)
+
+        // Then
+        assertEquals(
+            listOf<EpisodePlayerUiEvent>(EpisodePlayerUiEvent.OnSeek(positionSeconds = 120.0)),
+            sentEvents,
+        )
+    }
+
+    private fun sendEvent(event: EpisodePlayerPlaybackUiEvent) {
+        controls.onEvent(
+            event = event,
+            session = genesisSession(EpisodePlaybackStatusModel.PLAYING),
+            bookId = BookId.GEN,
+            episodeNumber = 1,
+            state = loadedPlayerState(),
+            send = sentEvents::add,
+        )
     }
 
     private fun clickControl(

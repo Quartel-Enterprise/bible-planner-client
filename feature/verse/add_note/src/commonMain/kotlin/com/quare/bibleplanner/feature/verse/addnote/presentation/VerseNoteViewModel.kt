@@ -11,14 +11,21 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
+import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.DeleteVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetVerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveNoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
+import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteInputMode
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,6 +34,7 @@ class VerseNoteViewModel internal constructor(
     private val saveVerseNote: SaveVerseNote,
     private val deleteVerseNote: DeleteVerseNote,
     private val getVersesShareContent: GetVersesShareContent,
+    private val observeNoteDrawing: ObserveNoteDrawing,
     private val navigator: Navigator,
     route: VerseNoteNavRoute,
     trackEvent: TrackEvent,
@@ -46,6 +54,10 @@ class VerseNoteViewModel internal constructor(
     // Why: a note that loads after the user started typing must not replace what they typed.
     private var isTextEdited = false
 
+    // Why: the same for a drawing that arrives after the user started writing by hand.
+    private var isDrawingEdited = false
+    private var isInputModeChosen = false
+
     val uiState: StateFlow<VerseNoteUiState>
         field = MutableStateFlow(
             VerseNoteUiState(
@@ -55,9 +67,16 @@ class VerseNoteViewModel internal constructor(
                 quote = phraseQuote.orEmpty(),
                 isPhraseQuote = phraseQuote != null,
                 text = "",
+                inputMode = VerseNoteInputMode.TEXT,
+                noteDrawing = null,
+                drawingStatus = NoteDrawingStatus.NONE,
+                // Why: until the stored note says whether it has a drawing, strokes could replace one unseen.
+                isDrawingEditable = route.noteId == null,
+                isDrawingTooLarge = false,
                 isSaveEnabled = false,
                 isExisting = noteId != null,
                 isDeleteConfirmationVisible = false,
+                isClearDrawingConfirmationVisible = false,
             ),
         )
 
@@ -72,12 +91,22 @@ class VerseNoteViewModel internal constructor(
         when (event) {
             is VerseNoteUiEvent.OnTextChange -> {
                 isTextEdited = true
-                uiState.update {
-                    it.copy(
-                        text = event.text,
-                        isSaveEnabled = event.text.isNotBlank(),
-                    )
-                }
+                uiState.update { it.copy(text = event.text).withSaveEnabled() }
+            }
+
+            is VerseNoteUiEvent.OnInputModeClick -> {
+                isInputModeChosen = true
+                uiState.update { it.copy(inputMode = event.inputMode) }
+            }
+
+            is VerseNoteUiEvent.OnDrawingChange -> updateDrawing(event.noteDrawing)
+
+            VerseNoteUiEvent.OnClearDrawingClick -> openClearConfirmation()
+
+            VerseNoteUiEvent.OnClearDrawingConfirm -> clearDrawing()
+
+            VerseNoteUiEvent.OnClearDrawingCancel -> uiState.update {
+                it.copy(isClearDrawingConfirmationVisible = false)
             }
 
             VerseNoteUiEvent.OnSaveClick -> saveNote()
@@ -96,16 +125,91 @@ class VerseNoteViewModel internal constructor(
     private fun loadNote() {
         val existingNoteId = noteId ?: return
         viewModelScope.launch {
-            val note = getVerseNote(existingNoteId) ?: return@launch
-            if (isTextEdited) return@launch
-            uiState.update {
-                it.copy(
-                    text = note.text,
-                    isSaveEnabled = note.text.isNotBlank(),
-                )
+            val note = getVerseNote(existingNoteId)
+            if (note != null && !isTextEdited) {
+                uiState.update { it.copy(text = note.text).withSaveEnabled() }
             }
+            loadDrawing(
+                noteId = existingNoteId,
+                hasText = !note?.text.isNullOrBlank(),
+            )
         }
     }
+
+    // Why: a note written by hand alone opens on its drawing; the text's page would look like an empty note.
+    private suspend fun loadDrawing(
+        noteId: String,
+        hasText: Boolean,
+    ) {
+        observeNoteDrawing(noteId)
+            .takeWhile { !isDrawingEdited }
+            .collect { content ->
+                val hasDrawing = content.drawingStatus != NoteDrawingStatus.NONE
+                uiState.update { state ->
+                    state
+                        .copy(
+                            noteDrawing = content.drawing,
+                            drawingStatus = content.drawingStatus,
+                            isDrawingEditable = content.drawingStatus.isEditable,
+                            inputMode = if (hasDrawing && !hasText && !isInputModeChosen) {
+                                VerseNoteInputMode.HANDWRITING
+                            } else {
+                                state.inputMode
+                            },
+                        ).withSaveEnabled()
+                }
+            }
+    }
+
+    private fun updateDrawing(noteDrawing: NoteDrawing) {
+        if (!uiState.value.isDrawingEditable) return
+        isDrawingEdited = true
+        val isEmpty = noteDrawing.strokes.isEmpty()
+        uiState.update { state ->
+            state
+                .copy(
+                    noteDrawing = noteDrawing.takeUnless { isEmpty },
+                    drawingStatus = if (isEmpty) NoteDrawingStatus.NONE else NoteDrawingStatus.READY,
+                    isDrawingTooLarge = false,
+                ).withSaveEnabled()
+        }
+    }
+
+    private fun openClearConfirmation() {
+        if (!canClearDrawing()) return
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_NOTE_CLEAR_OPENED,
+            params = emptyMap(),
+        )
+        uiState.update { it.copy(isClearDrawingConfirmationVisible = true) }
+    }
+
+    // Why: one this version can't read, or that hasn't arrived, would be erased without anyone having seen it.
+    private fun canClearDrawing(): Boolean = uiState.value.drawingStatus == NoteDrawingStatus.READY
+
+    // Why: like erasing the text, it only reaches the note on save, so leaving without saving keeps the drawing.
+    private fun clearDrawing() {
+        if (!canClearDrawing()) return
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_NOTE_CLEAR_CONFIRMED,
+            params = emptyMap(),
+        )
+        isDrawingEdited = true
+        uiState.update { state ->
+            state
+                .copy(
+                    noteDrawing = null,
+                    drawingStatus = NoteDrawingStatus.NONE,
+                    isDrawingEditable = true,
+                    isDrawingTooLarge = false,
+                    isClearDrawingConfirmationVisible = false,
+                ).withSaveEnabled()
+        }
+    }
+
+    private fun VerseNoteUiState.withSaveEnabled(): VerseNoteUiState = copy(
+        isSaveEnabled = text.isNotBlank() || drawingStatus != NoteDrawingStatus.NONE,
+    )
 
     private fun loadQuote() {
         if (phraseQuote != null) return
@@ -121,24 +225,48 @@ class VerseNoteViewModel internal constructor(
 
     private fun saveNote() {
         if (writeJob?.isActive == true) return
-        val text = uiState.value.text
-        trackEvent(
-            name = AnalyticsEventNames.VERSE_NOTE_SAVED,
-            params = mapOf(
-                AnalyticsParams.NOTE_LENGTH to text.length,
-                AnalyticsParams.VERSE_COUNT to verseNumbers.size,
-                AnalyticsParams.IS_EXISTING to (noteId != null),
-            ),
-        )
+        val state = uiState.value
         writeJob = viewModelScope.launch {
-            saveVerseNote(
+            val result = saveVerseNote(
                 noteId = noteId,
                 chapter = chapter,
                 verseNumbers = verseNumbers,
-                text = text,
+                text = state.text,
+                drawingEdit = createDrawingEdit(state.noteDrawing),
             )
-            navigator.navigateBack()
+            when (result) {
+                SaveVerseNoteResult.SAVED -> {
+                    trackSaved(state)
+                    navigator.navigateBack()
+                }
+
+                SaveVerseNoteResult.DRAWING_TOO_LARGE -> {
+                    trackEvent(
+                        name = AnalyticsEventNames.VERSE_NOTE_DRAWING_TOO_LARGE,
+                        params = emptyMap(),
+                    )
+                    uiState.update { it.copy(isDrawingTooLarge = true) }
+                }
+            }
         }
+    }
+
+    private fun createDrawingEdit(noteDrawing: NoteDrawing?): NoteDrawingEdit = when {
+        !isDrawingEdited -> NoteDrawingEdit.Keep
+        noteDrawing == null -> NoteDrawingEdit.Clear
+        else -> NoteDrawingEdit.Replace(noteDrawing)
+    }
+
+    private fun trackSaved(state: VerseNoteUiState) {
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_NOTE_SAVED,
+            params = mapOf(
+                AnalyticsParams.NOTE_LENGTH to state.text.length,
+                AnalyticsParams.VERSE_COUNT to verseNumbers.size,
+                AnalyticsParams.IS_EXISTING to (noteId != null),
+                AnalyticsParams.HAS_DRAWING to (state.drawingStatus != NoteDrawingStatus.NONE),
+            ),
+        )
     }
 
     private fun deleteNote() {

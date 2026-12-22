@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["mac", "web"],
+      "text": {
+        "en": "You can now get the app on your phone from the sidebar or from Profile: point its camera at the QR code and it opens your phone's store.",
+        "pt": "Agora dá para levar o app para o celular pela barra lateral ou pelo Perfil: aponte a câmera para o QR Code e ele abre a loja do seu celular.",
+        "es": "Ahora puedes llevar la app a tu teléfono desde la barra lateral o desde Perfil: apunta la cámara al código QR y se abre la tienda de tu teléfono."
+      }
+    }
+  ]
+}

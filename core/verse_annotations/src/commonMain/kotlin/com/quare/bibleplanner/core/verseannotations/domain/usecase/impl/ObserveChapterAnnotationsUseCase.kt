@@ -33,6 +33,7 @@ internal class ObserveChapterAnnotationsUseCase(
             savedVerseNumbers = savedVerses,
             noteIdByVerse = notes.flatMap { note -> note.verseNumbers.map { it to note.id } }.toMap(),
             noteVerseNumbersById = notes.associate { note -> note.id to note.verseNumbers.sorted() },
+            handwrittenNoteIds = notes.filter { it.hasDrawing }.map { it.id }.toSet(),
         )
     }
 

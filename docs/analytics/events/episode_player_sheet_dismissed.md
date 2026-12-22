@@ -17,4 +17,4 @@ panel over the video with no close button: Escape, a click outside or a second c
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `type` | string | `speed` | `settings` \| `audio_language` \| `speed` \| `sleep_timer` |
+| `type` | string | `speed` | `settings` \| `audio_language` \| `speed` \| `sleep_timer` \| `shortcuts` |

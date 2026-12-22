@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Bible Planner</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        display: flex;
+        min-height: 100dvh;
+        margin: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 24px;
+        box-sizing: border-box;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      img {
+        width: 72px;
+        height: 72px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      a {
+        padding: 12px 20px;
+        border: 1px solid;
+        border-radius: 999px;
+        color: inherit;
+        font-weight: 500;
+        text-decoration: none;
+      }
+    </style>
+    <script>
+      /*
+       * Why: the app's QR code points here (MobileAppQrCode), so one code serves both stores: a phone goes straight
+       * to its own, and anything else (a computer that opened the link) picks from the two below. Kept as a static
+       * page, apart from the app, so it answers at once and needs no server code. The links name no country or
+       * language, so each store shows the listing in the phone's own; the ids are GetAppStoreLinkUseCase's.
+       */
+      ;(function () {
+        var links = {
+          appStore: 'https://apps.apple.com/app/id6756151777',
+          play: 'https://play.google.com/store/apps/details?id=com.quare.bibleplanner',
+        }
+        var agent = navigator.userAgent
+        // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
+        var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+        if (/Android/.test(agent)) location.replace(links.play)
+        else if (isApplePhone) location.replace(links.appStore)
+        var language = (navigator.language || 'en').toLowerCase()
+        var title = language.startsWith('pt')
+          ? 'Baixe o Planner Bíblico'
+          : language.startsWith('es')
+            ? 'Descarga Planner Bíblico'
+            : 'Get Bible Planner'
+        document.addEventListener('DOMContentLoaded', function () {
+          document.documentElement.lang = language.slice(0, 2)
+          document.querySelector('h1').textContent = title
+          document.getElementById('app-store').href = links.appStore
+          document.getElementById('play-store').href = links.play
+        })
+      })()
+    </script>
+  </head>
+  <body>
+    <img src="/logo.svg" alt="" />
+    <h1>Get Bible Planner</h1>
+    <nav>
+      <a id="app-store" href="https://apps.apple.com/app/id6756151777">App Store</a>
+      <a id="play-store" href="https://play.google.com/store/apps/details?id=com.quare.bibleplanner">Google Play</a>
+    </nav>
+  </body>
+</html>

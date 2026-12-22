@@ -58,9 +58,11 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.canSkip
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -146,18 +148,31 @@ internal fun EpisodeWatchStageBox(
     val tapScope = rememberCoroutineScope()
     var tapRun by remember { mutableStateOf<StageTapRun?>(null) }
     var pendingToggle by remember { mutableStateOf<Job?>(null) }
-    val skip = { isForward: Boolean ->
+    val showSkip = { isForward: Boolean, seconds: Int ->
         val previous = skipFeedback?.takeIf { it.isForward == isForward }?.seconds ?: 0
+        lastTouch++
         skipFeedback = StageSkipFeedback(
             isForward = isForward,
-            seconds = previous + SKIP_SECONDS,
+            seconds = previous + seconds,
             id = (skipFeedback?.id ?: 0) + 1,
         )
+    }
+    val skip = { isForward: Boolean ->
+        showSkip(isForward, SKIP_SECONDS)
         onControlEvent(
             if (isForward) EpisodePlayerUiEvent.OnSkipForwardClick else EpisodePlayerUiEvent.OnSkipBackwardClick,
         )
     }
     val currentSkip by rememberUpdatedState(skip)
+    val keySkip = LocalStageKeySkip.current
+    // Why: only a key pressed while this stage shows, not the last one again when full screen or theater mode brings it.
+    var shownKeySkip by remember { mutableStateOf(keySkip) }
+    LaunchedEffect(keySkip) {
+        if (keySkip != null && keySkip != shownKeySkip) {
+            shownKeySkip = keySkip
+            showSkip(keySkip.seconds > 0, abs(keySkip.seconds))
+        }
+    }
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
     val closePanelLabel = stringResource(R.string.episode_player_close_panel)
     val hideControlsLabel = stringResource(R.string.episode_player_hide_controls)

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Speed
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +92,21 @@ internal fun EpisodePlayerSettingsSheet(
             isChecked = state.isAudioOnly,
             onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled)) },
         )
+        /*
+         * Why: the keys are changed by pressing them, so without a keyboard there is nothing to do there; one folded
+         * away behind a tablet's cover still reports its type, but not as shown.
+         */
+        val configuration = LocalConfiguration.current
+        val hasKeyboard = configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
+            configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+        if (hasKeyboard) {
+            SettingValueRow(
+                icon = Icons.Rounded.Keyboard,
+                title = stringResource(R.string.episode_player_shortcuts),
+                value = "",
+                onClick = { openSheet(EpisodePlayerSheet.SHORTCUTS) },
+            )
+        }
     }
 }
 

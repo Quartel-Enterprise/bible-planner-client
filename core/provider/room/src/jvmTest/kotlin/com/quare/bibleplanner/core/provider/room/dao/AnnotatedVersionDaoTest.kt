@@ -193,6 +193,7 @@ internal class AnnotatedVersionDaoTest {
         bookId = BOOK_ID,
         chapterNumber = CHAPTER,
         text = "Where were you",
+        drawingUpdatedAtEpochMillis = null,
         isDeleted = isDeleted,
         createdAtEpochMillis = UPDATED_AT,
         updatedAtEpochMillis = UPDATED_AT,

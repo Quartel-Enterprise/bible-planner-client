@@ -39,13 +39,14 @@ struct EpisodeWatchStage: View {
     @State private var stageWidth: CGFloat?
     /// The last tap on the stage, which a second one on the same side soon after turns into a skip.
     @State private var lastTap: StageTap?
-    /// The seconds the taps in a row skipped, shown on their side until the taps stop.
+    /// The seconds the taps or keys in a row skipped, shown on their side until they stop.
     @State private var skipFeedback: SkipFeedback?
     /// "Autoplay is on" or "off", shown over the picture a moment after the switch is flipped.
     @State private var autoPlayFeedback: AutoPlayFeedback?
     /// Set for a moment after a tap on a side third, so a second tap there skips rather than pressing the previous or
     /// next button the first tap brought up under the finger.
     @State private var pendingSideTap: Int?
+    @Environment(\.episodeKeySkip) private var keySkip
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     private var isCovered: Bool {
@@ -109,6 +110,10 @@ struct EpisodeWatchStage: View {
             try? await Task.sleep(for: Self.autoPlayFeedbackDuration)
             guard !Task.isCancelled else { return }
             autoPlayFeedback = nil
+        }
+        .onChange(of: keySkip) { _, keySkip in
+            guard let keySkip else { return }
+            showSkip(keySkip.seconds < 0 ? .backward : .forward, seconds: abs(keySkip.seconds))
         }
         .accessibilityActions {
             if hasControls {
@@ -246,13 +251,18 @@ struct EpisodeWatchStage: View {
     }
 
     private func skip(_ side: SkipSide) {
-        lastTouch += 1
-        let previous = skipFeedback.flatMap { $0.side == side ? $0.seconds : nil } ?? 0
-        skipFeedback = SkipFeedback(side: side, seconds: previous + Self.skipSeconds, id: (skipFeedback?.id ?? 0) + 1)
+        showSkip(side, seconds: Self.skipSeconds)
         switch side {
         case .backward: onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
         case .forward: onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
         }
+    }
+
+    /// The seconds the skips in a row to one side add up to, by taps or by keys.
+    private func showSkip(_ side: SkipSide, seconds: Int) {
+        lastTouch += 1
+        let previous = skipFeedback.flatMap { $0.side == side ? $0.seconds : nil } ?? 0
+        skipFeedback = SkipFeedback(side: side, seconds: previous + seconds, id: (skipFeedback?.id ?? 0) + 1)
     }
 
     private func touching(_ action: @escaping () -> Void) -> () -> Void {
