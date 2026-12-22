@@ -4,7 +4,7 @@
 "edit_title" = "Editar anotação";
 "delete" = "Excluir anotação";
 "delete_title" = "Excluir a anotação de %1$@?";
-"delete_body" = "O texto desta anotação será excluído. Os versículos continuam disponíveis na leitura.";
+"delete_body" = "Esta anotação será excluída, com tudo o que foi escrito nela. Os versículos continuam disponíveis na leitura.";
 "delete_confirm" = "Excluir";
 "delete_cancel" = "Cancelar";
 "save" = "Salvar";
@@ -21,3 +21,12 @@
 "text_label" = "Texto";
 "margin_title" = "Margem · só leitura";
 "margin_verses" = "v. %@";
+"mode_label" = "Como escrever a anotação";
+"mode_handwriting" = "À mão";
+"canvas_label" = "Área de escrita";
+"canvas_hint_phone" = "Escreva com o dedo.";
+"canvas_hint_pad" = "Escreva com o Apple Pencil ou com o dedo.";
+"undo" = "Desfazer";
+"redo" = "Refazer";
+"drawing_too_large" = "Este desenho é grande demais para salvar. Apague uma parte e tente de novo.";
+"pencil_text_hint" = "Escreva com o Apple Pencil direto no campo: a letra vira texto digitado.";

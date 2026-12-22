@@ -30,6 +30,9 @@ enum NativePresentationStyle {
     static var fullHeightSheet: NativePresentationStyle {
         .sheet(detents: [.large()])
     }
+
+    /// Only a phone's or an iPad's sheet has another shape for writing by hand; a Mac has no pen.
+    static var writingSheet: NativePresentationStyle { .fullHeightSheet }
 }
 
 /// Whether a presented screen is on screen, read from the SwiftUI environment by the alert of a dialog route, which

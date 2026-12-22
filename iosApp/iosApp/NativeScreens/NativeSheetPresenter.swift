@@ -7,6 +7,10 @@ import UIKit
 enum NativePresentationStyle {
     /// A page sheet resting at these heights, with a grabber.
     case sheet(detents: [UISheetPresentationController.Detent])
+    /// A full height sheet to write in: no wider than a page of notes on an iPad, at the side of an iPhone on its side,
+    /// where the text stays in sight, and on the lower half of an iPhone Duo standing half open when the screen asks
+    /// (`NativePresentation.restsBelowFold`).
+    case writingSheet
     /// A clear layer over the whole screen, for a system alert or a progress card over the screens below.
     case dialog
 
@@ -26,6 +30,14 @@ enum NativePresentationStyle {
 @Observable
 final class NativePresentation {
     fileprivate(set) var isOnScreen = false
+    /// Set by the screen of a `writingSheet` while it belongs under the fold of a half open iPhone Duo.
+    @ObservationIgnored var restsBelowFold = false {
+        didSet {
+            if restsBelowFold != oldValue { onRestChange() }
+        }
+    }
+
+    @ObservationIgnored fileprivate var onRestChange: () -> Void = {}
 }
 
 /// Presents a SwiftUI screen as a system sheet over the root, for a route the shared UI draws as a sheet.
@@ -68,15 +80,20 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
                 .background {
                     // The system draws a sheet below its full height as glass, which leaves dark mode's text and the
                     // tint over the blurred screen below. Drawn here since the sheet drops the hosting view's color.
-                    if case .sheet = style {
+                    switch style {
+                    case .sheet, .writingSheet:
                         Color(uiColor: .systemBackground)
                             .ignoresSafeArea()
+                    case .dialog:
+                        EmptyView()
                     }
                 }
         )
         switch style {
         case .sheet:
             hostingController.modalPresentationStyle = .pageSheet
+        case .writingSheet:
+            hostingController.modalPresentationStyle = .formSheet
         case .dialog:
             hostingController.modalPresentationStyle = .overFullScreen
             hostingController.modalTransitionStyle = .crossDissolve
@@ -117,6 +134,13 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
         self.canUserDismiss = canUserDismiss
         super.init()
         configurePresentation()
+        guard case .writingSheet? = style else { return }
+        presentation.onRestChange = { [weak self] in self?.updateWritingSheet() }
+        viewController.registerForTraitChanges(
+            [UITraitVerticalSizeClass.self]
+        ) { [weak self] (_: UIViewController, _) in
+            self?.updateWritingSheet()
+        }
     }
 
     func present(from host: UIViewController, popRoute: @escaping () -> Void) {
@@ -222,12 +246,43 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
     /// controller, which would lose the detents and the delegate that reports a swipe down.
     private func configurePresentation() {
         guard let style else { return }
-        if case let .sheet(detents) = style, let sheet = viewController.sheetPresentationController {
-            sheet.detents = detents
+        if let sheet = viewController.sheetPresentationController {
             sheet.prefersGrabberVisible = true
+            switch style {
+            case let .sheet(detents): sheet.detents = detents
+            case .writingSheet: configureWritingSheet(sheet)
+            case .dialog: break
+            }
         }
         viewController.presentationController?.delegate = self
     }
+
+    private func updateWritingSheet() {
+        guard let sheet = viewController.sheetPresentationController else { return }
+        sheet.animateChanges { configureWritingSheet(sheet) }
+    }
+
+    private func configureWritingSheet(_ sheet: UISheetPresentationController) {
+        // Before it is presented the controller has no traits of its own yet, so the host's.
+        let traits = viewController.presentingViewController == nil
+            ? host?.traitCollection
+            : viewController.traitCollection
+        let isShort = traits?.verticalSizeClass == .compact
+        viewController.preferredContentSize = isShort ? Self.sideSheetSize : Self.writingSheetSize
+        if #available(iOS 27.0, *) {
+            // Earlier systems can only center it there, over the text, so it keeps the whole screen.
+            sheet.prefersEdgeAttachedInCompactHeight = true
+            sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+            sheet.preferredPlacement = isShort ? .trailing : .automatic
+        }
+        sheet.detents = presentation.restsBelowFold
+            ? [.belowFold { [weak self] in self?.viewController.view.window }]
+            : [.large()]
+    }
+
+    /// The width of a page of notes, and a height an iPad on its side still has.
+    private static let writingSheetSize = CGSize(width: 560, height: 760)
+    private static let sideSheetSize = CGSize(width: 380, height: 760)
 
     /// The waits hold the presenter strongly: Compose may drop the screen while the sheet still slides in, and a sheet
     /// nobody dismisses would stay on screen over a cleared ViewModel.
@@ -297,6 +352,17 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
             NotificationCenter.default.removeObserver(activationObserver)
         }
         activationObserver = nil
+    }
+}
+
+private extension UISheetPresentationController.Detent {
+    /// The half of the window under an iPhone Duo's fold.
+    static func belowFold(window: @escaping () -> UIWindow?) -> UISheetPresentationController.Detent {
+        .custom { context in
+            guard let window = window() else { return context.maximumDetentValue / 2 }
+            // A detent doesn't count the safe area under it.
+            return (window.bounds.height - ReaderFold.height) / 2 - window.safeAreaInsets.bottom
+        }
     }
 }
 

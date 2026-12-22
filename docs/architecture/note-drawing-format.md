@@ -64,14 +64,17 @@ and comes back unchanged.
 | `NoteStroke`, `NoteStrokePoint` | PencilKit |
 |---|---|
 | `strokeTool` | `PKInk(.pen)` or `PKInk(.marker)` |
-| `inkColor` | `ink.color`: the dynamic label colour for `null`, the highlight colour otherwise. Map back by the tool that drew it, not by comparing resolved colours |
+| `inkColor` | `ink.color`: black for `null`, the highlight colour otherwise. PencilKit keeps a colour as it looks in the light theme and turns black into white in the dark one by itself; a dynamic colour would be frozen in the theme of the moment. Map back by the tool that drew it, not by comparing colours |
 | `positionX`, `positionY` | `location`, with the stroke's `transform` applied first |
 | `timeOffsetMillis` | `timeOffset` × 1000 |
 | `tipWidth`, `tipHeight` | `size` |
 | `tipOpacity`, `touchForce`, `penAzimuth`, `penAltitude` | `opacity`, `force`, `azimuth`, `altitude` |
 
-- Use the vector eraser (`PKEraserTool(.vector)`). The bitmap one leaves strokes with a `mask`, which the format has no
-  field for; a masked stroke would have to be split by its `maskedPathRanges`.
+- The vector eraser (`PKEraserTool(.vector)`) takes whole strokes. The bitmap one leaves strokes with a `mask`, which the
+  format has no field for: such a stroke is stored as one `samples` stroke for each of its `maskedPathRanges`.
+- PencilKit rounds what it keeps, and hands a stroke back after an edit, an undo or a redo with the `randomSeed` and
+  `path.creationDate` it was given. That pair finds the `NoteStroke` it came from (`NoteStrokeLedger`).
+- The canvas zooms to `canvas_width` instead of scaling the strokes, so they stay in the note's own units.
 - A stroke that came as `samples` (from Android) becomes a path by using its points as control points. They are a few
   pixels apart, so the curve that results stays on them to the eye.
 
