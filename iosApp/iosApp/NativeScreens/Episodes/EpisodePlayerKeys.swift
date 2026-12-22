@@ -108,6 +108,11 @@ final class EpisodePlayerCommandTarget {
     @ObservationIgnored private var onPress: ((EpisodePlayerShortcut, Bool) -> Void)?
     /// The player the target belongs to, so one that leaves late doesn't take it from the next.
     @ObservationIgnored private var owner: UUID?
+    #if os(iOS)
+    /// Above a held key's pace, and below that of a key pressed again and again.
+    private static let longestRepeatInterval: TimeInterval = 0.12
+    @ObservationIgnored private var lastPress: (shortcut: EpisodePlayerShortcut, time: Date)?
+    #endif
 
     func set(
         owner: UUID,
@@ -133,15 +138,21 @@ final class EpisodePlayerCommandTarget {
     func press(_ shortcut: EpisodePlayerShortcut) {
         #if os(macOS)
         let event = NSApplication.shared.currentEvent.flatMap { $0.type == .keyDown ? $0 : nil }
-        // The menu takes a key before the focus does, so one a focused control uses itself goes on to the control.
-        if let event, EpisodePlayerKey(event: event)?.isUsedByControls == true,
-           let control = event.window?.firstResponder, control is NSControl || control is NSText {
+        // The menu takes a key before the focus does, so one a focused control uses itself goes on to the control, and
+        // a text being typed in keeps every key: its letters, digits and symbols are the menu's too.
+        if let event, let control = event.window?.firstResponder,
+           control is NSText || (control is NSControl && EpisodePlayerKey(event: event)?.isUsedByControls == true) {
             control.keyDown(with: event)
             return
         }
         let isRepeat = event?.isARepeat == true
         #else
-        let isRepeat = false
+        // UIKit doesn't say which press a held key repeats, so a press right after the same one is taken as one.
+        let now = Date()
+        let isRepeat = lastPress.map { last in
+            last.shortcut == shortcut && now.timeIntervalSince(last.time) < Self.longestRepeatInterval
+        } ?? false
+        lastPress = (shortcut, now)
         #endif
         onPress?(shortcut, isRepeat)
     }
@@ -214,6 +225,8 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
     let shortcuts: [EpisodePlayerShortcutUiModel]
     let onPress: (EpisodePlayerShortcut, _ isRepeat: Bool) -> Void
     let onPercentPress: (Int) -> Void
+    /// Whether Escape has something to leave; without it the key goes on to whoever else wants it.
+    let isEscapeEnabled: Bool
     /// Escape: whether there was a panel or the full screen to leave.
     let onEscape: () -> Bool
 
@@ -237,7 +250,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
                 if canFocus { isFocused = true }
             }
             #if os(iOS)
-            .onEscapeKey(isEnabled: isEnabled) { _ = onEscape() }
+            .onEscapeKey(isEnabled: isEnabled && isEscapeEnabled) { _ = onEscape() }
             // The Mac reads the window's key events. Here a key needs the focus, so the page takes it back once nothing
             // has it: a touch cleared it, or the button that had it left with the controls.
             .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { _ in
@@ -349,12 +362,14 @@ extension View {
         shortcuts: [EpisodePlayerShortcutUiModel],
         onPress: @escaping (EpisodePlayerShortcut, _ isRepeat: Bool) -> Void,
         onPercentPress: @escaping (Int) -> Void,
+        isEscapeEnabled: Bool,
         onEscape: @escaping () -> Bool
     ) -> some View {
         modifier(EpisodePlayerKeysModifier(
             shortcuts: shortcuts,
             onPress: onPress,
             onPercentPress: onPercentPress,
+            isEscapeEnabled: isEscapeEnabled,
             onEscape: onEscape
         ))
     }

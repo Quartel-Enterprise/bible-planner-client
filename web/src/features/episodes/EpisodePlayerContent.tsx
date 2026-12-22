@@ -1,5 +1,5 @@
 import { LoaderCircle, MonitorPlay } from 'lucide-react'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
@@ -238,13 +238,16 @@ export function EpisodePlayerContent({ state, events }: Props) {
   }
   const isSheetOpen = isSheetKey(openSheet)
   const [hasVolume] = useState(canSetVolume)
-  const shortcuts = player
-    ? supportedShortcuts(player.shortcuts, {
-        hasFullScreen: fullScreen.isSupported,
-        hasTheater: actions.theater !== null,
-        hasVolume,
-      })
-    : []
+  const playerShortcuts = player?.shortcuts
+  const hasTheater = actions.theater !== null
+  // Why: the page renders ten times a second, while the shortcuts only change with the layout.
+  const shortcuts = useMemo(
+    () =>
+      playerShortcuts
+        ? supportedShortcuts(playerShortcuts, { hasFullScreen: fullScreen.isSupported, hasTheater, hasVolume })
+        : [],
+    [playerShortcuts, fullScreen.isSupported, hasTheater, hasVolume],
+  )
   usePlayerShortcuts({ player: isTop && !isSheetOpen ? (player ?? null) : null, shortcuts, events, actions })
   useEscapeForPanel(fullScreen.isFullScreen && isSheetOpen)
   // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
