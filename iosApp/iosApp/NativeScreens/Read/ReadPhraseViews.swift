@@ -147,17 +147,12 @@ struct ReadPhraseNotices: View {
 
 /// A line of text and its one action on a floating card, one under the other at an accessibility text size.
 private struct ReadPhraseNoticeCard: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     let text: String
     let actionTitle: String
     let action: () -> Void
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 12))
-        layout {
+        TextWithActionLayout {
             Text(text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)

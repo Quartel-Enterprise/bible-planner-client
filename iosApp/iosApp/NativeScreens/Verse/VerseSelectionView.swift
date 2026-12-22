@@ -222,17 +222,12 @@ private struct VerseSelectionPanelContent: View {
 private struct SelectedPhraseRow: View {
     private static let quoteLineLimit = 3
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     let quote: String
     let strings: VerseText
     let onWholeVerse: () -> Void
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
-        layout {
+        TextWithActionLayout {
             Text(verbatim: "“\(quote)”")
                 .font(.system(.subheadline, design: .serif).italic())
                 .lineLimit(Self.quoteLineLimit)

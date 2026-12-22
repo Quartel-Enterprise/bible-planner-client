@@ -78,13 +78,34 @@ private class PhraseGestureCoordinator: NSObject, UIGestureRecognizerDelegate {
     }
 }
 
+/// The coordinator of a touch on a verse's words.
+private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
+    /// The words the touch began on.
+    private(set) var touched: (chapter: ChapterRef, position: VersePosition)?
+
+    /// A touch that stops the text while it still scrolls is only that.
+    func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var view = touch.view
+        while let current = view {
+            if let scroll = current as? UIScrollView, scroll.isDecelerating || scroll.isDragging { return false }
+            view = current.superview
+        }
+        return true
+    }
+
+    /// Whether the touch is on words, and no closer than `handleReach` to a handle.
+    func beginsOnWords(handleReach: CGFloat) -> Bool {
+        let point = converter.localLocation
+        touched = context.handle(at: point, reach: handleReach) == nil ? context.placements.words(at: point) : nil
+        return touched != nil
+    }
+}
+
 /// A tap on a verse's words. The verse's number keeps its own tap, which selects the whole verse.
 private struct VerseTextTapGesture: UIGestureRecognizerRepresentable {
-    final class Coordinator: PhraseGestureCoordinator {
+    final class Coordinator: VerseTextTouchCoordinator {
         func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
-            let point = converter.localLocation
-            return context.handle(at: point, reach: PhraseHandleReach.dot) == nil
-                && context.placements.words(at: point) != nil
+            beginsOnWords(handleReach: PhraseHandleReach.dot)
         }
     }
 
@@ -105,16 +126,14 @@ private struct VerseTextTapGesture: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        guard recognizer.state == .ended,
-              let words = self.context.placements.words(at: context.converter.localLocation)
-        else { return }
+        guard recognizer.state == .ended, let words = context.coordinator.touched else { return }
         self.context.onEvent(ReadPhraseUiEventOnVerseTextClick(chapter: words.chapter, position: words.position))
     }
 }
 
 /// A hold on a word, which selects it, and the drag it may go on as, which takes the phrase up to the finger.
 private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
-    final class Coordinator: PhraseGestureCoordinator {
+    final class Coordinator: VerseTextTouchCoordinator {
         /// Where the word was held, and whether the finger left it. A finger at rest trembles, which must not reach the
         /// word beside it.
         var held: (chapter: ChapterRef, start: VersePosition, point: CGPoint)?
@@ -122,9 +141,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
 
         /// Near a handle, a finger that rests before it moves is about to drag the handle.
         func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
-            let point = converter.localLocation
-            return context.handle(at: point, reach: PhraseHandleReach.drag) == nil
-                && context.placements.words(at: point) != nil
+            beginsOnWords(handleReach: PhraseHandleReach.drag)
         }
     }
 
@@ -151,7 +168,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
         let point = context.converter.localLocation
         switch recognizer.state {
         case .began:
-            guard let words = self.context.placements.words(at: point) else { return }
+            guard let words = coordinator.touched else { return }
             coordinator.held = (words.chapter, words.position, point)
             coordinator.isMoving = false
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()

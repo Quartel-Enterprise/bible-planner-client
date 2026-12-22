@@ -99,6 +99,9 @@ struct ReadVerseRow: View {
         if !verse.highlightRanges.isEmpty {
             values.append(strings.text("phrase_highlighted"))
         }
+        if verse.selectedPhrase != nil {
+            values.append(VerseText(localization: strings.localization).text("phrase_selected"))
+        }
         if isListening {
             values.append(ListeningText(localization: strings.localization, bookNames: [:]).text("being_read"))
         }
