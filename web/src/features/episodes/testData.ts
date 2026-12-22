@@ -20,6 +20,7 @@ import type {
   EpisodeLinkShareMethod,
   EpisodeVote,
   EpisodeLinkShareSource,
+  EpisodePictureInPictureControl,
   EpisodePlayerSheetKey,
   EpisodeSpeedChangeSource,
   EpisodePlayerState,
@@ -334,5 +335,7 @@ export function fakePlayerEvents() {
     handleCloseClick: vi.fn<() => void>(),
     handleShownChange: vi.fn<(isShown: boolean) => void>(),
     handleVisibleChange: vi.fn<(isVisible: boolean) => void>(),
+    handlePictureInPictureEnter: vi.fn<() => void>(),
+    handlePictureInPictureControlClick: vi.fn<(control: EpisodePictureInPictureControl) => void>(),
   } satisfies EpisodePlayerEvents
 }

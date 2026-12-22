@@ -128,7 +128,8 @@ platform after each one.
      into frames for an `AVSampleBufferDisplayLayer` behind the page, with the system's play/pause and ±10 s; the page
      stays visible to its ViewModel while the window shows. Both send `OnPictureInPictureChange` and
      `OnPictureInPictureControlClick`; audio only, a paused or loading episode, or any other page leave the app as
-     before. A window the person closes pauses the episode. The web and the Mac have no system window for it.
+     before. A window the person closes pauses the episode. The web has a window of its own where the browser offers one
+     (see its watch page below), and the Mac has none.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -910,6 +911,23 @@ apart. The mini player shows "Unmute" too while its episode is muted.
 The theater mode (`isTheaterModeEnabled`, kept on the device by the shared player) exists only where the page has two
 columns: the stage takes the page's whole width, no taller than the window, with the details and the card under it. The
 page stays one tree with and without it, so the stage, which is the full screen's element, is never remounted.
+
+Leaving the tab while a video plays on the watch page keeps it in a small window over the other apps
+(`useEpisodePictureInPicture`, `EpisodePictureInPictureStage`), as Android and iOS do. The page registers the media
+session's `enterpictureinpicture` action only while a video plays with no screen over the player, and the browser calls
+it once the tab hides; the page then opens a Document Picture-in-Picture window and draws the stage there through a
+portal: the scenes, the subtitle, the position, skip 10 seconds, play or pause and the next episode when it isn't
+locked. Space, the arrows, C and M work in it too (`usePlayerShortcuts`, listening to that window). Meanwhile the hidden
+page stays as last drawn (`WhileSeen`), so only the window follows every tick. The browser decides the rest:
+
+- Only Chromium's desktop browsers have it, and only over `https`, so `http://localhost` never opens it. Elsewhere
+  nothing changes: the episode plays on in the hidden tab.
+- It asks the person for the permission in the window, and with the site's setting left at "ask" it opens the window
+  only on a site the person already uses often (its media engagement). Allowing it in the site's settings skips that.
+- It closes the window when the person comes back to the tab.
+
+Closing the window doesn't pause the episode, unlike on Android and iOS: the page can't tell it from a refused
+permission.
 
 The position is the shared `SeekSlider`, which the chapter listening player uses too (a drag keeps its value and seeks
 once it is let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text
