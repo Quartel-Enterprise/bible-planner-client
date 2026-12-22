@@ -3,13 +3,29 @@
 The app uses Navigation 3 (`org.jetbrains.androidx.navigation3:navigation3-ui`). The back stack lives
 outside any UI toolkit in `AppBackStack` (`core/model/.../navigation/`), a Koin single that follows the
 `Navigator` commands through `BackStackController` and publishes its `entries` as a `StateFlow`. Compose's
-`AndroidRootNavDisplay` (on Android) draws those entries, reports its width with `updateLayout`, and mirrors them into a
+`AndroidRootNavDisplay` (on Android) draws those entries, reports with `updateLayout` whether the study pane shows, and mirrors them into a
 saved `NavBackStack`; each new composition starts from that saved stack (`MainNavRoute` on a fresh start),
 so a new activity in a process that is still alive doesn't reopen the previous session. Because it lives outside Compose,
 a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts it through `NavigationPresenter`
 (see [the React web app](native-ui-migration.md#the-react-web-app)), and so does the SwiftUI root on iOS through
 `NativeRootNavigation`, laying the entries out with `toRootLayout` (see
 [the SwiftUI root](native-ui-migration.md#the-swiftui-root)). There is no `NavController`.
+
+### The study pane
+
+The chapter study sits beside the reader only where the window can hold a pane and while the person keeps it open.
+`StudyPaneSupport.getForWindow` (`core/model`) is the rule for the window: from 840 wide and 480 tall the pane can be
+opened and closed (`TOGGLEABLE`), a fold standing like a book always shows it since the hinge splits the window anyway
+(`ALWAYS_SHOWN`), and anything smaller has none (`UNAVAILABLE`). The choice is one for the device, starts closed and is
+kept by `StudyPaneRepository` (`core/chapter_study`): the reader's button writes it through
+`ReadUiEvent.OnStudyPaneToggleClick`, and the root and `ReadViewModel` both read it. `support.isPaneShown(isPaneOpen)`
+is the answer each host gives `AppBackStack.updateLayout`, which adds the companion study over a reader or drops it.
+With the pane closed the study opens over the text as a page, as on a phone.
+
+The selected verses' panel takes the pane's area whether the pane is open or not, and gives it back when the selection
+ends. The pane's width is `DayStudyPanelRatio`'s: the share the person dragged, or a width of its own until they do.
+The Apple root still allows a pane from its 700 points and has no button for it yet, so there it stays closed and the
+study opens over the text.
 
 ### Wide dialogs
 

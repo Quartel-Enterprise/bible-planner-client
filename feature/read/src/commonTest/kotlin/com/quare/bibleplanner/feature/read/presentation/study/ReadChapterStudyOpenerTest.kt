@@ -380,6 +380,8 @@ internal class ReadChapterStudyOpenerTest {
                     isRewardedUnlockOffered
                 },
                 studyUnlockResultStore = studyUnlockResultStore,
+                observeStudyPaneOpen = { error("unused") },
+                setStudyPaneOpen = { error("unused") },
             ),
             navigator = navigator,
             trackEvent = { name, params -> recordedEvents += name to params },

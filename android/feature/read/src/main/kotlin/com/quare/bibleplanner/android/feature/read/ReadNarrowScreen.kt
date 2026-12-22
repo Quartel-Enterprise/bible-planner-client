@@ -144,6 +144,7 @@ internal fun ReadNarrowScreen(
                     isTitleVisible = isTitleVisible,
                     isOpeningChapterStudy = state.isOpeningChapterStudy,
                     isChapterStudyBeside = state.isChapterStudyBeside,
+                    isStudyPaneToggleShown = state.isStudyPaneToggleShown,
                     isAppearanceInMenu = isAppearanceInMenu,
                     settings = state.settings,
                     topAppBarScrollBehavior = topBarScrollBehavior,

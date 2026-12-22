@@ -5,10 +5,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class ObserveDayStudyPanelReadingFractionUseCaseTest {
     @Test
-    fun `GIVEN no stored fraction WHEN observing THEN emits the default`() = runTest {
+    fun `GIVEN no stored fraction WHEN observing THEN emits none`() = runTest {
         // Given
         val useCase = useCaseWith(storedFraction = null)
 
@@ -16,7 +17,7 @@ internal class ObserveDayStudyPanelReadingFractionUseCaseTest {
         val emitted = useCase().first()
 
         // Then
-        assertEquals(DayStudyPanelRatio.DEFAULT, emitted)
+        assertNull(emitted)
     }
 
     @Test

@@ -20,6 +20,7 @@ kotlin {
             api(projects.core.presentation)
 
             // Core
+            implementation(projects.core.chapterStudy)
             implementation(projects.core.dayStudy)
             implementation(projects.core.model)
             implementation(projects.core.utils)

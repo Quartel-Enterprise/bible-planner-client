@@ -7,7 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalStudyPaneSupport
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.getReaderPane
@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.feature.read.presentation.ReadViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiAction
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -41,10 +42,13 @@ internal fun ReadNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
             )
         }
     }
-    ReaderShownEffect(onListeningEvent = listeningViewModel::onEvent)
-    val isWindowWide = LocalIsWideLayout.current
-    LaunchedEffect(isWindowWide) {
-        viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWindowWide))
+    ReaderShownEffect { isShown ->
+        viewModel.onEvent(ReadUiEvent.OnShownChange(isShown))
+        listeningViewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown))
+    }
+    val studyPaneSupport = LocalStudyPaneSupport.current
+    LaunchedEffect(studyPaneSupport) {
+        viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(studyPaneSupport))
     }
     ExpressiveTheme {
         ReaderWidthLayout {

@@ -1,34 +1,15 @@
-import Observation
 import Shared
 import SwiftUI
 
-/// The PIX QR code image, read and decoded once for the sheet: drawn by the view and shared as it is.
-@Observable
-final class PixQrImage {
-    private(set) var image: PlatformImage?
-    @ObservationIgnored private var loading: Task<Void, Never>?
-
-    /// Runs on the main actor, which Kotlin suspend functions called from Swift require.
-    @MainActor
-    func load() async {
-        if image != nil { return }
-        if let loading {
-            await loading.value
-            return
-        }
-        let task = Task { @MainActor in
-            if let data = try? await NativePixQrImage.shared.load() {
-                self.image = PlatformImage(data: data)
-            }
-        }
-        loading = task
-        await task.value
-        loading = nil
+extension QrCodeImageModel {
+    /// The PIX QR code image, drawn by the sheet and shared as it is.
+    static func pix() -> QrCodeImageModel {
+        QrCodeImageModel { try? await NativePixQrImage.shared.load() }
     }
 
     /// Shares the image the sheet shows; reads it through the shared share only if it never loaded.
     @MainActor
-    func share(message: String) async {
+    func sharePix(message: String) async {
         await load()
         if let image {
             PlatformActions.share(message: message, image: image)
@@ -42,7 +23,7 @@ final class PixQrImage {
 struct PixQrView: View {
     private let codeSize: CGFloat = 232
 
-    let qrImage: PixQrImage
+    let qrImage: QrCodeImageModel
     let onEvent: (any PixQrUiEvent) -> Void
     /// Read once: the sheet covers the screen, so the app language screen can't open while it shows.
     @State private var localization = NativeLocalization.current()
@@ -52,7 +33,11 @@ struct PixQrView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    qrCode(strings)
+                    QrCodeImage(
+                        image: qrImage.image,
+                        size: codeSize,
+                        accessibilityLabel: strings.text("pix_qr_description")
+                    )
                     Text(strings.text("pix_qr_instruction"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -83,25 +68,5 @@ struct PixQrView: View {
         .task {
             await qrImage.load()
         }
-    }
-
-    private func qrCode(_ strings: DonationText) -> some View {
-        Group {
-            if let image = qrImage.image {
-                // The code is a small bitmap; scaling it without smoothing keeps its modules sharp.
-                Image(platformImage: image)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                ProgressView()
-            }
-        }
-        .frame(width: codeSize, height: codeSize)
-        .padding(16)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement()
-        .accessibilityLabel(strings.text("pix_qr_description"))
-        .accessibilityAddTraits(.isImage)
     }
 }

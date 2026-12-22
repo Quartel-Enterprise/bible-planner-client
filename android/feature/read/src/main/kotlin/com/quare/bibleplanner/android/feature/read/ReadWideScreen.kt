@@ -79,6 +79,7 @@ internal fun ReadWideScreen(
                     visibleChapter = listBindings.visibleChapter,
                     isOpeningChapterStudy = state.isOpeningChapterStudy,
                     isChapterStudyBeside = state.isChapterStudyBeside,
+                    isStudyPaneToggleShown = state.isStudyPaneToggleShown,
                     settings = state.settings,
                     listening = listening,
                     onEvent = onEvent,
@@ -257,6 +258,7 @@ private fun ReadWideHeader(
     visibleChapter: ReadChapterUiModel?,
     isOpeningChapterStudy: Boolean,
     isChapterStudyBeside: Boolean,
+    isStudyPaneToggleShown: Boolean,
     settings: ReaderSettingsModel,
     listening: ReadListeningUiState,
     onEvent: (ReadUiEvent) -> Unit,
@@ -345,6 +347,12 @@ private fun ReadWideHeader(
                 isAppearanceInMenu = false,
                 onEvent = onEvent,
             )
+            if (isStudyPaneToggleShown) {
+                StudyPaneToggleButton(
+                    isOpen = isChapterStudyBeside,
+                    onEvent = onEvent,
+                )
+            }
         }
     }
 }

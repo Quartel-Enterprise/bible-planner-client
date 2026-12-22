@@ -200,6 +200,22 @@ describe('ProfileContent', () => {
       expect(screen.getByRole('button', { name: 'Release Notes', description: 'See what changed' })).toBeTruthy()
     })
 
+    it('offers the phone app where the shared state asks for it', () => {
+      const events = renderContent(aProfile({ isMobileAppRowVisible: true }))
+
+      fireEvent.click(
+        within(section('App')).getByRole('button', { name: 'Get the phone app', description: 'Android and iPhone' }),
+      )
+
+      expect(events.handleItemClick).toHaveBeenCalledWith('GET_MOBILE_APP')
+    })
+
+    it('hides the phone app row where the shared state does not ask for it', () => {
+      renderContent(aProfile())
+
+      expect(screen.queryByRole('button', { name: 'Get the phone app' })).toBeNull()
+    })
+
     it('shows Instagram only where the remote config turns it on', () => {
       const events = renderContent(aProfile({ isInstagramLinkVisible: true }))
 

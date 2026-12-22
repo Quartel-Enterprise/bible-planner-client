@@ -22,9 +22,13 @@ kotlin {
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.billing)
+            implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.language)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
+
+            // DataStore
+            implementation(libs.datastore.preferences)
 
             // Connectivity
             implementation(libs.quare.connectivity)
@@ -51,6 +55,7 @@ kotlin {
             // Shared fakes
             implementation(projects.core.books.testing)
             implementation(projects.core.chapterStudy.testing)
+            implementation(projects.core.provider.dataStore.testing)
             implementation(projects.core.provider.supabase.testing)
         }
         jvmTest.dependencies {

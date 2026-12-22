@@ -8,8 +8,12 @@ import SwiftUI
 struct EpisodePlayerSettingsSheet: View {
     let sheet: EpisodePlayerSheetKind
     let state: EpisodePlayerUiStateLoaded
+    /// The keys that work in the player's layout, for the list of them.
+    let shortcuts: [EpisodePlayerShortcutUiModel]
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    @State private var hasKeyboard = false
 
     var body: some View {
         SheetNavigation(
@@ -22,8 +26,17 @@ struct EpisodePlayerSettingsSheet: View {
             }
         }
         .environment(\.locale, strings.locale)
+        .onEscapeKey {
+            // A key being changed is left as it was first, and then the sheet closes.
+            if state.shortcutEdit == nil {
+                onEvent(EpisodePlayerUiEventOnSheetDismiss.shared)
+            } else {
+                onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared)
+            }
+        }
+        .modifier(HardwareKeyboardReader(isConnected: $hasKeyboard))
         .presentationDetents([.medium, .large])
-        .macSheet(idealHeight: 360)
+        .macSheet(idealHeight: sheet == .shortcuts ? 560 : 360)
     }
 
     private var title: String {
@@ -32,6 +45,7 @@ struct EpisodePlayerSettingsSheet: View {
         case .audioLanguage: strings.text("audio_language")
         case .speed: strings.text("speed")
         case .sleepTimer: strings.text("sleep_timer")
+        case .shortcuts: strings.text("shortcuts")
         }
     }
 
@@ -69,6 +83,14 @@ struct EpisodePlayerSettingsSheet: View {
                         .monospacedDigit()
                 }
             }
+        case .shortcuts:
+            EpisodePlayerShortcutsList(
+                shortcuts: shortcuts,
+                edit: state.shortcutEdit,
+                isAnyChanged: state.isAnyShortcutChanged,
+                strings: strings,
+                onEvent: onEvent
+            )
         }
     }
 
@@ -92,6 +114,8 @@ struct EpisodePlayerSettingsSheet: View {
             toggleRow("audio_only", systemImage: "headphones", isOn: state.isAudioOnly) { isEnabled in
                 onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: isEnabled))
             }
+            // The keys are changed by pressing them, so without a keyboard there is nothing to do there.
+            if hasKeyboard { valueRow("shortcuts", systemImage: "keyboard", value: "", sheet: .shortcuts) }
         }
     }
 

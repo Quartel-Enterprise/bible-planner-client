@@ -62,7 +62,7 @@ internal class RootLayoutTest {
         val entries = emptyList<Entry>()
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -80,7 +80,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, day, read)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(day), page(read)), layout.pages)
@@ -94,7 +94,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, secondRead)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(read), page(secondRead)), layout.pages)
@@ -106,7 +106,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, themeSheet)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main)), layout.pages)
@@ -127,7 +127,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, themeSheet, logoutDialog)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main)), layout.pages)
@@ -152,7 +152,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, themeSheet, paywall)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(paywall)), layout.pages)
@@ -173,7 +173,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, themeSheet, paywall, logoutDialog)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(paywall)), layout.pages)
@@ -198,7 +198,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, day, dayStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(day), page(dayStudy)), layout.pages)
@@ -210,7 +210,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, chapterStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(read, detail = chapterStudy)), layout.pages)
@@ -222,7 +222,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, chapterStudy)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(read), page(chapterStudy)), layout.pages)
@@ -234,7 +234,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, dayStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(read), page(dayStudy)), layout.pages)
@@ -246,7 +246,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, day, chapterStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(day), page(chapterStudy)), layout.pages)
@@ -259,7 +259,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, chapterStudy, secondStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(
@@ -274,7 +274,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, verseSelection, chapterStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(
@@ -289,7 +289,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(read, panel = verseSelection)), layout.pages)
@@ -301,7 +301,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(read, panel = verseSelection)), layout.pages)
@@ -313,7 +313,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, chapterStudy, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(
@@ -335,7 +335,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, chapterStudy, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -357,7 +357,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(verseSelection)), layout.pages)
@@ -369,7 +369,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, chapterStudy, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(chapterStudy), page(verseSelection)), layout.pages)
@@ -381,7 +381,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, day, dayStudy, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -397,7 +397,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, verseSelection, secondSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -412,7 +412,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, day, themeSheet, dayStudy)
 
         // When
-        val layout = entries.layout(isWide = true)
+        val layout = entries.layout(isStudyPaneShown = true)
 
         // Then
         assertEquals(listOf(page(main), page(day), page(dayStudy)), layout.pages)
@@ -424,7 +424,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, themeSheet, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(listOf(page(main), page(read), page(verseSelection)), layout.pages)
@@ -436,7 +436,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, themeSheet, chapterStudy, verseSelection)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -451,7 +451,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, themeSheet, listeningPlayer)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -475,7 +475,7 @@ internal class RootLayoutTest {
         val entries = listOf(main, read, listeningPlayer, themeSheet)
 
         // When
-        val layout = entries.layout(isWide = false)
+        val layout = entries.layout(isStudyPaneShown = false)
 
         // Then
         assertEquals(
@@ -493,8 +493,8 @@ internal class RootLayoutTest {
         )
     }
 
-    private fun List<Entry>.layout(isWide: Boolean): RootLayout<Entry> = toRootLayout(
-        isWide = isWide,
+    private fun List<Entry>.layout(isStudyPaneShown: Boolean): RootLayout<Entry> = toRootLayout(
+        isStudyPaneShown = isStudyPaneShown,
         routeOf = Entry::route,
         isOverlay = { route -> route in overlayRoutes },
         hidesOverlaysBelow = { route -> route == hidingOverlayRoute },
