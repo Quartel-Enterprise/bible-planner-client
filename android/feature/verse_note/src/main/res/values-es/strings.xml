@@ -9,6 +9,7 @@
     <string name="verse_note_delete_cancel">Cancelar</string>
     <string name="verse_note_save">Guardar</string>
     <string name="verse_note_placeholder">Escribe tu reflexión, oración u observación sobre este pasaje…</string>
+    <string name="verse_note_phrase_reference">%1$s · fragmento</string>
     <string name="verse_note_mode_text">Texto</string>
     <string name="verse_note_mode_handwriting">A mano</string>
     <string name="verse_note_stylus_hint">Escribe con el lápiz directamente en el campo: tu letra se convierte en texto.</string>

@@ -9,6 +9,7 @@
     <string name="verse_note_delete_cancel">Cancelar</string>
     <string name="verse_note_save">Salvar</string>
     <string name="verse_note_placeholder">Escreva sua reflexão, oração ou observação sobre este trecho…</string>
+    <string name="verse_note_phrase_reference">%1$s · trecho</string>
     <string name="verse_note_mode_text">Texto</string>
     <string name="verse_note_mode_handwriting">À mão</string>
     <string name="verse_note_stylus_hint">Escreva com a caneta direto no campo: a letra vira texto digitado.</string>

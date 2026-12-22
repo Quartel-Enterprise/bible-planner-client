@@ -46,7 +46,6 @@ private val chapterNumberHeight = 56.dp
 private val verseNumberWidth = 18.dp
 private val verseLineHeight = 14.dp
 private val verseLineSpacing = 14.dp
-private val verseVerticalPadding = 6.dp
 
 // Why: one pulse drives every row, so lazily composed rows stay in step and only one animation runs.
 internal fun LazyListScope.chapterSkeletonContent(
