@@ -31,11 +31,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut.Companion.SHIFT_KEY_PREFIX
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import org.koin.compose.koinInject
 
-internal const val SHIFT_KEY_PREFIX = "shift+"
 private const val PERCENT_PER_DIGIT = 10
 private val namedKeyCodes = mapOf(
     "space" to KeyEvent.KEYCODE_SPACE,

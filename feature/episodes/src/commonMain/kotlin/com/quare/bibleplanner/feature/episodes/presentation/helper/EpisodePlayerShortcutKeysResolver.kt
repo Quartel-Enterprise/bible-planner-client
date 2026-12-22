@@ -24,7 +24,7 @@ internal class EpisodePlayerShortcutKeysResolver(
         .toSet()
 
     // Why: with Shift too, which on a reserved key would look like the same one.
-    fun isReserved(key: String): Boolean = key.removePrefix(SHIFT_PREFIX) in reservedKeys
+    fun isReserved(key: String): Boolean = key.removePrefix(EpisodePlayerShortcut.SHIFT_KEY_PREFIX) in reservedKeys
 
     fun resolve(changedKeys: Map<String, List<String>>): List<EpisodePlayerShortcutUiModel> {
         val changes = shortcuts
@@ -56,9 +56,5 @@ internal class EpisodePlayerShortcutKeysResolver(
         val others = (changedKeys - shortcut.key).mapValues { (_, otherKeys) -> otherKeys - newKey }
         val isDefault = newKeys.toSet() == shortcut.defaultKeys.toSet()
         return if (isDefault) others else others + (shortcut.key to newKeys)
-    }
-
-    private companion object {
-        const val SHIFT_PREFIX = "shift+"
     }
 }

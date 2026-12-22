@@ -141,8 +141,9 @@ enum class EpisodePlayerShortcut(
             else -> null
         }
 
-    private companion object {
-        const val SHORT_SKIP_SECONDS = 5
-        const val SKIP_SECONDS = 10
+    companion object {
+        const val SHIFT_KEY_PREFIX = "shift+"
+        private const val SHORT_SKIP_SECONDS = 5
+        private const val SKIP_SECONDS = 10
     }
 }

@@ -45,6 +45,19 @@ struct EpisodePlayerShortcutsList: View {
     }
 }
 
+/// The buttons under a key being changed.
+private enum EpisodePlayerShortcutEditAction: Hashable {
+    case cancel
+    case replace
+
+    var event: any EpisodePlayerUiEvent {
+        switch self {
+        case .cancel: EpisodePlayerShortcutEditUiEventOnCancelClick.shared
+        case .replace: EpisodePlayerShortcutEditUiEventOnReplaceClick.shared
+        }
+    }
+}
+
 private struct EpisodePlayerShortcutRow: View {
     private static let digitsCap = "0–9"
 
@@ -52,6 +65,8 @@ private struct EpisodePlayerShortcutRow: View {
     let edit: EpisodePlayerShortcutEditUiModel?
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    @FocusState private var focusedAction: EpisodePlayerShortcutEditAction?
 
     /// The keys, and nil for each one another shortcut took.
     private var slots: [String?] {
@@ -74,7 +89,14 @@ private struct EpisodePlayerShortcutRow: View {
                 }
                 .font(.footnote)
             }
-            if let edit { EpisodePlayerShortcutEditMessage(edit: edit, strings: strings, onEvent: onEvent) }
+            if let edit {
+                EpisodePlayerShortcutEditMessage(
+                    edit: edit,
+                    strings: strings,
+                    focusedAction: $focusedAction,
+                    onEvent: onEvent
+                )
+            }
         }
     }
 
@@ -84,6 +106,7 @@ private struct EpisodePlayerShortcutRow: View {
             EpisodePlayerNewKey(
                 shortcutName: strings.shortcut(item.shortcut),
                 isConflict: edit?.refusal is EpisodePlayerShortcutRefusalConflict,
+                focusedAction: $focusedAction,
                 strings: strings,
                 onEvent: onEvent
             )
@@ -125,6 +148,7 @@ private struct EpisodePlayerShortcutRow: View {
 private struct EpisodePlayerNewKey: View {
     let shortcutName: String
     let isConflict: Bool
+    let focusedAction: FocusState<EpisodePlayerShortcutEditAction?>.Binding
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -176,10 +200,21 @@ private struct EpisodePlayerNewKey: View {
     private static let escapeKeyCode: UInt16 = 53
     private static let returnKeyCode: UInt16 = 36
     private static let tabKeyCode: UInt16 = 48
+    private static let spaceKeyCode: UInt16 = 49
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard event.keyCode != Self.tabKeyCode else { return false }
+        if event.keyCode == Self.tabKeyCode {
+            // From the box straight to its buttons: nothing has the focus yet, so Tab would start from the list's top.
+            guard focusedAction.wrappedValue == nil else { return false }
+            focusedAction.wrappedValue = .cancel
+            return true
+        }
         guard !event.isARepeat else { return true }
+        // The window's keys come here before the button Tab went to, which Space and Return press.
+        if let action = focusedAction.wrappedValue, event.keyCode == Self.spaceKeyCode || event.keyCode == Self.returnKeyCode {
+            onEvent(action.event)
+            return true
+        }
         switch event.keyCode {
         case Self.escapeKeyCode:
             onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared)
@@ -199,6 +234,7 @@ private struct EpisodePlayerNewKey: View {
 private struct EpisodePlayerShortcutEditMessage: View {
     let edit: EpisodePlayerShortcutEditUiModel
     let strings: EpisodePlayerText
+    let focusedAction: FocusState<EpisodePlayerShortcutEditAction?>.Binding
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     private var message: String? {
@@ -224,11 +260,13 @@ private struct EpisodePlayerShortcutEditMessage: View {
             }
             HStack(spacing: 8) {
                 Spacer()
-                Button(strings.text("cancel")) { onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared) }
+                Button(strings.text("cancel")) { onEvent(EpisodePlayerShortcutEditAction.cancel.event) }
+                    .takesFocus()
+                    .focused(focusedAction, equals: .cancel)
                 if edit.refusal is EpisodePlayerShortcutRefusalConflict {
-                    Button(strings.text("shortcut_replace")) {
-                        onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
-                    }
+                    Button(strings.text("shortcut_replace")) { onEvent(EpisodePlayerShortcutEditAction.replace.event) }
+                        .takesFocus()
+                        .focused(focusedAction, equals: .replace)
                     .buttonStyle(.borderedProminent)
                 }
             }
@@ -242,6 +280,17 @@ private struct EpisodePlayerShortcutEditMessage: View {
 
     private func spoken(_ key: String) -> String {
         EpisodePlayerKey(name: key).caps(strings: strings).spoken
+    }
+}
+
+private extension View {
+    /// On the Mac a button takes the focus only with the system's keyboard navigation on, which few people turn on.
+    func takesFocus() -> some View {
+        #if os(macOS)
+        focusable()
+        #else
+        self
+        #endif
     }
 }
 

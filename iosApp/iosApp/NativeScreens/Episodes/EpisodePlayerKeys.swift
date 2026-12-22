@@ -4,7 +4,7 @@ import SwiftUI
 /// A key as the shared shortcuts name it (`EpisodePlayerShortcut.defaultKeys`): the character it types, in lower case
 /// for a letter and with "shift+" before one typed with Shift, or its name when it types nothing ("space", "left").
 struct EpisodePlayerKey: Hashable {
-    private static let shiftPrefix = "shift+"
+    private static let shiftPrefix = EpisodePlayerShortcut.companion.SHIFT_KEY_PREFIX
     private static let namedKeys: [String: KeyEquivalent] = [
         "space": .space,
         "left": .leftArrow,

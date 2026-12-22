@@ -61,17 +61,17 @@ describe("changing the player's keys", () => {
     expect(events.handleSheetDismiss).not.toHaveBeenCalled()
   })
 
-  it('refuses a command, which the browser still does', () => {
-    const { events, dialog } = renderList({ shortcutEdit: anEdit() })
+  it.each([{ key: 'r', ctrlKey: true }, { key: 'd', altKey: true }, { key: 'F5' }])(
+    'refuses a command, which the browser still does: %o',
+    (command) => {
+      const { events, dialog } = renderList({ shortcutEdit: anEdit() })
 
-    const isDefaultAllowed = fireEvent.keyDown(dialog.getByRole('button', { name: 'Subtitles: Press a key' }), {
-      key: 'r',
-      ctrlKey: true,
-    })
+      const isDefaultAllowed = fireEvent.keyDown(dialog.getByRole('button', { name: 'Subtitles: Press a key' }), command)
 
-    expect(events.handleShortcutNewKeyPress.mock.calls).toEqual([[null]])
-    expect(isDefaultAllowed).toBe(true)
-  })
+      expect(events.handleShortcutNewKeyPress.mock.calls).toEqual([[null]])
+      expect(isDefaultAllowed).toBe(true)
+    },
+  )
 
   it('leaves the key as it was on Escape, with the list still open', () => {
     const { events, dialog } = renderList({ shortcutEdit: anEdit() })

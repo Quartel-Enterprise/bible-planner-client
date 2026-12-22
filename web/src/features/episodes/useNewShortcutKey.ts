@@ -6,6 +6,9 @@ import { pressedKey } from './playerShortcuts'
 /** The keys that only change others, which come before the one being chosen. */
 const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn'])
 
+/** The keys the browser has for itself, such as F5 to reload. */
+const FUNCTION_KEY = /^F\d+$/
+
 /** The buttons under the key being changed, which keep Enter and Space for themselves. */
 export const EDIT_ACTIONS = 'data-shortcut-edit-actions'
 
@@ -32,7 +35,8 @@ export function useNewShortcutKey(edit: EpisodePlayerShortcutEdit | null | undef
       const isOnAction = event.target instanceof Element && event.target.closest(`[${EDIT_ACTIONS}]`) !== null
       if (isOnAction && (event.key === 'Enter' || event.key === ' ')) return
       event.stopImmediatePropagation()
-      const isTaken = !event.metaKey && (!event.ctrlKey || event.getModifierState('AltGraph'))
+      const isCommand = (event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph')
+      const isTaken = !event.metaKey && !isCommand && !FUNCTION_KEY.test(event.key)
       if (isTaken) event.preventDefault()
       if (event.repeat) return
       /*
