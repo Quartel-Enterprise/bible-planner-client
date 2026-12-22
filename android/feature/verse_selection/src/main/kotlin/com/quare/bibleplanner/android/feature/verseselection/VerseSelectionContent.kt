@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -87,16 +88,19 @@ private fun VerseSelectionSidePane(
         shape = RectangleShape,
         shadowElevation = 0.dp,
     ) {
-        VerseSelectionPanel(
-            uiState = uiState,
-            onEvent = { event ->
-                if (event == VerseSelectionUiEvent.OnClearSelectionClick) {
-                    closeGuard.close { onEvent(event) }
-                } else {
-                    onEvent(event)
-                }
-            },
-        )
+        // Why: the pane reaches the top of the window, where the clock and the battery would sit on its close button.
+        Box(modifier = Modifier.statusBarsPadding()) {
+            VerseSelectionPanel(
+                uiState = uiState,
+                onEvent = { event ->
+                    if (event == VerseSelectionUiEvent.OnClearSelectionClick) {
+                        closeGuard.close { onEvent(event) }
+                    } else {
+                        onEvent(event)
+                    }
+                },
+            )
+        }
     }
 }
 

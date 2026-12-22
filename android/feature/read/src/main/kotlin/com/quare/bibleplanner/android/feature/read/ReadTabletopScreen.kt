@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +64,8 @@ internal fun ReadTabletopScreen(
         listState = listState,
         onEvent = onEvent,
     )
+    var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
+    val noticesHeightPx = if (state.hasBottomNotice) shownNoticesHeightPx else 0f
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     // Why: snackbars and the app's overlay cards rise above the hinge, clear of the controls in the lower half.
     ReserveBottomOverlayHeightEffect { controlsHeightPx.toFloat() + fold.bounds.height }
@@ -85,19 +88,20 @@ internal fun ReadTabletopScreen(
                 isListenShortcutShown = state.settings.isVerticalReadingEnabled,
                 // Why: the band stays in the upright half, so its bar goes down with the other controls.
                 isRulerBarShown = false,
-                rulerBarLiftPx = { 0f },
+                bottomLiftPx = { noticesHeightPx },
                 onEvent = onEvent,
                 onListeningEvent = onListeningEvent,
                 modifier = Modifier.fillMaxSize(),
             )
             // Why: over the text, so the read pill and the toolbar under the hinge stay within reach.
-            state.dayCompletionBanner?.let { day ->
-                DayReadingCompleteBanner(
-                    day = day,
-                    onDismissRequest = { onEvent(ReadUiEvent.OnDayCompletionBannerDismissed) },
+            if (state.hasBottomNotice) {
+                ReadBottomNoticesColumn(
+                    state = state,
+                    onEvent = onEvent,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = readBannerMaxWidth)
+                        .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
                         .padding(
                             horizontal = 24.dp,
                             vertical = 12.dp,

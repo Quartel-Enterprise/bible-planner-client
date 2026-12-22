@@ -53,6 +53,9 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
+import com.quare.bibleplanner.android.designsystem.pointer.HeldPointerState
+import com.quare.bibleplanner.android.designsystem.pointer.LocalHeldPointer
+import com.quare.bibleplanner.android.designsystem.pointer.heldPointerHost
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
@@ -127,10 +130,12 @@ fun AndroidRootNavDisplay(
     var wasTabletop by rememberSaveable { mutableStateOf(false) }
     var wasBookHalfOpened by rememberSaveable { mutableStateOf(false) }
     val isTabletop = if (foldReading.isKnown) fold?.isTabletop == true else wasTabletop
+    val heldPointer = remember { HeldPointerState() }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .mouseBackForwardNavigation(),
+            .mouseBackForwardNavigation()
+            .heldPointerHost(heldPointer),
     ) {
         /*
          * Why: a book opens beside the list from the expanded width class on a window tall enough for both, which
@@ -211,6 +216,7 @@ fun AndroidRootNavDisplay(
             LocalIsWideLayout provides isWide,
             LocalWindowFold provides fold,
             LocalReaderSidePane provides readerSidePane,
+            LocalHeldPointer provides heldPointer,
         ) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {

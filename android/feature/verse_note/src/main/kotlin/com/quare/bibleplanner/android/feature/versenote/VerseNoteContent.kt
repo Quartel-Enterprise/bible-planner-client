@@ -84,7 +84,14 @@ private fun VerseNoteEditorContent(
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = reference,
+            text = if (uiState.isPhraseQuote) {
+                stringResource(
+                    R.string.verse_note_phrase_reference,
+                    reference,
+                )
+            } else {
+                reference
+            },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )

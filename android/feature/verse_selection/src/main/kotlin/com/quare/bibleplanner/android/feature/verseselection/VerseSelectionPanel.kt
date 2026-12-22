@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.android.feature.verseselection
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -12,16 +12,21 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiState
+
+private const val QUOTE_MAX_LINES = 2
 
 @Composable
 internal fun VerseSelectionPanel(
@@ -38,29 +43,15 @@ internal fun VerseSelectionPanel(
             ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Why: the label is centred on the sheet, not on the space left by the close button.
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = getVerseReferenceLabel(
-                    bookId = uiState.chapter.bookId,
-                    chapterNumber = uiState.chapter.chapterNumber,
-                    verseNumbers = uiState.verseNumbers,
-                ),
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center,
+        SelectionHeader(
+            uiState = uiState,
+            onEvent = onEvent,
+        )
+        uiState.phraseQuote?.let { quote ->
+            PhraseQuoteRow(
+                quote = quote,
+                onWholeVersesClick = { onEvent(VerseSelectionUiEvent.OnWholeVersesClick) },
             )
-            IconButton(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                onClick = { onEvent(VerseSelectionUiEvent.OnClearSelectionClick) },
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.verse_selection_close),
-                )
-            }
         }
         HighlightPaletteRow(
             customColors = uiState.customColors,
@@ -87,5 +78,61 @@ internal fun VerseSelectionPanel(
             hasNote = uiState.note != null,
             onEvent = onEvent,
         )
+    }
+}
+
+@Composable
+private fun SelectionHeader(
+    uiState: VerseSelectionUiState,
+    onEvent: (VerseSelectionUiEvent) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = getVerseReferenceLabel(
+                    bookId = uiState.chapter.bookId,
+                    chapterNumber = uiState.chapter.chapterNumber,
+                    verseNumbers = uiState.verseNumbers,
+                ),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (uiState.phraseQuote != null) {
+                Text(
+                    text = stringResource(R.string.verse_selection_phrase_selected),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        IconButton(onClick = { onEvent(VerseSelectionUiEvent.OnClearSelectionClick) }) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.verse_selection_close),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhraseQuoteRow(
+    quote: String,
+    onWholeVersesClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = "“$quote”",
+            style = MaterialTheme.typography.bodyLarge,
+            fontFamily = displaySerifFontFamily,
+            fontStyle = FontStyle.Italic,
+            maxLines = QUOTE_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        OutlinedButton(onClick = onWholeVersesClick) {
+            Text(text = stringResource(R.string.verse_selection_whole_verse))
+        }
     }
 }

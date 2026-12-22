@@ -1,0 +1,56 @@
+package com.quare.bibleplanner.android.feature.read
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
+
+/*
+ * Why: a finger that drags over the text or moves a handle leaves the verse it started on, and each verse is a list
+ * item that only knows its own words. This is where the reader looks up whose words are under the finger.
+ */
+internal class VerseTextPlacements {
+    private val placements = mutableMapOf<Pair<ChapterRef, Int>, VerseTextPlacement>()
+
+    fun add(
+        chapter: ChapterRef,
+        verseNumber: Int,
+        placement: VerseTextPlacement,
+    ) {
+        placements[chapter to verseNumber] = placement
+    }
+
+    // Why: a verse that leaves the list and comes back may register its new row before the old one goes.
+    fun remove(
+        chapter: ChapterRef,
+        verseNumber: Int,
+        placement: VerseTextPlacement,
+    ) {
+        if (placements[chapter to verseNumber] === placement) placements.remove(chapter to verseNumber)
+    }
+
+    // Why: between two verses, or past the last one on screen, the closest verse answers, so a drag never stalls.
+    fun getPosition(
+        chapter: ChapterRef,
+        positionInRoot: Offset,
+    ): VersePosition? = placements
+        .filter { (key, placement) -> key.first == chapter && placement.isShown }
+        .minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
+        ?.let { (key, placement) ->
+            placement.getOffset(positionInRoot)?.let { offset ->
+                VersePosition(
+                    verseNumber = key.second,
+                    offset = offset,
+                )
+            }
+        }
+
+    fun getCaretInRoot(
+        chapter: ChapterRef,
+        position: VersePosition,
+        isEnd: Boolean,
+    ): Rect? = placements[chapter to position.verseNumber]?.getCaretInRoot(
+        offset = position.offset,
+        isEnd = isEnd,
+    )
+}

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -34,6 +35,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.layout.ReserveBottomOverlayHeightEffect
@@ -42,6 +44,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadList
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import kotlin.math.roundToInt
 
 // Why: the baseline profile journeys (tools/baseline-profile Journeys.kt) find and fling the verse list by this tag.
 internal const val READ_CHAPTERS_TAG = "read_chapters"
@@ -119,7 +122,8 @@ internal fun ReadNarrowScreen(
             )
         },
     )
-    var shownBannerHeightPx by remember { mutableFloatStateOf(0f) }
+    var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
+    val noticesLiftPx = { if (state.hasBottomNotice) shownNoticesHeightPx else 0f }
     Box(
         modifier = if (isPaneRulerShown) {
             Modifier.fillMaxSize().readingRulerPointerFollow(
@@ -231,7 +235,11 @@ internal fun ReadNarrowScreen(
                         LazyColumn(
                             modifier = Modifier
                                 .testTag(READ_CHAPTERS_TAG)
-                                .fillMaxSize()
+                                .phraseHandleDrag(
+                                    selection = state.phraseSelection,
+                                    placements = listBindings.verseTextPlacements,
+                                    onEvent = onEvent,
+                                ).fillMaxSize()
                                 .padding(horizontal = horizontalPadding),
                             state = listState,
                             // Why: the chapter's end scrolls clear of the ruler's floating bar.
@@ -248,6 +256,8 @@ internal fun ReadNarrowScreen(
                                     chapter = chapter,
                                     header = state.header,
                                     settings = state.settings,
+                                    phraseSelection = state.phraseSelection,
+                                    placements = listBindings.verseTextPlacements,
                                     isChapterStudyBeside = state.isChapterStudyBeside,
                                     studyBadges = state.chapterStudyBadges,
                                     // Why: paged reading already has the bottom bar's listen button.
@@ -288,7 +298,14 @@ internal fun ReadNarrowScreen(
             }
             Box(modifier = Modifier.fillMaxSize().then(contentPaddingModifier)) {
                 ListeningOverlay(
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset {
+                            IntOffset(
+                                x = 0,
+                                y = -noticesLiftPx().roundToInt(),
+                            )
+                        },
                     listening = listening,
                     follow = listBindings.listeningFollow,
                     onEvent = onEvent,
@@ -301,8 +318,8 @@ internal fun ReadNarrowScreen(
                         settings = state.settings,
                         bandState = rulerBandState,
                         isPaneNarrow = true,
-                        // Why: the day's banner lies right above the bars, where the ruler's bar floats.
-                        liftPx = { if (state.dayCompletionBanner != null) shownBannerHeightPx else 0f },
+                        // Why: the notices lie right above the bars, where the ruler's bar floats.
+                        liftPx = noticesLiftPx,
                         onEvent = onEvent,
                     )
                 }
@@ -321,19 +338,23 @@ internal fun ReadNarrowScreen(
                 onDismiss = { onEvent(ReadUiEvent.OnRulerDismissClick) },
             )
         }
-        state.dayCompletionBanner?.let { day ->
+        if (state.hasBottomNotice) {
             val bottomBarHeight = with(density) { bottomBarsHeightPx().toDp() }
             val navigationBarPadding = WindowInsets.navigationBars
                 .asPaddingValues()
                 .calculateBottomPadding()
-            DayReadingCompleteBanner(
-                day = day,
-                onDismissRequest = { onEvent(ReadUiEvent.OnDayCompletionBannerDismissed) },
+            ReadBottomNoticesColumn(
+                state = state,
+                onEvent = onEvent,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .onSizeChanged { size -> shownBannerHeightPx = size.height.toFloat() }
-                    .padding(horizontal = bannerHorizontalPadding)
-                    .padding(bottom = maxOf(bottomBarHeight, navigationBarPadding) + bannerBottomSpacing),
+                    .padding(bottom = maxOf(bottomBarHeight, navigationBarPadding))
+                    .onSizeChanged { size -> shownNoticesHeightPx = size.height.toFloat() }
+                    .padding(
+                        start = bannerHorizontalPadding,
+                        end = bannerHorizontalPadding,
+                        bottom = bannerBottomSpacing,
+                    ),
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.feature.read.presentation.component.VerseFlash
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
@@ -29,6 +31,8 @@ internal fun LazyListScope.chapterContent(
     chapter: ReadChapterUiModel,
     header: ReadHeaderUiModel,
     settings: ReaderSettingsModel,
+    phraseSelection: PhraseSelectionUiModel?,
+    placements: VerseTextPlacements,
     isChapterStudyBeside: Boolean,
     studyBadges: List<ReadChapterStudyBadgeUiModel>,
     isListenShortcutShown: Boolean,
@@ -78,9 +82,19 @@ internal fun LazyListScope.chapterContent(
             flashFocus.bookId == chapter.chapter.bookId &&
             flashFocus.chapterNumber == chapter.chapter.chapterNumber &&
             verse.number in flashFocus.verseNumbers
+        val chapterPhrase = phraseSelection?.takeIf { phrase -> phrase.chapter == chapter.chapter }
+        val phraseStart = chapterPhrase?.start?.takeIf { it.verseNumber == verse.number }?.offset
+        val phraseEnd = chapterPhrase?.end?.takeIf { it.verseNumber == verse.number }?.offset
         VerseRow(
+            // Why: a handle hangs under its line, over the verse below, which would otherwise be drawn on top of it.
+            modifier = Modifier.zIndex(if (phraseStart == null && phraseEnd == null) 0f else 1f),
+            chapter = chapter.chapter,
             verse = verse,
+            phraseStart = phraseStart,
+            phraseEnd = phraseEnd,
             settings = settings,
+            placements = placements,
+            onPhraseEvent = onEvent,
             flashAlpha = verseFlash.alpha.takeIf { isFlashing },
             isDimmed = focusedVerseNumber != null && focusedVerseNumber != verse.number,
             isListening = verse.number == listeningVerseNumber,

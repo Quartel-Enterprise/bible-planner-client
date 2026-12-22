@@ -31,15 +31,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
-import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
+import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPhraseUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsUiEvent
 
 private const val TEXT_MAX_LINES = 2
@@ -69,7 +72,7 @@ internal fun AnnotationItemRow(
             ),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        AnnotationTile(passage = passage)
+        AnnotationTile(item = item)
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -92,7 +95,14 @@ internal fun AnnotationItemRow(
                     maxLines = 1,
                 )
             }
-            if (item.text.isNotBlank()) {
+            if (item.phrases.isNotEmpty()) {
+                item.phrases.forEach { phrase ->
+                    AnnotationPhraseText(
+                        phrase = phrase,
+                        isWide = isWide,
+                    )
+                }
+            } else if (item.text.isNotBlank()) {
                 Text(
                     text = item.text,
                     style = MaterialTheme.typography.bodyLarge,
@@ -120,6 +130,26 @@ internal fun AnnotationItemRow(
             onEvent = onEvent,
         )
     }
+}
+
+@Composable
+private fun AnnotationPhraseText(
+    phrase: AnnotationPhraseUiModel,
+    isWide: Boolean,
+) {
+    val background = phrase.color.toBackgroundColor()
+    Text(
+        text = buildAnnotatedString {
+            append("“")
+            withStyle(SpanStyle(background = background)) { append(phrase.quote) }
+            append("”")
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        fontFamily = displaySerifFontFamily,
+        maxLines = if (isWide) Int.MAX_VALUE else TEXT_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 3.dp),
+    )
 }
 
 @Composable
@@ -193,8 +223,9 @@ private fun AnnotationItemMenuOption(
 }
 
 @Composable
-private fun AnnotationTile(passage: AnnotatedPassage) {
-    val highlightColor = passage.highlightColor
+private fun AnnotationTile(item: AnnotationItemUiModel) {
+    val passage = item.passage
+    val highlightColor = passage.highlightColor ?: item.phrases.firstOrNull()?.color
     val icons = listOfNotNull(
         Icons.Default.BorderColor.takeIf { highlightColor != null },
         Icons.Default.Bookmark.takeIf { passage.isSaved },
