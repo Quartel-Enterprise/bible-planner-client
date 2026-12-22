@@ -62,6 +62,8 @@
 "settings" = "Ajustes do player";
 "full_screen" = "Tela cheia";
 "exit_full_screen" = "Sair da tela cheia";
+"theater_mode" = "Modo teatro";
+"default_view" = "Visualização padrão";
 "time" = "%1$@ / %2$@";
 "transcript" = "Transcrição";
 "close_transcript" = "Fechar transcrição";

@@ -21,6 +21,7 @@ class JsBookEpisodesSectionState internal constructor(
     val percent: Int,
     val isCompleted: Boolean,
     val continueAction: JsSeriesContinue?,
+    val isContinueLoading: Boolean,
 )
 
 /*

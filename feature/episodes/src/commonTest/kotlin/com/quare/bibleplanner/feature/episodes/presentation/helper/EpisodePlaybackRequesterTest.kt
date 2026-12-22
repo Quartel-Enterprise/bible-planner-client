@@ -219,7 +219,7 @@ internal class EpisodePlaybackRequesterTest {
             // When
             val started = requester.requestContinuePlayback(
                 seriesProgress = listOf(genesisSeries),
-                isPro = true,
+                isPro = { true },
                 locale = locale,
                 source = "episodes_tab",
             )
@@ -248,7 +248,7 @@ internal class EpisodePlaybackRequesterTest {
             // When
             val started = requester.requestContinuePlayback(
                 seriesProgress = listOf(genesisSeries),
-                isPro = true,
+                isPro = { true },
                 locale = locale,
                 source = "episodes_tab",
             )
@@ -277,7 +277,7 @@ internal class EpisodePlaybackRequesterTest {
         // When
         val started = requester.requestContinuePlayback(
             seriesProgress = emptyList(),
-            isPro = true,
+            isPro = { true },
             locale = locale,
             source = "episodes_tab",
         )
@@ -297,7 +297,7 @@ internal class EpisodePlaybackRequesterTest {
             // When
             val started = requester.requestContinuePlayback(
                 seriesProgress = listOf(genesisSeries),
-                isPro = false,
+                isPro = { false },
                 locale = locale,
                 source = "book_details",
             )
@@ -327,7 +327,7 @@ internal class EpisodePlaybackRequesterTest {
             // When
             val started = requester.requestContinuePlayback(
                 seriesProgress = listOf(genesisSeries),
-                isPro = true,
+                isPro = { true },
                 locale = locale,
                 source = "episode_series",
             )

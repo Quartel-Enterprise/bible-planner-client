@@ -133,6 +133,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     chapterStudy = (this as? ChapterStudyNavRoute)?.let(::JsChapterStudyRoute),
     dayStudy = (this as? DayStudyNavRoute)?.let(::JsDayStudyRoute),
     chat = (this as? ChatNavRoute)?.let(::JsChatRoute),
+    login = (this as? LoginNavRoute)?.let(::JsLoginRoute),
     loginWarning = (this as? LoginWarningNavRoute)?.let(::JsLoginWarningRoute),
     paywall = (this as? PaywallNavRoute)?.let(::JsPaywallRoute),
     paywallTeaser = (this as? PaywallTeaserNavRoute)?.let(::JsPaywallTeaserRoute),

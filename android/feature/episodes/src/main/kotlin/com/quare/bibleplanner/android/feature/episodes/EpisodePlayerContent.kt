@@ -32,7 +32,8 @@ private val expandedMinWidth = 840.dp
  * Why: the watch page picks its layout from the window. A phone on its side, or the full screen button, shows only the
  * stage, unless it plays audio only, which has no video to fill the screen with. A tabletop fold splits at its hinge,
  * an unfolded book puts the hinge between the page and its tabs, and a wide window (a tablet on its side) sets them
- * side by side; anything else, a tablet or a book held upright included, reads as one column.
+ * side by side, or puts the video across both in theater mode; anything else, a tablet or a book held upright
+ * included, reads as one column.
  */
 @Composable
 internal fun EpisodePlayerContent(
@@ -101,6 +102,14 @@ internal fun EpisodePlayerContent(
             isBackEnabled = isFullScreen && isPanelOpen,
             onBackCompleted = { isPanelOpen = false },
         )
+        /*
+         * Why: audio only has no video to widen, and a phone on its side that left full screen is too short for it, so
+         * both keep the two columns. The choice stays saved, and comes back with the video or the room.
+         */
+        val canShowTheaterMode = loaded?.isAudioOnly != true && !isOnItsSide
+        val onTheaterModeToggle = loaded?.takeIf { canShowTheaterMode }?.let { safeState ->
+            { onEvent(EpisodePlayerUiEvent.OnTheaterModeToggle(!safeState.isTheaterModeEnabled)) }
+        }
         val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
         val bookSplit = rememberFoldPaneSplit(windowWidthPx = constraints.maxWidth)
         when {
@@ -138,9 +147,21 @@ internal fun EpisodePlayerContent(
                 onEvent = onEvent,
             )
 
+            maxWidth >= expandedMinWidth && canShowTheaterMode && state.isTheaterModeEnabled -> {
+                LightStatusBarIconsEffect()
+                EpisodeWatchTheaterLayout(
+                    state = state,
+                    onFullScreenToggle = onFullScreenToggle,
+                    onTheaterModeToggle = onTheaterModeToggle,
+                    controlsShownState = stageControlsShownState,
+                    onEvent = onEvent,
+                )
+            }
+
             maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
                 state = state,
                 onFullScreenToggle = onFullScreenToggle,
+                onTheaterModeToggle = onTheaterModeToggle,
                 controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )

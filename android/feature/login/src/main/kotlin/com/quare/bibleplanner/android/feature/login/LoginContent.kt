@@ -54,7 +54,7 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffec
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.theme.isDark
-import com.quare.bibleplanner.core.model.legal.LegalUrl
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.feature.login.presentation.model.LoginError
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
@@ -77,6 +77,7 @@ internal fun LoginContent(
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onDismiss = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } }
     val onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } }
+    val onLegalLinkClick = { page: LegalPage -> onEvent(LoginUiEvent.LegalLinkClick(page)) }
     // Why: the configuration knows the width on the first frame, so the login never opens as the wrong one first.
     val windowWidth = LocalConfiguration.current.screenWidthDp.dp
     if (windowWidth >= cardMinWindowWidth) {
@@ -97,6 +98,7 @@ internal fun LoginContent(
                     uiState = uiState,
                     onProviderClick = onProviderClick,
                     onNotNowClick = onNotNowClick,
+                    onLegalLinkClick = onLegalLinkClick,
                     modifier = Modifier
                         .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                         .padding(
@@ -124,6 +126,7 @@ internal fun LoginContent(
                 uiState = uiState,
                 onProviderClick = onProviderClick,
                 onNotNowClick = onNotNowClick,
+                onLegalLinkClick = onLegalLinkClick,
                 modifier = Modifier
                     .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                     .padding(
@@ -151,6 +154,7 @@ private fun LoginBodyColumn(
     uiState: LoginUiState,
     onProviderClick: (LoginProvider) -> Unit,
     onNotNowClick: () -> Unit,
+    onLegalLinkClick: (LegalPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -184,7 +188,7 @@ private fun LoginBodyColumn(
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = termsText(),
+            text = termsText(onLegalLinkClick),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -297,7 +301,7 @@ private fun SocialLoginButton(
 }
 
 @Composable
-private fun termsText(): AnnotatedString {
+private fun termsText(onLegalLinkClick: (LegalPage) -> Unit): AnnotatedString {
     val part1 = stringResource(R.string.login_terms_agreement_part_1)
     val termsOfService = stringResource(R.string.login_terms_of_service)
     val part2 = stringResource(R.string.login_terms_agreement_part_2)
@@ -307,18 +311,20 @@ private fun termsText(): AnnotatedString {
     return buildAnnotatedString {
         append(part1)
         withLink(
-            LinkAnnotation.Url(
-                url = LegalUrl.TERMS_OF_SERVICE,
+            LinkAnnotation.Clickable(
+                tag = LegalPage.TERMS_OF_SERVICE.slug,
                 styles = linkStyles,
+                linkInteractionListener = { onLegalLinkClick(LegalPage.TERMS_OF_SERVICE) },
             ),
         ) {
             append(termsOfService)
         }
         append(part2)
         withLink(
-            LinkAnnotation.Url(
-                url = LegalUrl.PRIVACY_POLICY,
+            LinkAnnotation.Clickable(
+                tag = LegalPage.PRIVACY_POLICY.slug,
                 styles = linkStyles,
+                linkInteractionListener = { onLegalLinkClick(LegalPage.PRIVACY_POLICY) },
             ),
         ) {
             append(privacyPolicy)
