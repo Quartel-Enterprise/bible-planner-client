@@ -17,7 +17,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetMaxFreeVerseNotesAmount
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveNoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemovePassageAnnotations
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ShouldBlockAddVerseNote
 import com.quare.bibleplanner.feature.verse.annotations.domain.usecase.ObserveAnnotationEntries
@@ -58,6 +60,7 @@ class AnnotationsViewModel internal constructor(
     private val setSelectedVersion: SetSelectedVersion,
     private val shouldBlockAddVerseNote: ShouldBlockAddVerseNote,
     private val getMaxFreeVerseNotesAmount: GetMaxFreeVerseNotesAmount,
+    private val observeNoteDrawing: ObserveNoteDrawing,
     private val navigator: Navigator,
     val platform: Platform,
     contentFactory: AnnotationsContentFactory,
@@ -76,6 +79,9 @@ class AnnotationsViewModel internal constructor(
         ),
     )
 
+    private val noteDrawings = MutableStateFlow<Map<String, NoteDrawingContent>>(emptyMap())
+    private val noteDrawingJobs = mutableMapOf<String, Job>()
+
     private var pendingNavigation: Job? = null
 
     val uiAction: SharedFlow<AnnotationsUiAction>
@@ -91,7 +97,8 @@ class AnnotationsViewModel internal constructor(
             .onStart { emit(Loadable.Loading) },
         overlay,
         filters,
-    ) { content, overlayState, currentFilters ->
+        noteDrawings,
+    ) { content, overlayState, currentFilters, currentNoteDrawings ->
         AnnotationsUiState(
             content = content,
             openMenuItemKey = overlayState.openMenuItemKey,
@@ -100,6 +107,7 @@ class AnnotationsViewModel internal constructor(
             isCustomRangePickerOpen = overlayState.isCustomRangePickerOpen,
             isSearchOpen = overlayState.isSearchOpen,
             searchQuery = currentFilters.query,
+            noteDrawings = currentNoteDrawings,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -112,6 +120,7 @@ class AnnotationsViewModel internal constructor(
             isCustomRangePickerOpen = false,
             isSearchOpen = false,
             searchQuery = "",
+            noteDrawings = emptyMap(),
         ),
     )
 
@@ -185,7 +194,25 @@ class AnnotationsViewModel internal constructor(
             is AnnotationsUiEvent.OnUseVersionClick -> viewModelScope.launch {
                 setSelectedVersion(event.bibleVersionId)
             }
+
+            is AnnotationsUiEvent.OnNoteDrawingShown -> showNoteDrawing(event.noteId)
+
+            is AnnotationsUiEvent.OnNoteDrawingHidden -> hideNoteDrawing(event.noteId)
         }
+    }
+
+    private fun showNoteDrawing(noteId: String) {
+        if (noteDrawingJobs[noteId]?.isActive == true) return
+        noteDrawingJobs[noteId] = viewModelScope.launch {
+            observeNoteDrawing(noteId).collect { content ->
+                noteDrawings.update { it + (noteId to content) }
+            }
+        }
+    }
+
+    private fun hideNoteDrawing(noteId: String) {
+        noteDrawingJobs.remove(noteId)?.cancel()
+        noteDrawings.update { it - noteId }
     }
 
     private fun toggleColorFilter(color: HighlightColor) {

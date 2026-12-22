@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.StickyNote2
+import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ private const val BAR_ALPHA = 0.45f
 @Composable
 internal fun VerseNoteIndicator(
     position: VerseNoteMarkPosition,
+    isHandwritten: Boolean,
     firstLineHeight: Dp,
     rowVerticalPadding: Dp,
     onClick: () -> Unit,
@@ -48,7 +50,9 @@ internal fun VerseNoteIndicator(
 ) {
     val iconTop = rowVerticalPadding + (firstLineHeight - iconSize) / 2
     val barColor = MaterialTheme.colorScheme.primary
-    val openNoteLabel = stringResource(R.string.read_open_verse_note)
+    val openNoteLabel = stringResource(
+        if (isHandwritten) R.string.read_open_handwritten_verse_note else R.string.read_open_verse_note,
+    )
     Box(
         modifier = modifier
             .width(verseNoteIndicatorWidth)
@@ -83,7 +87,7 @@ internal fun VerseNoteIndicator(
                     .padding(top = iconTop)
                     .size(iconSize)
                     .alpha(ICON_ALPHA),
-                imageVector = Icons.AutoMirrored.Filled.StickyNote2,
+                imageVector = if (isHandwritten) Icons.Default.Gesture else Icons.AutoMirrored.Filled.StickyNote2,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
