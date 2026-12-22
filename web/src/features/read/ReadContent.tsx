@@ -110,7 +110,7 @@ function ReaderActions({
   events,
   onListen,
   isPhoneBar,
-  isAppearanceInMenu = false,
+  isAppearanceInMenu,
   rowRef,
 }: {
   state: ReadState
@@ -120,7 +120,7 @@ function ReaderActions({
   onListen: ((chapter: ReadChapter, isFromBottomBar: boolean) => void) | null
   isPhoneBar: boolean
   /** Whether the More options menu holds the text's appearance instead of the phone's bar. */
-  isAppearanceInMenu?: boolean
+  isAppearanceInMenu: boolean
   rowRef?: RefObject<HTMLDivElement | null>
 }) {
   const { read: strings } = useMessages()
@@ -439,6 +439,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
           events={events}
           onListen={onListen}
           isPhoneBar={false}
+          isAppearanceInMenu={false}
           rowRef={actionsRowRef}
         />
         {state.content === 'success' ? (

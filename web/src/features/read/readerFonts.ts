@@ -71,8 +71,13 @@ export function readerFontReady(font: string): Promise<void> {
   return loading
 }
 
+/*
+ * Why: in rem, as Tailwind's md breakpoint, so the queries and the classes that hide the phone's bar agree whatever the
+ * browser's default font size.
+ */
+
 /** From the tablet up the reader shows its row of actions and the ruler lights the reading pane alone. */
-export const readerWideQuery = '(min-width: 768px)'
+export const readerWideQuery = '(min-width: 48rem)'
 
 /** A phone held upright, whose bar leaves the appearance to the More options menu. */
-export const readerUprightPhoneQuery = '(max-width: 767.98px) and (orientation: portrait)'
+export const readerUprightPhoneQuery = '(max-width: 47.99rem) and (orientation: portrait)'

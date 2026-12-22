@@ -159,7 +159,7 @@ describe('ReadContent', () => {
     })
 
     it('keeps the appearance in the menu, first, and out of the bar on a phone held upright', () => {
-      const restore = matchOnly('(max-width: 767.98px) and (orientation: portrait)')
+      const restore = matchOnly('(max-width: 47.99rem) and (orientation: portrait)')
       try {
         const { events } = renderContent(aState())
 
@@ -442,7 +442,7 @@ describe('ReadContent', () => {
 
   describe('reading ruler', () => {
     // Why: the setup's media queries never match, so the ruler draws its phone layout unless a test widens it.
-    const widen = () => matchOnly('(min-width: 768px)')
+    const widen = () => matchOnly('(min-width: 48rem)')
 
     it('draws no ruler while it is off', () => {
       renderContent(aState())
