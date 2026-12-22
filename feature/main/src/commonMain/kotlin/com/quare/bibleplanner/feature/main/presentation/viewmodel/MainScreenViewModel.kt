@@ -2,14 +2,19 @@ package com.quare.bibleplanner.feature.main.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
+import com.quare.bibleplanner.core.mobileapp.domain.usecase.DismissMobileAppCallout
+import com.quare.bibleplanner.core.mobileapp.domain.usecase.ObserveMobileAppCalloutVisible
+import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -28,10 +33,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainScreenViewModel internal constructor(
+    private val dismissMobileAppCallout: DismissMobileAppCallout,
+    private val navigator: Navigator,
     getAppLanguageFlow: GetAppLanguageFlow,
     observeUserProfile: ObserveUserProfile,
     areEpisodesAvailable: AreEpisodesAvailable,
     mainTabRequests: MainTabRequests,
+    observeMobileAppCalloutVisible: ObserveMobileAppCalloutVisible,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<MainScreenUiEvent>(trackEvent) {
     val languageState: StateFlow<Language> = getAppLanguageFlow().stateIn(
@@ -42,6 +50,7 @@ class MainScreenViewModel internal constructor(
 
     val uiAction: SharedFlow<MainScreenUiAction>
         field = MutableSharedFlow<MainScreenUiAction>()
+    private var isMobileAppCalloutDismissed = false
 
     // Why: fixed for the platform, so the tab host builds its back stacks from it once.
     val tabRoutes: List<MainNavRouteDestination> = toTabRoutes(areEpisodesAvailable())
@@ -54,12 +63,23 @@ class MainScreenViewModel internal constructor(
             initialValue = toMainNavigationItemModels(userProfile = null),
         )
 
+    // Why: hidden until the stored answer is read, so a callout the user dismissed never flashes at launch.
+    val isMobileAppCalloutVisible: StateFlow<Boolean> = observeMobileAppCalloutVisible().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = false,
+    )
+
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
     val stateWatcher: FlowWatcher<List<MainNavigationItemModel<MainNavRouteDestination>>> by lazy {
         FlowWatcher(mainNavigationItemModels, viewModelScope)
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
+
+    val mobileAppCalloutWatcher: FlowWatcher<Boolean> by lazy {
+        FlowWatcher(isMobileAppCalloutVisible, viewModelScope)
+    }
 
     init {
         /*
@@ -83,7 +103,22 @@ class MainScreenViewModel internal constructor(
                     ),
                 )
             }
+
+            MainScreenUiEvent.MobileAppCalloutClicked -> navigator.navigate(MobileAppNavRoute)
+
+            MainScreenUiEvent.MobileAppCalloutDismissed -> mobileAppCalloutDismissed()
         }
+    }
+
+    // Why: a second click on the X lands before the stored answer hides the callout, and would be tracked twice.
+    private fun mobileAppCalloutDismissed() {
+        if (isMobileAppCalloutDismissed) return
+        isMobileAppCalloutDismissed = true
+        trackEvent(
+            name = AnalyticsEventNames.MOBILE_APP_CALLOUT_DISMISSED,
+            params = emptyMap(),
+        )
+        viewModelScope.launch { dismissMobileAppCallout() }
     }
 
     private fun emitAction(action: MainScreenUiAction) {

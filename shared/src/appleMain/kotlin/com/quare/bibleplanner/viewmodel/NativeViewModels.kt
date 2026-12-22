@@ -68,6 +68,7 @@ import com.quare.bibleplanner.feature.loginsyncnudge.presentation.viewmodel.Logi
 import com.quare.bibleplanner.feature.loginwarning.presentation.viewmodel.LoginWarningViewModel
 import com.quare.bibleplanner.feature.logout.presentation.viewmodel.LogoutViewModel
 import com.quare.bibleplanner.feature.main.presentation.viewmodel.MainScreenViewModel
+import com.quare.bibleplanner.feature.mobileapp.presentation.viewmodel.MobileAppViewModel
 import com.quare.bibleplanner.feature.notificationpermission.presentation.viewmodel.NotificationPermissionViewModel
 import com.quare.bibleplanner.feature.paywall.presentation.viewmodel.PaywallViewModel
 import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
@@ -218,6 +219,11 @@ object NativeViewModels {
 
     @Throws(Exception::class)
     fun createPixQr(): ViewModelHolder<PixQrViewModel> = ViewModelHolder(PixQrViewModel::class) {
+        KoinPlatform.getKoin().get()
+    }
+
+    @Throws(Exception::class)
+    fun createMobileApp(): ViewModelHolder<MobileAppViewModel> = ViewModelHolder(MobileAppViewModel::class) {
         KoinPlatform.getKoin().get()
     }
 

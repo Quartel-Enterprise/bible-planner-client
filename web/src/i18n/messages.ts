@@ -360,6 +360,9 @@ export interface ProfileMessages {
   checkForUpdatesChecking: string
   releaseNotesOption: string
   releaseNotesSubtitle: string
+  /** The web's and the Mac's: the row that opens the dialog to get the phone app. */
+  getMobileAppOption: string
+  getMobileAppSubtitle: string
   socialSection: string
   instagram: string
   accountDataSection: string
@@ -646,6 +649,7 @@ export interface Messages {
   pendingBibleUpdates: PendingBibleUpdatesMessages
   deleteVersion: DeleteVersionMessages
   donation: DonationMessages
+  mobileApp: MobileAppMessages
   study: StudyMessages
   chat: ChatMessages
   login: LoginMessages
@@ -1030,6 +1034,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Checking…',
       releaseNotesOption: 'Release Notes',
       releaseNotesSubtitle: 'See what changed',
+      getMobileAppOption: 'Get the phone app',
+      getMobileAppSubtitle: 'Android and iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Account and data',
@@ -1911,6 +1917,17 @@ export const messages: Record<Locale, Messages> = {
       confirm: 'Delete',
       cancel: 'Cancel',
     },
+    mobileApp: {
+      calloutTitle: 'Take it on your phone',
+      calloutSubtitle: 'Android and iPhone',
+      calloutDismiss: 'Dismiss',
+      title: 'Get the app on your phone',
+      description: 'Your plan, notes and highlights go with you when you sign in.',
+      qrDescription: 'QR code to download Bible Planner',
+      qrInstruction: "Point your phone's camera at the code to open its store.",
+      appStore: 'App Store',
+      playStore: 'Google Play',
+    },
     donation: {
       title: 'Support this project',
       description: 'Your support helps keep the servers running and the word spreading. Every bit helps.',
@@ -2583,6 +2600,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Buscando…',
       releaseNotesOption: 'Notas de Atualização',
       releaseNotesSubtitle: 'Veja o que mudou',
+      getMobileAppOption: 'Baixar o app no celular',
+      getMobileAppSubtitle: 'Android e iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Conta e dados',
@@ -3477,6 +3496,17 @@ export const messages: Record<Locale, Messages> = {
       confirm: 'Excluir',
       cancel: 'Cancelar',
     },
+    mobileApp: {
+      calloutTitle: 'Leve no celular',
+      calloutSubtitle: 'Android e iPhone',
+      calloutDismiss: 'Dispensar',
+      title: 'Baixe o app no celular',
+      description: 'Seu plano, suas anotações e seus destaques acompanham você quando você entra na sua conta.',
+      qrDescription: 'QR Code para baixar o Planner Bíblico',
+      qrInstruction: 'Aponte a câmera do celular para o código e abra a loja.',
+      appStore: 'App Store',
+      playStore: 'Google Play',
+    },
     donation: {
       title: 'Apoie este projeto',
       description:
@@ -4152,6 +4182,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Buscando…',
       releaseNotesOption: 'Notas de la Versión',
       releaseNotesSubtitle: 'Mira qué cambió',
+      getMobileAppOption: 'Descargar la app en el teléfono',
+      getMobileAppSubtitle: 'Android y iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Cuenta y datos',
@@ -5048,6 +5080,17 @@ export const messages: Record<Locale, Messages> = {
       confirm: 'Eliminar',
       cancel: 'Cancelar',
     },
+    mobileApp: {
+      calloutTitle: 'Llévalo en tu teléfono',
+      calloutSubtitle: 'Android y iPhone',
+      calloutDismiss: 'Descartar',
+      title: 'Descarga la app en tu teléfono',
+      description: 'Tu plan, tus notas y tus resaltados te acompañan al iniciar sesión.',
+      qrDescription: 'Código QR para descargar Planner Bíblico',
+      qrInstruction: 'Apunta la cámara de tu teléfono al código para abrir la tienda.',
+      appStore: 'App Store',
+      playStore: 'Google Play',
+    },
     donation: {
       title: 'Apoya este proyecto',
       description:
@@ -5793,6 +5836,20 @@ export interface DonationMessages {
   pixQrDescription: string
   pixQrInstruction: string
   share: string
+}
+
+/** The callout in the sidebar and the dialog it opens, which invite a computer's user to get the phone app. */
+export interface MobileAppMessages {
+  calloutTitle: string
+  calloutSubtitle: string
+  calloutDismiss: string
+  title: string
+  description: string
+  /** The accessible name of the QR code's image. */
+  qrDescription: string
+  qrInstruction: string
+  appStore: string
+  playStore: string
 }
 
 /** The hero subtitles of one study screen, by the subtitle key the presenters give (the locked one is shared). */

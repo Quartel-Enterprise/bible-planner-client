@@ -171,6 +171,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 | `LoginWarningNavRoute` | `login_warning` | `dialog` | `reason` |
 | `LogoutNavRoute` | `logout` | `dialog` | — |
 | `MaterialYouBottomSheetNavRoute` | `material_you` | `dialog` | — |
+| `MobileAppNavRoute` | `mobile_app` | `dialog` | — |
 | `NotificationPermissionNavRoute` | `notification_permission` | `dialog` | — |
 | `PaywallNavRoute` | `paywall` | `screen` | `source` |
 | `PendingBibleUpdatesNavRoute` | `pending_bible_updates` | `dialog` | — |
@@ -619,6 +620,10 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [profile_option_clicked](events/profile_option_clicked.md) | P1 | Settings |
 | [rate_app_store_clicked](events/rate_app_store_clicked.md) | P2 | Settings |
 | [rate_app_store_dismissed](events/rate_app_store_dismissed.md) | P3 | Settings |
+| [mobile_app_callout_clicked](events/mobile_app_callout_clicked.md) | P2 | Settings |
+| [mobile_app_callout_dismissed](events/mobile_app_callout_dismissed.md) | P2 | Settings |
+| [mobile_app_store_clicked](events/mobile_app_store_clicked.md) | P2 | Settings |
+| [mobile_app_dismissed](events/mobile_app_dismissed.md) | P3 | Settings |
 | [edit_profile_clicked](events/edit_profile_clicked.md) | P2 | Settings |
 | [profile_avatar_clicked](events/profile_avatar_clicked.md) | P2 | Settings |
 | [edit_profile_name_clicked](events/edit_profile_name_clicked.md) | P2 | Settings |

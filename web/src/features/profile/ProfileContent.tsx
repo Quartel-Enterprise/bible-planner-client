@@ -9,6 +9,7 @@ import {
   LogOut,
   Mail,
   Palette,
+  Smartphone,
   Sparkles,
   ThumbsUp,
   Trash2,
@@ -182,6 +183,14 @@ function SupportAndAppSections({ state, events }: SectionProps) {
           subtitle={strings.releaseNotesSubtitle}
           onClick={itemClick(events, 'RELEASE_NOTES')}
         />
+        {state.isMobileAppRowVisible && (
+          <ProfileRow
+            icon={<Smartphone />}
+            title={strings.getMobileAppOption}
+            subtitle={strings.getMobileAppSubtitle}
+            onClick={itemClick(events, 'GET_MOBILE_APP')}
+          />
+        )}
       </ProfileSection>
       {state.isInstagramLinkVisible && (
         <ProfileSection title={strings.socialSection}>

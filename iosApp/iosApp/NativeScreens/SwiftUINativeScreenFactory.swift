@@ -114,6 +114,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         DonationScreens.pixQr()
     }
 
+    func createMobileAppScreen() -> any NativeSheetScreen {
+        MobileAppScreens.mobileApp()
+    }
+
     func createAccountDetailsScreen() -> any NativeSheetScreen {
         AccountScreens.accountDetails()
     }
