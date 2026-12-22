@@ -51,12 +51,7 @@ internal fun EpisodeWatchPageLayout(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .episodeMinimizeBackground(stageBackground)
-                .windowInsetsTopHeight(WindowInsets.statusBars),
-        )
+        EpisodeWatchStatusBarSpacer()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -95,6 +90,17 @@ internal fun EpisodeWatchPageLayout(
             )
         }
     }
+}
+
+// Why: the stage's dark band goes on behind the status bar, where the stage reaches the top of the window.
+@Composable
+internal fun EpisodeWatchStatusBarSpacer() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .episodeMinimizeBackground(stageBackground)
+            .windowInsetsTopHeight(WindowInsets.statusBars),
+    )
 }
 
 // Why: the stage of every layout but full screen, which also stands in while the episode loads or has stopped.
@@ -184,8 +190,13 @@ private fun ColumnScope.WatchPageList(
         item(key = DETAILS_KEY) {
             EpisodeWatchDetailsSection(
                 state = state,
+                spacing = 14.dp,
                 onEvent = onEvent,
-                modifier = itemModifier.padding(bottom = 20.dp),
+                modifier = itemModifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 20.dp,
+                ),
             )
         }
         episodeWatchSeriesItems(

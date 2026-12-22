@@ -17,6 +17,7 @@ struct EpisodeWatchTabsPanel: View {
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
     var transcriptHeight: CGFloat? = nil
+    var isTranscriptScrollEnabled = true
 
     private var tab: Binding<EpisodeWatchTab> {
         Binding(
@@ -47,6 +48,7 @@ struct EpisodeWatchTabsPanel: View {
                     strings: strings,
                     onEvent: onEvent
                 )
+                .scrollDisabled(!isTranscriptScrollEnabled)
                 .frame(height: transcriptHeight)
                 .padding(.horizontal, 8)
             } else if transcriptHeight != nil {

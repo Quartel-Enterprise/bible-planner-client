@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
 internal val tabsColumnWidth = 400.dp
+internal val watchColumnSpacing = 20.dp
 private val paneSpacing = 24.dp
 private val stageShape = RoundedCornerShape(16.dp)
 
@@ -155,7 +156,7 @@ private fun StageAndDetailsColumn(
         modifier = modifier
             .fillMaxHeight()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(watchColumnSpacing),
     ) {
         EpisodeWatchStageSlotBox(
             state = state,
@@ -170,24 +171,9 @@ private fun StageAndDetailsColumn(
                 .then(if (isStageRounded) Modifier.clip(stageShape) else Modifier),
         )
         if (state is EpisodePlayerUiState.Loaded) {
-            EpisodeWatchHeadingColumn(
+            EpisodeWatchDetailsSection(
                 state = state,
-                modifier = Modifier
-                    .episodeMinimizeFade()
-                    .padding(horizontal = detailsPadding),
-            )
-            EpisodeWatchActionsRow(
-                state = state,
-                onEvent = onEvent,
-                // Why: the page's end gap goes under the parts, or under the actions when there are none.
-                modifier = Modifier.episodeMinimizeFade().padding(
-                    start = detailsPadding,
-                    end = detailsPadding,
-                    bottom = if (state.timelineParts.isEmpty()) 24.dp else 0.dp,
-                ),
-            )
-            EpisodeWatchPartsCard(
-                state = state,
+                spacing = watchColumnSpacing,
                 onEvent = onEvent,
                 modifier = Modifier.episodeMinimizeFade().padding(
                     start = detailsPadding,

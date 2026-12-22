@@ -147,6 +147,21 @@ struct EpisodeStageMenu: View {
     }
 }
 
+/// The episode under the stage on a wide page: its title, the capsules and its parts.
+struct EpisodeWatchDetailsStack: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            EpisodeWatchDetails(state: state, strings: strings)
+            EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
+            EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
+        }
+    }
+}
+
 /// A wide window (an iPad on its side, the Mac): the stage, the details and the capsules on the leading side, and the
 /// episodes and the transcript as tabs in a column beside them.
 struct EpisodeWatchTwoPanePage: View {
@@ -174,9 +189,7 @@ struct EpisodeWatchTwoPanePage: View {
                         isMinimizeDraggable: false,
                         onTheaterModeToggle: onTheaterModeToggle
                     )
-                    EpisodeWatchDetails(state: state, strings: strings)
-                    EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
-                    EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
+                    EpisodeWatchDetailsStack(state: state, strings: strings, onEvent: onEvent)
                 }
                 .padding(.bottom, 16)
             }
@@ -232,9 +245,7 @@ struct EpisodeWatchColumnPage: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        EpisodeWatchDetails(state: state, strings: strings)
-                        EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
-                        EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
+                        EpisodeWatchDetailsStack(state: state, strings: strings, onEvent: onEvent)
                         EpisodeWatchSeriesCard(state: state, strings: strings, onEvent: onEvent)
                     }
                     .padding(16)

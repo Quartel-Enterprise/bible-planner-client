@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareMethod
@@ -52,18 +53,20 @@ private val pillHeight = 40.dp
 private val iconPillWidth = 48.dp
 private val pillIconSize = 20.dp
 
-// Why: the episode under the stage: its title, where it sits in the book and the series, and what can be done to it.
+/*
+ * Why: the episode under the stage, in every layout: its title, where it sits in the book and the series, what can be
+ * done to it and its parts.
+ */
 @Composable
 internal fun EpisodeWatchDetailsSection(
     state: EpisodePlayerUiState.Loaded,
+    spacing: Dp,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing),
     ) {
         EpisodeWatchHeadingColumn(state = state)
         EpisodeWatchActionsRow(
