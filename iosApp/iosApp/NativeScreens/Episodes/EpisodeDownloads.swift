@@ -135,9 +135,7 @@ struct EpisodeDownloadsSheet: View {
         }
         .environment(\.locale, strings.locale)
         .presentationDetents([.medium, .large])
-        #if os(macOS)
-        .frame(minWidth: 360, idealWidth: 420, minHeight: 300, idealHeight: 420)
-        #endif
+        .macSheet(idealWidth: 420, idealHeight: 420)
     }
 
     private var list: some View {
@@ -161,7 +159,7 @@ struct EpisodeDownloadsSheet: View {
                 Button(strings.text("downloads_remove_all"), role: .destructive) {
                     isConfirmingRemoveAll = true
                 }
-                .choiceRowButtonStyle()
+                .destructiveRowButtonStyle()
                 // On the button, so an iPad points its popover at it.
                 .removalConfirmation(
                     title: strings.text("downloads_remove_all_title"),

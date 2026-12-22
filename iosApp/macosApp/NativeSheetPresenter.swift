@@ -202,7 +202,10 @@ final class SheetHostingController: NSHostingController<AnyView> {
     static func sheet(rootView: some View, height: CGFloat) -> SheetHostingController {
         let controller = SheetHostingController(rootView: AnyView(EmptyView()))
         controller.rootView = AnyView(
-            rootView.environment(\.setSheetWindowTitle) { [weak controller] in controller?.title = $0 }
+            rootView
+                // A Mac Form defaults to columns, centered in the sheet; grouped lays it out as iOS does.
+                .formStyle(.grouped)
+                .environment(\.setSheetWindowTitle) { [weak controller] in controller?.title = $0 }
         )
         // The window follows its controller's title. Without one it reads "Untitled", also over a sheet that names
         // itself in its content.

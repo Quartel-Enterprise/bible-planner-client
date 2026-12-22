@@ -85,6 +85,7 @@ struct ChatView: View {
             if let history = model.state?.history {
                 ChatHistoryView(model: model, history: history, strings: strings)
                     .environment(\.locale, localization.locale)
+                    .macSheet(idealWidth: 420, idealHeight: 480)
             }
         }
         .environment(\.locale, localization.locale)
