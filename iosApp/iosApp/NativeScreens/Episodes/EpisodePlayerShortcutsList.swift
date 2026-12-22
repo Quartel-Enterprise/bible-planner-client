@@ -169,7 +169,7 @@ private struct EpisodePlayerNewKey: View {
             .accessibilityLabel(spokenPrompt)
             .onAppear { AccessibilityNotification.Announcement(spokenPrompt).post() }
             #if os(macOS)
-            .background(WindowKeyMonitor(includesControls: true, onKey: handle))
+            .background(WindowKeyMonitor(scope: .pageWithControls, onKey: handle))
             #else
             .focusable()
             .focusEffectDisabled()

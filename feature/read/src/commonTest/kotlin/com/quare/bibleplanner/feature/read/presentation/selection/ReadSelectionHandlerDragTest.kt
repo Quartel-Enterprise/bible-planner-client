@@ -443,6 +443,37 @@ internal class ReadSelectionHandlerDragTest {
     }
 
     @Test
+    fun `GIVEN a phrase of three words WHEN the start handle leaves its first word THEN drops that word`() = runTest {
+        // Given
+        prepareScenario()
+        reader.drag(
+            start = reader.positionInside(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+            end = reader.positionInside(
+                verseNumber = 1,
+                word = "created",
+            ),
+        )
+
+        // When
+        reader.moveHandle(
+            handle = PhraseHandle.START,
+            position = reader.positionAfter(
+                verseNumber = 1,
+                word = "beginning",
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = "God created",
+            actual = reader.selection?.phraseQuote,
+        )
+    }
+
+    @Test
     fun `GIVEN an open phrase WHEN moving the start handle past the end THEN keeps the last word`() = runTest {
         // Given
         prepareScenario()

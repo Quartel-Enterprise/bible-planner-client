@@ -8,6 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.findWordsInVerse
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
@@ -54,6 +57,7 @@ internal fun VerseLine(
     fontSizeSp: Float,
     textStyle: TextStyle,
     placements: VerseTextPlacements,
+    stylusStroke: StylusStrokeState,
     onPhraseEvent: (ReadPhraseUiEvent) -> Unit,
     onTextPress: (positionInRoot: Offset) -> Unit,
     modifier: Modifier = Modifier,
@@ -96,6 +100,17 @@ internal fun VerseLine(
         }
         val handleColor = MaterialTheme.colorScheme.primary
         val underlinedSpans = remember(verse) { verse.getUnderlinedSpans() }
+        // Why: derived, so each frame of the mark's fade redraws it without looking for its words again.
+        val strokeWords by remember(stylusStroke, chapter, verse) {
+            derivedStateOf {
+                stylusStroke.stroke
+                    ?.takeIf { stroke -> stroke.chapter == chapter }
+                    ?.findWordsInVerse(
+                        verseNumber = verse.number,
+                        text = verse.text,
+                    )
+            }
+        }
         Text(
             // Why: the gestures come before the padding, so the gap between two verses still counts as text.
             modifier = Modifier
@@ -111,6 +126,13 @@ internal fun VerseLine(
                 .drawWithContent {
                     drawContent()
                     val layout = placement.layout ?: return@drawWithContent
+                    strokeWords?.let { words ->
+                        drawStylusMark(
+                            layout = layout,
+                            words = words,
+                            color = handleColor.copy(alpha = PHRASE_TINT_ALPHA * stylusStroke.alpha),
+                        )
+                    }
                     underlinedSpans.forEach { span ->
                         drawSelectionUnderline(
                             layout = layout,
@@ -149,6 +171,26 @@ internal fun VerseLine(
     }
 }
 
+private fun DrawScope.drawStylusMark(
+    layout: TextLayoutResult,
+    words: IntRange,
+    color: Color,
+) {
+    // Why: for a frame after the version changes, the layout still is the older text's.
+    if (words.last >= layout.layoutInput.text.length) return
+    layout
+        .getLineRects(
+            start = words.first,
+            endExclusive = words.last + 1,
+        ).forEach { rect ->
+            drawRect(
+                color = color,
+                topLeft = rect.topLeft,
+                size = rect.size,
+            )
+        }
+}
+
 private fun VerseUiModel.getUnderlinedSpans(): List<VersePhraseSpanUiModel> = if (isSelected) {
     listOf(
         VersePhraseSpanUiModel(
@@ -173,38 +215,27 @@ private fun DrawScope.drawSelectionUnderline(
     val dotWidthPx = selectionUnderlineDotWidth.toPx()
     val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dotWidthPx, selectionUnderlineDotGap.toPx()))
     val firstLine = layout.getLineForOffset(span.start)
-    val lastLine = layout.getLineForOffset(end - 1)
-    for (lineIndex in firstLine..lastLine) {
-        val y = layout.getLineBaseline(lineIndex) + offsetPx
-        drawLine(
-            color = color,
-            start = Offset(
-                x = if (lineIndex == firstLine) {
-                    layout.getHorizontalPosition(
-                        offset = span.start,
-                        usePrimaryDirection = true,
-                    )
-                } else {
-                    layout.getLineLeft(lineIndex)
-                },
-                y = y,
-            ),
-            end = Offset(
-                x = if (lineIndex == lastLine) {
-                    layout.getHorizontalPositionInLine(
-                        offset = end,
-                        line = lineIndex,
-                    )
-                } else {
-                    layout.getLineRight(lineIndex)
-                },
-                y = y,
-            ),
-            strokeWidth = dotWidthPx,
-            cap = StrokeCap.Round,
-            pathEffect = pathEffect,
-        )
-    }
+    layout
+        .getLineRects(
+            start = span.start,
+            endExclusive = end,
+        ).forEachIndexed { index, rect ->
+            val y = layout.getLineBaseline(firstLine + index) + offsetPx
+            drawLine(
+                color = color,
+                start = Offset(
+                    x = rect.left,
+                    y = y,
+                ),
+                end = Offset(
+                    x = rect.right,
+                    y = y,
+                ),
+                strokeWidth = dotWidthPx,
+                cap = StrokeCap.Round,
+                pathEffect = pathEffect,
+            )
+        }
 }
 
 /*

@@ -1,22 +1,17 @@
 package com.quare.bibleplanner.e2e
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.TextLayoutResult
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -207,28 +202,6 @@ internal class PhraseHighlightFlowUiTest {
     private fun ComposeUiTest.tapWord(offset: Int) {
         val point = verseText().getPointInWord(offset = offset)
         verseText().performTouchInput { click(point) }
-    }
-
-    // Why: the row merges its number and its words, and only the words' own node answers for where a word is.
-    private fun ComposeUiTest.verseText(): SemanticsNodeInteraction = onAllNodes(
-        matcher = hasText(VERSE) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-        useUnmergedTree = true,
-    ).onFirst()
-
-    private fun SemanticsNodeInteraction.getPointInWord(offset: Int): Offset =
-        getTextLayout().getBoundingBox(offset).center
-
-    // Why: a handle hangs under the line, right below where the phrase starts or ends.
-    private fun SemanticsNodeInteraction.getPointBelowOffset(offset: Int): Offset =
-        getTextLayout().getBoundingBox(offset - 1).bottomRight
-
-    private fun SemanticsNodeInteraction.getTextLayout(): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
-        return layouts.single()
     }
 
     private suspend fun Koin.highlightTheFirstWord() {
