@@ -630,7 +630,12 @@ with the SwiftUI screens, without Compose:
   or the transcript in their place. The page draws its own way out on the stage, so only the wide layout (an iPad, the
   Mac) keeps the page's bar (`EpisodePlayerScreenModel.setBarHidden`). An iPhone on its side fills the screen with the
   video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
-  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. The gear opens the settings root
+  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. Where there are two columns (an iPad
+  on its side, the Mac), theater mode (`EpisodeWatchTheaterPage`) puts the video across both, the details and the tabs
+  under it, all in one scroll; the stage's button, its menu and T turn it on and off. It follows the shared
+  `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
+  column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button alone, and never on a fold. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.

@@ -6,7 +6,11 @@ The theater mode of the episode player, which gives the video the full width of 
 
 ## When it fires
 
-Where the player has two columns: a click on the theater mode button of the video's bar, on the "Theater mode" or "Default view" entry of the video's right-click menu, or the `T` key on the web.
+Where the player has two columns (a wide web page, an Android tablet or an iPad on its side, a wide Mac window), and a video to widen:
+
+- a tap or click on the theater mode button of the video's bar, on every platform;
+- the "Theater mode" or "Default view" entry of the video's menu (a right-click, or a long press on an iPad), on the web, the iPad and the Mac;
+- the `T` key, on the web, the Mac and an iPad with a keyboard.
 
 ## Trigger source
 
