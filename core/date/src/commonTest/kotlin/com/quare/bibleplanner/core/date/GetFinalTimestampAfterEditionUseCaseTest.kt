@@ -2,19 +2,20 @@ package com.quare.bibleplanner.core.date
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 internal class GetFinalTimestampAfterEditionUseCaseTest {
     private val newYork = TimeZoneContext.System.get("America/New_York")
     private val saoPaulo = TimeZoneContext.System.get("America/Sao_Paulo")
-    private val halfPastNine = 9.hours + 30.minutes
+    private val halfPastNine = LocalTime(
+        hour = 9,
+        minute = 30,
+    )
     private lateinit var getFinalTimestampAfterEdition: GetFinalTimestampAfterEditionUseCase
 
     @Test
@@ -26,7 +27,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
         // When
         val timestamp = getFinalTimestampAfterEdition(
             selectedLocalDate = springForward,
-            eventDuration = halfPastNine,
+            timeOfDay = halfPastNine,
         )
 
         // Then
@@ -42,7 +43,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
         // When
         val timestamp = getFinalTimestampAfterEdition(
             selectedLocalDate = fallBack,
-            eventDuration = halfPastNine,
+            timeOfDay = halfPastNine,
         )
 
         // Then
@@ -58,7 +59,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
         // When
         val timestamp = getFinalTimestampAfterEdition(
             selectedLocalDate = ordinaryDay,
-            eventDuration = halfPastNine,
+            timeOfDay = halfPastNine,
         )
 
         // Then
@@ -72,10 +73,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
         val dayWithoutMidnight = LocalDate.parse("2018-11-04")
 
         // When
-        val timestamp = getFinalTimestampAfterEdition(
-            selectedLocalDate = dayWithoutMidnight,
-            eventDuration = Duration.ZERO,
-        )
+        val timestamp = getFinalTimestampAfterEdition(selectedLocalDate = dayWithoutMidnight)
 
         // Then
         assertEquals(Instant.parse("2018-11-04T03:00:00Z").toEpochMilliseconds(), timestamp)
@@ -91,7 +89,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
         // When
         val timestamp = getFinalTimestampAfterEdition(
             selectedLocalDate = ordinaryDay,
-            eventDuration = halfPastNine,
+            timeOfDay = halfPastNine,
         )
 
         // Then
