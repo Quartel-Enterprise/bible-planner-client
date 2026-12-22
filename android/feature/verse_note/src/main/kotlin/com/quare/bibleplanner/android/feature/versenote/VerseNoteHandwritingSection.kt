@@ -12,11 +12,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasBar
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasBox
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasState
 import com.quare.bibleplanner.android.notedrawing.canvas.UnavailableNoteCanvasMessage
-import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiState
 
 @Composable
@@ -24,7 +22,6 @@ internal fun VerseNoteHandwritingSection(
     uiState: VerseNoteUiState,
     canvasState: NoteCanvasState,
     canvasMinHeight: Dp,
-    onEvent: (VerseNoteUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -44,10 +41,6 @@ internal fun VerseNoteHandwritingSection(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            NoteCanvasBar(
-                state = canvasState,
-                onClearClick = { onEvent(VerseNoteUiEvent.OnClearDrawingClick) },
-            )
         } else {
             UnavailableNoteCanvasMessage(
                 drawingStatus = uiState.drawingStatus,

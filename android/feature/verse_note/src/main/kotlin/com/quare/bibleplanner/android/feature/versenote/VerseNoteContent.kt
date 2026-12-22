@@ -26,6 +26,7 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.sheet.SheetForm
 import com.quare.bibleplanner.android.designsystem.text.SyncedTextFieldState
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
+import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasBar
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasState
 import com.quare.bibleplanner.android.notedrawing.canvas.rememberNoteCanvasState
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
@@ -55,6 +56,9 @@ internal fun VerseNoteContent(
     )
     val sheetForm = LocalSheetForm.current
     val isShort = sheetForm == SheetForm.SIDE_CARD || rememberTabletopFold(foldLayoutMinWidth) != null
+    val hasCanvas = uiState.isDrawingEditable && uiState.inputMode == VerseNoteInputMode.HANDWRITING
+    // Why: under the tools like in the text's page, except where the page is too short to spare its height to it.
+    val isDeleteInFooter = uiState.isExisting && hasCanvas && !isShort
     val reference = getVerseReferenceLabel(
         bookId = uiState.bookId,
         chapterNumber = uiState.chapterNumber,
@@ -77,12 +81,29 @@ internal fun VerseNoteContent(
                 },
             )
         },
+        // Why: a drag on the canvas draws instead of scrolling, so a tall drawing must not push the tools out of reach.
+        footer = if (hasCanvas) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NoteCanvasBar(
+                        state = canvasState,
+                        onClearClick = { onEvent(VerseNoteUiEvent.OnClearDrawingClick) },
+                    )
+                    if (isDeleteInFooter) {
+                        DeleteButton(onClick = { onEvent(VerseNoteUiEvent.OnDeleteClick) })
+                    }
+                }
+            }
+        } else {
+            null
+        },
     ) { sheetCloseGuard ->
         VerseNoteEditorContent(
             uiState = uiState,
             synced = synced,
             canvasState = canvasState,
             isShort = isShort,
+            hasDeleteButton = uiState.isExisting && !isDeleteInFooter,
             onEvent = onEvent,
         )
         VerseNoteDialogOverlay(
@@ -114,6 +135,7 @@ private fun VerseNoteEditorContent(
     synced: SyncedTextFieldState,
     canvasState: NoteCanvasState,
     isShort: Boolean,
+    hasDeleteButton: Boolean,
     onEvent: (VerseNoteUiEvent) -> Unit,
 ) {
     val minHeight = if (isShort) shortPageMinHeight else pageMinHeight
@@ -136,10 +158,9 @@ private fun VerseNoteEditorContent(
                 uiState = uiState,
                 canvasState = canvasState,
                 canvasMinHeight = minHeight,
-                onEvent = onEvent,
             )
         }
-        if (uiState.isExisting) {
+        if (hasDeleteButton) {
             DeleteButton(onClick = { onEvent(VerseNoteUiEvent.OnDeleteClick) })
         }
     }

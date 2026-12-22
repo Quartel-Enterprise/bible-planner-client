@@ -13,12 +13,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 
+private const val LIGHT_THEME_MIN_LUMINANCE = 0.5f
 private val cardWidth = 360.dp
 private val cardMargin = 8.dp
 private val cardShape = RoundedCornerShape(28.dp)
@@ -43,8 +46,15 @@ internal fun SheetSideCard(
             decorFitsSystemWindows = false,
         ),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
+        val view = LocalView.current
+        val isThemeLight = MaterialTheme.colorScheme.surface.luminance() > LIGHT_THEME_MIN_LUMINANCE
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                window.setDimAmount(0f)
+                // Why: the dialog's window owns the status bar while it is open, and it stands over the page's own color.
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = isThemeLight
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()

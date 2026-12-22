@@ -26,11 +26,13 @@ import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 
 private val horizontalPadding = 16.dp
+private val bottomPadding = 16.dp
 
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
  * through it too, and a second tap while the sheet leaves does not pop the screen below. A header action takes the place
- * of the close button, except in the card at the side, which has nothing else to close it by touch.
+ * of the close button, except in the card at the side, which has nothing else to close it by touch. The footer stays in
+ * reach while the content scrolls.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +43,7 @@ fun AppModalBottomSheet(
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     snackbarHostState: SnackbarHostState? = null,
     headerAction: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.(sheetCloseGuard: SheetCloseGuard) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
@@ -55,24 +58,40 @@ fun AppModalBottomSheet(
     ) {
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {
-            Column(
-                modifier = Modifier
-                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(
-                        start = horizontalPadding,
-                        end = horizontalPadding,
-                        bottom = 16.dp,
-                    ),
-            ) {
-                SheetHeader(
-                    title = title,
-                    subtitle = subtitle,
-                    onClose = onClose.takeIf { hasCloseButton },
-                    action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
-                )
-                content(sheetCloseGuard)
+            Column(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
+                Column(
+                    modifier = Modifier
+                        .weight(
+                            weight = 1f,
+                            fill = false,
+                        ).fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            bottom = if (footer == null) bottomPadding else 0.dp,
+                        ),
+                ) {
+                    SheetHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        onClose = onClose.takeIf { hasCloseButton },
+                        action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
+                    )
+                    content(sheetCloseGuard)
+                }
+                footer?.let { safeFooter ->
+                    Box(
+                        modifier = Modifier.padding(
+                            start = horizontalPadding,
+                            top = 12.dp,
+                            end = horizontalPadding,
+                            bottom = bottomPadding,
+                        ),
+                    ) {
+                        safeFooter()
+                    }
+                }
             }
             snackbarHostState?.let { safeSnackbarHostState ->
                 SnackbarHost(
