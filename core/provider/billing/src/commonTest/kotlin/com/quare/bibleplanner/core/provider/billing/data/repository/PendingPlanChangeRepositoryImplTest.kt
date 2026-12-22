@@ -5,32 +5,25 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.systemTimeZone
-import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Instant
 
 internal class PendingPlanChangeRepositoryImplTest {
-    private val effectiveDate = LocalDateTime.parse("2027-01-15T10:00")
-    private val effectiveAt = effectiveDate.toTimestampIn(systemTimeZone)
+    private val effectiveAt = 1_800_007_200_000L
     private val pendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
-        effectiveDate = effectiveDate,
+        effectiveTimestamp = effectiveAt,
     )
 
     private lateinit var repository: PendingPlanChangeRepositoryImpl
+    private lateinit var dataStore: FakePreferencesDataStore
 
     @Test
     fun `GIVEN nothing saved WHEN observing THEN emits null`() = runTest {
@@ -67,7 +60,7 @@ internal class PendingPlanChangeRepositoryImplTest {
         val latest = PendingPlanChange(
             targetPlan = ProPlanType.MONTHLY,
             fromProductIdentifier = ANNUAL_PRODUCT,
-            effectiveDate = LocalDateTime.parse("2027-06-01T08:30:15"),
+            effectiveTimestamp = 1_811_838_615_000L,
         )
         repository.save(pendingPlanChange)
         repository.save(latest)
@@ -96,26 +89,35 @@ internal class PendingPlanChangeRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a change saved before a trip to another time zone WHEN observing THEN reads its renewal there`() =
-        runTest {
-            // Given
-            val otherZone = TimeZoneContext.System.get("Asia/Tokyo")
-            prepareScenario(
-                stored = createStored(targetPlan = ProPlanType.ANNUAL.name),
-                localDateTimeProvider = { timestamp ->
-                    Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(otherZone)
-                },
-            )
+    fun `GIVEN a stored change WHEN observing THEN emits its renewal as it was stored`() = runTest {
+        // Given
+        prepareScenario(stored = createStored(targetPlan = ProPlanType.ANNUAL.name))
 
-            // When
-            val pending = repository.observe().first()
+        // When
+        val pending = repository.observe().first()
 
-            // Then
-            assertEquals(
-                expected = Instant.fromEpochMilliseconds(effectiveAt).toLocalDateTime(otherZone),
-                actual = pending?.effectiveDate,
-            )
-        }
+        // Then
+        assertEquals(
+            expected = effectiveAt,
+            actual = pending?.effectiveTimestamp,
+        )
+    }
+
+    @Test
+    fun `GIVEN a stored change WHEN saving it back THEN keeps its renewal instant`() = runTest {
+        // Given
+        prepareScenario(stored = createStored(targetPlan = ProPlanType.ANNUAL.name))
+        val pending = checkNotNull(repository.observe().first())
+
+        // When
+        repository.save(pending)
+
+        // Then
+        assertEquals(
+            expected = effectiveAt,
+            actual = dataStore.data.first()[longPreferencesKey(EFFECTIVE_AT_KEY)],
+        )
+    }
 
     @Test
     fun `GIVEN a stored target that is not a plan WHEN observing THEN emits null`() = runTest {
@@ -152,16 +154,9 @@ internal class PendingPlanChangeRepositoryImplTest {
         this[longPreferencesKey(EFFECTIVE_AT_KEY)] = effectiveAt
     }
 
-    private fun prepareScenario(
-        stored: Preferences,
-        localDateTimeProvider: LocalDateTimeProvider = LocalDateTimeProvider { timestamp ->
-            Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(systemTimeZone)
-        },
-    ) {
-        repository = PendingPlanChangeRepositoryImpl(
-            dataStore = FakePreferencesDataStore(initial = stored),
-            localDateTimeProvider = localDateTimeProvider,
-        )
+    private fun prepareScenario(stored: Preferences) {
+        dataStore = FakePreferencesDataStore(initial = stored)
+        repository = PendingPlanChangeRepositoryImpl(dataStore = dataStore)
     }
 
     private companion object {

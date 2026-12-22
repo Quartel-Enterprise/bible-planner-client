@@ -77,8 +77,8 @@ internal class SupportDiagnosticsMapperTest {
         val subscriptionStatus = SubscriptionStatus.Pro(
             planType = ProPlanType.ANNUAL,
             productIdentifier = "bibleplanner.premium:bibleplanner-premium-year",
-            purchaseDate = null,
-            expirationDate = null,
+            purchaseTimestamp = null,
+            expirationTimestamp = null,
             willRenew = false,
             store = PurchaseStore.APP_STORE,
             managementUrl = null,

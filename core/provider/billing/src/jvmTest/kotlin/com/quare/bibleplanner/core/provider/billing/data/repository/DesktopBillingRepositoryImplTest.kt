@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.billing.data.repository
 
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfig
 import com.quare.bibleplanner.core.provider.billing.data.datasource.RevenueCatRestDataSource
 import com.quare.bibleplanner.core.provider.billing.data.dto.OfferingDto
@@ -25,13 +24,10 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionSta
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.time.Instant
 
 private const val MONTHLY_PACKAGE_IDENTIFIER = $$"$rc_monthly"
 private const val ANNUAL_PACKAGE_IDENTIFIER = $$"$rc_annual"
@@ -223,9 +219,6 @@ internal class DesktopBillingRepositoryImplTest {
         repository = DesktopBillingRepositoryImpl(
             revenueCatRestDataSource = revenueCatRestDataSource,
             subscriptionStatusMapper = SubscriptionStatusMapper(
-                localDateTimeProvider = LocalDateTimeProvider { timestamp ->
-                    Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
-                },
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 proEntitlementMapper = ProEntitlementMapper(EpochMillisMapper()),
                 epochMillisMapper = EpochMillisMapper(),
