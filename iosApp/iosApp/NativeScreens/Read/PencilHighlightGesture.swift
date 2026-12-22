@@ -1,16 +1,18 @@
 #if os(iOS)
+import PencilKit
 import Shared
 import SwiftUI
 
 /// An Apple Pencil drawn over the verses, which highlights the words from where it went down to where it lifts. A finger
-/// never reaches it, and away from the words it only keeps the Pencil from scrolling the text.
+/// never reaches it, and away from the words it only keeps the Pencil from scrolling the text. A canvas is out of its
+/// reach, wherever it is: the Pencil writes there.
 struct PencilHighlightGesture: UIGestureRecognizerRepresentable {
     final class Coordinator: PhraseGestureCoordinator {
         /// The words the Pencil went down on, or nothing away from them.
         private(set) var start: (chapter: ChapterRef, position: VersePosition)?
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard gestureRecognizer.numberOfTouches == 0 else { return false }
+            guard gestureRecognizer.numberOfTouches == 0, touch.view?.isInCanvas != true else { return false }
             let point = converter.convert(globalPoint: touch.location(in: nil), to: .local)
             guard context.handle(at: point, reach: PhraseHandleReach.drag) == nil else { return false }
             start = context.placements.strokeStart(at: point)
@@ -83,6 +85,13 @@ struct PencilHighlightGesture: UIGestureRecognizerRepresentable {
         default:
             stroke.clear()
         }
+    }
+}
+
+extension UIView {
+    /// Whether this view is what a Pencil writes on, or a part of it.
+    var isInCanvas: Bool {
+        sequence(first: self, next: \.superview).contains { $0 is PKCanvasView }
     }
 }
 #endif

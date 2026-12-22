@@ -356,8 +356,9 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   scroll waits for it and stays still during the stroke, SwiftUI's own recognizer doesn't wait, and it waits for the
   swipe back from the screen's edge. It sends where the stroke began and ended (`OnStylusStroke`), and until then
   `PencilStrokeMark` marks the words the shared `findWordsInVerse` gives, the ones the highlight will cover. The mark is
-  drawn over the words and not in their text, whose layout would change under the Pencil. A finger's tap or hold that
-  shares the screen with a stroke is taken for the resting hand and selects nothing.
+  drawn over the words and not in their text, whose layout would change under the Pencil. The recognizer refuses a touch
+  on a `PKCanvasView`, where the Pencil writes, so a canvas over the reader needs nothing of it. A finger's tap or hold
+  that shares the screen with a stroke is taken for the resting hand and selects nothing.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish

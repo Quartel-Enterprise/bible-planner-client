@@ -10,9 +10,8 @@ internal class PhraseFragmentFactory {
         selection: PhraseSelection,
         textByVerse: Map<Int, String>,
     ): List<PhraseFragment> {
-        val first = minOf(selection.start, selection.end)
-        val last = maxOf(selection.start, selection.end)
-        return (first.verseNumber..last.verseNumber).mapNotNull { verseNumber ->
+        val (start, end) = listOf(selection.start, selection.end).sorted()
+        return (start.verseNumber..end.verseNumber).mapNotNull { verseNumber ->
             val text = textByVerse[verseNumber] ?: return@mapNotNull null
             selection
                 .findWordsInVerse(

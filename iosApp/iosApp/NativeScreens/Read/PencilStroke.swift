@@ -6,10 +6,13 @@ import SwiftUI
 @Observable
 final class PencilStroke {
     private static let fade: Animation = .easeOut(duration: 0.25)
+    /// How long after the Pencil the hand may leave the screen.
+    private static let handLift: TimeInterval = 0.5
 
     private(set) var phrase: PhraseSelection?
     /// Apart from `phrase`, which changes at every word, for what only waits for the stroke to end.
     private(set) var isActive = false
+    @ObservationIgnored private var strokeEnd: TimeInterval = 0
     @ObservationIgnored private var isDown = false
     @ObservationIgnored private var lastLift: TimeInterval = 0
 
@@ -25,12 +28,24 @@ final class PencilStroke {
     /// The color comes a moment later, once it is saved, and the mark fades out over it.
     func lift() {
         withAnimation(Self.fade) { phrase = nil }
-        isActive = false
+        end()
     }
 
     func clear() {
         phrase = nil
+        end()
+    }
+
+    /// Whether a tap that ends now is the hand that rests on the screen during a stroke, for the taps that don't say
+    /// when they began. The Pencil's own tap never is, since it makes no stroke.
+    var isHandResting: Bool {
+        isActive || ProcessInfo.processInfo.systemUptime - strokeEnd < Self.handLift
+    }
+
+    private func end() {
+        guard isActive else { return }
         isActive = false
+        strokeEnd = ProcessInfo.processInfo.systemUptime
     }
 
     func touchDown() {

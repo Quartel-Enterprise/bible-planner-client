@@ -13,7 +13,7 @@ final class PencilStrokeRecognizer: UIGestureRecognizer {
     private var downLocation: CGPoint = .zero
     /// Kept apart from `state`, which stays possible for as long as the swipe back has not given up on the touch.
     private var hasMoved = false
-    private weak var heldPan: UIPanGestureRecognizer?
+    private var heldPans: [UIPanGestureRecognizer] = []
 
     init() {
         super.init(target: nil, action: nil)
@@ -64,8 +64,8 @@ final class PencilStrokeRecognizer: UIGestureRecognizer {
     }
 
     private func release() {
-        heldPan?.isEnabled = true
-        heldPan = nil
+        heldPans.forEach { $0.isEnabled = true }
+        heldPans = []
         if pencil != nil {
             pencil = nil
             onTouchUp()
@@ -73,21 +73,15 @@ final class PencilStrokeRecognizer: UIGestureRecognizer {
     }
 
     private func holdScroll() {
-        guard let pan = (pencil?.view ?? view)?.enclosingScrollView?.panGestureRecognizer, pan.isEnabled else { return }
-        pan.isEnabled = false
-        heldPan = pan
+        heldPans = (pencil?.view ?? view)?.enclosingScrollViews.map(\.panGestureRecognizer).filter(\.isEnabled) ?? []
+        heldPans.forEach { $0.isEnabled = false }
     }
 }
 
 extension UIView {
-    /// The scroll view this view is in, or is.
-    var enclosingScrollView: UIScrollView? {
-        var view: UIView? = self
-        while let current = view {
-            if let scroll = current as? UIScrollView { return scroll }
-            view = current.superview
-        }
-        return nil
+    /// The scroll views this view is in, or is, from the closest one.
+    var enclosingScrollViews: [UIScrollView] {
+        sequence(first: self, next: \.superview).compactMap { $0 as? UIScrollView }
     }
 }
 #endif

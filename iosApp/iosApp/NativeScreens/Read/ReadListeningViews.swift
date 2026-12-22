@@ -181,9 +181,11 @@ struct ReadListeningVerseRow: View {
             pencilStroke: placements.pencilStroke,
             strings: strings,
             onTap: {
+                guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnVerseClick(chapter: chapter.chapter, verseNumber: verse.number))
             },
             onNoteTap: { noteMark in
+                guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnNoteIconClick(chapter: chapter.chapter, noteMark: noteMark))
             }
         )
