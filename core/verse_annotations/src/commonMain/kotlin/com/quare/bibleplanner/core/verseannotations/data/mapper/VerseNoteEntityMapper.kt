@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.verseannotations.data.mapper
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.provider.room.entity.UNKNOWN_DRAWING_UPDATED_AT
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseNoteVerseEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseNoteWithVerses
@@ -17,6 +18,8 @@ internal class VerseNoteEntityMapper {
         ),
         verseNumbers = relation.verses.sortedBy { it.position }.map { it.verseNumber },
         text = relation.note.text,
+        drawingUpdatedAtEpochMillis = relation.note.drawingUpdatedAtEpochMillis
+            .takeUnless { it == UNKNOWN_DRAWING_UPDATED_AT },
         createdAtEpochMillis = relation.note.createdAtEpochMillis,
         updatedAtEpochMillis = relation.note.updatedAtEpochMillis,
     )
@@ -30,6 +33,7 @@ internal class VerseNoteEntityMapper {
         bookId = note.chapter.bookId.name,
         chapterNumber = note.chapter.chapterNumber,
         text = note.text,
+        drawingUpdatedAtEpochMillis = note.drawingUpdatedAtEpochMillis,
         isDeleted = false,
         createdAtEpochMillis = note.createdAtEpochMillis,
         updatedAtEpochMillis = note.updatedAtEpochMillis,

@@ -170,6 +170,7 @@ private fun createReadUiState(
                             noteId = "note",
                             noteVerseNumbers = listOf(NOTED_VERSE),
                             position = VerseNoteMarkPosition.SINGLE,
+                            isHandwritten = false,
                         ).takeIf { isAnnotated && number == NOTED_VERSE },
                     )
                 },

@@ -3,13 +3,17 @@ package com.quare.bibleplanner.feature.verse.addnote.presentation
 import com.quare.bibleplanner.core.books.domain.model.VersesShareContentModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
-import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
+import com.quare.bibleplanner.core.verseannotations.domain.model.SaveVerseNoteResult
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.feature.verse.addnote.fake.drawingContent
+import com.quare.bibleplanner.feature.verse.addnote.fake.testChapter
+import com.quare.bibleplanner.feature.verse.addnote.fake.verseNote
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,11 +30,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class VerseNoteViewModelTest {
-    private val testChapter = ChapterRef(
-        bibleVersionId = "ACF",
-        bookId = BookId.GEN,
-        chapterNumber = 3,
-    )
     private val testDispatcher = UnconfinedTestDispatcher()
     private val verseNumbers = listOf(1, 2)
     private lateinit var viewModel: VerseNoteViewModel
@@ -70,7 +69,7 @@ internal class VerseNoteViewModelTest {
     @Test
     fun `GIVEN an existing note WHEN opening the editor THEN loads its text`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(existingNote = existingNote())
+        prepareScenario(existingNote = verseNote())
 
         // When
         runCurrent()
@@ -142,7 +141,7 @@ internal class VerseNoteViewModelTest {
     @Test
     fun `GIVEN an existing note WHEN tapping delete THEN asks before deleting it`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(existingNote = existingNote())
+        prepareScenario(existingNote = verseNote())
 
         // When
         viewModel.onEvent(VerseNoteUiEvent.OnDeleteClick)
@@ -158,7 +157,7 @@ internal class VerseNoteViewModelTest {
     fun `GIVEN the delete confirmation WHEN confirming THEN removes the note tracks it and leaves`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(existingNote = existingNote())
+            prepareScenario(existingNote = verseNote())
             viewModel.onEvent(VerseNoteUiEvent.OnDeleteClick)
 
             // When
@@ -182,7 +181,7 @@ internal class VerseNoteViewModelTest {
     fun `GIVEN the delete confirmation WHEN cancelling THEN keeps the note and the editor open`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(existingNote = existingNote())
+            prepareScenario(existingNote = verseNote())
             viewModel.onEvent(VerseNoteUiEvent.OnDeleteClick)
 
             // When
@@ -199,7 +198,7 @@ internal class VerseNoteViewModelTest {
     fun `GIVEN an existing note WHEN opening the editor THEN offers editing and deleting it`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(existingNote = existingNote())
+            prepareScenario(existingNote = verseNote())
 
             // When
             runCurrent()
@@ -239,7 +238,7 @@ internal class VerseNoteViewModelTest {
             // Given
             val pendingWrite = CompletableDeferred<Unit>()
             prepareScenario(
-                existingNote = existingNote(),
+                existingNote = verseNote(),
                 pendingWrite = pendingWrite,
             )
             viewModel.onEvent(VerseNoteUiEvent.OnDeleteClick)
@@ -287,13 +286,13 @@ internal class VerseNoteViewModelTest {
             // Given
             val pendingNote = CompletableDeferred<VerseNote?>()
             prepareScenario(
-                existingNote = existingNote(),
+                existingNote = verseNote(),
                 pendingNote = pendingNote,
             )
             viewModel.onEvent(VerseNoteUiEvent.OnTextChange("Digitado antes"))
 
             // When
-            pendingNote.complete(existingNote())
+            pendingNote.complete(verseNote())
             runCurrent()
 
             // Then
@@ -303,15 +302,6 @@ internal class VerseNoteViewModelTest {
             )
             assertTrue(viewModel.uiState.value.isSaveEnabled)
         }
-
-    private fun existingNote(): VerseNote = VerseNote(
-        id = "note-1",
-        chapter = testChapter,
-        verseNumbers = verseNumbers,
-        text = "Texto original",
-        createdAtEpochMillis = 0L,
-        updatedAtEpochMillis = 0L,
-    )
 
     private fun TestScope.prepareScenario(
         existingNote: VerseNote? = null,
@@ -330,9 +320,13 @@ internal class VerseNoteViewModelTest {
                 noteId = existingNote?.id,
             ),
             getVerseNote = { pendingNote?.await() ?: existingNote },
-            saveVerseNote = { noteId, _, _, text ->
+            saveVerseNote = { noteId, _, _, text, _ ->
                 savedNotes += noteId to text
                 pendingWrite?.await()
+                SaveVerseNoteResult.SAVED
+            },
+            observeNoteDrawing = {
+                flowOf(drawingContent(NoteDrawingStatus.NONE))
             },
             deleteVerseNote = { noteId ->
                 deletedNoteIds += noteId

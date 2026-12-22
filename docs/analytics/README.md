@@ -281,6 +281,13 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [verse_note_deleted](events/verse_note_deleted.md) | P1 | Verse annotations |
 | [verse_note_delete_cancelled](events/verse_note_delete_cancelled.md) | P2 | Verse annotations |
 | [verse_note_icon_clicked](events/verse_note_icon_clicked.md) | P1 | Verse annotations |
+| [verse_note_mode_changed](events/verse_note_mode_changed.md) | P2 | Verse annotations |
+| [verse_note_clear_opened](events/verse_note_clear_opened.md) | P2 | Verse annotations |
+| [verse_note_clear_confirmed](events/verse_note_clear_confirmed.md) | P2 | Verse annotations |
+| [verse_note_clear_cancelled](events/verse_note_clear_cancelled.md) | P2 | Verse annotations |
+| [verse_note_drawing_too_large](events/verse_note_drawing_too_large.md) | P2 | Verse annotations |
+| [margin_note_saved](events/margin_note_saved.md) | P1 | Verse annotations |
+| [margin_note_clicked](events/margin_note_clicked.md) | P2 | Verse annotations |
 | [verses_copied](events/verses_copied.md) | P1 | Verse annotations |
 | [verse_share_opened](events/verse_share_opened.md) | P1 | Verse annotations |
 | [verse_shared](events/verse_shared.md) | P1 | Verse annotations |

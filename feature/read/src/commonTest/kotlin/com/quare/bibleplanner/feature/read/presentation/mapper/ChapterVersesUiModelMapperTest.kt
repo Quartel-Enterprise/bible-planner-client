@@ -17,6 +17,7 @@ internal class ChapterVersesUiModelMapperTest {
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),
+        handwrittenNoteIds = emptySet(),
     )
     private lateinit var mapper: ChapterVersesUiModelMapper
 
@@ -119,6 +120,7 @@ internal class ChapterVersesUiModelMapperTest {
             savedVerseNumbers = setOf(2),
             noteIdByVerse = mapOf(2 to "note-id"),
             noteVerseNumbersById = mapOf("note-id" to listOf(2)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -137,6 +139,7 @@ internal class ChapterVersesUiModelMapperTest {
                     noteId = "note-id",
                     noteVerseNumbers = listOf(2),
                     position = VerseNoteMarkPosition.SINGLE,
+                    isHandwritten = false,
                 ),
             ),
             actual = result.map { it.noteMark },
@@ -161,6 +164,7 @@ internal class ChapterVersesUiModelMapperTest {
                 6 to "long-note",
             ),
             noteVerseNumbersById = mapOf("long-note" to listOf(2, 3, 4, 6)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -222,8 +226,46 @@ internal class ChapterVersesUiModelMapperTest {
                 noteId = "long-note",
                 noteVerseNumbers = listOf(1, 2),
                 position = VerseNoteMarkPosition.LAST,
+                isHandwritten = false,
             ),
             actual = result[1].noteMark,
+        )
+    }
+
+    @Test
+    fun `GIVEN a note written by hand WHEN mapping THEN marks only its verses as handwritten`() {
+        // Given
+        prepareScenario()
+        val verses = (1..3).map { number ->
+            verse(
+                number = number,
+                versions = listOf(ESV),
+            )
+        }
+        val annotations = noAnnotations.copy(
+            noteIdByVerse = mapOf(
+                1 to "drawn-note",
+                2 to "drawn-note",
+                3 to "typed-note",
+            ),
+            noteVerseNumbersById = mapOf(
+                "drawn-note" to listOf(1, 2),
+                "typed-note" to listOf(3),
+            ),
+            handwrittenNoteIds = setOf("drawn-note"),
+        )
+
+        // When
+        val result = mapper.map(
+            versesWithTexts = verses,
+            versionId = ESV,
+            annotations = annotations,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(true, true, false),
+            actual = result.map { it.noteMark?.isHandwritten },
         )
     }
 

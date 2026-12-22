@@ -167,6 +167,33 @@ internal class ObserveChapterAnnotationsUseCaseTest {
             )
         }
 
+    @Test
+    fun `GIVEN typed and handwritten notes WHEN observing the chapter THEN tells which have a drawing`() = runTest {
+        // Given
+        prepareScenario(
+            initialNotes = listOf(
+                note(
+                    id = "typed",
+                    verseNumbers = listOf(4),
+                ),
+                note(
+                    id = "handwritten",
+                    verseNumbers = listOf(5),
+                    drawingUpdatedAt = 10L,
+                ),
+            ),
+        )
+
+        // When
+        val annotations = useCase(testChapter).first()
+
+        // Then
+        assertEquals(
+            expected = setOf("handwritten"),
+            actual = annotations.handwrittenNoteIds,
+        )
+    }
+
     private fun phrases(
         verseNumber: Int,
         ranges: List<VerseHighlightRange> = emptyList(),
@@ -188,7 +215,29 @@ internal class ObserveChapterAnnotationsUseCaseTest {
         verseNumber = verseNumber,
     )
 
-    private fun prepareScenario(initialPhrases: List<VersePhraseHighlights> = emptyList()) {
+    private fun note(
+        id: String,
+        verseNumbers: List<Int>,
+        drawingUpdatedAt: Long? = null,
+    ): VerseNote = VerseNote(
+        id = id,
+        chapter = testChapter,
+        verseNumbers = verseNumbers,
+        text = "Reflexao",
+        drawingUpdatedAtEpochMillis = drawingUpdatedAt,
+        createdAtEpochMillis = 0L,
+        updatedAtEpochMillis = 0L,
+    )
+
+    private fun prepareScenario(
+        initialPhrases: List<VersePhraseHighlights> = emptyList(),
+        initialNotes: List<VerseNote> = listOf(
+            note(
+                id = "note-1",
+                verseNumbers = listOf(4, 5),
+            ),
+        ),
+    ) {
         useCase = ObserveChapterAnnotationsUseCase(
             verseHighlightRepository = FakeVerseHighlightRepository(
                 initialColors = mapOf(verseRef(1) to yellow),
@@ -196,16 +245,7 @@ internal class ObserveChapterAnnotationsUseCaseTest {
             verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(initialPhrases = initialPhrases),
             savedVerseRepository = FakeSavedVerseRepository(initialSavedRefs = setOf(verseRef(2))),
             verseNoteRepository = FakeVerseNoteRepository(
-                initialNotes = listOf(
-                    VerseNote(
-                        id = "note-1",
-                        chapter = testChapter,
-                        verseNumbers = listOf(4, 5),
-                        text = "Reflexao",
-                        createdAtEpochMillis = 0L,
-                        updatedAtEpochMillis = 0L,
-                    ),
-                ),
+                initialNotes = initialNotes,
             ),
         )
     }

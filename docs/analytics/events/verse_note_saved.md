@@ -6,7 +6,7 @@ A note about a passage was written or edited. The completion signal of the note 
 
 ## When it fires
 
-The user taps Save in the verse note editor.
+The user taps Save in the verse note editor and the note is written.
 
 ## Trigger source
 
@@ -19,8 +19,10 @@ The user taps Save in the verse note editor.
 | `note_length` | integer | 128 | Character count of the saved note |
 | `verse_count` | integer | 3 | How many verses the selection covered |
 | `is_existing` | string | `"false"` | Whether the passage already had a note |
+| `has_drawing` | string | `"true"` | Whether the note has something written by hand |
 
 ## Notes
 
-- Saving an emptied note deletes it instead; the event still fires, with `note_length=0`.
+- `note_length=0` with `has_drawing="true"` is a note written only by hand.
+- A drawing over the size limit is not saved and logs [verse_note_drawing_too_large](verse_note_drawing_too_large.md) instead.
 - Distinct from [note_saved](note_saved.md), which is the day-level note on the plan screen.

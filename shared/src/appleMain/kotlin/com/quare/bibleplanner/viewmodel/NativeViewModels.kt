@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.viewmodel
 
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -86,6 +87,7 @@ import com.quare.bibleplanner.feature.studyunlock.presentation.viewmodel.StudyUn
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel.SubscriptionDetailsViewModel
 import com.quare.bibleplanner.feature.syncstatus.presentation.viewmodel.SyncStatusViewModel
 import com.quare.bibleplanner.feature.themeselection.presentation.ThemeSelectionViewModel
+import com.quare.bibleplanner.feature.verse.addnote.presentation.NoteMarginViewModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.VerseNoteViewModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.viewmodel.AnnotationsViewModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.VerseSelectionViewModel
@@ -354,6 +356,12 @@ object NativeViewModels {
     fun createVerseNote(route: VerseNoteNavRoute): ViewModelHolder<VerseNoteViewModel> =
         ViewModelHolder(VerseNoteViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createNoteMargin(chapter: ChapterRef): ViewModelHolder<NoteMarginViewModel> =
+        ViewModelHolder(NoteMarginViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(chapter) }
         }
 
     @Throws(Exception::class)

@@ -1502,6 +1502,7 @@ internal class VerseSelectionViewModelTest {
                                         keySelector = { it.value },
                                         valueTransform = { it.key },
                                     ),
+                                    handwrittenNoteIds = emptySet(),
                                 ),
                             )
                         },

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighlightColor
@@ -172,6 +173,7 @@ internal class AnnotationsFlowUiTest {
             chapter = genesisOne,
             verseNumbers = listOf(5),
             text = NOTE,
+            drawingEdit = NoteDrawingEdit.Keep,
         )
     }
 

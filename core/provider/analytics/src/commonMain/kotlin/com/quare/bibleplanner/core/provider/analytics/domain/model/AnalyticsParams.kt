@@ -41,6 +41,7 @@ object AnalyticsParams {
     const val VERSION_ID = "version_id"
     const val VERSION = "version"
     const val NOTE_LENGTH = "note_length"
+    const val HAS_DRAWING = "has_drawing"
     const val MAX_FREE_NOTES = "max_free_notes"
     const val PERCENT = "percent"
     const val STREAK_DAYS = "streak_days"

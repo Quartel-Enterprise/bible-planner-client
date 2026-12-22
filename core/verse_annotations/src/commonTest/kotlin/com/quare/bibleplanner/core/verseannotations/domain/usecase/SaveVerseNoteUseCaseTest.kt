@@ -2,8 +2,10 @@ package com.quare.bibleplanner.core.verseannotations.domain.usecase
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingEdit
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SaveVerseNoteUseCase
+import com.quare.bibleplanner.core.verseannotations.fake.FakeNoteDrawingRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -32,6 +34,7 @@ internal class SaveVerseNoteUseCaseTest {
             chapter = testChapter,
             verseNumbers = listOf(1, 2),
             text = "  Uma reflexao  ",
+            drawingEdit = NoteDrawingEdit.Keep,
         )
 
         // Then
@@ -62,6 +65,7 @@ internal class SaveVerseNoteUseCaseTest {
             chapter = testChapter,
             verseNumbers = listOf(1, 2, 3),
             text = "Texto editado",
+            drawingEdit = NoteDrawingEdit.Keep,
         )
 
         // Then
@@ -95,6 +99,7 @@ internal class SaveVerseNoteUseCaseTest {
             chapter = testChapter,
             verseNumbers = listOf(1, 2),
             text = "   ",
+            drawingEdit = NoteDrawingEdit.Keep,
         )
 
         // Then
@@ -116,6 +121,7 @@ internal class SaveVerseNoteUseCaseTest {
             chapter = testChapter,
             verseNumbers = listOf(1),
             text = "",
+            drawingEdit = NoteDrawingEdit.Keep,
         )
 
         // Then
@@ -128,6 +134,7 @@ internal class SaveVerseNoteUseCaseTest {
         chapter = testChapter,
         verseNumbers = listOf(1, 2),
         text = "Texto original",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = createdAt,
         updatedAtEpochMillis = createdAt,
     )
@@ -136,6 +143,7 @@ internal class SaveVerseNoteUseCaseTest {
         repository = FakeVerseNoteRepository(initialNotes = listOfNotNull(existingNote))
         useCase = SaveVerseNoteUseCase(
             verseNoteRepository = repository,
+            noteDrawingRepository = FakeNoteDrawingRepository(),
             currentTimestampProvider = { now },
         )
     }
