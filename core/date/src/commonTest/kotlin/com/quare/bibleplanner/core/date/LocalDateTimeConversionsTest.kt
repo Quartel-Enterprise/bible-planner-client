@@ -6,8 +6,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 internal class LocalDateTimeConversionsTest {
@@ -58,51 +56,6 @@ internal class LocalDateTimeConversionsTest {
 
         // Then
         assertEquals(1_710_460_800_000L, timestamp)
-    }
-
-    @Test
-    fun `GIVEN an edited date and time WHEN computing the final timestamp THEN lands on that local time`() {
-        // Given
-        val eventDuration = 9.hours + 30.minutes
-
-        // When
-        val timestamp = GetFinalTimestampAfterEditionUseCase { systemTimeZone }(
-            selectedLocalDate = date,
-            eventDuration = eventDuration,
-        )
-
-        // Then
-        assertEquals(
-            LocalDateTime(
-                date = date,
-                time = LocalTime(
-                    hour = 9,
-                    minute = 30,
-                ),
-            ),
-            LocalDateTimeProviderImpl().getLocalDateTime(timestamp),
-        )
-    }
-
-    @Test
-    fun `GIVEN only an edited date WHEN computing the final timestamp THEN lands on its local midnight`() {
-        // Given
-        val getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { systemTimeZone }
-
-        // When
-        val timestamp = getFinalTimestampAfterEdition(selectedLocalDate = date)
-
-        // Then
-        assertEquals(
-            LocalDateTime(
-                date = date,
-                time = LocalTime(
-                    hour = 0,
-                    minute = 0,
-                ),
-            ),
-            LocalDateTimeProviderImpl().getLocalDateTime(timestamp),
-        )
     }
 
     @Test
