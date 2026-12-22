@@ -20,6 +20,7 @@
 "clear_drawing_confirm" = "Borrar";
 "text_label" = "Texto";
 "margin_title" = "Margen · solo lectura";
+"margin_title_writable" = "Margen";
 "margin_verses" = "v. %@";
 "mode_label" = "Cómo escribir la nota";
 "mode_handwriting" = "A mano";

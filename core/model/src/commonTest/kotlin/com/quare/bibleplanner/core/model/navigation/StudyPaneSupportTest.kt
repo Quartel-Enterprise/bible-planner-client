@@ -92,7 +92,7 @@ internal class StudyPaneSupportTest {
     }
 
     @Test
-    fun `GIVEN a small foldable half opened like a book WHEN getting its support THEN the pane always shows`() {
+    fun `GIVEN a small foldable half opened like a book WHEN getting its support THEN the pane is toggleable`() {
         // Given
         val width = 600f
         val height = 400f
@@ -102,24 +102,6 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = true,
-        )
-
-        // Then
-        assertEquals(StudyPaneSupport.ALWAYS_SHOWN, support)
-    }
-
-    @Test
-    fun `GIVEN a foldable half opened like a book WHEN the other half has a margin page THEN the pane can close`() {
-        // Given
-        val width = 600f
-        val height = 400f
-
-        // When
-        val support = StudyPaneSupport.getForWindow(
-            width = width,
-            height = height,
-            isSplitByVerticalHinge = true,
-            hasMarginPage = true,
         )
 
         // Then
@@ -127,7 +109,7 @@ internal class StudyPaneSupportTest {
     }
 
     @Test
-    fun `GIVEN a large foldable half opened like a book WHEN getting its support THEN the pane always shows`() {
+    fun `GIVEN a large foldable half opened like a book WHEN getting its support THEN the pane is toggleable`() {
         // Given
         val width = 1000f
         val height = 800f
@@ -140,7 +122,7 @@ internal class StudyPaneSupportTest {
         )
 
         // Then
-        assertEquals(StudyPaneSupport.ALWAYS_SHOWN, support)
+        assertEquals(StudyPaneSupport.TOGGLEABLE, support)
     }
 
     @Test
@@ -180,18 +162,6 @@ internal class StudyPaneSupportTest {
     }
 
     @Test
-    fun `GIVEN a pane that always shows WHEN checking whether one kept closed shows THEN it does`() {
-        // Given
-        val support = StudyPaneSupport.ALWAYS_SHOWN
-
-        // When
-        val isPaneShown = support.isPaneShown(isPaneOpen = false)
-
-        // Then
-        assertTrue(isPaneShown)
-    }
-
-    @Test
     fun `GIVEN a wide window with a toggleable pane WHEN selecting verses THEN their panel is beside`() {
         // Given
         val support = StudyPaneSupport.TOGGLEABLE
@@ -208,25 +178,9 @@ internal class StudyPaneSupportTest {
     }
 
     @Test
-    fun `GIVEN a wide foldable split by its hinge WHEN selecting verses THEN their panel is beside`() {
-        // Given
-        val support = StudyPaneSupport.ALWAYS_SHOWN
-        val height = 800f
-
-        // When
-        val isSelectionBeside = support.isSelectionBeside(
-            isWide = true,
-            height = height,
-        )
-
-        // Then
-        assertTrue(isSelectionBeside)
-    }
-
-    @Test
     fun `GIVEN a short wide foldable split by its hinge WHEN selecting verses THEN their panel is beside`() {
         // Given
-        val support = StudyPaneSupport.ALWAYS_SHOWN
+        val support = StudyPaneSupport.TOGGLEABLE
         val height = 400f
 
         // When
@@ -242,7 +196,7 @@ internal class StudyPaneSupportTest {
     @Test
     fun `GIVEN a foldable split by its hinge that is not wide WHEN selecting verses THEN their panel is not beside`() {
         // Given
-        val support = StudyPaneSupport.ALWAYS_SHOWN
+        val support = StudyPaneSupport.TOGGLEABLE
         val height = 800f
 
         // When

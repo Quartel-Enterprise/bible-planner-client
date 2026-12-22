@@ -16,9 +16,8 @@ a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts 
 The chapter study sits beside the reader only where the window can hold a pane and while the person keeps it open.
 `StudyPaneSupport.getForWindow` (`core/model`) is the rule for the window: from 840 wide and 480 tall the pane can be
 opened and closed (`TOGGLEABLE`), and anything smaller has none (`UNAVAILABLE`). A fold standing like a book, or an open
-iPhone Duo on its side, always shows it since the hinge splits the window anyway (`ALWAYS_SHOWN`), unless the UI passes
-`hasMarginPage` because it fills that half with the notes' margin once the study closes, as Android does (`TOGGLEABLE`
-again). The choice is one for the device, starts closed and is
+iPhone Duo on its side, can open and close it at any size: closed, the notes' margin fills the hinge's other side. The
+choice is one for the device, starts closed and is
 kept by `StudyPaneRepository` (`core/chapter_study`): the reader's button writes it through
 `ReadUiEvent.OnStudyPaneToggleClick`, and the root and `ReadViewModel` both read it. `support.isPaneShown(isPaneOpen)`
 is the answer each host gives `AppBackStack.updateLayout`, which adds the companion study over a reader or drops it.
@@ -36,7 +35,7 @@ panel over the bottom. The pane's width is `DayStudyPanelRatio`'s: the share the
 until they do (400 dp on Android, 380 points on an iPad, 300 on a Mac).
 
 On Apple devices the root measures the room its pages have, so the Mac's sidebar doesn't count, and an open iPhone Duo
-held on its side is the fold that always shows the pane, split at the hinge with nothing to drag. The root hands the
+held on its side is split at the hinge with nothing to drag: the study, or the notes margin once closed. The root hands the
 rule's answer to the reader (`StudyPaneSupportAware`), whose toolbar shows the button.
 
 ### Wide dialogs

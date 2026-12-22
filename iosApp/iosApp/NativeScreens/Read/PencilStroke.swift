@@ -14,6 +14,7 @@ final class PencilStroke {
     private(set) var isActive = false
     @ObservationIgnored private var strokeEnd: TimeInterval = 0
     @ObservationIgnored private var isDown = false
+    @ObservationIgnored private var isWritingNote = false
     @ObservationIgnored private var lastLift: TimeInterval = 0
 
     func mark(_ phrase: PhraseSelection) {
@@ -39,7 +40,7 @@ final class PencilStroke {
     /// Whether a tap that ends now is the hand that rests on the screen during a stroke, for the taps that don't say
     /// when they began. The Pencil's own tap never is, since it makes no stroke.
     var isHandResting: Bool {
-        isActive || ProcessInfo.processInfo.systemUptime - strokeEnd < Self.handLift
+        isActive || isWritingNote || ProcessInfo.processInfo.systemUptime - strokeEnd < Self.handLift
     }
 
     private func end() {
@@ -55,6 +56,19 @@ final class PencilStroke {
     func touchUp() {
         isDown = false
         lastLift = ProcessInfo.processInfo.systemUptime
+    }
+
+    /// The Pencil writes in the notes margin, whose canvas keeps its touches from here. The hand that holds it may rest
+    /// on the words all the same.
+    func noteWritingDidChange(_ isWriting: Bool) {
+        guard isWriting != isWritingNote else { return }
+        isWritingNote = isWriting
+        if isWriting {
+            touchDown()
+        } else {
+            strokeEnd = ProcessInfo.processInfo.systemUptime
+            touchUp()
+        }
     }
 
     /// Whether the Pencil was on the screen at any time since `start`: another touch then is the hand that holds it.

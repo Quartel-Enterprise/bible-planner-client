@@ -86,6 +86,7 @@ struct ReadListeningFollower: View {
     let state: ReadUiState
     let pencilStroke: PencilStroke
     @Binding var follow: ReadListeningFollow
+    let noteMargin: ReadNoteMarginModel
     let proxy: ScrollViewProxy
     @State private var isBehind = false
 
@@ -106,6 +107,12 @@ struct ReadListeningFollower: View {
                     scroll(to: verseID)
                 }
             }
+            #if os(iOS)
+            // Scrolling on would drag the margin from under the Pencil. The back-to-verse chip follows again.
+            .onChange(of: noteMargin.strokeCount) {
+                if model.listeningVerseID(in: state) != nil { follow.isFollowing = false }
+            }
+            #endif
             .onChange(of: follow.backToVerseRequest) {
                 if let verseID = model.listeningVerseID(in: state) {
                     scroll(to: verseID)

@@ -70,9 +70,12 @@ private struct ReadContent: View {
     @State private var follow = ReadListeningFollow()
     @State private var rulerBand = ReadingRulerBand()
     @State private var fold = ReaderFold()
-    #if os(macOS)
     @State private var noteMargin = ReadNoteMarginModel()
     @State private var noteMarginColumns: ReadNoteMarginColumns?
+    #if os(iOS)
+    /// Where the fold of an open iPhone Duo crosses the reader, which it does only with the study pane closed.
+    @State private var verticalFold: CGRect?
+    @State private var readerWidth: CGFloat = 0
     #endif
     /// Where the words on screen are, for the touches that select a phrase.
     @State private var placements = VerseTextPlacements()
@@ -88,11 +91,16 @@ private struct ReadContent: View {
             faces: faces
         )
         text(style: style)
+            #if os(iOS)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
+            .background { ReadFoldReader(fold: $verticalFold) }
+            #endif
             // Laid out wide only the text dims: under the listening overlay and inside the safe area, so the
             // navigation bar, the mini player and the pane beside the reader stay lit.
             .overlay {
                 if isPaneRulerShown {
                     ruler(style: style, layout: .pane(showsGrip: Self.showsRulerGrip))
+                        .padding(.trailing, marginPageInset)
                 }
             }
             .rulerPointerFollow(
@@ -134,6 +142,7 @@ private struct ReadContent: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
+                .padding(.trailing, marginPageInset)
                 .animation(.snappy, value: model.dayCompletionBanner.map { ObjectIdentifier($0) })
             }
             .overlay(alignment: .bottomTrailing) {
@@ -141,6 +150,7 @@ private struct ReadContent: View {
                     // Above the listening chip, the finish offer and the day's banner while one shows.
                     rulerBar
                         .padding(.bottom, bottomOverlayHeight)
+                        .padding(.trailing, marginPageInset)
                         .animation(.snappy, value: bottomOverlayHeight)
                 }
             }
@@ -163,6 +173,7 @@ private struct ReadContent: View {
                     listeningStrings: listeningStrings,
                     onPlayerStopped: { follow.isFollowing = true }
                 )
+                .padding(.trailing, marginPageInset)
             }
             .overlay {
                 if state.settings.isRulerEnabled, !model.isWide {
@@ -261,8 +272,10 @@ private struct ReadContent: View {
             chapters(success.chapters, style: style)
         } else if let error = state.content as? any ReadContentUiStateError {
             ReadErrorView(header: state.header, error: error, strings: strings, onEvent: model.send)
+                .padding(.trailing, marginPageInset)
         } else {
             ReadSkeleton(label: strings.text("loading"), maxWidth: readingColumnMaxWidth)
+                .padding(.trailing, marginPageInset)
         }
     }
 
@@ -275,10 +288,25 @@ private struct ReadContent: View {
                     ForEach(rows) { row in
                         rowView(row, chapters: chapters, style: style)
                             .modifier(noteMarginRow(row))
+                            // On each row and not on the list, whose rows have to be as wide as the reader for
+                            // `ReaderScrollPosition` to keep them in place as the window changes.
+                            .modifier(textColumn(horizontalPadding: horizontalPadding))
                     }
                 }
                 .scrollTargetLayout()
-                .modifier(textColumn(horizontalPadding: horizontalPadding))
+                #if os(iOS)
+                .coordinateSpace(.named(ReadNoteMarginLayer.space))
+                .overlay(alignment: .topLeading) {
+                    if let columns = shownNoteMarginColumns {
+                        ReadNoteMarginLayer(
+                            margin: noteMargin,
+                            columns: columns,
+                            strings: VerseNoteText(localization: strings.localization)
+                        )
+                        .padding(.leading, columns.leading + columns.textWidth + columns.gap)
+                    }
+                }
+                #endif
                 // Outside the margins, which a handle at a line's end reaches into.
                 .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
                 // The chapter's end scrolls clear of the ruler's floating bar, and of the hint, which stays until closed.
@@ -296,10 +324,19 @@ private struct ReadContent: View {
                     textInset: horizontalPadding
                 )
             } action: { noteMarginColumns = $0 }
-            .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
-            .onAppear { showNoteMargin(chapters) }
-            .onDisappear { noteMargin.hide() }
+            #else
+            .onChange(of: writableMarginColumns(textInset: horizontalPadding), initial: true) { _, columns in
+                noteMarginColumns = columns
+            }
             #endif
+            .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
+            .onAppear {
+                #if os(iOS)
+                noteMargin.onWritingChange = placements.pencilStroke.noteWritingDidChange
+                #endif
+                showNoteMargin(chapters)
+            }
+            .onDisappear { noteMargin.hide() }
             .onScrollGeometryChange(for: ReaderBarsOnScroll.Metrics.self) { geometry in
                 ReaderBarsOnScroll.Metrics(
                     offset: geometry.contentOffset.y,
@@ -324,6 +361,9 @@ private struct ReadContent: View {
             }
             .onScrollPhaseChange { oldPhase, newPhase in
                 follow.isUserScrolling = newPhase.isScrolling && newPhase != .animating
+                #if os(iOS)
+                if newPhase == .interacting { noteMargin.endWriting() }
+                #endif
                 // Only the reader's own scroll stops following, once it settles with the verse out of view.
                 if newPhase == .idle, oldPhase == .interacting || oldPhase == .decelerating {
                     follow.checkInView(model.listeningVerseID(in: state))
@@ -336,6 +376,7 @@ private struct ReadContent: View {
                     state: state,
                     pencilStroke: placements.pencilStroke,
                     follow: $follow,
+                    noteMargin: noteMargin,
                     proxy: proxy
                 )
             }
@@ -347,18 +388,55 @@ private struct ReadContent: View {
 
     // MARK: Note margin
 
-    #if os(macOS)
-    /// The margin has no place under the ruler, which dims the text around its band, nor beside the study pane; and
-    /// with the note marks off the reader shows no note at all.
+    /// The margin has no place beside the study pane, nor under the ruler, which dims the text around its band; and
+    /// with the note marks off the reader shows no note at all. On an open iPhone Duo it is a page of its own, which
+    /// stays: the ruler dims the text's side alone, and that half would be empty without it.
     private var isNoteMarginOffered: Bool {
-        noteMarginColumns != nil && state.settings.isNoteIconEnabled && !state.settings.isRulerEnabled
-            && !state.isChapterStudyBeside
+        guard noteMarginColumns != nil, !state.isChapterStudyBeside else { return false }
+        return isMarginPageShown || state.settings.isNoteIconEnabled && !state.settings.isRulerEnabled
     }
 
-    /// The columns once a chapter has notes: without any the text stays in the middle.
+    /// Where the margin is written on it is there from the start. On a Mac only once a chapter has notes: without any
+    /// the text stays in the middle.
     private var shownNoteMarginColumns: ReadNoteMarginColumns? {
+        #if os(macOS)
         isNoteMarginOffered && !noteMargin.chaptersWithNotes.isEmpty ? noteMarginColumns : nil
+        #else
+        isNoteMarginOffered ? noteMarginColumns : nil
+        #endif
     }
+
+    /// Whether the margin takes the right half of an open iPhone Duo.
+    private var isMarginPageShown: Bool {
+        #if os(iOS)
+        verticalFold != nil && !state.isChapterStudyBeside
+        #else
+        false
+        #endif
+    }
+
+    /// What the margin's page takes of the reader, for what belongs to the text alone.
+    private var marginPageInset: CGFloat {
+        #if os(iOS)
+        isMarginPageShown ? verticalFold.map { max(readerWidth - $0.minX, 0) } ?? 0 : 0
+        #else
+        0
+        #endif
+    }
+
+    #if os(iOS)
+    private func writableMarginColumns(textInset: CGFloat) -> ReadNoteMarginColumns? {
+        if let verticalFold {
+            return ReadNoteMarginColumns(
+                readerWidth: readerWidth,
+                fold: verticalFold,
+                textWidth: readingColumnMaxWidth,
+                textInset: textInset
+            )
+        }
+        return ReadNoteMarginColumns(readerWidth: readerWidth, textWidth: readingColumnMaxWidth)
+    }
+    #endif
 
     private struct NoteMarginRequest: Equatable {
         let bibleVersionId: String?
@@ -367,12 +445,12 @@ private struct ReadContent: View {
 
     /// What the margin follows, or nil while it isn't offered.
     private func noteMarginRequest(_ chapters: [ReadChapterUiModel]) -> NoteMarginRequest? {
-        guard isNoteMarginOffered else { return nil }
+        guard isNoteMarginOffered || noteMargin.isKeptWhileHidden else { return nil }
         return NoteMarginRequest(bibleVersionId: chapters.first?.chapter.bibleVersionId, rows: rows.map(\.id))
     }
 
     private func showNoteMargin(_ chapters: [ReadChapterUiModel]) {
-        if isNoteMarginOffered {
+        if isNoteMarginOffered || noteMargin.isKeptWhileHidden {
             noteMargin.show(chapters, rows: rows)
         } else {
             noteMargin.hide()
@@ -384,33 +462,19 @@ private struct ReadContent: View {
     }
 
     private func textColumn(horizontalPadding: CGFloat) -> some ViewModifier {
-        ReadTextColumn(textWidth: readingColumnMaxWidth, horizontalPadding: horizontalPadding, margin: shownNoteMarginColumns)
+        ReadTextColumn(
+            textWidth: readingColumnMaxWidth,
+            horizontalPadding: horizontalPadding,
+            margin: shownNoteMarginColumns
+        )
     }
-    #else
-    private func noteMarginRow(_: ReadRow) -> some ViewModifier {
-        EmptyModifier()
-    }
-
-    private func textColumn(horizontalPadding: CGFloat) -> some ViewModifier {
-        ReadTextColumn(textWidth: readingColumnMaxWidth, horizontalPadding: horizontalPadding)
-    }
-    #endif
 
     private func isNoteInMargin(_ chapter: ReadChapterUiModel) -> Bool {
-        #if os(macOS)
         shownNoteMarginColumns != nil && noteMargin.chaptersWithNotes.contains(ReadChapterKey(chapter))
-        #else
-        false
-        #endif
     }
 
-    /// Only the margin needs the heights.
-    private func headingHeightReporter(of row: ReadItemID) -> ((CGFloat) -> Void)? {
-        #if os(macOS)
+    private func headingHeightReporter(of row: ReadItemID) -> (CGFloat) -> Void {
         { noteMargin.setHeadingHeight($0, for: row) }
-        #else
-        nil
-        #endif
     }
 
     @ViewBuilder
@@ -817,27 +881,18 @@ private struct ReadContent: View {
 /// The widest the text gets, so lines stay easy to follow on an iPad or a Mac.
 private let readingColumnMaxWidth: CGFloat = 640
 
-/// The column the text is laid out in: in the middle of the reader, or with the Mac's margin of notes at its right.
+/// The column the text is laid out in: in the middle of the reader, or with the margin of notes at its right.
 private struct ReadTextColumn: ViewModifier {
     let textWidth: CGFloat
     let horizontalPadding: CGFloat
-    #if os(macOS)
     let margin: ReadNoteMarginColumns?
-    #endif
 
     func body(content: Content) -> some View {
-        #if os(macOS)
         content
-            .frame(maxWidth: textWidth + (margin.map { ReadNoteMarginColumns.gap + $0.noteWidth } ?? 0))
+            .frame(maxWidth: margin.map { $0.textWidth + $0.gap + $0.noteWidth } ?? textWidth)
             .padding(.leading, margin?.leading ?? horizontalPadding)
             .padding(.trailing, margin == nil ? horizontalPadding : 0)
             .frame(maxWidth: .infinity, alignment: margin == nil ? .center : .leading)
-        #else
-        content
-            .frame(maxWidth: textWidth)
-            .padding(.horizontal, horizontalPadding)
-            .frame(maxWidth: .infinity)
-        #endif
     }
 }
 
