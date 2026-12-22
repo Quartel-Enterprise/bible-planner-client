@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.factory.HighlightRang
 import com.quare.bibleplanner.core.verseannotations.domain.factory.VersePhraseHighlightsFactory
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
@@ -167,9 +168,9 @@ internal class VerseHighlightRangeRepositoryImpl(
         val stored = getStoredRanges(refs)
         val displaced = stored.filter(::isDisplaced)
         if (displaced.isEmpty()) return
-        val kept = toPhrases(displaced)
-            .mapNotNull(VersePhraseHighlights::displacedHighlight)
-            .filter { highlight -> !hasVerseColor(highlight.ref) }
+        val displacedHighlights = toPhrases(displaced).mapNotNull(VersePhraseHighlights::displacedHighlight)
+        val coloredRefs = loadRefsWithVerseColor(displacedHighlights.map(VerseHighlight::ref))
+        val kept = displacedHighlights.filter { highlight -> highlight.ref !in coloredRefs }
         verseHighlightDao.upsertHighlights(
             kept.map { highlight ->
                 verseHighlightMapper.toPendingEntity(
@@ -185,13 +186,23 @@ internal class VerseHighlightRangeRepositoryImpl(
         )
     }
 
-    private suspend fun hasVerseColor(ref: VerseRef): Boolean = verseHighlightDao
-        .getHighlights(
-            bibleVersionId = ref.chapter.bibleVersionId,
-            bookId = ref.chapter.bookId.name,
-            chapterNumber = ref.chapter.chapterNumber,
-            verseNumbers = listOf(ref.verseNumber),
-        ).any { highlight -> highlight.color != null }
+    private suspend fun loadRefsWithVerseColor(refs: List<VerseRef>): Set<VerseRef> = refs
+        .groupBy(VerseRef::chapter)
+        .flatMap { (chapter, chapterRefs) ->
+            verseHighlightDao
+                .getHighlights(
+                    bibleVersionId = chapter.bibleVersionId,
+                    bookId = chapter.bookId.name,
+                    chapterNumber = chapter.chapterNumber,
+                    verseNumbers = chapterRefs.map(VerseRef::verseNumber),
+                ).filter { highlight -> highlight.color != null }
+                .map { highlight ->
+                    VerseRef(
+                        chapter = chapter,
+                        verseNumber = highlight.verseNumber,
+                    )
+                }
+        }.toSet()
 
     private fun getEditedRanges(
         text: String,

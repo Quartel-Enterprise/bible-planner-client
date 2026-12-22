@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal class VerseHighlightRepositoryImpl(
@@ -18,12 +19,14 @@ internal class VerseHighlightRepositoryImpl(
     private val verseHighlightMapper: VerseHighlightMapper,
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) : VerseHighlightRepository {
+    // Why: both kinds of highlight share a table, so a write of a phrase would re-emit the same verse colours.
     override fun observeChapterHighlights(chapter: ChapterRef): Flow<Map<Int, HighlightColor>> = verseHighlightDao
         .getChapterHighlightsFlow(
             bibleVersionId = chapter.bibleVersionId,
             bookId = chapter.bookId.name,
             chapterNumber = chapter.chapterNumber,
-        ).map { entities ->
+        ).distinctUntilChanged()
+        .map { entities ->
             entities
                 .mapNotNull { entity ->
                     entity.color
@@ -34,6 +37,7 @@ internal class VerseHighlightRepositoryImpl(
 
     override fun observeVersionHighlights(bibleVersionId: String): Flow<List<VerseHighlight>> = verseHighlightDao
         .getVersionHighlightsFlow(bibleVersionId)
+        .distinctUntilChanged()
         .map { entities ->
             entities.mapNotNull { entity ->
                 entity.color

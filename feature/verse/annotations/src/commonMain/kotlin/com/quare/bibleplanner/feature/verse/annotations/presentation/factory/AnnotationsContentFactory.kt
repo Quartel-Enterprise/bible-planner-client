@@ -221,7 +221,8 @@ internal class AnnotationsContentFactory(
 
     private fun DatedAnnotationEntry.matchesType(type: AnnotationTypeFilter): Boolean = when (type) {
         AnnotationTypeFilter.ALL -> true
-        AnnotationTypeFilter.HIGHLIGHTS -> entry.passage.highlightColor != null
+        AnnotationTypeFilter.HIGHLIGHTS ->
+            entry.passage.highlightColor != null || entry.passage.highlightRanges.isNotEmpty()
         AnnotationTypeFilter.SAVED -> entry.passage.isSaved
         AnnotationTypeFilter.NOTES -> entry.passage.note != null
     }

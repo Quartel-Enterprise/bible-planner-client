@@ -30,7 +30,9 @@ internal class VerseHighlightRangeLocalStore(
         )
     }
 
+    // Why: a negative start would share the key of the verse's whole-verse highlight row and overwrite its colour.
     override suspend fun applyRemote(dto: VerseHighlightRangeDto) {
+        if (dto.startOffset < 0) return
         verseHighlightRangeDao.applyRemoteRange(verseHighlightRangeMapper.toEntity(dto))
     }
 

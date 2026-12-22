@@ -84,8 +84,14 @@ internal class HighlightRangePainter {
         text: String,
         other: VerseHighlightRange,
     ): Boolean {
-        val gapStart = minOf(endOffset, other.endOffset)
-        val gapEnd = maxOf(startOffset, other.startOffset)
+        val gapStart = minOf(
+            a = endOffset,
+            b = other.endOffset,
+        )
+        val gapEnd = maxOf(
+            a = startOffset,
+            b = other.startOffset,
+        )
         return gapStart >= gapEnd ||
             !text
                 .substring(
@@ -100,9 +106,9 @@ internal class HighlightRangePainter {
         from: Int,
         to: Int,
     ): VerseHighlightRange? {
-        val letters = (from until to).filter { index -> text[index].isLetterOrDigit() }
-        val first = letters.firstOrNull() ?: return null
-        val end = letters.last() + 1
+        val cut = from until to
+        val first = cut.firstOrNull { index -> text[index].isLetterOrDigit() } ?: return null
+        val end = cut.last { index -> text[index].isLetterOrDigit() } + 1
         return copy(
             startOffset = first,
             endOffset = end,
