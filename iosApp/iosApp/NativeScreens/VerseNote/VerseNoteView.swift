@@ -92,7 +92,7 @@ struct VerseNoteView: View {
                     }
                 }
             }
-            .navigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
+            .sheetNavigationTitle(strings.text(model.state?.isExisting == true ? "edit_title" : "title"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

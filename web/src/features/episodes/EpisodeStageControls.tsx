@@ -82,7 +82,7 @@ function FullScreenButton({ fullScreen, className }: { fullScreen: FullScreen; c
   )
 }
 
-function StageTime({ shown, duration }: { shown: number; duration: number }) {
+export function StageTime({ shown, duration }: { shown: number; duration: number }) {
   return (
     <>
       {clock(shown)} <span className="font-normal text-episode-stage-muted">/ {clock(duration)}</span>

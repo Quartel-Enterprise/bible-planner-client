@@ -1,16 +1,20 @@
 import { LoaderCircle, MonitorPlay } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
+import { WhileSeen } from '@/components/WhileSeen'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodePlayerMessages } from '@/i18n/messages'
+import { useIsTabHidden } from '@/lib/useIsTabHidden'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { EpisodePictureInPictureStage } from './EpisodePictureInPictureStage'
 import { EpisodePlayerDrawer } from './EpisodePlayerSheets'
 import { EpisodePlayerStage } from './EpisodePlayerStage'
 import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
@@ -25,6 +29,7 @@ import { isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFo
 import { supportedShortcuts } from './playerShortcuts'
 import { PlayerShortcutsContext } from './playerShortcutsContext'
 import type { FullScreen, StageActions } from './stageActions'
+import { useEpisodePictureInPicture } from './useEpisodePictureInPicture'
 import { useEscapeForPanel } from './useEscapeForPanel'
 import { usePlayerShortcuts } from './usePlayerShortcuts'
 import { useSkipFeedback } from './useSkipFeedback'
@@ -185,17 +190,15 @@ export function EpisodePlayerContent({ state, events }: Props) {
   useEffect(() => {
     events.handleShownChange(isTop)
   }, [events, isTop])
-  // Why: a hidden tab plays the audio on, so the stage stops following it there and catches up when shown again.
+  const player = state?.status === 'loaded' ? state.player : null
+  const pictureInPicture = useEpisodePictureInPicture(player ?? null, isTop, events)
+  const isTabHidden = useIsTabHidden()
+  const isStageSeen = !isTabHidden || pictureInPicture !== null
+  // Why: a hidden tab plays the audio on, so the stage stops following it there and catches up when shown again, unless
+  // the Picture-in-Picture window draws it meanwhile.
   useEffect(() => {
-    const update = () => {
-      events.handleVisibleChange(!document.hidden)
-    }
-    update()
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [events])
+    events.handleVisibleChange(isStageSeen)
+  }, [events, isStageSeen])
   // Why: closing pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
   const close = () => {
@@ -206,7 +209,6 @@ export function EpisodePlayerContent({ state, events }: Props) {
   const title = titleOf(state, strings.episodePlayer)
   // Why: the reader a reference opens names the player as where it came from, and going back from it closes it.
   useScreenLabel(title || null, close)
-  const player = state?.status === 'loaded' ? state.player : null
   const openSheet = player?.openSheet
   const { ref: fullScreenRef, ...fullScreen } = useFullScreen()
   const pageRef = useRef<HTMLDivElement>(null)
@@ -271,15 +273,18 @@ export function EpisodePlayerContent({ state, events }: Props) {
         {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
           <PlayerShortcutsContext value={shortcuts}>
-            <LoadedPlayer
-              player={player}
-              events={events}
-              actions={actions}
-              isWide={isWide}
-              isPhone={isPhoneWidth}
-              isTouch={isTouch}
-              fullScreenRef={fullScreenRef}
-            />
+            {/* Why: the Picture-in-Picture window follows the episode at every tick, which the hidden page needn't. */}
+            <WhileSeen isSeen={!isTabHidden}>
+              <LoadedPlayer
+                player={player}
+                events={events}
+                actions={actions}
+                isWide={isWide}
+                isPhone={isPhoneWidth}
+                isTouch={isTouch}
+                fullScreenRef={fullScreenRef}
+              />
+            </WhileSeen>
           </PlayerShortcutsContext>
         ) : state?.status === 'stopped' && state.stopped ? (
           <StoppedPlayer stopped={state.stopped} events={events} />
@@ -299,6 +304,17 @@ export function EpisodePlayerContent({ state, events }: Props) {
           events={events}
         />
       )}
+      {player &&
+        pictureInPicture &&
+        createPortal(
+          <EpisodePictureInPictureStage
+            player={player}
+            shortcuts={shortcuts}
+            events={events}
+            keySource={pictureInPicture}
+          />,
+          pictureInPicture.document.body,
+        )}
       {/* Why: the next episode's countdown waits until the person closes the celebration. */}
       {player && (
         <EpisodeSeriesCompletedDialog

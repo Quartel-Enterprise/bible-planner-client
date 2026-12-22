@@ -65,6 +65,11 @@ struct LoginView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 4)
+                    .environment(\.openURL, OpenURLAction { url in
+                        guard let link = LegalLinkAddress.link(of: url) as? LegalLinkPage else { return .systemAction }
+                        model.openLegalDocument(link.page)
+                        return .handled
+                    })
                 Button {
                     model.close(with: LoginUiEventNotNowClick.shared)
                 } label: {

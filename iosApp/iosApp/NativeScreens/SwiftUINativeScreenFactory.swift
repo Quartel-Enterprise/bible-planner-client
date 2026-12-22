@@ -202,6 +202,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         SwiftUIReleaseNotesScreen()
     }
 
+    func createLegalDocumentScreen(route: LegalDocumentNavRoute) -> any NativeScreen {
+        SwiftUILegalDocumentScreen(route: route)
+    }
+
     func createVerseNoteScreen(route: VerseNoteNavRoute) -> any NativeSheetScreen {
         VerseNoteScreens.verseNote(route: route)
     }

@@ -70,6 +70,26 @@ export function supportedShortcuts(
   return shortcuts.filter(({ shortcut }) => !unsupported.has(shortcut as EpisodePlayerShortcutKey))
 }
 
+/** What opens, widens or lists something in the tab behind the Picture-in-Picture window, or may open its paywall. */
+const TAB_SHORTCUTS: ReadonlySet<string> = new Set<EpisodePlayerShortcutKey>([
+  'full_screen',
+  'theater_mode',
+  'minimize',
+  'transcript',
+  'shortcuts_list',
+  'previous_episode',
+])
+
+/** The page's shortcuts that work in its Picture-in-Picture window too; a locked next episode isn't offered there. */
+export function pictureInPictureShortcuts(
+  shortcuts: readonly EpisodePlayerShortcut[],
+  hasOpenNext: boolean,
+): readonly EpisodePlayerShortcut[] {
+  return shortcuts.filter(
+    ({ shortcut }) => !TAB_SHORTCUTS.has(shortcut) && (shortcut !== 'next_episode' || hasOpenNext),
+  )
+}
+
 /** A key as the list draws it: text on each cap, and what a screen reader says when that is a sign. */
 export interface KeyCaps {
   readonly caps: readonly string[]

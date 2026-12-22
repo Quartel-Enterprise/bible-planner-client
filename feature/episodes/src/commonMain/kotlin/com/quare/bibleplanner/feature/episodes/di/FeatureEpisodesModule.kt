@@ -4,8 +4,10 @@ import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
+import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
@@ -63,6 +65,7 @@ import org.koin.dsl.module
 val featureEpisodesModule = module {
     factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
     factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
+    factoryOf(::ObserveSavedFirstBookSeriesUseCase).bind<ObserveSavedFirstBookSeries>()
     factory { LoadEpisodeBookNames { getBookNames() } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodeLanguagePicker)

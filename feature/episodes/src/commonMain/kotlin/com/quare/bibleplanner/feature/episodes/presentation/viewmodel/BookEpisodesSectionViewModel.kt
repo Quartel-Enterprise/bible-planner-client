@@ -14,7 +14,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
-import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -27,13 +27,15 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSe
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // Why: the card of the book's series between its synopsis and its chapters, or a note that it's coming.
@@ -47,12 +49,15 @@ class BookEpisodesSectionViewModel internal constructor(
     route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
     areEpisodesAvailable: AreEpisodesAvailable,
-    observeBookSeries: ObserveBookSeries,
+    observeSavedFirstBookSeries: ObserveSavedFirstBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
 ) : TrackedViewModel<BookEpisodesSectionUiEvent>(trackEvent) {
     val uiState: StateFlow<BookEpisodesSectionUiState>
-        field = MutableStateFlow<BookEpisodesSectionUiState>(BookEpisodesSectionUiState.Hidden)
+        field = MutableStateFlow<BookEpisodesSectionUiState>(
+            // Why: known up front, so the section holds its place from the first frame, or never takes one.
+            if (areEpisodesAvailable()) BookEpisodesSectionUiState.Loading else BookEpisodesSectionUiState.Hidden,
+        )
 
     val uiAction: SharedFlow<BookEpisodesSectionUiAction>
         field = MutableSharedFlow<BookEpisodesSectionUiAction>()
@@ -63,21 +68,25 @@ class BookEpisodesSectionViewModel internal constructor(
     val actionWatcher: FlowWatcher<BookEpisodesSectionUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val bookId = BookId.valueOf(route.bookId)
+
+    // Why: null until the store answers, which may take a request, or never happen offline: only playing asks for it.
+    private val isPro = MutableStateFlow<Boolean?>(null)
     private var input: BookEpisodesSectionInputModel? = null
+    private var continueJob: Job? = null
+    private var isContinueLoading = false
 
     init {
-        val sectionInput = if (areEpisodesAvailable()) {
-            observeInput(
-                observeBookSeries = observeBookSeries,
-                localeObserver = localeObserver,
-                observeIsProUser = observeIsProUser,
-            )
-        } else {
-            flowOf(null)
-        }
-        observe(sectionInput) { latestInput ->
-            input = latestInput
-            uiState.value = latestInput?.let(::toUiState) ?: BookEpisodesSectionUiState.Hidden
+        if (areEpisodesAvailable()) {
+            observe(
+                observeInput(
+                    observeSavedFirstBookSeries = observeSavedFirstBookSeries,
+                    localeObserver = localeObserver,
+                ),
+            ) { latestInput ->
+                input = latestInput
+                uiState.value = toUiState(latestInput)
+            }
+            observe(observeIsProUser()) { latestIsPro -> isPro.value = latestIsPro }
         }
         observe(failureWatcher.observeFailures()) { uiAction.emit(BookEpisodesSectionUiAction.ShowPlaybackFailure) }
     }
@@ -102,18 +111,15 @@ class BookEpisodesSectionViewModel internal constructor(
     }
 
     private fun observeInput(
-        observeBookSeries: ObserveBookSeries,
+        observeSavedFirstBookSeries: ObserveSavedFirstBookSeries,
         localeObserver: EpisodeLocaleObserver,
-        observeIsProUser: ObserveIsProUser,
     ): Flow<BookEpisodesSectionInputModel> = combine(
-        observeBookSeries(bookId),
+        observeSavedFirstBookSeries(bookId),
         localeObserver.observeLocale(),
-        observeIsProUser(),
-    ) { bookSeries, locale, isPro ->
+    ) { bookSeries, locale ->
         BookEpisodesSectionInputModel(
             bookSeries = bookSeries,
             locale = locale,
-            isPro = isPro,
         )
     }
 
@@ -139,18 +145,21 @@ class BookEpisodesSectionViewModel internal constructor(
                     continueAction = continueSelector
                         .findContinueEpisodeOrNull(listOf(bookSeries.seriesProgress))
                         ?.toSeriesContinueUiModel(),
+                    isContinueLoading = isContinueLoading,
                 )
             }
         }
 
     private fun onContinueClick() {
+        // Why: a second tap while the first waits for the store would start the episode twice.
+        if (continueJob?.isActive == true) return
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
-        viewModelScope.launch {
+        continueJob = viewModelScope.launch {
             playbackRequester
                 .requestContinuePlayback(
                     seriesProgress = listOf(seriesProgress),
-                    isPro = currentInput.isPro,
+                    isPro = ::awaitIsProUser,
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.BOOK_DETAILS,
                 )?.let { started ->
@@ -160,5 +169,21 @@ class BookEpisodesSectionViewModel internal constructor(
                     )
                 }
         }
+    }
+
+    /*
+     * Why: a store that hasn't answered isn't a free account, whose tap opens the paywall: the button says it waits, as
+     * a share link to a Pro episode does.
+     */
+    private suspend fun awaitIsProUser(): Boolean = isPro.value ?: run {
+        setContinueLoading(true)
+        val isProUser = isPro.filterNotNull().first()
+        setContinueLoading(false)
+        isProUser
+    }
+
+    private fun setContinueLoading(isLoading: Boolean) {
+        isContinueLoading = isLoading
+        input?.let { latestInput -> uiState.value = toUiState(latestInput) }
     }
 }

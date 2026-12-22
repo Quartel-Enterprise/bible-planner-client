@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutEditUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
@@ -276,9 +277,29 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnShownChange(isShown))
     }
 
-    // Why: whether the page is visible; a hidden tab plays the audio on but draws no stage.
+    // Why: whether the stage is seen, in the page or in its window; a hidden tab plays the audio on but draws no stage.
     fun handleVisibleChange(isVisible: Boolean) {
         send(EpisodePlayerUiEvent.OnVisibleChange(isVisible))
+    }
+
+    /*
+     * Why: only the window opening is sent. Closing it leaves the tab playing, as it plays without the window,
+     * since the page can't tell the person closing it from them refusing the browser's permission for it.
+     */
+    fun handlePictureInPictureEnter() {
+        send(
+            EpisodePlayerUiEvent.OnPictureInPictureChange(
+                isActive = true,
+                isDismissed = false,
+            ),
+        )
+    }
+
+    // Why: control is the EpisodePictureInPictureControl in lower case ("play_pause", "skip_forward").
+    fun handlePictureInPictureControlClick(control: String) {
+        val clicked = EpisodePictureInPictureControl.entries
+            .firstOrNull { entry -> entry.name.lowercase() == control } ?: return
+        send(EpisodePlayerUiEvent.OnPictureInPictureControlClick(clicked))
     }
 
     fun dispose() {

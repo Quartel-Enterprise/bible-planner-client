@@ -1,0 +1,10 @@
+/* Strings of the SwiftUI legal texts screen. */
+
+"privacy_policy" = "Política de Privacidade";
+"terms_of_service" = "Termos de Serviço";
+"last_updated" = "Última atualização: %@";
+"loading" = "Carregando…";
+"load_failed_title" = "Não foi possível carregar esta página";
+"load_failed_body" = "Confira sua conexão e tente de novo.";
+"retry" = "Tentar de novo";
+"back" = "Voltar";
