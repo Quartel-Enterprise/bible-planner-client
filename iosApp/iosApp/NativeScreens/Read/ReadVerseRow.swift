@@ -71,7 +71,6 @@ struct ReadVerseRow: View {
     @ViewBuilder
     private func verseTarget(trailingInset: CGFloat) -> some View {
         let line = verseLine
-            .padding(.vertical, Self.verticalPadding)
             .padding(.trailing, trailingInset)
         #if os(iOS)
         line
@@ -96,7 +95,8 @@ struct ReadVerseRow: View {
         var values: [String] = []
         if verse.highlightColor != nil {
             values.append(strings.text("highlighted"))
-        } else if !verse.highlightRanges.isEmpty {
+        }
+        if !verse.highlightRanges.isEmpty {
             values.append(strings.text("phrase_highlighted"))
         }
         if isListening {
@@ -140,10 +140,12 @@ struct ReadVerseRow: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: VerseTextPlacements.space) } action: { frame in
                     placement.frame = frame
                 }
+                // Inside the words' shape, so the gap between two verses is theirs and not the whole verse's tap.
+                .padding(.vertical, Self.verticalPadding)
+                .contentShape(Rectangle())
         }
     }
 

@@ -174,7 +174,9 @@ private struct PhraseHandleGesture: UIGestureRecognizerRepresentable {
         var grab: PhraseHandleGrab?
 
         /// A touch away from the handles never reaches this recognizer, so the scroll has nothing to wait for.
-        func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // A second finger must not take the handle from the one that holds it.
+            guard gestureRecognizer.numberOfTouches == 0 else { return false }
             let point = converter.convert(globalPoint: touch.location(in: nil), to: .local)
             grab = context.handle(at: point, reach: PhraseHandleReach.drag)
             return grab != nil
