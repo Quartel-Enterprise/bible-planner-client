@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 
 /// A height a sheet rests at, named like UIKit's detents so the shared screens pick the same ones on both platforms.
-/// A Mac sheet doesn't resize by dragging, so it opens at the tallest one it's given.
+/// A Mac sheet has no heights to drag between, so it opens at the tallest one it's given.
 struct SheetDetent {
     let height: CGFloat
 
@@ -42,6 +42,8 @@ enum NativePresentationStyle {
 @Observable
 final class NativePresentation {
     fileprivate(set) var isOnScreen = false
+    /// Closes the screen as Escape does, for its own close button.
+    @ObservationIgnored fileprivate(set) var userDismiss: () -> Void = {}
 }
 
 /// Presents a SwiftUI screen as a sheet of the window, or a dialog layer over it, for a route the shared UI draws as a
@@ -90,6 +92,7 @@ final class NativeSheetPresenter: NSObject {
         self.canUserDismiss = canUserDismiss
         self.onUserDismiss = onUserDismiss
         super.init()
+        presentation.userDismiss = { [weak self] in self?.userDidDismiss() }
         takeCancel(of: controller)
     }
 
@@ -229,8 +232,8 @@ final class SheetHostingController: NSHostingController<AnyView> {
         let controller = SheetHostingController(rootView: rootView)
         // Without one the sheet's window reads "Untitled".
         controller.title = ""
-        // Follows the content, so the sheet grows when an error shows up in it. The bounds keep it from being
-        // dragged to a size that cuts the content, which doesn't scroll.
+        // Follows the content, so the sheet grows when an error shows up in it. AppKit makes the sheet's window
+        // resizable: the bounds hold it at the content's size, since the content doesn't scroll.
         controller.sizingOptions = [.minSize, .maxSize, .preferredContentSize]
         return controller
     }

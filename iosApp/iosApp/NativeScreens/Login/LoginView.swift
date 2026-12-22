@@ -38,6 +38,9 @@ private enum SignInButtonMetrics {
 struct LoginView: View {
     let model: LoginScreenModel
     @State private var localization = NativeLocalization.current()
+    #if os(macOS)
+    @Environment(NativePresentation.self) private var presentation
+    #endif
 
     var body: some View {
         let strings = LoginText(localization: localization)
@@ -58,7 +61,9 @@ struct LoginView: View {
                             .multilineTextAlignment(.center)
                     }
                 } else {
+                    // As tall as the two sign-in buttons, so the Mac sheet opens at about its final size.
                     ProgressView()
+                        .frame(height: SignInButtonMetrics.height * 2 + 14)
                 }
                 Text(strings.termsAgreement)
                     .font(.footnote)
@@ -86,13 +91,15 @@ struct LoginView: View {
         #if os(macOS)
         // A Mac sheet has no swipe to close it, so it shows the close button.
         .overlay(alignment: .topTrailing) {
-            SheetCloseButton(label: strings.text("close")) {
-                model.close(with: LoginUiEventDismissClick.shared)
-            }
-            .buttonStyle(.borderless)
-            .disabled(model.isClosing)
-            .padding(16)
+            // Through the presenter, which still closes the sheet when the ViewModel couldn't be created.
+            SheetCloseButton(label: strings.text("close"), action: presentation.userDismiss)
+                .buttonStyle(.borderless)
+                .disabled(model.isClosing)
+                .padding(16)
+                // VoiceOver reaches it first, as it does a toolbar's close button.
+                .accessibilitySortPriority(1)
         }
+        .accessibilityElement(children: .contain)
         #endif
         .alert(
             strings.text("google_unavailable_title"),
