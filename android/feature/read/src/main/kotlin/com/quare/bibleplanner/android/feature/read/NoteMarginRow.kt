@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.feature.read
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.AlignmentLine
@@ -8,6 +7,8 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import kotlin.math.max
 import kotlin.math.min
 
@@ -15,7 +16,8 @@ private val verseTopLine = HorizontalAlignmentLine(::min)
 
 /*
  * Why: the note stands beside its verse and not beside the heading over it, and has at least the verse's height to be
- * written in. A note taller than its verse pushes the next one down, so both columns always go on together.
+ * written in. A note taller than its verse pushes the next one down, so both columns always go on together. One layout
+ * with or without the margin, so the verse keeps its state when the margin comes and goes, as a selection does.
  */
 @Composable
 internal fun NoteMarginRow(
@@ -24,14 +26,27 @@ internal fun NoteMarginRow(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (placement == null) {
-        Box(modifier = modifier) { content() }
-        return
-    }
     Layout(
         modifier = modifier,
-        contents = listOf(content, { margin(placement.state) }),
+        contents = listOf(content, { if (placement != null) margin(placement.state) }),
     ) { (textMeasurables, marginMeasurables), constraints ->
+        if (placement == null) {
+            val placeable = textMeasurables.single().measure(
+                constraints.copy(
+                    minWidth = 0,
+                    minHeight = 0,
+                ),
+            )
+            return@Layout layout(
+                width = constraints.constrainWidth(placeable.width),
+                height = constraints.constrainHeight(placeable.height),
+            ) {
+                placeable.placeRelative(
+                    x = 0,
+                    y = 0,
+                )
+            }
+        }
         val width = constraints.maxWidth
         // Why: as a pane beside closes, the list is measured once more at its old width, which the new placement exceeds.
         val textWidth = (width - placement.textStart.roundToPx() - placement.textEnd.roundToPx())

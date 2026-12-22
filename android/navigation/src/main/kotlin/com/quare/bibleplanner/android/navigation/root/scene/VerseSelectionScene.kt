@@ -34,29 +34,13 @@ internal class VerseSelectionScene(
     override val content: @Composable () -> Unit = {
         if (isBeside) {
             Row(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = (
-                        foldSplit?.let {
-                            Modifier.width(
-                                it.mainPaneWidth,
-                            )
-                        } ?: Modifier.weight(1f)
-                    ).fillMaxHeight(),
-                ) {
+                val readerWidthModifier = foldSplit?.let { split -> Modifier.width(split.mainPaneWidth) }
+                Box(modifier = (readerWidthModifier ?: Modifier.weight(1f)).fillMaxHeight()) {
                     readerEntry.Content()
                 }
                 PaneGapSpacer(foldSplit)
-                Box(
-                    modifier = (
-                        if (foldSplit ==
-                            null
-                        ) {
-                            Modifier.width(panelWidth)
-                        } else {
-                            Modifier.weight(1f)
-                        }
-                    ).fillMaxHeight(),
-                ) {
+                val panelWidthModifier = if (foldSplit == null) Modifier.width(panelWidth) else Modifier.weight(1f)
+                Box(modifier = panelWidthModifier.fillMaxHeight()) {
                     SelectionContent()
                 }
             }
