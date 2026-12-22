@@ -95,7 +95,7 @@ struct VerseNoteView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
-                        .choiceRowButtonStyle()
+                        .destructiveRowButtonStyle()
                     }
                 }
             }

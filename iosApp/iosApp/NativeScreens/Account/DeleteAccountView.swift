@@ -146,7 +146,7 @@ private struct DeleteAccountForm: View {
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
                 }
-                .choiceRowButtonStyle()
+                .destructiveRowButtonStyle()
                 .disabled(!state.isConfirmEnabled)
             }
         }
