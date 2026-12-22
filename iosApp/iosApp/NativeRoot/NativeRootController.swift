@@ -95,16 +95,20 @@ final class NativeRootController: PlatformViewController {
     #endif
     private var lastState: NativeRootState?
     private var isWide = false
-    /// Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
-    private var fitsWideDialog = false
-    private var readingFraction: CGFloat = 0.4
+    /// The share of the width the reader keeps beside its study, nil until the person drags the divider.
+    private var savedReadingFraction: CGFloat?
+    /// The size the shared root was last told, so a layout pass that changes nothing tells it nothing.
+    private var reportedLayout: ReportedLayout?
     private var theme: Theme?
     private var hasForegrounded = false
     private var lifecycleObservers: [NSObjectProtocol] = []
 
     init(screenFactory: SwiftUINativeScreenFactory) {
         self.screenFactory = screenFactory
-        navigation = NativeRootNavigation(screenFactory: screenFactory)
+        navigation = NativeRootNavigation(
+            defaultStudyPaneWidth: Self.defaultStudyPaneWidth,
+            screenFactory: screenFactory
+        )
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -146,8 +150,8 @@ final class NativeRootController: PlatformViewController {
         addOverlays()
         observeLifecycle()
         watches = [
-            navigation.readingFractionWatcher.observe { [weak self] fraction in
-                self?.readingFraction = CGFloat(fraction.floatValue)
+            navigation.savedReadingFractionWatcher.observe { [weak self] fraction in
+                self?.savedReadingFraction = CGFloat(fraction.floatValue)
                 self?.renderLastState()
             },
             session.themeWatcher.observe { [weak self] theme in
@@ -209,6 +213,19 @@ final class NativeRootController: PlatformViewController {
     private static let wideDialogMinHeight = SheetDetent.large().height
     #endif
 
+    /// How much the study pane takes until the person drags its divider: 380 points on an iPad and 300 on a Mac, plus
+    /// the divider's 20.
+    #if os(iOS)
+    private static let defaultStudyPaneWidth: Float = 400
+    #else
+    private static let defaultStudyPaneWidth: Float = 320
+    #endif
+
+    private struct ReportedLayout: Equatable {
+        let size: CGSize
+        let isSplitByHinge: Bool
+    }
+
     private func didLayout() {
         // AndroidRootNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
         // tabs' sidebar beside the pages.
@@ -221,12 +238,25 @@ final class NativeRootController: PlatformViewController {
         width -= pagesSidebarInset
         layoutPages()
         #endif
-        let isWide = width > 700
+        let isSplitByVerticalHinge = view.verticalFoldFrame != nil
+        // The two sides of a hinge are two panes even on a window under the usual width.
+        let isWide = width > 700 || isSplitByVerticalHinge
+        // Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
         let fitsWideDialog = isWide && view.bounds.height >= Self.wideDialogMinHeight
-        if isWide != self.isWide || fitsWideDialog != self.fitsWideDialog {
-            self.isWide = isWide
-            self.fitsWideDialog = fitsWideDialog
-            navigation.onLayoutChange(isWide: isWide, fitsWideDialog: fitsWideDialog)
+        self.isWide = isWide
+        let layout = ReportedLayout(
+            size: CGSize(width: width, height: view.bounds.height),
+            isSplitByHinge: isSplitByVerticalHinge
+        )
+        if layout != reportedLayout {
+            reportedLayout = layout
+            navigation.onLayoutChange(
+                width: Float(width),
+                height: Float(layout.size.height),
+                isWide: isWide,
+                fitsWideDialog: fitsWideDialog,
+                isSplitByVerticalHinge: layout.isSplitByHinge
+            )
         }
         // A window that crosses the width where a book shows beside the list, or resizes with one there, lays its
         // pages out again.
@@ -327,7 +357,10 @@ final class NativeRootController: PlatformViewController {
         let leaving = retireRecords(keeping: entries)
         // Before the new records, which are handed the width as they are built.
         records.values.forEach { $0.updateWideLayout(isWide: state.isWideLayout(entry: $0.entry)) }
-        entries.forEach { entry in _ = record(for: entry, isWide: state.isWideLayout(entry: entry)) }
+        entries.forEach { entry in
+            record(for: entry, isWide: state.isWideLayout(entry: entry))
+                .updateStudyPaneSupport(state.studyPaneSupport)
+        }
         renderPages(state)
         // The page on top decides how high the snackbar and the card sit.
         view.invalidateLayout()
@@ -425,9 +458,9 @@ final class NativeRootController: PlatformViewController {
                 panel: page.panel.flatMap { records[ObjectIdentifier($0)] },
                 trailingPane: trailingPane?.record,
                 trailingPaneWidth: trailingPane?.width ?? (main.entry.isMain ? bookBeside?.width : nil) ?? 0,
-                isWide: state.isWide,
-                readingFraction: readingFraction,
-                fractionRange: CGFloat(navigation.minReadingFraction)...CGFloat(navigation.maxReadingFraction)
+                isPanelBeside: state.isSelectionBeside,
+                savedReadingFraction: savedReadingFraction,
+                isSplitAtHinge: state.studyPaneSupport == .alwaysShown
             )
             #if os(macOS)
             if isBesideList {
@@ -702,10 +735,21 @@ final class NativeRootController: PlatformViewController {
         } else {
             content = nil
         }
-        let page = NativeRootPageController(main: main, content: content) { [weak self] fraction in
-            self?.readingFraction = fraction
-            self?.navigation.onReadingFractionCommit(fraction: Float(fraction))
-        }
+        let page = NativeRootPageController(
+            main: main,
+            content: content,
+            readingFraction: { [navigation] savedFraction, width in
+                CGFloat(navigation.getReadingFraction(
+                    savedFraction: savedFraction.map { KotlinFloat(float: Float($0)) },
+                    windowWidth: Float(width)
+                ))
+            },
+            // The page keeps the share itself, and the saved one's watcher hands it to the other pages.
+            onReadingFractionCommit: { [weak self] fraction in
+                self?.savedReadingFraction = fraction
+                self?.navigation.onReadingFractionCommit(fraction: Float(fraction))
+            }
+        )
         #if os(iOS)
         (main.screen as? EpisodeMinimizingScreen)?.onMinimizeDrag = { [weak self, weak page] drag in
             guard let self, let page else { return false }

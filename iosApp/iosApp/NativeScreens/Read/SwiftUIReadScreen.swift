@@ -68,7 +68,10 @@ final class ReadScreenModel {
 
     func setWideLayout(_ isWide: Bool) {
         self.isWide = isWide
-        send(ReadUiEventOnStudyPaneSupportChanged(support: isWide ? .toggleable : .unavailable))
+    }
+
+    func setStudyPaneSupport(_ support: StudyPaneSupport) {
+        send(ReadUiEventOnStudyPaneSupportChanged(support: support))
     }
 
     /// The bottom bar's height in points, home indicator included, or zero while vertical reading or a wide layout
@@ -152,7 +155,7 @@ struct ReadChapterKey: Hashable {
 }
 
 /// Hosts the SwiftUI reader in place of the shared Read entry; the root disposes it when the entry leaves the back stack.
-final class SwiftUIReadScreen: NativeWideLayoutScreen {
+final class SwiftUIReadScreen: NativeWideLayoutScreen, StudyPaneSupportAware {
     let viewController: PlatformViewController
     private let model: ReadScreenModel
 
@@ -170,6 +173,10 @@ final class SwiftUIReadScreen: NativeWideLayoutScreen {
 
     func onWideLayoutChange(isWide: Bool) {
         model.setWideLayout(isWide)
+    }
+
+    func onStudyPaneSupportChange(_ support: StudyPaneSupport) {
+        model.setStudyPaneSupport(support)
     }
 
     func dispose() {
