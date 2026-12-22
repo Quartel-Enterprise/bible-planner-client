@@ -221,6 +221,40 @@ internal class AnnotationsContentFactoryTest {
     }
 
     @Test
+    fun `GIVEN a passage with only phrases WHEN filtering by one colour THEN keeps it in each`() {
+        // Given
+        val custom = HighlightColor.Custom(
+            hue = 200,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
+            lightness = 50,
+        )
+        val phrases = samplePassage(phraseColors = listOf(yellow, custom)).toEntry()
+
+        // When
+        val content = factory.create(
+            entries = listOf(phrases),
+            otherVersionCounts = emptyList(),
+            filters = AnnotationsContentFactory.noFilters.copy(
+                type = AnnotationTypeFilter.HIGHLIGHTS,
+                color = custom,
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(phrases.passage),
+            actual = content.shownPassages(),
+        )
+        assertEquals(
+            expected = setOf(yellow.key, custom.key),
+            actual = content.colorFilters
+                .filter { it.count == 1 }
+                .map { it.color.key }
+                .toSet(),
+        )
+    }
+
+    @Test
     fun `GIVEN a book filter WHEN creating the content THEN lists the annotated books in canonical order after all`() {
         // Given
         val filters = AnnotationsContentFactory.noFilters.copy(bookId = BookId.PSA)

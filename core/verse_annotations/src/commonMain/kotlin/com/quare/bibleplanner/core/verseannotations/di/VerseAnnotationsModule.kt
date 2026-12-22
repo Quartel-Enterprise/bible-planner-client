@@ -5,32 +5,42 @@ import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SavedVerseMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.SyncTimestampMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightMapper
+import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseHighlightRangeMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteEntityMapper
 import com.quare.bibleplanner.core.verseannotations.data.mapper.VerseNoteSyncMapper
 import com.quare.bibleplanner.core.verseannotations.data.repository.AnnotatedVersionRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.HighlightPaletteRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.SavedVerseRepositoryImpl
+import com.quare.bibleplanner.core.verseannotations.data.repository.VerseHighlightRangeRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseHighlightRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseNoteRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.repository.VerseSelectionRepositoryImpl
 import com.quare.bibleplanner.core.verseannotations.data.sync.SavedVerseLocalStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.SavedVerseRemoteStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.VerseHighlightLocalStore
+import com.quare.bibleplanner.core.verseannotations.data.sync.VerseHighlightRangeLocalStore
+import com.quare.bibleplanner.core.verseannotations.data.sync.VerseHighlightRangeRemoteStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.VerseHighlightRemoteStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.VerseNoteLocalStore
 import com.quare.bibleplanner.core.verseannotations.data.sync.VerseNoteRemoteStore
 import com.quare.bibleplanner.core.verseannotations.domain.factory.AnnotatedPassageFactory
+import com.quare.bibleplanner.core.verseannotations.domain.factory.HighlightRangePainter
+import com.quare.bibleplanner.core.verseannotations.domain.factory.PhraseFragmentFactory
+import com.quare.bibleplanner.core.verseannotations.domain.factory.VersePhraseHighlightsFactory
 import com.quare.bibleplanner.core.verseannotations.domain.repository.AnnotatedVersionRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.HighlightPaletteRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.SavedVerseRepository
+import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseNoteRepository
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseSelectionRepository
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.AddCustomHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyPhraseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ClearVerseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.DeleteVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetMaxFreeVerseNotesAmount
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetPhraseFragments
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveAnnotatedPassages
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterAnnotations
@@ -39,15 +49,20 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVerseS
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVersionAnnotationCounts
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemoveCustomHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemovePassageAnnotations
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemovePhraseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ShouldBlockAddVerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.TogglePhraseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ToggleSavedVerses
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ToggleVerseSelection
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.UndoPhraseHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.AddCustomHighlightColorUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ApplyHighlightColorUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ApplyPhraseHighlightUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ClearVerseSelectionUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.DeleteVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetMaxFreeVerseNotesAmountUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetPhraseFragmentsUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.GetVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveAnnotatedPassagesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveChapterAnnotationsUseCase
@@ -56,10 +71,13 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveV
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveVersionAnnotationCountsUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemoveCustomHighlightColorUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemovePassageAnnotationsUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemovePhraseHighlightUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SaveVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ShouldBlockAddVerseNoteUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.TogglePhraseHighlightUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ToggleSavedVersesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ToggleVerseSelectionUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.UndoPhraseHighlightUseCase
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
@@ -69,12 +87,17 @@ import org.koin.dsl.module
 val verseAnnotationsModule = module {
     factoryOf(::SyncTimestampMapper)
     factoryOf(::VerseHighlightMapper)
+    factoryOf(::VerseHighlightRangeMapper)
     factoryOf(::SavedVerseMapper)
     factoryOf(::VerseNoteEntityMapper)
     factoryOf(::VerseNoteSyncMapper)
     factoryOf(::AnnotatedPassageFactory)
+    factoryOf(::HighlightRangePainter)
+    factoryOf(::VersePhraseHighlightsFactory)
+    factoryOf(::PhraseFragmentFactory)
 
     singleOf(::VerseHighlightRepositoryImpl).bind<VerseHighlightRepository>()
+    singleOf(::VerseHighlightRangeRepositoryImpl).bind<VerseHighlightRangeRepository>()
     singleOf(::SavedVerseRepositoryImpl).bind<SavedVerseRepository>()
     singleOf(::VerseNoteRepositoryImpl).bind<VerseNoteRepository>()
     singleOf(::HighlightPaletteRepositoryImpl).bind<HighlightPaletteRepository>()
@@ -83,6 +106,11 @@ val verseAnnotationsModule = module {
 
     factoryOf(::ObserveChapterAnnotationsUseCase).bind<ObserveChapterAnnotations>()
     factoryOf(::ApplyHighlightColorUseCase).bind<ApplyHighlightColor>()
+    factoryOf(::GetPhraseFragmentsUseCase).bind<GetPhraseFragments>()
+    factoryOf(::ApplyPhraseHighlightUseCase).bind<ApplyPhraseHighlight>()
+    factoryOf(::RemovePhraseHighlightUseCase).bind<RemovePhraseHighlight>()
+    factoryOf(::TogglePhraseHighlightUseCase).bind<TogglePhraseHighlight>()
+    factoryOf(::UndoPhraseHighlightUseCase).bind<UndoPhraseHighlight>()
     factoryOf(::ToggleSavedVersesUseCase).bind<ToggleSavedVerses>()
     factoryOf(::SaveVerseNoteUseCase).bind<SaveVerseNote>()
     factoryOf(::GetVerseNoteUseCase).bind<GetVerseNote>()
@@ -101,6 +129,8 @@ val verseAnnotationsModule = module {
 
     factoryOf(::VerseHighlightLocalStore)
     factoryOf(::VerseHighlightRemoteStore)
+    factoryOf(::VerseHighlightRangeLocalStore)
+    factoryOf(::VerseHighlightRangeRemoteStore)
     factoryOf(::SavedVerseLocalStore)
     factoryOf(::SavedVerseRemoteStore)
     factoryOf(::VerseNoteLocalStore)
@@ -114,6 +144,16 @@ val verseAnnotationsModule = module {
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
             logTag = "VerseHighlightSync",
+        )
+    }
+    single<Synchronizer>(named("verseHighlightRangeSync")) {
+        OfflineFirstSynchronizer(
+            localStore = get<VerseHighlightRangeLocalStore>(),
+            remoteStore = get<VerseHighlightRangeRemoteStore>(),
+            networkConnectivityObserver = get(),
+            getAuthenticatedUserId = get(),
+            currentTimestampProvider = get(),
+            logTag = "VerseHighlightRangeSync",
         )
     }
     single<Synchronizer>(named("savedVerseSync")) {

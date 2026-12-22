@@ -6,6 +6,7 @@ data class AnnotatedPassage(
     val chapter: ChapterRef,
     val verseNumbers: List<Int>,
     val highlightColor: HighlightColor?,
+    val highlightRanges: List<VerseHighlightRange>,
     val isSaved: Boolean,
     val note: VerseNote?,
     val updatedAtEpochMillis: Long,
@@ -17,4 +18,9 @@ data class AnnotatedPassage(
                 verseNumber = verseNumber,
             )
         }
+
+    // Why: a passage may have only phrases highlighted, each in its own colour, with no colour of the whole verse.
+    val allHighlightColors: List<HighlightColor>
+        get() = (listOfNotNull(highlightColor) + highlightRanges.map(VerseHighlightRange::color))
+            .distinctBy(HighlightColor::key)
 }

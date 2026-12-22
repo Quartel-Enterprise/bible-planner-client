@@ -42,6 +42,7 @@ internal class AnnotatedPassageFactoryTest {
         // When
         val passages = factory.create(
             highlights = highlights,
+            phrases = emptyList(),
             savedVerses = emptyList(),
             notes = emptyList(),
         )
@@ -76,6 +77,7 @@ internal class AnnotatedPassageFactoryTest {
         // When
         val passages = factory.create(
             highlights = highlights,
+            phrases = emptyList(),
             savedVerses = savedVerses,
             notes = emptyList(),
         )
@@ -87,6 +89,7 @@ internal class AnnotatedPassageFactoryTest {
                     chapter = genesis,
                     verseNumbers = listOf(1),
                     highlightColor = yellow,
+                    highlightRanges = emptyList(),
                     isSaved = true,
                     note = null,
                     updatedAtEpochMillis = 20L,
@@ -108,6 +111,7 @@ internal class AnnotatedPassageFactoryTest {
         // When
         val passages = factory.create(
             highlights = highlights,
+            phrases = emptyList(),
             savedVerses = savedVerses,
             notes = emptyList(),
         )
@@ -139,6 +143,7 @@ internal class AnnotatedPassageFactoryTest {
                 ),
                 highlight(verseNumber = 6),
             ),
+            phrases = emptyList(),
             savedVerses = emptyList(),
             notes = listOf(note),
         )
@@ -150,6 +155,7 @@ internal class AnnotatedPassageFactoryTest {
                     chapter = genesis,
                     verseNumbers = listOf(5, 6),
                     highlightColor = yellow,
+                    highlightRanges = emptyList(),
                     isSaved = false,
                     note = note,
                     updatedAtEpochMillis = 40L,
@@ -175,6 +181,7 @@ internal class AnnotatedPassageFactoryTest {
                     updatedAt = 10L,
                 ),
             ),
+            phrases = emptyList(),
             savedVerses = emptyList(),
             notes = listOf(note),
         )
@@ -186,6 +193,7 @@ internal class AnnotatedPassageFactoryTest {
                     chapter = genesis,
                     verseNumbers = listOf(5, 6),
                     highlightColor = null,
+                    highlightRanges = emptyList(),
                     isSaved = false,
                     note = note,
                     updatedAtEpochMillis = 30L,
@@ -194,6 +202,7 @@ internal class AnnotatedPassageFactoryTest {
                     chapter = genesis,
                     verseNumbers = listOf(5),
                     highlightColor = yellow,
+                    highlightRanges = emptyList(),
                     isSaved = false,
                     note = null,
                     updatedAtEpochMillis = 10L,
@@ -220,6 +229,7 @@ internal class AnnotatedPassageFactoryTest {
         // When
         val passages = factory.create(
             highlights = listOf(highlight(verseNumber = 1)),
+            phrases = emptyList(),
             savedVerses = emptyList(),
             notes = listOf(second, first),
         )
@@ -256,6 +266,7 @@ internal class AnnotatedPassageFactoryTest {
         // When
         val passages = factory.create(
             highlights = highlights,
+            phrases = emptyList(),
             savedVerses = emptyList(),
             notes = emptyList(),
         )

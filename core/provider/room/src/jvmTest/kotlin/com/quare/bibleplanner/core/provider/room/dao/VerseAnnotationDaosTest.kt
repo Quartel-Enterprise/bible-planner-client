@@ -169,7 +169,10 @@ internal class VerseAnnotationDaosTest {
         bookId = BOOK_ID,
         chapterNumber = CHAPTER,
         verseNumber = VERSE,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = color,
+        quote = null,
         updatedAtEpochMillis = updatedAt,
         isPendingSync = isPendingSync,
     )

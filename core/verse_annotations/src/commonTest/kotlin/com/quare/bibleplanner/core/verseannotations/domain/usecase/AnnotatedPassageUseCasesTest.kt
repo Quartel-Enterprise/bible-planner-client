@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveAnnotatedPassagesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemovePassageAnnotationsUseCase
 import com.quare.bibleplanner.core.verseannotations.fake.FakeSavedVerseRepository
+import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteRepository
 import kotlinx.coroutines.flow.first
@@ -57,6 +58,7 @@ internal class AnnotatedPassageUseCasesTest {
             // Given
             val useCase = ObserveAnnotatedPassagesUseCase(
                 verseHighlightRepository = highlightRepository,
+                verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
                 savedVerseRepository = savedVerseRepository,
                 verseNoteRepository = noteRepository,
                 annotatedPassageFactory = AnnotatedPassageFactory(),
@@ -72,6 +74,7 @@ internal class AnnotatedPassageUseCasesTest {
                         chapter = testChapter,
                         verseNumbers = listOf(16),
                         highlightColor = yellow,
+                        highlightRanges = emptyList(),
                         isSaved = false,
                         note = testNote,
                         updatedAtEpochMillis = 0L,
@@ -80,6 +83,7 @@ internal class AnnotatedPassageUseCasesTest {
                         chapter = testChapter,
                         verseNumbers = listOf(17),
                         highlightColor = yellow,
+                        highlightRanges = emptyList(),
                         isSaved = true,
                         note = null,
                         updatedAtEpochMillis = 0L,
@@ -95,6 +99,7 @@ internal class AnnotatedPassageUseCasesTest {
             // Given
             val useCase = RemovePassageAnnotationsUseCase(
                 verseHighlightRepository = highlightRepository,
+                verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
                 savedVerseRepository = savedVerseRepository,
                 verseNoteRepository = noteRepository,
             )
@@ -105,6 +110,7 @@ internal class AnnotatedPassageUseCasesTest {
                     chapter = testChapter,
                     verseNumbers = listOf(16, 17),
                     highlightColor = yellow,
+                    highlightRanges = emptyList(),
                     isSaved = true,
                     note = testNote,
                     updatedAtEpochMillis = 0L,
@@ -134,6 +140,7 @@ internal class AnnotatedPassageUseCasesTest {
             // Given
             val useCase = RemovePassageAnnotationsUseCase(
                 verseHighlightRepository = highlightRepository,
+                verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
                 savedVerseRepository = savedVerseRepository,
                 verseNoteRepository = noteRepository,
             )
@@ -144,6 +151,7 @@ internal class AnnotatedPassageUseCasesTest {
                     chapter = testChapter,
                     verseNumbers = listOf(17),
                     highlightColor = null,
+                    highlightRanges = emptyList(),
                     isSaved = true,
                     note = null,
                     updatedAtEpochMillis = 0L,

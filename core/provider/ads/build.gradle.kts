@@ -74,9 +74,3 @@ kotlin {
     // Why: the dependsOn edges above turn off the default hierarchy.
     dependJsMainOnWebMain()
 }
-
-dependencies {
-    constraints {
-        "androidMainImplementation"(libs.play.hsdp)
-    }
-}
