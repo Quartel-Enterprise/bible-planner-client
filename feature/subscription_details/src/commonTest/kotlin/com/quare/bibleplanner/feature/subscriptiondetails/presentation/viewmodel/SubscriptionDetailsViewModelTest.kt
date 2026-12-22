@@ -143,6 +143,7 @@ internal class SubscriptionDetailsViewModelTest {
     private val isOnline = MutableStateFlow(true)
     private val timeZoneChanges = MutableSharedFlow<Unit>()
     private var deviceTimeZone: TimeZone = TimeZone.UTC
+    private val tokyo = TimeZoneContext.System.get("Asia/Tokyo")
     private val storeSheet = CompletableDeferred<Unit>()
     private val tracked = mutableListOf<Pair<String, Map<String, Any>>>()
     private val commands = mutableListOf<NavigationCommand>()
@@ -298,7 +299,6 @@ internal class SubscriptionDetailsViewModelTest {
     fun `GIVEN a device in another time zone WHEN observing THEN shows the dates as that zone reads them`() =
         runTest(testDispatcher) {
             // Given
-            val tokyo = TimeZoneContext.System.get("Asia/Tokyo")
             prepareScenario(
                 status = playMonthly,
                 pendingChange = pendingAnnual,
@@ -333,7 +333,7 @@ internal class SubscriptionDetailsViewModelTest {
             )
 
             // When
-            deviceTimeZone = TimeZoneContext.System.get("Asia/Tokyo")
+            deviceTimeZone = tokyo
             timeZoneChanges.emit(Unit)
 
             // Then
