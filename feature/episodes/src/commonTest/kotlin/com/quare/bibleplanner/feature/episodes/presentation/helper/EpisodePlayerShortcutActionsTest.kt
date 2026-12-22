@@ -443,11 +443,12 @@ internal class EpisodePlayerShortcutActionsTest {
     fun `GIVEN no episode loaded WHEN pressing any key THEN neither sends nor counts`() {
         // Given
         val states = listOf(
-            EpisodePlayerUiState.Loading,
+            EpisodePlayerUiState.Loading(isTheaterModeEnabled = false),
             EpisodePlayerUiState.Stopped(
                 bookName = "Genesis",
                 episodeNumber = 1,
                 title = "Episode 1",
+                isTheaterModeEnabled = false,
             ),
         )
 

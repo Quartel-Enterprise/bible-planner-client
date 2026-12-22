@@ -52,7 +52,7 @@ internal class EpisodePlayerVoteActionsTest {
             // When
             voteActions.vote(
                 scope = this,
-                state = EpisodePlayerUiState.Loading,
+                state = EpisodePlayerUiState.Loading(isTheaterModeEnabled = false),
                 tapped = EpisodeVoteModel.LIKE,
             )
 
@@ -71,6 +71,7 @@ internal class EpisodePlayerVoteActionsTest {
                 bookName = "Exodus",
                 episodeNumber = 3,
                 title = "Episode 3",
+                isTheaterModeEnabled = false,
             )
 
             // When

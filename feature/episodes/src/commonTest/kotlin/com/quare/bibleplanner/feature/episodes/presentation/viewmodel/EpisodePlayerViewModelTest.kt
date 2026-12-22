@@ -269,7 +269,7 @@ internal class EpisodePlayerViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
             assertTrue(controller.startedRequests.isEmpty())
         }
 
@@ -296,6 +296,7 @@ internal class EpisodePlayerViewModelTest {
                     bookName = "Genesis",
                     episodeNumber = 1,
                     title = null,
+                    isTheaterModeEnabled = false,
                 ),
                 viewModel.uiState.value,
             )
@@ -478,7 +479,7 @@ internal class EpisodePlayerViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
         }
 
     @Test
@@ -1174,7 +1175,7 @@ internal class EpisodePlayerViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertEquals(EpisodePlayerUiState.Loading(isTheaterModeEnabled = false), state)
             assertTrue(controller.startedRequests.isEmpty())
             assertTrue(commands.isEmpty())
         }
@@ -1521,6 +1522,7 @@ internal class EpisodePlayerViewModelTest {
                     bookName = "Genesis",
                     episodeNumber = 1,
                     title = "Episode 1",
+                    isTheaterModeEnabled = false,
                 ),
                 viewModel.uiState.value,
             )

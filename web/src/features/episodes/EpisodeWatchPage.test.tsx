@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EpisodePlayerContent } from './EpisodePlayerContent'
-import { getEpisodeVolume, setEpisodeVolume } from './episodeVolume'
+import { getEpisodeVolume, saveEpisodeVolume } from './episodeVolume'
 import type { EpisodePlayer } from './model'
 import { CONTROLS_HIDE_MS, DOUBLE_CLICK_MS } from './playerFormat'
 import { anElement, aPlayer, aPlayerState, aRow, fakePlayerEvents } from './testData'
@@ -69,7 +69,7 @@ function fakeFullScreen() {
 
 describe('the watch page', () => {
   beforeEach(() => {
-    setEpisodeVolume({ percent: 100, isMuted: false })
+    saveEpisodeVolume({ percent: 100, isMuted: false })
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -594,10 +594,32 @@ describe('the watch page', () => {
     expect(screen.queryByRole('slider', { name: 'Volume' })).toBeNull()
 
     act(() => {
-      setEpisodeVolume({ percent: 100, isMuted: true })
+      saveEpisodeVolume({ percent: 100, isMuted: true })
     })
 
     expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy()
+  })
+
+  it("keeps the volume in a computer's window as narrow as a phone", () => {
+    matchQueries((query) => query === '(max-width: 767px)' || query === '(pointer: fine)')
+    renderLoaded()
+
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy()
+  })
+
+  it('does not go full screen on a double click on the card that covers the stage', () => {
+    const fullScreen = fakeFullScreen()
+    try {
+      renderLoaded({ status: 'failed' })
+      const stage = stageOf()
+      vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 900 } as DOMRect)
+
+      fireEvent.doubleClick(stage, { clientX: 450 })
+
+      expect(fullScreen.request).not.toHaveBeenCalled()
+    } finally {
+      fullScreen.restore()
+    }
   })
 
   it('says the sleep timer stops at the end of the episode in the settings', () => {

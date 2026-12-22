@@ -1,0 +1,27 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Scrolling through a chapter on the reading screen is smoother.",
+        "pt": "Rolar o capítulo na tela de leitura ficou mais fluido.",
+        "es": "Desplazarse por el capítulo en la pantalla de lectura ahora es más fluido."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "While listening to a chapter, going back to the current verse makes the text follow the narration again.",
+        "pt": "Ao ouvir um capítulo, voltar ao versículo atual faz o texto acompanhar a narração de novo.",
+        "es": "Al escuchar un capítulo, volver al versículo actual hace que el texto siga la narración de nuevo."
+      }
+    }
+  ]
+}

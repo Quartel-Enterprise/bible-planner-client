@@ -117,8 +117,6 @@ final class NativeRootController: PlatformViewController {
         view.backgroundColor = .systemBackground
         stack.setNavigationBarHidden(true, animated: false)
         stack.delegate = self
-        // Every page draws its own navigation bar, so the stack's is hidden, which also turns its back swipe off.
-        stack.interactivePopGestureRecognizer?.delegate = self
         // From the leading edge, as the system's back swipe: the right one in a right-to-left language.
         minimizeEdgePan.edges = view.isRightToLeft ? .right : .left
         minimizeEdgePan.delegate = self
@@ -127,6 +125,9 @@ final class NativeRootController: PlatformViewController {
         stack.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(stack.view)
         stack.didMove(toParent: self)
+        // Every page draws its own navigation bar, so the stack's is hidden, which also turns its back swipe off. Only
+        // once the stack's view is loaded: until then it has no recognizer, and this would set nothing.
+        stack.interactivePopGestureRecognizer?.delegate = self
         stack.view.addGestureRecognizer(minimizeEdgePan)
         #else
         pagesView.frame = view.bounds

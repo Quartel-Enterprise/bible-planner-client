@@ -111,7 +111,8 @@ internal fun EpisodePlayerContent(
          * Why: audio only has no video to widen, and a phone on its side that left full screen is too short for it, so
          * both keep the two columns. The choice stays saved, and comes back with the video or the room.
          */
-        val onTheaterModeToggle = loaded?.takeUnless { it.isAudioOnly || isOnItsSide }?.let { safeState ->
+        val canShowTheaterMode = loaded?.isAudioOnly != true && !isOnItsSide
+        val onTheaterModeToggle = loaded?.takeIf { canShowTheaterMode }?.let { safeState ->
             { onEvent(EpisodePlayerUiEvent.OnTheaterModeToggle(!safeState.isTheaterModeEnabled)) }
         }
         val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
@@ -211,10 +212,10 @@ internal fun EpisodePlayerContent(
                         onEvent = onEvent,
                     )
 
-                    hasTheaterMode && loaded?.isTheaterModeEnabled == true && onTheaterModeToggle != null -> {
+                    maxWidth >= expandedMinWidth && canShowTheaterMode && state.isTheaterModeEnabled -> {
                         LightStatusBarIconsEffect()
                         EpisodeWatchTheaterLayout(
-                            state = loaded,
+                            state = state,
                             onFullScreenToggle = onFullScreenToggle,
                             onTheaterModeToggle = onTheaterModeToggle,
                             controlsShownState = stageControlsShownState,

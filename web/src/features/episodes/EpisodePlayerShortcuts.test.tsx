@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EpisodePlayerContent } from './EpisodePlayerContent'
-import { getEpisodeVolume, setEpisodeVolume } from './episodeVolume'
+import { getEpisodeVolume, saveEpisodeVolume } from './episodeVolume'
 import type { EpisodePlayer } from './model'
 import { aPlayer, aPlayerState, fakePlayerEvents } from './testData'
 
@@ -18,7 +18,7 @@ function stage(): HTMLElement {
 
 describe("the player's keys", () => {
   beforeEach(() => {
-    setEpisodeVolume({ percent: 50, isMuted: false })
+    saveEpisodeVolume({ percent: 50, isMuted: false })
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -92,7 +92,7 @@ describe("the player's keys", () => {
   })
 
   it('keeps the volume to go back to, and counts nothing, when Down is pressed while muted', () => {
-    setEpisodeVolume({ percent: 80, isMuted: true })
+    saveEpisodeVolume({ percent: 80, isMuted: true })
     const { events } = renderLoaded()
 
     fireEvent.keyDown(stage(), { key: 'ArrowDown' })

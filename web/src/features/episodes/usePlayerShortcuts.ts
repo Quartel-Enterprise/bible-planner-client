@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { isInDialog } from '@/lib/isInDialog'
-import { getEpisodeVolume, setEpisodeVolume, toggleEpisodeMute, VOLUME_STEP, volumeAt } from './episodeVolume'
+import { getEpisodeVolume, saveEpisodeVolume, toggleEpisodeMute, VOLUME_STEP, volumeAt } from './episodeVolume'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShortcut } from './model'
 import { canSkip } from './playerFormat'
@@ -30,7 +30,7 @@ function changeVolume(shortcut: string): boolean {
   const step = shortcut === 'volume_up' ? VOLUME_STEP : -VOLUME_STEP
   const changed = Math.min(Math.max(heard + step, 0), 100)
   if (changed === heard) return false
-  setEpisodeVolume(volumeAt(changed))
+  saveEpisodeVolume(volumeAt(changed))
   return true
 }
 

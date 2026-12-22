@@ -247,7 +247,7 @@ export function EpisodePlayerStage({
             else controls.show()
           }}
           onDoubleClick={(event) => {
-            if (isOnControl(event.target)) return
+            if (isCovered || isOnControl(event.target)) return
             const side = skipSide(event)
             if (side === null && !isTouch && fullScreen.isSupported) fullScreen.toggle()
             if (side === null || !isSkippable) return

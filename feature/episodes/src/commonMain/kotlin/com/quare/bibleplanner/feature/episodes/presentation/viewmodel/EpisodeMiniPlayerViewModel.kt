@@ -152,6 +152,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
         when (event) {
             EpisodeMiniPlayerUiEvent.OnClick -> onClick()
             EpisodeMiniPlayerUiEvent.OnPlayPauseClick -> onPlayPauseClick()
+            EpisodeMiniPlayerUiEvent.OnUnmuteClick -> Unit
             EpisodeMiniPlayerUiEvent.OnCloseClick -> playbackController.stop()
             is EpisodeMiniPlayerUiEvent.OnDragEnd -> onDragEnd(event.drag)
             EpisodeMiniPlayerUiEvent.OnDockedTabClick -> placement.update { current -> current.copy(isDocked = false) }

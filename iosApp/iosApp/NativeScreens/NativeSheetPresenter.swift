@@ -10,8 +10,14 @@ enum NativePresentationStyle {
     /// A clear layer over the whole screen, for a system alert or a progress card over the screens below.
     case dialog
 
+    /// Half the screen, or all of it once dragged up: a few rows or buttons that fit in half.
     static var resizableSheet: NativePresentationStyle {
         .sheet(detents: [.medium(), .large()])
+    }
+
+    /// All of the screen from the start: content that half the screen cuts, as the preferences and the lists do.
+    static var fullHeightSheet: NativePresentationStyle {
+        .sheet(detents: [.large()])
     }
 }
 
@@ -56,7 +62,18 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
         onUserDismiss: (() -> Void)? = nil
     ) {
         let presentation = NativePresentation()
-        let hostingController = UIHostingController(rootView: rootView.environment(presentation))
+        let hostingController = UIHostingController(
+            rootView: rootView
+                .environment(presentation)
+                .background {
+                    // The system draws a sheet below its full height as glass, which leaves dark mode's text and the
+                    // tint over the blurred screen below. Drawn here since the sheet drops the hosting view's color.
+                    if case .sheet = style {
+                        Color(uiColor: .systemBackground)
+                            .ignoresSafeArea()
+                    }
+                }
+        )
         switch style {
         case .sheet:
             hostingController.modalPresentationStyle = .pageSheet

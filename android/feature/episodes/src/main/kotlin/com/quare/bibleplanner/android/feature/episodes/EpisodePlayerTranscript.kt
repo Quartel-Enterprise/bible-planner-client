@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,13 +56,17 @@ internal fun EpisodeTranscriptList(
     val follow = remember { TranscriptFollow() }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
-            if (interaction is DragInteraction.Stop || interaction is DragInteraction.Cancel) {
-                follow.pausedUntil = TimeSource.Monotonic.markNow() + manualScrollFollowPause
+            when (interaction) {
+                is DragInteraction.Start -> follow.positionAtDrag = listState.position
+
+                is DragInteraction.Stop, is DragInteraction.Cancel ->
+                    follow.pausedUntil = TimeSource.Monotonic.markNow() + manualScrollFollowPause
             }
         }
     }
     LaunchedEffect(currentIndex) {
-        val isPaused = follow.pausedUntil?.hasNotPassedNow() == true
+        // Why: in theater mode a drag on the list may only move the page around it, which is no reason to stop following.
+        val isPaused = follow.pausedUntil?.hasNotPassedNow() == true && listState.position != follow.positionAtDrag
         if (currentIndex >= 0 && !listState.isScrollInProgress && !isPaused) {
             listState.animateScrollToItem(
                 (currentIndex + HINT_ITEMS - LINES_ABOVE_CURRENT).coerceAtLeast(0),
@@ -109,8 +114,12 @@ internal fun EpisodeTranscriptList(
     }
 }
 
+private val LazyListState.position: Pair<Int, Int>
+    get() = firstVisibleItemIndex to firstVisibleItemScrollOffset
+
 private class TranscriptFollow {
     var pausedUntil: TimeMark? = null
+    var positionAtDrag: Pair<Int, Int>? = null
 }
 
 @Composable

@@ -176,7 +176,7 @@ class EpisodePlayerViewModel internal constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
-            initialValue = EpisodePlayerUiState.Loading,
+            initialValue = EpisodePlayerUiState.Loading(isTheaterModeEnabled = false),
         )
 
     val uiAction: SharedFlow<EpisodePlayerUiAction>
