@@ -162,7 +162,7 @@ internal class EditPlanStartDateViewModelTest {
                 planRepository = planRepository,
                 currentTimestampProvider = { NOW },
             ),
-            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { systemTimeZone },
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),
             currentTimestampProvider = { NOW },
             localDateTimeProvider = {

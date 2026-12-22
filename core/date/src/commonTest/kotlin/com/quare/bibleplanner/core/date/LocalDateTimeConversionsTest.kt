@@ -66,7 +66,7 @@ internal class LocalDateTimeConversionsTest {
         val eventDuration = 9.hours + 30.minutes
 
         // When
-        val timestamp = GetFinalTimestampAfterEditionUseCase()(
+        val timestamp = GetFinalTimestampAfterEditionUseCase { systemTimeZone }(
             selectedLocalDate = date,
             eventDuration = eventDuration,
         )
@@ -87,7 +87,7 @@ internal class LocalDateTimeConversionsTest {
     @Test
     fun `GIVEN only an edited date WHEN computing the final timestamp THEN lands on its local midnight`() {
         // Given
-        val getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase()
+        val getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { systemTimeZone }
 
         // When
         val timestamp = getFinalTimestampAfterEdition(selectedLocalDate = date)

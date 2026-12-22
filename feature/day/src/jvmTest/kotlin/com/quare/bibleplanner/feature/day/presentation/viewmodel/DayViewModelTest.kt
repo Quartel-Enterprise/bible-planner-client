@@ -1127,7 +1127,7 @@ internal class DayViewModelTest {
             ),
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),
             updateDayReadTimestampWithDateAndTime = UpdateDayReadTimestampWithDateAndTimeUseCase(
-                getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+                getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { systemTimeZone },
                 updateDayReadTimestamp = UpdateDayReadTimestampUseCase(dayRepository),
             ),
             updateDayNotes = updateDayNotes,

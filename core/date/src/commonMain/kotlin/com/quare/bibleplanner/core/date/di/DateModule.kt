@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
 import com.quare.bibleplanner.core.date.HasCooldownElapsedUseCase
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProviderImpl
+import com.quare.bibleplanner.core.date.SystemTimeZoneProvider
+import com.quare.bibleplanner.core.date.TimeZoneProvider
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.bind
@@ -14,6 +16,7 @@ import org.koin.dsl.module
 val dateModule = module {
     includes(trustedTimeModule)
     factoryOf(::LocalDateTimeProviderImpl).bind<LocalDateTimeProvider>()
+    factoryOf(::SystemTimeZoneProvider).bind<TimeZoneProvider>()
     factoryOf(::GetFinalTimestampAfterEditionUseCase)
     factoryOf(::HasCooldownElapsedUseCase)
     factoryOf(::ConvertUtcDateToLocalDateUseCase)

@@ -24,7 +24,7 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
             daysWithNotesCount = 0,
         )
         useCase = UpdateDayReadTimestampWithDateAndTimeUseCase(
-            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { systemTimeZone },
             updateDayReadTimestamp = UpdateDayReadTimestampUseCase(dayRepository),
         )
     }
