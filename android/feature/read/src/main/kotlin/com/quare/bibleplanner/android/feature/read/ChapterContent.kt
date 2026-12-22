@@ -74,7 +74,10 @@ internal fun LazyListScope.chapterContent(
     items(
         count = chapter.verses.size,
         key = { index ->
-            "verse-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}-${chapter.verses[index].number}"
+            getVerseItemKey(
+                chapter = chapter.chapter,
+                verseNumber = chapter.verses[index].number,
+            )
         },
     ) { index ->
         val verse = chapter.verses[index]

@@ -6,6 +6,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +25,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -134,25 +140,17 @@ internal fun VerseRow(
             }
         }
         val interactionSource = remember { MutableInteractionSource() }
+        val rowCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .onPlaced { rowCoordinates.value = it }
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = onClick,
                 ),
         ) {
-            // Why: the ripple is cut in a layer of its own, since a clip on the row would cut the phrase's handles too.
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .indication(
-                        interactionSource = interactionSource,
-                        indication = LocalIndication.current,
-                    ),
-            )
             VerseLine(
                 modifier = Modifier.padding(end = if (noteMark == null) 0.dp else verseNoteIndicatorWidth),
                 chapter = chapter,
@@ -165,6 +163,22 @@ internal fun VerseRow(
                 placements = placements,
                 stylusStroke = stylusStroke,
                 onPhraseEvent = onPhraseEvent,
+                onTextPress = { positionInRoot ->
+                    interactionSource.emitTap(rowCoordinates.value.toLocal(positionInRoot))
+                },
+            )
+            /*
+             * Why: the ripple goes over the highlights, and is cut in a layer of its own, since a clip on the row would
+             * cut the phrase's handles too.
+             */
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(8.dp))
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                    ),
             )
             noteMark?.let { safeNoteMark ->
                 /*
@@ -185,4 +199,19 @@ internal fun VerseRow(
             }
         }
     }
+}
+
+private fun LayoutCoordinates?.toLocal(positionInRoot: Offset): Offset? =
+    this?.takeIf(LayoutCoordinates::isAttached)?.let { coordinates ->
+        coordinates.localPositionOf(
+            sourceCoordinates = coordinates.findRootCoordinates(),
+            relativeToSource = positionInRoot,
+        )
+    }
+
+// Why: the words take their own taps, so the row's click never sees them, and shows no press by itself.
+private fun MutableInteractionSource.emitTap(position: Offset?) {
+    val press = PressInteraction.Press(position ?: return)
+    tryEmit(press)
+    tryEmit(PressInteraction.Release(press))
 }

@@ -22,5 +22,8 @@
     <string name="verse_selection_color_code_error">Escribe un código como #3A7BD5</string>
     <string name="verse_selection_color_rgb_error">Cada valor va de 0 a 255</string>
     <string name="verse_selection_phrase_selected">Fragmento seleccionado</string>
-    <string name="verse_selection_whole_verse">Versículo completo</string>
+    <plurals name="verse_selection_whole_verses">
+        <item quantity="one">Versículo completo</item>
+        <item quantity="other">Versículos completos</item>
+    </plurals>
 </resources>

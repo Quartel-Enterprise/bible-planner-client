@@ -33,6 +33,8 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.findWordsInVers
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.getColoredSelectedSpans
+import com.quare.bibleplanner.feature.read.presentation.model.getUncoloredSelectedSpans
 
 internal val verseVerticalPadding = 6.dp
 private const val VERSE_NUMBER_ALPHA = 0.55f
@@ -55,6 +57,7 @@ internal fun VerseLine(
     placements: VerseTextPlacements,
     stylusStroke: StylusStrokeState,
     onPhraseEvent: (ReadPhraseUiEvent) -> Unit,
+    onTextPress: (positionInRoot: Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fontSize = textStyle.fontSize
@@ -104,6 +107,7 @@ internal fun VerseLine(
                     chapter = chapter,
                     placements = placements,
                     onEvent = onPhraseEvent,
+                    onPress = onTextPress,
                 ).padding(vertical = verseVerticalPadding)
                 .onPlaced { coordinates -> placement.coordinates = coordinates }
                 .drawWithContent {

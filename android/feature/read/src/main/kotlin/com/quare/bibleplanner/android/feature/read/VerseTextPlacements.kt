@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.read
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -10,7 +11,9 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
  * Why: a finger that drags over the text or moves a handle leaves the verse it started on, and each verse is a list
  * item that only knows its own words. This is where the reader looks up whose words are under the finger.
  */
-internal class VerseTextPlacements {
+internal class VerseTextPlacements(
+    private val listState: LazyListState,
+) {
     private val placements = mutableMapOf<Pair<ChapterRef, Int>, VerseTextPlacement>()
 
     fun add(
@@ -34,9 +37,8 @@ internal class VerseTextPlacements {
     fun getPosition(
         chapter: ChapterRef,
         positionInRoot: Offset,
-    ): VersePosition? = placements.entries
-        .asSequence()
-        .filter { (key, placement) -> key.first == chapter && placement.isShown }
+    ): VersePosition? = getShownVerses()
+        .filter { (key, _) -> key.first == chapter }
         .minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
         ?.let { (key, placement) ->
             placement.getOffset(positionInRoot)?.let { offset ->
@@ -73,8 +75,28 @@ internal class VerseTextPlacements {
         chapter: ChapterRef,
         position: VersePosition,
         isEnd: Boolean,
-    ): Rect? = placements[chapter to position.verseNumber]?.getCaretInRoot(
-        offset = position.offset,
-        isEnd = isEnd,
-    )
+    ): Rect? = getShownVerses()
+        .firstOrNull { (key, _) -> key == chapter to position.verseNumber }
+        ?.value
+        ?.getCaretInRoot(
+            offset = position.offset,
+            isEnd = isEnd,
+        )
+
+    /*
+     * Why: the list keeps a row that has the focus after it scrolls away, and the row still answers with where it last
+     * was.
+     */
+    private fun getShownVerses(): Sequence<Map.Entry<Pair<ChapterRef, Int>, VerseTextPlacement>> {
+        val shownKeys = listState.layoutInfo.visibleItemsInfo
+            .mapTo(mutableSetOf()) { item -> item.key }
+        return placements.entries
+            .asSequence()
+            .filter { (key, placement) ->
+                placement.isShown && getVerseItemKey(
+                    chapter = key.first,
+                    verseNumber = key.second,
+                ) in shownKeys
+            }
+    }
 }

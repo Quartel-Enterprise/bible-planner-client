@@ -1,14 +1,11 @@
-package com.quare.bibleplanner.android.feature.read
+package com.quare.bibleplanner.feature.read.presentation.model
 
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
-import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
-import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
-import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-internal class VerseTextSpansTest {
+internal class VerseSelectedSpansTest {
     private val yellow = HighlightColor.Preset(PresetHighlightColor.YELLOW)
     private lateinit var verse: VerseUiModel
 

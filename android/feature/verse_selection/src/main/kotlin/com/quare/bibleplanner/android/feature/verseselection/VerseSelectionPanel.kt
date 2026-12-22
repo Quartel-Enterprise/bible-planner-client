@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,7 @@ internal fun VerseSelectionPanel(
         uiState.phraseQuote?.let { quote ->
             PhraseQuoteRow(
                 quote = quote,
+                verseCount = uiState.verseNumbers.size,
                 onWholeVersesClick = { onEvent(VerseSelectionUiEvent.OnWholeVersesClick) },
             )
         }
@@ -116,6 +118,7 @@ private fun SelectionHeader(
 @Composable
 private fun PhraseQuoteRow(
     quote: String,
+    verseCount: Int,
     onWholeVersesClick: () -> Unit,
 ) {
     Row(
@@ -132,7 +135,12 @@ private fun PhraseQuoteRow(
             overflow = TextOverflow.Ellipsis,
         )
         OutlinedButton(onClick = onWholeVersesClick) {
-            Text(text = stringResource(R.string.verse_selection_whole_verse))
+            Text(
+                text = pluralStringResource(
+                    R.plurals.verse_selection_whole_verses,
+                    verseCount,
+                ),
+            )
         }
     }
 }

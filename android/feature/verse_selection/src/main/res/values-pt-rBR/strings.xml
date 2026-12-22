@@ -22,5 +22,8 @@
     <string name="verse_selection_color_code_error">Digite um código como #3A7BD5</string>
     <string name="verse_selection_color_rgb_error">Cada valor vai de 0 a 255</string>
     <string name="verse_selection_phrase_selected">Trecho selecionado</string>
-    <string name="verse_selection_whole_verse">Versículo inteiro</string>
+    <plurals name="verse_selection_whole_verses">
+        <item quantity="one">Versículo inteiro</item>
+        <item quantity="other">Versículos inteiros</item>
+    </plurals>
 </resources>
