@@ -13,7 +13,8 @@ import org.koin.mp.KoinPlatform
  * Why: TypeScript can't use the ChapterRef, a HighlightColor or a Kotlin List, so the panel crosses as plain values.
  * bookId is the BookId name and verseNumbers the verses as the other UIs write them ("1-3, 5"); presets come in the
  * palette's order, each locked for a free user when it needs Pro; activeColorKey is the HighlightColor key every
- * selected verse shares, null when they differ or have none; customColorPicker is null while the picker is closed.
+ * selected verse shares, null when they differ or have none; customColorPicker is null while the picker is closed;
+ * phraseQuote is the selected phrase's text, null while whole verses are selected.
  */
 class JsVerseSelectionState internal constructor(
     val bookId: String,
@@ -26,6 +27,7 @@ class JsVerseSelectionState internal constructor(
     val hasNote: Boolean,
     val customColorPicker: JsCustomColorPicker?,
     val isProUser: Boolean,
+    val phraseQuote: String?,
 )
 
 // Why: key is the preset's HighlightColor key ("teal"), which the screen sends back.
@@ -82,6 +84,10 @@ class VerseSelectionPresenter {
 
     fun handleClose() {
         send(VerseSelectionUiEvent.OnClearSelectionClick)
+    }
+
+    fun handleWholeVersesClick() {
+        send(VerseSelectionUiEvent.OnWholeVersesClick)
     }
 
     // Why: a key the app doesn't know (a stale render, a newer library) is ignored, here and below.

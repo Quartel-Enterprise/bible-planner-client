@@ -9,6 +9,14 @@
     <string name="verse_note_delete_cancel">Cancel</string>
     <string name="verse_note_save">Save</string>
     <string name="verse_note_placeholder">Write your reflection, prayer or observation about this passage…</string>
+    <string name="verse_note_mode_text">Text</string>
+    <string name="verse_note_mode_handwriting">By hand</string>
+    <string name="verse_note_stylus_hint">Write with the stylus right in the field: your handwriting becomes typed text.</string>
+    <string name="verse_note_clear_title">Clear the handwriting?</string>
+    <string name="verse_note_clear_body">The strokes of this note are erased. The typed text stays.</string>
+    <string name="verse_note_clear_confirm">Clear</string>
+    <string name="verse_note_clear_cancel">Cancel</string>
+    <string name="verse_note_too_large">This drawing is too big to save. Erase part of it and try again.</string>
     <string name="verse_note_phrase_reference">%1$s · phrase</string>
     <string name="verse_note_mode_text">Text</string>
     <string name="verse_note_mode_handwriting">By hand</string>

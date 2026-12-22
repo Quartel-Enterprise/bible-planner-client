@@ -1531,6 +1531,42 @@ internal class ReadViewModelTest {
         }
 
     @Test
+    fun `GIVEN the pane kept closed WHEN the window always shows it THEN shows the study beside without a button`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.ALWAYS_SHOWN)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN a window that always shows the pane WHEN a chapter comes into view THEN asks for its study`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.ALWAYS_SHOWN)
+
+            // When
+            showGenesisChapter(3)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+            assertTrue(prefetchedChapterStudyTargets.isEmpty())
+        }
+
+    @Test
     fun `GIVEN an open pane WHEN tapping its button THEN keeps it closed and tracks the choice`() =
         runTest(testDispatcher) {
             // Given
@@ -2759,6 +2795,7 @@ internal class ReadViewModelTest {
                     verseNumber = 2,
                     offset = 5,
                 ),
+                quote = "Verse",
             ),
             actual = viewModel.uiState.value.phraseSelection,
         )

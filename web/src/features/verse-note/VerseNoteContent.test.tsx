@@ -15,6 +15,7 @@ function aNote(overrides: Partial<VerseNoteState> = {}): VerseNoteState {
     chapterNumber: 3,
     verseNumbers: '16-17',
     quote: 'For God so loved the world',
+    isPhraseQuote: false,
     text: '',
     isSaveEnabled: false,
     isExisting: false,
@@ -64,6 +65,12 @@ describe('VerseNoteContent', () => {
     expect(dialog.textContent).toContain('For God so loved the world')
     expect(screen.queryByRole('button', { name: 'Delete note' })).toBeNull()
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true)
+  })
+
+  it('says when the quote is a phrase of the passage alone', () => {
+    renderEditor(aNote({ quote: 'God so loved', isPhraseQuote: true }))
+
+    expect(screen.getByText('John 3:16-17 · phrase')).toBeTruthy()
   })
 
   it('sends what the user types, keeping it over the state that echoes it late', () => {

@@ -187,15 +187,14 @@ fun AndroidRootNavDisplay(
                 width = maxWidth.value,
                 height = maxHeight.value,
                 isSplitByVerticalHinge = isBookHalfOpened,
+                hasMarginPage = true,
             )
         }
         val isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen)
-        /*
-         * Why: the selected verses' panel sits beside the text where a pane could, open or closed. A short wide window
-         * (a phone on its side) has it there too, since over the bottom it would cover the text it is about.
-         */
-        val isSelectionBeside = isWide &&
-            (studyPaneSupport != StudyPaneSupport.UNAVAILABLE || maxHeight < dayDialogMinHeight)
+        val isSelectionBeside = studyPaneSupport.isSelectionBeside(
+            isWide = isWide,
+            height = maxHeight.value,
+        )
         // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
         val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
         // Why: read through a state, so a rotation changes an open sheet's form without replacing its scene.

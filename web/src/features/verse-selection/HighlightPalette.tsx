@@ -148,7 +148,7 @@ function CustomColorButton({ isLocked, events }: { isLocked: boolean; events: Ve
 export function HighlightPalette({ state, events }: { state: VerseSelectionState; events: VerseSelectionEvents }) {
   const strings = useMessages().verseSelection
   return (
-    <div role="group" aria-label={strings.palette} className="flex flex-wrap gap-2.5 rounded-2xl bg-muted px-4 py-2.5">
+    <div role="group" aria-label={strings.palette} className="flex flex-wrap gap-2">
       {state.presets.map((preset) => (
         <PresetSwatch
           key={preset.key}
