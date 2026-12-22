@@ -100,9 +100,15 @@ final class NoteCanvasModel: NSObject {
         canvas.becomeFirstResponder()
     }
 
+    /// Gives up the focus, the one still waiting for the keyboard to be gone too.
+    func giveUpFocus() {
+        takesFocusAfterKeyboard = false
+        canvas.resignFirstResponder()
+    }
+
     /// Leaves the shared picker, for a canvas that goes while the others stay.
     func leavePicker() {
-        canvas.resignFirstResponder()
+        giveUpFocus()
         picker.setVisible(false, forFirstResponder: canvas)
         picker.removeObserver(canvas)
     }
@@ -208,9 +214,12 @@ final class NoteCanvasModel: NSObject {
     @objc private func keyboardDidHide() {
         isKeyboardLeaving = false
         guard takesFocusAfterKeyboard else { return }
-        takesFocusAfterKeyboard = false
         // On the next turn, once everyone else heard that the keyboard is gone.
-        DispatchQueue.main.async { [weak self] in self?.takeFocus() }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, takesFocusAfterKeyboard else { return }
+            takesFocusAfterKeyboard = false
+            takeFocus()
+        }
     }
 
     @objc private func undoManagerDidChange() {

@@ -151,8 +151,8 @@ final class ReadNoteMarginWriting {
     }
 
     func putToolsAway() {
-        for surface in surfaces.values where surface.canvas.canvas.isFirstResponder {
-            surface.canvas.canvas.resignFirstResponder()
+        for surface in surfaces.values {
+            surface.canvas.giveUpFocus()
         }
     }
 
