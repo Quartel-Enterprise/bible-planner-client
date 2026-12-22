@@ -33,7 +33,8 @@ internal class VerseTextPlacements {
     fun getPosition(
         chapter: ChapterRef,
         positionInRoot: Offset,
-    ): VersePosition? = placements
+    ): VersePosition? = placements.entries
+        .asSequence()
         .filter { (key, placement) -> key.first == chapter && placement.isShown }
         .minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
         ?.let { (key, placement) ->

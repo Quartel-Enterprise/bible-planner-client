@@ -71,7 +71,8 @@ internal fun ReadWideScreen(
         onEvent = onEvent,
     )
     var shownNoticesHeightPx by remember { mutableFloatStateOf(0f) }
-    val noticesHeightPx = if (state.hasBottomNotice) shownNoticesHeightPx else 0f
+    // Why: read while placing, so a notice that grows or goes moves the bars without recomposing the screen.
+    val noticesHeightPx = { if (state.hasBottomNotice) shownNoticesHeightPx else 0f }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -101,7 +102,7 @@ internal fun ReadWideScreen(
                         isListenShortcutShown = false,
                         isRulerBarShown = true,
                         // Why: the notices lie over the bottom of the text, where the ruler's bar and the listening chip float.
-                        bottomLiftPx = { noticesHeightPx },
+                        bottomLiftPx = noticesHeightPx,
                         onEvent = onEvent,
                         onListeningEvent = onListeningEvent,
                         modifier = Modifier.fillMaxSize(),
