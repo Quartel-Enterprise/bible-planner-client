@@ -133,8 +133,8 @@ struct VerseNoteView: View {
             #endif
         }
         #if os(macOS)
-        .onAppear { isEditorFocused = true }
         // A note with a drawing opens at the drawing: the focus would scroll a tall one away to reach the text.
+        .onAppear { isEditorFocused = !isDrawingShown }
         .onChange(of: isDrawingShown) { _, isShown in
             if isShown { isEditorFocused = false }
         }
