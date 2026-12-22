@@ -75,8 +75,10 @@ enum ReadPhraseStyle {
         }
         guard let phrase = verse.selectedPhrase, let words = text.range(from: phrase.start, to: phrase.endExclusive)
         else { return }
-        for run in text[words].runs {
-            if run.backgroundColor == nil {
+        // The runs are read first: changing the text while its runs are read would copy it whole.
+        let runs = text[words].runs.map { (range: $0.range, isPlain: $0.backgroundColor == nil) }
+        for run in runs {
+            if run.isPlain {
                 text[run.range].backgroundColor = Color.accentColor.opacity(selectionOpacity)
             } else {
                 text[run.range].underlineStyle = Text.LineStyle(pattern: .dot)
