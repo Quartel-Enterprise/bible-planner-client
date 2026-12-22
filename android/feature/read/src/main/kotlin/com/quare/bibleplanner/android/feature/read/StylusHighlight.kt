@@ -20,11 +20,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import com.quare.bibleplanner.android.designsystem.pointer.toRootOrNull
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARK_FADE_MILLIS = 250
-private const val STYLUS_SLOP_RATIO = 0.5f
 
 /*
  * Why: a stroke may run over several verses, each a list item, so the list owns it. It looks before its items and its
@@ -63,22 +63,24 @@ internal fun Modifier.stylusHighlight(
                             maxDistance = verseVerticalPadding.toPx(),
                         )
                     }
-                val stroke = trackStroke(
-                    down = down,
-                    start = start,
-                    toRoot = { position -> coordinates.value.toRootOrNull(position) },
-                    state = state,
-                    placements = placements,
-                )
-                if (stroke == null) {
-                    state.clear()
-                } else {
-                    state.lift()
+                val stroke = try {
+                    trackStroke(
+                        down = down,
+                        start = start,
+                        toRoot = { position -> coordinates.value.toRootOrNull(position) },
+                        state = state,
+                        placements = placements,
+                    )?.also { state.lift() }
+                } finally {
+                    // Why: also when the list goes away under the stylus, or the mark would stay on the text.
+                    if (!state.isLifted) state.clear()
+                }
+                stroke?.let { safeStroke ->
                     currentOnEvent(
                         ReadPhraseUiEvent.OnStylusStroke(
-                            chapter = stroke.chapter,
-                            start = stroke.start,
-                            end = stroke.end,
+                            chapter = safeStroke.chapter,
+                            start = safeStroke.start,
+                            end = safeStroke.end,
                         ),
                     )
                 }
@@ -102,13 +104,12 @@ private suspend fun AwaitPointerEventScope.awaitStylusDown(): PointerInputChange
  */
 private suspend fun AwaitPointerEventScope.trackStroke(
     down: PointerInputChange,
-    start: StylusStroke?,
+    start: PhraseSelection?,
     toRoot: (Offset) -> Offset?,
     state: StylusStrokeState,
     placements: VerseTextPlacements,
-): StylusStroke? {
-    // Why: a stylus trembles less than a finger, and one that sets off slowly must not turn into a hold first.
-    val slop = viewConfiguration.touchSlop * STYLUS_SLOP_RATIO
+): PhraseSelection? {
+    val slop = viewConfiguration.getDragSlop(down.type)
     var isMoving = false
     var stroke = start
     while (true) {

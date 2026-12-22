@@ -18,6 +18,7 @@ private const val MOVE_MILLIS = 16L
 internal fun SemanticsNode.strokeWithStylus(
     from: Offset,
     to: Offset,
+    isCancelled: Boolean = false,
 ) {
     val start = positionInWindow + from
     val end = positionInWindow + to
@@ -28,12 +29,21 @@ internal fun SemanticsNode.strokeWithStylus(
             fraction = step / MOVE_COUNT.toFloat(),
         )
     }
-    sendStylusEvents(listOf(MotionEvent.ACTION_DOWN to start) + moves + (MotionEvent.ACTION_UP to end))
+    val lastAction = if (isCancelled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
+    sendStylusEvents(listOf(MotionEvent.ACTION_DOWN to start) + moves + (lastAction to end))
 }
 
 internal fun SemanticsNode.tapWithStylus(at: Offset) {
     val point = positionInWindow + at
     sendStylusEvents(listOf(MotionEvent.ACTION_DOWN to point, MotionEvent.ACTION_UP to point))
+}
+
+internal fun SemanticsNode.pressStylus(at: Offset) {
+    sendStylusEvents(listOf(MotionEvent.ACTION_DOWN to positionInWindow + at))
+}
+
+internal fun SemanticsNode.liftStylus(at: Offset) {
+    sendStylusEvents(listOf(MotionEvent.ACTION_UP to positionInWindow + at))
 }
 
 private fun sendStylusEvents(events: List<Pair<Int, Offset>>) {

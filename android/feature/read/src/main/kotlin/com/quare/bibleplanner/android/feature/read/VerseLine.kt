@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.findWordsInVerse
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
@@ -110,7 +111,7 @@ internal fun VerseLine(
                     val layout = placement.layout ?: return@drawWithContent
                     stylusStroke.stroke
                         ?.takeIf { stroke -> stroke.chapter == chapter }
-                        ?.getMarkedWords(
+                        ?.findWordsInVerse(
                             verseNumber = verse.number,
                             text = verse.text,
                         )?.let { words ->

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.read
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 
 /*
@@ -49,7 +50,7 @@ internal class VerseTextPlacements {
     fun getStrokeStart(
         positionInRoot: Offset,
         maxDistance: Float,
-    ): StylusStroke? = placements
+    ): PhraseSelection? = placements
         .filterValues { placement ->
             placement.isShown && placement.getVerticalDistance(positionInRoot) <= maxDistance
         }.minByOrNull { (_, placement) -> placement.getVerticalDistance(positionInRoot) }
@@ -59,7 +60,7 @@ internal class VerseTextPlacements {
                     verseNumber = key.second,
                     offset = offset,
                 )
-                StylusStroke(
+                PhraseSelection(
                     chapter = key.first,
                     start = start,
                     end = start,

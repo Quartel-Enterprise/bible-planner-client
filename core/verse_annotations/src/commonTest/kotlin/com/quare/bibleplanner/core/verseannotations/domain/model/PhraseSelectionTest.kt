@@ -1,18 +1,17 @@
-package com.quare.bibleplanner.android.feature.read
+package com.quare.bibleplanner.core.verseannotations.domain.model
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
-import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-internal class StylusStrokeTest {
+internal class PhraseSelectionTest {
     private val text = "In the beginning, God"
-    private lateinit var stroke: StylusStroke
+    private lateinit var selection: PhraseSelection
 
     @Test
-    fun `GIVEN a stroke from the middle of a word to the middle of another WHEN marking THEN takes both whole`() {
+    fun `GIVEN a selection between the middles of two words WHEN finding its words THEN takes both whole`() {
         // Given
         prepareScenario(
             start = 2 to 4,
@@ -20,7 +19,7 @@ internal class StylusStrokeTest {
         )
 
         // When
-        val words = getMarkedText(verseNumber = 2)
+        val words = getWords(verseNumber = 2)
 
         // Then
         assertEquals(
@@ -30,7 +29,7 @@ internal class StylusStrokeTest {
     }
 
     @Test
-    fun `GIVEN a stroke backwards WHEN marking THEN takes the same words`() {
+    fun `GIVEN a selection backwards WHEN finding its words THEN takes the same words`() {
         // Given
         prepareScenario(
             start = 2 to 9,
@@ -38,7 +37,7 @@ internal class StylusStrokeTest {
         )
 
         // When
-        val words = getMarkedText(verseNumber = 2)
+        val words = getWords(verseNumber = 2)
 
         // Then
         assertEquals(
@@ -48,7 +47,7 @@ internal class StylusStrokeTest {
     }
 
     @Test
-    fun `GIVEN a stroke over three verses WHEN marking THEN goes to the end of the first and takes the second whole`() {
+    fun `GIVEN a selection over three verses WHEN finding its words THEN takes the second whole`() {
         // Given
         prepareScenario(
             start = 2 to 8,
@@ -56,7 +55,7 @@ internal class StylusStrokeTest {
         )
 
         // When
-        val marked = (1..5).map(::getMarkedText)
+        val marked = (1..5).map(::getWords)
 
         // Then
         assertEquals(
@@ -66,7 +65,7 @@ internal class StylusStrokeTest {
     }
 
     @Test
-    fun `GIVEN a stroke that ends right after a word where it started WHEN marking THEN takes that word`() {
+    fun `GIVEN a single point right after a word WHEN finding its words THEN takes that word`() {
         // Given
         prepareScenario(
             start = 2 to 2,
@@ -74,7 +73,7 @@ internal class StylusStrokeTest {
         )
 
         // When
-        val words = getMarkedText(verseNumber = 2)
+        val words = getWords(verseNumber = 2)
 
         // Then
         assertEquals(
@@ -84,7 +83,7 @@ internal class StylusStrokeTest {
     }
 
     @Test
-    fun `GIVEN a stroke over no word WHEN marking THEN takes nothing`() {
+    fun `GIVEN a selection over no word WHEN finding its words THEN takes nothing`() {
         // Given
         prepareScenario(
             start = 2 to 16,
@@ -92,14 +91,14 @@ internal class StylusStrokeTest {
         )
 
         // When
-        val words = getMarkedText(verseNumber = 2)
+        val words = getWords(verseNumber = 2)
 
         // Then
         assertNull(words)
     }
 
-    private fun getMarkedText(verseNumber: Int): String? = stroke
-        .getMarkedWords(
+    private fun getWords(verseNumber: Int): String? = selection
+        .findWordsInVerse(
             verseNumber = verseNumber,
             text = text,
         )?.let(text::substring)
@@ -108,7 +107,7 @@ internal class StylusStrokeTest {
         start: Pair<Int, Int>,
         end: Pair<Int, Int>,
     ) {
-        stroke = StylusStroke(
+        selection = PhraseSelection(
             chapter = ChapterRef(
                 bibleVersionId = "WEB",
                 bookId = BookId.GEN,

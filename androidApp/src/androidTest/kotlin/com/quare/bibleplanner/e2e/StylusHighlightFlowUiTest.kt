@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
 import com.quare.bibleplanner.e2e.harness.awaitGone
@@ -111,11 +112,58 @@ internal class StylusHighlightFlowUiTest {
         )
     }
 
-    private fun ComposeUiTest.strokeOverTheFirstTwoWords() {
+    @Test
+    fun `GIVEN a chapter WHEN the system cancels a stroke THEN highlights nothing`() = runComposeUiTest {
+        // Given
+        prepareScenario(window = E2eWindow.PORTRAIT)
+
+        // When
+        strokeOverTheFirstTwoWords(isCancelled = true)
+
+        // Then
+        waitForIdle()
+        awaitGone(hasText(HIGHLIGHTED))
+        tapTheFirstWord()
+        awaitText("Genesis 1:3")
+        awaitGone(hasText(PHRASE_SELECTED))
+    }
+
+    @Test
+    fun `GIVEN a word held with a stylus WHEN dragging from beside its end handle THEN takes the next word in`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.PORTRAIT)
+            holdTheFirstWord()
+
+            // When
+            val besideTheDot = Offset(
+                x = with(density) { 10.dp.toPx() },
+                y = 0f,
+            )
+            verseText(VERSE).fetchSemanticsNode().strokeWithStylus(
+                from = verseText(VERSE).getPointBelowOffset(offset = "WEB".length) + besideTheDot,
+                to = verseText(VERSE).getPointBelowOffset(offset = "WEB Gn".length) + besideTheDot,
+            )
+
+            // Then
+            awaitText("“WEB Gn”")
+            awaitGone(hasText(HIGHLIGHTED))
+        }
+
+    private fun ComposeUiTest.holdTheFirstWord() {
+        val verse = verseText(VERSE)
+        val point = verse.getPointInWord(offset = 1)
+        verse.fetchSemanticsNode().pressStylus(at = point)
+        awaitText("“WEB”")
+        verseText(VERSE).fetchSemanticsNode().liftStylus(at = point)
+    }
+
+    private fun ComposeUiTest.strokeOverTheFirstTwoWords(isCancelled: Boolean = false) {
         val verse = verseText(VERSE)
         verse.fetchSemanticsNode().strokeWithStylus(
             from = verse.getPointInWord(offset = 1),
             to = verse.getPointInWord(offset = SECOND_WORD_OFFSET),
+            isCancelled = isCancelled,
         )
     }
 
