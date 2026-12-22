@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.date.RelativeTime
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toDateRepresentation
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
@@ -51,7 +51,7 @@ private fun AccountInfo.toJs(): JsAccountInfo {
     )
 }
 
-private fun Instant.toDeviceDateTime(): LocalDateTime = toLocalDateTime(getSystemTimeZone())
+private fun Instant.toDeviceDateTime(): LocalDateTime = toLocalDateTime(systemTimeZone)
 
 private fun DeviceUiModel.toJs(): JsDevice = JsDevice(
     id = id,

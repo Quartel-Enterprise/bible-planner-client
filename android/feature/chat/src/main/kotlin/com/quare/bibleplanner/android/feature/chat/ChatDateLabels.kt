@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.android.designsystem.date.dateRepresentationLabel
 import com.quare.bibleplanner.core.date.DateRepresentation
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationBucket
 import kotlinx.datetime.Month
 import kotlinx.datetime.toLocalDateTime
@@ -26,7 +26,7 @@ private fun monthBucketLabel(bucket: ChatConversationBucket.InMonth): String {
     val currentYear = remember {
         Clock.System
             .now()
-            .toLocalDateTime(getSystemTimeZone())
+            .toLocalDateTime(systemTimeZone)
             .year
     }
     return if (bucket.year == currentYear) {

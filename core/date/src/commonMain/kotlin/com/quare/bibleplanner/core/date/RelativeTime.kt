@@ -32,7 +32,7 @@ fun Instant.toRelativeTime(now: Instant = Clock.System.now()): RelativeTime {
         elapsed < 24.hours -> RelativeTime.HoursAgo(elapsed.inWholeHours.toInt())
 
         else -> RelativeTime.OlderThanADay(
-            toLocalDateTime(getSystemTimeZone()).date.toDateRepresentation(),
+            toLocalDateTime(systemTimeZone).date.toDateRepresentation(),
         )
     }
 }

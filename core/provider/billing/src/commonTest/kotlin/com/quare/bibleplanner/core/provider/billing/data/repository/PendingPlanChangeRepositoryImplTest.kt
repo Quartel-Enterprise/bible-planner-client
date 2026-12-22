@@ -6,8 +6,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.getSystemTimeZone
-import com.quare.bibleplanner.core.date.getTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
@@ -15,6 +14,7 @@ import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +23,7 @@ import kotlin.time.Instant
 
 internal class PendingPlanChangeRepositoryImplTest {
     private val effectiveDate = LocalDateTime.parse("2027-01-15T10:00")
-    private val effectiveAt = effectiveDate.toTimestampIn(getSystemTimeZone())
+    private val effectiveAt = effectiveDate.toTimestampIn(systemTimeZone)
     private val pendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
@@ -99,7 +99,7 @@ internal class PendingPlanChangeRepositoryImplTest {
     fun `GIVEN a change saved before a trip to another time zone WHEN observing THEN reads its renewal there`() =
         runTest {
             // Given
-            val otherZone = getTimeZone("Asia/Tokyo")
+            val otherZone = TimeZoneContext.System.get("Asia/Tokyo")
             prepareScenario(
                 stored = createStored(targetPlan = ProPlanType.ANNUAL.name),
                 localDateTimeProvider = { timestamp ->
@@ -155,7 +155,7 @@ internal class PendingPlanChangeRepositoryImplTest {
     private fun prepareScenario(
         stored: Preferences,
         localDateTimeProvider: LocalDateTimeProvider = LocalDateTimeProvider { timestamp ->
-            Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(getSystemTimeZone())
+            Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(systemTimeZone)
         },
     ) {
         repository = PendingPlanChangeRepositoryImpl(

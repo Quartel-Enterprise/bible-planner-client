@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
@@ -46,7 +46,7 @@ internal class PendingPlanChangeRepositoryImpl(
         dataStore.edit { preferences ->
             preferences[targetPlanKey] = pendingPlanChange.targetPlan.name
             preferences[fromProductKey] = pendingPlanChange.fromProductIdentifier
-            preferences[effectiveAtKey] = pendingPlanChange.effectiveDate.toTimestampIn(getSystemTimeZone())
+            preferences[effectiveAtKey] = pendingPlanChange.effectiveDate.toTimestampIn(systemTimeZone)
         }
     }
 

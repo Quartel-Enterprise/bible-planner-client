@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.readingplan.domain.usecase.impl
 
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
@@ -46,4 +46,4 @@ internal fun day(
     isToday = isToday,
 )
 
-internal fun LocalDate.toEpochMillisLocal(): Long = atStartOfDayIn(getSystemTimeZone()).toEpochMilliseconds()
+internal fun LocalDate.toEpochMillisLocal(): Long = atStartOfDayIn(systemTimeZone).toEpochMilliseconds()

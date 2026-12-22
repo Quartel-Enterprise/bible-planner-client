@@ -16,7 +16,7 @@ internal class DateRepresentationTest {
     fun setUp() {
         today = Clock.System
             .now()
-            .toLocalDateTime(getSystemTimeZone())
+            .toLocalDateTime(systemTimeZone)
             .date
     }
 

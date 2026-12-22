@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.day.domain.usecase
 
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
@@ -37,7 +37,7 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
             month = 3,
             day = 14,
         )
-        val expectedTimestamp = date.atStartOfDayIn(getSystemTimeZone()).toEpochMilliseconds() +
+        val expectedTimestamp = date.atStartOfDayIn(systemTimeZone).toEpochMilliseconds() +
             (9 * 60 + 30).minutes.inWholeMilliseconds
 
         // When

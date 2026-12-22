@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.chat.presentation.mapper
 
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toRelativeTime
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationBucket
@@ -20,7 +20,7 @@ class ChatConversationGroupMapper {
         query: String,
         now: Instant = Clock.System.now(),
     ): List<ChatConversationGroupUiModel> {
-        val timeZone = getSystemTimeZone()
+        val timeZone = systemTimeZone
         val today = now.toLocalDateTime(timeZone).date
         return conversations
             .filter { conversation -> conversation.matches(query) }

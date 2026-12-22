@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.quare.bibleplanner.android.designsystem.date.relativeDateTimeLabel
 import com.quare.bibleplanner.android.designsystem.date.rememberMediumDateLabel
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -18,4 +18,4 @@ internal fun rememberCreatedAtLabel(instant: Instant): String =
 
 @Composable
 private fun rememberLocalDateTime(instant: Instant): LocalDateTime =
-    remember(instant) { instant.toLocalDateTime(getSystemTimeZone()) }
+    remember(instant) { instant.toLocalDateTime(systemTimeZone) }

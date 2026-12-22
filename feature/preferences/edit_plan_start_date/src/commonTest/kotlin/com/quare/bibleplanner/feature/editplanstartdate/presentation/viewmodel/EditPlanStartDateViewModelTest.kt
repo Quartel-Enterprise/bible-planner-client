@@ -2,7 +2,7 @@ package com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel
 
 import com.quare.bibleplanner.core.date.ConvertUtcDateToLocalDateUseCase
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.date.toTimestampUTC
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -125,7 +125,7 @@ internal class EditPlanStartDateViewModelTest {
 
             // Then
             assertEquals(
-                listOf(pickedDate.atStartOfDayIn(getSystemTimeZone()).toEpochMilliseconds()),
+                listOf(pickedDate.atStartOfDayIn(systemTimeZone).toEpochMilliseconds()),
                 planRepository.startTimestamps,
             )
             assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)

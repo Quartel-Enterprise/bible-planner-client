@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.readingplan.domain.usecase.impl
 
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.date.getSystemTimeZone
+import com.quare.bibleplanner.core.date.systemTimeZone
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Streak
 import kotlinx.datetime.DateTimeUnit
@@ -14,7 +14,6 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 
 internal class ResolveStreakMotivationUseCaseTest {
-    private val systemTimeZone = getSystemTimeZone()
     private val provider = LocalDateTimeProvider { timestamp ->
         Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(systemTimeZone)
     }

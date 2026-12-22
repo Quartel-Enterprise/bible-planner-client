@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.date
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
@@ -15,7 +16,7 @@ internal class LocalDateTimeConversionsTest {
         month = 3,
         day = 15,
     )
-    private val newYork = getTimeZone("America/New_York")
+    private val newYork = TimeZoneContext.System.get("America/New_York")
 
     @Test
     fun `GIVEN a timestamp WHEN converting it to local date time THEN converts back to the same instant`() {
@@ -26,7 +27,7 @@ internal class LocalDateTimeConversionsTest {
         val localDateTime = LocalDateTimeProviderImpl().getLocalDateTime(timestamp)
 
         // Then
-        assertEquals(timestamp, localDateTime.toTimestampIn(getSystemTimeZone()))
+        assertEquals(timestamp, localDateTime.toTimestampIn(systemTimeZone))
     }
 
     @Test
@@ -126,17 +127,5 @@ internal class LocalDateTimeConversionsTest {
 
         // Then
         assertEquals(Instant.parse("2026-11-01T05:30:00Z").toEpochMilliseconds(), timestamp)
-    }
-
-    @Test
-    fun `GIVEN a time zone WHEN reading its id THEN is the id it was asked by`() {
-        // Given
-        val id = "America/New_York"
-
-        // When
-        val timeZone = getTimeZone(id)
-
-        // Then
-        assertEquals(id, timeZone.id)
     }
 }

@@ -39,7 +39,7 @@ sealed interface DateRepresentation {
 fun LocalDate.toDateRepresentation(): DateRepresentation {
     val today = Clock.System
         .now()
-        .toLocalDateTime(getSystemTimeZone())
+        .toLocalDateTime(systemTimeZone)
         .date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     val yesterday = today.minus(1, DateTimeUnit.DAY)

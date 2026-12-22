@@ -9,7 +9,7 @@ class GetFinalTimestampAfterEditionUseCase {
         selectedLocalDate: LocalDate,
         eventDuration: Duration = Duration.ZERO,
     ): Long {
-        val timeZone = getSystemTimeZone()
+        val timeZone = systemTimeZone
         val startOfDay = selectedLocalDate.atStartOfDayIn(timeZone)
         val finalInstant = startOfDay + eventDuration
         return finalInstant.toEpochMilliseconds()

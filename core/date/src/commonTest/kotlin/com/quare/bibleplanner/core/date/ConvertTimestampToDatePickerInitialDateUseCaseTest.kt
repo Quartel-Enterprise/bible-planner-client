@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,8 +16,8 @@ class ConvertTimestampToDatePickerInitialDateUseCaseTest {
         month = 5,
         day = 10,
     )
-    private val eastOfUtc = getTimeZone("Asia/Tokyo")
-    private val westOfUtc = getTimeZone("America/Sao_Paulo")
+    private val eastOfUtc = TimeZoneContext.System.get("Asia/Tokyo")
+    private val westOfUtc = TimeZoneContext.System.get("America/Sao_Paulo")
     private lateinit var timeZone: TimeZone
     private lateinit var useCase: ConvertTimestampToDatePickerInitialDateUseCase
 
