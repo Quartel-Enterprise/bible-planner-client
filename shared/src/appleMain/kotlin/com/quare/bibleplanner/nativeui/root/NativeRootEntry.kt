@@ -4,8 +4,10 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.RootOverlay
 import com.quare.bibleplanner.core.model.navigation.RootPage
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.nativeui.NativeScreen
 
 /*
@@ -57,13 +59,20 @@ class NativeRootState internal constructor(
     val entries: List<NativeRootEntry>,
     val pages: List<RootPage<NativeRootEntry>>,
     val overlays: List<RootOverlay<NativeRootEntry>>,
-    val isWide: Boolean,
+    // Why: not isWide, since a phone on its side has the panel beside the text too, without room for a pane.
+    val isSelectionBeside: Boolean,
+    // Why: for the reader, whose button opens and closes the pane where the window can hold one.
+    val studyPaneSupport: StudyPaneSupport,
+    private val isWide: Boolean,
     private val isStudyPaneShown: Boolean,
 ) {
-    // Why: on a wide window whose pane is closed the chapter study is a page over the reader, with its bar and back.
-    fun isWideLayout(entry: NativeRootEntry): Boolean = if (entry.route is ChapterStudyNavRoute) {
-        isStudyPaneShown
-    } else {
-        isWide
+    /*
+     * Why: on a wide window whose pane is closed the chapter study is a page over the reader, with its bar and back,
+     * and the selected verses' panel has a rule of its own.
+     */
+    fun isWideLayout(entry: NativeRootEntry): Boolean = when (entry.route) {
+        is ChapterStudyNavRoute -> isStudyPaneShown
+        is VerseSelectionNavRoute -> isSelectionBeside
+        else -> isWide
     }
 }

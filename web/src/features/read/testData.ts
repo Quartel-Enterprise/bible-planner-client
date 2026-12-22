@@ -15,6 +15,7 @@ export function aVerse(overrides: Partial<ReadVerse> = {}): ReadVerse {
     text: 'In the beginning',
     highlight: null,
     hasNoteIcon: false,
+    isNoteHandwritten: false,
     isSelected: false,
     ...overrides,
   }
