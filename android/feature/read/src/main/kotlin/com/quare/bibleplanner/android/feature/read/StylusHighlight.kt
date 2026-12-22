@@ -24,8 +24,6 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARK_FADE_MILLIS = 250
-
-// Why: a stylus trembles less than a finger, and one that sets off slowly must not turn into a hold first.
 private const val STYLUS_SLOP_RATIO = 0.5f
 
 /*
@@ -109,6 +107,7 @@ private suspend fun AwaitPointerEventScope.trackStroke(
     state: StylusStrokeState,
     placements: VerseTextPlacements,
 ): StylusStroke? {
+    // Why: a stylus trembles less than a finger, and one that sets off slowly must not turn into a hold first.
     val slop = viewConfiguration.touchSlop * STYLUS_SLOP_RATIO
     var isMoving = false
     var stroke = start
