@@ -73,18 +73,19 @@ final class PencilStrokeRecognizer: UIGestureRecognizer {
     }
 
     private func holdScroll() {
-        guard let pan = view?.enclosingScrollView?.panGestureRecognizer, pan.isEnabled else { return }
+        guard let pan = (pencil?.view ?? view)?.enclosingScrollView?.panGestureRecognizer, pan.isEnabled else { return }
         pan.isEnabled = false
         heldPan = pan
     }
 }
 
 extension UIView {
+    /// The scroll view this view is in, or is.
     var enclosingScrollView: UIScrollView? {
-        var ancestor = superview
-        while let current = ancestor {
+        var view: UIView? = self
+        while let current = view {
             if let scroll = current as? UIScrollView { return scroll }
-            ancestor = current.superview
+            view = current.superview
         }
         return nil
     }

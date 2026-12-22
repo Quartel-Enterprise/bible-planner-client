@@ -3,7 +3,8 @@ import SwiftUI
 
 extension View {
     /// Selecting a phrase with a finger, on the whole text: a tap or a hold on a verse's words, a hold that goes on as a
-    /// drag, and a drag of a handle; and the strokes of an Apple Pencil, which highlight. A Mac's pointer keeps selecting whole verses, through each row's button.
+    /// drag, and a drag of a handle; and the strokes of an Apple Pencil, which highlight. A Mac's pointer keeps selecting
+    /// whole verses, through each row's button.
     func readPhraseGestures(
         placements: VerseTextPlacements,
         selection: PhraseSelectionUiModel?,
@@ -90,9 +91,12 @@ private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
 
     /// A touch that stops the text while it still scrolls is only that.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        isPencil = touch.type == .pencil
-        touchStart = touch.timestamp
-        guard let scroll = gestureRecognizer.view?.enclosingScrollView else { return true }
+        // Another touch meanwhile, as a hand's beside the Pencil, doesn't change whose this one is.
+        if gestureRecognizer.numberOfTouches == 0 {
+            isPencil = touch.type == .pencil
+            touchStart = touch.timestamp
+        }
+        guard let scroll = touch.view?.enclosingScrollView else { return true }
         return !scroll.isDecelerating && !scroll.isDragging
     }
 

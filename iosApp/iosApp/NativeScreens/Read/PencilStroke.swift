@@ -8,10 +8,15 @@ final class PencilStroke {
     private static let fade: Animation = .easeOut(duration: 0.25)
 
     private(set) var phrase: PhraseSelection?
+    /// Apart from `phrase`, which changes at every word, for what only waits for the stroke to end.
+    private(set) var isActive = false
     @ObservationIgnored private var isDown = false
     @ObservationIgnored private var lastLift: TimeInterval = 0
 
     func mark(_ phrase: PhraseSelection) {
+        if !isActive {
+            isActive = true
+        }
         if phrase != self.phrase {
             self.phrase = phrase
         }
@@ -20,10 +25,12 @@ final class PencilStroke {
     /// The color comes a moment later, once it is saved, and the mark fades out over it.
     func lift() {
         withAnimation(Self.fade) { phrase = nil }
+        isActive = false
     }
 
     func clear() {
         phrase = nil
+        isActive = false
     }
 
     func touchDown() {
