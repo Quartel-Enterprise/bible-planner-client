@@ -21,9 +21,9 @@ function renderReader(state: ReadState = aState()) {
 
 type PointerType = 'mouse' | 'touch'
 
-function pointer(type: 'pointerDown' | 'pointerMove' | 'pointerUp', at: Element | Window, x: number, y: number, pointerType: PointerType = 'mouse') {
+function pointer(type: 'pointerDown' | 'pointerMove' | 'pointerUp', at: Element | Window, x: number, y: number, pointerType: PointerType = 'mouse', buttons = 1) {
   const event = createEvent[type](at, { bubbles: true, button: 0 })
-  for (const [key, value] of Object.entries({ pointerId: 1, isPrimary: true, pointerType, clientX: x, clientY: y, button: 0 })) {
+  for (const [key, value] of Object.entries({ pointerId: 1, isPrimary: true, pointerType, clientX: x, clientY: y, button: 0, buttons })) {
     Object.defineProperty(event, key, { value })
   }
   fireEvent(at, event)
@@ -129,12 +129,13 @@ describe('selecting a phrase', () => {
     expect(fireEvent.touchMove(words(1))).toBe(true)
   })
 
-  it('selects the word of a double-click, where the first click was', () => {
+  it('selects the word of a double-click, where the first click was, though the text moved under the second', () => {
     const { events, words } = renderReader()
 
     fireEvent.click(words(1), { detail: 1, clientX: 8, clientY: 1 })
-    fireEvent.click(words(1), { detail: 2, clientX: 40, clientY: 1 })
-    fireEvent.click(words(1), { detail: 3, clientX: 40, clientY: 1 })
+    fireEvent.click(words(2), { detail: 2, clientX: 40, clientY: 2 })
+    fireEvent.doubleClick(words(2), { detail: 2, clientX: 40, clientY: 2 })
+    fireEvent.click(words(2), { detail: 3, clientX: 40, clientY: 2 })
 
     expect(events.handleVerseTextClick).toHaveBeenCalledExactlyOnceWith('GEN', 1, 1, 8)
     expect(events.handleVerseTextHold).toHaveBeenCalledExactlyOnceWith('GEN', 1, 1, 8)
@@ -163,14 +164,40 @@ describe('selecting a phrase', () => {
   it('moves an end of the phrase by its handle', () => {
     const { events } = renderReader(aPhraseState(3, 16))
     const end = document.querySelector('[data-phrase-handle="end"]')
-    if (!end?.parentElement) throw new Error('No end handle')
+    const phrase = document.querySelector('[data-selected-phrase]')
+    if (!end || !phrase) throw new Error('No end handle')
     // Why: the phrase's last line, whose middle is on the first verse here.
-    end.parentElement.getClientRects = () => [new DOMRect(3, 0, 13, 2)] as unknown as DOMRectList
+    phrase.getClientRects = () => [new DOMRect(3, 0, 13, 2)] as unknown as DOMRectList
 
     pointer('pointerDown', end, 16, 30, 'touch')
     pointer('pointerMove', window, 21, 30, 'touch')
 
     expect(events.handlePhraseHandleMove).toHaveBeenCalledExactlyOnceWith('GEN', 1, false, 1, 20)
+  })
+
+  it('leaves the phrase alone on a tap on its handle', () => {
+    const { events } = renderReader(aPhraseState(3, 16))
+    const end = document.querySelector('[data-phrase-handle="end"]')
+    const phrase = document.querySelector('[data-selected-phrase]')
+    if (!end || !phrase) throw new Error('No end handle')
+    phrase.getClientRects = () => [new DOMRect(3, 0, 13, 2)] as unknown as DOMRectList
+
+    pointer('pointerDown', end, 16, 2, 'touch')
+    pointer('pointerUp', window, 16, 2, 'touch')
+    fireEvent.click(end, { detail: 1, clientX: 5, clientY: 2 })
+
+    expect(events.handleVerseTextClick).not.toHaveBeenCalled()
+    expect(events.handleVerseClick).not.toHaveBeenCalled()
+  })
+
+  it('stops dragging once the mouse moves with its button up', () => {
+    const { events, words } = renderReader()
+
+    pointer('pointerDown', words(1), 8, 1)
+    pointer('pointerMove', window, 20, 1, 'mouse', 0)
+    pointer('pointerMove', window, 30, 1)
+
+    expect(events.handlePhraseDrag).not.toHaveBeenCalled()
   })
 
   describe('from the keyboard', () => {

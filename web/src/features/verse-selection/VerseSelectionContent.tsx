@@ -114,7 +114,7 @@ export function VerseSelectionContent({ state, bookNames, events, onCopyClick }:
   )
   // Why: once, as the panel opens over the words that opened it; the next ones are chosen beside it, in sight.
   useEffect(() => {
-    if (!isBeside) revealSelectedPhrase(cssPixels('--bottom-overlay-height'))
+    if (!isBeside) revealSelectedPhrase(cssPixels('--bottom-overlay-height') + cssPixels('--mini-player-height'))
   }, [isBeside])
   // Why: closing pops the panel's route once it lands, so a second click or Escape meanwhile would pop the reader too.
   const closeOnce = useOnce()

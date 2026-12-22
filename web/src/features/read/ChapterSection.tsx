@@ -1,5 +1,5 @@
 import { Check, ChevronRight, CircleCheck, NotebookPen, Sparkles } from 'lucide-react'
-import { memo, useRef, type CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { StudyBadge } from '@/features/study/StudyBadge'
@@ -11,7 +11,7 @@ import { SpokenText, VerseText } from './VerseText'
 import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
 import type { ListeningMark } from './listeningMarks'
-import { versePointAt, verseTextSelector, type VersePoint } from './versePosition'
+import { versePointAt, verseTextSelector } from './versePosition'
 
 /**
  * The chapter's read button, the reader's only filled one: "Mark as Read" until it is read, then a pressed "Read" that
@@ -118,8 +118,6 @@ const VerseRow = memo(function VerseRow({
   const select = () => {
     events.handleVerseClick(bookId, chapterNumber, verse.number)
   }
-  // Why: the first click may open the panel beside the text, which moves the words from under the second one.
-  const clicked = useRef<VersePoint | null>(null)
   return (
     <div
       id={verseElementId({ bookId, chapterNumber }, verse.number)}
@@ -149,20 +147,13 @@ const VerseRow = memo(function VerseRow({
           aria-pressed={verse.isSelected}
           className="cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={(event) => {
+            // Why: usePhraseGestures takes the double-click, whose first click came through here.
+            if (event.detail > 1) return
             const isOnText = event.target instanceof Element && event.target.closest(verseTextSelector) !== null
             // Why: a click with no detail comes from a screen reader or a script, which name the verse and no word.
-            if (event.detail <= 1) {
-              clicked.current = isOnText && event.detail === 1 ? versePointAt(event.clientX, event.clientY) : null
-            }
-            const point = clicked.current
-            if (event.detail > 2) return
-            if (!point) {
-              if (event.detail < 2) select()
-            } else if (event.detail === 2) {
-              events.handleVerseTextHold(bookId, chapterNumber, point.verseNumber, point.offset)
-            } else {
-              events.handleVerseTextClick(bookId, chapterNumber, point.verseNumber, point.offset)
-            }
+            const point = isOnText && event.detail === 1 ? versePointAt(event.clientX, event.clientY) : null
+            if (point) events.handleVerseTextClick(bookId, chapterNumber, point.verseNumber, point.offset)
+            else select()
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return

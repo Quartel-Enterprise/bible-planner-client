@@ -58,7 +58,7 @@ function coloredSpans(verse: ReadVerse): ColoredSpan[] {
 
 /*
  * Why: the round ends a finger drags to change the phrase, shown where there is a touch screen. They hang from the
- * phrase's own span, whose box starts at its first line and ends at its last one, and take no part in the text's lines.
+ * phrase's first and last letters, and take no part in the text's lines.
  */
 function PhraseHandle({ end }: { end: 'start' | 'end' }) {
   return (
@@ -120,7 +120,13 @@ export function VerseText({
             <span data-selected-phrase className="relative bg-primary/25">
               {draw(selected)}
               {hasPhraseStart && selected.start === selectedPhrase?.start && <PhraseHandle end="start" />}
-              {hasPhraseEnd && selected.end === selectedPhrase?.end && <PhraseHandle end="end" />}
+              {hasPhraseEnd && selected.end === selectedPhrase?.end && (
+                // Why: an empty box after the last word, since WebKit keeps the end of a span that grows over more
+                // lines where its first line ended.
+                <span className="relative">
+                  <PhraseHandle end="end" />
+                </span>
+              )}
             </span>
             {draw({ start: selected.end, end: span.end })}
           </>

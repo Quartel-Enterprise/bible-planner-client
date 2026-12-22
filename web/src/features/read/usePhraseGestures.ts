@@ -10,6 +10,7 @@ import {
   verseAround,
   verseLineSelector,
   versePointAt,
+  verseTextSelector,
   type VersePoint,
 } from './versePosition'
 
@@ -48,7 +49,7 @@ function isEditing(): boolean {
 
 /** The end of the phrase a handle moves: the middle of the line it is on. */
 function handleAnchor(handle: Element, isStart: boolean): { x: number; y: number } | null {
-  const rects = handle.parentElement?.getClientRects()
+  const rects = handle.closest('[data-selected-phrase]')?.getClientRects()
   const rect = rects?.[isStart ? 0 : rects.length - 1]
   if (!rect) return null
   return { x: isStart ? rect.left + 1 : rect.right - 1, y: (rect.top + rect.bottom) / 2 }
@@ -85,6 +86,9 @@ export function usePhraseGestures(
     let holdTimer = 0
     // Why: the click that ends a drag or a hold is part of it, not a click on the word under it.
     let isClickSpent = false
+    // Why: the first click may open the panel beside the text, which moves the words from under the second one: that
+    // one means the word of the first, wherever it lands.
+    let clicked: VersePoint | null = null
 
     const pointAt = (x: number, y: number): VersePoint | null => {
       // Why: a drag beside the column goes on along its lines, all of which are as wide as the first.
@@ -100,7 +104,8 @@ export function usePhraseGestures(
       if (!press) return
       window.clearTimeout(holdTimer)
       press.target?.removeEventListener('touchmove', stopScroll)
-      if (press.isHeld || press.isDragging) isClickSpent = true
+      // Why: nor is a tap on a handle a click on the word it covers.
+      if (press.isHeld || press.isDragging || press.handle) isClickSpent = true
       press = null
       setPhraseDragging(false)
     }
@@ -169,6 +174,11 @@ export function usePhraseGestures(
 
     const onPointerMove = (event: PointerEvent) => {
       if (press?.pointerId !== event.pointerId) return
+      if (press.isMouse && event.buttons === 0) {
+        // Why: the button was let go where the page didn't hear it, as in the browser's menu a Ctrl+click opens.
+        endPress()
+        return
+      }
       press.lastX = event.clientX
       press.lastY = event.clientY
       if (!press.isDragging) {
@@ -211,6 +221,18 @@ export function usePhraseGestures(
       isClickSpent = false
       event.preventDefault()
       event.stopPropagation()
+    }
+
+    const onAnyClick = (event: MouseEvent) => {
+      if (event.detail !== 1) return
+      const isOnText = event.target instanceof Element && event.target.closest(verseTextSelector) !== null
+      clicked = isOnText && !isClickSpent ? pointAt(event.clientX, event.clientY) : null
+    }
+
+    const onDoubleClick = () => {
+      if (!clicked) return
+      const { bookId, chapterNumber, verseNumber, offset } = clicked
+      current.current.events.handleVerseTextHold(bookId, chapterNumber, verseNumber, offset)
     }
 
     // Why: a finger's long press would open the browser's menu over the word it selects.
@@ -260,6 +282,8 @@ export function usePhraseGestures(
     window.addEventListener('pointerup', onPointerEnd)
     window.addEventListener('pointercancel', onPointerEnd)
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('click', onAnyClick, { capture: true })
+    window.addEventListener('dblclick', onDoubleClick)
     document.addEventListener('copy', onCopy)
     document.addEventListener('beforecopy', onBeforeCopy)
     return () => {
@@ -274,6 +298,8 @@ export function usePhraseGestures(
       window.removeEventListener('pointerup', onPointerEnd)
       window.removeEventListener('pointercancel', onPointerEnd)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('click', onAnyClick, { capture: true })
+      window.removeEventListener('dblclick', onDoubleClick)
       document.removeEventListener('copy', onCopy)
       document.removeEventListener('beforecopy', onBeforeCopy)
     }

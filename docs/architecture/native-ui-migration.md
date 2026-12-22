@@ -1086,9 +1086,11 @@ the sheets while a screen pushed over it covers it (`useIsTopScreen`). Each shee
 (`useOnce`), since a second would pop the entry below.
 
 The reader's verse actions are dialog routes too. The verse selection panel (`src/features/verse-selection`, over
-`VerseSelectionPresenter`) floats over the page's bottom without covering the reader, which keeps taking the clicks that
-grow the selection, as the other UIs' non-modal panel does: it sets `--bottom-overlay-height` while it shows
-(`useBottomOverlayHeightVariable`), which the reader pads its end with and the snackbar stands on, hides while a screen
+`VerseSelectionPresenter`) shows without covering the reader, which keeps taking the clicks that grow the selection, as
+the other UIs' non-modal panel does. From 80rem it stands beside the text and sets `--side-overlay-width`, which the
+reader gives up at its right; below that it is a card over the page's bottom, and a drawer there on a phone, and sets
+`--bottom-overlay-height`, which the reader pads its end with and the snackbar stands on (`useElementSizeVariable`, both).
+It hides while a screen
 pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
 clicking a verse leaves the focus on the verse. The forward history leaves it out, like the custom color removal
 (`BackStackController`): both act on state that leaves with them. Its presenter's `dispose()` clears the selection,
