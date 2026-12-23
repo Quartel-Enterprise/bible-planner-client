@@ -1,4 +1,83 @@
 {
+  "2.17.0": {
+    "common": [
+      "You can now choose the keys of the episode player. Open its settings, then Keyboard shortcuts, and pick the key to change. If another shortcut already uses it, the app tells you.",
+      "In Contact support, the \"To\" label is now outside the box with the email address, so it's clear that only the address is copied.",
+      "Fixed a problem that could make your Pro subscription seem inactive for a while when the app opened or the internet connection dropped.",
+      "Fixed a problem where the time you set for a completed reading was saved an hour off on days when the clocks change for daylight saving time.",
+      "A book's page now shows its series of episodes right away, and the chapters no longer jump down when it loads.",
+      "Misspell a book and the search still takes you to the chapter or verse you typed: “Gnesis 2” now finds Genesis 2, in Books and in Episodes."
+    ],
+    "android": [
+      "Highlight with a stylus: draw it over the words in the Bible text and they get the last color you used, with Undo right there.",
+      "With a keyboard connected, you can now control the episode player with its keys: space to play or pause, the arrows to skip 5 seconds, and more. Press ? to see them all.",
+      "You can now read the Privacy Policy and the Terms of Service inside the app, from your Profile, the subscription screen or before you log in, even offline.",
+      "On a tablet in landscape, the episode player now has a theater mode: the video takes the full width of the screen and the episode list goes below it.",
+      "Highlight just a phrase of a verse: hold a word, choose how far it goes, and pick a color. Notes, sharing and copying work on the phrase too.",
+      "On tablets and unfolded phones, a button in the reader opens and closes the side panel with the chapter study, so you can read with only the text on screen.",
+      "Verse notes can now be handwritten: choose “By hand” and write with your finger or a stylus, with a pen, a marker and an eraser.",
+      "On tablets and foldables, write with a stylus right beside each verse: with the side panel closed, the space next to the text becomes a margin for your notes.",
+      "The plan menu's option to change the start date now shows a calendar with a pencil, as on the Profile screen.",
+      "With the phone held upright, Reading appearance is now in the More options menu of the reading screen, leaving more room in the bar.",
+      "In landscape, the options you open from the Profile screen, such as donating or talking to support, now appear in a centered window instead of a panel at the bottom.",
+      "Fixed a problem where the dates of your subscription kept showing in the old time zone if the time zone changed while the subscription page was open."
+    ],
+    "ios": [
+      "With a keyboard connected, you can now control the episode player with its keys: space to play or pause, the arrows to skip 5 seconds, and more. Press ? to see them all.",
+      "You can now read the Privacy Policy and the Terms of Service inside the app, from your Profile, the subscription screen or before you log in, even offline.",
+      "Verse notes can now be handwritten: choose “By hand” and write with your finger or Apple Pencil, with a pen, a marker and an eraser.",
+      "On an iPad, write beside the verses with the Apple Pencil: close the study panel and the margin next to the text takes your notes. On an open iPhone Duo, your notes get a page of their own.",
+      "Highlight with Apple Pencil on iPad: draw it over the words in the Bible text and they get the last color you used, with Undo right there.",
+      "Highlight just a phrase of a verse: hold a word, drag to choose how far it goes, and pick a color. Notes, sharing and copying work on the phrase too.",
+      "On an iPad in landscape, the episode player now has a theater mode: the video takes the full width of the screen and the episode list goes below it.",
+      "On iPad, a button in the reader opens and closes the side panel with the chapter study, so you can read with only the text on screen.",
+      "On iPhone, Contact support now opens on a screen of its own, so everything it shows is easier to read.",
+      "Scrolling through a chapter on the reading screen is smoother.",
+      "The plan start date on the Profile screen now shows a calendar with a pencil, as in the plan menu.",
+      "In the reading plan menu, “Plan Start Day” now has an icon of a calendar with a pencil, showing that you can change the day.",
+      "With the phone held upright, Reading appearance is now in the More options menu of the reading screen, leaving more room in the bar.",
+      "Fixed panels that were hard to read because the screen behind them showed through. On iPhone, the longer ones you open from Profile, such as Theme and Language, now open at full height.",
+      "Fixed swiping from the left edge of the screen to go back, which did nothing.",
+      "Fixed the missing play icon on the button that continues a series of episodes.",
+      "While listening to a chapter, going back to the current verse makes the text follow the narration again.",
+      "Fixed a problem where the dates of your subscription kept showing in the old time zone if the time zone changed while the subscription page was open."
+    ],
+    "desktop": [
+      "The episode player now has more keyboard shortcuts, such as the arrows to skip 5 seconds and F for full screen. Press ? to see them all.",
+      "You can now read the Privacy Policy and the Terms of Service inside the app, from your Profile, the subscription screen or before you log in, even offline.",
+      "Notes you write by hand on another device now show on the Mac too: beside the verses in a wide window, in the note itself and in your annotations.",
+      "Drag over the words of a verse to highlight just a phrase, add a note to it, share it or copy it, also with ⌘C.",
+      "You can now get the app on your phone from the sidebar or from Profile: point its camera at the QR code and it opens your phone's store.",
+      "The episode player now has a theater mode: the video takes the full width of the window and the episode list goes below it. Press T to turn it on or off.",
+      "A button in the reader opens and closes the side panel with the chapter study, so you can read with only the text in the window.",
+      "The login window now fits its content and has a close button.",
+      "The plan start date on the Profile screen now shows a calendar with a pencil, as in the plan menu.",
+      "In the reading plan menu, “Plan Start Day” now has an icon of a calendar with a pencil, showing that you can change the day.",
+      "While listening to a chapter, going back to the current verse makes the text follow the narration again.",
+      "Narrowing the window with a book or a series open beside its list no longer closes the app.",
+      "Zooming or resizing the window no longer closes the app on the Profile and Plans tabs.",
+      "Windows such as Theme and Contact support now always show their name at the top, instead of sometimes showing “Untitled”.",
+      "The Note window now shows the verse and a full-width space to write, instead of a small box with cut-off text.",
+      "The conversation history, the custom period in Annotations and account deletion now open windows that show everything they hold.",
+      "Fixed a problem where the dates of your subscription kept showing in the old time zone if the time zone changed while the subscription page was open."
+    ],
+    "web": [
+      "The episode player now has more keyboard shortcuts, such as the arrows to skip 5 seconds and F for full screen. Press ? to see them all.",
+      "You can now get the app on your phone from the sidebar or from Profile: point its camera at the QR code and it opens your phone's store.",
+      "The reading plan now has a menu to change the plan's start date or delete your progress.",
+      "On a computer, in browsers such as Chrome, an episode can keep playing in a small window when you switch to another tab.",
+      "Episodes now have a theater mode: a wider video, with the details and the episode list below it.",
+      "You can now change the volume of an episode or mute it, and the choice is kept for next time.",
+      "Notes you write by hand on another device now show on the web too: beside the verses on a wide window, in the note itself and in your annotations.",
+      "Highlight just a phrase of a verse: drag over the words, or hold one on a touch screen, and pick a color. Notes, sharing and copying work on the phrase too.",
+      "The plan start date on the Profile screen now shows a calendar with a pencil, as in the plan menu.",
+      "With the phone held upright, Reading appearance is now in the More options menu of the reading screen, leaving more room in the bar.",
+      "The episode player's controls are now in one bar under the video's progress, and its settings open over the video, also in full screen.",
+      "Fixed a problem that could make the browser forget all your settings once you had many of them.",
+      "Fixed a problem that kept the Pro subscription options from loading on the web.",
+      "Fixed a problem that could leave a screen loading forever on the web. When the connection fails, you now see a message and can try again."
+    ]
+  },
   "2.16.0": {
     "common": [
       "You can now choose how big the cards of the Books grid are, from three sizes in the layout options.",

@@ -1,4 +1,83 @@
 {
+  "2.17.0": {
+    "common": [
+      "Agora você pode escolher as teclas do player de episódios. Abra as configurações dele, depois Atalhos de teclado, e escolha a tecla que quer trocar. Se outro atalho já usar a mesma tecla, o app avisa.",
+      "Em Contatar suporte, o \"Para\" agora fica fora do quadro com o endereço de e-mail, e fica claro que só o endereço é copiado.",
+      "Corrigimos um problema que podia fazer sua assinatura Pro parecer inativa por um tempo ao abrir o app ou quando a internet caía.",
+      "Corrigimos um problema em que a hora que você definia para uma leitura concluída era salva com uma hora de diferença nos dias em que o horário de verão começa ou termina.",
+      "A página de um livro agora mostra a série de episódios na hora, e os capítulos não pulam mais para baixo quando ela carrega.",
+      "Errou o nome do livro? A busca ainda leva ao capítulo ou versículo digitado: “Gnesis 2” agora encontra Gênesis 2, em Livros e em Episódios."
+    ],
+    "android": [
+      "Destaque com a caneta: passe por cima das palavras no texto bíblico e elas ganham a última cor que você usou, com Desfazer logo ali.",
+      "Com um teclado conectado, agora você controla o player de episódios pelas teclas: espaço para reproduzir ou pausar, setas para pular 5 segundos e muito mais. Aperte ? para ver todas.",
+      "Agora dá para ler a Política de Privacidade e os Termos de Serviço dentro do app, pelo Perfil, pela tela de assinatura ou antes de entrar na conta, até sem internet.",
+      "No tablet na horizontal, o player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da tela e a lista de episódios fica embaixo dele.",
+      "Destaque só um trecho do versículo: segure uma palavra, escolha até onde ele vai e toque em uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho.",
+      "Em tablets e celulares dobráveis abertos, um botão no leitor abre e fecha o painel lateral com o estudo do capítulo, para você ler só com o texto na tela.",
+      "Agora dá para escrever à mão nas anotações dos versículos: escolha “À mão” e use o dedo ou a caneta, com caneta, marca-texto e borracha.",
+      "Em tablets e dobráveis, escreva com a caneta ao lado de cada versículo: com o painel lateral fechado, o espaço ao lado do texto vira uma margem para suas anotações.",
+      "A opção do menu do plano para mudar a data de início agora mostra um calendário com lápis, como na tela Perfil.",
+      "Com o celular na vertical, a Aparência da leitura agora fica no menu Mais opções da tela de leitura, deixando mais espaço na barra.",
+      "Com o aparelho na horizontal, as opções abertas pela tela Perfil, como doar ou falar com o suporte, agora aparecem em uma janela no centro, e não em um painel na parte de baixo.",
+      "Corrigimos um problema em que as datas da sua assinatura continuavam no fuso horário antigo se o fuso mudasse com a página da assinatura aberta."
+    ],
+    "ios": [
+      "Com um teclado conectado, agora você controla o player de episódios pelas teclas: espaço para reproduzir ou pausar, setas para pular 5 segundos e muito mais. Aperte ? para ver todas.",
+      "Agora dá para ler a Política de Privacidade e os Termos de Serviço dentro do app, pelo Perfil, pela tela de assinatura ou antes de entrar na conta, até sem internet.",
+      "Agora dá para escrever à mão nas anotações dos versículos: escolha “À mão” e use o dedo ou o Apple Pencil, com caneta, marca-texto e borracha.",
+      "No iPad, escreva ao lado dos versículos com o Apple Pencil: feche o painel de estudo e a margem ao lado do texto recebe suas anotações. No iPhone Duo aberto, elas ganham uma página só delas.",
+      "Destaque com o Apple Pencil no iPad: passe por cima das palavras no texto bíblico e elas ganham a última cor que você usou, com Desfazer logo ali.",
+      "Destaque só um trecho do versículo: segure uma palavra, arraste até onde ele vai e toque em uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho.",
+      "No iPad na horizontal, o player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da tela e a lista de episódios fica embaixo dele.",
+      "No iPad, um botão no leitor abre e fecha o painel lateral com o estudo do capítulo, para você ler só com o texto na tela.",
+      "No iPhone, Contatar suporte agora abre em uma tela própria, e fica mais fácil ler tudo o que ela mostra.",
+      "Rolar o capítulo na tela de leitura ficou mais fluido.",
+      "A data de início do plano na tela Perfil agora mostra um calendário com lápis, como no menu do plano.",
+      "No menu do plano de leitura, “Data de início do plano” agora tem um ícone de calendário com lápis, mostrando que você pode mudar a data.",
+      "Com o celular na vertical, a Aparência da leitura agora fica no menu Mais opções da tela de leitura, deixando mais espaço na barra.",
+      "Corrigimos painéis difíceis de ler porque a tela de trás aparecia através deles. No iPhone, os mais longos que você abre pelo Perfil, como Tema e Idioma, agora abrem por completo.",
+      "Corrigimos o gesto de deslizar a partir da borda esquerda da tela para voltar, que não fazia nada.",
+      "Corrigimos o ícone de reproduzir que não aparecia no botão de continuar uma série de episódios.",
+      "Ao ouvir um capítulo, voltar ao versículo atual faz o texto acompanhar a narração de novo.",
+      "Corrigimos um problema em que as datas da sua assinatura continuavam no fuso horário antigo se o fuso mudasse com a página da assinatura aberta."
+    ],
+    "desktop": [
+      "O player de episódios agora tem mais atalhos de teclado, como as setas para pular 5 segundos e F para a tela cheia. Aperte ? para ver todos.",
+      "Agora dá para ler a Política de Privacidade e os Termos de Serviço dentro do app, pelo Perfil, pela tela de assinatura ou antes de entrar na conta, até sem internet.",
+      "As anotações que você escreve à mão em outro aparelho agora aparecem também no Mac: ao lado dos versículos em uma janela larga, na própria anotação e em Marcações.",
+      "Arraste sobre as palavras de um versículo para destacar só um trecho, anotar, compartilhar ou copiar, também com ⌘C.",
+      "Agora dá para levar o app para o celular pela barra lateral ou pelo Perfil: aponte a câmera para o QR Code e ele abre a loja do seu celular.",
+      "O player de episódios agora tem o modo teatro: o vídeo ocupa toda a largura da janela e a lista de episódios fica embaixo dele. Aperte T para ligar ou desligar.",
+      "Um botão no leitor abre e fecha o painel lateral com o estudo do capítulo, para você ler só com o texto na janela.",
+      "A janela de login agora se ajusta ao conteúdo e tem um botão de fechar.",
+      "A data de início do plano na tela Perfil agora mostra um calendário com lápis, como no menu do plano.",
+      "No menu do plano de leitura, “Data de início do plano” agora tem um ícone de calendário com lápis, mostrando que você pode mudar a data.",
+      "Ao ouvir um capítulo, voltar ao versículo atual faz o texto acompanhar a narração de novo.",
+      "Estreitar a janela com um livro ou uma série aberta ao lado da lista não fecha mais o app.",
+      "Ampliar ou redimensionar a janela não fecha mais o app nas abas Perfil e Planos.",
+      "Janelas como Tema e Contatar suporte agora sempre mostram o nome no topo, em vez de às vezes mostrar “Sem título”.",
+      "A janela Anotação agora mostra o versículo e um espaço largo para escrever, em vez de uma caixa pequena com o texto cortado.",
+      "O histórico de conversas, o período personalizado em Marcações e a exclusão da conta agora abrem janelas que mostram todo o conteúdo.",
+      "Corrigimos um problema em que as datas da sua assinatura continuavam no fuso horário antigo se o fuso mudasse com a página da assinatura aberta."
+    ],
+    "web": [
+      "O player de episódios agora tem mais atalhos de teclado, como as setas para pular 5 segundos e F para a tela cheia. Aperte ? para ver todos.",
+      "Agora dá para levar o app para o celular pela barra lateral ou pelo Perfil: aponte a câmera para o QR Code e ele abre a loja do seu celular.",
+      "O plano de leitura agora tem um menu para mudar a data de início do plano ou deletar o seu progresso.",
+      "No computador, em navegadores como o Chrome, um episódio pode continuar em uma janelinha quando você muda de aba.",
+      "Os episódios agora têm o modo teatro: um vídeo mais largo, com os detalhes e a lista de episódios logo abaixo.",
+      "Agora você pode mudar o volume de um episódio ou desativar o som, e a escolha fica salva para a próxima vez.",
+      "As anotações que você escreve à mão em outro aparelho agora aparecem também na web: ao lado dos versículos em uma janela larga, na própria anotação e em Marcações.",
+      "Destaque só um trecho do versículo: arraste sobre as palavras, ou segure uma delas na tela sensível ao toque, e escolha uma cor. Anotar, compartilhar e copiar também funcionam só com o trecho.",
+      "A data de início do plano na tela Perfil agora mostra um calendário com lápis, como no menu do plano.",
+      "Com o celular na vertical, a Aparência da leitura agora fica no menu Mais opções da tela de leitura, deixando mais espaço na barra.",
+      "Os controles do player de episódios agora ficam em uma barra abaixo do progresso do vídeo, e as configurações abrem sobre o vídeo, também em tela cheia.",
+      "Corrigimos um problema que podia fazer o navegador esquecer todas as suas configurações quando havia muitas delas.",
+      "Corrigimos um problema que impedia as opções de assinatura do Pro de carregar na web.",
+      "Corrigimos um problema que podia deixar uma tela carregando sem parar na web. Quando a conexão falha, agora aparece um aviso e você pode tentar de novo."
+    ]
+  },
   "2.16.0": {
     "common": [
       "Agora você escolhe o tamanho dos cartões da grade em Livros, entre três opções do layout.",
