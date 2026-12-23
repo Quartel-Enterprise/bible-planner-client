@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import co.touchlab.kermit.Logger
-import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
 import com.quare.bibleplanner.core.watch.domain.repository.WatchAccountRepository
@@ -12,8 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import software.quare.connectivity.NetworkConnectivityObserver
 
 internal class KeepUpcomingChaptersDownloadedUseCase(
-    private val observeWatchPlan: ObserveWatchPlan,
-    private val getSelectedVersionId: GetSelectedVersionIdFlow,
+    private val observeUpcomingChapters: ObserveUpcomingChapters,
     private val watchAccountRepository: WatchAccountRepository,
     private val watchSyncRepository: WatchSyncRepository,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
@@ -28,18 +26,17 @@ internal class KeepUpcomingChaptersDownloadedUseCase(
     // Why: until the first sync the plan and the version are only this device's defaults, which the account's replace.
     private suspend fun keepDownloaded() {
         combine(
-            observeWatchPlan(),
-            getSelectedVersionId(),
+            observeUpcomingChapters(),
             watchAccountRepository.observeState(),
             watchSyncRepository.observeLastSyncTimestamp(),
             networkConnectivityObserver.observe(),
-        ) { plan, versionId, accountState, lastSyncTimestamp, isOnline ->
+        ) { chapters, accountState, lastSyncTimestamp, isOnline ->
             if (isOnline && lastSyncTimestamp != null && accountState == WatchAccountState.CONNECTED) {
-                plan.toUpcomingChapters(versionId)
+                chapters
             } else {
                 emptyList()
             }
         }.distinctUntilChanged()
-            .collectLatest { chapters -> if (chapters.isNotEmpty()) downloadUpcomingChapters() }
+            .collectLatest { chapters -> if (chapters.isNotEmpty()) downloadUpcomingChapters(chapters) }
     }
 }

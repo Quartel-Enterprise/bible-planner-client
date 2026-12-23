@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
+import com.quare.bibleplanner.core.watch.domain.model.toChapterNumber
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -104,10 +105,17 @@ class WatchReaderPresenter internal constructor(
     private fun openChapter() {
         coroutineScope.launch {
             val index = rowIndex ?: findFirstUnreadIndex()
+            launch { closeWithoutRow(index) }
             launch { downloadWhenOnline(index) }
             launch { downloadLostText(index) }
             observeChapter(index)
         }
+    }
+
+    // Why: a reader restored after its day lost chapters has nothing to show, and would stay loading.
+    private suspend fun closeWithoutRow(index: Int) {
+        dayRows.first { rows -> rows.getOrNull(index) == null }
+        actionChannel.send(WatchReaderUiAction.Close)
     }
 
     private suspend fun findFirstUnreadIndex(): Int = dayRows
@@ -240,7 +248,7 @@ class WatchReaderPresenter internal constructor(
             params = mapOf(
                 AnalyticsParams.DIRECTION to NEXT_DIRECTION,
                 AnalyticsParams.BOOK_ID to nextPassage.bookId.name.lowercase(),
-                AnalyticsParams.CHAPTER_NUMBER to (nextPassage.chapters.singleOrNull()?.number ?: 1),
+                AnalyticsParams.CHAPTER_NUMBER to nextPassage.toChapterNumber(),
                 AnalyticsParams.SOURCE to SOURCE_VALUE,
             ),
         )

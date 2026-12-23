@@ -56,7 +56,8 @@ watch's data (`ClearWatchData`), trying again until it works, and the app says s
 that came with the app closed is handled on the next start. A session that is only missing from the storage erases nothing
 (`SettledSession` tells the two apart): the data waits for its account, and another one that connects erases it first.
 `SyncConnectedAccount` and `RefreshWatchData` only sync once the account is saved as connected, so the new account never
-gets what the previous one had pending. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
+gets what the previous one had pending. The erase waits for the syncs to stop (`WatchDataLock`), or one still running
+would write part of the old data back. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
 phone's own sign-out ends its watches' sessions too: `LogoutUseCase` calls `SignOutWatches` first. A phone signed out from
 another device leaves them connected.
 
@@ -66,10 +67,10 @@ another device leaves them connected.
 ## The text of the chapters
 
 The watch never holds a whole Bible version. `KeepUpcomingChaptersDownloaded` stores the chapters of the day to read and
-of the next one, in the account's version (`ObserveSelectedVersionSync`), each time a mark, another device or the
+of the next one, in the account's version (`ObserveAccountVersionId`), each time a mark, another device or the
 connection changes what comes next, and only once the account's first sync ended. The version list is refreshed first,
-each time the app starts: a version corrected on the server drops the chapters stored one by one. `WearSyncWorker` does the same after a sync made with the app closed. Any other
-chapter is downloaded when the reader opens it, through `DownloadChapter` in `core/books`. A chapter stays stored once
+each time the app starts: a version corrected on the server drops the chapters stored one by one. `WearSyncWorker` does
+the same after a sync made with the app closed. Any other chapter is downloaded when the reader opens it, through `DownloadChapter` in `core/books`. A chapter stays stored once
 read: a year of them is a few megabytes of text.
 
 The reader moves inside the day only: its "next" is the day's next chapter. It uses Lora, the phone reader's default

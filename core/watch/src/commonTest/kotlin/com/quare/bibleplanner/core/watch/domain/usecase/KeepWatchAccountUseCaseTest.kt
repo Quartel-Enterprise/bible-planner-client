@@ -27,6 +27,7 @@ internal class KeepWatchAccountUseCaseTest {
     private lateinit var accountRepository: FakeWatchAccountRepository
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var useCase: KeepWatchAccountUseCase
+    private lateinit var watchDataLock: WatchDataLock
     private var wipes = 0
 
     @Test
@@ -333,6 +334,26 @@ internal class KeepWatchAccountUseCaseTest {
             assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
         }
 
+    @Test
+    fun `GIVEN a sync that is still stopping WHEN the session ends THEN erases the data only after it`() = runTest {
+        // Given
+        val syncGate = CompletableDeferred<Unit>()
+        prepareScenario(savedState = WatchAccountState.CONNECTED)
+        backgroundScope.launch { watchDataLock.hold(syncGate::await) }
+        keepAccount()
+
+        // When
+        changeSessionTo(SettledSession.SignedOut)
+        val wipesDuringSync = wipes
+        syncGate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(0, wipesDuringSync)
+        assertEquals(1, wipes)
+        assertEquals(WatchAccountState.ENDED, accountRepository.state.value)
+    }
+
     private fun TestScope.keepAccount(): Job {
         val job = backgroundScope.launch { useCase() }
         runCurrent()
@@ -349,6 +370,7 @@ internal class KeepWatchAccountUseCaseTest {
         onWipe: suspend () -> Unit = {},
     ) {
         wipes = 0
+        watchDataLock = WatchDataLock()
         settledSession = MutableSharedFlow()
         accountRepository = FakeWatchAccountRepository(savedState).apply { lastUserId = USER_ID }
         trackedEvents = mutableListOf()
@@ -359,6 +381,7 @@ internal class KeepWatchAccountUseCaseTest {
                 wipes++
                 onWipe()
             },
+            watchDataLock = watchDataLock,
             trackEvent = { name, params -> trackedEvents += name to params },
         )
     }

@@ -53,18 +53,21 @@ class WatchTodayPresenter internal constructor(
             WatchTodayUiEvent.OnDayClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.Reading)?.day,
                 eventName = AnalyticsEventNames.DAY_CARD_CLICKED,
+                destination = null,
                 toAction = WatchTodayUiAction::OpenDay,
             )
 
             WatchTodayUiEvent.OnReadClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.Reading)?.day,
                 eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+                destination = READER_DESTINATION,
                 toAction = WatchTodayUiAction::OpenReader,
             )
 
             WatchTodayUiEvent.OnReadAheadClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.UpToDate)?.nextDay,
                 eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+                destination = DAY_DESTINATION,
                 toAction = WatchTodayUiAction::OpenDay,
             )
 
@@ -86,16 +89,18 @@ class WatchTodayPresenter internal constructor(
     private fun openFromToday(
         day: PlanDayLocationModel?,
         eventName: String,
+        destination: String?,
         toAction: (PlanDayLocationModel) -> WatchTodayUiAction,
     ) {
         if (day == null) return
         trackEvent(
             name = eventName,
-            params = mapOf(
-                AnalyticsParams.WEEK_NUMBER to day.weekNumber,
-                AnalyticsParams.DAY_NUMBER to day.dayNumber,
-                AnalyticsParams.SOURCE to SOURCE_VALUE,
-            ),
+            params = buildMap {
+                put(AnalyticsParams.WEEK_NUMBER, day.weekNumber)
+                put(AnalyticsParams.DAY_NUMBER, day.dayNumber)
+                put(AnalyticsParams.SOURCE, SOURCE_VALUE)
+                destination?.let { value -> put(AnalyticsParams.DESTINATION, value) }
+            },
         )
         coroutineScope.launch { actionChannel.send(toAction(day)) }
     }
@@ -147,5 +152,7 @@ class WatchTodayPresenter internal constructor(
 
     private companion object {
         const val SOURCE_VALUE = "watch_today"
+        const val READER_DESTINATION = "read"
+        const val DAY_DESTINATION = "day"
     }
 }

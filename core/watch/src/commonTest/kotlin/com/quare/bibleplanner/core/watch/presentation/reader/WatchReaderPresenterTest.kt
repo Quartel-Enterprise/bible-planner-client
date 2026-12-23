@@ -226,6 +226,30 @@ internal class WatchReaderPresenterTest {
     }
 
     @Test
+    fun `GIVEN a day without the row WHEN opening it THEN closes the reader once`() = runTest {
+        // Given
+        prepareScenario(rowIndex = 3)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchReaderUiAction>(WatchReaderUiAction.Close), actions)
+    }
+
+    @Test
+    fun `GIVEN a day without chapters WHEN opening it with no row THEN closes the reader once`() = runTest {
+        // Given
+        prepareScenario(passages = emptyList())
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchReaderUiAction>(WatchReaderUiAction.Close), actions)
+    }
+
+    @Test
     fun `GIVEN a chapter on screen WHEN another plan is selected THEN closes the reader`() = runTest {
         // Given
         prepareScenario()
