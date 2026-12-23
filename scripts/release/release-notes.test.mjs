@@ -609,16 +609,16 @@ describe("the release workflow", () => {
     const job = jobs.react;
     assert.match(job, /\n    needs: plan\n/);
     assert.equal(/needs\.(android|ios|macos)-/.test(job), false);
-    for (const condition of [
-      "inputs.android",
-      "inputs.ios",
+    // No status check function: the implicit success() keeps it from deploying after a failed plan, with no version.
+    const terms = /\n    if: >-\n      \$\{\{ ([\s\S]+?) \}\}\n/.exec(job)[1].split(/\s*&&\s*/).sort();
+    assert.deepEqual(terms, [
       "!inputs.prerelease",
-      "inputs.track == 'production'",
+      "inputs.android",
       "inputs.complete_android_release",
+      "inputs.ios",
       "inputs.submit_for_review",
-    ]) {
-      assert.ok(job.includes(condition), condition);
-    }
+      "inputs.track == 'production'",
+    ]);
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
   });
 

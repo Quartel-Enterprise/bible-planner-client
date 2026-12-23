@@ -453,8 +453,9 @@ secrets, unchanged.
 
 ## Approval gate
 
-The `android`, `ios` and `macos` jobs target the `Production` GitHub Environment, which has **required
-reviewers**. The run pauses before those jobs until a reviewer approves it. Because `plan` has
+The `android`, `ios` and `macos` jobs, and the website's `react`, target the `Production` GitHub Environment,
+which has **required reviewers**. The run pauses before those jobs until a reviewer approves it, all of them at
+once. Because `plan` has
 already run, the reviewer can see the resolved version in the run summary before approving.
 
 To use a different version than the one resolved, **reject** the run and start a new one with
