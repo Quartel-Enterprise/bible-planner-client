@@ -392,6 +392,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         // When
         val state = map(
             session = session,
+            episodes = genesisEpisodes(isPro = true),
             countdownSeconds = 4,
         )
 
@@ -406,6 +407,21 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             ),
             state,
         )
+    }
+
+    @Test
+    fun `GIVEN a free account WHEN an episode ended before one that needs Pro THEN shows it locked`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED)
+
+        // When
+        val state = map(
+            session = session,
+            episodes = genesisEpisodes(isPro = false),
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Locked, state)
     }
 
     @Test
@@ -492,6 +508,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
     private fun genesisEpisodes(
         progress: List<EpisodeProgressModel> = emptyList(),
         language: Language = Language.ENGLISH,
+        isPro: Boolean = false,
     ): WatchEpisodesModel = watchEpisodes(
         series = listOf(
             seriesProgress(
@@ -511,5 +528,6 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             ),
         ),
         language = language,
+        isPro = isPro,
     )
 }
