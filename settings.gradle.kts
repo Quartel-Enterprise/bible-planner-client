@@ -41,6 +41,7 @@ plugins {
 
 include(":androidApp")
 include(":wearApp")
+include(":watchShared")
 include(":shared")
 include(":shared:testing")
 include(":core:model")

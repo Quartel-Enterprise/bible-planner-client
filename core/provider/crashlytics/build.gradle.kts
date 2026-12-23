@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 kotlin {

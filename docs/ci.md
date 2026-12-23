@@ -14,9 +14,10 @@ repository's 10 GB cache budget:
   [Tests off the pull request path](#tests-off-the-pull-request-path)); on a pull request they now
   only read.
 - **`GRADLE_CACHE_READ_ONLY=true`** never writes, even on `main`. It is for jobs that barely use
-  Gradle (`module-graph`): their small entries would take up the budget, and since
-  setup-gradle falls back to the most recent entry of any job, another job could restore one of
-  them instead of a useful one.
+  Gradle (`module-graph`) or that aren't on the critical path (`watchos`, which compiles
+  [the Apple Watch app](architecture/watchos-app.md)'s Kotlin on Linux): their entries would take
+  up the budget, and since setup-gradle falls back to the most recent entry of any job, another
+  job could restore one of them instead of a useful one.
 
 On a pull request, every job except the read-only ones restores only its own entry. Without that,
 the fallback picks the newest entry of any job: `unit-tests` on #464 restored the one `ktlint` had
@@ -749,8 +750,9 @@ held; `merge-when-green` waits for it when it runs.
 from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
 waits for, and both macOS jobs are skipped when its `apple` answer is `false`: nothing the Apple apps
-are built from is left once Markdown and the source sets no Apple target compiles are taken out.
-Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest` and `webMain`.
+are built from is left once Markdown and the source sets neither job compiles are taken out.
+Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
+`watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
 The script names each of them rather than a prefix, so a source set added later asks for a Mac until
 someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 `:core:provider:billing` compile theirs for the Mac.

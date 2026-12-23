@@ -24,17 +24,7 @@ fun resolveAppCacheDirectory(): String = resolveAppDirectory(NSCachesDirectory)
  * iPhone and iPad app, which keeps Room and DataStore in Documents. Keeping them there too opens what that app left.
  * The sandbox makes Documents the container's own, not the user's.
  */
-@OptIn(ExperimentalForeignApi::class)
-fun resolveSharedWithIosDataDirectory(): String = requireNotNull(
-    NSFileManager.defaultManager
-        .URLForDirectory(
-            directory = NSDocumentDirectory,
-            inDomain = NSUserDomainMask,
-            appropriateForURL = null,
-            create = true,
-            error = null,
-        )?.path,
-)
+fun resolveSharedWithIosDataDirectory(): String = resolveUserDirectory(NSDocumentDirectory)
 
 @OptIn(ExperimentalForeignApi::class)
 private fun resolveAppDirectory(directory: NSSearchPathDirectory): String {
