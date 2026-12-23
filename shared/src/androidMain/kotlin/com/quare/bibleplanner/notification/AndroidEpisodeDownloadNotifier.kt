@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.notification
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.ServiceInfo
@@ -12,23 +10,20 @@ import androidx.work.ForegroundInfo
 import kotlin.math.roundToInt
 
 // Why: the notice Android shows while an episode downloads as a foreground service, which the worker owns.
-internal class AndroidEpisodeDownloadNotifier(
+class AndroidEpisodeDownloadNotifier(
     private val context: Context,
     private val stringProvider: NotificationStringProvider,
 ) {
-    init {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            stringProvider.getEpisodeDownloadChannelName(),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply { setShowBadge(false) }
-        NotificationManagerCompat.from(context).createNotificationChannel(channel)
-    }
+    private val downloadChannel = DownloadNotificationChannel(
+        notificationManager = NotificationManagerCompat.from(context),
+        channelId = CHANNEL_ID,
+    )
 
     fun buildForegroundInfo(
         workId: String,
         progress: Float,
     ): ForegroundInfo {
+        downloadChannel.create(stringProvider.getEpisodeDownloadChannelName())
         val percent = (progress * PERCENT).roundToInt()
         val contentText = if (percent > 0) {
             stringProvider.getPreparingProgress(percent)

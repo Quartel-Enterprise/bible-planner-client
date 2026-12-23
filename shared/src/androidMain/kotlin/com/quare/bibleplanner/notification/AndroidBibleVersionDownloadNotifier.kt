@@ -2,8 +2,6 @@ package com.quare.bibleplanner.notification
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -16,19 +14,13 @@ import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 internal class AndroidBibleVersionDownloadNotifier(
     private val context: Context,
     private val notificationFactory: BibleVersionNotificationFactory,
+    private val stringProvider: NotificationStringProvider,
 ) : BibleVersionDownloadNotifier {
     private val notificationManager = NotificationManagerCompat.from(context)
-
-    init {
-        val channel = NotificationChannel(
-            BibleVersionNotificationFactory.CHANNEL_ID,
-            "Bible Download",
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            setShowBadge(false)
-        }
-        notificationManager.createNotificationChannel(channel)
-    }
+    private val downloadChannel = DownloadNotificationChannel(
+        notificationManager = notificationManager,
+        channelId = BibleVersionNotificationFactory.CHANNEL_ID,
+    )
 
     @SuppressLint("MissingPermission")
     override suspend fun showProgress(
@@ -36,6 +28,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionName: String,
         progress: Float,
     ) {
+        createChannel()
         if (!canShowNotification()) return
         notificationManager.notify(
             getNotificationId(versionId),
@@ -48,6 +41,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionId: String,
         versionName: String,
     ) {
+        createChannel()
         if (!canShowNotification()) return
         notificationManager.cancel(getPausedNotificationId(versionId))
         notificationManager.notify(getResultNotificationId(versionId), notificationFactory.createComplete(versionName))
@@ -58,6 +52,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionId: String,
         versionName: String,
     ) {
+        createChannel()
         if (!canShowNotification()) return
         notificationManager.notify(getResultNotificationId(versionId), notificationFactory.createError(versionName))
     }
@@ -68,6 +63,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionName: String,
         progress: Float,
     ) {
+        createChannel()
         if (!canShowNotification()) return
         notificationManager.notify(
             getPausedNotificationId(versionId),
@@ -85,6 +81,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionId: String,
         versionName: String,
     ): ForegroundInfo {
+        createChannel()
         val notification = notificationFactory.createForeground(versionName)
         val notificationId = getNotificationId(versionId)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -92,6 +89,11 @@ internal class AndroidBibleVersionDownloadNotifier(
         } else {
             ForegroundInfo(notificationId, notification)
         }
+    }
+
+    // Why: before the permission is checked, so the channel is in the phone's settings even while it is denied.
+    private fun createChannel() {
+        downloadChannel.create(stringProvider.getBibleDownloadChannelName())
     }
 
     private fun canShowNotification(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

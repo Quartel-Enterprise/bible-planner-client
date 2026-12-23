@@ -6,12 +6,12 @@ Captures tapping the primary button of the reading-plan hero (Start reading, Rea
 
 ## When it fires
 
-User taps the primary button of the hero card on the reading-plan screen, in any plan mode but done (which has no button), or "Read ahead" on the watch, which opens the next day's passages.
+User taps the primary button of the hero card on the reading-plan screen, in any plan mode but done (which has no button), or, on the watch, "Read", which also opens the reader at the first unread chapter, or "Read ahead", which opens the next day's passages.
 
 ## Trigger source
 
 - `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnResumeReadingClick`
-- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnReadAheadClick` (`source=watch_today`)
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnReadClick` and `OnReadAheadClick` (`source=watch_today`)
 
 ## Parameters
 
@@ -20,6 +20,7 @@ User taps the primary button of the hero card on the reading-plan screen, in any
 | `week_number` | int | `12` | 1-based week of the day being resumed |
 | `day_number` | int | `3` | 1-based day within the week |
 | `source` | string | `watch_today` | Only on the watch |
+| `destination` | string | `read` | Only on the watch: `read` for "Read", `day` for "Read ahead" |
 
 ## Notes
 

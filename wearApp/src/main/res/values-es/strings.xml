@@ -72,6 +72,13 @@
         <item quantity="one">Válido por %1$d minuto</item>
         <item quantity="other">Válido por %1$d minutos</item>
     </plurals>
+    <string name="wear_read">Leer</string>
+    <string name="wear_reader_position">%1$s · capítulo %2$d de %3$d</string>
+    <string name="wear_downloading_chapter">Descargando %1$s…</string>
+    <string name="wear_reader_no_connection_message">Conéctate a internet para leer este capítulo.</string>
+    <string name="wear_reader_failed_message">No se pudo cargar este capítulo.</string>
+    <string name="wear_next_chapter">Siguiente · %1$s</string>
+    <string name="wear_mark_as_unread">Marcar como no leído</string>
     <string name="wear_tile_label">Lectura de hoy</string>
     <string name="wear_tile_description">Mira la lectura de hoy y márcala como leída.</string>
     <string name="wear_connect_account">Conecta tu cuenta</string>

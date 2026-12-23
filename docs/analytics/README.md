@@ -77,7 +77,7 @@ Parameters shared across many events are defined once here; event files referenc
 | `source` | string | event-specific enum | Which surface triggered the event |
 | `reason` | string | event-specific enum | Why the event happened (errors, gates) |
 | `method` | string | `google` \| `apple` \| `paired_phone` \| `code` | Auth provider, or how a watch was connected |
-| `destination` | string | `login` \| `plans` \| `store` | What the watch opened on the phone |
+| `destination` | string | `login` \| `plans` \| `store` \| `read` \| `day` | What the watch opened: on the phone, or its own screen from Today |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
@@ -135,7 +135,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 The watch apps have their own screens and routes: `WearNavigationRoot` on Wear OS and `WatchHomeView` on the Apple Watch
 log the page or route on screen through `TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_connect`,
 logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `watch_today`,
-`watch_episodes`, `watch_day`, `watch_day_complete`).
+`watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`).
 
 ### NavKey → screen_name / screen_class mapping
 
