@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.android.designsystem.date.rememberMediumDateLabel
+import com.quare.bibleplanner.android.designsystem.date.rememberTimeLabel
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
@@ -44,6 +45,16 @@ internal fun planStartDateSubtitle(state: ProfileUiState): String? {
         dateLabel
     }
 }
+
+@Composable
+internal fun readingReminderSubtitle(state: ProfileUiState): String? =
+    state.readingReminder.valueOrNull()?.let { settings ->
+        if (settings.isEnabled) {
+            stringResource(R.string.profile_reading_reminder_enabled, rememberTimeLabel(settings.time))
+        } else {
+            stringResource(R.string.profile_reading_reminder_disabled)
+        }
+    }
 
 @Composable
 internal fun studySuggestionSubtitle(state: ProfileUiState): String? =

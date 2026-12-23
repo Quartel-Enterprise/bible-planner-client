@@ -738,6 +738,7 @@ internal class BibleVersionViewModelListOptionsTest {
         )
         val downloaderFacade = FakeBibleVersionDownloaderFacade()
         val navigator = Navigator()
+        val permissionRequester = RecordingNotificationPermissionRequester()
         trackedEvents = mutableListOf()
         states = mutableListOf()
         viewModel = BibleVersionViewModel(
@@ -753,8 +754,8 @@ internal class BibleVersionViewModelListOptionsTest {
                 downloaderFacade = downloaderFacade,
             ),
             requestDownloadNotificationPermission = RequestDownloadNotificationPermissionUseCase(
-                notificationPermissionRequester = RecordingNotificationPermissionRequester(),
-                trackEvent = { _, _ -> },
+                notificationPermissionRequester = permissionRequester,
+                requestNotificationPermission = permissionRequester::request,
                 navigator = navigator,
             ),
             navigator = navigator,
