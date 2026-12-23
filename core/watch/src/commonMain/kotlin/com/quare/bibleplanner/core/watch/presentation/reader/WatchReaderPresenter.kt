@@ -250,9 +250,7 @@ class WatchReaderPresenter internal constructor(
             day = day,
             chapter = ChapterLocationModel(
                 bookId = state.passage.bookId,
-                chapterNumber = state.passage.chapters
-                    .singleOrNull()
-                    ?.number ?: 1,
+                chapterNumber = state.passage.toChapterNumber(),
             ),
         )
         trackEvent(
