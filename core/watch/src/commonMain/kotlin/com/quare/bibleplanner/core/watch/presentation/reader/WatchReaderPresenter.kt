@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,10 +23,12 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
  * Why: with no rowIndex it opens the first chapter of the day still to be read, and stays on it once it is marked: a
@@ -40,7 +43,7 @@ class WatchReaderPresenter internal constructor(
     private val markDayPassage: MarkDayPassage,
     private val isWatchListeningActive: IsWatchListeningActive,
     private val trackEvent: TrackEvent,
-    observeWatchPlan: ObserveWatchPlan,
+    private val observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
     watchDayPassagesMapper: WatchDayPassagesMapper,
 ) {
@@ -61,6 +64,7 @@ class WatchReaderPresenter internal constructor(
     }.distinctUntilChanged()
 
     init {
+        closeWithoutDay()
         openChapter()
     }
 
@@ -73,10 +77,19 @@ class WatchReaderPresenter internal constructor(
         }
     }
 
+    // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
+    private fun closeWithoutDay() {
+        coroutineScope.launch {
+            observeWatchPlan()
+                .filter { plan -> plan.findDay(day) == null }
+                .collect { uiAction.emit(WatchReaderUiAction.Close) }
+        }
+    }
+
     private fun openChapter() {
         coroutineScope.launch {
             val index = rowIndex ?: findFirstUnreadIndex()
-            launch { watchChapterTextLoader.downloadWhenOnline(observeChapterRef(index)) }
+            launch { watchChapterTextLoader.downloadMissingText(observeChapterRef(index)) }
             observeChapter(index)
         }
     }
@@ -121,7 +134,10 @@ class WatchReaderPresenter internal constructor(
         )
     }.distinctUntilChanged()
 
-    // Why: a plan may split a long chapter over two days, and each one shows only its verses.
+    /*
+     * Why: a plan may split a long chapter over two days, and each one shows only its verses. A range the chapter has
+     * none of is a mistake of the plan, and the whole chapter is better than a text that never comes.
+     */
     private fun List<WatchVerseModel>.filterPassage(row: WatchDayPassageModel): List<WatchVerseModel> {
         val chapter = row.passage.chapters.singleOrNull()
         val startVerse = chapter?.startVerse
@@ -129,7 +145,7 @@ class WatchReaderPresenter internal constructor(
         return if (startVerse == null || endVerse == null) {
             this
         } else {
-            filter { verse -> verse.number in startVerse..endVerse }
+            filter { verse -> verse.number in startVerse..endVerse }.ifEmpty { this }
         }
     }
 
@@ -145,13 +161,17 @@ class WatchReaderPresenter internal constructor(
     private fun toggleRead() {
         val state = uiState.value as? WatchReaderUiState.Loaded ?: return
         coroutineScope.launch {
-            val row = dayRows.first().getOrNull(state.position - 1) ?: return@launch
-            val isDayCompleted = markDayPassage(
-                day = day,
-                row = row,
-                isRead = !state.passage.isRead,
-                source = SOURCE_VALUE,
-            )
+            // Why: swiping the reader away right after the tap must not lose the mark.
+            val isDayCompleted = withContext(NonCancellable) {
+                dayRows.first().getOrNull(state.position - 1)?.let { row ->
+                    markDayPassage(
+                        day = day,
+                        row = row,
+                        isRead = !state.passage.isRead,
+                        source = SOURCE_VALUE,
+                    )
+                } ?: false
+            }
             if (isDayCompleted) uiAction.emit(WatchReaderUiAction.ShowDayComplete(day))
         }
     }

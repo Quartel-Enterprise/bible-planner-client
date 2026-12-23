@@ -512,11 +512,11 @@ final class NativeRootController: PlatformViewController {
         listPaneWidth = bookBeside?.width
     }
 
-    /// The profile's screen (the theme, the language, the study suggestion, the account details) that a wide window
-    /// draws beside the Profile tab, as the system's Settings do, instead of presenting it as a sheet: the sheet route
-    /// on top while the Profile tab is the page on screen. The shared back stack keeps it as the sheet route it is;
-    /// only where it is drawn changes. A sheet already presented stays one when the window widens, since a sheet
-    /// can't join a page while it slides away; one beside the profile becomes a sheet when the window narrows.
+    /// The profile's screen (the theme, the language, the study suggestion, the watch's code, the account details) that
+    /// a wide window draws beside the Profile tab, as the system's Settings do, instead of presenting it as a sheet:
+    /// the sheet route on top while the Profile tab is the page on screen. The shared back stack keeps it as the sheet
+    /// route it is; only where it is drawn changes. A sheet already presented stays one when the window widens, since a
+    /// sheet can't join a page while it slides away; one beside the profile becomes a sheet when the window narrows.
     private func screenBesideProfile(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {
         guard state.pages.count == 1, state.pages[0].main.isMain,
               let width = sidePaneWidth

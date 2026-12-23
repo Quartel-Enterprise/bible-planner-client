@@ -15,7 +15,9 @@ sealed interface WatchConnectUiState {
 
     data object PhoneOutOfReach : WatchConnectUiState
 
-    data object PhoneAppMissing : WatchConnectUiState
+    data class PhoneAppMissing(
+        val isOpenedOnPhone: Boolean,
+    ) : WatchConnectUiState
 
     data class Code(
         val code: String,

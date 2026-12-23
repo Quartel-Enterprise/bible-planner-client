@@ -2,8 +2,8 @@ package com.quare.bibleplanner.core.devices.domain.usecase.impl
 
 import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
-import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDevices
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutDevice
+import com.quare.bibleplanner.core.devices.fake.FakeDevicesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -217,6 +217,43 @@ internal class SignOutWatchesUseCaseTest {
         )
     }
 
+    @Test
+    fun `GIVEN a watch only the server knows WHEN signing the watches out THEN ends its session`() = runTest {
+        // Given
+        prepareScenario(
+            devices = flowOf(listOf(phone)),
+            onFetch = { Result.success(listOf(phone, firstWatch)) },
+        )
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(
+            expected = listOf(firstWatch.id),
+            actual = signedOutRowIds,
+        )
+    }
+
+    @Test
+    fun `GIVEN a server that never lists the devices WHEN signing the watches out THEN uses the ones known here`() =
+        runTest {
+            // Given
+            prepareScenario(
+                devices = flowOf(listOf(phone, firstWatch)),
+                onFetch = { awaitCancellation() },
+            )
+
+            // When
+            useCase()
+
+            // Then
+            assertEquals(
+                expected = listOf(firstWatch.id),
+                actual = signedOutRowIds,
+            )
+        }
+
     private fun createDevice(
         id: String,
         formFactor: DeviceFormFactor,
@@ -234,11 +271,15 @@ internal class SignOutWatchesUseCaseTest {
 
     private fun prepareScenario(
         devices: Flow<List<DeviceModel>>,
+        onFetch: suspend () -> Result<List<DeviceModel>> = { Result.failure(IllegalStateException("offline")) },
         onSignOut: suspend (String) -> Result<Unit> = { Result.success(Unit) },
     ) {
         signedOutRowIds = mutableListOf()
         useCase = SignOutWatchesUseCase(
-            observeDevices = ObserveDevices { devices },
+            devicesRepository = FakeDevicesRepository(
+                observedDevices = devices,
+                onFetch = onFetch,
+            ),
             signOutDevice = SignOutDevice { rowId ->
                 signedOutRowIds += rowId
                 onSignOut(rowId)

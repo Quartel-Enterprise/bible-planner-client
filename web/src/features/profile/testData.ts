@@ -29,6 +29,7 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
     bibleDownloadProgress: null,
     isPlanStartDateLoading: false,
     planStartDate: '2026-01-05',
+    isConnectWatchRowVisible: false,
     studySuggestion: 'banner',
     annotations: aSummary(),
     currentDate: '2026-03-01',

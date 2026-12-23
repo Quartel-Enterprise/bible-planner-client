@@ -22,9 +22,12 @@ import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -253,6 +256,27 @@ internal class MarkDayPassageUseCaseTest {
             assertFalse(isDayCompleted)
             assertTrue(trackedEvents.isEmpty())
             assertEquals(0, scheduledSyncs)
+        }
+
+    @Test
+    fun `GIVEN a screen that closes right after the tap WHEN marking THEN still marks and schedules a sync`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val row = rows()[1]
+
+            // When
+            val screen = launch(start = CoroutineStart.UNDISPATCHED) {
+                mark(
+                    row = row,
+                    isRead = true,
+                )
+            }
+            screen.cancelAndJoin()
+
+            // Then
+            assertEquals(listOf(false, true, false), readRows())
+            assertEquals(1, scheduledSyncs)
         }
 
     private suspend fun mark(

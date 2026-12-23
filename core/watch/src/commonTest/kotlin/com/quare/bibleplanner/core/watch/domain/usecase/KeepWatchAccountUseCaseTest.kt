@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
+import com.quare.bibleplanner.core.user.domain.model.SettledSession
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAccountRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -10,17 +11,19 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class KeepWatchAccountUseCaseTest {
     private val sessionEndedEvent: Pair<String, Map<String, Any>> = "watch_session_ended" to emptyMap()
 
-    private lateinit var settledUserId: MutableSharedFlow<String?>
+    private lateinit var settledSession: MutableSharedFlow<SettledSession>
     private lateinit var accountRepository: FakeWatchAccountRepository
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var useCase: KeepWatchAccountUseCase
@@ -34,7 +37,7 @@ internal class KeepWatchAccountUseCaseTest {
             keepAccount()
 
             // When
-            changeUserTo(USER_ID)
+            changeSessionTo(SettledSession.SignedIn(USER_ID))
 
             // Then
             assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
@@ -50,7 +53,7 @@ internal class KeepWatchAccountUseCaseTest {
             keepAccount()
 
             // When
-            changeUserTo(null)
+            changeSessionTo(SettledSession.SignedOut)
 
             // Then
             assertEquals(WatchAccountState.NEVER_CONNECTED, accountRepository.state.value)
@@ -66,7 +69,7 @@ internal class KeepWatchAccountUseCaseTest {
             keepAccount()
 
             // When
-            changeUserTo(null)
+            changeSessionTo(SettledSession.SignedOut)
 
             // Then
             assertEquals(1, wipes)
@@ -80,10 +83,10 @@ internal class KeepWatchAccountUseCaseTest {
             // Given
             prepareScenario(savedState = WatchAccountState.NEVER_CONNECTED)
             keepAccount()
-            changeUserTo(USER_ID)
+            changeSessionTo(SettledSession.SignedIn(USER_ID))
 
             // When
-            changeUserTo(null)
+            changeSessionTo(SettledSession.SignedOut)
 
             // Then
             assertEquals(1, wipes)
@@ -114,7 +117,7 @@ internal class KeepWatchAccountUseCaseTest {
         keepAccount()
 
         // When
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
 
         // Then
         assertEquals(0, wipes)
@@ -127,10 +130,10 @@ internal class KeepWatchAccountUseCaseTest {
         // Given
         prepareScenario(savedState = WatchAccountState.ENDED)
         keepAccount()
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
 
         // When
-        changeUserTo(USER_ID)
+        changeSessionTo(SettledSession.SignedIn(USER_ID))
 
         // Then
         assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
@@ -142,11 +145,11 @@ internal class KeepWatchAccountUseCaseTest {
         // Given
         prepareScenario(savedState = WatchAccountState.CONNECTED)
         keepAccount()
-        changeUserTo(null)
-        changeUserTo(USER_ID)
+        changeSessionTo(SettledSession.SignedOut)
+        changeSessionTo(SettledSession.SignedIn(USER_ID))
 
         // When
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
 
         // Then
         assertEquals(2, wipes)
@@ -165,10 +168,10 @@ internal class KeepWatchAccountUseCaseTest {
         keepAccount()
 
         // When
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
 
         // Then
-        assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
+        assertEquals(WatchAccountState.ENDING, accountRepository.state.value)
         assertTrue(trackedEvents.isEmpty())
     }
 
@@ -180,12 +183,12 @@ internal class KeepWatchAccountUseCaseTest {
             onWipe = { if (wipes == 1) awaitCancellation() },
         )
         val deadProcess = keepAccount()
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
         deadProcess.cancelAndJoin()
 
         // When
         keepAccount()
-        changeUserTo(null)
+        changeSessionTo(SettledSession.Missing)
 
         // Then
         assertEquals(2, wipes)
@@ -201,12 +204,12 @@ internal class KeepWatchAccountUseCaseTest {
             onWipe = { if (wipes == 1) error("disk full") },
         )
         val firstLaunch = keepAccount()
-        changeUserTo(null)
+        changeSessionTo(SettledSession.SignedOut)
         firstLaunch.cancelAndJoin()
 
         // When
         keepAccount()
-        changeUserTo(null)
+        changeSessionTo(SettledSession.Missing)
 
         // Then
         assertEquals(2, wipes)
@@ -214,14 +217,106 @@ internal class KeepWatchAccountUseCaseTest {
         assertEquals(listOf(sessionEndedEvent), trackedEvents)
     }
 
+    @Test
+    fun `GIVEN data that could not be erased WHEN waiting with the app open THEN erases it again`() = runTest {
+        // Given
+        prepareScenario(
+            savedState = WatchAccountState.CONNECTED,
+            onWipe = { if (wipes < 3) error("disk full") },
+        )
+        keepAccount()
+
+        // When
+        changeSessionTo(SettledSession.SignedOut)
+        advanceTimeBy(1.minutes)
+
+        // Then
+        assertEquals(3, wipes)
+        assertEquals(WatchAccountState.ENDED, accountRepository.state.value)
+        assertEquals(listOf(sessionEndedEvent), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN a connected watch WHEN its session vanishes without a sign-out THEN keeps the data`() = runTest {
+        // Given
+        prepareScenario(savedState = WatchAccountState.CONNECTED)
+        keepAccount()
+
+        // When
+        changeSessionTo(SettledSession.Missing)
+
+        // Then
+        assertEquals(0, wipes)
+        assertEquals(WatchAccountState.INTERRUPTED, accountRepository.state.value)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a session that vanished WHEN the same account connects THEN finds its data`() = runTest {
+        // Given
+        prepareScenario(savedState = WatchAccountState.INTERRUPTED)
+        keepAccount()
+        changeSessionTo(SettledSession.Missing)
+
+        // When
+        changeSessionTo(SettledSession.SignedIn(USER_ID))
+
+        // Then
+        assertEquals(0, wipes)
+        assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
+    }
+
+    @Test
+    fun `GIVEN a session that vanished WHEN another account connects THEN it only connects once the data is erased`() =
+        runTest {
+            // Given
+            val wipeGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                savedState = WatchAccountState.INTERRUPTED,
+                onWipe = wipeGate::await,
+            )
+            keepAccount()
+
+            // When
+            changeSessionTo(SettledSession.SignedIn(OTHER_USER_ID))
+            val stateWhileErasing = accountRepository.state.value
+            wipeGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(1, wipes)
+            assertEquals(WatchAccountState.INTERRUPTED, stateWhileErasing)
+            assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
+            assertEquals(OTHER_USER_ID, accountRepository.lastUserId)
+        }
+
+    @Test
+    fun `GIVEN data that cannot be erased WHEN someone connects meanwhile THEN erases it before connecting`() =
+        runTest {
+            // Given
+            prepareScenario(
+                savedState = WatchAccountState.CONNECTED,
+                onWipe = { if (wipes == 1) error("disk full") },
+            )
+            keepAccount()
+            changeSessionTo(SettledSession.SignedOut)
+
+            // When
+            changeSessionTo(SettledSession.SignedIn(USER_ID))
+
+            // Then
+            assertEquals(2, wipes)
+            assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
+        }
+
     private fun TestScope.keepAccount(): Job {
         val job = backgroundScope.launch { useCase() }
         runCurrent()
         return job
     }
 
-    private suspend fun TestScope.changeUserTo(userId: String?) {
-        settledUserId.emit(userId)
+    private suspend fun TestScope.changeSessionTo(session: SettledSession) {
+        settledSession.emit(session)
         runCurrent()
     }
 
@@ -230,11 +325,11 @@ internal class KeepWatchAccountUseCaseTest {
         onWipe: suspend () -> Unit = {},
     ) {
         wipes = 0
-        settledUserId = MutableSharedFlow()
-        accountRepository = FakeWatchAccountRepository(savedState)
+        settledSession = MutableSharedFlow()
+        accountRepository = FakeWatchAccountRepository(savedState).apply { lastUserId = USER_ID }
         trackedEvents = mutableListOf()
         useCase = KeepWatchAccountUseCase(
-            observeSettledUserId = { settledUserId },
+            observeSettledSession = { settledSession },
             watchAccountRepository = accountRepository,
             clearWatchData = {
                 wipes++
@@ -246,5 +341,6 @@ internal class KeepWatchAccountUseCaseTest {
 
     private companion object {
         const val USER_ID = "user-1"
+        const val OTHER_USER_ID = "user-2"
     }
 }

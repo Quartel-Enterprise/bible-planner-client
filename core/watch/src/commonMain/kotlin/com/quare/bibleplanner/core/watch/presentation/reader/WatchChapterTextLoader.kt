@@ -5,14 +5,18 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import software.quare.connectivity.NetworkConnectivityObserver
 
 /*
@@ -32,8 +36,26 @@ internal class WatchChapterTextLoader(
     fun observeVerses(chapters: Flow<ChapterRef>): Flow<Pair<ChapterRef, List<WatchVerseModel>>> =
         chapters.flatMapLatest { chapter -> observeChapterVerses(chapter).map { verses -> chapter to verses } }
 
+    suspend fun downloadMissingText(chapters: Flow<ChapterRef>) {
+        coroutineScope {
+            launch { downloadWhenOnline(chapters) }
+            launch { downloadLostText(chapters) }
+        }
+    }
+
+    suspend fun download(chapter: ChapterRef) {
+        missingTextContent.value = WatchReaderContent.Downloading
+        if (downloadChapter(chapter).isFailure) {
+            missingTextContent.value = if (networkConnectivityObserver.observe().first()) {
+                WatchReaderContent.Failed
+            } else {
+                WatchReaderContent.NoConnection
+            }
+        }
+    }
+
     // Why: the connection coming back downloads the chapter by itself, with no tap on "Try again".
-    suspend fun downloadWhenOnline(chapters: Flow<ChapterRef>) {
+    private suspend fun downloadWhenOnline(chapters: Flow<ChapterRef>) {
         combine(
             chapters,
             networkConnectivityObserver.observe(),
@@ -47,14 +69,14 @@ internal class WatchChapterTextLoader(
             }
     }
 
-    suspend fun download(chapter: ChapterRef) {
-        missingTextContent.value = WatchReaderContent.Downloading
-        if (downloadChapter(chapter).isFailure) {
-            missingTextContent.value = if (networkConnectivityObserver.observe().first()) {
-                WatchReaderContent.Failed
-            } else {
-                WatchReaderContent.NoConnection
-            }
+    // Why: a version whose content changed on the server loses its old texts, maybe with the chapter open.
+    private suspend fun downloadLostText(chapters: Flow<ChapterRef>) {
+        chapters.collectLatest { chapter ->
+            observeChapterVerses(chapter)
+                .map { verses -> verses.isNotEmpty() }
+                .distinctUntilChanged()
+                .dropWhile { hasText -> !hasText }
+                .collect { hasText -> if (!hasText) download(chapter) }
         }
     }
 }

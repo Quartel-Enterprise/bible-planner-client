@@ -33,7 +33,7 @@ class WatchChapterPresenter internal constructor(
         field = MutableStateFlow<WatchChapterUiState>(WatchChapterUiState.Loading)
 
     init {
-        coroutineScope.launch { watchChapterTextLoader.downloadWhenOnline(observeChapterRef()) }
+        coroutineScope.launch { watchChapterTextLoader.downloadMissingText(observeChapterRef()) }
         coroutineScope.launch { observeUiState() }
     }
 

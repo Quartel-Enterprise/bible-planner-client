@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
@@ -27,6 +28,7 @@ internal class ClearWatchDataUseCaseTest {
     private lateinit var planRepository: FakePlanRepository
     private lateinit var watchSyncRepository: FakeWatchSyncRepository
     private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
+    private lateinit var bibleRepository: FakeBibleRepository
     private lateinit var useCase: ClearWatchDataUseCase
     private var syncedWipes = 0
 
@@ -49,6 +51,7 @@ internal class ClearWatchDataUseCaseTest {
             assertEquals(1, syncedWipes)
             assertNull(watchSyncRepository.lastSyncTimestamp.value)
             assertFalse(watchProStatusRepository.isProState.value)
+            assertEquals(DEFAULT_VERSION_ID, bibleRepository.selectedVersionId.value)
         }
 
     @Test
@@ -96,7 +99,12 @@ internal class ClearWatchDataUseCaseTest {
         )
         watchSyncRepository = FakeWatchSyncRepository(lastSyncTimestamp = 1_000L)
         watchProStatusRepository = FakeWatchProStatusRepository(isPro = true)
+        bibleRepository = FakeBibleRepository(
+            bibles = emptyList(),
+            selectedVersionId = DEFAULT_VERSION_ID,
+        ).apply { applySyncedVersionId("ACF") }
         useCase = ClearWatchDataUseCase(
+            bibleRepository = bibleRepository,
             clearLocalReadingData = ClearLocalReadingDataUseCase(bookDao),
             clearAllSyncedLocalData = {
                 syncedWipes++
@@ -109,5 +117,9 @@ internal class ClearWatchDataUseCaseTest {
             watchSyncRepository = watchSyncRepository,
             watchProStatusRepository = watchProStatusRepository,
         )
+    }
+
+    private companion object {
+        const val DEFAULT_VERSION_ID = "NIV"
     }
 }

@@ -351,6 +351,20 @@ export type ProfileMessageKey =
   | 'up_to_date'
   | 'update_check_failed'
 
+/** What went wrong connecting a watch, by the status ConnectWatchPresenter gives. */
+export type ConnectWatchProblemKey = 'invalid_code' | 'too_many_attempts' | 'account_without_email' | 'failed' | 'offline'
+
+/** The connect watch sheet, from android/feature/connect_watch's strings.xml. */
+export interface ConnectWatchMessages {
+  title: string
+  description: string
+  codeLabel: string
+  connect: string
+  connecting: string
+  connected: (deviceName: string) => string
+  problems: Record<ConnectWatchProblemKey, string>
+}
+
 /** The Profile tab, from the SwiftUI screen's Profile.strings and Profile.stringsdict. */
 export interface ProfileMessages {
   title: string
@@ -359,6 +373,7 @@ export interface ProfileMessages {
   appLanguageOption: string
   bibleVersionOption: string
   startDate: string
+  connectWatchOption: string
   studySuggestionOption: string
   studySuggestion: { dialog: string; banner: string; disabled: string }
   supportSection: string
@@ -683,6 +698,7 @@ export interface Messages {
   deleteVersion: DeleteVersionMessages
   donation: DonationMessages
   mobileApp: MobileAppMessages
+  connectWatch: ConnectWatchMessages
   study: StudyMessages
   chat: ChatMessages
   login: LoginMessages
@@ -1063,6 +1079,7 @@ export const messages: Record<Locale, Messages> = {
       appLanguageOption: 'Language',
       bibleVersionOption: 'Bible version',
       startDate: 'Plan start date',
+      connectWatchOption: 'Connect watch',
       studySuggestionOption: 'Study suggestion',
       studySuggestion: { dialog: 'Enabled · prominent notice', banner: 'Enabled · discreet banner', disabled: 'Disabled' },
       supportSection: 'Support & comments',
@@ -1995,6 +2012,21 @@ export const messages: Record<Locale, Messages> = {
       confirm: 'Delete',
       cancel: 'Cancel',
     },
+    connectWatch: {
+      title: 'Connect watch',
+      description: 'Enter the code shown on your watch.',
+      codeLabel: 'Watch code',
+      connect: 'Connect',
+      connecting: 'Connecting',
+      connected: (deviceName) => `${deviceName} connected to your account`,
+      problems: {
+        invalid_code: 'Wrong or expired code. Check the code on your watch.',
+        too_many_attempts: 'Too many attempts. Wait a few minutes and try again.',
+        account_without_email: 'Your account has no email, so it can’t be connected to a watch.',
+        failed: 'Couldn’t connect your watch. Try again.',
+        offline: 'No internet. Connect to continue.',
+      },
+    },
     mobileApp: {
       calloutTitle: 'Take it on your phone',
       calloutSubtitle: 'Android and iPhone',
@@ -2674,6 +2706,7 @@ export const messages: Record<Locale, Messages> = {
       appLanguageOption: 'Idioma',
       bibleVersionOption: 'Versão da Bíblia',
       startDate: 'Data de início do plano',
+      connectWatchOption: 'Conectar relógio',
       studySuggestionOption: 'Sugestão de estudo',
       studySuggestion: { dialog: 'Ativada · aviso em destaque', banner: 'Ativada · banner discreto', disabled: 'Desativada' },
       supportSection: 'Suporte e comentários',
@@ -3619,6 +3652,21 @@ export const messages: Record<Locale, Messages> = {
       confirm: 'Excluir',
       cancel: 'Cancelar',
     },
+    connectWatch: {
+      title: 'Conectar relógio',
+      description: 'Digite o código que aparece no relógio.',
+      codeLabel: 'Código do relógio',
+      connect: 'Conectar',
+      connecting: 'Conectando',
+      connected: (deviceName) => `${deviceName} conectado à sua conta`,
+      problems: {
+        invalid_code: 'Código errado ou vencido. Confira o código no relógio.',
+        too_many_attempts: 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+        account_without_email: 'Sua conta não tem e-mail, então não dá para conectá-la a um relógio.',
+        failed: 'Não foi possível conectar o relógio. Tente de novo.',
+        offline: 'Sem internet. Conecte-se para continuar.',
+      },
+    },
     mobileApp: {
       calloutTitle: 'Leve no celular',
       calloutSubtitle: 'Android e iPhone',
@@ -4301,6 +4349,7 @@ export const messages: Record<Locale, Messages> = {
       appLanguageOption: 'Idioma',
       bibleVersionOption: 'Versión de la Biblia',
       startDate: 'Fecha de inicio del plan',
+      connectWatchOption: 'Conectar reloj',
       studySuggestionOption: 'Sugerencia de estudio',
       studySuggestion: { dialog: 'Activada · aviso destacado', banner: 'Activada · banner discreto', disabled: 'Desactivada' },
       supportSection: 'Soporte y comentarios',
@@ -5247,6 +5296,21 @@ export const messages: Record<Locale, Messages> = {
       message: '¿Estás seguro de que deseas eliminar esta versión descargada?',
       confirm: 'Eliminar',
       cancel: 'Cancelar',
+    },
+    connectWatch: {
+      title: 'Conectar reloj',
+      description: 'Escribe el código que aparece en el reloj.',
+      codeLabel: 'Código del reloj',
+      connect: 'Conectar',
+      connecting: 'Conectando',
+      connected: (deviceName) => `${deviceName} conectado a tu cuenta`,
+      problems: {
+        invalid_code: 'Código incorrecto o vencido. Revisa el código en el reloj.',
+        too_many_attempts: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+        account_without_email: 'Tu cuenta no tiene correo, así que no se puede conectar a un reloj.',
+        failed: 'No se pudo conectar el reloj. Inténtalo de nuevo.',
+        offline: 'Sin internet. Conéctate para continuar.',
+      },
     },
     mobileApp: {
       calloutTitle: 'Llévalo en tu teléfono',
