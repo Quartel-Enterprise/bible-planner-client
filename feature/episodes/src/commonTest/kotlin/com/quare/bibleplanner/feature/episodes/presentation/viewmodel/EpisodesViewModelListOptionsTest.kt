@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
@@ -33,7 +34,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper

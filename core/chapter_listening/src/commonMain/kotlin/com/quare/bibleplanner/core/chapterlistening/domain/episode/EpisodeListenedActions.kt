@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
@@ -14,7 +14,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
  * Why: a series completed by hand is celebrated like one heard to the end, and SeriesCompletionCelebrator already
  * remembers the celebration, so unmarking and marking again doesn't bring it back.
  */
-internal class EpisodeListenedActions(
+class EpisodeListenedActions(
     private val markEpisodeListened: MarkEpisodeListened,
     private val markEpisodeNotListened: MarkEpisodeNotListened,
     private val trackEvent: TrackEvent,

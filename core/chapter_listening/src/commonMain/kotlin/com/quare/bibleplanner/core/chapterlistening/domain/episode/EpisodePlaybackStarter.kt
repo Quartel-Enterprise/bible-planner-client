@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
@@ -18,7 +17,7 @@ import kotlin.time.Duration.Companion.seconds
  * Why: tapping the episode already loaded in the player resumes it; one already playing keeps playing where the tap
  * opens its player, and pauses where no player screen is drawn yet. Any other episode starts where the person stopped.
  */
-internal class EpisodePlaybackStarter(
+class EpisodePlaybackStarter(
     private val playbackController: EpisodePlaybackController,
     private val languagePicker: EpisodeLanguagePicker,
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,

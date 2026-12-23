@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.seconds
  * Why: the 5 seconds before the next episode plays by itself, told second by second (null once it stops) so the card
  * shows them; a new start replaces the countdown under way.
  */
-internal class EpisodeCountdown(
+class EpisodeCountdown(
     private val scope: CoroutineScope,
     private val onSecondsLeft: (Int?) -> Unit,
 ) {
