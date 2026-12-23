@@ -4,7 +4,7 @@ name: store screenshots
 # time without shipping a build. The App Store does not: a live version's screenshots are read-only,
 # so those are uploaded from within the release workflow instead, once the new version exists.
 #
-# The release workflow calls this one too, so a release refreshes both listings. Run it on its own
+# The release workflow calls this one too, when a release is started with `screenshots` on. Run it on its own
 # to republish the Play listing between releases, or to validate a change to the generators.
 #
 # Rendering and uploading are separate jobs: the render is the slow half and Play's API the flaky

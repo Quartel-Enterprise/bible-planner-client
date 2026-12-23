@@ -14,8 +14,8 @@ name: release
 #      macOS platform of the iOS app's App Store Connect record (universal
 #      purchase, the same bundle id), released with the same version and build
 #      number as iOS. A full release
-#      also refreshes the Play listing's screenshots, unless the run unchecks
-#      `android_screenshots`; a pre-release leaves them alone. The App Store's and the Mac App Store's are captured on a Mac
+#      with `screenshots` on also refreshes the Play listing's screenshots; any
+#      other leaves them alone. The App Store's and the Mac App Store's are captured on a Mac
 #      and sent before the release with app-store-screenshots.yml (see
 #      docs/store-listing-screenshots.md); without a new set,
 #      App Store Connect copies the previous version's onto the new one.
@@ -95,10 +95,10 @@ on:
         description: "Submit the iOS and macOS builds for App Store review (uncheck for a test run; ignored for pre-releases — forced off)"
         type: boolean
         default: true
-      android_screenshots:
-        description: "Refresh the Play listing's screenshots (uncheck to keep the ones it has; a pre-release never touches them)"
+      screenshots:
+        description: "Make the Play listing's screenshots again and upload them (production releases only)"
         type: boolean
-        default: true
+        default: false
       prerelease:
         description: "Pre-release (beta): Play internal track, TestFlight (iOS and macOS) without review, GitHub pre-release tagged X.Y.Z-beta-N"
         type: boolean
@@ -282,8 +282,8 @@ jobs:
         env:
           PLAY_STORE_JSON_KEY_PATH: ${{ runner.temp }}/play-service-account.json
 
-  # Play would take these at any time, but a release is the moment the listing has something new to
-  # say, so both stores end a run showing the version that just shipped.
+  # Off unless the run asks for it with `screenshots`: the listing keeps the images it has, and most
+  # versions don't change what they show.
   #
   # A job of its own rather than a step on android-upload, so a listing that fails to publish says
   # so plainly without implying the build did not land — and finalize, which does not wait on it,
@@ -298,7 +298,7 @@ jobs:
     # completed production rollout advances it. A beta, a test track or a draft would put next
     # version's screenshots on this version's public listing; dispatch the store-screenshots
     # workflow by hand when one of those graduates.
-    if: ${{ inputs.android_screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && inputs.android }}
+    if: ${{ inputs.screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && inputs.android }}
     uses: ./.github/workflows/store-screenshots.yml
     with:
       validate_only: false

@@ -27,7 +27,7 @@ flowchart TD
     G -->|approved, macos picked| M1[macos-build<br/>.pkg]
     G -->|approved, macos picked| MV[macos-prepare-version<br/>editable Mac App Store version]
     D1 --> D2[android-upload<br/>Google Play]
-    D2 --> D3[android-screenshots<br/>render + one upload per locale]
+    D2 -->|screenshots on only| D3[android-screenshots<br/>render + one upload per locale]
     E1 --> E2[ios-upload<br/>binary to App Store Connect]
     E2 --> E3[ios-submit<br/>listing + review submission]
     V -.->|never blocks| E3
@@ -50,7 +50,7 @@ flowchart TD
 | `plan` | ubuntu | no | Resolves the version from the release notes' fragments, records the commit it read them from, and shows the version in the run summary |
 | `android-build` | ubuntu | yes | Checks out the commit `plan` read, folds the release notes, builds the signed AAB and saves it as a build artifact |
 | `android-upload` | ubuntu | yes | Folds the release notes and uploads the AAB to Google Play with its "What's new" |
-| `android-screenshots` | ubuntu | yes | Calls the `store screenshots` workflow: one job renders the Play screenshots, then one job per locale uploads them |
+| `android-screenshots` | ubuntu | yes | Only with `screenshots` on. Calls the `store screenshots` workflow: one job renders the Play screenshots, then one job per locale uploads them |
 | `ios-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the signed IPA and saves it as a build artifact |
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
@@ -146,8 +146,8 @@ gh workflow run release.yml -f android=false -f ios=false -f macos=true
      uploads it to the track as a draft you release manually from the Play Console.
    - **submit_for_review** — `true` (default) submits the iOS and macOS builds for App Store
      review; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
-   - **android_screenshots** — `true` (default) refreshes Play's listing screenshots in a production
-     release; `false` leaves the ones the listing has.
+   - **screenshots** — `false` (default) leaves Play's listing screenshots as they are; `true` makes
+     them again and uploads them, in a production release.
    - **prerelease** — `false` (default). `true` ships a beta that never reaches the public:
      the version is named `X.Y.Z-beta-N`, Android goes to the Play **internal** track, iOS (and
      macOS, when picked) to TestFlight without review, and the GitHub Release is marked as a
@@ -326,10 +326,10 @@ held back by a release whose notes are all for other platforms.
 
 ## Store listing screenshots
 
-A production release also refreshes Play's listing screenshots, through the `store screenshots`
+A production release started with `screenshots` on also refreshes Play's listing screenshots, through the `store screenshots`
 workflow once the AAB is on the production track with a completed rollout. That job is
-non-blocking, so a failure never holds the binary. Start the run with `android_screenshots` off to leave
-the listing's screenshots as they are.
+non-blocking, so a failure never holds the binary. It is off by default, and the listing then keeps
+the screenshots it has.
 
 The App Store's are not part of the release: they are captured from the SwiftUI app on a Mac's
 simulator, looked at, and sent by hand through the `app-store-screenshots` workflow **before** the release is
