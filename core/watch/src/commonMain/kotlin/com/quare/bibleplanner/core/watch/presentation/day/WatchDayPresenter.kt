@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.day
 
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.model.book.BookDataModel
+import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
@@ -80,8 +81,9 @@ class WatchDayPresenter internal constructor(
         val isRead = !row.passage.isRead
         coroutineScope.launch {
             updateMutex.withLock {
-                if (findCurrentRow(row)?.passage?.isRead == isRead) return@withLock
-                val wasDayRead = isDayRead()
+                val planDay = findPlanDay()
+                if (planDay?.findRow(row)?.passage?.isRead == isRead) return@withLock
+                val wasDayRead = planDay?.isRead == true
                 updateDayPassageReadStatus(
                     weekNumber = day.weekNumber,
                     dayNumber = day.dayNumber,
@@ -95,23 +97,21 @@ class WatchDayPresenter internal constructor(
                         isRead = isRead,
                     )
                     scheduleWatchSync()
-                    if (!wasDayRead && isDayRead()) uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
+                    if (!wasDayRead && findPlanDay()?.isRead == true) {
+                        uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
+                    }
                 }
             }
         }
     }
 
-    private suspend fun isDayRead(): Boolean = observeWatchPlan().first().findDay(day)?.isRead == true
+    private suspend fun findPlanDay(): DayModel? = observeWatchPlan().first().findDay(day)
 
-    private suspend fun findCurrentRow(row: WatchDayPassageModel): WatchDayPassageModel? = observeWatchPlan()
-        .first()
-        .findDay(day)
-        ?.let { planDay ->
-            watchDayPassagesMapper.map(
-                planDay = planDay,
-                books = booksRepository.getBooksFlow().first(),
-            )
-        }?.find { currentRow ->
+    private suspend fun DayModel.findRow(row: WatchDayPassageModel): WatchDayPassageModel? = watchDayPassagesMapper
+        .map(
+            planDay = this,
+            books = booksRepository.getBooksFlow().first(),
+        ).find { currentRow ->
             currentRow.passageIndex == row.passageIndex && currentRow.chapterIndex == row.chapterIndex
         }
 
