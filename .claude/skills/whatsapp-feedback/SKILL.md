@@ -287,11 +287,11 @@ Then:
 
 Once every piece has a merged PR, or is stuck on something only the person can settle, look at the
 merged client PRs: their descriptions say whether the change shows in the README's image, the
-reading plan of the sample reading on Android, the iPhone, the Mac and the web (see [The README
-image](../../../docs/store-listing-screenshots.md#the-readme-image)); check the diff when one doesn't
-say. If none does, skip to the report. If any does, refresh the image once for all of them, in one
+reading plan of the sample reading on Android, the iPhone, the Mac, the web and the Wear OS watch
+(see [The README image](../../../docs/store-listing-screenshots.md#the-readme-image)); check the
+diff when one doesn't say. If none does, skip to the report. If any does, refresh the image once for all of them, in one
 PR: start it with `worktree-start-task` from the main checkout (a `chore` branch from the `origin/main` that now has every
-piece), run `./scripts/heavy-check.sh ./scripts/readme-hero/generate.sh` there, capturing all four
+piece), run `./scripts/heavy-check.sh ./scripts/readme-hero/generate.sh` there, capturing all five
 platforms, since a fresh worktree has none of the captures `generate.sh` needs to draw the image, and
 open the PR with `create-pr`. This is the one change this
 session makes itself, since it is no app code and needs every piece merged first; it counts as a
