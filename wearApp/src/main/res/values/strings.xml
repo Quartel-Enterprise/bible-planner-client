@@ -26,4 +26,16 @@
         <item quantity="one">%1$d mark in the queue</item>
         <item quantity="other">%1$d marks in the queue</item>
     </plurals>
+    <string name="wear_day_title">Day %1$d</string>
+    <string name="wear_plan_progress">Plan progress</string>
+    <string name="wear_updated_at">Updated at %1$s</string>
+    <string name="wear_read_ahead">Read ahead</string>
+    <plurals name="wear_day_read_passages">
+        <item quantity="one">%1$d of %2$d passage read</item>
+        <item quantity="other">%1$d of %2$d passages read</item>
+    </plurals>
+    <plurals name="wear_remaining_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
 </resources>

@@ -1,0 +1,125 @@
+package com.quare.bibleplanner.wear.day
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.CheckboxButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TitleCard
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiEvent
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
+import com.quare.bibleplanner.wear.R
+import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.SecondaryText
+import java.util.Date
+
+@Composable
+internal fun WearDayScreen(
+    uiState: WatchDayUiState,
+    onEvent: (WatchDayUiEvent) -> Unit,
+) {
+    when (uiState) {
+        WatchDayUiState.Loading -> LoadingScreen()
+
+        is WatchDayUiState.Loaded -> LoadedDayScreen(
+            state = uiState,
+            onEvent = onEvent,
+        )
+    }
+}
+
+@Composable
+private fun LoadedDayScreen(
+    state: WatchDayUiState.Loaded,
+    onEvent: (WatchDayUiEvent) -> Unit,
+) {
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+    ScreenScaffold(scrollState = columnState) { contentPadding ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = contentPadding,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item {
+                ListHeader(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec)
+                        .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+                    transformation = SurfaceTransformation(transformationSpec),
+                ) {
+                    Text(text = stringResource(R.string.wear_day_title, state.dayIndex))
+                }
+            }
+            item {
+                SecondaryText(
+                    text = pluralStringResource(
+                        R.plurals.wear_day_read_passages,
+                        state.passages.size,
+                        state.readPassages,
+                        state.passages.size,
+                    ),
+                )
+            }
+            items(
+                items = state.passages,
+                key = { row -> "${row.passageIndex}-${row.chapterIndex}" },
+            ) { row ->
+                CheckboxButton(
+                    checked = row.passage.isRead,
+                    onCheckedChange = { onEvent(WatchDayUiEvent.OnPassageReadToggle(row)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    label = { Text(text = listOf(row.passage).getReadingLabel()) },
+                )
+            }
+            item {
+                TitleCard(
+                    onClick = {},
+                    enabled = false,
+                    title = { Text(text = stringResource(R.string.wear_plan_progress)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                ) {
+                    Text(text = stringResource(R.string.wear_plan_done_days, state.readDays, state.totalDays))
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.wear_remaining_days,
+                            state.remainingDays,
+                            state.remainingDays,
+                        ),
+                    )
+                }
+            }
+            state.lastSyncTimestamp?.let { timestamp ->
+                item {
+                    val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(timestamp))
+                    SecondaryText(text = stringResource(R.string.wear_updated_at, time))
+                }
+            }
+        }
+    }
+}

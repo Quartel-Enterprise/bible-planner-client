@@ -34,10 +34,7 @@ class WatchDayCompletePresenter internal constructor(
     private fun showThenClose() {
         coroutineScope.launch {
             val plan = observeWatchPlan().first()
-            val completedDay = plan.weeks
-                .find { week -> week.number == day.weekNumber }
-                ?.days
-                ?.find { planDay -> planDay.number == day.dayNumber }
+            val completedDay = plan.findDay(day)
             if (completedDay != null) {
                 uiState.value = WatchDayCompleteUiState.Loaded(
                     timing = classifyDayTiming(completedDay.plannedReadDate),

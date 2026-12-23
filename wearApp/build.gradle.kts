@@ -165,6 +165,9 @@ dependencies {
     // DB
     implementation(libs.androidx.room.runtime)
 
+    // Background sync
+    implementation(libs.androidx.work.runtime.ktx)
+
     // Koin
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)

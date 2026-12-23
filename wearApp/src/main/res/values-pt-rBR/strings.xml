@@ -26,4 +26,16 @@
         <item quantity="one">%1$d marcação na fila</item>
         <item quantity="other">%1$d marcações na fila</item>
     </plurals>
+    <string name="wear_day_title">Dia %1$d</string>
+    <string name="wear_plan_progress">Progresso do plano</string>
+    <string name="wear_updated_at">Atualizado às %1$s</string>
+    <string name="wear_read_ahead">Adiantar leitura</string>
+    <plurals name="wear_day_read_passages">
+        <item quantity="one">%1$d de %2$d passagem concluída</item>
+        <item quantity="other">%1$d de %2$d passagens concluídas</item>
+    </plurals>
+    <plurals name="wear_remaining_days">
+        <item quantity="one">%1$d dia restante</item>
+        <item quantity="other">%1$d dias restantes</item>
+    </plurals>
 </resources>

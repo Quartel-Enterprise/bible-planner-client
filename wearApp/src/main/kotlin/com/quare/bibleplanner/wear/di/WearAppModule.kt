@@ -2,8 +2,11 @@ package com.quare.bibleplanner.wear.di
 
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.startup.InitializeWearContent
+import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -16,6 +19,10 @@ internal val wearAppModule: Module = module {
     single { getDatabaseBuilder(androidContext()) }
     factoryOf(::InitializeWearContent)
     viewModel { WearTodayViewModel { scope -> get { parametersOf(scope) } } }
+    single<ScheduleWatchSync> { ScheduleWearSync(androidContext()) }
+    viewModel { (day: PlanDayLocationModel) ->
+        WearDayViewModel { scope -> get { parametersOf(day, scope) } }
+    }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayCompleteViewModel { scope -> get { parametersOf(day, scope) } }
     }

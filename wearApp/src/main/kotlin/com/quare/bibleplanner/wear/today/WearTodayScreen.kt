@@ -1,12 +1,9 @@
 package com.quare.bibleplanner.wear.today
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -14,24 +11,28 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.KickerText
+import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
 
 @Composable
 internal fun WearTodayScreen(
     uiState: WatchTodayUiState,
     onEvent: (WatchTodayUiEvent) -> Unit,
+    onOpenDay: (PlanDayLocationModel) -> Unit,
 ) {
     when (uiState) {
         WatchTodayUiState.Loading -> LoadingScreen()
@@ -41,28 +42,28 @@ internal fun WearTodayScreen(
             buttonColors = ButtonDefaults.buttonColors(),
             onButtonClick = { onEvent(WatchTodayUiEvent.OnMarkAsReadClick) },
         ) {
-            readingItems(uiState)
+            readingItems(
+                state = uiState,
+                onOpenDay = onOpenDay,
+            )
         }
 
-        is WatchTodayUiState.UpToDate -> UpToDateScreen(uiState)
+        is WatchTodayUiState.UpToDate -> EdgeButtonScreen(
+            buttonText = stringResource(R.string.wear_read_ahead),
+            buttonColors = ButtonDefaults.filledTonalButtonColors(),
+            onButtonClick = { onOpenDay(uiState.nextDay) },
+        ) {
+            upToDateItems(uiState)
+        }
 
         is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState.totalDays)
     }
 }
 
-@Composable
-private fun LoadingScreen() {
-    ScreenScaffold {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
-    }
-}
-
-private fun TransformingLazyColumnScope.readingItems(state: WatchTodayUiState.Reading) {
+private fun TransformingLazyColumnScope.readingItems(
+    state: WatchTodayUiState.Reading,
+    onOpenDay: (PlanDayLocationModel) -> Unit,
+) {
     queuedMarksItem(state.queuedMarks)
     item { KickerText(text = stringResource(state.mode.toKickerRes())) }
     item {
@@ -73,39 +74,32 @@ private fun TransformingLazyColumnScope.readingItems(state: WatchTodayUiState.Re
         )
     }
     item {
-        SecondaryText(
-            text = stringResource(R.string.wear_day_of_total, state.dayIndex, state.totalDays),
-        )
+        CompactButton(
+            onClick = { onOpenDay(state.day) },
+            colors = ButtonDefaults.childButtonColors(),
+        ) {
+            Text(text = stringResource(R.string.wear_day_of_total, state.dayIndex, state.totalDays))
+        }
     }
     if (state.mode == PlanMode.Behind) {
         item { SecondaryText(text = stringResource(R.string.wear_overdue)) }
     }
 }
 
-@Composable
-private fun UpToDateScreen(state: WatchTodayUiState.UpToDate) {
-    val columnState = rememberTransformingLazyColumnState()
-    val dayRes = if (state.mode == PlanMode.CaughtUp) R.string.wear_tomorrow_day else R.string.wear_next_day
-    ScreenScaffold(scrollState = columnState) { contentPadding ->
-        TransformingLazyColumn(
-            state = columnState,
-            contentPadding = contentPadding,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            queuedMarksItem(state.queuedMarks)
-            item { KickerText(text = stringResource(state.mode.toKickerRes())) }
-            item {
-                Text(
-                    text = stringResource(dayRes, state.nextDayIndex),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            item { SecondaryText(text = state.nextPassages.getReadingLabel()) }
-            if (state.streakDays > 0) {
-                item { StreakLabel(days = state.streakDays) }
-            }
-        }
+private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.UpToDate) {
+    queuedMarksItem(state.queuedMarks)
+    item { KickerText(text = stringResource(state.mode.toKickerRes())) }
+    item {
+        val dayRes = if (state.mode == PlanMode.CaughtUp) R.string.wear_tomorrow_day else R.string.wear_next_day
+        Text(
+            text = stringResource(dayRes, state.nextDayIndex),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+    item { SecondaryText(text = state.nextPassages.getReadingLabel()) }
+    if (state.streakDays > 0) {
+        item { StreakLabel(days = state.streakDays) }
     }
 }
 
@@ -150,16 +144,6 @@ private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
             },
         )
     }
-}
-
-@Composable
-private fun SecondaryText(text: String) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodySmall,
-    )
 }
 
 private fun PlanMode.toKickerRes(): Int = when (this) {

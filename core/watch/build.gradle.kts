@@ -15,8 +15,10 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.model)
+            implementation(projects.core.books)
             implementation(projects.core.plan)
             implementation(projects.core.date)
+            api(projects.core.sync)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)
 
@@ -28,6 +30,10 @@ kotlin {
 
             // Date
             implementation(libs.kotlinx.datetime)
+
+            // DataStore
+            implementation(libs.datastore)
+            implementation(libs.datastore.preferences)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
@@ -41,6 +47,8 @@ kotlin {
             // Shared fakes
             implementation(projects.core.books.testing)
             implementation(projects.core.plan.testing)
+            implementation(projects.core.sync.testing)
+            implementation(projects.core.provider.dataStore.testing)
         }
     }
 }

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,6 +27,7 @@ class WatchTodayPresenter internal constructor(
     private val observeWatchPlan: ObserveWatchPlan,
     private val observeQueuedMarks: ObserveQueuedMarks,
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
+    private val scheduleWatchSync: ScheduleWatchSync,
     private val trackEvent: TrackEvent,
 ) {
     val uiState: StateFlow<WatchTodayUiState>
@@ -69,6 +71,7 @@ class WatchTodayPresenter internal constructor(
                 isRead = true,
                 readingPlanType = day.readingPlanType,
             )
+            scheduleWatchSync()
             uiAction.emit(WatchTodayUiAction.ShowDayComplete(day))
         }
     }
@@ -80,7 +83,7 @@ class WatchTodayPresenter internal constructor(
                 AnalyticsParams.PLAN_TYPE to day.readingPlanType.toAnalyticsValue(),
                 AnalyticsParams.WEEK_NUMBER to day.weekNumber,
                 AnalyticsParams.DAY_NUMBER to day.dayNumber,
-                AnalyticsParams.IS_READ to true.toString(),
+                AnalyticsParams.IS_READ to true,
                 AnalyticsParams.SOURCE to SOURCE_VALUE,
             ),
         )

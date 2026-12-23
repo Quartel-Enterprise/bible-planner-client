@@ -11,21 +11,40 @@ internal sealed interface WearRoute : NavKey {
     data object Today : WearRoute
 
     @Serializable
+    data class Day(
+        val weekNumber: Int,
+        val dayNumber: Int,
+        val readingPlanType: ReadingPlanType,
+    ) : WearRoute
+
+    @Serializable
     data class DayComplete(
         val weekNumber: Int,
         val dayNumber: Int,
         val readingPlanType: ReadingPlanType,
-    ) : WearRoute {
-        constructor(day: PlanDayLocationModel) : this(
-            weekNumber = day.weekNumber,
-            dayNumber = day.dayNumber,
-            readingPlanType = day.readingPlanType,
-        )
-
-        fun toDay(): PlanDayLocationModel = PlanDayLocationModel(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-        )
-    }
+    ) : WearRoute
 }
+
+internal fun PlanDayLocationModel.toDayRoute(): WearRoute.Day = WearRoute.Day(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)
+
+internal fun PlanDayLocationModel.toDayCompleteRoute(): WearRoute.DayComplete = WearRoute.DayComplete(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)
+
+internal fun WearRoute.Day.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)
+
+internal fun WearRoute.DayComplete.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)

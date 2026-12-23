@@ -12,8 +12,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
+import com.quare.bibleplanner.wear.day.WearDayScreen
+import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteScreen
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.today.WearTodayScreen
@@ -33,6 +36,12 @@ internal fun WearNavigationRoot() {
         sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
         entryProvider = entryProvider {
             entry<WearRoute.Today> { TodayRoot(backStack) }
+            entry<WearRoute.Day> { route ->
+                DayRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
             entry<WearRoute.DayComplete> { route ->
                 DayCompleteRoot(
                     route = route,
@@ -50,11 +59,32 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
-                is WatchTodayUiAction.ShowDayComplete -> backStack.add(WearRoute.DayComplete(action.day))
+                is WatchTodayUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
             }
         }
     }
     WearTodayScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+        onOpenDay = { day -> backStack.add(day.toDayRoute()) },
+    )
+}
+
+@Composable
+private fun DayRoot(
+    route: WearRoute.Day,
+    backStack: NavBackStack<NavKey>,
+) {
+    val presenter = koinViewModel<WearDayViewModel> { parametersOf(route.toLocation()) }.presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                is WatchDayUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
+            }
+        }
+    }
+    WearDayScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
     )
@@ -65,7 +95,7 @@ private fun DayCompleteRoot(
     route: WearRoute.DayComplete,
     backStack: NavBackStack<NavKey>,
 ) {
-    val presenter = koinViewModel<WearDayCompleteViewModel> { parametersOf(route.toDay()) }.presenter
+    val presenter = koinViewModel<WearDayCompleteViewModel> { parametersOf(route.toLocation()) }.presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
