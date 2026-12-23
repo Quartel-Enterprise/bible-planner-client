@@ -67,7 +67,8 @@ store page. `WatchPhoneLinkOpener` reads all but the last.
 
 The watch never holds a whole Bible version. `KeepUpcomingChaptersDownloaded` stores the chapters of the day to read and
 of the next one, in the account's version (`ObserveSelectedVersionSync`), each time a mark, another device or the
-connection changes what comes next. `WearSyncWorker` does the same after a sync made with the app closed. Any other
+connection changes what comes next, and only once the account's first sync ended. The version list is refreshed first,
+each time the app starts: a version corrected on the server drops the chapters stored one by one. `WearSyncWorker` does the same after a sync made with the app closed. Any other
 chapter is downloaded when the reader opens it, through `DownloadChapter` in `core/books`. A chapter stays stored once
 read: a year of them is a few megabytes of text.
 
@@ -84,10 +85,12 @@ reader plays only that chapter: the watch's `GetAdjacentListeningChapter` answer
 `setSuppressPlaybackOnUnsuitableOutput`. Headphones always are. The watch's speaker is from Android 15 on, once the
 person picks it in the system's list, which is the only way Wear OS gives; below that the app offers only headphones.
 The player asks for the output before it asks the server to listen, so looking for the headphones never spends the free
-chapter of the day. When the headphones go away, it pauses.
+chapter of the day. When the headphones go away, it pauses, and playing without an output pauses it again.
 
-**Pro.** There is no RevenueCat on the watch. `WatchProStatusRepository` reads Pro from the listening status of the server
-and binds `IsProUserUseCase` and `ObserveIsProUser` (`:core:pro_status`), the contracts the shared player asks. A free
+**Pro.** There is no RevenueCat on the watch. `WatchProStatusRepository` reads Pro from the listening status of the
+server and binds `IsProUserUseCase` and `ObserveIsProUser` (`:core:pro_status`), the contracts the shared player asks.
+The player only reads the stored answer, since it asks between two chapters; opening the player renews it. While
+RevenueCat is down the server lets everyone listen, so the watch may take a free account for Pro for an hour. A free
 account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
 
 The stored audio is limited to 100 MB, less than on the phone.
@@ -105,6 +108,21 @@ offers to open it there. Each request carries an App Check token, and a rejected
 
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only
 (`WatchChapterPresenter`), with no mark, since it isn't a day of the plan.
+
+## Tile and complications
+
+`TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
+`:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark as read" on the Tile marks
+without opening the app: the id of the button carries the day drawn on it, and the presenter ignores it when that day
+isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes.
+
+The system also asks for both every hour, and at midnight, when today's reading changes with nothing in the app changing:
+the Tile says its drawing is good until then, and the complications are asked for by `MidnightComplicationWorker`. If the
+last sync is over 45 minutes old by then, `SyncStaleWatchData` asks for one. That is how a reading marked on the phone
+reaches the watch face with the watch app closed.
+
+Neither waits for the session to be renewed, which may take minutes on an old one without a connection, while the system
+gives a Tile 10 seconds to answer: after a second, the account counts as connected.
 
 ## Marks and sync
 

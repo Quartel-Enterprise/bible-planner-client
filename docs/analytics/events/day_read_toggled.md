@@ -13,6 +13,7 @@ User taps the read checkbox on a day row in the reading plan list, taps the day-
 - `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnDayReadClick` (`source=plan_list`)
 - `feature/day/src/commonMain/kotlin/com/quare/bibleplanner/feature/day/presentation/viewmodel/DayViewModel.kt` — `DayUiEvent.OnDayReadToggle` (`source=day_screen`)
 - `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnMarkAsReadClick` (`source=watch_today`)
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/glance/WatchGlancePresenter.kt` — `markAsRead`, the watch's Tile (`source=watch_glance`)
 
 ## Parameters
 
@@ -22,7 +23,7 @@ User taps the read checkbox on a day row in the reading plan list, taps the day-
 | `week_number` | int | `12` | 1-based week within the plan |
 | `day_number` | int | `3` | 1-based day within the week |
 | `is_read` | string | `"true"` | New read status after the toggle |
-| `source` | string | `plan_list` \| `day_screen` \| `watch_today` | Which surface triggered the toggle |
+| `source` | string | `plan_list` \| `day_screen` \| `watch_today` \| `watch_glance` | Which surface triggered the toggle |
 
 ## Notes
 

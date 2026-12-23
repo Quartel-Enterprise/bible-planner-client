@@ -21,7 +21,10 @@ import com.quare.bibleplanner.wear.theme.scriptureFontFamily
 
 private const val VISIBLE_LINES = 3
 
-// Why: a verse longer than the space it has scrolls by itself, so the word being read is always on screen.
+/*
+ * Why: a verse longer than the space it has scrolls by itself, so the word being read is always on screen. Without a word
+ * to follow, the finger scrolls it.
+ */
 @Composable
 internal fun ReadVerseText(
     text: String,
@@ -58,7 +61,7 @@ internal fun ReadVerseText(
             .heightIn(max = maxHeight)
             .verticalScroll(
                 state = scrollState,
-                enabled = false,
+                enabled = readRange == null,
             ),
         textAlign = TextAlign.Center,
         onTextLayout = { result -> layout = result },

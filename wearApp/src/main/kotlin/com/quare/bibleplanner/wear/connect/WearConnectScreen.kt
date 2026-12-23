@@ -33,9 +33,9 @@ internal fun WearConnectScreen(
 
         WatchConnectUiState.Welcome -> MessageScreen(
             icon = Icons.Default.AccountCircle,
-            titleRes = R.string.wear_connect_title,
+            titleRes = R.string.wear_connect_account,
             messageRes = R.string.wear_connect_message,
-            buttonRes = R.string.wear_connect_button,
+            buttonRes = R.string.wear_connect,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnConnectClick) },
         )
 

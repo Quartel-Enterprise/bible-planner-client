@@ -11,9 +11,11 @@ internal class DownloadUpcomingChaptersUseCase(
 ) : DownloadUpcomingChapters {
     // Why: one that fails has already been tried three times, so with no server the others would only spend battery.
     override suspend fun invoke() {
-        observeWatchPlan()
+        val chapters = observeWatchPlan()
             .first()
             .toUpcomingChapters(getSelectedVersionId().first())
-            .all { chapter -> downloadChapter(chapter).isSuccess }
+        for (chapter in chapters) {
+            if (downloadChapter(chapter).isFailure) return
+        }
     }
 }

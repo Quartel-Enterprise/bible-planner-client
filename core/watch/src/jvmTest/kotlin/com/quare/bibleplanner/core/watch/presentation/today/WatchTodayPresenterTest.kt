@@ -52,6 +52,7 @@ internal class WatchTodayPresenterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var openedDestinations: MutableList<PhoneDestination>
     private var scheduledSyncs = 0
+    private var isListeningActive = false
     private lateinit var presenter: WatchTodayPresenter
     private lateinit var actions: List<WatchTodayUiAction>
 
@@ -91,6 +92,7 @@ internal class WatchTodayPresenterTest {
                         dayIndex = 1,
                         totalDays = 2,
                         passages = passagesOf(dayNumber = 1),
+                        streakDays = STREAK_DAYS,
                         queuedMarks = 3,
                     )
                 },
@@ -393,6 +395,34 @@ internal class WatchTodayPresenterTest {
         }
 
     @Test
+    fun `GIVEN a day to read WHEN tapping listen THEN opens the player on that day and tracks the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            isListeningActive = true
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchTodayUiEvent.OnListenClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<WatchTodayUiAction>(WatchTodayUiAction.OpenListening(location(dayNumber = 1))),
+                actions,
+            )
+            assertEquals(
+                listOf(
+                    "chapter_listening_entry_clicked" to mapOf(
+                        "source" to "watch_today",
+                        "is_active" to true,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
     fun `GIVEN no day to read on screen WHEN tapping read THEN does nothing`() = runTest(testDispatcher) {
         // Given
         prepareScenario(plan = null)
@@ -592,7 +622,7 @@ internal class WatchTodayPresenterTest {
                 openedDestinations += destination
                 isPhoneInReach
             },
-            isWatchListeningActive = { _, _ -> false },
+            isWatchListeningActive = { _, _ -> isListeningActive },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf<WatchTodayUiAction>().also { collected ->

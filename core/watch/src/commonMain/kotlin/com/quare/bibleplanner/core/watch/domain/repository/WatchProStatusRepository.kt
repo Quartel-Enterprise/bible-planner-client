@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.Flow
 interface WatchProStatusRepository {
     fun observeIsPro(): Flow<Boolean>
 
-    suspend fun isPro(): Boolean
+    suspend fun loadIsPro(): Boolean
+
+    suspend fun fetchIsPro(): Boolean
 
     suspend fun clear()
 }

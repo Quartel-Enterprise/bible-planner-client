@@ -110,6 +110,10 @@ internal class WatchListeningDayMapperTest {
 
         // Then
         assertEquals(genesis(2), day.firstUnreadChapter)
+        assertEquals(
+            listOf(genesis(2), jonah(1), jonah(2), jonah(3), jonah(4)),
+            day.listeningDay.segments.map(ListeningSegmentModel::chapter),
+        )
     }
 
     @Test

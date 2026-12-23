@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -24,10 +25,9 @@ import com.quare.bibleplanner.core.watch.presentation.getNextAfter
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /*
@@ -56,6 +57,7 @@ class WatchListeningPresenter internal constructor(
     private val openOnPhone: OpenOnPhone,
     private val trackEvent: TrackEvent,
     private val getSelectedVersionId: GetSelectedVersionIdFlow,
+    watchProStatusRepository: WatchProStatusRepository,
     observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
     watchListeningDayMapper: WatchListeningDayMapper,
@@ -63,8 +65,9 @@ class WatchListeningPresenter internal constructor(
     val uiState: StateFlow<WatchListeningUiState>
         field = MutableStateFlow<WatchListeningUiState>(WatchListeningUiState.Loading)
 
-    val uiAction: SharedFlow<WatchListeningUiAction>
-        field = MutableSharedFlow<WatchListeningUiAction>(extraBufferCapacity = 1)
+    // Why: another screen may cover this one when the player stops, and closing has to wait for its return.
+    private val actionChannel = Channel<WatchListeningUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchListeningUiAction> = actionChannel.receiveAsFlow()
 
     private val request = MutableStateFlow<WatchListeningRequest>(WatchListeningRequest.Loading)
     private val listeningDay: Flow<WatchListeningDay?> = combine(
@@ -84,6 +87,8 @@ class WatchListeningPresenter internal constructor(
     init {
         coroutineScope.launch { observeUiState() }
         coroutineScope.launch { closeWhenStopped() }
+        // Why: the player only reads the stored answer, so each time it opens the server renews it.
+        coroutineScope.launch { watchProStatusRepository.fetchIsPro() }
         start()
     }
 
@@ -135,7 +140,7 @@ class WatchListeningPresenter internal constructor(
                 .distinctUntilChanged()
                 .dropWhile { hasSession -> !hasSession }
                 .first { hasSession -> !hasSession }
-            uiAction.emit(WatchListeningUiAction.Close)
+            actionChannel.send(WatchListeningUiAction.Close)
         }
     }
 
@@ -144,7 +149,7 @@ class WatchListeningPresenter internal constructor(
         startJob = coroutineScope.launch {
             val currentDay = listeningDay.first()
             val chapter = if (rowIndex == null) {
-                currentDay?.firstUnreadChapter
+                currentDay?.let { day -> findLockedChapter(day) ?: day.firstUnreadChapter }
             } else {
                 currentDay?.rows?.getOrNull(rowIndex)?.let { row ->
                     ChapterLocationModel(
@@ -154,7 +159,7 @@ class WatchListeningPresenter internal constructor(
                 }
             }
             if (currentDay == null || chapter == null) {
-                uiAction.emit(WatchListeningUiAction.Close)
+                actionChannel.send(WatchListeningUiAction.Close)
             } else {
                 requestAndPlay(
                     currentDay = currentDay,
@@ -163,6 +168,13 @@ class WatchListeningPresenter internal constructor(
             }
         }
     }
+
+    // Why: the reading stopped before this chapter, so it goes on from there instead of repeating what was heard.
+    private fun findLockedChapter(currentDay: WatchListeningDay): ChapterLocationModel? = controller.state.value.session
+        ?.takeIf { session -> session.day?.location == day && session.status == ListeningStatusModel.NEXT_LOCKED }
+        ?.lockedSegment
+        ?.chapter
+        ?.takeIf { chapter -> currentDay.listeningDay.segments.any { segment -> segment.chapter == chapter } }
 
     /*
      * Why: the headphones come before the permission, which spends the free chapter of the day: someone who gives up
@@ -257,7 +269,7 @@ class WatchListeningPresenter internal constructor(
                 isRead = true,
                 source = SOURCE_VALUE,
             )
-            if (isDayCompleted) uiAction.emit(WatchListeningUiAction.ShowDayComplete(day))
+            if (isDayCompleted) actionChannel.send(WatchListeningUiAction.ShowDayComplete(day))
             leaveFinishedChapter()
         }
     }
@@ -275,7 +287,9 @@ class WatchListeningPresenter internal constructor(
 
     private fun openProOnPhone() {
         coroutineScope.launch {
-            uiAction.emit(WatchListeningUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PRO)))
+            actionChannel.send(
+                WatchListeningUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PRO)),
+            )
         }
     }
 
