@@ -13,8 +13,9 @@ enum WatchBackgroundSync {
     private static let retryDelay: TimeInterval = 15 * 60
     /// Only while a widget shows someone's reading: without one, nobody sees what the refresh brings.
     private static let widgetDelay: TimeInterval = 60 * 60
-    /// The system ends a refresh at 15 seconds.
-    private static let timeLimit: TimeInterval = 13
+    /// The system ends a refresh at 15 seconds, counted from before the app started, which takes some of them: the
+    /// same margin the sync leaves itself.
+    private static let timeLimit: TimeInterval = 10
 
     /// The refresh for the marks is asked for before this returns: the app may be suspended soon after it leaves the
     /// screen. Only the widgets' one waits for the system to say whether any is in use.
