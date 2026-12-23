@@ -59,7 +59,7 @@ internal class WatchListeningUiStateMapper(
     ): WatchListeningUiState = WatchListeningUiState.Finished(
         title = getListeningChapterTitle(finishedChapter),
         nextTitle = session.segment.chapter
-            .takeIf { chapter -> chapter != finishedChapter }
+            .takeIf { chapter -> chapter != finishedChapter && session.isPlaying }
             ?.let { chapter -> getListeningChapterTitle(chapter) },
         canMarkAsRead = listeningDay.rowByLastChapter[finishedChapter]?.passage?.isRead == false,
     )

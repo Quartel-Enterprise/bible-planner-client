@@ -103,6 +103,51 @@ internal class IsWatchListeningActiveUseCaseTest {
     }
 
     @Test
+    fun `GIVEN the next chapter locked by the free limit WHEN asking about that day THEN it is not active`() {
+        // Given
+        prepareScenario(session = dayReadingSession(ListeningStatusModel.NEXT_LOCKED))
+
+        // When
+        val isActive = isWatchListeningActive(
+            day = day,
+            chapter = null,
+        )
+
+        // Then
+        assertFalse(isActive)
+    }
+
+    @Test
+    fun `GIVEN a chapter the server refused at the free limit WHEN asking about that day THEN it is not active`() {
+        // Given
+        prepareScenario(session = dayReadingSession(ListeningStatusModel.LIMIT_REACHED))
+
+        // When
+        val isActive = isWatchListeningActive(
+            day = day,
+            chapter = null,
+        )
+
+        // Then
+        assertFalse(isActive)
+    }
+
+    @Test
+    fun `GIVEN a chapter that ended before a locked one WHEN it still waits for its mark THEN it is active`() {
+        // Given
+        prepareScenario(session = dayReadingSession(ListeningStatusModel.NEXT_LOCKED).copy(finishedChapter = genesis1))
+
+        // When
+        val isActive = isWatchListeningActive(
+            day = day,
+            chapter = null,
+        )
+
+        // Then
+        assertTrue(isActive)
+    }
+
+    @Test
     fun `GIVEN the reading of the day finished WHEN asking about that day THEN it is not active`() {
         // Given
         prepareScenario(session = dayReadingSession(ListeningStatusModel.FINISHED))

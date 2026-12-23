@@ -497,6 +497,38 @@ internal class WatchReaderPresenterTest {
     }
 
     @Test
+    fun `GIVEN the second chapter of the day WHEN tapping listen THEN opens the player on its row and tracks it`() =
+        runTest {
+            // Given
+            prepareScenario(rowIndex = 1)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchReaderUiEvent.OnListenClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<WatchReaderUiAction>(
+                    WatchReaderUiAction.OpenListening(
+                        day = day,
+                        rowIndex = 1,
+                    ),
+                ),
+                actions,
+            )
+            assertEquals(
+                listOf(
+                    "chapter_listening_entry_clicked" to mapOf<String, Any>(
+                        "source" to "watch_reader",
+                        "is_active" to false,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
     fun `GIVEN the last chapter of the day WHEN tapping next THEN there is none to open`() = runTest {
         // Given
         prepareScenario(rowIndex = 2)

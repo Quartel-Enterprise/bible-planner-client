@@ -384,14 +384,14 @@ internal class WatchEpisodePlayerUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode that ended WHEN mapping THEN shows the next in the app language with the countdown`() {
+    fun `GIVEN an episode that ended WHEN mapping THEN shows the next in its language with the countdown`() {
         // Given
         val session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED)
+            .copy(language = Language.PORTUGUESE_BRAZIL)
 
         // When
         val state = map(
             session = session,
-            episodes = genesisEpisodes(language = Language.PORTUGUESE_BRAZIL),
             countdownSeconds = 4,
         )
 

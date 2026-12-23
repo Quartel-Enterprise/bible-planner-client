@@ -490,6 +490,22 @@ internal class WatchListeningUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a chapter that ended WHEN the next one could not load THEN does not say it is playing`() = runTest {
+        // Given
+        val session = listeningSession(
+            chapter = jonah(1),
+            status = ListeningStatusModel.NEEDS_CONNECTION,
+            finishedChapter = genesis2,
+        )
+
+        // When
+        val uiState = map(session = session)
+
+        // Then
+        assertNull(assertIs<WatchListeningUiState.Finished>(uiState).nextTitle)
+    }
+
+    @Test
     fun `GIVEN a chapter already read WHEN it ends THEN does not offer to mark it`() = runTest {
         // Given
         val session = finishedSession(genesis1)

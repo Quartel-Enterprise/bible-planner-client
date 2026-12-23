@@ -39,6 +39,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccountUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
+import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
@@ -52,6 +54,7 @@ import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisode
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiStateMapper
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiStateMapper
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningDayMapper
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiStateMapper
@@ -82,10 +85,11 @@ val watchModule = module {
     factoryOf(::KeepUpcomingChaptersDownloadedUseCase).bind<KeepUpcomingChaptersDownloaded>()
     factoryOf(::WatchConnectPresenter)
     factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()
+    factoryOf(::SyncStaleWatchDataUseCase).bind<SyncStaleWatchData>()
     factoryOf(::WatchDayPassagesMapper)
     singleOf(::WatchProStatusRepositoryImpl).bind<WatchProStatusRepository>()
     // Why: what the phone answers with the store billing, which the watch doesn't have.
-    factory<IsProUserUseCase> { IsProUserUseCase(get<WatchProStatusRepository>()::isPro) }
+    factory<IsProUserUseCase> { IsProUserUseCase(get<WatchProStatusRepository>()::loadIsPro) }
     factory<ObserveIsProUser> { ObserveIsProUser(get<WatchProStatusRepository>()::observeIsPro) }
     // Why: a chapter opened by itself stops at its end here; the day's reading goes on through its own chapters.
     factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _, _ -> null } }
@@ -104,6 +108,7 @@ val watchModule = module {
     factoryOf(::WatchEpisodePlayerPresenter)
     factoryOf(::WatchChapterPresenter)
     factoryOf(::WatchTodayPresenter)
+    factoryOf(::WatchGlancePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
     // Why: these two are written out because rowIndex may be null, which factoryOf can't tell from a missing parameter.
@@ -136,6 +141,7 @@ val watchModule = module {
             openOnPhone = get(),
             trackEvent = get(),
             getSelectedVersionId = get(),
+            watchProStatusRepository = get(),
             observeWatchPlan = get(),
             booksRepository = get(),
             watchListeningDayMapper = get(),

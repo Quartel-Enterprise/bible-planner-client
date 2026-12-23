@@ -1,16 +1,12 @@
 package com.quare.bibleplanner.core.watch.presentation.today
 
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
-import com.quare.bibleplanner.core.model.plan.PlanDayRef
-import com.quare.bibleplanner.core.model.plan.PlanMode
-import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -81,7 +77,7 @@ class WatchTodayPresenter internal constructor(
                 observeWatchPlan(),
                 observeQueuedMarks(),
             ) { plan, queuedMarks ->
-                plan.toUiState(queuedMarks)
+                plan.toTodayUiState(queuedMarks)
             }.collect { state -> uiState.value = state }
         }
     }
@@ -158,39 +154,6 @@ class WatchTodayPresenter internal constructor(
             ),
         )
     }
-
-    private fun WatchPlanModel.toUiState(queuedMarks: Int?): WatchTodayUiState {
-        val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(
-            totalDays = status.totalDays,
-            queuedMarks = queuedMarks,
-        )
-        val location = nextDay.toLocation(readingPlanType)
-        return if (status.mode == PlanMode.CaughtUp || status.mode == PlanMode.Ahead) {
-            WatchTodayUiState.UpToDate(
-                mode = status.mode,
-                nextDay = location,
-                nextDayIndex = nextDay.globalIndex,
-                nextPassages = nextDay.passages,
-                streakDays = status.shownStreakDays,
-                queuedMarks = queuedMarks,
-            )
-        } else {
-            WatchTodayUiState.Reading(
-                mode = status.mode,
-                day = location,
-                dayIndex = nextDay.globalIndex,
-                totalDays = status.totalDays,
-                passages = nextDay.passages,
-                queuedMarks = queuedMarks,
-            )
-        }
-    }
-
-    private fun PlanDayRef.toLocation(readingPlanType: ReadingPlanType): PlanDayLocationModel = PlanDayLocationModel(
-        weekNumber = weekNumber,
-        dayNumber = dayNumber,
-        readingPlanType = readingPlanType,
-    )
 
     private companion object {
         const val SOURCE_VALUE = "watch_today"

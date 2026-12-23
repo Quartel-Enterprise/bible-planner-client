@@ -177,6 +177,11 @@ dependencies {
     // DB
     implementation(libs.androidx.room.runtime)
 
+    // Tile and complications
+    implementation(libs.androidx.wear.complications.dataSourceKtx)
+    implementation(libs.androidx.wear.protolayout.material3)
+    implementation(libs.androidx.wear.tiles)
+
     // Background sync
     implementation(libs.androidx.work.runtime.ktx)
 

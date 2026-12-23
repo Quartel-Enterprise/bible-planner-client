@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActiveUseCase
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAudioOutput
 import com.quare.bibleplanner.core.watch.fake.FakeWatchListeningController
+import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
 import com.quare.bibleplanner.core.watch.fake.MarkRequest
 import com.quare.bibleplanner.core.watch.fake.chapterLocation
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
@@ -33,6 +34,7 @@ import com.quare.bibleplanner.core.watch.fake.wholeChapterSegment
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -81,6 +83,7 @@ internal class WatchListeningPresenterTest {
     private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
     private lateinit var controller: FakeWatchListeningController
     private lateinit var audioOutput: FakeWatchAudioOutput
+    private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
     private lateinit var permission: ChapterListeningPermissionModel
     private lateinit var isServerAnswering: MutableStateFlow<Boolean>
     private lateinit var requestedChapters: MutableList<ChapterLocationModel>
@@ -89,6 +92,7 @@ internal class WatchListeningPresenterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var presenter: WatchListeningPresenter
     private lateinit var actions: List<WatchListeningUiAction>
+    private lateinit var actionsJob: Job
 
     @Test
     fun `GIVEN a plan that did not load yet WHEN opening the player THEN shows it loading`() = runTest {
@@ -127,7 +131,10 @@ internal class WatchListeningPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(dayReading to genesis2), controller.startedDayReadings)
+        assertEquals(
+            listOf(dayReading.copy(segments = dayReading.segments.drop(1)) to genesis2),
+            controller.startedDayReadings,
+        )
         assertEquals(listOf(genesis2), requestedChapters)
     }
 
@@ -235,6 +242,72 @@ internal class WatchListeningPresenterTest {
         assertEquals(listOf(genesis2), controller.startedChapters)
         assertEquals(listOf(genesis2), requestedChapters)
         assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the next chapter locked WHEN opening the day again THEN asks for that chapter and plays from it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                session = daySession(genesis1).copy(
+                    status = ListeningStatusModel.NEXT_LOCKED,
+                    lockedSegment = wholeChapterSegment(genesis2),
+                ),
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(genesis2), requestedChapters)
+            assertEquals(listOf(dayReading to genesis2), controller.startedDayReadings)
+        }
+
+    @Test
+    fun `GIVEN a locked chapter read elsewhere WHEN opening the day again THEN plays from the first unread`() =
+        runTest {
+            // Given
+            prepareScenario(
+                readChapters = setOf(1, 2),
+                session = daySession(genesis1).copy(
+                    status = ListeningStatusModel.NEXT_LOCKED,
+                    lockedSegment = wholeChapterSegment(genesis2),
+                ),
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(jonah(1)), requestedChapters)
+        }
+
+    @Test
+    fun `GIVEN any player WHEN it opens THEN renews what the watch knows about Pro`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(1, watchProStatusRepository.fetchCount)
+    }
+
+    @Test
+    fun `GIVEN another screen over the player WHEN it stops meanwhile THEN closes when that screen leaves`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        actionsJob.cancel()
+
+        // When
+        controller.setSession(null)
+        runCurrent()
+        val action = presenter.uiAction.first()
+
+        // Then
+        assertEquals(WatchListeningUiAction.Close, action)
     }
 
     @Test
@@ -951,6 +1024,7 @@ internal class WatchListeningPresenterTest {
             ),
         )
         controller = FakeWatchListeningController(session)
+        watchProStatusRepository = FakeWatchProStatusRepository(isPro = false)
         audioOutput = FakeWatchAudioOutput(
             isReady = isOutputReady,
             isSpeakerOffered = isSpeakerOffered,
@@ -994,6 +1068,7 @@ internal class WatchListeningPresenterTest {
             },
             trackEvent = { name, params -> trackedEvents += name to params },
             getSelectedVersionId = { flowOf(VERSION_ID) },
+            watchProStatusRepository = watchProStatusRepository,
             observeWatchPlan = { planFlow.filterNotNull() },
             booksRepository = FakeBooksRepository(
                 listOf(
@@ -1013,7 +1088,7 @@ internal class WatchListeningPresenterTest {
         )
         // Unconfined, so it is collecting before the presenter, which may close the screen at once.
         actions = mutableListOf<WatchListeningUiAction>().also { collected ->
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 presenter.uiAction.collect(collected::add)
             }
         }

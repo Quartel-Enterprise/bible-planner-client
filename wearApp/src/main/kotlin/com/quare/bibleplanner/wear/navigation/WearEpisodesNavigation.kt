@@ -5,12 +5,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiAction
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiAction
 import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
 import com.quare.bibleplanner.wear.episodes.WearEpisodeListScreen
@@ -75,10 +77,15 @@ internal fun EpisodePlayerRoot(
     route: WearRoute.EpisodePlayer,
     backStack: NavBackStack<NavKey>,
 ) {
+    // Why: the player goes on to the next episodes, and the system may close the app meanwhile: it reopens on the last one.
+    var episodeNumber by rememberSaveable { mutableStateOf(route.episodeNumber) }
     val presenter = koinViewModel<WearEpisodePlayerViewModel> {
-        parametersOf(route.bookId, route.episodeNumber)
+        parametersOf(route.bookId, episodeNumber)
     }.presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState) {
+        (uiState as? WatchEpisodePlayerUiState.Player)?.let { player -> episodeNumber = player.episodeNumber }
+    }
     var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->

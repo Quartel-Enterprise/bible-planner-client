@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
+import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
@@ -71,29 +73,37 @@ internal class WatchEpisodePlayerUiStateMapper(
         )
     }
 
+    // Why: an episode the account can't play has nothing to count down to, so the subscription is offered at once.
     private fun createFinished(
         session: EpisodePlaybackSessionModel,
         localState: WatchEpisodePlayerLocalState,
         episodes: WatchEpisodesModel?,
-    ): WatchEpisodePlayerUiState = WatchEpisodePlayerUiState.Finished(
-        nextEpisode = episodes
-            ?.findSeriesOrNull(session.bookId)
-            ?.findNextEpisodeOrNull(session.episode)
-            ?.let { episode ->
-                languagePicker
-                    .findLanguageOrNull(
-                        episode = episode,
-                        appLanguage = episodes.language,
-                    )?.let(episode.languages::getValue)
-                    ?.let { details ->
-                        WatchNextEpisodeModel(
-                            number = episode.number,
-                            title = details.title,
-                        )
-                    }
-            },
-        countdownSeconds = localState.countdownSeconds,
-    )
+    ): WatchEpisodePlayerUiState {
+        val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
+        val nextEpisode = seriesProgress?.series?.findEpisodeAfterOrNull(session.episode)
+        return if (nextEpisode?.isLocked(episodes.isPro) == true) {
+            WatchEpisodePlayerUiState.Locked
+        } else {
+            WatchEpisodePlayerUiState.Finished(
+                nextEpisode = nextEpisode?.let { episode ->
+                    languagePicker
+                        .findPlaybackLanguageOrNull(
+                            episode = episode,
+                            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episode.number)
+                                ?: session.language,
+                            appLanguage = episodes.language,
+                        )?.let(episode.languages::getValue)
+                        ?.let { details ->
+                            WatchNextEpisodeModel(
+                                number = episode.number,
+                                title = details.title,
+                            )
+                        }
+                },
+                countdownSeconds = localState.countdownSeconds,
+            )
+        }
+    }
 
     private fun createPlayer(
         session: EpisodePlaybackSessionModel,

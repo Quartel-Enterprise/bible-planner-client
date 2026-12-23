@@ -82,40 +82,4 @@ internal class WatchEpisodeFinderTest {
         // Then
         assertNull(found)
     }
-
-    @Test
-    fun `GIVEN episodes out of order WHEN finding the next THEN is the closest one after it`() {
-        // Given
-        val episodeNumber = 0
-
-        // When
-        val next = genesis.findNextEpisodeOrNull(episodeNumber)
-
-        // Then
-        assertEquals(1, next?.number)
-    }
-
-    @Test
-    fun `GIVEN the next number not published WHEN finding the next THEN skips to the one that is`() {
-        // Given
-        val episodeNumber = 1
-
-        // When
-        val next = genesis.findNextEpisodeOrNull(episodeNumber)
-
-        // Then
-        assertEquals(4, next?.number)
-    }
-
-    @Test
-    fun `GIVEN the last episode WHEN finding the next THEN there is none`() {
-        // Given
-        val episodeNumber = 4
-
-        // When
-        val next = genesis.findNextEpisodeOrNull(episodeNumber)
-
-        // Then
-        assertNull(next)
-    }
 }

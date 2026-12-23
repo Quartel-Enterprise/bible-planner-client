@@ -105,7 +105,7 @@ private fun TransformingLazyColumnScope.seriesItems(
         SecondaryText(
             text = pluralStringResource(
                 R.plurals.wear_episodes_completed,
-                series.episodeCount,
+                series.completedCount,
                 series.completedCount,
                 series.episodeCount,
             ),

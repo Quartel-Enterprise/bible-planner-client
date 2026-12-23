@@ -4,10 +4,13 @@ import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleStaleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.wear.audio.KeepWearAwake
 import com.quare.bibleplanner.wear.audio.WearAudioOutput
 import com.quare.bibleplanner.wear.connect.WearConnectViewModel
 import com.quare.bibleplanner.wear.day.WearDayViewModel
@@ -15,12 +18,14 @@ import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodeListViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodePlayerViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodesViewModel
+import com.quare.bibleplanner.wear.glance.RefreshWearGlances
 import com.quare.bibleplanner.wear.listening.WearListeningViewModel
 import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
 import com.quare.bibleplanner.wear.reader.WearChapterViewModel
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.startup.InitializeWearContent
+import com.quare.bibleplanner.wear.sync.ScheduleStaleWearSync
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
 import org.koin.android.ext.koin.androidContext
@@ -38,9 +43,12 @@ internal val wearAppModule: Module = module {
     single<RequestPhoneApproval> { RequestWearPhoneApproval(androidContext()) }
     single<OpenOnPhone> { OpenOnWearPhone(androidContext()) }
     single<WatchAudioOutput> { WearAudioOutput(androidContext()) }
+    single<KeepWatchAwake> { KeepWearAwake(androidContext()) }
     viewModel { WearConnectViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearTodayViewModel { scope -> get { parametersOf(scope) } } }
+    single { RefreshWearGlances(androidContext(), get()) }
     single<ScheduleWatchSync> { ScheduleWearSync(androidContext()) }
+    single<ScheduleStaleWatchSync> { ScheduleStaleWearSync(androidContext()) }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayViewModel { scope -> get { parametersOf(day, scope) } }
     }
