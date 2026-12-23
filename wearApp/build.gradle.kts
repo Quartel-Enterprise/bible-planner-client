@@ -106,7 +106,7 @@ val readmeHeroOutput = rootProject.layout.buildDirectory
     .asFile
 val drawsReadmeHero = providers.gradleProperty("readmeHero").isPresent
 tasks.withType<Test>().configureEach {
-    if (drawsReadmeHero) {
+    if (drawsReadmeHero && name == "testDebugUnitTest") {
         filter.includeTestsMatching("*.ReadmeHeroWatch")
         systemProperty("readmeHero.outputDir", readmeHeroOutput.absolutePath)
         outputs.dir(readmeHeroOutput)

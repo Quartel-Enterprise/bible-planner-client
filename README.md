@@ -1,7 +1,7 @@
 # Bible Planner
 
-<a href="docs/images/readme-hero-light.webp#gh-light-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app, the web app and a Wear OS watch, each drawn by its own native UI" src="docs/images/readme-hero-light.webp#gh-light-mode-only"></a>
-<a href="docs/images/readme-hero-dark.webp#gh-dark-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app, the web app and a Wear OS watch, each drawn by its own native UI" src="docs/images/readme-hero-dark.webp#gh-dark-mode-only"></a>
+<a href="docs/images/readme-hero-light.webp#gh-light-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app and the web app, and its reading of the day on a Wear OS watch, each drawn by its own native UI" src="docs/images/readme-hero-light.webp#gh-light-mode-only"></a>
+<a href="docs/images/readme-hero-dark.webp#gh-dark-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app and the web app, and its reading of the day on a Wear OS watch, each drawn by its own native UI" src="docs/images/readme-hero-dark.webp#gh-dark-mode-only"></a>
 
 A Kotlin Multiplatform application with native UIs (Jetpack Compose on Android, SwiftUI on iOS and
 macOS, React on the web) for planning and tracking your Bible reading progress.

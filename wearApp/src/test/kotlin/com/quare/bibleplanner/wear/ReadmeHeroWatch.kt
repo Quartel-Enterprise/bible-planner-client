@@ -10,19 +10,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
-import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.plan.ChapterModel
-import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.books.data.provider.BookMapsProvider
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.data.datasource.PlanLocalDataSource
+import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.plan.data.mapper.WeekPlanDtoToModelMapper
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.home.WearHomePage
 import com.quare.bibleplanner.wear.home.WearHomeScreen
 import com.quare.bibleplanner.wear.today.WearTodayScreen
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.annotation.Config
 import java.io.File
@@ -37,6 +44,12 @@ import kotlin.time.Duration.Companion.seconds
 @Config(qualifiers = "en-rUS-w228dp-h228dp-round-watch-320dpi")
 class ReadmeHeroWatch : WearScreenTest() {
     private val indicatorsShown = 5.seconds
+    private val emptyDataStore = object : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flowOf(emptyPreferences())
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            error("Unexpected call")
+    }
 
     // Why: the time on the phones of the same image.
     private val timeOfTheImage = object : TimeSource {
@@ -60,33 +73,29 @@ class ReadmeHeroWatch : WearScreenTest() {
         }
     }
 
-    private fun createSampleReading(): WatchTodayUiState = WatchTodayUiState.Reading(
-        mode = PlanMode.OnTrack,
-        day = PlanDayLocationModel(
-            dayNumber = 4,
-            weekNumber = 16,
-            readingPlanType = ReadingPlanType.BOOKS,
-        ),
-        dayIndex = 109,
-        totalDays = 364,
-        passages = listOf(
-            PassageModel(
-                bookId = BookId.FIRST_KI,
-                chapters = (12..14).map { chapterNumber ->
-                    ChapterModel(
-                        number = chapterNumber,
-                        startVerse = null,
-                        endVerse = null,
-                        bookId = BookId.FIRST_KI,
-                    )
-                },
-                isRead = false,
-                chapterRanges = "12-14",
+    // Why: the day comes from the app's own plan, as on the other devices of the image, so it can't drift from theirs.
+    private fun createSampleReading(): WatchTodayUiState {
+        val mapper = WeekPlanDtoToModelMapper(
+            bookMapsProvider = BookMapsProvider(),
+            chaptersRangeMapper = ChaptersRangeMapper(),
+        )
+        val weeks = runBlocking { PlanLocalDataSource(emptyDataStore).getPlans(ReadingPlanType.BOOKS) }.map(mapper::map)
+        val days = weeks.flatMap { week -> week.days.map { day -> week.number to day } }
+        val (weekNumber, day) = days[READ_DAYS]
+        return WatchTodayUiState.Reading(
+            mode = PlanMode.OnTrack,
+            day = PlanDayLocationModel(
+                dayNumber = day.number,
+                weekNumber = weekNumber,
+                readingPlanType = ReadingPlanType.BOOKS,
             ),
-        ),
-        streakDays = 108,
-        queuedMarks = null,
-    )
+            dayIndex = READ_DAYS + 1,
+            totalDays = days.size,
+            passages = day.passages,
+            streakDays = READ_DAYS,
+            queuedMarks = null,
+        )
+    }
 
     private fun prepareScenario() {
         setScreen(timeText = { TimeText(timeSource = timeOfTheImage) }) {
@@ -114,5 +123,9 @@ class ReadmeHeroWatch : WearScreenTest() {
     private companion object {
         const val OUTPUT_DIRECTORY_PROPERTY = "readmeHero.outputDir"
         const val PNG_QUALITY = 100
+
+        // Why: the days read in the seed of the other captures (StoreScreenshotsReader.WEEKS_IN in :shared), which only
+        // a build made for the captures has.
+        const val READ_DAYS = 108
     }
 }

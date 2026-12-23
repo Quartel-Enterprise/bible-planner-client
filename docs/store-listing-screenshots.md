@@ -347,9 +347,10 @@ Things that bite:
 
 The [README](../README.md) opens on one image, `docs/images/readme-hero-{dark,light}.webp`: the plan of the sample
 reading on Android, the iPhone, the Mac and the web, and its reading of the day on the Wear OS watch, each drawn by its
-own native UI, side by side, in the theme of the reader's GitHub: two linked images, one with `#gh-light-mode-only` and one with `#gh-dark-mode-only`, so a click
-opens the image in the reader's theme, as in Blitz Split. It is versioned, since a reader has to see the app without
-running anything, and committing it again is part of a change that moves the plan screen.
+own native UI, side by side, in the theme of the reader's GitHub: two linked images, one with `#gh-light-mode-only` and
+one with `#gh-dark-mode-only`, so a click opens the image in the reader's theme, as in Blitz Split. It is versioned,
+since a reader has to see the app without running anything, and committing it again is part of a change that moves the
+plan screen or the watch's Today.
 
 ```bash
 ./scripts/readme-hero/generate.sh                                   # capture all five, then draw the image (a Mac)
@@ -373,9 +374,10 @@ as they are, into `build/outputs/readme-hero/<platform>-{dark,light}.png`:
   use) and the seed writes the sample reading into the empty database. Every other build of the library has the
   `jsStoreScreenshotsOff` twin, which refuses, and a page without the request never calls it. Any machine with Chrome.
 - **Wear OS**: `ReadmeHeroWatch` in `:wearApp`, over the watch's screen tests (`WearScreenTest`), draws the home on Today
-  at the size of a 45mm Pixel Watch 3. Its state is written by hand from the same seed: day 109 of 364, 1 Kings 12-14.
-  `-PreadmeHero` runs it alone, and every other run leaves it out. Dark only, as the watch is, into `wear-dark.png`. Any
-  machine.
+  at the size of a 45mm Pixel Watch 3. Its day comes from the app's own plan, after the same 108 days read as in the seed
+  (`StoreScreenshotsReader`). `-PreadmeHero` runs it alone, and every other run leaves it out. Dark only, as the watch is,
+  into `wear-dark.png`. Any machine, with `androidApp/google-services.json` ([Getting started](getting-started.md)), which
+  building the watch app takes.
 
 The Apple Watch isn't in the image yet. `hero.html` has its place beside the Wear OS watch, drawn once there is a
 `watch-dark.png` with the others: the two then share the room one has alone.
@@ -383,7 +385,7 @@ The Apple Watch isn't in the image yet. `hero.html` has its place beside the Wea
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
 photographs it at 1280x680, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
 page in either theme. A layout change is a change to `hero.html` alone; `READMEHERO_CAPTURES=none` draws it again. Run
-by hand on a machine that can't make every capture (Linux: Android and the web), `node scripts/readme-hero/compose.mjs
+by hand on a machine that can't make every capture (Linux: Android, the web and the watch), `node scripts/readme-hero/compose.mjs
 build/outputs/readme-hero docs/images` leaves out the devices it has no captures for, for a draft; `generate.sh`
 refuses to.
 

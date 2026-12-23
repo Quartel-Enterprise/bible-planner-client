@@ -83,15 +83,36 @@ struct StoreScreenshotsRun {
             }
             return
         }
-        // The system opens the window in full screen when the app in front is in full screen, and leaving it takes a
-        // moment. It ignores a request made while the window is still opening, so one is made every few attempts.
-        if window.styleMask.contains(.fullScreen), attemptsLeft > 0 {
-            if attemptsLeft.isMultiple(of: attemptsPerFullScreenExit) { window.toggleFullScreen(nil) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + windowAttemptInterval) {
-                sizeWindow(attemptsLeft: attemptsLeft - 1)
-            }
+        fullScreenExitObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willExitFullScreenNotification,
+            object: window,
+            queue: .main
+        ) { _ in isLeavingFullScreen = true }
+        leaveFullScreen(window, attemptsLeft: fullScreenAttempts)
+    }
+
+    /// The system opens the window in full screen when the app in front is in full screen, and leaving it takes a moment.
+    /// A request made while the window is still opening is ignored, so it is made again, but never once the window has
+    /// begun to leave: that one would send it back.
+    private static func leaveFullScreen(_ window: NSWindow, attemptsLeft: Int) {
+        guard window.styleMask.contains(.fullScreen) else {
+            place(window)
             return
         }
+        guard attemptsLeft > 0 else {
+            print(fullScreenLine)
+            fflush(stdout)
+            return
+        }
+        if !isLeavingFullScreen, attemptsLeft.isMultiple(of: attemptsPerFullScreenRequest) {
+            window.toggleFullScreen(nil)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + windowAttemptInterval) {
+            leaveFullScreen(window, attemptsLeft: attemptsLeft - 1)
+        }
+    }
+
+    private static func place(_ window: NSWindow) {
         NSApplication.shared.hideOtherApplications(nil)
         window.setContentSize(windowSize)
         if let screen = NSScreen.screens.first(where: { $0.backingScaleFactor >= 2 }) ?? NSScreen.screens.first {
@@ -110,16 +131,22 @@ struct StoreScreenshotsRun {
         fflush(stdout)
     }
 
-    /// How often, and how many times, a launch with no window yet looks for it again: 30 seconds in all, as long as
-    /// capture-mac.sh's WINDOW_TIMEOUT.
+    private static var isLeavingFullScreen = false
+    private static var fullScreenExitObserver: NSObjectProtocol?
+
+    /// How often, and how many times, a launch with no window yet looks for it again: 30 seconds in all. With the time to
+    /// leave full screen, it is under capture-mac.sh's WINDOW_TIMEOUT.
     private static let windowAttemptInterval: TimeInterval = 0.2
     /// Not private: a default argument may only read what the function's own callers can.
     static let windowAttempts = 150
-    /// Three seconds between two requests to leave full screen, longer than the animation takes.
-    private static let attemptsPerFullScreenExit = 15
+    /// Ten seconds to leave full screen, asking for it every two.
+    private static let fullScreenAttempts = 50
+    private static let attemptsPerFullScreenRequest = 10
 
     /// What capture-mac.sh looks for in the app's output, followed by the window's number.
     private static let windowNumberLine = "store-screenshots-window"
+    /// What it looks for when the window couldn't leave full screen, whose capture would be of another size.
+    private static let fullScreenLine = "store-screenshots-full-screen"
     #endif
 }
 #endif

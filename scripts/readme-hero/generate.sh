@@ -17,7 +17,7 @@
 # - web: the React app over a shared library built with the seed, in a headless Chrome of its own (capture-web.mjs).
 #   Any machine with Chrome.
 # - wear: Robolectric draws the watch's Today, the plan's day of today (ReadmeHeroWatch in :wearApp, -PreadmeHero).
-#   Round and dark only, as the watch is. Any machine.
+#   Round and dark only, as the watch is. Any machine, with androidApp/google-services.json, which :wearApp needs.
 # hero.html also has room for the Apple Watch, drawn once there is a watch-dark.png beside the others.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.

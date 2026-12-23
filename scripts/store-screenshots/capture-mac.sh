@@ -15,8 +15,8 @@
 #
 # The app takes this Mac's screen for the whole run, about ten seconds per capture: leave the keyboard and mouse alone
 # until it ends. The run stops at the first capture when the window is on a display that isn't Retina, whose captures
-# the art would blur, or still in full screen, where the system opens it while the app in front is in full screen and
-# which the app leaves by itself (StoreScreenshotsRun).
+# the art would blur. The system opens the window in full screen while the app in front is in it: the app leaves it by
+# itself (StoreScreenshotsRun), and the run stops when it can't.
 
 set -euo pipefail
 
@@ -37,7 +37,7 @@ LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
 SLOT="mac"
 # How long the app may take to open its window, and how long a screen takes to seed, open and settle after that.
-WINDOW_TIMEOUT=30
+WINDOW_TIMEOUT=50
 SETTLE=4
 # The art draws the 1440-point window from a 2880-pixel capture: a display that isn't Retina would blur it.
 RETINA_WIDTH=2880
@@ -131,6 +131,11 @@ while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
         for _ in $(seq $((WINDOW_TIMEOUT * 5))); do
             window="$(sed -n 's/^store-screenshots-window \([0-9][0-9]*\)$/\1/p' "$APP_OUTPUT" | tail -1)"
             [ -n "$window" ] && break
+            if grep -q '^store-screenshots-full-screen$' "$APP_OUTPUT"; then
+                echo "❌ The window for $tag $file_name stayed in full screen, where macOS opens it while the app in" \
+                    "front is. Take that app out of it and run this again"
+                exit 1
+            fi
             sleep 0.2
         done
         if [ -z "$window" ]; then
@@ -146,24 +151,21 @@ while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
                 "the Screen Recording permission (System Settings > Privacy & Security)"
             exit 1
         fi
-        # Checked on the first capture, which stays there to look at, not after a whole run of them.
-        if [ "$captured" -eq 0 ]; then
-            width="$(sips -g pixelWidth "$capture" | awk '/pixelWidth/ { print $2 }')"
-            height="$(sips -g pixelHeight "$capture" | awk '/pixelHeight/ { print $2 }')"
-            if [ "${width:-0}" -lt "$RETINA_WIDTH" ]; then
-                echo "❌ The Mac capture is ${width:-no} px wide and the art takes $RETINA_WIDTH: its display isn't Retina"
-                exit 1
-            fi
-            if [ "$width" -gt "$RETINA_WIDTH" ]; then
-                echo "❌ The Mac capture is $width px wide and the art takes $RETINA_WIDTH: the window is in full" \
-                    "screen, where macOS opens it while the app in front is. Take that app out of it and run this again"
-                exit 1
-            fi
-            if [ "${height:-0}" -lt "$RETINA_MIN_HEIGHT" ]; then
-                echo "❌ The Mac capture is ${height:-no} px tall and the window needs $RETINA_MIN_HEIGHT: its screen is" \
-                    "too short for a 900-point window"
-                exit 1
-            fi
+        # Checked on every capture, since each is a launch of its own. The one that fails stays there to look at.
+        width="$(sips -g pixelWidth "$capture" | awk '/pixelWidth/ { print $2 }')"
+        height="$(sips -g pixelHeight "$capture" | awk '/pixelHeight/ { print $2 }')"
+        if [ "${width:-0}" -lt "$RETINA_WIDTH" ]; then
+            echo "❌ The Mac capture is ${width:-no} px wide and the art takes $RETINA_WIDTH: its display isn't Retina"
+            exit 1
+        fi
+        if [ "$width" -gt "$RETINA_WIDTH" ]; then
+            echo "❌ The Mac capture is $width px wide and the art takes $RETINA_WIDTH: the window was made larger"
+            exit 1
+        fi
+        if [ "${height:-0}" -lt "$RETINA_MIN_HEIGHT" ]; then
+            echo "❌ The Mac capture is ${height:-no} px tall and the window needs $RETINA_MIN_HEIGHT: its screen is" \
+                "too short for a 900-point window"
+            exit 1
         fi
         captured=$((captured + 1))
     done < <(rows screens)
