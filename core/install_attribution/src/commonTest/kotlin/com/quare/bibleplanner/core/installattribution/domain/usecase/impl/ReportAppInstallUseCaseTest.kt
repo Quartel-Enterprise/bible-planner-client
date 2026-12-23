@@ -228,6 +228,12 @@ private class FakeInstallAttributionRepository(
 
     override suspend fun getOrCreateInstallId(): String = "install-1"
 
+    override suspend fun getInstallReferrer(): String? = null
+
+    override suspend fun saveInstallReferrer(referrer: String) {
+        error("unused")
+    }
+
     override suspend fun sendInstallReport(report: InstallReport): InstallReportOutcome {
         sentReports += report
         return outcomes.removeFirst()
