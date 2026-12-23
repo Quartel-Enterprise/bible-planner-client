@@ -301,6 +301,29 @@ internal class ChapterListeningControllerImplTest {
         }
 
     @Test
+    fun `GIVEN a chapter the server refused and no unlock left WHEN playing again THEN asks to unlock it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                failure = ChapterAudioFailureModel.LIMIT_REACHED,
+                lockedChapters = setOf(genesisOne),
+            )
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            audioRepository.failure = null
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(ListeningStatusModel.NEXT_LOCKED, session?.status)
+            assertEquals(listOf(genesisOne), audioRepository.playbackRequests)
+            assertTrue(audioPlayer.plays.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a chapter playing WHEN the audio reaches a verse THEN shows the verse and its progress`() =
         runTest(testDispatcher) {
             // Given
@@ -2195,6 +2218,11 @@ internal class ChapterListeningControllerImplTest {
                 } else {
                     ChapterListeningAccessModel.Open
                 }
+            },
+            isChapterOpenOnDevice = { chapter ->
+                accessGate?.await()
+                if (isAccessCheckFailing) error("Billing unavailable")
+                chapter !in lockedChapters
             },
             getAdjacentListeningChapter = { chapter, direction, _ ->
                 val step = if (direction == ChapterDirectionModel.NEXT) 1 else -1

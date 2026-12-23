@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.core.chapterlistening.data.repository
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -20,6 +19,9 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: the server counts the unlocks for the account, on any device; the ones stored here answer while it can't be
@@ -33,6 +35,8 @@ internal class ChapterListeningUnlockRepositoryImpl(
     private val dateProvider: ListeningDateProvider,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
 ) : ChapterListeningUnlockRepository {
+    // Why: the person waits for this before anything plays; it covers a session renewal too, not only the call.
+    private val accountAnswerTimeout: Duration = 5.seconds
     private val unlockDateKey = stringPreferencesKey("listening_unlock_date")
     private val unlockUserIdKey = stringPreferencesKey("listening_unlock_user_id")
     private val unlockedChaptersKey = stringSetPreferencesKey("listening_unlocked_chapters")
@@ -69,11 +73,17 @@ internal class ChapterListeningUnlockRepositoryImpl(
     }
 
     override suspend fun fetchAccountStatus(): ListeningDayStatusModel? {
+        val userId = getAuthenticatedUserId() ?: return null
+        val date = dateProvider.today
         val status = suspendRunCatching {
-            remoteDataSource.fetchStatus(ListeningAccountStatusRequestDto(dateProvider.utcOffsetMinutes))
+            withTimeoutOrNull(accountAnswerTimeout) {
+                remoteDataSource.fetchStatus(ListeningAccountStatusRequestDto(dateProvider.utcOffsetMinutes))
+            }
         }.onFailure { throwable ->
             Logger.w(throwable) { "Could not ask the server for today's listening unlocks" }
         }.getOrNull() ?: return null
+        // Why: an answer that arrives after a sign-out, a switch of account or midnight is about someone else's day.
+        if (getAuthenticatedUserId() != userId || dateProvider.today != date) return null
         suspendRunCatching { saveAccountUnlocks(accountStatusMapper.mapUnlocks(status)) }
             .onFailure { throwable -> Logger.e(throwable) { "Could not save the account's listening unlocks" } }
         return accountStatusMapper.mapStatus(status)
@@ -91,7 +101,8 @@ internal class ChapterListeningUnlockRepositoryImpl(
 
     private suspend fun updateUnlocks(transform: (List<ListeningUnlockModel>) -> List<ListeningUnlockModel>) {
         val date = dateProvider.today.toString()
-        val userId = getAuthenticatedUserId()
+        // Why: an unlock stored without its account would be adopted by whoever signs in next.
+        val userId = getAuthenticatedUserId() ?: return
         dataStore.edit { preferences ->
             val unlocks = readUnlocks(
                 preferences = preferences,
@@ -99,19 +110,9 @@ internal class ChapterListeningUnlockRepositoryImpl(
                 userId = userId,
             )
             preferences[unlockDateKey] = date
-            setUserId(
-                preferences = preferences,
-                userId = userId,
-            )
+            preferences[unlockUserIdKey] = userId
             preferences[unlockedChaptersKey] = transform(unlocks).map(::toKey).toSet()
         }
-    }
-
-    private fun setUserId(
-        preferences: MutablePreferences,
-        userId: String?,
-    ) {
-        if (userId == null) preferences.remove(unlockUserIdKey) else preferences[unlockUserIdKey] = userId
     }
 
     // Why: a record from before the account was stored with it has no owner, and was earned by whoever is signed in.

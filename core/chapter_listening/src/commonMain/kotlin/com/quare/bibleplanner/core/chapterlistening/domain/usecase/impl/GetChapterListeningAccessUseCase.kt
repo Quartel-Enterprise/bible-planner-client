@@ -8,8 +8,8 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemoteConfig
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -22,7 +22,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
  */
 internal class GetChapterListeningAccessUseCase(
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
-    private val isProUser: IsProUserUseCase,
+    private val isChapterOpenOnDevice: IsChapterOpenOnDevice,
     private val unlockRepository: ChapterListeningUnlockRepository,
     private val getIntRemoteConfig: GetIntRemoteConfig,
 ) : GetChapterListeningAccess {
@@ -34,10 +34,8 @@ internal class GetChapterListeningAccessUseCase(
 
     private suspend fun findAccess(chapter: ChapterLocationModel): ChapterListeningAccessModel {
         if (getAuthenticatedUserId() == null) return ChapterListeningAccessModel.LoginRequired
-        if (isProUser()) return ChapterListeningAccessModel.Open
-        val unlocks = unlockRepository.getTodayUnlocks()
-        if (unlocks.any { unlock -> unlock.chapter == chapter }) return ChapterListeningAccessModel.Open
-        val status = unlockRepository.fetchAccountStatus() ?: getDeviceStatus(unlocks)
+        if (isChapterOpenOnDevice(chapter)) return ChapterListeningAccessModel.Open
+        val status = unlockRepository.fetchAccountStatus() ?: getDeviceStatus(unlockRepository.getTodayUnlocks())
         val isFreeUnlockAvailable = status.freeRemainingToday > 0
         return when {
             status.isUnlimited || chapter in status.unlockedChapters -> ChapterListeningAccessModel.Open

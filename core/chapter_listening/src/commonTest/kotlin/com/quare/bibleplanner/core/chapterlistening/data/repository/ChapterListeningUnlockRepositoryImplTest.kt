@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -496,6 +497,74 @@ internal class ChapterListeningUnlockRepositoryImplTest {
 
         // Then
         assertIs<CancellationException>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `GIVEN a server that never answers WHEN asking for the day THEN gives up after five seconds`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { awaitCancellation() })
+
+        // When
+        val status = repository.fetchAccountStatus()
+
+        // Then
+        assertNull(status)
+        assertEquals(5_000L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `GIVEN a switch of account while the server answers WHEN asking THEN ignores the day of the other one`() =
+        runTest {
+            // Given
+            prepareScenario(
+                fetchStatus = {
+                    userId = OTHER_USER_ID
+                    createStatus(listOf(genesisOnAccount))
+                },
+            )
+
+            // When
+            val status = repository.fetchAccountStatus()
+
+            // Then
+            assertNull(status)
+            assertEquals(emptySet(), findUnlockedChapters())
+        }
+
+    @Test
+    fun `GIVEN midnight passing while the server answers WHEN asking THEN ignores the unlocks of yesterday`() =
+        runTest {
+            // Given
+            prepareScenario(
+                fetchStatus = {
+                    now = tomorrow
+                    createStatus(listOf(genesisOnAccount))
+                },
+            )
+
+            // When
+            val status = repository.fetchAccountStatus()
+
+            // Then
+            assertNull(status)
+            assertEquals(emptySet(), findUnlockedChapters())
+        }
+
+    @Test
+    fun `GIVEN no one signed in WHEN unlocking THEN leaves nothing for the next account`() = runTest {
+        // Given
+        prepareScenario()
+        userId = null
+
+        // When
+        repository.addUnlock(
+            chapter = genesisOne,
+            source = ListeningUnlockSource.FREE,
+        )
+
+        // Then
+        userId = OTHER_USER_ID
+        assertEquals(emptySet(), findUnlockedChapters())
     }
 
     private suspend fun findUnlockedChapters(): Set<ChapterLocationModel> =

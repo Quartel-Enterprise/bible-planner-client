@@ -75,7 +75,7 @@ internal class ChapterAudioRepositoryImpl(
         findCached(chapterKey)?.let { cached ->
             val isRefused = unlock?.isKnownByAccount == false && isRefusedByAccount(
                 request = request,
-                chapter = chapter,
+                unlock = unlock,
             )
             return if (isRefused) {
                 ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED)
@@ -88,7 +88,7 @@ internal class ChapterAudioRepositoryImpl(
             withChapterLock(chapterKey) {
                 findCached(chapterKey) ?: download(
                     request = request,
-                    chapter = chapter,
+                    unlock = unlock,
                     chapterKey = chapterKey,
                 )
             }
@@ -106,10 +106,11 @@ internal class ChapterAudioRepositoryImpl(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
     ) {
+        val unlock = findUnlock(chapter)
         val request = toRequest(
             bibleVersionId = bibleVersionId,
             chapter = chapter,
-            unlockSource = findUnlock(chapter)?.source,
+            unlockSource = unlock?.source,
         )
         val chapterKey = toChapterKey(request)
         val shouldCheck = stateMutex.withLock {
@@ -122,7 +123,7 @@ internal class ChapterAudioRepositoryImpl(
                 // Why: a chapter no longer cached has nothing to replace, so it costs no server call.
                 if (cacheDataSource.findFileName(chapterKey) == null) return@suspendRunCatching
                 val response = remoteDataSource.fetchChapterAudio(request)
-                if (request.unlock != null) confirmUnlock(chapter)
+                confirmUnlock(unlock)
                 withChapterLock(chapterKey) {
                     val cachedFileName = cacheDataSource.findFileName(chapterKey)
                     if (cachedFileName != null && cachedFileName != toFileName(response.audioUrl)) {
@@ -169,14 +170,14 @@ internal class ChapterAudioRepositoryImpl(
      */
     private suspend fun isRefusedByAccount(
         request: ChapterAudioRequestDto,
-        chapter: ChapterLocationModel,
+        unlock: ListeningUnlockModel,
     ): Boolean {
         val answer = suspendRunCatching {
             withTimeoutOrNull(accountAnswerTimeout) { remoteDataSource.fetchChapterAudio(request) }
         }
-        if (answer.getOrNull() != null) confirmUnlock(chapter)
+        if (answer.getOrNull() != null) confirmUnlock(unlock)
         val isRefused = isLimitReached(answer.exceptionOrNull())
-        if (isRefused) removeUnlock(chapter)
+        if (isRefused) removeUnlock(unlock.chapter)
         return isRefused
     }
 
@@ -186,9 +187,13 @@ internal class ChapterAudioRepositoryImpl(
             .onFailure { throwable -> Logger.e(throwable) { "Could not read the listening unlock of $chapter" } }
             .getOrNull()
 
-    private suspend fun confirmUnlock(chapter: ChapterLocationModel) {
-        suspendRunCatching { unlockRepository.confirmUnlock(chapter) }
-            .onFailure { throwable -> Logger.e(throwable) { "Could not confirm the listening unlock of $chapter" } }
+    // Why: a Pro user's chapter has no unlock, and one the account knows needs no write on every download.
+    private suspend fun confirmUnlock(unlock: ListeningUnlockModel?) {
+        if (unlock == null || unlock.isKnownByAccount) return
+        suspendRunCatching { unlockRepository.confirmUnlock(unlock.chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not confirm the listening unlock of ${unlock.chapter}" }
+            }
     }
 
     private suspend fun removeUnlock(chapter: ChapterLocationModel) {
@@ -236,11 +241,11 @@ internal class ChapterAudioRepositoryImpl(
 
     private suspend fun download(
         request: ChapterAudioRequestDto,
-        chapter: ChapterLocationModel,
+        unlock: ListeningUnlockModel?,
         chapterKey: String,
     ): ChapterAudioModel {
         val response = remoteDataSource.fetchChapterAudio(request)
-        if (request.unlock != null) confirmUnlock(chapter)
+        confirmUnlock(unlock)
         stateMutex.withLock { checkedChapterKeys += chapterKey }
         return save(
             response = response,

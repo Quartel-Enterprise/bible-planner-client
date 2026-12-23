@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toUnloaded
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioVerseModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
@@ -623,7 +622,7 @@ internal class ListeningSegmentLoaderTest {
             scope = backgroundScope,
             chapterAudioRepository = audioRepository,
             findAdjacentSegment = FindAdjacentListeningSegmentUseCase { _, _, _ -> null },
-            getChapterListeningAccess = { ChapterListeningAccessModel.Open },
+            isChapterOpenOnDevice = { true },
         )
         playback = ListeningPlayback(
             scope = backgroundScope,

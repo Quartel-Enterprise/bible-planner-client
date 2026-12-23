@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.createListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toWholeChapterSegment
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.FindAdjacentListeningSegmentUseCase
@@ -218,14 +217,10 @@ internal class ChapterAudioPrefetcherTest {
                 val step = if (direction == ChapterDirectionModel.NEXT) 1 else -1
                 readingOrder.getOrNull(readingOrder.indexOf(chapter) + step)
             },
-            getChapterListeningAccess = { chapter ->
+            isChapterOpenOnDevice = { chapter ->
                 accessGate.await()
-                if (isAccessCheckFailing) error("Remote config unavailable")
-                if (chapter == lockedChapter) {
-                    ChapterListeningAccessModel.LoginRequired
-                } else {
-                    ChapterListeningAccessModel.Open
-                }
+                if (isAccessCheckFailing) error("Billing unavailable")
+                chapter != lockedChapter
             },
         )
     }

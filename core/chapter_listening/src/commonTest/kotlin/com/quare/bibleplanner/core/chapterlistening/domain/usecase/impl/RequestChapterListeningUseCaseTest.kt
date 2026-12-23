@@ -296,7 +296,10 @@ internal class RequestChapterListeningUseCaseTest {
             observeChapterListeningAvailability = { availability },
             getChapterListeningAccess = GetChapterListeningAccessUseCase(
                 getAuthenticatedUserId = { "user-1".takeIf { isSignedIn } },
-                isProUser = { isPro },
+                isChapterOpenOnDevice = IsChapterOpenOnDeviceUseCase(
+                    isProUser = { isPro },
+                    unlockRepository = unlockRepository,
+                ),
                 unlockRepository = unlockRepository,
                 getIntRemoteConfig = RemoteLimits(remoteLimits),
             ),

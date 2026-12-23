@@ -5,8 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectio
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.FindAdjacentListeningSegmentUseCase
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.isOpen
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +20,7 @@ internal class ChapterAudioPrefetcher(
     private val scope: CoroutineScope,
     private val chapterAudioRepository: ChapterAudioRepository,
     private val findAdjacentSegment: FindAdjacentListeningSegmentUseCase,
-    private val getChapterListeningAccess: GetChapterListeningAccess,
+    private val isChapterOpenOnDevice: IsChapterOpenOnDevice,
 ) {
     private var prefetchJob: Job? = null
     private var prefetchingChapter: ChapterLocationModel? = null
@@ -57,7 +56,7 @@ internal class ChapterAudioPrefetcher(
             direction = ChapterDirectionModel.NEXT,
         ) ?: return
         prefetchingChapter = next.chapter
-        if (!getChapterListeningAccess.isOpen(next)) return
+        if (!isChapterOpenOnDevice(next.chapter)) return
         chapterAudioRepository.loadChapterAudio(
             bibleVersionId = current.bibleVersionId,
             chapter = next.chapter,

@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningC
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveChapterListeningAvailability
@@ -44,6 +45,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpiso
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.IsChapterOpenOnDeviceUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveChapterListeningAvailabilityUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
@@ -96,6 +98,7 @@ val chapterListeningModule = module {
     factoryOf(::ListeningDateProvider)
     factoryOf(::GetListeningTimeUseCase)
     factoryOf(::GetListeningWordsUseCase)
+    factoryOf(::IsChapterOpenOnDeviceUseCase).bind<IsChapterOpenOnDevice>()
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
     factoryOf(::UnlockFreeChapterListeningUseCase).bind<UnlockFreeChapterListening>()
@@ -142,6 +145,7 @@ val chapterListeningModule = module {
             getChapterVerseContents = get(),
             getSelectedVersionIdFlow = get(),
             getChapterListeningAccess = get(),
+            isChapterOpenOnDevice = get(),
             getAdjacentListeningChapter = get(),
             getListeningChapterTitle = get(),
             getListeningTime = get(),

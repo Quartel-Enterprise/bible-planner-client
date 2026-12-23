@@ -490,10 +490,13 @@ internal class GetChapterListeningAccessUseCaseTest {
         )
         useCase = GetChapterListeningAccessUseCase(
             getAuthenticatedUserId = { "user-1".takeIf { isSignedIn } },
-            isProUser = {
-                if (isProCheckFailing) error("Billing unavailable")
-                isPro
-            },
+            isChapterOpenOnDevice = IsChapterOpenOnDeviceUseCase(
+                isProUser = {
+                    if (isProCheckFailing) error("Billing unavailable")
+                    isPro
+                },
+                unlockRepository = unlockRepository,
+            ),
             unlockRepository = unlockRepository,
             getIntRemoteConfig = remoteConfig,
         )
