@@ -144,6 +144,7 @@ class WearTodayScreenTest : WearScreenTest() {
         dayIndex = 87,
         totalDays = 365,
         passages = listOf(passage(chapterNumber = 3)),
+        streakDays = 12,
         queuedMarks = null,
     )
 
