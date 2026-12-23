@@ -1168,7 +1168,7 @@
 					"$(inherited)",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.quare.bibleplanner.BiblePlanner.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1200,7 +1200,7 @@
 					"$(inherited)",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.quare.bibleplanner.BiblePlanner.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1227,7 +1227,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp.widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1255,7 +1255,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp.widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;

@@ -156,10 +156,10 @@ run on `ubuntu-latest`. Two things ask for Xcode 27:
   (`Undefined symbols … AVFoundation`).
 
 Both apps then build with one Xcode, so Swift code needs no `#if compiler` for an API of the iOS 27
-SDK, only `if #available`. The four jobs select Xcode through `.github/actions/select-xcode`: `^27.1`, the
+SDK, only `if #available`. The five jobs select Xcode through `.github/actions/select-xcode`: `^27.1`, the
 first with the SDK the code uses, so an image without it fails at that step; a local build needs it too
 ([prerequisites](getting-started.md)). When Apple or a Kotlin release asks for a newer SDK, move all
-four jobs together.
+five jobs together.
 
 `xcode-27` is a standard label, free on a public repository like `macos-latest`, on the same machine as
 its M1 (3 cores, 7 GB). The two queue alike: in the `ios-app` runs of mid-December 2026, 14 of 20
@@ -772,8 +772,8 @@ whether its filter sees the path a file was moved from, and a file moved from `c
 `androidMain` takes it away from the Apple code that used it: a filter on the new path alone would
 start nothing, on the pull request and on `main`. The script reads both paths of a moved file.
 
-`watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
-`core/watch/`, where the watch screens' presenters go and which the watch's Swift calls, to the Xcode project or its settings, or to
+`watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to the Xcode
+project (but for the Swift packages' versions, since the watch links none) or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
 compiles that module for the watch on Linux. A Kotlin name the watch's Swift uses and such a change

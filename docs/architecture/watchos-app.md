@@ -27,7 +27,7 @@ Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
 | Target | Folder | Bundle id |
 |---|---|---|
 | `watchApp` | `iosApp/watchApp` | `com.quare.bibleplanner.BiblePlanner.watchkitapp` |
-| `watchWidgets`, its complications and Smart Stack | `iosApp/watchWidgets` | `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets` |
+| `watchWidgets`, its complications | `iosApp/watchWidgets` | `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets` |
 
 A build phase of `watchApp` builds `WatchShared` with Gradle, as the iPhone app's does with `Shared`. The widgets link
 no Kotlin: an extension gets little memory, and the app hands them what they draw.

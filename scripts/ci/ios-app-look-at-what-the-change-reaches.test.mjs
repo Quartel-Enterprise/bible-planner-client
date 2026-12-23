@@ -107,12 +107,20 @@ for (const path of [WATCH_SWIFT, "iosApp/watchWidgets/WatchWidgetsBundle.swift",
   });
 }
 
-test("the watch's tests alone ask for no Mac", () => {
-  assert.deepEqual(reach(["watchShared/src/jvmTest/kotlin/WatchModulesTest.kt"]), NOTHING);
-});
+for (const sourceSet of ["jvmTest", "commonTest"]) {
+  test(`the watch's ${sourceSet} alone asks for no Mac`, () => {
+    assert.deepEqual(reach([`watchShared/src/${sourceSet}/kotlin/WatchModulesTest.kt`]), NOTHING);
+  });
+}
 
-test("the watch's presenters reach everything", () => {
-  assert.deepEqual(reach(["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt"]), EVERYTHING);
+for (const sourceSet of ["appleTest", "watchosTest"]) {
+  test(`the watch's ${sourceSet} alone doesn't build the watch app`, () => {
+    assert.equal(reach([`watchShared/src/${sourceSet}/kotlin/WatchKoinTest.kt`]).watch, "false");
+  });
+}
+
+test("a Swift package's bump doesn't reach the watch app, which links none", () => {
+  assert.deepEqual(reach(["iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"]), NO_KOTLIN);
 });
 
 test("a change to the watch app doesn't hide one to the iPhone's", () => {
