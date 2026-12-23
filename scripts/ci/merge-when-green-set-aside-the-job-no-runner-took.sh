@@ -8,13 +8,14 @@
 #
 # It answers with one line of JSON, {"job": …, "run": …, "attempts": …}, when the pull request can
 # merge without that job (docs/ci.md, "A macOS job no runner took"), and with nothing otherwise,
-# saying why on stderr. The job has to be:
+# saying why on stderr. The job is xcode-build or macos-app, which each compile most of what the other
+# does. watch-app is always waited for: no other job compiles the watch's Swift. The job has to be:
 #
-#   alone     the only check that didn't pass, so the other macOS job did build the change.
+#   alone     the only check that didn't pass, so the other of the two did build the change.
 #   untaken   cancelled without a runner at least once in the newest ios-app run of the head, and
 #             without one now. A job that is running is waited for, and so is one that failed on the
 #             last runner that took it, whatever came after.
-#   spared    not the only job that reads what the pull request changes: the other macOS job
+#   spared    not the only job that reads what the pull request changes: the other of the two
 #             compiled it too. Each job is waited for on what it alone compiles, down to the lines of
 #             a Swift file under an `#if os(…)`, and both on what each builds its own way: the
 #             workflow, the Xcode project, the Gradle build and an `expect`.

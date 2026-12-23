@@ -63,7 +63,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   The iOS CI caches `~/.konan` by the Kotlin version, so a Kotlin bump makes the first iOS build cold.
   A Kotlin release can also move the Xcode SDK its Apple platform libraries come from (Kotlin 2.5
   needs Xcode 27 for macOS): when a CI link fails on `Undefined symbols` of Apple frameworks, move the
-  four jobs that build an Apple app together to the runner label of that Xcode (see docs/ci.md,
+  five jobs that build an Apple app together to the runner label of that Xcode (see docs/ci.md,
   "macOS runners").
 - A library built with a newer **Kotlin** than the catalog's pulls that Kotlin's `kotlin-stdlib`,
   which the older compiler can't read: the JS build fails with "Missing stdlib class" (Coil 3.7.0
