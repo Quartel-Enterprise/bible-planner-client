@@ -33,7 +33,7 @@ val androidModule = module {
     }.bind<NotificationBuilderProvider>()
     singleOf(::BibleVersionNotificationFactory)
     singleOf(::WatchPhoneLinkOpener)
-    single { AndroidBibleVersionDownloadNotifier(androidContext(), get()) }.bind<BibleVersionDownloadNotifier>()
+    singleOf(::AndroidBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
     singleOf(::InProcessBibleVersionDownloader)
     singleOf(::AndroidEpisodeDownloadNotifier)
     single<EpisodeDownloadKeeper> { AndroidEpisodeDownloadKeeper(androidContext()) }

@@ -39,5 +39,5 @@ internal class ObserveChapterVersesUseCase(
                     text = text.text,
                 )
             }
-    }.sortedBy(WatchVerseModel::number)
+    }
 }
