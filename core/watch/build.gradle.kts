@@ -47,6 +47,9 @@ kotlin {
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)
 
+            // Logging
+            implementation(libs.kermit)
+
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
