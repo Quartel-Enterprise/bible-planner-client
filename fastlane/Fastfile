@@ -47,6 +47,9 @@ PLAY_SERVER_ERROR_WAIT_SECONDS = 30
 SCREENSHOT_REORDER_REFUSED_MESSAGE = "Can't Add/Remove Relationship when reorder Set".freeze
 # How long App Store Connect is given to copy the previous version's screenshots onto a new one:
 VERSION_COPY_WAIT_SECONDS = 600
+# How long a review submission waits for App Store Connect to process the uploaded build. It takes minutes:
+# past an hour something is wrong, and the job is better run again than left polling.
+BUILD_PROCESSING_TIMEOUT_SECONDS = 60 * 60
 # The most App Store Connect lists per page of a shelf's screenshots, far more than a shelf holds:
 APP_STORE_SHELF_PAGE_SIZE = 200
 
@@ -1003,6 +1006,7 @@ def wait_for_app_store_build(version, version_code, app_identifier: APP_BUNDLE_I
     app_version: version,
     build_version: version_code,
     poll_interval: 15,
+    timeout_duration: BUILD_PROCESSING_TIMEOUT_SECONDS,
     return_spaceship_testflight_build: false,
   )
 end
