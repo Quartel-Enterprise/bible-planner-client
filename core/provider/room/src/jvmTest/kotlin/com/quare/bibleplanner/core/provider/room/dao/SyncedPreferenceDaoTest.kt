@@ -99,6 +99,64 @@ internal class SyncedPreferenceDaoTest {
     }
 
     @Test
+    fun `GIVEN a pending value WHEN making it provisional THEN keeps it until a remote value wins over it`() = runTest {
+        // Given
+        dao.setLocal(
+            key = KEY,
+            value = "dark",
+            updatedAt = 10L,
+        )
+
+        // When
+        dao.makeProvisional(
+            key = KEY,
+            updatedAt = 10L,
+        )
+
+        // Then
+        assertEquals(
+            expected = "dark",
+            actual = dao.observeValue(KEY).first(),
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = dao.getPending(),
+        )
+        dao.applyRemote(
+            key = KEY,
+            value = "light",
+            remoteUpdatedAt = 5L,
+        )
+        assertEquals(
+            expected = "light",
+            actual = dao.observeValue(KEY).first(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a newer pending value WHEN making an older one provisional THEN keeps the newer one pending`() =
+        runTest {
+            // Given
+            dao.setLocal(
+                key = KEY,
+                value = "dark",
+                updatedAt = 20L,
+            )
+
+            // When
+            dao.makeProvisional(
+                key = KEY,
+                updatedAt = 10L,
+            )
+
+            // Then
+            assertEquals(
+                expected = listOf("dark"),
+                actual = dao.getPending().map(SyncedPreferenceEntity::value),
+            )
+        }
+
+    @Test
     fun `GIVEN a provisional default WHEN adopting it THEN it becomes a pending change`() = runTest {
         // Given
         dao.seedProvisional(

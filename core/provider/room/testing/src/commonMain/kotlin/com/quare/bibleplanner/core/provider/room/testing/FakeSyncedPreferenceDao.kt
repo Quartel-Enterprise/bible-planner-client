@@ -66,6 +66,20 @@ class FakeSyncedPreferenceDao(
         }
     }
 
+    override suspend fun makeProvisional(
+        key: String,
+        updatedAt: Long,
+    ) {
+        rows.value[key]?.takeIf { it.updatedAt == updatedAt }?.let { entity ->
+            put(
+                entity.copy(
+                    updatedAt = 0L,
+                    pendingSync = false,
+                ),
+            )
+        }
+    }
+
     override suspend fun adoptProvisional(now: Long) {
         calls += "adoptProvisional($now)"
     }

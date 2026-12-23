@@ -12,6 +12,7 @@
     <string name="bible_version_paused_progress">Pausado %1$s%%</string>
     <string name="bible_version_tap_to_download">Toque para baixar</string>
     <string name="bible_version_update_available">Atualização disponível</string>
+    <string name="bible_version_waiting_for_download">Escolhida em outro aparelho. Será usada aqui depois de baixada.</string>
     <string name="bible_version_status_with_size">%1$s · %2$s</string>
     <string name="bible_version_size_progress">%1$s de %2$s</string>
     <string name="bible_version_load_error">Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.</string>

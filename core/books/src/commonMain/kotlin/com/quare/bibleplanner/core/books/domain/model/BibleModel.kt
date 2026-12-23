@@ -7,5 +7,7 @@ data class BibleModel(
     val downloadedChapters: Int,
     val downloadStatus: DownloadStatusModel,
     val isSelected: Boolean,
+    // Why: picked on another device of the account; it becomes the selected one once it is downloaded here.
+    val isWaitingForDownload: Boolean,
     val hasPendingUpdate: Boolean,
 )

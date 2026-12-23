@@ -17,6 +17,9 @@ object SyncedPreferenceKeys {
     const val STUDY_SUGGESTION_ENABLED = "study_suggestion_enabled"
     const val STUDY_SUGGESTION_MODE = "study_suggestion_mode"
 
+    // Why: always synced; each device reads in it once it has it downloaded.
+    const val SELECTED_BIBLE_VERSION = "selected_bible_version"
+
     // Why: always synced, followed by the book's slug; its value is how many episodes the series had when celebrated.
     const val EPISODE_SERIES_CELEBRATED_PREFIX = "episode_series_celebrated_"
 }

@@ -28,6 +28,7 @@ internal class BibleMapper(
             downloadedChapters = downloadedChapters,
             downloadStatus = toStatus(downloadedChapters),
             isSelected = false,
+            isWaitingForDownload = false,
             hasPendingUpdate = hasPendingUpdate(
                 versionModel = versionModel,
                 downloadedChapters = downloadedChapters,
