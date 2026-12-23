@@ -19,6 +19,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -99,7 +100,7 @@ private fun TransformingLazyColumnScope.readingItems(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
             if (isBehind) OverdueBadge()
