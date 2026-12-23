@@ -9,7 +9,12 @@ extension WatchGlance {
         case let state as WatchTodayUiStateReading: self = .reading(state, date: date, progress: progress)
         case let state as WatchTodayUiStateUpToDate: self = .upToDate(state, date: date, progress: progress)
         case let state as WatchTodayUiStatePlanDone: self = .planDone(state, date: date, progress: progress)
-        default: self = .notConnected(date: date)
+        default:
+            self = .notConnected(
+                date: date,
+                title: WatchText.text("connect_account"),
+                note: WatchText.text("connect_account_note")
+            )
         }
     }
 
@@ -22,7 +27,7 @@ extension WatchGlance {
             isConnected: true,
             kicker: WatchText.kicker(of: state.mode),
             headline: passages,
-            detail: isLate ? WatchText.text("day_title", Int(state.dayIndex)) : dayOfTotal,
+            detail: WatchText.dayLabel(of: state),
             badge: isLate ? WatchText.text("overdue") : nil,
             streakDays: streakDays(of: state.streakDays),
             streakLabel: streakLabel(of: state.streakDays),
@@ -41,7 +46,7 @@ extension WatchGlance {
 
     private static func upToDate(_ state: WatchTodayUiStateUpToDate, date: String, progress: Double) -> WatchGlance {
         let isCaughtUp = state.mode == .caughtup
-        let nextDay = WatchText.text(isCaughtUp ? "tomorrow_day" : "next_day", Int(state.nextDayIndex))
+        let nextDay = WatchText.nextDayLabel(of: state)
         return WatchGlance(
             date: date,
             isConnected: true,
@@ -76,27 +81,6 @@ extension WatchGlance {
             faceDetail: days,
             dayText: nil,
             planProgress: progress,
-            reading: nil,
-            markAsReadLabel: ""
-        )
-    }
-
-    private static func notConnected(date: String) -> WatchGlance {
-        let title = WatchText.text("connect_account")
-        let note = WatchText.text("connect_account_note")
-        return WatchGlance(
-            date: date,
-            isConnected: false,
-            kicker: "BIBLE PLANNER",
-            headline: title,
-            detail: note,
-            badge: nil,
-            streakDays: nil,
-            streakLabel: nil,
-            faceTitle: title,
-            faceDetail: note,
-            dayText: nil,
-            planProgress: 0,
             reading: nil,
             markAsReadLabel: ""
         )

@@ -44,7 +44,7 @@ private struct TodayProvider: TimelineProvider {
         let entries = WatchGlanceStore.read().compactMap { glance in
             startOfDay(of: glance.date).map { TodayEntry(date: $0, glance: glance) }
         }
-        let current = entries.last { $0.date <= now }?.glance ?? entries.first?.glance ?? .notConnected
+        let current = entries.last { $0.date <= now }?.glance ?? entries.first?.glance ?? .beforeFirstOpen
         return [TodayEntry(date: now, glance: current)] + entries.filter { $0.date > now }
     }
 
@@ -58,24 +58,11 @@ private struct TodayProvider: TimelineProvider {
 
 private extension WatchGlance {
     /// Before the app is first opened, when it has left nothing.
-    static var notConnected: WatchGlance {
-        let title = String(localized: "connect_account")
-        let note = String(localized: "connect_account_note")
-        return WatchGlance(
+    static var beforeFirstOpen: WatchGlance {
+        .notConnected(
             date: "",
-            isConnected: false,
-            kicker: "BIBLE PLANNER",
-            headline: title,
-            detail: note,
-            badge: nil,
-            streakDays: nil,
-            streakLabel: nil,
-            faceTitle: title,
-            faceDetail: note,
-            dayText: nil,
-            planProgress: 0,
-            reading: nil,
-            markAsReadLabel: ""
+            title: String(localized: "connect_account"),
+            note: String(localized: "connect_account_note")
         )
     }
 

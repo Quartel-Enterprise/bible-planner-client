@@ -11,26 +11,30 @@ enum WatchBackgroundSync {
     static let identifier = "sync"
     private static let firstDelay: TimeInterval = 60
     private static let retryDelay: TimeInterval = 15 * 60
-    /// Only while a widget is in use: without one, nobody sees what the refresh brings.
+    /// Only while a widget shows someone's reading: without one, nobody sees what the refresh brings.
     private static let widgetDelay: TimeInterval = 60 * 60
 
+    /// The refresh for the marks is asked for before this returns: the app may be suspended soon after it leaves the
+    /// screen. Only the widgets' one waits for the system to say whether any is in use.
     @MainActor
-    static func scheduleNext() async {
+    static func scheduleNext() {
         // A sync with the app open may have sent what an earlier run still owed.
         if (try? WatchLifecycle.shared.hasSentEverything()) == true { isSyncOwed = false }
         if (try? WatchLifecycle.shared.isSyncPending()) == true {
             isSyncOwed = true
             schedule(after: firstDelay)
-        } else if await hasWidgets() {
-            schedule(after: widgetDelay)
+        } else {
+            Task {
+                if await hasWidgetsToUpdate() { schedule(after: widgetDelay) }
+            }
         }
     }
 
-    /// Asks for the next refresh before syncing, since the system may suspend the app first. A scheduled refresh can't be
-    /// canceled, so without widgets the one left after a sync that completed finds nothing owed and asks for no other.
+    /// Asks for the next refresh before syncing, since the system may suspend the app first. Without widgets, the one left
+    /// after a sync that completed finds nothing owed and asks for no other.
     static func run() async {
         let isOwed = isSyncOwed
-        let isInUse = await hasWidgets()
+        let isInUse = await hasWidgetsToUpdate()
         guard isOwed || isInUse else { return }
         await schedule(after: isOwed ? retryDelay : widgetDelay)
         let hasEnded = try? await WatchLifecycle.shared.syncInBackground().boolValue
@@ -38,8 +42,9 @@ enum WatchBackgroundSync {
         await WatchGlancePublisher.publish()
     }
 
-    private static func hasWidgets() async -> Bool {
-        await withCheckedContinuation { continuation in
+    private static func hasWidgetsToUpdate() async -> Bool {
+        guard WatchGlanceStore.read().contains(where: \.isConnected) else { return false }
+        return await withCheckedContinuation { continuation in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 continuation.resume(returning: (try? result.get())?.isEmpty == false)
             }
@@ -52,6 +57,7 @@ enum WatchBackgroundSync {
         set { UserDefaults.standard.set(newValue, forKey: "isBackgroundSyncOwed") }
     }
 
+    /// The system keeps a single refresh waiting: asking for another cancels the one before.
     @MainActor
     private static func schedule(after delay: TimeInterval) {
         WKApplication.shared().scheduleBackgroundRefresh(

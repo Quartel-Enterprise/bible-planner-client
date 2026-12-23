@@ -11,7 +11,8 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.mp.KoinPlatform
 
 object WatchGlances {
-    private val presenter get() = KoinPlatform.getKoin().get<WatchGlanceTimelinePresenter>()
+    // Why: one instance for the app's life, so a second tap waits for the first on the mark's lock.
+    private val presenter: WatchGlanceTimelinePresenter by lazy { KoinPlatform.getKoin().get() }
 
     // Why: the scope is never canceled, since the widgets follow the plan for as long as the app runs.
     @Throws(Exception::class)

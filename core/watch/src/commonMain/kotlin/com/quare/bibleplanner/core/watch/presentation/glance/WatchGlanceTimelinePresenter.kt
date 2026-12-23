@@ -2,17 +2,16 @@ package com.quare.bibleplanner.core.watch.presentation.glance
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.today.toTodayUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -23,19 +22,16 @@ import kotlinx.datetime.plus
  */
 class WatchGlanceTimelinePresenter internal constructor(
     private val glancePresenter: WatchGlancePresenter,
-    private val observeWatchPlan: ObserveWatchPlan,
     private val resolvePlanStatus: ResolvePlanStatus,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val localDateTimeProvider: LocalDateTimeProvider,
 ) {
     // Why: a new start date, or a later day read, changes the days ahead and not what today shows.
-    fun observeChanges(): Flow<Unit> = merge(
-        glancePresenter.observeChanges(),
-        observeWatchPlan()
-            .map { plan -> plan.toGlanceDays() }
-            .distinctUntilChanged()
-            .map { },
-    )
+    fun observeChanges(): Flow<Unit> = glancePresenter
+        .observePlanOrNull()
+        .map { plan -> plan.toDays() }
+        .distinctUntilChanged()
+        .map { }
 
     suspend fun loadDays(): List<WatchGlanceDay> = glancePresenter.loadPlanOrNull().toDays()
 
@@ -72,9 +68,16 @@ class WatchGlanceTimelinePresenter internal constructor(
         )
     }
 
+    // Why: it runs for each of the days ahead on every change of the plan, so only the weeks whose today moved are copied.
     private fun List<WeekPlanModel>.withToday(date: LocalDate): List<WeekPlanModel> = map { week ->
-        week.copy(days = week.days.map { day -> day.copy(isToday = day.plannedReadDate == date) })
+        if (week.days.all { day -> day.isToday == day.isPlannedFor(date) }) {
+            week
+        } else {
+            week.copy(days = week.days.map { day -> day.copy(isToday = day.isPlannedFor(date)) })
+        }
     }
+
+    private fun DayModel.isPlannedFor(date: LocalDate): Boolean = plannedReadDate == date
 
     private fun PlanStatus.toProgress(): Double = if (totalDays == 0) 0.0 else readDays.toDouble() / totalDays
 
