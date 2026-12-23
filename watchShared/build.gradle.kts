@@ -54,7 +54,12 @@ kotlin {
         watchosMain.dependencies {
             // The database's builder
             implementation(libs.androidx.room.runtime)
+
+            // Coroutines
             implementation(libs.kotlinx.coroutines.core)
+
+            // Logging
+            implementation(libs.kermit)
         }
 
         jvmTest.dependencies {

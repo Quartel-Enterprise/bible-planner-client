@@ -69,8 +69,8 @@ plugins {
 }
 ```
 
-- Every module it depends on needs the plugin too, and every library has to publish `watchosArm64` and
-  `watchosSimulatorArm64`.
+- Every module it depends on needs the plugin too, `commonTest`'s `:testing` fakes included (the watch test
+  compilations resolve them), and every library has to publish `watchosArm64` and `watchosSimulatorArm64`.
 - Code all Apple devices share stays in `appleMain`; the watch's own goes in `watchosMain`.
 - A module that writes its own `dependsOn` edges turns off the default source set hierarchy. It then calls
   `dependWatchosMainOn(...)` (`build-logic`) with the source sets the watch builds on.
