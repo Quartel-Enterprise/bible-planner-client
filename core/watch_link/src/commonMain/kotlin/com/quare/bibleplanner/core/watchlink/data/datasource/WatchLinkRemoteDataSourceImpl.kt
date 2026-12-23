@@ -22,9 +22,12 @@ import kotlinx.serialization.json.Json
 internal class WatchLinkRemoteDataSourceImpl(
     private val functions: Functions,
     private val auth: Auth,
-    private val json: Json,
     private val freshSessionRunner: FreshSessionRunner,
+    json: Json,
 ) : WatchLinkRemoteDataSource {
+    // Why: the answer leaves the token out while nobody approved the code, instead of writing it as null.
+    private val json = Json(json) { explicitNulls = false }
+
     override suspend fun start(request: WatchLinkStartRequestDto): WatchLinkStartResponseDto = call(
         function = START_FUNCTION,
         request = request,

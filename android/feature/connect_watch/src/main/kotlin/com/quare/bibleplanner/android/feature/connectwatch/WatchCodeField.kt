@@ -1,0 +1,159 @@
+package com.quare.bibleplanner.android.feature.connectwatch
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiState
+
+private val cellShape = RoundedCornerShape(12.dp)
+private val cellSpacing = 8.dp
+private val cellMaxWidth = 46.dp
+private val cellMinHeight = 56.dp
+private val cellBorderWidth = 1.dp
+private val highlightedCellBorderWidth = 2.dp
+
+/*
+ * Why: one text field drawn as six cells, not six fields: a pasted code fills them all, the keyboard's delete walks
+ * back through them and a screen reader hears one code instead of six unnamed letters.
+ */
+@Composable
+internal fun WatchCodeField(
+    textFieldState: TextFieldState,
+    isEnabled: Boolean,
+    errorMessage: String?,
+    onConnect: () -> Unit,
+) {
+    val label = stringResource(R.string.connect_watch_code_label)
+    val focusRequester = remember { FocusRequester() }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    LaunchedEffect(focusRequester) {
+        focusRequester.requestFocus()
+    }
+    BasicTextField(
+        state = textFieldState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .semantics {
+                contentDescription = label
+                errorMessage?.let { safeErrorMessage -> error(safeErrorMessage) }
+            },
+        enabled = isEnabled,
+        inputTransformation = WatchCodeInputTransformation,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+        ),
+        onKeyboardAction = { onConnect() },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        interactionSource = interactionSource,
+        decorator = {
+            CodeCellsRow(
+                code = textFieldState.text.toString(),
+                isFocused = isFocused,
+                isError = errorMessage != null,
+            )
+        },
+    )
+}
+
+@Composable
+private fun CodeCellsRow(
+    code: String,
+    isFocused: Boolean,
+    isError: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            space = cellSpacing,
+            alignment = Alignment.CenterHorizontally,
+        ),
+    ) {
+        repeat(ConnectWatchUiState.CODE_LENGTH) { index ->
+            CodeCell(
+                modifier = Modifier
+                    .weight(
+                        weight = 1f,
+                        fill = false,
+                    ).widthIn(max = cellMaxWidth)
+                    .fillMaxWidth(),
+                character = code.getOrNull(index)?.toString().orEmpty(),
+                isCurrent = isFocused && index == code.length,
+                isError = isError,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CodeCell(
+    character: String,
+    isCurrent: Boolean,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = cellMinHeight)
+            .border(
+                width = if (isError || isCurrent) highlightedCellBorderWidth else cellBorderWidth,
+                color = getCellBorderColor(
+                    isCurrent = isCurrent,
+                    isError = isError,
+                ),
+                shape = cellShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = character,
+            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun getCellBorderColor(
+    isCurrent: Boolean,
+    isError: Boolean,
+): Color = when {
+    isError -> MaterialTheme.colorScheme.error
+    isCurrent -> MaterialTheme.colorScheme.primary
+    else -> MaterialTheme.colorScheme.outline
+}

@@ -47,6 +47,9 @@ kotlin {
         }
 
         jvmTest.dependencies {
+            // The clock FreshSessionRunner takes
+            implementation(projects.core.date)
+
             // A Supabase client over a mock engine
             implementation(libs.ktor.client.mock)
         }

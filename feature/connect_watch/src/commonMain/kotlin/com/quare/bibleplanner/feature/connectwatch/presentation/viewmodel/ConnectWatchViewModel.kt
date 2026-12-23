@@ -15,6 +15,7 @@ import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWat
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiAction
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiEvent
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiState
+import com.quare.bibleplanner.feature.connectwatch.presentation.model.toWatchCode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -79,7 +80,7 @@ class ConnectWatchViewModel internal constructor(
     // Why: the code the watch is showing is already on its way, so what is typed meanwhile can't change it.
     private fun updateCode(text: String) {
         uiState.update { state ->
-            val code = text.toCode()
+            val code = text.toWatchCode()
             if (state.isBusy || code == state.code) {
                 state
             } else {
@@ -134,9 +135,4 @@ class ConnectWatchViewModel internal constructor(
 
     private val ConnectWatchUiState.isBusy: Boolean
         get() = status == ConnectWatchStatus.SENDING || status == ConnectWatchStatus.CONNECTED
-
-    // Why: the watch shows the code as "K7M 2QD", and it may be typed in lowercase or pasted with the space.
-    private fun String.toCode(): String = uppercase()
-        .filter { character -> character in 'A'..'Z' || character in '0'..'9' }
-        .take(ConnectWatchUiState.CODE_LENGTH)
 }
