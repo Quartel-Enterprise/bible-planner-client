@@ -1,15 +1,15 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.model.plan.PlanDayRef
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanDayRef
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.DaySituation
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Milestone
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.OverallProgress
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Streak
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanStatus
 import com.quare.bibleplanner.feature.readingplan.presentation.content.ReadingPlanListItem
 import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel

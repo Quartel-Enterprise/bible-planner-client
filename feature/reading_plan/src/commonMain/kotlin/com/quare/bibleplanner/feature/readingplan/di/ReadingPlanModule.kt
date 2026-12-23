@@ -10,7 +10,6 @@ import com.quare.bibleplanner.feature.readingplan.domain.usecase.ObservePlansByW
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveDaySituationMotivation
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveMilestoneMotivation
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveOverallProgressMotivation
-import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolvePlanStatus
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveStreakMotivation
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.SetSelectedReadingPlan
@@ -22,7 +21,6 @@ import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ObservePla
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveDaySituationMotivationUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveMilestoneMotivationUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveOverallProgressMotivationUseCase
-import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolvePlanStatusUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveResumeReadTargetUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveStreakMotivationUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.SetSelectedReadingPlanUseCase
@@ -45,7 +43,6 @@ val readingPlanModule = module {
     factoryOf(::ResolveDaySituationMotivationUseCase).bind<ResolveDaySituationMotivation>()
     factoryOf(::ResolveOverallProgressMotivationUseCase).bind<ResolveOverallProgressMotivation>()
     factoryOf(::GetPlanMotivationMessageUseCase).bind<GetPlanMotivationMessage>()
-    factoryOf(::ResolvePlanStatusUseCase).bind<ResolvePlanStatus>()
     factoryOf(::ResolveResumeReadTargetUseCase).bind<ResolveResumeReadTarget>()
     factoryOf(::BibleProgressMilestoneTracker)
     factoryOf(::ReadingStreakMilestoneTracker)
