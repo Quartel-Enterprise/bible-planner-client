@@ -117,7 +117,7 @@ class WatchTodayPresenter internal constructor(
                 AnalyticsParams.IS_ACTIVE to isActive,
             ),
         )
-        coroutineScope.launch { uiAction.emit(WatchTodayUiAction.OpenListening(day)) }
+        coroutineScope.launch { actionChannel.send(WatchTodayUiAction.OpenListening(day)) }
     }
 
     private fun openPlansOnPhone() {

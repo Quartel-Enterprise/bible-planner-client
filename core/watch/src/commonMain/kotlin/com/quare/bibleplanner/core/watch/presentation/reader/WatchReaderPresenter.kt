@@ -248,7 +248,7 @@ class WatchReaderPresenter internal constructor(
             ),
         )
         coroutineScope.launch {
-            uiAction.emit(
+            actionChannel.send(
                 WatchReaderUiAction.OpenListening(
                     day = day,
                     rowIndex = state.position - 1,
