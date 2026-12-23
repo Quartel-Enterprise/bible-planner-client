@@ -45,6 +45,8 @@ export interface ProfileState {
   readonly isPlanStartDateLoading: boolean
   /** An ISO date. */
   readonly planStartDate: string | null | undefined
+  /** Whether the row to connect a watch shows: to someone signed in. */
+  readonly isConnectWatchRowVisible: boolean
   /** "disabled", "dialog" or "banner". */
   readonly studySuggestion: string | null | undefined
   readonly annotations: AnnotationsSummary | null | undefined
@@ -73,6 +75,7 @@ export type ProfileItemType =
   | 'DELETE_PROGRESS'
   | 'DELETE_ACCOUNT'
   | 'EDIT_PLAN_START_DAY'
+  | 'CONNECT_WATCH'
   | 'RELEASE_NOTES'
   | 'BIBLE_VERSION'
   | 'CONTACT_SUPPORT'

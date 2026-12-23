@@ -258,6 +258,8 @@ kotlin {
                 // Why: the account details and edit profile routes.
                 implementation(projects.feature.accountDetails)
                 implementation(projects.feature.editProfile)
+                // Why: the connect watch route.
+                implementation(projects.feature.connectWatch)
                 // Why: the browser's photo reader and cropper the crop route uses on JS (image/BrowserPhotos.kt).
                 implementation(projects.core.image)
             }

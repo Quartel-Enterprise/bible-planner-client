@@ -156,6 +156,19 @@ describe('ProfileContent', () => {
       }
     })
 
+    it('opens connecting a watch from its row', () => {
+      const events = renderContent(aProfile({ isConnectWatchRowVisible: true }))
+
+      fireEvent.click(within(section('Preferences')).getByRole('button', { name: 'Connect watch' }))
+
+      expect(events.handleItemClick).toHaveBeenCalledExactlyOnceWith('CONNECT_WATCH')
+    })
+
+    it('leaves the connect watch row out where the state hides it', () => {
+      renderContent(aProfile({ isConnectWatchRowVisible: false }))
+      expect(screen.queryByRole('button', { name: 'Connect watch' })).toBeNull()
+    })
+
     it('shows placeholders, not values, while the preferences load', () => {
       renderContent(aProfile({ theme: null, language: null, isBibleVersionLoading: true, bibleVersionName: null }))
 

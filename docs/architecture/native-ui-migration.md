@@ -854,7 +854,7 @@ JS analogue of `AndroidRootNavDisplay`: it has the stack follow the `Navigator`'
 exactly one), tracks the destination on top, and reports the entries as `JsRoute`s: an `id` (a number each route keeps
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
-`"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
+`"edit_plan_start_date"`, `"study_suggestion"`, `"connect_watch"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
 `"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"mobile_app"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
