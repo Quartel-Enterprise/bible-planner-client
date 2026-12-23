@@ -70,7 +70,8 @@ internal class WatchProStatusRepositoryImpl(
     private fun Preferences.isFresh(): Boolean {
         val checkedAt = this[checkedAtKey] ?: return false
         val age = (currentTimestampProvider.getCurrentTimestamp() - checkedAt).milliseconds
-        return age < if (isPro()) proMaxAge else freeMaxAge
+        // Why: a negative age means the clock moved back since the check, so the stored answer can't be trusted.
+        return !age.isNegative() && age < if (isPro()) proMaxAge else freeMaxAge
     }
 
     private companion object {

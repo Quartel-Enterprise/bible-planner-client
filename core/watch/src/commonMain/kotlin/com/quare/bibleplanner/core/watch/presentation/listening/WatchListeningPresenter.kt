@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 
 /*
@@ -69,6 +71,8 @@ class WatchListeningPresenter internal constructor(
     val uiAction: Flow<WatchListeningUiAction> = actionChannel.receiveAsFlow()
 
     private val request = MutableStateFlow<WatchListeningRequest>(WatchListeningRequest.Loading)
+
+    // Why: shared, since several flows of the screen read it and each one would map the whole plan again.
     private val listeningDay: Flow<WatchListeningDay?> = combine(
         observeWatchPlan(),
         booksRepository.getBooksFlow(),
@@ -81,6 +85,11 @@ class WatchListeningPresenter internal constructor(
             )
         }
     }.distinctUntilChanged()
+        .shareIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(),
+            replay = 1,
+        )
     private var startJob: Job? = null
 
     init {
