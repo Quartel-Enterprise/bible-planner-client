@@ -45,8 +45,11 @@ internal class WatchModulesTest {
         CoroutineScope::class,
     )
 
-    // The screen showing a presenter hands it the day.
-    private val presenterParameterTypes: List<KClass<*>> = listOf(PlanDayLocationModel::class)
+    // The screen showing a presenter hands it the day, and the place of the chapter in it.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(
+        Int::class,
+        PlanDayLocationModel::class,
+    )
 
     @Test
     fun `GIVEN the watch koin graph WHEN verifying it THEN every dependency has a definition`() {
