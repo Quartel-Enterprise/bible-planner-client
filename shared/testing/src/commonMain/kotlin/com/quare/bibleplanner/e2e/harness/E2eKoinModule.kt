@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.datastore.DataStoreFactory
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.analytics.SilentAnalyticsService
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -13,7 +14,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsR
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBillingUseCase
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout

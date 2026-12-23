@@ -17,9 +17,12 @@ kotlin {
             // Core
             implementation(projects.core.model)
             implementation(projects.core.books)
+            implementation(projects.core.chapterListening)
             implementation(projects.core.plan)
             implementation(projects.core.date)
+            implementation(projects.core.dayStudy)
             implementation(projects.core.devices)
+            implementation(projects.core.proStatus)
             api(projects.core.sync)
             implementation(projects.core.user)
             implementation(projects.core.utils)

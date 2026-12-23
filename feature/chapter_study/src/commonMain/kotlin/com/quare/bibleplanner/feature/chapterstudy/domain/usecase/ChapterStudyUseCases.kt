@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.usecase.FindCachedChapter
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyAccess
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyQuota
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.RefreshChapterStudyCache
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.PrepareRewardedUnlockOffer
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import software.quare.connectivity.IsConnected

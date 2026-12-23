@@ -1,5 +1,8 @@
+import com.bibleplanner.buildlogic.dependWatchosMainOn
+
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -25,11 +28,11 @@ kotlin {
             implementation(projects.core.dayStudy)
             implementation(projects.core.model)
             implementation(projects.core.plan)
+            implementation(projects.core.proStatus)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
-            implementation(projects.core.provider.billing)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.supabase)
 
@@ -78,12 +81,15 @@ kotlin {
             implementation(libs.javazoom.jlayer)
         }
 
-        // Why: AVFoundation plays the chapter audio on iOS and macOS alike; only the audio session is iOS's own.
+        // Why: AVFoundation plays the chapter audio on every Apple platform; the Mac alone has no audio session.
         appleMain {
             dependsOn(commonMain.get())
         }
-        iosMain {
+        val iosAndWatchosMain = create("iosAndWatchosMain") {
             dependsOn(appleMain.get())
+        }
+        iosMain {
+            dependsOn(iosAndWatchosMain)
         }
         macosMain {
             dependsOn(appleMain.get())
@@ -104,4 +110,7 @@ kotlin {
             implementation(libs.koin.android)
         }
     }
+
+    // Why: the dependsOn edges above turn off the default hierarchy.
+    dependWatchosMainOn(sourceSets["iosAndWatchosMain"])
 }

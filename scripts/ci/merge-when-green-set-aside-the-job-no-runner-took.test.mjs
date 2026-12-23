@@ -329,6 +329,7 @@ for (const file of [
 
 for (const file of [
   "core/date/src/iosMain/kotlin/ObserveSystemTimeZone.ios.kt",
+  "core/chapter_listening/src/iosAndWatchosMain/kotlin/AudioSessionInterruptionObserver.kt",
   "shared/src/iosSimulatorArm64Main/kotlin/Simulator.kt",
   "iosApp/BibleDownloadWidget/BibleDownloadWidget.swift",
   "iosApp/iosAppStoreScreenshots/Captures.swift",

@@ -66,6 +66,9 @@ kotlin {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(projects.core.installAttribution)
+            // Why: whoever asks the store about Pro gets the contract with it; what only needs the answer takes just that module.
+            api(projects.core.proStatus)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.user)

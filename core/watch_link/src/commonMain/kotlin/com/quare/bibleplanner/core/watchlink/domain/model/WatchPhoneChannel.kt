@@ -6,4 +6,5 @@ object WatchPhoneChannel {
     const val APPROVE_PATH = "/watch-link/approve"
     const val LOGIN_URL = "bibleplanner://login"
     const val PLANS_URL = "bibleplanner://plans"
+    const val PRO_URL = "bibleplanner://pro"
 }

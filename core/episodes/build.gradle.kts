@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -17,13 +18,13 @@ kotlin {
             implementation(projects.core.clear)
             implementation(projects.core.date)
             implementation(projects.core.model)
+            implementation(projects.core.proStatus)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.sync)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
-            implementation(projects.core.provider.billing)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)

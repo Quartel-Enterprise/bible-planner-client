@@ -10,5 +10,9 @@ interface InstallAttributionRepository {
 
     suspend fun getOrCreateInstallId(): String
 
+    suspend fun getInstallReferrer(): String?
+
+    suspend fun saveInstallReferrer(referrer: String)
+
     suspend fun sendInstallReport(report: InstallReport): InstallReportOutcome
 }

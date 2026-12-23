@@ -2,14 +2,17 @@ package com.quare.bibleplanner.wear.di
 
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleStaleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.wear.audio.WearAudioOutput
 import com.quare.bibleplanner.wear.connect.WearConnectViewModel
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.glance.RefreshWearGlances
+import com.quare.bibleplanner.wear.listening.WearListeningViewModel
 import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
@@ -29,6 +32,7 @@ internal val wearAppModule: Module = module {
     factoryOf(::InitializeWearContent)
     single<RequestPhoneApproval> { RequestWearPhoneApproval(androidContext()) }
     single<OpenOnPhone> { OpenOnWearPhone(androidContext()) }
+    single<WatchAudioOutput> { WearAudioOutput(androidContext()) }
     viewModel { WearConnectViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearTodayViewModel { scope -> get { parametersOf(scope) } } }
     single { RefreshWearGlances(androidContext(), get()) }
@@ -39,6 +43,9 @@ internal val wearAppModule: Module = module {
     }
     viewModel { (day: PlanDayLocationModel, rowIndex: Int?) ->
         WearReaderViewModel { scope -> get { parametersOf(day, rowIndex, scope) } }
+    }
+    viewModel { (day: PlanDayLocationModel, rowIndex: Int?) ->
+        WearListeningViewModel { scope -> get { parametersOf(day, rowIndex, scope) } }
     }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayCompleteViewModel { scope -> get { parametersOf(day, scope) } }
