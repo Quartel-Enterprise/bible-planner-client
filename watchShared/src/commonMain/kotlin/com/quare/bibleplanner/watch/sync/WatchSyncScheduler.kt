@@ -44,6 +44,9 @@ internal class WatchSyncScheduler(
     var hasSyncedAccount: Boolean = false
         private set
 
+    // Why: a process that hasn't synced yet has nothing pending, and may still have marks an earlier one didn't send.
+    val hasSentEverything: Boolean get() = lastEndedRequest.value != NO_REQUEST && !isPending
+
     /*
      * Why: a new request replaces the sync under way, so marks made one after the other leave in a single one and don't
      * wait for the retry of one that failed. What the server didn't confirm stays pending for the next.
@@ -74,7 +77,11 @@ internal class WatchSyncScheduler(
                 lastEndedRequest,
                 lastFailedRequest,
             ) { endedRequest, failedRequest ->
-                if (endedRequest >= request) true else false.takeIf { failedRequest >= request }
+                when {
+                    endedRequest >= request -> true
+                    failedRequest >= request -> false
+                    else -> null
+                }
             }.filterNotNull().first()
         } ?: false
     }
