@@ -115,13 +115,23 @@ function VersionRow({ version, events }: { version: BibleVersion; events: BibleV
   return (
     <div className={cn('flex items-center gap-2 px-3 py-2', version.isSelected && 'bg-primary/10')}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <RadioGroupItem value={version.id} />
+        <RadioGroupItem
+          value={version.id}
+          onClick={() => {
+            // Why: the group doesn't report its value again, and the ViewModel decides whether picking the current
+            // version changes anything: it keeps it for the account when another device picked a different one.
+            if (version.isSelected) events.handleSelect(version.id)
+          }}
+        />
         <VersionAbbreviation versionId={version.id} isSelected={version.isSelected} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={cn(version.isSelected && 'font-semibold')}>{version.name}</span>
           <span className={cn('text-xs', isUpdate ? 'font-semibold text-primary' : 'text-muted-foreground')}>
             {statusText(version, strings)}
           </span>
+          {version.isWaitingForDownload && (
+            <span className="text-xs font-semibold text-primary">{strings.waitingForDownload}</span>
+          )}
           {isInProgress && (
             <Progress
               aria-label={version.name}

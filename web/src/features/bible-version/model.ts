@@ -10,6 +10,8 @@ export interface BibleVersion {
   readonly id: string
   readonly name: string
   readonly isSelected: boolean
+  /** Picked on another device of the account; it becomes the selected one once it is downloaded here. */
+  readonly isWaitingForDownload: boolean
   readonly hasPendingUpdate: boolean
   /** "not_started", "downloading", "paused" or "downloaded". */
   readonly downloadStatus: string

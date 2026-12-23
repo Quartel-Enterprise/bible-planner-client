@@ -12,6 +12,7 @@
 "paused_progress" = "Pausado %@";
 "tap_to_download" = "Toque para baixar";
 "update_available" = "Atualização disponível";
+"waiting_for_download" = "Escolhida em outro aparelho. Será usada aqui depois de baixada.";
 "status_with_size" = "%1$@ · %2$@";
 "size_progress" = "%1$@ de %2$@";
 "load_error" = "Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.";
