@@ -41,12 +41,12 @@ enum WatchBackgroundSync {
         let isInUse = await hasWidgetsToUpdate()
         guard isOwed || isInUse else { return }
         await schedule(after: isOwed ? retryDelay : widgetDelay)
-        let hasEnded = try? await WatchLifecycle.shared.syncInBackground().boolValue
-        if hasEnded == true { isSyncOwed = false }
+        let result = (try? await WatchLifecycle.shared.syncInBackground()) ?? .failed
+        if result != .failed { isSyncOwed = false }
         await WatchGlancePublisher.publish()
         // Here too, since the system may suspend the app before its own download ends. Last, with the time left.
         let timeLeft = timeLimit - Date().timeIntervalSince(start)
-        if hasEnded == true, timeLeft > 0 {
+        if result == .completed, timeLeft > 0 {
             try? await WatchLifecycle.shared.downloadUpcomingChapters(timeLimitSeconds: timeLeft)
         }
     }

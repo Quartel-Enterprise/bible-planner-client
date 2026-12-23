@@ -9,6 +9,7 @@ struct WatchPageButton: View {
 
     let text: String
     let emphasis: Emphasis
+    var lineLimit = 1
     let onClick: () -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -17,7 +18,7 @@ struct WatchPageButton: View {
         Button(action: onClick) {
             Text(text)
                 .fontWeight(.semibold)
-                .lineLimit(1)
+                .lineLimit(lineLimit)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(textStyle)
         }
