@@ -83,7 +83,7 @@ private class RecordingUnlockRepository(
 ) : ChapterListeningUnlockRepository {
     val additions = mutableListOf<Pair<ChapterLocationModel, ListeningUnlockSource>>()
 
-    override suspend fun getTodayUnlocks(): List<ListeningUnlockModel> = error("unused")
+    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> = error("unused")
 
     override suspend fun addUnlock(
         chapter: ChapterLocationModel,

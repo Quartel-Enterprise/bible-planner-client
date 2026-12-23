@@ -106,13 +106,13 @@ internal class ChapterAudioRepositoryImpl(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
     ) {
-        val unlock = findUnlock(chapter)
-        val request = toRequest(
-            bibleVersionId = bibleVersionId,
-            chapter = chapter,
-            unlockSource = unlock?.source,
+        val chapterKey = toChapterKey(
+            toRequest(
+                bibleVersionId = bibleVersionId,
+                chapter = chapter,
+                unlockSource = null,
+            ),
         )
-        val chapterKey = toChapterKey(request)
         val shouldCheck = stateMutex.withLock {
             chapterKey !in checkedChapterKeys && checkingChapterKeys.add(chapterKey)
         }
@@ -122,6 +122,13 @@ internal class ChapterAudioRepositoryImpl(
             suspendRunCatching {
                 // Why: a chapter no longer cached has nothing to replace, so it costs no server call.
                 if (cacheDataSource.findFileName(chapterKey) == null) return@suspendRunCatching
+                // Why: read only once the check goes ahead, since every chapter left asks for one.
+                val unlock = findUnlock(chapter)
+                val request = toRequest(
+                    bibleVersionId = bibleVersionId,
+                    chapter = chapter,
+                    unlockSource = unlock?.source,
+                )
                 val response = remoteDataSource.fetchChapterAudio(request)
                 confirmUnlock(unlock)
                 withChapterLock(chapterKey) {
@@ -183,7 +190,7 @@ internal class ChapterAudioRepositoryImpl(
 
     // Why: the record of the unlocks only helps the server decide, so one that fails never stops a chapter.
     private suspend fun findUnlock(chapter: ChapterLocationModel): ListeningUnlockModel? =
-        suspendRunCatching { unlockRepository.getTodayUnlocks().find { unlock -> unlock.chapter == chapter } }
+        suspendRunCatching { unlockRepository.loadTodayUnlocks().find { unlock -> unlock.chapter == chapter } }
             .onFailure { throwable -> Logger.e(throwable) { "Could not read the listening unlock of $chapter" } }
             .getOrNull()
 

@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlock
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 
 interface ChapterListeningUnlockRepository {
-    suspend fun getTodayUnlocks(): List<ListeningUnlockModel>
+    suspend fun loadTodayUnlocks(): List<ListeningUnlockModel>
 
     suspend fun addUnlock(
         chapter: ChapterLocationModel,

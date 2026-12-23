@@ -14,7 +14,7 @@ internal class IsChapterOpenOnDeviceUseCase(
 ) : IsChapterOpenOnDevice {
     // Why: like the access check, one that fails lets the person listen; the server still has the last word.
     override suspend fun invoke(chapter: ChapterLocationModel): Boolean = suspendRunCatching {
-        isProUser() || unlockRepository.getTodayUnlocks().any { unlock -> unlock.chapter == chapter }
+        isProUser() || unlockRepository.loadTodayUnlocks().any { unlock -> unlock.chapter == chapter }
     }.onFailure { throwable -> Logger.e(throwable) { "Could not check if $chapter is open on this device" } }
         .getOrDefault(true)
 }

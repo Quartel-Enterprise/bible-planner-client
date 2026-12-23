@@ -35,7 +35,7 @@ internal class GetChapterListeningAccessUseCase(
     private suspend fun findAccess(chapter: ChapterLocationModel): ChapterListeningAccessModel {
         if (getAuthenticatedUserId() == null) return ChapterListeningAccessModel.LoginRequired
         if (isChapterOpenOnDevice(chapter)) return ChapterListeningAccessModel.Open
-        val status = unlockRepository.fetchAccountStatus() ?: getDeviceStatus(unlockRepository.getTodayUnlocks())
+        val status = unlockRepository.fetchAccountStatus() ?: getDeviceStatus(unlockRepository.loadTodayUnlocks())
         val isFreeUnlockAvailable = status.freeRemainingToday > 0
         return when {
             status.isUnlimited || chapter in status.unlockedChapters -> ChapterListeningAccessModel.Open

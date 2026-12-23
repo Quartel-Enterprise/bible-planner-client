@@ -41,7 +41,7 @@ internal class ChapterListeningUnlockRepositoryImpl(
     private val unlockUserIdKey = stringPreferencesKey("listening_unlock_user_id")
     private val unlockedChaptersKey = stringSetPreferencesKey("listening_unlocked_chapters")
 
-    override suspend fun getTodayUnlocks(): List<ListeningUnlockModel> = readUnlocks(
+    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> = readUnlocks(
         preferences = dataStore.data.first(),
         date = dateProvider.today.toString(),
         userId = getAuthenticatedUserId(),

@@ -171,7 +171,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
             )
 
             // When
-            val unlocks = repository.getTodayUnlocks()
+            val unlocks = repository.loadTodayUnlocks()
 
             // Then
             assertEquals(
@@ -234,7 +234,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
             )
 
             // When
-            val unlocks = repository.getTodayUnlocks()
+            val unlocks = repository.loadTodayUnlocks()
 
             // Then
             assertEquals(
@@ -287,7 +287,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
             )
 
             // Then
-            val unlock = repository.getTodayUnlocks().single()
+            val unlock = repository.loadTodayUnlocks().single()
             assertEquals(genesisOne, unlock.chapter)
             assertEquals(ListeningUnlockSource.REWARDED, unlock.source)
         }
@@ -315,7 +315,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
                     isKnownByAccount = false,
                 ),
             ),
-            repository.getTodayUnlocks().toSet(),
+            repository.loadTodayUnlocks().toSet(),
         )
     }
 
@@ -382,7 +382,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
                         isKnownByAccount = true,
                     ),
                 ),
-                repository.getTodayUnlocks().toSet(),
+                repository.loadTodayUnlocks().toSet(),
             )
         }
 
@@ -411,7 +411,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
                         isKnownByAccount = false,
                     ),
                 ),
-                repository.getTodayUnlocks().toSet(),
+                repository.loadTodayUnlocks().toSet(),
             )
         }
 
@@ -437,7 +437,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
                         isKnownByAccount = true,
                     ),
                 ),
-                repository.getTodayUnlocks(),
+                repository.loadTodayUnlocks(),
             )
         }
 
@@ -462,14 +462,14 @@ internal class ChapterListeningUnlockRepositoryImplTest {
         prepareScenario(fetchStatus = { throw IOException("offline") })
         prepareTwoUnlocks()
         repository.confirmUnlock(genesisOne)
-        val unlocksBefore = repository.getTodayUnlocks()
+        val unlocksBefore = repository.loadTodayUnlocks()
 
         // When
         val status = repository.fetchAccountStatus()
 
         // Then
         assertNull(status)
-        assertEquals(unlocksBefore, repository.getTodayUnlocks())
+        assertEquals(unlocksBefore, repository.loadTodayUnlocks())
     }
 
     @Test
@@ -568,7 +568,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
     }
 
     private suspend fun findUnlockedChapters(): Set<ChapterLocationModel> =
-        repository.getTodayUnlocks().map { unlock -> unlock.chapter }.toSet()
+        repository.loadTodayUnlocks().map { unlock -> unlock.chapter }.toSet()
 
     private suspend fun prepareTwoUnlocks() {
         repository.addUnlock(

@@ -14,7 +14,7 @@ internal class FakeChapterListeningUnlockRepository(
     var isWriteFailing: Boolean = false
     var statusRequestCount: Int = 0
 
-    override suspend fun getTodayUnlocks(): List<ListeningUnlockModel> {
+    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> {
         checkStorage()
         return unlocks
     }
