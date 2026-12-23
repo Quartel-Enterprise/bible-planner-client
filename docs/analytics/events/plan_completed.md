@@ -10,7 +10,7 @@ When a read toggle causes the last unread day of the selected plan to become rea
 
 ## Trigger source
 
-Derived, not a direct UiEvent. Detect at the domain layer where day read status is written (`UpdateDayReadStatusUseCase` in `core/plan`), by checking whether all weeks returned by `GetPlansByWeekUseCase` for that plan are fully read after the write. Reached from any surface that fires [day_read_toggled](day_read_toggled.md) or [chapter_read_toggled](chapter_read_toggled.md).
+Derived, not a direct UiEvent. Detect at the domain layer where day read status is written (`UpdateDayReadStatusUseCase` and `UpdateDayPassageReadStatusUseCase` in `core/plan`), by checking whether all weeks returned by `GetPlansByWeekUseCase` for that plan are fully read after the write. Reached from any surface that fires [day_read_toggled](day_read_toggled.md) or [chapter_read_toggled](chapter_read_toggled.md).
 
 ## Parameters
 
