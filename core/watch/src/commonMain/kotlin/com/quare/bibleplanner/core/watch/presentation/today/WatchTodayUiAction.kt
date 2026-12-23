@@ -11,6 +11,10 @@ sealed interface WatchTodayUiAction {
         val day: PlanDayLocationModel,
     ) : WatchTodayUiAction
 
+    data class OpenListening(
+        val day: PlanDayLocationModel,
+    ) : WatchTodayUiAction
+
     data class ShowOpenOnPhoneResult(
         val isOpened: Boolean,
     ) : WatchTodayUiAction

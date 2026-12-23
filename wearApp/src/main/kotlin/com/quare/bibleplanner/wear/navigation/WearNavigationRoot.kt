@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
 import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
@@ -30,6 +31,8 @@ import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodesScreen
 import com.quare.bibleplanner.wear.home.WearHomePage
 import com.quare.bibleplanner.wear.home.WearHomeScreen
+import com.quare.bibleplanner.wear.listening.WearListeningScreen
+import com.quare.bibleplanner.wear.listening.WearListeningViewModel
 import com.quare.bibleplanner.wear.reader.WearReaderScreen
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.today.WearTodayScreen
@@ -46,6 +49,7 @@ internal fun WearNavigationRoot() {
     val visibleScreen = when (backStack.lastOrNull()) {
         is WearRoute.Day -> WatchScreen.DAY
         is WearRoute.Reader -> WatchScreen.READER
+        is WearRoute.Listening -> WatchScreen.LISTENING
         is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
         else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
     }
@@ -78,6 +82,12 @@ internal fun WearNavigationRoot() {
                     backStack = backStack,
                 )
             }
+            entry<WearRoute.Listening> { route ->
+                ListeningRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
             entry<WearRoute.DayComplete> { route ->
                 DayCompleteRoot(
                     route = route,
@@ -98,6 +108,7 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
             when (action) {
                 is WatchTodayUiAction.OpenDay -> backStack.open(action.day.toDayRoute())
                 is WatchTodayUiAction.OpenReader -> backStack.open(action.day.toReaderRoute(rowIndex = null))
+                is WatchTodayUiAction.OpenListening -> backStack.open(action.day.toListeningRoute(rowIndex = null))
                 is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
                 is WatchTodayUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
             }
@@ -151,6 +162,8 @@ private fun ReaderRoot(
                 is WatchReaderUiAction.OpenReader -> backStack[backStack.lastIndex] =
                     action.day.toReaderRoute(action.rowIndex)
 
+                is WatchReaderUiAction.OpenListening -> backStack.open(action.day.toListeningRoute(action.rowIndex))
+
                 is WatchReaderUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
             }
         }
@@ -158,6 +171,41 @@ private fun ReaderRoot(
     WearReaderScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
+    )
+}
+
+// Why: the day's celebration takes the player's place, since there is nothing left to play.
+@Composable
+private fun ListeningRoot(
+    route: WearRoute.Listening,
+    backStack: NavBackStack<NavKey>,
+) {
+    val presenter = koinViewModel<WearListeningViewModel> {
+        parametersOf(route.toLocation(), route.rowIndex)
+    }.presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                WatchListeningUiAction.Close -> backStack.remove(route)
+
+                is WatchListeningUiAction.ShowDayComplete -> {
+                    backStack.remove(route)
+                    backStack.open(action.day.toDayCompleteRoute())
+                }
+
+                is WatchListeningUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
+            }
+        }
+    }
+    WearListeningScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+    )
+    OpenOnPhoneResultDialog(
+        isOpened = isOpenedOnPhone,
+        onDismiss = { isOpenedOnPhone = null },
     )
 }
 

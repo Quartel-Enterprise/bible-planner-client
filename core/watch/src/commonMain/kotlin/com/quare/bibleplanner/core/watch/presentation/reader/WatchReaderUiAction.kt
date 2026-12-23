@@ -8,6 +8,11 @@ sealed interface WatchReaderUiAction {
         val rowIndex: Int,
     ) : WatchReaderUiAction
 
+    data class OpenListening(
+        val day: PlanDayLocationModel,
+        val rowIndex: Int,
+    ) : WatchReaderUiAction
+
     data class ShowDayComplete(
         val day: PlanDayLocationModel,
     ) : WatchReaderUiAction

@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsVa
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
@@ -31,6 +32,7 @@ class WatchTodayPresenter internal constructor(
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
     private val openOnPhone: OpenOnPhone,
+    private val isWatchListeningActive: IsWatchListeningActive,
     private val trackEvent: TrackEvent,
 ) {
     val uiState: StateFlow<WatchTodayUiState>
@@ -60,6 +62,8 @@ class WatchTodayPresenter internal constructor(
                 eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
                 toAction = WatchTodayUiAction::OpenReader,
             )
+
+            WatchTodayUiEvent.OnListenClick -> openListening()
 
             WatchTodayUiEvent.OnReadAheadClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.UpToDate)?.nextDay,
@@ -97,6 +101,22 @@ class WatchTodayPresenter internal constructor(
             ),
         )
         coroutineScope.launch { uiAction.emit(toAction(day)) }
+    }
+
+    private fun openListening() {
+        val day = (uiState.value as? WatchTodayUiState.Reading)?.day ?: return
+        val isActive = isWatchListeningActive(
+            day = day,
+            chapter = null,
+        )
+        trackEvent(
+            name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
+            params = mapOf(
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.IS_ACTIVE to isActive,
+            ),
+        )
+        coroutineScope.launch { uiAction.emit(WatchTodayUiAction.OpenListening(day)) }
     }
 
     private fun openPlansOnPhone() {

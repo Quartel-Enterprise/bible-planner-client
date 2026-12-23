@@ -90,31 +90,18 @@ class WatchListeningPresenter internal constructor(
         event.analytics.trackAutomatically(trackEvent)
         when (event) {
             WatchListeningUiEvent.OnConnectHeadphonesClick -> watchAudioOutput.openHeadphoneSettings()
-
             WatchListeningUiEvent.OnUseSpeakerClick -> watchAudioOutput.openSpeakerPicker()
-
             WatchListeningUiEvent.OnPlayPauseClick -> togglePlayPause()
-
             WatchListeningUiEvent.OnPreviousVerseClick -> controller.previousVerse()
-
             WatchListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
-
             WatchListeningUiEvent.OnRetryClick -> retry()
-
             WatchListeningUiEvent.OnSpeedClick -> changeSpeed()
-
             WatchListeningUiEvent.OnSleepTimerClick -> changeSleepTimer()
-
             is WatchListeningUiEvent.OnAutoNextToggle -> controller.setAutoNextEnabled(event.isEnabled)
-
             is WatchListeningUiEvent.OnWordHighlightToggle -> controller.setWordHighlightEnabled(event.isEnabled)
-
             WatchListeningUiEvent.OnStopClick -> controller.stop()
-
             WatchListeningUiEvent.OnMarkAsReadClick -> markFinishedAsRead()
-
             WatchListeningUiEvent.OnDismissClick -> leaveFinishedChapter()
-
             WatchListeningUiEvent.OnOpenOnPhoneClick -> openProOnPhone()
         }
     }
@@ -279,7 +266,9 @@ class WatchListeningPresenter internal constructor(
 
     // Why: with nothing else to play there is no player to go back to.
     private fun leaveFinishedChapter() {
-        if (controller.state.value.session?.status == ListeningStatusModel.FINISHED) {
+        if (controller.state.value.session
+                ?.status == ListeningStatusModel.FINISHED
+        ) {
             controller.stop()
         } else {
             controller.dismissFinishOffer()

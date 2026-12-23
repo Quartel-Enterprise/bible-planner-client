@@ -8,8 +8,8 @@ import com.quare.bibleplanner.core.chapterlistening.data.service.ListeningPlayer
 import com.quare.bibleplanner.core.chapterlistening.data.service.createListeningExoPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
-import kotlinx.io.files.Path
 import com.quare.bibleplanner.core.utils.isRunningOnWatch
+import kotlinx.io.files.Path
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf

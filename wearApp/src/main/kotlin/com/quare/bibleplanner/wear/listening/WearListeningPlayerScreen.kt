@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -39,9 +38,6 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CompactButton
-import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
@@ -61,10 +57,11 @@ import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUi
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.audio.WearVolume
+import com.quare.bibleplanner.wear.component.IconCompactButton
 import com.quare.bibleplanner.wear.component.SecondaryText
+import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 
 // Why: the crown is the volume here, as in every player of Wear OS, so the options below scroll by touch.
 @Composable
@@ -259,30 +256,19 @@ private fun TransformingLazyColumnScope.optionItems(
     }
     item { SecondaryText(text = stringResource(R.string.wear_listening_ai_voices)) }
     item {
-        CompactButton(
+        IconCompactButton(
+            icon = Icons.Default.Stop,
+            text = stringResource(R.string.wear_listening_stop),
             onClick = { onEvent(WatchListeningUiEvent.OnStopClick) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Stop,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
-                )
-            },
-            colors = ButtonDefaults.filledTonalButtonColors(),
-        ) {
-            Text(text = stringResource(R.string.wear_listening_stop))
-        }
+        )
     }
 }
 
 @Composable
 private fun getSleepTimerLabel(option: ListeningSleepTimerOption): String = when (option) {
     ListeningSleepTimerOption.OFF -> stringResource(R.string.wear_listening_timer_off)
-
     ListeningSleepTimerOption.FIFTEEN_MINUTES -> stringResource(R.string.wear_listening_timer_minutes, 15)
-
     ListeningSleepTimerOption.THIRTY_MINUTES -> stringResource(R.string.wear_listening_timer_minutes, 30)
-
     ListeningSleepTimerOption.END_OF_CHAPTER -> stringResource(R.string.wear_listening_timer_end_of_chapter)
 }
 

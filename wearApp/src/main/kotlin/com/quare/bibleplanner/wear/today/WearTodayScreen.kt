@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
+import com.quare.bibleplanner.wear.component.IconCompactButton
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.OverdueBadge
@@ -114,18 +116,17 @@ private fun TransformingLazyColumnScope.readingItems(
         }
     }
     item {
-        CompactButton(
-            onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
-            icon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
-                )
-            },
-            colors = ButtonDefaults.filledTonalButtonColors(),
-        ) {
-            Text(text = stringResource(R.string.wear_read))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            IconCompactButton(
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                text = stringResource(R.string.wear_read),
+                onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
+            )
+            IconCompactButton(
+                icon = Icons.Default.Headphones,
+                text = stringResource(R.string.wear_listen),
+                onClick = { onEvent(WatchTodayUiEvent.OnListenClick) },
+            )
         }
     }
 }

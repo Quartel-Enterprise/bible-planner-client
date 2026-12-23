@@ -3,12 +3,14 @@ package com.quare.bibleplanner.core.watch.presentation.reader
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
+import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -44,6 +46,7 @@ class WatchReaderPresenter internal constructor(
     private val downloadChapter: DownloadChapter,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val markDayPassage: MarkDayPassage,
+    private val isWatchListeningActive: IsWatchListeningActive,
     private val trackEvent: TrackEvent,
     observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
@@ -74,6 +77,7 @@ class WatchReaderPresenter internal constructor(
     fun onEvent(event: WatchReaderUiEvent) {
         when (event) {
             WatchReaderUiEvent.OnReadToggle -> toggleRead()
+            WatchReaderUiEvent.OnListenClick -> openListening()
             WatchReaderUiEvent.OnNextClick -> openNext()
             WatchReaderUiEvent.OnRetryClick -> retry()
         }
@@ -188,6 +192,34 @@ class WatchReaderPresenter internal constructor(
                 source = SOURCE_VALUE,
             )
             if (isDayCompleted) uiAction.emit(WatchReaderUiAction.ShowDayComplete(day))
+        }
+    }
+
+    private fun openListening() {
+        val state = uiState.value as? WatchReaderUiState.Loaded ?: return
+        val isActive = isWatchListeningActive(
+            day = day,
+            chapter = ChapterLocationModel(
+                bookId = state.passage.bookId,
+                chapterNumber = state.passage.chapters
+                    .singleOrNull()
+                    ?.number ?: 1,
+            ),
+        )
+        trackEvent(
+            name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
+            params = mapOf(
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.IS_ACTIVE to isActive,
+            ),
+        )
+        coroutineScope.launch {
+            uiAction.emit(
+                WatchReaderUiAction.OpenListening(
+                    day = day,
+                    rowIndex = state.position - 1,
+                ),
+            )
         }
     }
 

@@ -136,8 +136,10 @@ tasks.named { taskName -> taskName == "preReleaseBuild" || taskName == "check" }
 dependencies {
     // Core
     implementation(projects.core.books)
+    implementation(projects.core.chapterListening)
     implementation(projects.core.date)
     implementation(projects.core.devices)
+    implementation(projects.core.episodes)
     implementation(projects.core.model)
     implementation(projects.core.network)
     implementation(projects.core.plan)
