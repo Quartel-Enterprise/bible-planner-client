@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toListeningAnalyticsParams
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.UnlockFreeChapterListening
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -16,6 +17,9 @@ internal class UnlockFreeChapterListeningUseCase(
             name = AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
             params = chapter.toListeningAnalyticsParams(),
         )
-        recordChapterListeningUnlock(chapter)
+        recordChapterListeningUnlock(
+            chapter = chapter,
+            source = ListeningUnlockSource.FREE,
+        )
     }
 }

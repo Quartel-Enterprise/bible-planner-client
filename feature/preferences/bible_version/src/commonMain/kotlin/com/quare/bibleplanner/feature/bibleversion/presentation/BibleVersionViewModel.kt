@@ -22,7 +22,6 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVer
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
-import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.toAnalyticsValue
@@ -212,21 +211,15 @@ class BibleVersionViewModel internal constructor(
     }
 
     private fun selectVersion(id: String) {
-        if (!isAlreadySelected(id)) {
-            trackEvent(
-                name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
-                params = mapOf(AnalyticsParams.VERSION_ID to id),
-            )
-        }
         viewModelScope.launch {
-            setSelectedVersion(id)
+            if (setSelectedVersion(id)) {
+                trackEvent(
+                    name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
+                    params = mapOf(AnalyticsParams.VERSION_ID to id),
+                )
+            }
         }
     }
-
-    private fun isAlreadySelected(id: String): Boolean = (uiState.value as? BibleVersionsUiState.Success)
-        ?.groups
-        ?.flatMap(BibleVersionGroupUiModel::versions)
-        ?.any { it.version.id == id && it.isSelected } == true
 
     private fun dismiss() {
         navigator.navigateBack()

@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.books.di
 
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSourceImpl
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsRemoteDataSource
@@ -11,10 +13,12 @@ import com.quare.bibleplanner.core.books.data.mapper.BooksWithChapterMapper
 import com.quare.bibleplanner.core.books.data.mapper.CachedVersionsJsonMapper
 import com.quare.bibleplanner.core.books.data.mapper.ChapterReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.FileNameToBookIdMapper
+import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.VersionMapper
 import com.quare.bibleplanner.core.books.data.provider.BookMapsProvider
 import com.quare.bibleplanner.core.books.data.repository.BibleRepositoryImpl
+import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleVersionRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BooksRepositoryImpl
 import com.quare.bibleplanner.core.books.data.sync.ChapterReadLocalStore
@@ -24,11 +28,13 @@ import com.quare.bibleplanner.core.books.data.sync.FavoritesRemoteStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
+import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapterUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
@@ -49,8 +55,6 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChap
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCaseImpl
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsChapterReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsPassageReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
@@ -60,6 +64,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseC
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSource
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSourceUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedVersionSync
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedVersionSyncUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ResetAllProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTargetUseCase
@@ -96,6 +102,15 @@ val booksModule = module {
     }
     factoryOf(::BibleVersionsLocalDataSourceImpl).bind<BibleVersionsLocalDataSource>()
     factoryOf(::CachedVersionsJsonMapper)
+    factoryOf(::SupabaseBookAbbreviationMapper)
+    single {
+        BibleTextRemoteDataSource(
+            supabaseBookAbbreviationMapper = get(),
+            bucketApi = get(named(CONTENT_BUCKET)),
+        )
+    }
+    factoryOf(::BibleTextLocalDataSource)
+    singleOf(::BibleTextRepositoryImpl).bind<BibleTextRepository>()
     factoryOf(::VersionMapper)
     factoryOf(::BookFavoriteMapper)
     factoryOf(::FavoritesLocalStore)
@@ -156,12 +171,13 @@ val booksModule = module {
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
-    factoryOf(::AreAllPassagesReadUseCase)
+    factoryOf(::DownloadChapterUseCase).bind<DownloadChapter>()
     factoryOf(::UpdateSpecificRangeChapterReadStatusUseCase)
     factoryOf(::GetBookByIdFlowUseCase)
     factoryOf(::GetVersesWithTextsByChapterIdFlowUseCase)
     factoryOf(::GetSelectedVersionIdFlowUseCase).bind<GetSelectedVersionIdFlow>()
     factoryOf(::SetSelectedVersionUseCase).bind<SetSelectedVersion>()
+    factoryOf(::ObserveSelectedVersionSyncUseCase).bind<ObserveSelectedVersionSync>()
     factoryOf(::GetVersesShareContentUseCase).bind<GetVersesShareContent>()
     factoryOf(::GetChapterVerseTextsUseCase).bind<GetChapterVerseTexts>()
     factoryOf(::GetChapterVerseContentsUseCase).bind<GetChapterVerseContents>()
@@ -184,7 +200,5 @@ val booksModule = module {
     factoryOf(::UpdateBookReadStatusUseCase)
     factoryOf(::UpdateWholeBookReadStatusIfNeededUseCase)
     factoryOf(::UpdateWholeChapterReadStatusUseCase)
-    factoryOf(::IsChapterReadUseCase)
     factoryOf(::IsWholeChapterReadUseCase).bind<IsWholeChapterRead>()
-    factoryOf(::IsPassageReadUseCase)
 }

@@ -3,44 +3,65 @@ package com.quare.bibleplanner.core.books.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.data.mapper.BibleMapper
 import com.quare.bibleplanner.core.books.data.model.BibleVersionsDownloadState
 import com.quare.bibleplanner.core.books.data.model.DownloadStateChange
+import com.quare.bibleplanner.core.books.domain.findVersionToSwitchTo
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.datastore.write
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
+import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceDao
+import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceKeys
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.invalidation.TableInvalidationObserver
 import com.quare.bibleplanner.core.provider.room.utils.DatabaseTables
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.utils.throttleLatest
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/*
+ * Why: DataStore holds the version this device reads in and SyncedPreferenceDao the account's. They are apart so a
+ * device keeps its text while it has not downloaded the version picked on another one.
+ */
 internal class BibleRepositoryImpl(
     private val verseDao: VerseDao,
     private val dataStore: DataStore<Preferences>,
     private val languageProvider: LanguageProvider,
     private val observeTableInvalidation: TableInvalidationObserver,
     private val bibleVersionDao: BibleVersionDao,
+    private val syncedPreferenceDao: SyncedPreferenceDao,
+    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val isSignedOut: IsSignedOut,
+    private val applicationScope: ApplicationScope,
     bibleVersionRepository: BibleVersionRepository,
     bibleMapper: BibleMapper,
-    applicationScope: ApplicationScope,
 ) : BibleRepository {
     private val bibleVersionKey = stringPreferencesKey(BIBLE_VERSION_KEY)
+    private val selectionMutex = Mutex()
 
     /*
      * Why: counting downloaded chapters walks every verse and a download writes thousands
@@ -52,22 +73,35 @@ internal class BibleRepositoryImpl(
         combine(
             bibleVersionRepository.observeVersions(),
             getSelectedVersionIdFlow(),
+            observeSyncedVersionId(),
             observeDownloadState(),
-        ) { supportedVersions, selectedVersionId, downloadState ->
+        ) { supportedVersions, selectedVersionId, syncedVersionId, downloadState ->
             val downloadedChaptersMap = downloadState.chapterCounts.associate {
                 it.bibleVersionId to it.downloadedChapters
             }
+            val isSyncedVersionWaiting = syncedVersionId != null &&
+                downloadState.versions.findVersionToSwitchTo(
+                    syncedVersionId = syncedVersionId,
+                    selectedVersionId = selectedVersionId,
+                ) == null
             bibleMapper
                 .map(
                     dataBaseVersions = downloadState.versions,
                     supportedVersions = supportedVersions,
                     downloadedChaptersMap = downloadedChaptersMap,
                 ).map { bible ->
+                    val isSelected = bible.version.id.equals(
+                        other = selectedVersionId,
+                        ignoreCase = true,
+                    )
                     bible.copy(
-                        isSelected = bible.version.id.equals(
-                            other = selectedVersionId,
-                            ignoreCase = true,
-                        ),
+                        isSelected = isSelected,
+                        isWaitingForDownload = isSyncedVersionWaiting &&
+                            !isSelected &&
+                            bible.version.id.equals(
+                                other = syncedVersionId,
+                                ignoreCase = true,
+                            ),
                     )
                 }
         }.distinctUntilChanged()
@@ -88,7 +122,62 @@ internal class BibleRepositoryImpl(
         .map { preferences -> preferences[bibleVersionKey] ?: getDefaultVersion() }
         .distinctUntilChanged()
 
-    override suspend fun setSelectedVersionId(id: String) {
+    // Why: leaving the screen must not stop between the writes, nor before a signed-out pick is marked as one.
+    override suspend fun updateSelectedVersionId(id: String): Boolean = withContext(NonCancellable) {
+        // Why: two quick picks interleaving would leave one version selected and the other one synced.
+        selectionMutex.withLock { pickVersion(id) }
+    }
+
+    private suspend fun pickVersion(id: String): Boolean {
+        val storedVersionId = dataStore.data.first()[bibleVersionKey]
+        val syncedVersionId = observeSyncedVersionId().first()
+        // Why: writing the same pick again would push it with a newer time, over one just made on another device.
+        if (storedVersionId == id && syncedVersionId == id) return false
+        val isChange = (storedVersionId ?: getDefaultVersion()) != id || (syncedVersionId ?: id) != id
+        val pickedAt = currentTimestampProvider.getCurrentTimestamp()
+        // Why: the synced value goes first; one left behind would look like another device's pick and undo this one.
+        syncedPreferenceDao.setLocal(
+            key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+            value = id,
+            updatedAt = pickedAt,
+        )
+        writeSelectedVersionId(id)
+        applicationScope.launch { makeProvisionalIfSignedOut(pickedAt) }
+        return isChange
+    }
+
+    /*
+     * Why: provisional, so the version of the account signed in to later wins over a pick made signed out. The session
+     * may take minutes to settle offline, so the pick doesn't wait for this: until then it counts as the account's.
+     */
+    private suspend fun makeProvisionalIfSignedOut(pickedAt: Long) {
+        suspendRunCatching {
+            if (isSignedOut()) {
+                syncedPreferenceDao.makeProvisional(
+                    key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+                    updatedAt = pickedAt,
+                )
+            }
+        }.onFailure { throwable -> Logger.e(throwable) { "Could not mark the signed-out Bible version pick" } }
+    }
+
+    override fun observeSyncedVersionId(): Flow<String?> = syncedPreferenceDao
+        .observeValue(SyncedPreferenceKeys.SELECTED_BIBLE_VERSION)
+        .distinctUntilChanged()
+
+    override suspend fun applySyncedVersionId(id: String) {
+        writeSelectedVersionId(id)
+    }
+
+    override suspend fun seedSyncedVersionId() {
+        val pickedVersionId = dataStore.data.first()[bibleVersionKey] ?: return
+        syncedPreferenceDao.seedProvisional(
+            key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+            value = pickedVersionId,
+        )
+    }
+
+    private suspend fun writeSelectedVersionId(id: String) {
         dataStore.write(
             key = bibleVersionKey,
             value = id,

@@ -72,6 +72,18 @@ abstract class SyncedPreferenceDao {
         value: String,
     )
 
+    /*
+     * Why: for a value set signed out, which must not replace the one of the account signed in to later. updatedAt is
+     * the one the value was set with, so a newer value, set or received meanwhile, is left alone.
+     */
+    @Query(
+        "UPDATE synced_preferences SET updatedAt = 0, pendingSync = 0 WHERE key = :key AND updatedAt = :updatedAt",
+    )
+    abstract suspend fun makeProvisional(
+        key: String,
+        updatedAt: Long,
+    )
+
     @Query("UPDATE synced_preferences SET updatedAt = :now, pendingSync = 1 WHERE updatedAt = 0")
     abstract suspend fun adoptProvisional(now: Long)
 

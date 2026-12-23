@@ -1,9 +1,5 @@
 package com.quare.bibleplanner.core.plan.domain.usecase
 
-import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsChapterReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsPassageReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdatePassageReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapterReadStatusUseCase
@@ -14,6 +10,7 @@ import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.fake.ThrowingBookDao
 import com.quare.bibleplanner.core.plan.fake.ThrowingChapterDao
 import com.quare.bibleplanner.core.plan.fake.ThrowingVerseDao
@@ -29,6 +26,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -143,6 +144,81 @@ internal class UpdateDayReadStatusUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a read day WHEN marking it read again THEN keeps its passages read and its reading date`() = runTest {
+        // Given
+        prepareScenario(isBookRead = true)
+
+        // When
+        useCase(
+            weekNumber = 1,
+            dayNumber = 1,
+            isRead = true,
+            readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+        )
+
+        // Then
+        assertTrue(
+            booksRepository.books.value
+                .single()
+                .isRead,
+        )
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an unread day WHEN marking it unread again THEN writes nothing`() = runTest {
+        // Given
+        prepareScenario(isBookRead = false)
+
+        // When
+        useCase(
+            weekNumber = 1,
+            dayNumber = 1,
+            isRead = false,
+            readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+        )
+
+        // Then
+        assertEquals(
+            false,
+            booksRepository.books.value
+                .single()
+                .isRead,
+        )
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an unread day WHEN a read and an unread tap overlap THEN the last one wins`() = runTest {
+        // Given
+        prepareScenario(isBookRead = false)
+
+        // When
+        listOf(true, false)
+            .map { isRead ->
+                launch {
+                    useCase(
+                        weekNumber = 1,
+                        dayNumber = 1,
+                        isRead = isRead,
+                        readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+                    )
+                }
+            }.joinAll()
+
+        // Then
+        assertEquals(
+            false,
+            booksRepository.books.value
+                .single()
+                .isRead,
+        )
+        assertEquals(listOf(true, false), dayRepository.readStatusUpdates.map { it.isRead })
+    }
+
+    @Test
     fun `GIVEN a day missing from the plan WHEN updating it THEN changes nothing`() = runTest {
         // Given
         prepareScenario(isBookRead = false)
@@ -171,7 +247,7 @@ internal class UpdateDayReadStatusUseCaseTest {
         )
     }
 
-    private fun prepareScenario(isBookRead: Boolean) {
+    private fun TestScope.prepareScenario(isBookRead: Boolean) {
         booksRepository = FakeBooksRepository(
             listOf(
                 book(
@@ -211,20 +287,6 @@ internal class UpdateDayReadStatusUseCaseTest {
                     verseDao = verseDao,
                     currentTimestampProvider = timestampProvider,
                     trackEvent = trackEvent,
-                ),
-                areAllPassagesRead = AreAllPassagesReadUseCase(
-                    IsPassageReadUseCase(
-                        bookDao = bookDao,
-                        chapterDao = chapterDao,
-                        isChapterRead = IsChapterReadUseCase(
-                            chapterDao = chapterDao,
-                            verseDao = verseDao,
-                            isWholeChapterRead = IsWholeChapterReadUseCase(
-                                chapterDao = chapterDao,
-                                verseDao = verseDao,
-                            ),
-                        ),
-                    ),
                 ),
                 updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                     chapterDao = chapterDao,
@@ -269,9 +331,11 @@ internal class UpdateDayReadStatusUseCaseTest {
                         minute = 0,
                     )
                 },
+                scoringDispatcher = StandardTestDispatcher(testScheduler),
             ),
             currentTimestampProvider = timestampProvider,
             trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent),
+            updateLock = ReadStatusUpdateLock(),
         )
     }
 }

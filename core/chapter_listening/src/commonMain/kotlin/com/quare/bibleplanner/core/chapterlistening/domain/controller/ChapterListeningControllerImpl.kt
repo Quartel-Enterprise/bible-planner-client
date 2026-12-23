@@ -29,6 +29,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterLis
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.FindAdjacentListeningSegmentUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.isOpen
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
@@ -60,6 +61,7 @@ internal class ChapterListeningControllerImpl(
     private val settingsRepository: ChapterListeningSettingsRepository,
     private val getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
     private val getChapterListeningAccess: GetChapterListeningAccess,
+    private val isChapterOpenOnDevice: IsChapterOpenOnDevice,
     private val findAdjacentSegment: FindAdjacentListeningSegmentUseCase,
     private val tracker: ChapterListeningAnalyticsTracker,
     // Why: a chapter takes the player when it starts loading, so an episode started meanwhile isn't overtaken later.
@@ -144,7 +146,7 @@ internal class ChapterListeningControllerImpl(
         val followed = current.toReaderSession(chapter)
         // Why: a chapter the person only opened to read must not stop the one they are listening to.
         launchMove {
-            if (!getChapterListeningAccess.isOpen(followed.segment)) return@launchMove
+            if (!isChapterOpenOnDevice(followed.segment.chapter)) return@launchMove
             // Why: read after the checks, so a pause made while they ran is kept.
             if (session?.isPlaying == true) {
                 startLoad { openSegment(session = followed) }
@@ -378,6 +380,9 @@ internal class ChapterListeningControllerImpl(
         val current = session ?: return
         claimAudioFocus()
         when {
+            // Why: the audio may be on the device already, and only the access check knows the server refused it.
+            current.status == ListeningStatusModel.LIMIT_REACHED -> loadUnloaded(current)
+
             current.status.isUnavailable -> launchLoad { openSegment(session = current) }
 
             current.status == ListeningStatusModel.PAUSED ||
@@ -400,7 +405,7 @@ internal class ChapterListeningControllerImpl(
         }
     }
 
-    // Why: a chapter moved to while paused wasn't unlocked yet, so playing it goes through the unlock first.
+    // Why: a chapter moved to while paused, or refused by the server, isn't unlocked, so playing it asks for that first.
     private fun loadUnloaded(current: ListeningSessionModel) {
         launchMove {
             if (getChapterListeningAccess.isOpen(current.segment)) {
@@ -467,13 +472,14 @@ internal class ChapterListeningControllerImpl(
         /*
          * Why: a move the gate allowed (shouldPlay) is open already, even if the unlock couldn't be
          * saved. A skip from the notification or the headset cannot show the unlock, so it keeps a
-         * playing chapter; while paused it only looks ahead, and the unlock is asked for on play.
+         * playing chapter; while paused it only looks ahead, and the unlock is asked for on play. For
+         * the same reason it only looks at what this device knows, with no wait for the server.
          */
         if (!shouldPlay && session?.isPlaying != true) {
             showUnloaded(moved)
             return
         }
-        if (!shouldPlay && !getChapterListeningAccess.isOpen(moved.segment)) {
+        if (!shouldPlay && !isChapterOpenOnDevice(moved.segment.chapter)) {
             tracker.trackLocked(moved.segment)
             return
         }
@@ -503,7 +509,8 @@ internal class ChapterListeningControllerImpl(
             playback.finish(finishedChapter)
             return
         }
-        if (!getChapterListeningAccess.isOpen(next)) {
+        // Why: asking the server here would leave the finished chapter waiting; the unlock button asks it.
+        if (!isChapterOpenOnDevice(next.chapter)) {
             tracker.trackLocked(next)
             playback.silence()
             store.updateSession {

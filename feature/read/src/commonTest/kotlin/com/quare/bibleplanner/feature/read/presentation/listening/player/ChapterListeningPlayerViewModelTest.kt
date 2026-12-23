@@ -544,7 +544,7 @@ internal class ChapterListeningPlayerViewModelTest {
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         val gate = ChapterListeningGate(
             getChapterListeningAccess = { access },
-            recordChapterListeningUnlock = { },
+            recordChapterListeningUnlock = { _, _ -> },
             unlockFreeChapterListening = { },
             prepareRewardedUnlockOffer = { false },
             checkRewardedUnlockEnabled = { true },

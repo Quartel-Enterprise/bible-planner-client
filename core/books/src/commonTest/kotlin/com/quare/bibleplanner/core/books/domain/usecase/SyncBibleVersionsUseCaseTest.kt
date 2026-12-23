@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 internal class SyncBibleVersionsUseCaseTest {
     private lateinit var useCase: SyncBibleVersionsUseCase
     private lateinit var bibleVersionDao: RecordingBibleVersionDao
+    private lateinit var verseDao: CountingVerseDao
 
     @Test
     fun `GIVEN an unknown version WHEN syncing THEN inserts it with its remote content version`() = runTest {
@@ -85,7 +86,7 @@ internal class SyncBibleVersionsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN downloaded outdated content WHEN syncing THEN keeps the stored content version`() = runTest {
+    fun `GIVEN a whole version downloaded and outdated WHEN syncing THEN keeps the stored content version`() = runTest {
         // Given
         prepareScenario(
             existingVersions = listOf(versionEntity(contentVersion = "1.1.0")),
@@ -98,6 +99,28 @@ internal class SyncBibleVersionsUseCaseTest {
         // Then
         assertTrue(bibleVersionDao.updatedVersions.isEmpty())
     }
+
+    @Test
+    fun `GIVEN outdated chapters downloaded one by one WHEN syncing THEN drops them and adopts the new content`() =
+        runTest {
+            // Given
+            prepareScenario(
+                existingVersions = listOf(
+                    versionEntity(
+                        contentVersion = "1.1.0",
+                        status = DownloadStatus.NOT_STARTED,
+                    ),
+                ),
+                downloadedChaptersCount = 3,
+            )
+
+            // When
+            useCase(listOf(versionModel(version = "1.2.0")))
+
+            // Then
+            assertEquals(listOf("ACF"), verseDao.deletedVersionIds)
+            assertEquals("1.2.0", bibleVersionDao.updatedVersions.single().contentVersion)
+        }
 
     @Test
     fun `GIVEN a blank remote content version WHEN syncing THEN keeps the stored content version`() = runTest {
@@ -126,9 +149,12 @@ internal class SyncBibleVersionsUseCaseTest {
         size = 8245560,
     )
 
-    private fun versionEntity(contentVersion: String): BibleVersionEntity = BibleVersionEntity(
+    private fun versionEntity(
+        contentVersion: String,
+        status: DownloadStatus = DownloadStatus.DONE,
+    ): BibleVersionEntity = BibleVersionEntity(
         id = "ACF",
-        status = DownloadStatus.DONE,
+        status = status,
         totalChapters = 1189,
         contentVersion = contentVersion,
     )
@@ -138,9 +164,10 @@ internal class SyncBibleVersionsUseCaseTest {
         downloadedChaptersCount: Int = 0,
     ) {
         bibleVersionDao = RecordingBibleVersionDao(existingVersions)
+        verseDao = CountingVerseDao(downloadedChaptersCount)
         useCase = SyncBibleVersionsUseCase(
             bibleVersionDao = bibleVersionDao,
-            verseDao = CountingVerseDao(downloadedChaptersCount),
+            verseDao = verseDao,
         )
     }
 }
@@ -148,5 +175,11 @@ internal class SyncBibleVersionsUseCaseTest {
 private class CountingVerseDao(
     private val downloadedChaptersCount: Int,
 ) : ThrowingVerseDao() {
+    val deletedVersionIds = mutableListOf<String>()
+
+    override suspend fun deleteVerseTextsByVersion(versionId: String) {
+        deletedVersionIds += versionId
+    }
+
     override suspend fun countChaptersWithVersesByVersion(versionId: String): Int = downloadedChaptersCount
 }

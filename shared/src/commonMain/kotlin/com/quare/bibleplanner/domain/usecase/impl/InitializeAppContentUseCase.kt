@@ -69,6 +69,7 @@ internal class InitializeAppContentUseCase(
             launch { preferenceSyncUseCases.observeDynamicColorsSync() }
             launch { preferenceSyncUseCases.observeLanguageSync() }
             launch { preferenceSyncUseCases.observeStudySuggestionSync() }
+            launch { preferenceSyncUseCases.observeSelectedVersionSync() }
             launch { observeTesterUserProperty() }
             launch { observeDeviceRegistration() }
             launch { observeCurrentDeviceRevoked().collect { handleCurrentDeviceRevoked() } }

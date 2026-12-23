@@ -6,9 +6,15 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.PlansModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.model.ScheduledPlanDayModel
+
+internal fun PlansModel.weeksFor(planType: ReadingPlanType): List<WeekPlanModel> = when (planType) {
+    ReadingPlanType.CHRONOLOGICAL -> chronologicalOrder
+    ReadingPlanType.BOOKS -> booksOrder
+}
 
 /*
  * Why: a chapter can be scheduled more than once; plan order decides and the earlier

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Your chosen Bible version now follows your account: change it on one device and the others change too, as soon as they have it downloaded.",
+        "pt": "A versão da Bíblia que você escolhe agora acompanha sua conta: mude em um aparelho e os outros mudam também, assim que tiverem a versão baixada.",
+        "es": "La versión de la Biblia que eliges ahora acompaña tu cuenta: cámbiala en un dispositivo y los demás también cambian, en cuanto la tengan descargada."
+      }
+    }
+  ]
+}

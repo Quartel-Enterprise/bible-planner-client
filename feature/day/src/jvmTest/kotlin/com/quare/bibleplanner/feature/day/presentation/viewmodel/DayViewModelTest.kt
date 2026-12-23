@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.usecase.DeleteDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetDaysWithNotesCountUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
@@ -33,9 +34,11 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayU
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.NotesUpdate
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
@@ -53,10 +56,8 @@ import com.quare.bibleplanner.feature.day.domain.usecase.GetDayDetailsUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.IsChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ShouldBlockAddNotesUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ToggleChapterReadStatusUseCase
-import com.quare.bibleplanner.feature.day.domain.usecase.UpdateChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampWithDateAndTimeUseCase
-import com.quare.bibleplanner.feature.day.fake.InMemoryBibleDatabase
 import com.quare.bibleplanner.feature.day.presentation.factory.DayUiStateFlowFactory
 import com.quare.bibleplanner.feature.day.presentation.mapper.DeleteRouteNotesMapper
 import com.quare.bibleplanner.feature.day.presentation.mapper.ReadDateFormatter
@@ -1143,6 +1144,8 @@ internal class DayViewModelTest {
             currentTimestampProvider = { now },
             trackEvent = trackEvent,
         )
+        val trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent)
+        val updateLock = ReadStatusUpdateLock()
         val getMaxFreeNotesAmount = GetMaxFreeNotesAmountUseCase(FixedIntRemoteConfig(value = 3))
         val updateDayNotes = UpdateDayNotesUseCase(dayRepository)
         val getBooks = GetBooksFlowUseCase(database.booksRepository)
@@ -1152,15 +1155,19 @@ internal class DayViewModelTest {
                 updatePassageReadStatus = updatePassageReadStatus,
                 getPlansByWeekUseCase = getPlansByWeek,
                 currentTimestampProvider = { now },
-                trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent),
+                trackReadingCompletionEvents = trackReadingCompletionEvents,
+                updateLock = updateLock,
             ),
             toggleChapterReadStatus = ToggleChapterReadStatusUseCase(
                 calculateChapterReadStatus = IsChapterReadStatusUseCase(getBooks),
-                updateChapterReadStatus = UpdateChapterReadStatusUseCase(
+                updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
                     dayRepository = dayRepository,
-                    markPassagesRead = updatePassageReadStatus,
+                    booksRepository = database.booksRepository,
+                    updatePassageReadStatus = updatePassageReadStatus,
                     getPlansByWeek = getPlansByWeek,
                     currentTimestampProvider = { now },
+                    trackReadingCompletionEvents = trackReadingCompletionEvents,
+                    updateLock = updateLock,
                 ),
             ),
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),

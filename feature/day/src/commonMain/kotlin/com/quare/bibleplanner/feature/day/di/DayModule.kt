@@ -9,7 +9,6 @@ import com.quare.bibleplanner.feature.day.domain.usecase.GetDayDetailsUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.IsChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ShouldBlockAddNotesUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ToggleChapterReadStatusUseCase
-import com.quare.bibleplanner.feature.day.domain.usecase.UpdateChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampWithDateAndTimeUseCase
 import com.quare.bibleplanner.feature.day.presentation.factory.DayUiStateFlowFactory
@@ -23,7 +22,6 @@ import org.koin.dsl.module
 val dayModule = module {
     factoryOf(::GetDayDetailsUseCase)
     factoryOf(::GetBooksFlowUseCase)
-    factoryOf(::UpdateChapterReadStatusUseCase)
     factoryOf(::UpdateDayReadTimestampUseCase)
     factoryOf(::IsChapterReadStatusUseCase)
     factoryOf(::CalculateAllChaptersReadStatusUseCase)
