@@ -27,7 +27,8 @@ class WatchGlanceTimelinePresenter internal constructor(
     private val localDateTimeProvider: LocalDateTimeProvider,
 ) {
     // Why: a new start date, or a later day read, changes the days ahead and not what today shows.
-    fun observeChanges(): Flow<Unit> = glancePresenter.observePlanOrNull()
+    fun observeChanges(): Flow<Unit> = glancePresenter
+        .observePlanOrNull()
         .map { plan -> plan.toDays() }
         .distinctUntilChanged()
         .map { }
