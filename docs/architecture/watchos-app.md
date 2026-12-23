@@ -37,9 +37,9 @@ day's reading, Pro and the stored audio. What is the Apple Watch's own is the au
 `iosAndWatchosMain` in `:core:chapter_listening` holds what the iPhone's session and this one have in common: how a call
 and lost headphones are reported, and the Now Playing picture. The Mac has no audio session.
 
-`watchModules` has the whole of `watchModule`, but nothing binds yet what takes a screen or the iPhone:
-`OpenOnPhone`, `RequestPhoneApproval`, `ScheduleWatchSync` and `ScheduleStaleWatchSync`. They come with the screens that
-need them, and leave the list of upcoming types of `WatchModulesTest` then.
+No Apple Watch screen plays anything yet. `watchModule` also defines the presenters of screens still to come, the player's
+among them, and what only they need may have no binding, like `RequestPhoneApproval`. The pull request that adds a screen
+binds it, and adds the presenter to the ones `WatchModulesTest` reads.
 
 ## The Xcode targets
 
