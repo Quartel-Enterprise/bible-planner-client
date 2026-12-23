@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # Draws the README's opening image, docs/images/readme-hero-{dark,light}.webp: the sample reading plan of the store
-# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac and the web, each drawn by its own
-# native UI, side by side, in the dark theme and the light one. Every capture is a real screen of the app, never a
-# mockup, so running this again after a UI change brings the image up to date.
+# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, the web and the Wear OS watch,
+# each drawn by its own native UI, side by side, in the dark theme and the light one. Every capture is a real screen of
+# the app, never a mockup, so running this again after a UI change brings the image up to date.
 #
-#   ./scripts/readme-hero/generate.sh                                   # capture all four, then draw the image
+#   ./scripts/readme-hero/generate.sh                                   # capture all five, then draw the image
 #   READMEHERO_CAPTURES=android,web ./scripts/readme-hero/generate.sh   # capture again only those, keep the others
 #   READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh          # draw the image again from the captures
 #
@@ -16,6 +16,9 @@
 #   needs the Screen Recording permission.
 # - web: the React app over a shared library built with the seed, in a headless Chrome of its own (capture-web.mjs).
 #   Any machine with Chrome.
+# - wear: Robolectric draws the watch's Today, the plan's day of today (ReadmeHeroWatch in :wearApp, -PreadmeHero).
+#   Round and dark only, as the watch is. Any machine, with androidApp/google-services.json, which :wearApp needs.
+# hero.html also has room for the Apple Watch, drawn once there is a watch-dark.png beside the others.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 
@@ -25,10 +28,11 @@ ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." > /dev/null &&
 HERE="$ROOT/scripts/readme-hero"
 CAPTURES="$ROOT/build/outputs/readme-hero"
 APPLE_CAPTURES="$ROOT/build/outputs/readme-hero-apple"
+WEAR_CAPTURES="$ROOT/build/outputs/readme-hero-wear"
 PLAY_CAPTURES="$ROOT/build/outputs/play-art-captures/playphone/en-US"
 WEB_DIST="$ROOT/build/readme-hero/web-dist"
 IMAGES="$ROOT/docs/images"
-WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web}"
+WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web,wear}"
 DARK="reading_plan"
 LIGHT="reading_plan_light"
 
@@ -41,6 +45,12 @@ if wanted android; then
     "$ROOT/gradlew" -p "$ROOT" :android:feature:reading_plan:testDebugUnitTest -PreadmeHero --rerun -q
     cp "$PLAY_CAPTURES/$DARK.png" "$CAPTURES/android-dark.png"
     cp "$PLAY_CAPTURES/$LIGHT.png" "$CAPTURES/android-light.png"
+fi
+
+if wanted wear; then
+    echo "Capturing Wear OS"
+    "$ROOT/gradlew" -p "$ROOT" :wearApp:testDebugUnitTest -PreadmeHero --rerun -q
+    cp "$WEAR_CAPTURES/wear-dark.png" "$CAPTURES/"
 fi
 
 # The folder each capture script writes its slot to, under the plan's module.
@@ -94,7 +104,7 @@ if wanted web; then
     "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -q
 fi
 
-for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light; do
+for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light wear-dark; do
     if [ ! -s "$CAPTURES/$capture.png" ]; then
         echo "No $capture.png in $CAPTURES: capture ${capture%-*} first (READMEHERO_CAPTURES=${capture%-*})" >&2
         exit 1
