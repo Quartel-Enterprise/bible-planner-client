@@ -9,6 +9,7 @@
     <string name="notification_error_message">An error occurred. Open the app to try again.</string>
     <string name="notification_paused_title">Download paused \u2014 %1$s</string>
     <string name="notification_paused_message">Paused at %1$d%%. Open the app to resume.</string>
+    <string name="notification_bible_download_channel">Bible downloads</string>
     <string name="notification_episode_download_title">Downloading episode</string>
     <string name="notification_episode_download_channel">Episode downloads</string>
     <string name="notification_reading_reminder_channel">Reading reminder</string>
