@@ -14,14 +14,17 @@ internal class FakeChapterAudioRepository(
     var gate: CompletableDeferred<Unit>? = null
     var failingChapters: Set<ChapterLocationModel> = emptySet()
     val requests = mutableListOf<ChapterLocationModel>()
+    val playbackRequests = mutableListOf<ChapterLocationModel>()
     val refreshed = mutableListOf<ChapterLocationModel>()
     val evicted = mutableListOf<String>()
 
     override suspend fun loadChapterAudio(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
+        isForPlayback: Boolean,
     ): ChapterAudioResultModel {
         requests += chapter
+        if (isForPlayback) playbackRequests += chapter
         gate?.await()
         if (chapter in failingChapters) return ChapterAudioResultModel.Failed(ChapterAudioFailureModel.UNAVAILABLE)
         return failure?.let(ChapterAudioResultModel::Failed)

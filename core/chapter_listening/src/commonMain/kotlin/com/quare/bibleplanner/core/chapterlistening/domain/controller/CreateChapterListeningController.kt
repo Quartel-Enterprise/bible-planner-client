@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningC
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningVersesUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ internal fun createChapterListeningController(
     getChapterVerseContents: GetChapterVerseContents,
     getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
     getChapterListeningAccess: GetChapterListeningAccess,
+    isChapterOpenOnDevice: IsChapterOpenOnDevice,
     getAdjacentListeningChapter: GetAdjacentListeningChapter,
     getListeningChapterTitle: GetListeningChapterTitle,
     getListeningTime: GetListeningTimeUseCase,
@@ -51,7 +53,7 @@ internal fun createChapterListeningController(
         scope = scope,
         chapterAudioRepository = chapterAudioRepository,
         findAdjacentSegment = findAdjacentSegment,
-        getChapterListeningAccess = getChapterListeningAccess,
+        isChapterOpenOnDevice = isChapterOpenOnDevice,
     )
     val cacheKeeper = ChapterAudioCacheKeeper(
         scope = scope,
@@ -92,6 +94,7 @@ internal fun createChapterListeningController(
         settingsRepository = settingsRepository,
         getSelectedVersionIdFlow = getSelectedVersionIdFlow,
         getChapterListeningAccess = getChapterListeningAccess,
+        isChapterOpenOnDevice = isChapterOpenOnDevice,
         findAdjacentSegment = findAdjacentSegment,
         tracker = tracker,
         nowPlayingMapper = ListeningNowPlayingMapper(

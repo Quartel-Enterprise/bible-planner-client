@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.read.presentation.listening
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.UnlockFreeChapterListening
@@ -35,14 +36,20 @@ internal class ChapterListeningGate(
     private val studyUnlockResultStore: StudyUnlockResultStore,
     private val navigator: Navigator,
 ) {
+    private var requestJob: Job? = null
     private var earnedJob: Job? = null
+    private var isUnlockingFreeChapter = false
 
     fun request(
         scope: CoroutineScope,
         chapter: ChapterLocationModel,
         onAllowed: () -> Unit,
     ) {
-        scope.launch {
+        // Why: a tap that cut the free unlock short would spend the chapter without playing it, or count it twice.
+        if (isUnlockingFreeChapter) return
+        // Why: the access may take a server call, and a second tap meanwhile must not open two sheets.
+        requestJob?.cancel()
+        requestJob = scope.launch {
             val access = getChapterListeningAccess(chapter)
             when (access) {
                 ChapterListeningAccessModel.Open -> onAllowed()
@@ -63,7 +70,7 @@ internal class ChapterListeningGate(
         }
     }
 
-    // Why: without a rewarded video to offer, the first chapter of the day is free instead of going straight to the paywall.
+    // Why: without a rewarded video to offer, the free chapter of the day is taken instead of going straight to the paywall.
     private suspend fun offerUnlock(
         scope: CoroutineScope,
         chapter: ChapterLocationModel,
@@ -81,13 +88,26 @@ internal class ChapterListeningGate(
                 onAllowed = onAllowed,
             )
 
-            access.isFreeUnlockAvailable -> {
-                unlockFreeChapterListening(chapter)
-                onAllowed()
-            }
+            access.isFreeUnlockAvailable -> takeFreeChapter(
+                chapter = chapter,
+                onAllowed = onAllowed,
+            )
 
             else -> openPaywallTeaser(access.allowance)
         }
+    }
+
+    private suspend fun takeFreeChapter(
+        chapter: ChapterLocationModel,
+        onAllowed: () -> Unit,
+    ) {
+        isUnlockingFreeChapter = true
+        try {
+            unlockFreeChapterListening(chapter)
+        } finally {
+            isUnlockingFreeChapter = false
+        }
+        onAllowed()
     }
 
     private fun openUnlockSheet(
@@ -109,7 +129,10 @@ internal class ChapterListeningGate(
             if (result == StudyUnlockResultModel.UNLOCKED_WITHOUT_VIDEO) {
                 unlockFreeChapterListening(chapter)
             } else {
-                recordChapterListeningUnlock(chapter)
+                recordChapterListeningUnlock(
+                    chapter = chapter,
+                    source = ListeningUnlockSource.REWARDED,
+                )
             }
             onAllowed()
         }

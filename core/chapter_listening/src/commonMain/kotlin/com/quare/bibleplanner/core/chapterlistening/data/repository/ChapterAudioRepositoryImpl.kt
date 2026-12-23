@@ -11,7 +11,11 @@ import com.quare.bibleplanner.core.chapterlistening.data.mapper.ChapterAudioMapp
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioResultModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.provider.supabase.readBodyField
@@ -27,16 +31,22 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class ChapterAudioRepositoryImpl(
     private val remoteDataSource: ChapterAudioRemoteDataSource,
     private val cacheDataSource: ChapterAudioCacheDataSource,
     private val bookIdWireNameMapper: BookIdWireNameMapper,
     private val chapterAudioMapper: ChapterAudioMapper,
+    private val unlockRepository: ChapterListeningUnlockRepository,
+    private val dateProvider: ListeningDateProvider,
     private val json: Json,
 ) : ChapterAudioRepository {
+    private val accountAnswerTimeout: Duration = 5.seconds
     private val stateMutex = Mutex()
 
     // Why: playing a chapter while it is being prefetched waits for that download, but never for another chapter's.
@@ -49,24 +59,47 @@ internal class ChapterAudioRepositoryImpl(
     override suspend fun loadChapterAudio(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
+        isForPlayback: Boolean,
     ): ChapterAudioResultModel {
+        val unlock = findUnlock(chapter)
+        /*
+         * Why: a chapter played without an unlock here is a Pro user's, or one whose access couldn't be checked. The
+         * free unlock costs a Pro user nothing, and it makes the server look again at someone who just subscribed.
+         */
         val request = toRequest(
             bibleVersionId = bibleVersionId,
             chapter = chapter,
+            unlockSource = unlock?.source ?: ListeningUnlockSource.FREE.takeIf { isForPlayback },
         )
         val chapterKey = toChapterKey(request)
-        findCached(chapterKey)?.let { cached -> return ChapterAudioResultModel.Ready(cached) }
+        findCached(chapterKey)?.let { cached ->
+            val isRefused = unlock?.isKnownByAccount == false && isRefusedByAccount(
+                chapterKey = chapterKey,
+                request = request,
+                unlock = unlock,
+            )
+            return if (isRefused) {
+                ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED)
+            } else {
+                ChapterAudioResultModel.Ready(cached)
+            }
+        }
         // Why: a chapter still being prefetched is awaited, not asked of the server a second time.
         return suspendRunCatching {
             withChapterLock(chapterKey) {
                 findCached(chapterKey) ?: download(
                     request = request,
+                    unlock = unlock,
                     chapterKey = chapterKey,
                 )
             }
         }.fold(
             onSuccess = ChapterAudioResultModel::Ready,
-            onFailure = { throwable -> ChapterAudioResultModel.Failed(toFailure(throwable, chapterKey)) },
+            onFailure = { throwable ->
+                val failure = toFailure(throwable, chapterKey)
+                if (failure == ChapterAudioFailureModel.LIMIT_REACHED) removeUnlock(chapter)
+                ChapterAudioResultModel.Failed(failure)
+            },
         )
     }
 
@@ -74,11 +107,13 @@ internal class ChapterAudioRepositoryImpl(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
     ) {
-        val request = toRequest(
-            bibleVersionId = bibleVersionId,
-            chapter = chapter,
+        val chapterKey = toChapterKey(
+            toRequest(
+                bibleVersionId = bibleVersionId,
+                chapter = chapter,
+                unlockSource = null,
+            ),
         )
-        val chapterKey = toChapterKey(request)
         val shouldCheck = stateMutex.withLock {
             chapterKey !in checkedChapterKeys && checkingChapterKeys.add(chapterKey)
         }
@@ -88,7 +123,15 @@ internal class ChapterAudioRepositoryImpl(
             suspendRunCatching {
                 // Why: a chapter no longer cached has nothing to replace, so it costs no server call.
                 if (cacheDataSource.findFileName(chapterKey) == null) return@suspendRunCatching
+                // Why: read only once the check goes ahead, since every chapter left asks for one.
+                val unlock = findUnlock(chapter)
+                val request = toRequest(
+                    bibleVersionId = bibleVersionId,
+                    chapter = chapter,
+                    unlockSource = unlock?.source,
+                )
                 val response = remoteDataSource.fetchChapterAudio(request)
+                confirmUnlock(unlock)
                 withChapterLock(chapterKey) {
                     val cachedFileName = cacheDataSource.findFileName(chapterKey)
                     if (cachedFileName != null && cachedFileName != toFileName(response.audioUrl)) {
@@ -102,6 +145,7 @@ internal class ChapterAudioRepositoryImpl(
                 stateMutex.withLock { checkedChapterKeys += chapterKey }
             }.onFailure { throwable ->
                 Logger.w(throwable) { "Could not check the cached audio of $chapterKey" }
+                if (isLimitReached(throwable)) removeUnlock(chapter)
             }
         } finally {
             withContext(NonCancellable) {
@@ -118,12 +162,70 @@ internal class ChapterAudioRepositoryImpl(
     private fun toRequest(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
+        unlockSource: ListeningUnlockSource?,
     ): ChapterAudioRequestDto = ChapterAudioRequestDto(
         book = bookIdWireNameMapper.map(chapter.bookId),
         chapter = chapter.chapterNumber,
         // Why: a version picked long ago may be stored in lower case, but the server lists them in upper case.
         version = bibleVersionId.uppercase(),
+        utcOffsetMinutes = dateProvider.utcOffsetMinutes,
+        unlock = unlockSource?.key,
     )
+
+    /*
+     * Why: the account learns of every unlock, also one whose audio is already here, or another device could spend the
+     * day's chapter again. Offline or too slow, the unlock on this device is enough, and the next play tells it.
+     */
+    private suspend fun isRefusedByAccount(
+        chapterKey: String,
+        request: ChapterAudioRequestDto,
+        unlock: ListeningUnlockModel,
+    ): Boolean {
+        val answer = suspendRunCatching {
+            withTimeoutOrNull(accountAnswerTimeout) { remoteDataSource.fetchChapterAudio(request) }
+        }
+        answer.getOrNull()?.let { response ->
+            confirmUnlock(unlock)
+            markCheckedIfCurrent(
+                chapterKey = chapterKey,
+                response = response,
+            )
+        }
+        val isRefused = isLimitReached(answer.exceptionOrNull())
+        if (isRefused) removeUnlock(unlock.chapter)
+        return isRefused
+    }
+
+    // Why: this answer spares the refresh its own call. An older file stays unchecked, since replacing it here would delay the play.
+    private suspend fun markCheckedIfCurrent(
+        chapterKey: String,
+        response: ChapterAudioResponseDto,
+    ) {
+        val cachedFileName = suspendRunCatching { cacheDataSource.findFileName(chapterKey) }.getOrNull()
+        if (cachedFileName == toFileName(response.audioUrl)) {
+            stateMutex.withLock { checkedChapterKeys += chapterKey }
+        }
+    }
+
+    // Why: the record of the unlocks only helps the server decide, so one that fails never stops a chapter.
+    private suspend fun findUnlock(chapter: ChapterLocationModel): ListeningUnlockModel? =
+        suspendRunCatching { unlockRepository.loadTodayUnlocks().find { unlock -> unlock.chapter == chapter } }
+            .onFailure { throwable -> Logger.e(throwable) { "Could not read the listening unlock of $chapter" } }
+            .getOrNull()
+
+    // Why: a Pro user's chapter has no unlock, and one the account knows needs no write on every download.
+    private suspend fun confirmUnlock(unlock: ListeningUnlockModel?) {
+        if (unlock == null || unlock.isKnownByAccount) return
+        suspendRunCatching { unlockRepository.confirmUnlock(unlock.chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not confirm the listening unlock of ${unlock.chapter}" }
+            }
+    }
+
+    private suspend fun removeUnlock(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.removeUnlock(chapter) }
+            .onFailure { throwable -> Logger.e(throwable) { "Could not drop the listening unlock of $chapter" } }
+    }
 
     private fun toChapterKey(request: ChapterAudioRequestDto): String =
         listOf(request.version, request.book, request.chapter).joinToString(KEY_SEPARATOR)
@@ -165,9 +267,11 @@ internal class ChapterAudioRepositoryImpl(
 
     private suspend fun download(
         request: ChapterAudioRequestDto,
+        unlock: ListeningUnlockModel?,
         chapterKey: String,
     ): ChapterAudioModel {
         val response = remoteDataSource.fetchChapterAudio(request)
+        confirmUnlock(unlock)
         stateMutex.withLock { checkedChapterKeys += chapterKey }
         return save(
             response = response,
@@ -248,6 +352,9 @@ internal class ChapterAudioRepositoryImpl(
         }
         return failure
     }
+
+    private fun isLimitReached(throwable: Throwable?): Boolean =
+        throwable is RestException && toFailure(throwable) == ChapterAudioFailureModel.LIMIT_REACHED
 
     private fun toFailure(exception: RestException): ChapterAudioFailureModel {
         if (exception.isUnauthorized()) return ChapterAudioFailureModel.NOT_SIGNED_IN
