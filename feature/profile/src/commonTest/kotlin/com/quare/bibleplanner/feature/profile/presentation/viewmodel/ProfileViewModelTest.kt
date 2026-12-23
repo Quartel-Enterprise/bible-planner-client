@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -112,6 +113,7 @@ internal class ProfileViewModelTest {
         prepareScenario()
         val expectedRoutes = listOf(
             ProfileOptionItemType.THEME to ThemeNavRoute,
+            ProfileOptionItemType.CONNECT_WATCH to ConnectWatchNavRoute,
             ProfileOptionItemType.APP_LANGUAGE to AppLanguageNavRoute,
             ProfileOptionItemType.STUDY_SUGGESTION to StudySuggestionNavRoute,
             ProfileOptionItemType.BECOME_PRO to PaywallNavRoute(PaywallEntrySource.PROFILE_MENU),

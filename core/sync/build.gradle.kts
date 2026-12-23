@@ -39,6 +39,7 @@ kotlin {
         }
 
         commonTest.dependencies {
+            implementation(projects.core.sync.testing)
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
