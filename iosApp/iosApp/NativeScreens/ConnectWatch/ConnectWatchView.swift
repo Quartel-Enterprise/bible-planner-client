@@ -66,12 +66,12 @@ final class ConnectWatchScreenModel {
 
     /// Cleans what was typed or pasted before the ViewModel answers, so the cells never show a letter it drops. While
     /// a code is on its way the cells keep it, as the ViewModel does.
-    func codeChanged() {
+    func codeChanged(from previousCode: String) {
         if let state, state.isBusy {
             code = state.code
             return
         }
-        let cleaned = WatchCodeKt.toWatchCode(code)
+        let cleaned = WatchCodeKt.toWatchCode(code, previousCode: previousCode)
         if cleaned != code {
             code = cleaned
         }
@@ -153,7 +153,7 @@ private struct ConnectWatchForm: View {
     let isConnectEnabled: Bool
     let status: ConnectWatchStatusKind
     let strings: ConnectWatchText
-    let onCodeChange: () -> Void
+    let onCodeChange: (String) -> Void
     let onConnect: () -> Void
 
     var body: some View {
@@ -207,7 +207,7 @@ private struct WatchCodeField: View {
     let problem: String?
     let isError: Bool
     let isLocked: Bool
-    let onCodeChange: () -> Void
+    let onCodeChange: (String) -> Void
     let onSubmit: () -> Void
     @FocusState private var isFocused: Bool
 
@@ -280,7 +280,7 @@ private struct WatchCodeField: View {
                 .accessibilityHidden(true)
         }
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: code) { onCodeChange() }
+        .onChange(of: code) { previousCode, _ in onCodeChange(previousCode) }
         .onAppear { isFocused = true }
         #if os(macOS)
         .onChange(of: isFocused) {
