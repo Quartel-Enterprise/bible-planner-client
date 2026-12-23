@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsVa
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -28,6 +30,7 @@ import kotlinx.coroutines.sync.withLock
 class WatchGlancePresenter internal constructor(
     private val isSignedOut: IsSignedOut,
     private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
+    private val observeSettledUserId: ObserveSettledUserId,
     private val observeWatchPlan: ObserveWatchPlan,
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
@@ -79,9 +82,12 @@ class WatchGlancePresenter internal constructor(
 
     private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
 
-    // Why: a session that failed to refresh has no user id, but isn't signed out, so the id only says when to look again.
+    /*
+     * Why: a session that failed to refresh has no user id, but isn't signed out, so the ids only say when to look again.
+     * The settled one tells the sign-out that comes after such a failure, when the other is already null.
+     */
     private fun observeUiState(): Flow<WatchGlanceUiState> = combine(
-        observeAuthenticatedUserId(),
+        merge(observeAuthenticatedUserId(), observeSettledUserId()),
         observeWatchPlan(),
     ) { _, plan ->
         if (isSignedOut()) {

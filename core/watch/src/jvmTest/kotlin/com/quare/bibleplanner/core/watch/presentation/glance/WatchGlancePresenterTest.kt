@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.watch.fake.planStatus
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.joinAll
@@ -54,6 +55,7 @@ internal class WatchGlancePresenterTest {
     private lateinit var dayRepository: FakeDayRepository
     private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
     private lateinit var userId: MutableStateFlow<String?>
+    private val settledUserId = MutableSharedFlow<String?>()
     private var isSignedOut = false
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
@@ -507,6 +509,22 @@ internal class WatchGlancePresenterTest {
 
     // A session whose refresh failed has no authenticated user, but it isn't signed out: the glance stays as it is.
     @Test
+    fun `GIVEN a session that failed to refresh WHEN the account is signed out THEN asks for a new drawing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+            runCurrent()
+
+            // When
+            isSignedOut = true
+            settledUserId.emit(null)
+            runCurrent()
+
+            // Then
+            assertEquals(2, changes.size)
+        }
+
+    @Test
     fun `GIVEN a drawn glance WHEN the session fails to refresh offline THEN emits nothing new`() =
         runTest(testDispatcher) {
             // Given
@@ -662,6 +680,7 @@ internal class WatchGlancePresenterTest {
         presenter = WatchGlancePresenter(
             isSignedOut = { this@WatchGlancePresenterTest.isSignedOut },
             observeAuthenticatedUserId = { this@WatchGlancePresenterTest.userId },
+            observeSettledUserId = { settledUserId },
             observeWatchPlan = if (isPlanReadFromDatabase) {
                 ObserveWatchPlanUseCase(
                     planRepository = planRepository,
