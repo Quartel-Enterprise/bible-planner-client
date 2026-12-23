@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl
 
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.domain.repository.ChapterStudyRepository
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import kotlinx.coroutines.flow.first
 
