@@ -11,7 +11,6 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.today.toTodayUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.DatePeriod
@@ -38,22 +37,18 @@ class WatchGlanceTimelinePresenter internal constructor(
             .map { },
     )
 
-    suspend fun loadDays(): List<WatchGlanceDay> = glancePresenter.loadUiState().toDays()
+    suspend fun loadDays(): List<WatchGlanceDay> = glancePresenter.loadPlanOrNull().toDays()
 
     suspend fun loadDaysAfterMarking(day: PlanDayLocationModel): List<WatchGlanceDay> =
-        glancePresenter.loadUiStateAfterMarking(day).toDays()
+        glancePresenter.loadPlanAfterMarkingOrNull(day).toDays()
 
-    private suspend fun WatchGlanceUiState.toDays(): List<WatchGlanceDay> = when (this) {
-        WatchGlanceUiState.NotConnected -> listOf(
-            WatchGlanceDay(
-                date = getToday(),
-                uiState = this,
-                planProgress = 0.0,
-            ),
-        )
-
-        is WatchGlanceUiState.Connected -> observeWatchPlan().first().toGlanceDays()
-    }
+    private fun WatchPlanModel?.toDays(): List<WatchGlanceDay> = this?.toGlanceDays() ?: listOf(
+        WatchGlanceDay(
+            date = getToday(),
+            uiState = WatchGlanceUiState.NotConnected,
+            planProgress = 0.0,
+        ),
+    )
 
     private fun getToday(): LocalDate =
         localDateTimeProvider.getLocalDateTime(currentTimestampProvider.getCurrentTimestamp()).date
