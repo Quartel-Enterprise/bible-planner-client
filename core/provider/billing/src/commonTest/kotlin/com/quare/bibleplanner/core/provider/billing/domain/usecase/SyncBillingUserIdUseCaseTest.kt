@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.installattribution.domain.model.InstallCampaign
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.GetAppInstanceId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -72,30 +73,127 @@ class SyncBillingUserIdUseCaseTest {
         assertNull(billingUserAccount.firebaseAppInstanceIds.single())
     }
 
+    @Test
+    fun `GIVEN an install campaign WHEN syncing THEN attaches it to the customer`() = runTest {
+        // Given
+        val campaign = InstallCampaign(
+            source = "download_page",
+            name = "getsemani-folder",
+        )
+        val useCase = createUseCase(
+            userId = "user-1",
+            installCampaign = campaign,
+        )
+
+        // When
+        backgroundScope.launch { useCase() }
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(campaign), billingUserAccount.installCampaigns)
+    }
+
+    @Test
+    fun `GIVEN an install campaign WHEN signing in and out THEN attaches it to each customer`() = runTest {
+        // Given
+        val userId = MutableStateFlow<String?>(null)
+        val useCase = createUseCase(
+            userId = userId,
+            installCampaign = InstallCampaign(
+                source = "download_page",
+                name = "getsemani-folder",
+            ),
+        )
+        backgroundScope.launch { useCase() }
+        runCurrent()
+
+        // When
+        userId.value = "user-1"
+        runCurrent()
+        userId.value = null
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                "logOut",
+                "campaign getsemani-folder",
+                "logIn user-1",
+                "campaign getsemani-folder",
+                "logOut",
+                "campaign getsemani-folder",
+            ),
+            actual = billingUserAccount.calls,
+        )
+    }
+
+    @Test
+    fun `GIVEN no install campaign WHEN syncing THEN attaches none`() = runTest {
+        // Given
+        val useCase = createUseCase(
+            userId = "user-1",
+            installCampaign = null,
+        )
+
+        // When
+        backgroundScope.launch { useCase() }
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), billingUserAccount.installCampaigns)
+    }
+
     private fun createUseCase(
         userId: String?,
         appInstanceId: String? = "app-instance-id",
+        installCampaign: InstallCampaign? = null,
+    ): SyncBillingUserIdUseCase = createUseCase(
+        userId = MutableStateFlow(userId),
+        appInstanceId = appInstanceId,
+        installCampaign = installCampaign,
+    )
+
+    private fun createUseCase(
+        userId: MutableStateFlow<String?>,
+        appInstanceId: String? = "app-instance-id",
+        installCampaign: InstallCampaign? = null,
     ): SyncBillingUserIdUseCase = SyncBillingUserIdUseCase(
-        observeSettledUserId = { MutableStateFlow(userId) },
+        observeSettledUserId = { userId },
         getAppInstanceId = GetAppInstanceId { appInstanceId },
+        getInstallCampaign = { installCampaign },
         billingUserAccount = billingUserAccount,
     )
 
     private class FakeBillingUserAccount : BillingUserAccount {
         val loggedInUserIds = mutableListOf<String>()
         val firebaseAppInstanceIds = mutableListOf<String?>()
+        val calls = mutableListOf<String>()
+        val installCampaigns = mutableListOf<InstallCampaign>()
         var logOutCount = 0
 
         override suspend fun logIn(userId: String) {
             loggedInUserIds += userId
+            calls += "logIn $userId"
         }
 
         override suspend fun logOut() {
             logOutCount++
+            calls += "logOut"
         }
 
         override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {
             firebaseAppInstanceIds += firebaseAppInstanceId
+        }
+
+        override fun setInstallCampaign(
+            source: String?,
+            name: String,
+        ) {
+            installCampaigns += InstallCampaign(
+                source = source,
+                name = name,
+            )
+            calls += "campaign $name"
         }
     }
 }

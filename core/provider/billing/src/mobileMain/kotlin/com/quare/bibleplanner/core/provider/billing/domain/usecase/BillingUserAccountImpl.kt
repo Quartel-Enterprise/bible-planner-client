@@ -18,4 +18,12 @@ internal class BillingUserAccountImpl(
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {
         purchases.setFirebaseAppInstanceID(firebaseAppInstanceId)
     }
+
+    override fun setInstallCampaign(
+        source: String?,
+        name: String,
+    ) {
+        source?.let(purchases::setMediaSource)
+        purchases.setCampaign(name)
+    }
 }

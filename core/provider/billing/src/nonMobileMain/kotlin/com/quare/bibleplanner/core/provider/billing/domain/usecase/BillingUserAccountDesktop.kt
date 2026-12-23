@@ -14,4 +14,9 @@ internal class BillingUserAccountDesktop(
     }
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {}
+
+    override fun setInstallCampaign(
+        source: String?,
+        name: String,
+    ) {}
 }

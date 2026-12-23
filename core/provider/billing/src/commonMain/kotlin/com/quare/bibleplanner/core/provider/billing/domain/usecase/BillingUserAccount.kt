@@ -6,4 +6,9 @@ interface BillingUserAccount {
     suspend fun logOut()
 
     fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?)
+
+    fun setInstallCampaign(
+        source: String?,
+        name: String,
+    )
 }

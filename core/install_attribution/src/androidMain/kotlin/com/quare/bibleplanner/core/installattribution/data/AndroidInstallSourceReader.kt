@@ -29,6 +29,8 @@ internal class AndroidInstallSourceReader(
         )
     }
 
+    suspend fun readReferrer(): String? = withContext(Dispatchers.IO) { readInstallReferrer() }
+
     private suspend fun readInstallReferrer(): String? {
         val client = InstallReferrerClient.newBuilder(context).build()
         return try {

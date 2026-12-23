@@ -8,4 +8,9 @@ internal class SignedOutBillingUserAccount : BillingUserAccount {
     override suspend fun logOut() {}
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {}
+
+    override fun setInstallCampaign(
+        source: String?,
+        name: String,
+    ) {}
 }
