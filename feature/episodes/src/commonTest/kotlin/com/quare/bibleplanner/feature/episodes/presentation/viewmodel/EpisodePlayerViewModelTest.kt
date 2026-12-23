@@ -15,6 +15,8 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -45,7 +47,6 @@ import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -62,7 +63,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper

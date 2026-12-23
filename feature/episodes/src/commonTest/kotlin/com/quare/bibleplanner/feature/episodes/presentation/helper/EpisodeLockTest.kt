@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.feature.episodes.episode
 import kotlin.test.Test
 import kotlin.test.assertFalse

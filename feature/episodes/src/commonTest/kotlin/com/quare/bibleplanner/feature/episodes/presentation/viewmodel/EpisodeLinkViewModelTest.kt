@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -20,7 +21,6 @@ import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel

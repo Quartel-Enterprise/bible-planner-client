@@ -6,12 +6,12 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.languageDetails
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback

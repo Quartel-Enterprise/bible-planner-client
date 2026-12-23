@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.feature.episodes.domain.model
+package com.quare.bibleplanner.core.episodes.domain.model
 
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.book.BookId
 
 sealed interface EpisodeCatalogModel {

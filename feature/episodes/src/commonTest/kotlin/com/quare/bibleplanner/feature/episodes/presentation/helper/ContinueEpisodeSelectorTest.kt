@@ -1,12 +1,13 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import kotlin.test.Test

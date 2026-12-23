@@ -1,7 +1,11 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -16,18 +20,14 @@ import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.illustratedEpisode
-import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress

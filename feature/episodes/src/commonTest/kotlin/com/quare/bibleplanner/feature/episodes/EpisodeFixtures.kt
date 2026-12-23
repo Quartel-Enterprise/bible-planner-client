@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineCueModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
@@ -18,7 +19,6 @@ import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

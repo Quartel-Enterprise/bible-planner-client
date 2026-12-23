@@ -1,10 +1,9 @@
-package com.quare.bibleplanner.feature.episodes.presentation.model
+package com.quare.bibleplanner.core.episodes.domain.model
 
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 
-internal data class ContinueEpisodeModel(
+data class ContinueEpisodeModel(
     val bookId: BookId,
     val episode: EpisodeModel,
     val kind: ContinueEpisodeKind,

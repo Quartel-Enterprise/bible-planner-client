@@ -3,17 +3,13 @@ package com.quare.bibleplanner.feature.episodes.di
 import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
-import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
-import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
-import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
@@ -40,7 +36,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoice
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
@@ -63,18 +58,14 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val featureEpisodesModule = module {
-    factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
     factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
     factoryOf(::ObserveSavedFirstBookSeriesUseCase).bind<ObserveSavedFirstBookSeries>()
     factory { LoadEpisodeBookNames { getBookNames() } }
     factoryOf(::EpisodeLocaleObserver)
-    factoryOf(::EpisodeLanguagePicker)
     factoryOf(::EpisodePlayerSavedSettings)
     factoryOf(::EpisodePlayerShortcutEditor)
     factory { EpisodePlayerShortcutKeysResolver(isEpisodeVolumeInPlayer) }
     factoryOf(::EpisodePlayerLineSeeker)
-    factoryOf(::SeriesProgressSummarizer)
-    factoryOf(::ContinueEpisodeSelector)
     factoryOf(::EpisodePartGrouper)
     factoryOf(::EpisodeRowMapper)
     factoryOf(::EpisodeCatalogSearcher)

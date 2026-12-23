@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel

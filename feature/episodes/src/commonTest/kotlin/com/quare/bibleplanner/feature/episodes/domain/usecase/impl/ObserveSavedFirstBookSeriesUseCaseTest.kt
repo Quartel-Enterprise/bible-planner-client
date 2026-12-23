@@ -3,12 +3,12 @@ package com.quare.bibleplanner.feature.episodes.domain.usecase.impl
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.FakeEpisodeProgressRepository
 import com.quare.bibleplanner.feature.episodes.FakeEpisodesRepository
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.series

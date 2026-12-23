@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.episodes.domain.resolver
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -7,7 +7,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 
 // Why: an episode not recorded in the app's language plays in English, the language every series is made in first.
-internal class EpisodeLanguagePicker {
+class EpisodeLanguagePicker {
     fun findLanguageOrNull(
         episode: EpisodeModel,
         appLanguage: Language,

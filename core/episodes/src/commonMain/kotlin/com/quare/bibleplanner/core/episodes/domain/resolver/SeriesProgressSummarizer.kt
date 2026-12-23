@@ -1,11 +1,11 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.episodes.domain.resolver
 
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.feature.episodes.domain.model.publishedEpisodeNumbers
-import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesProgressSummaryModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.SeriesProgressSummaryModel
+import com.quare.bibleplanner.core.episodes.domain.model.publishedEpisodeNumbers
 
 // Why: counts the published episodes heard to the end in any language, so a later episode doesn't lower the percent.
-internal class SeriesProgressSummarizer {
+class SeriesProgressSummarizer {
     fun calculateSummary(seriesProgress: EpisodeSeriesProgressModel): SeriesProgressSummaryModel = buildSummary(
         seriesProgress = seriesProgress,
         heardEpisodes = emptySet(),
