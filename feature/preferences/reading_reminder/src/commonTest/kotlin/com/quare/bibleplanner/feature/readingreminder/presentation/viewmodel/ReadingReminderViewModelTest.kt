@@ -144,6 +144,27 @@ internal class ReadingReminderViewModelTest {
         }
 
     @Test
+    fun `GIVEN the prompt still opening WHEN the switch is tapped again THEN asks only once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = NotificationPermissionStatus.CAN_ASK,
+                promptGate = CompletableDeferred(),
+            )
+
+            // When
+            viewModel.onEvent(ReadingReminderUiEvent.OnToggleClick(isNewValueOn = true))
+            viewModel.onEvent(ReadingReminderUiEvent.OnToggleClick(isNewValueOn = true))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = 1,
+                actual = notifications.promptCount,
+            )
+        }
+
+    @Test
     fun `GIVEN the permission can be asked for WHEN the person allows it THEN stores the reminder on`() =
         runTest(testDispatcher) {
             // Given

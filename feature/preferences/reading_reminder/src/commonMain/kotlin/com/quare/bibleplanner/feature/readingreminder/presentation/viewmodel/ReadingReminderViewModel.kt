@@ -17,6 +17,7 @@ import com.quare.bibleplanner.feature.readingreminder.presentation.factory.Readi
 import com.quare.bibleplanner.feature.readingreminder.presentation.model.ReadingReminderUiAction
 import com.quare.bibleplanner.feature.readingreminder.presentation.model.ReadingReminderUiEvent
 import com.quare.bibleplanner.feature.readingreminder.presentation.model.ReadingReminderUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,6 +48,9 @@ class ReadingReminderViewModel internal constructor(
      * it as blocked, and the next one asks again.
      */
     private var isPromptExhausted = false
+
+    // Why: a second tap before the system prompt shows would launch another one, leaving the first never answered.
+    private var toggleJob: Job? = null
 
     val uiState: StateFlow<ReadingReminderUiState> = uiStateFactory
         .create(
@@ -83,7 +87,8 @@ class ReadingReminderViewModel internal constructor(
     }
 
     private fun toggle(isNewValueOn: Boolean) {
-        viewModelScope.launch {
+        if (toggleJob?.isActive == true) return
+        toggleJob = viewModelScope.launch {
             val isEnabled = isNewValueOn && isNotificationAllowed()
             // Why: a refused prompt keeps what was stored, a reminder that may only be waiting for the permission.
             if (isEnabled || !isNewValueOn) setReadingReminderEnabled(isEnabled)
