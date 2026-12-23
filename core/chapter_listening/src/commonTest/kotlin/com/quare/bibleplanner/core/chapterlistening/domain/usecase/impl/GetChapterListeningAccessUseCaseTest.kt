@@ -317,15 +317,11 @@ internal class GetChapterListeningAccessUseCaseTest {
             // Given
             prepareScenario(
                 dailyLimit = 0,
-                freeDailyLimit = 1,
+                freeDailyLimit = 0,
                 accountStatus = createStatus(
                     freeRemainingToday = 1,
                     hasRewardedUnlocks = false,
                 ),
-            )
-            unlockRepository.addUnlock(
-                chapter = genesisOne,
-                source = ListeningUnlockSource.FREE,
             )
 
             // When
