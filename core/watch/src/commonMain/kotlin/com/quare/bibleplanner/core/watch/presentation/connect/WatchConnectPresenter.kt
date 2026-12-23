@@ -112,9 +112,17 @@ class WatchConnectPresenter internal constructor(
         accountState: WatchAccountState,
     ): WatchConnectUiState = when {
         isSignedIn == true -> WatchConnectUiState.SignedIn
-        isSignedIn == null && isSessionLate && accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.SignedIn
-        isSignedIn == null || accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.Loading
+
+        accountState == WatchAccountState.CONNECTED -> if (isSignedIn == null && isSessionLate) {
+            WatchConnectUiState.SignedIn
+        } else {
+            WatchConnectUiState.Loading
+        }
+
+        isSignedIn == null -> WatchConnectUiState.Loading
+
         accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
+
         else -> WatchConnectUiState.Welcome
     }
 
