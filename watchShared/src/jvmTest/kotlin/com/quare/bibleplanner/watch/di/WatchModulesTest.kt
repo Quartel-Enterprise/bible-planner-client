@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
@@ -75,6 +77,8 @@ internal class WatchModulesTest {
             WatchTodayPresenter::class,
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,
+            WatchGlancePresenter::class,
+            WatchGlanceTimelinePresenter::class,
         )
         val definedTypes = flatten(watchModules)
             .flatMap { module -> module.mappings.values }

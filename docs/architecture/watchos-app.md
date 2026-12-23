@@ -48,10 +48,15 @@ Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
 | Target | Folder | Bundle id |
 |---|---|---|
 | `watchApp` | `iosApp/watchApp` | `com.quare.bibleplanner.BiblePlanner.watchkitapp` |
-| `watchWidgets`, its complications | `iosApp/watchWidgets` | `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets` |
+| `watchWidgets`, its complications and Smart Stack widget | `iosApp/watchWidgets` | `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets` |
 
 A build phase of `watchApp` builds `WatchShared` with Gradle, as the iPhone app's does with `Shared`. The widgets link
 no Kotlin: an extension gets little memory, and the app hands them what they draw.
+
+Both targets name the App Group `group.com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp` in their entitlements
+and their `Info.plist`, `TEAM_ID` being empty unless `Config.xcconfig` sets it, as in the bundle ids. It has to
+exist in the Apple Developer account, and be in both provisioning profiles, before a signed build. Unsigned, there is no
+shared folder, and the widgets keep asking to connect the account.
 
 **The iPhone app doesn't embed the watch app yet**, so no release ships it. The release would fail to export an app with a
 target it has no profile for. So embedding needs the two bundle ids and their provisioning profiles in the Apple Developer
@@ -68,8 +73,9 @@ SwiftUI and ends it when the screen leaves.
   changes the page.
 - **The day** is pushed on the home's `NavigationStack`, and **Day complete** covers the whole screen for a moment.
 
-Its text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
-language the way Kotlin does for the books' names. `scripts/check_ios_translations.py` checks both apps' tables.
+The app's text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
+language the way Kotlin does for the books' names. `scripts/check_ios_translations.py` checks the tables
+of both apps and of the widgets.
 
 ## Marks and sync
 
@@ -77,10 +83,28 @@ A mark goes to the watch's database at once, and `WatchSyncScheduler` syncs it, 
 after a failure. watchOS has no job that waits for the network with the app closed, as `WorkManager` does on Wear OS. So
 when the app leaves the screen with a sync pending, `WatchBackgroundSync` asks the system for a background refresh. The
 system grants few of them, and mostly to an app with a complication on the watch face: without one, the marks go up the
-next time the app opens.
+next time the app opens. While one of its widgets shows someone's reading, it also asks for a refresh every hour, which brings what was
+read on another device.
 
 `WatchApp` tells `AppForegroundStateHolder` when the app is on screen, which opens realtime and asks for a sync, as on
 Wear OS.
+
+## The widgets
+
+`TodayWidget` is the Smart Stack's widget and every complication: the rectangular one, which the Smart Stack draws with the
+"Mark as read" button, the circular and corner ones, with the day's number inside the plan's progress, and the inline one.
+Without an account the small ones show the app's icon.
+
+- **What they draw.** `WatchGlanceTimelinePresenter` in `:core:watch` answers today and the six days after it, as if
+  nothing else were read, because today's reading changes at midnight with the app closed. `WatchGlancePublisher` turns it
+  into text and writes it to `WatchGlanceStore`, a file in the App Group, whenever the plan or the account changes and
+  after each background refresh. It asks for new timelines only when
+  the file changed, since the system grants few a day, and each time the app is on screen, when they cost nothing.
+- **Marking.** `MarkReadingIntent` runs in the app's process, started in the background if needed, because only the app has
+  the database. watchOS 27 has a property for it. Before that, conforming to `ForegroundContinuableIntent` is what
+  does it, and the app never comes to the front.
+
+The files in `iosApp/watchWidgets/Shared` belong to both targets.
 
 ## Giving a module the watch targets
 

@@ -61,6 +61,7 @@ import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisode
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiStateMapper
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningDayMapper
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiStateMapper
@@ -120,6 +121,7 @@ val watchModule = module {
     factoryOf(::WatchChapterPresenter)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchGlancePresenter)
+    factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
     // Why: these two are written out because rowIndex may be null, which factoryOf can't tell from a missing parameter.

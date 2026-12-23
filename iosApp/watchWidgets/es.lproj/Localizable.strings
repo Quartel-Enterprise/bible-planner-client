@@ -1,0 +1,5 @@
+"widget_name" = "Lectura de hoy";
+"widget_description" = "Mira la lectura de hoy y márcala como leída.";
+"connect_account" = "Conecta tu cuenta";
+"connect_account_note" = "Toca para ver la lectura de hoy.";
+"Mark as read" = "Marcar como leído";
