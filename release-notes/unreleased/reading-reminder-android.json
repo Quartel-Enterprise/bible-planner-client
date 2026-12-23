@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android"],
+      "text": {
+        "en": "You can now get a daily reading reminder at the time you choose, only when today's reading isn't marked yet. Turn it on in Profile, under Reading reminder.",
+        "pt": "Agora você pode receber um lembrete diário no horário que escolher, só quando a leitura de hoje ainda não foi marcada. Ative em Perfil, em Lembrete de leitura.",
+        "es": "Ahora puedes recibir un recordatorio diario a la hora que elijas, solo cuando la lectura de hoy aún no está marcada. Actívalo en Perfil, en Recordatorio de lectura."
+      }
+    }
+  ]
+}

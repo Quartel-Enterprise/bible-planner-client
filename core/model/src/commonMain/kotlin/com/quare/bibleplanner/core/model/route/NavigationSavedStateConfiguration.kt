@@ -64,6 +64,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(RenameDeviceNavRoute::class, RenameDeviceNavRoute.serializer())
             subclass(ReleaseNotesNavRoute::class, ReleaseNotesNavRoute.serializer())
             subclass(LegalDocumentNavRoute::class, LegalDocumentNavRoute.serializer())
+            subclass(ReadingReminderNavRoute::class, ReadingReminderNavRoute.serializer())
             subclass(StudySuggestionNavRoute::class, StudySuggestionNavRoute.serializer())
             subclass(SubscriptionDetailsNavRoute::class, SubscriptionDetailsNavRoute.serializer())
             subclass(ThemeNavRoute::class, ThemeNavRoute.serializer())

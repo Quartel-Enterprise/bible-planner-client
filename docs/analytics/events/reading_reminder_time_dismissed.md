@@ -1,0 +1,21 @@
+# reading_reminder_time_dismissed
+
+**Tier:** P2 | **Domain:** Settings
+
+Captures the user leaving the reminder's time picker without choosing a time.
+
+## When it fires
+
+The user cancels or dismisses the reminder's time picker.
+
+## Trigger source
+
+`feature/preferences/reading_reminder/.../presentation/model/ReadingReminderUiEvent.kt` — `ReadingReminderUiEvent.OnTimePickerDismiss`, emitted automatically.
+
+## Parameters
+
+None beyond the standard context.
+
+## Notes
+
+- Pairs with [reading_reminder_time_changed](reading_reminder_time_changed.md), the confirmed outcome.
