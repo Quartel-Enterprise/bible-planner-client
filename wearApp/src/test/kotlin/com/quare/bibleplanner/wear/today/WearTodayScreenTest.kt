@@ -12,6 +12,7 @@ import com.quare.bibleplanner.wear.passage
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class WearTodayScreenTest : WearScreenTest() {
     private val events = mutableListOf<WatchTodayUiEvent>()
@@ -57,7 +58,7 @@ class WearTodayScreenTest : WearScreenTest() {
     }
 
     @Test
-    fun `GIVEN the largest text WHEN marking the reading THEN the button is still there`() {
+    fun `GIVEN the largest text WHEN marking the reading THEN the passage and the button both fit`() {
         // Given
         RuntimeEnvironment.setFontScale(LARGEST_FONT_SCALE)
         prepareScenario(reading(PlanMode.OnTrack))
@@ -66,6 +67,8 @@ class WearTodayScreenTest : WearScreenTest() {
         clickOn("Mark as read")
 
         // Then
+        assertFitsRoundScreen("Genesis 3")
+        assertTrue(getBounds("Genesis 3").bottom <= getBounds("Mark as read").top)
         assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnMarkAsReadClick), events)
     }
 

@@ -5,6 +5,7 @@ import com.bibleplanner.buildlogic.javaVersion
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesTask
+import java.time.Duration
 
 // The Wear OS app: see docs/architecture/wear-app.md.
 plugins {
@@ -94,6 +95,12 @@ configureKotlinJvmTarget()
 
 // Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
 android.testOptions.unitTests.isIncludeAndroidResources = true
+
+tasks.withType<Test>().configureEach {
+    // Why: a screen that never goes idle fails here instead of holding CI's build job, and the heap fits its runner.
+    maxHeapSize = "2g"
+    timeout = Duration.ofMinutes(15)
+}
 
 /*
  * Why: the watch is the same Firebase app as the phone (same application id), so both read one file. Set per variant,

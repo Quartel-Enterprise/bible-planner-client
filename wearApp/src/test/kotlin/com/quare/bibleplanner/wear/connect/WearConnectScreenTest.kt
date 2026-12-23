@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.wear.connect
 
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiEvent
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.wear.WearScreenTest
@@ -56,7 +58,8 @@ class WearConnectScreenTest : WearScreenTest() {
         compose.waitForIdle()
 
         // Then
-        compose.onNodeWithText("482 913").assertIsDisplayed()
+        assertFitsRoundScreen("482 913")
+        assertEquals(1, getLineCount("482 913"))
     }
 
     @Test
@@ -69,6 +72,14 @@ class WearConnectScreenTest : WearScreenTest() {
 
         // Then
         assertEquals(listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnRetryClick), events)
+    }
+
+    private fun getLineCount(text: String): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            getLayout(layouts)
+        }
+        return layouts.single().lineCount
     }
 
     private fun prepareScenario(state: WatchConnectUiState) {
