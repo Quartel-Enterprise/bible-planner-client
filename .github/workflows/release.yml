@@ -20,7 +20,8 @@ name: release
 #      without a new set, App Store Connect copies the previous version's onto
 #      the new one.
 #      A stable release of both phone apps also deploys the website,
-#      web.bibleplanner.app, from the same commit, version and notes.
+#      web.bibleplanner.app, from the same commit, version and notes, without
+#      waiting for the stores.
 #      The builds check out the commit `plan` read, so the code that ships is
 #      the code the version was resolved from. Each job that packs or reads the
 #      release notes first folds that commit's fragments into the bundled JSON
@@ -711,30 +712,26 @@ jobs:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
 
-  # The website, deployed with the stores so web.bibleplanner.app tells the same version: it bakes the
+  # The website, deployed in the stores' run so web.bibleplanner.app gets the same version: it bakes the
   # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled
   # JSON files, so it is built from the commit `plan` read, bumped and with that commit's notes folded, as
   # the store builds are. Public releases of both apps only: a beta, a testing track, a draft Android
   # rollout or an iOS build left unsubmitted never reaches the public site, and a run without both phone apps is a
-  # retry or a test, not a release. It waits for both phone stores to take the build, as
-  # finalize does, so a release that failed on the way never leaves the site telling a version no store
-  # has. The Mac app is not waited on: the site is a release of the phone apps' version either way. Nothing
-  # waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
+  # retry or a test, not a release. It needs only `plan`, so it deploys next to the store builds and is live
+  # before the stores have the version: a macOS runner that takes long or a store job that fails doesn't hold
+  # the site back. Nothing waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
   #
   # Named like web.yml's and web-site.yml's job, since setup-gradle keys the Gradle cache by the job id.
   react:
     name: Web — build and deploy web.bibleplanner.app
-    needs: [plan, android-upload, ios-submit]
+    needs: plan
     if: >-
-      ${{ !cancelled()
-      && inputs.android
+      ${{ inputs.android
       && inputs.ios
       && !inputs.prerelease
       && inputs.track == 'production'
       && inputs.complete_android_release
-      && inputs.submit_for_review
-      && needs.android-upload.result == 'success'
-      && needs.ios-submit.result == 'success' }}
+      && inputs.submit_for_review }}
     runs-on: ubuntu-latest
     environment: Production
     # Shared with web-site.yml, so two deploys to the same Pages project never run at once. GitHub keeps

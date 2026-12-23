@@ -37,8 +37,7 @@ flowchart TD
     D2 --> F[finalize]
     E3 --> F
     M3 -.->|waited for, never blocks| F
-    D2 -->|public release of both phone apps only| W[react<br/>web.bibleplanner.app]
-    E3 --> W
+    G -->|approved, public release of both phone apps only| W[react<br/>web.bibleplanner.app]
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
     F2 --> F3([Publish GitHub Release X.Y.Z])
@@ -59,7 +58,7 @@ flowchart TD
 | `macos-upload` | macOS | yes | Uploads the `.pkg` to the macOS platform of the iOS app's App Store Connect record — the binary only |
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
 | `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
-| `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
+| `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review). Needs only `plan`, so the site is live before the stores have the version, and a store job that is slow or fails doesn't hold it: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
 
@@ -90,6 +89,12 @@ The jobs that depend on the retried one run again after it. Four of them are bui
   back to the upload.
 - `finalize` does nothing once the GitHub release is published, so a retry that comes after the
   release was tagged — a retried review submission, say — does not try to tag it a second time.
+
+`react` doesn't wait for the stores, so when a store job fails the site already tells the new version, and
+stays that way until the release is finished: re-run the failed jobs, or merge the fix and start a new run, which
+deploys the site again. To take the site back meanwhile, roll the `bible-planner-web` project back to its previous
+deployment in Cloudflare Pages. If the release is dropped, `web-site.yml` publishes `main`, which still has
+the previous version.
 
 `site-release-notes` runs again after `finalize` too, and sends nothing the site already has; it can
 also be run on its own ([The site's release notes](#the-sites-release-notes)).
@@ -454,8 +459,9 @@ secrets, unchanged.
 
 ## Approval gate
 
-The `android`, `ios` and `macos` jobs target the `Production` GitHub Environment, which has **required
-reviewers**. The run pauses before those jobs until a reviewer approves it. Because `plan` has
+The `android`, `ios` and `macos` jobs, and the website's `react`, target the `Production` GitHub Environment,
+which has **required reviewers**. The run pauses before those jobs until a reviewer approves it, all of them at
+once. Because `plan` has
 already run, the reviewer can see the resolved version in the run summary before approving.
 
 To use a different version than the one resolved, **reject** the run and start a new one with

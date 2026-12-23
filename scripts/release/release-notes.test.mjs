@@ -605,22 +605,20 @@ describe("the release workflow", () => {
     for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios|mac) (build|submit)/.test(text), false, name);
   });
 
-  test("deploys the website only for a public release of both apps, once both stores took the build", () => {
+  test("deploys the website only for a public release of both apps, without waiting for the stores", () => {
     const job = jobs.react;
-    assert.match(job, /needs: \[plan, android-upload, ios-submit\]/);
-    for (const condition of [
-      "!cancelled()",
-      "inputs.android",
-      "inputs.ios",
+    assert.match(job, /\n    needs: plan\n/);
+    assert.equal(/needs\.(android|ios|macos)-/.test(job), false);
+    // No status check function: the implicit success() keeps it from deploying after a failed plan, with no version.
+    const terms = /\n    if: >-\n      \$\{\{ ([\s\S]+?) \}\}\n/.exec(job)[1].split(/\s*&&\s*/).sort();
+    assert.deepEqual(terms, [
       "!inputs.prerelease",
-      "inputs.track == 'production'",
+      "inputs.android",
       "inputs.complete_android_release",
+      "inputs.ios",
       "inputs.submit_for_review",
-      "needs.android-upload.result == 'success'",
-      "needs.ios-submit.result == 'success'",
-    ]) {
-      assert.ok(job.includes(condition), condition);
-    }
+      "inputs.track == 'production'",
+    ]);
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
   });
 
