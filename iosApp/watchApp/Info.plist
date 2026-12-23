@@ -6,6 +6,10 @@
 	<string>group.com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp</string>
 	<key>CFBundleDisplayName</key>
 	<string>Bible Planner</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>

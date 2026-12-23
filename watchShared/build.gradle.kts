@@ -26,8 +26,10 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.books)
+            implementation(projects.core.chapterListening)
             implementation(projects.core.date)
             implementation(projects.core.devices)
+            implementation(projects.core.episodes)
             api(projects.core.model)
             implementation(projects.core.network)
             implementation(projects.core.plan)
@@ -73,6 +75,8 @@ kotlin {
             implementation(libs.supabase.functions)
             implementation(libs.androidx.room.runtime)
             implementation(libs.ktor.client.core)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.io.core)
         }
     }
 }

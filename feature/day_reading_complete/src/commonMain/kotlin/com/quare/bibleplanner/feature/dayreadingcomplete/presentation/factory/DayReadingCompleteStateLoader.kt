@@ -5,8 +5,8 @@ import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyQuotaUseCa
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.ClassifyDayTimingUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetScheduledDay
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.usecase.ResolveStudyCtaStateUseCase
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState

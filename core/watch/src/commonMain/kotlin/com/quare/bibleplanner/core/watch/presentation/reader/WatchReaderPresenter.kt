@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.domain.model.toChapterNumber
+import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
+import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -49,6 +51,7 @@ class WatchReaderPresenter internal constructor(
     private val downloadChapter: DownloadChapter,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val markDayPassage: MarkDayPassage,
+    private val isWatchListeningActive: IsWatchListeningActive,
     private val trackEvent: TrackEvent,
     private val observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
@@ -88,6 +91,7 @@ class WatchReaderPresenter internal constructor(
     fun onEvent(event: WatchReaderUiEvent) {
         when (event) {
             WatchReaderUiEvent.OnReadToggle -> toggleRead()
+            WatchReaderUiEvent.OnListenClick -> openListening()
             WatchReaderUiEvent.OnNextClick -> openNext()
             WatchReaderUiEvent.OnRetryClick -> retry()
         }
@@ -237,6 +241,29 @@ class WatchReaderPresenter internal constructor(
                 source = SOURCE_VALUE,
             )
             if (isDayCompleted) actionChannel.send(WatchReaderUiAction.ShowDayComplete(day))
+        }
+    }
+
+    private fun openListening() {
+        val state = uiState.value as? WatchReaderUiState.Loaded ?: return
+        val isActive = isWatchListeningActive(
+            day = day,
+            segment = state.passage.toListeningSegment(),
+        )
+        trackEvent(
+            name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
+            params = mapOf(
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.IS_ACTIVE to isActive,
+            ),
+        )
+        coroutineScope.launch {
+            actionChannel.send(
+                WatchReaderUiAction.OpenListening(
+                    day = day,
+                    rowIndex = state.position - 1,
+                ),
+            )
         }
     }
 

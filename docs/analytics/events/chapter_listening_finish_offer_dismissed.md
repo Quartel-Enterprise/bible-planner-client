@@ -12,6 +12,8 @@ Tap on the close button of the offer card.
 
 `feature/read/.../presentation/listening/ReadListeningViewModel.kt` — `OnFinishOfferDismissClick`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnDismissClick`.
+
 ## Parameters
 
 None.

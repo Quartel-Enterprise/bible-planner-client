@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.data.repository.PendingPlanChangeRepositoryImpl
 import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.repository.PendingPlanChangeRepository
@@ -11,7 +12,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUse
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUseCaseImpl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisibleFromRemoteConfigUseCase
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChangeUseCase

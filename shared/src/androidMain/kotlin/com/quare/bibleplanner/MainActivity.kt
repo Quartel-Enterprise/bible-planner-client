@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
 
     /*
      * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running,
-     * and so does what the watch opens here (bibleplanner://login, bibleplanner://plans).
+     * and so does what the watch opens here (bibleplanner://login, bibleplanner://plans, bibleplanner://pro).
      * Reopened from Recents, the activity gets the link that first launched it again, which must not play it again.
      */
     private fun handleLink(intent: Intent?) {

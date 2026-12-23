@@ -10,7 +10,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChap
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.FindCachedChapterStudy
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module

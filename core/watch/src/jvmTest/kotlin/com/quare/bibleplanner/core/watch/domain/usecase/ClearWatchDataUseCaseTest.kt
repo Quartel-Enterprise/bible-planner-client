@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDat
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.provider.room.dao.BookDao
+import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ internal class ClearWatchDataUseCaseTest {
     private lateinit var bookDao: BookDao
     private lateinit var planRepository: FakePlanRepository
     private lateinit var watchSyncRepository: FakeWatchSyncRepository
+    private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
     private lateinit var bibleRepository: FakeBibleRepository
     private lateinit var useCase: ClearWatchDataUseCase
     private var syncedWipes = 0
@@ -48,6 +50,7 @@ internal class ClearWatchDataUseCaseTest {
             assertFalse(checkNotNull(bookDao.getBookById(BookId.GEN.name)).isRead)
             assertEquals(1, syncedWipes)
             assertNull(watchSyncRepository.lastSyncTimestamp.value)
+            assertFalse(watchProStatusRepository.isProState.value)
             assertEquals(DEFAULT_VERSION_ID, bibleRepository.selectedVersionId.value)
         }
 
@@ -95,6 +98,7 @@ internal class ClearWatchDataUseCaseTest {
             selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
         )
         watchSyncRepository = FakeWatchSyncRepository(lastSyncTimestamp = 1_000L)
+        watchProStatusRepository = FakeWatchProStatusRepository(isPro = true)
         bibleRepository = FakeBibleRepository(
             bibles = emptyList(),
             selectedVersionId = DEFAULT_VERSION_ID,
@@ -111,6 +115,7 @@ internal class ClearWatchDataUseCaseTest {
                 currentTimestampProvider = { now },
             ),
             watchSyncRepository = watchSyncRepository,
+            watchProStatusRepository = watchProStatusRepository,
         )
     }
 

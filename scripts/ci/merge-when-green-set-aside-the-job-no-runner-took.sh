@@ -40,7 +40,7 @@ mac_alone='(^|/)src/(macos(Arm64)?(Main|Test)|appleTest)/|^iosApp/macosApp/'
 mac_alone+='|^core/(image|provider/billing)/src/appleMain/'
 # What xcode-build alone compiles: the iPhone's own source sets, the widget and the capture UI tests.
 # The files of iosApp/iosApp the Mac's target leaves out are read from the Xcode project, below.
-ios_alone='(^|/)src/ios(Arm64|SimulatorArm64)?Main/|^iosApp/(BibleDownloadWidget|iosAppStoreScreenshots)/'
+ios_alone='(^|/)src/ios(Arm64|SimulatorArm64|AndWatchos)?Main/|^iosApp/(BibleDownloadWidget|iosAppStoreScreenshots)/'
 
 wait_for_it() {
   echo "Not set aside: $1" >&2

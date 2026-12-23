@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.sync.domain.usecase.ClearAllSyncedLocalData
+import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 
 /*
@@ -17,6 +18,7 @@ internal class ClearWatchDataUseCase(
     private val clearAllSyncedLocalData: ClearAllSyncedLocalData,
     private val ensureDefaultPlanStartDate: EnsureDefaultPlanStartDateUseCase,
     private val watchSyncRepository: WatchSyncRepository,
+    private val watchProStatusRepository: WatchProStatusRepository,
 ) : ClearWatchData {
     override suspend fun invoke() {
         clearLocalReadingData()
@@ -24,5 +26,6 @@ internal class ClearWatchDataUseCase(
         clearAllSyncedLocalData()
         ensureDefaultPlanStartDate()
         watchSyncRepository.clearLastSyncTimestamp()
+        watchProStatusRepository.clear()
     }
 }
