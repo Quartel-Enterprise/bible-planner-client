@@ -1,7 +1,9 @@
 import com.bibleplanner.buildlogic.dependJsMainOnWebMain
+import com.bibleplanner.buildlogic.dependWatchosMainOn
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -82,4 +84,5 @@ kotlin {
 
     // Why: the dependsOn edges above turn off the default hierarchy.
     dependJsMainOnWebMain()
+    dependWatchosMainOn(sourceSets["nonMobileMain"])
 }

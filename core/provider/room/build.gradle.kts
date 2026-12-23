@@ -1,5 +1,8 @@
+import com.bibleplanner.buildlogic.includesWatchosDeviceArm64
+
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
 }
@@ -82,6 +85,11 @@ dependencies {
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspMacosArm64", libs.androidx.room.compiler)
+    add("kspWatchosArm64", libs.androidx.room.compiler)
+    add("kspWatchosSimulatorArm64", libs.androidx.room.compiler)
+    if (includesWatchosDeviceArm64) {
+        add("kspWatchosDeviceArm64", libs.androidx.room.compiler)
+    }
     add("kspJvm", libs.androidx.room.compiler)
     add("kspJs", libs.androidx.room.compiler)
 }
