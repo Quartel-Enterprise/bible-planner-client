@@ -18,9 +18,11 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.plan)
             implementation(projects.core.date)
-            implementation(projects.core.utils)
+            implementation(projects.core.devices)
             api(projects.core.sync)
             implementation(projects.core.user)
+            implementation(projects.core.utils)
+            implementation(projects.core.watchLink)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)
 
@@ -32,6 +34,11 @@ kotlin {
 
             // Date
             implementation(libs.kotlinx.datetime)
+
+            // Supabase
+            implementation(project.dependencies.platform(libs.supabase.bom))
+            implementation(libs.supabase.auth)
+            implementation(libs.supabase.realtime)
 
             // DataStore
             implementation(libs.datastore)
@@ -54,6 +61,11 @@ kotlin {
             implementation(projects.core.plan.testing)
             implementation(projects.core.sync.testing)
             implementation(projects.core.provider.dataStore.testing)
+        }
+
+        jvmTest.dependencies {
+            // A Supabase client over a mock engine
+            implementation(libs.ktor.client.mock)
         }
     }
 }

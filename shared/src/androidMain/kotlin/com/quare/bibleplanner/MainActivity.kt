@@ -36,6 +36,8 @@ import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
 import com.quare.bibleplanner.notification.READING_REMINDER_NOTIFICATION_ID
 import com.quare.bibleplanner.notification.getReminderDayOrNull
+import com.quare.bibleplanner.watch.WatchConnectedNotice
+import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
     private val keyboardShortcutsHelper: KeyboardShortcutsHelper by inject()
     private val nativeAppRoot: NativeAppRoot by inject()
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
+    private val watchPhoneLinkOpener: WatchPhoneLinkOpener by inject()
     private val openReminderDay: OpenReminderDay by inject()
 
     override fun attachBaseContext(newBase: Context) {
@@ -61,8 +64,9 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
         // Why: an activity recreated (a theme change, process restored) keeps its intent, which was opened already.
         if (savedInstanceState == null) {
-            handleEpisodeShareLink(intent)
+            handleLink(intent)
             handleReadingReminder(intent)
+            handleWatchConnectedNotice(intent)
         }
 
         setContent {
@@ -99,18 +103,22 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
-        handleEpisodeShareLink(intent)
+        handleLink(intent)
         handleReadingReminder(intent)
+        handleWatchConnectedNotice(intent)
     }
 
     /*
-     * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running.
+     * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running,
+     * and so does what the watch opens here (bibleplanner://login, bibleplanner://plans).
      * Reopened from Recents, the activity gets the link that first launched it again, which must not play it again.
      */
-    private fun handleEpisodeShareLink(intent: Intent?) {
+    private fun handleLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         if (intent.isReopenedFromRecents()) return
-        intent.dataString?.let(episodeShareLinkOpener::open)
+        intent.dataString?.let { url ->
+            if (!episodeShareLinkOpener.open(url)) watchPhoneLinkOpener.open(url)
+        }
     }
 
     private fun handleReadingReminder(intent: Intent?) {
@@ -131,6 +139,16 @@ class MainActivity : ComponentActivity() {
             )
             viewModel.navigator.navigate(BibleVersionSelectorRoute)
         }
+    }
+
+    // Why: this notice only opens the app, and a recreated or reopened activity keeps the intent it was opened with.
+    private fun handleWatchConnectedNotice(intent: Intent?) {
+        if (intent == null || intent.isReopenedFromRecents()) return
+        if (!intent.getBooleanExtra(WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED, false)) return
+        trackEvent(
+            name = AnalyticsEventNames.NOTIFICATION_OPENED,
+            params = mapOf(AnalyticsParams.TYPE to NotificationAnalyticsType.WATCH_CONNECTED),
+        )
     }
 
     private fun Intent.shouldOpenBibleVersionManager(): Boolean =

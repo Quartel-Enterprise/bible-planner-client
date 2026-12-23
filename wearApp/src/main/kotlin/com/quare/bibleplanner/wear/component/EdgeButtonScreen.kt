@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.ButtonColors
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.ScreenScaffold
@@ -20,6 +21,7 @@ import androidx.wear.compose.material3.Text
 internal fun EdgeButtonScreen(
     buttonText: String,
     buttonColors: ButtonColors,
+    isCrownScrollEnabled: Boolean,
     onButtonClick: () -> Unit,
     content: TransformingLazyColumnScope.() -> Unit,
 ) {
@@ -46,8 +48,12 @@ internal fun EdgeButtonScreen(
             contentPadding = contentPadding,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            // Why: the crown switches the home pages this screen is one of, so a long text scrolls by touch only.
-            rotaryScrollableBehavior = null,
+            // Why: on a home page the crown switches the pages, so a long text there scrolls by touch only.
+            rotaryScrollableBehavior = if (isCrownScrollEnabled) {
+                RotaryScrollableDefaults.behavior(columnState)
+            } else {
+                null
+            },
             content = content,
         )
     }

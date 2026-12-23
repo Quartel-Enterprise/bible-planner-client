@@ -2,19 +2,24 @@
 
 **Tier:** P1 | **Domain:** Account
 
-Captures a watch joining the user's account through a code typed on another device.
+Captures a watch joining the user's account, through a code typed on another device or approved by the phone it is paired with.
 
 ## When it fires
 
-The server accepts the code sent from Profile › Connect watch.
+The server accepts the code, sent from Profile › Connect watch or by the paired Android phone on its own.
 
 ## Trigger source
 
-`feature/connect_watch/.../presentation/viewmodel/ConnectWatchViewModel.kt` — success of `ConnectWatchUiEvent.OnConnectClick`
+- `feature/connect_watch/.../presentation/viewmodel/ConnectWatchViewModel.kt` — success of `ConnectWatchUiEvent.OnConnectClick`
+- `androidApp/.../watch/WatchLinkListenerService.kt` — the paired watch's request, approved (`source=paired_phone`)
 
 ## Parameters
 
-None. The watch's name is user content and is intentionally not sent.
+| Name | Type | Example | Description |
+|---|---|---|---|
+| `source` | string | `paired_phone` | Only when the paired phone approved it, with no code typed |
+
+The watch's name is user content and is intentionally not sent.
 
 ## Notes
 

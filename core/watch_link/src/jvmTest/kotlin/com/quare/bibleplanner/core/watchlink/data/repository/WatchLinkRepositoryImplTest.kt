@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watchlink.data.repository
 
 import com.quare.bibleplanner.core.devices.domain.model.CurrentDeviceModel
+import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.watchlink.data.datasource.WatchLinkRemoteDataSource
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkApproveRequestDto
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkApproveResponseDto
@@ -382,6 +383,7 @@ internal class WatchLinkRepositoryImplTest {
                 CurrentDeviceModel(
                     name = DEVICE_NAME,
                     platform = PLATFORM,
+                    formFactor = DeviceFormFactor.WATCH,
                 )
             },
             failureMapper = WatchLinkFailureMapper(),

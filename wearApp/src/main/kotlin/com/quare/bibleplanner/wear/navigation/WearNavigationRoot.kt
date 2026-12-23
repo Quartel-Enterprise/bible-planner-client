@@ -3,6 +3,9 @@ package com.quare.bibleplanner.wear.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -18,6 +21,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
+import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
 import com.quare.bibleplanner.wear.day.WearDayScreen
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteScreen
@@ -78,17 +82,23 @@ internal fun WearNavigationRoot() {
 private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     val presenter = koinViewModel<WearTodayViewModel>().presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
                 is WatchTodayUiAction.OpenDay -> backStack.open(action.day.toDayRoute())
                 is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+                is WatchTodayUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
             }
         }
     }
     WearTodayScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
+    )
+    OpenOnPhoneResultDialog(
+        isOpened = isOpenedOnPhone,
+        onDismiss = { isOpenedOnPhone = null },
     )
 }
 

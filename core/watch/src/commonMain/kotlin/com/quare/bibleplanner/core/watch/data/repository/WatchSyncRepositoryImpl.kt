@@ -22,6 +22,10 @@ internal class WatchSyncRepositoryImpl(
         dataStore.edit { preferences -> preferences[lastSyncKey] = timestamp }
     }
 
+    override suspend fun clearLastSyncTimestamp() {
+        dataStore.edit { preferences -> preferences.remove(lastSyncKey) }
+    }
+
     private companion object {
         const val LAST_SYNC_KEY = "watch_last_sync_timestamp"
     }
