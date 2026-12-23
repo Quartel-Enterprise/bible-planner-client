@@ -10,6 +10,7 @@ enum class ListeningStatusModel {
     VERSION_UNAVAILABLE,
     AUDIO_UNAVAILABLE,
     NARRATION_PAUSED,
+    LIMIT_REACHED,
     NEXT_LOCKED,
     FINISHED,
     ;
@@ -20,5 +21,6 @@ enum class ListeningStatusModel {
             this == NEEDS_SIGN_IN ||
             this == VERSION_UNAVAILABLE ||
             this == AUDIO_UNAVAILABLE ||
-            this == NARRATION_PAUSED
+            this == NARRATION_PAUSED ||
+            this == LIMIT_REACHED
 }

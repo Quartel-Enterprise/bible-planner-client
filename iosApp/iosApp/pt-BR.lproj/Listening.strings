@@ -44,6 +44,8 @@
 "audio_unavailable_body" = "Não foi possível carregar este capítulo agora";
 "narration_paused_title" = "Narração pausada por enquanto";
 "narration_paused_body" = "Novos capítulos voltam no mês que vem. Os já narrados continuam tocando.";
+"limit_reached_title" = "Você já usou a escuta grátis de hoje";
+"limit_reached_body" = "Ela volta amanhã. Com o Pro você ouve quantos capítulos quiser.";
 "verse_reference" = "%1$@ %2$ld:%3$ld";
 "sheet_subtitle" = "Versão %1$@ · %2$ld versículos · %3$@";
 "ai_voice" = "Narrado por vozes geradas por IA";

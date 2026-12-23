@@ -13,10 +13,7 @@ sealed interface ReadListeningUiEvent : UiEvent {
         val source: ListeningEntrySource,
     ) : ReadListeningUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            setOf(
-                AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
-                AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
-            ),
+            AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
         )
     }
 
@@ -61,10 +58,7 @@ sealed interface ReadListeningUiEvent : UiEvent {
 
     data object OnUnlockNextClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            setOf(
-                AnalyticsEventNames.CHAPTER_LISTENING_UNLOCK_CLICKED,
-                AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
-            ),
+            AnalyticsEventNames.CHAPTER_LISTENING_UNLOCK_CLICKED,
         )
     }
 
