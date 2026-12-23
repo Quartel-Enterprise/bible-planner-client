@@ -3,9 +3,9 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.publishedEpisodeNumbers
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.feature.episodes.domain.model.publishedEpisodeNumbers
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 

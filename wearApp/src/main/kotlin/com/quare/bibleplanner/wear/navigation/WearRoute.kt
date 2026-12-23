@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import kotlinx.serialization.Serializable
@@ -33,6 +34,22 @@ internal sealed interface WearRoute : NavKey {
         val dayNumber: Int,
         val readingPlanType: ReadingPlanType,
         val rowIndex: Int?,
+    ) : WearRoute
+
+    @Serializable
+    data object EpisodeList : WearRoute
+
+    @Serializable
+    data class EpisodePlayer(
+        val bookId: BookId,
+        val episodeNumber: Int,
+    ) : WearRoute
+
+    // Why: a chapter outside the plan, as the passage an episode talks about.
+    @Serializable
+    data class Chapter(
+        val bookId: BookId,
+        val chapterNumber: Int,
     ) : WearRoute
 
     @Serializable

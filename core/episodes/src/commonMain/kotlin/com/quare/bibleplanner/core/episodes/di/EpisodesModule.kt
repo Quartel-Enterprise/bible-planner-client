@@ -41,6 +41,9 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRep
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeSeriesAchievementRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
+import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.domain.usecase.ApplyKeptEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
@@ -53,6 +56,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
@@ -72,6 +76,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeListe
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeNotListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveCelebratedEpisodeCountUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadedBooksUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
@@ -107,6 +112,10 @@ val episodesModule = module {
     factoryOf(::EpisodeFailureMapper)
     factoryOf(::EpisodeProgressMapper)
     factoryOf(::TimelineResolver)
+    factoryOf(::EpisodeLanguagePicker)
+    factoryOf(::SeriesProgressSummarizer)
+    factoryOf(::ContinueEpisodeSelector)
+    factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
     factory<EpisodesRemoteDataSource> {
         EpisodesRemoteDataSourceImpl(
             functions = get(),

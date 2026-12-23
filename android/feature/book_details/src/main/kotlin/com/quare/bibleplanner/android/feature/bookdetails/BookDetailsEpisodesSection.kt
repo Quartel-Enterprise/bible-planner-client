@@ -41,9 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer

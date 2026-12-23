@@ -2,20 +2,20 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
+import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
+import com.quare.bibleplanner.core.episodes.testing.progress
+import com.quare.bibleplanner.core.episodes.testing.series
+import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.illustratedEpisode
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
-import com.quare.bibleplanner.feature.episodes.progress
-import com.quare.bibleplanner.feature.episodes.series
-import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

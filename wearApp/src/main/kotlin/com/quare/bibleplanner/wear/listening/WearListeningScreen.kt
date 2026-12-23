@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.VoiceOverOff
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.IconMessageItem
 import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.NoOutputScreen
 import com.quare.bibleplanner.wear.component.ProgressScreen
 
 @Composable
@@ -31,7 +31,8 @@ internal fun WearListeningScreen(
 
         is WatchListeningUiState.NoOutput -> NoOutputScreen(
             isSpeakerOffered = uiState.isSpeakerOffered,
-            onEvent = onEvent,
+            onConnectHeadphonesClick = { onEvent(WatchListeningUiEvent.OnConnectHeadphonesClick) },
+            onUseSpeakerClick = { onEvent(WatchListeningUiEvent.OnUseSpeakerClick) },
         )
 
         is WatchListeningUiState.Preparing -> ProgressScreen(
@@ -58,37 +59,6 @@ internal fun WearListeningScreen(
             state = uiState,
             onEvent = onEvent,
         )
-    }
-}
-
-@Composable
-private fun NoOutputScreen(
-    isSpeakerOffered: Boolean,
-    onEvent: (WatchListeningUiEvent) -> Unit,
-) {
-    EdgeButtonScreen(
-        buttonText = stringResource(R.string.wear_listening_connect_headphones),
-        buttonColors = ButtonDefaults.buttonColors(),
-        isCrownScrollEnabled = true,
-        onButtonClick = { onEvent(WatchListeningUiEvent.OnConnectHeadphonesClick) },
-    ) {
-        item {
-            IconMessageItem(
-                icon = Icons.Default.Headphones,
-                title = stringResource(R.string.wear_listening_no_output_title),
-                message = stringResource(R.string.wear_listening_no_output_message),
-            )
-        }
-        if (isSpeakerOffered) {
-            item {
-                CompactButton(
-                    onClick = { onEvent(WatchListeningUiEvent.OnUseSpeakerClick) },
-                    colors = ButtonDefaults.filledTonalButtonColors(),
-                ) {
-                    Text(text = stringResource(R.string.wear_listening_use_speaker))
-                }
-            }
-        }
     }
 }
 
