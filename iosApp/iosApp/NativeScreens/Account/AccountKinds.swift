@@ -18,6 +18,7 @@ enum DeviceFormFactorKind: String {
     case phone = "PHONE"
     case tablet = "TABLET"
     case computer = "COMPUTER"
+    case watch = "WATCH"
     case unknown = "UNKNOWN"
 
     init?(_ formFactor: DeviceFormFactor) {
