@@ -33,9 +33,11 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayU
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.NotesUpdate
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
@@ -53,10 +55,8 @@ import com.quare.bibleplanner.feature.day.domain.usecase.GetDayDetailsUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.IsChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ShouldBlockAddNotesUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.ToggleChapterReadStatusUseCase
-import com.quare.bibleplanner.feature.day.domain.usecase.UpdateChapterReadStatusUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.UpdateDayReadTimestampWithDateAndTimeUseCase
-import com.quare.bibleplanner.feature.day.fake.InMemoryBibleDatabase
 import com.quare.bibleplanner.feature.day.presentation.factory.DayUiStateFlowFactory
 import com.quare.bibleplanner.feature.day.presentation.mapper.DeleteRouteNotesMapper
 import com.quare.bibleplanner.feature.day.presentation.mapper.ReadDateFormatter
@@ -1156,9 +1156,10 @@ internal class DayViewModelTest {
             ),
             toggleChapterReadStatus = ToggleChapterReadStatusUseCase(
                 calculateChapterReadStatus = IsChapterReadStatusUseCase(getBooks),
-                updateChapterReadStatus = UpdateChapterReadStatusUseCase(
+                updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
                     dayRepository = dayRepository,
-                    markPassagesRead = updatePassageReadStatus,
+                    booksRepository = database.booksRepository,
+                    updatePassageReadStatus = updatePassageReadStatus,
                     getPlansByWeek = getPlansByWeek,
                     currentTimestampProvider = { now },
                 ),

@@ -1,9 +1,5 @@
 package com.quare.bibleplanner.core.plan.domain.usecase
 
-import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsChapterReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsPassageReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdatePassageReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapterReadStatusUseCase
@@ -143,6 +139,53 @@ internal class UpdateDayReadStatusUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a read day WHEN marking it read again THEN keeps its passages read and its reading date`() = runTest {
+        // Given
+        prepareScenario(isBookRead = true)
+
+        // When
+        useCase(
+            weekNumber = 1,
+            dayNumber = 1,
+            isRead = true,
+            readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+        )
+
+        // Then
+        assertTrue(
+            booksRepository.books.value
+                .single()
+                .isRead,
+        )
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an unread day WHEN marking it unread again THEN writes nothing`() = runTest {
+        // Given
+        prepareScenario(isBookRead = false)
+
+        // When
+        useCase(
+            weekNumber = 1,
+            dayNumber = 1,
+            isRead = false,
+            readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+        )
+
+        // Then
+        assertEquals(
+            false,
+            booksRepository.books.value
+                .single()
+                .isRead,
+        )
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
     fun `GIVEN a day missing from the plan WHEN updating it THEN changes nothing`() = runTest {
         // Given
         prepareScenario(isBookRead = false)
@@ -211,20 +254,6 @@ internal class UpdateDayReadStatusUseCaseTest {
                     verseDao = verseDao,
                     currentTimestampProvider = timestampProvider,
                     trackEvent = trackEvent,
-                ),
-                areAllPassagesRead = AreAllPassagesReadUseCase(
-                    IsPassageReadUseCase(
-                        bookDao = bookDao,
-                        chapterDao = chapterDao,
-                        isChapterRead = IsChapterReadUseCase(
-                            chapterDao = chapterDao,
-                            verseDao = verseDao,
-                            isWholeChapterRead = IsWholeChapterReadUseCase(
-                                chapterDao = chapterDao,
-                                verseDao = verseDao,
-                            ),
-                        ),
-                    ),
                 ),
                 updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                     chapterDao = chapterDao,

@@ -27,7 +27,7 @@ submodule instead of being copied into each test source set:
 | Module | Fakes |
 | --- | --- |
 | `:core:books:testing` | `FakeBooksRepository`, `FakeBibleRepository`, `FakeBibleVersionRepository`, `FakeBibleVersionDownloaderFacade` |
-| `:core:plan:testing` | `FakePlanRepository`, `FakeDayRepository` |
+| `:core:plan:testing` | `FakePlanRepository`, `FakeDayRepository`, `InMemoryBibleDatabase` (`jvmTest` only) |
 | `:core:day_study:testing` | `FakeDayStudyRepository`, `FakeDayStudyGenerationCoordinator` |
 | `:core:chapter_study:testing` | `FakeChapterStudyRepository`, `FakeChapterStudyGenerationCoordinator` |
 | `:core:preferences:theme_selection:testing` | `FakeThemeSelectionRepository` |

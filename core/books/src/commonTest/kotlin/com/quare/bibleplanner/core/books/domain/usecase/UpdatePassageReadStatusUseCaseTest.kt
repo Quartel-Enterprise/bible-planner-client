@@ -35,14 +35,6 @@ internal class UpdatePassageReadStatusUseCaseTest {
             chapterDao = database.chapterDao,
             trackEvent = trackEvent,
         )
-        val isChapterRead = IsChapterReadUseCase(
-            chapterDao = database.chapterDao,
-            verseDao = database.verseDao,
-            isWholeChapterRead = IsWholeChapterReadUseCase(
-                chapterDao = database.chapterDao,
-                verseDao = database.verseDao,
-            ),
-        )
         useCase = UpdatePassageReadStatusUseCase(
             updateBookReadStatus = UpdateBookReadStatusUseCase(
                 bookDao = database.bookDao,
@@ -50,13 +42,6 @@ internal class UpdatePassageReadStatusUseCaseTest {
                 verseDao = database.verseDao,
                 currentTimestampProvider = timestampProvider,
                 trackEvent = trackEvent,
-            ),
-            areAllPassagesRead = AreAllPassagesReadUseCase(
-                IsPassageReadUseCase(
-                    bookDao = database.bookDao,
-                    chapterDao = database.chapterDao,
-                    isChapterRead = isChapterRead,
-                ),
             ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = database.chapterDao,
@@ -76,7 +61,10 @@ internal class UpdatePassageReadStatusUseCaseTest {
     @Test
     fun `GIVEN no passages WHEN updating THEN writes nothing`() = runTest {
         // When
-        useCase(emptyList())
+        useCase(
+            passages = emptyList(),
+            isRead = true,
+        )
 
         // Then
         assertTrue(database.chapterReadUpdates.isEmpty())
@@ -84,9 +72,12 @@ internal class UpdatePassageReadStatusUseCaseTest {
     }
 
     @Test
-    fun `GIVEN an unread whole-book passage WHEN updating THEN marks the whole book read`() = runTest {
+    fun `GIVEN an unread whole-book passage WHEN marking it read THEN marks the whole book read`() = runTest {
         // When
-        useCase(passage(bookId = BookId.OBA))
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
 
         // Then
         assertTrue(database.book(BookId.OBA).isRead)
@@ -100,12 +91,18 @@ internal class UpdatePassageReadStatusUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a read whole-book passage WHEN updating THEN marks the whole book unread`() = runTest {
+    fun `GIVEN a read whole-book passage WHEN marking it unread THEN marks the whole book unread`() = runTest {
         // Given
-        useCase(passage(bookId = BookId.OBA))
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
 
         // When
-        useCase(passage(bookId = BookId.OBA))
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = false,
+        )
 
         // Then
         assertFalse(database.book(BookId.OBA).isRead)
@@ -119,16 +116,17 @@ internal class UpdatePassageReadStatusUseCaseTest {
     }
 
     @Test
-    fun `GIVEN whole chapters WHEN updating THEN marks every listed chapter read`() = runTest {
+    fun `GIVEN whole chapters WHEN marking them read THEN marks every listed chapter read`() = runTest {
         // When
         useCase(
-            passage(
+            passage = passage(
                 bookId = BookId.GEN,
                 chapters = listOf(
                     chapter(number = 1),
                     chapter(number = 2),
                 ),
             ),
+            isRead = true,
         )
 
         // Then
@@ -140,10 +138,10 @@ internal class UpdatePassageReadStatusUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a verse range WHEN updating THEN marks only that range read`() = runTest {
+    fun `GIVEN a verse range WHEN marking it read THEN marks only that range read`() = runTest {
         // When
         useCase(
-            passage(
+            passage = passage(
                 bookId = BookId.GEN,
                 chapters = listOf(
                     chapter(
@@ -153,6 +151,7 @@ internal class UpdatePassageReadStatusUseCaseTest {
                     ),
                 ),
             ),
+            isRead = true,
         )
 
         // Then
@@ -167,25 +166,104 @@ internal class UpdatePassageReadStatusUseCaseTest {
     }
 
     @Test
-    fun `GIVEN one passage already read and another unread WHEN updating both THEN marks both read`() = runTest {
+    fun `GIVEN one passage already read and another unread WHEN marking both read THEN marks both read`() = runTest {
         // Given
-        useCase(passage(bookId = BookId.OBA))
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
 
         // When
         useCase(
-            listOf(
+            passages = listOf(
                 passage(bookId = BookId.OBA),
                 passage(
                     bookId = BookId.GEN,
                     chapters = listOf(chapter(number = 1)),
                 ),
             ),
+            isRead = true,
         )
 
         // Then
         assertTrue(database.book(BookId.OBA).isRead)
         assertEquals(
             listOf(1, 2, 3),
+            database.readVerseNumbers(
+                bookId = BookId.GEN,
+                chapterNumber = 1,
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN a read passage WHEN marking it read again THEN it stays read`() = runTest {
+        // Given
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
+
+        // When
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
+
+        // Then
+        assertTrue(database.book(BookId.OBA).isRead)
+        assertEquals(
+            listOf(1, 2),
+            database.readVerseNumbers(
+                bookId = BookId.OBA,
+                chapterNumber = 1,
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN an unread passage WHEN marking it unread again THEN it stays unread`() = runTest {
+        // When
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = false,
+        )
+
+        // Then
+        assertFalse(database.book(BookId.OBA).isRead)
+        assertEquals(
+            emptyList(),
+            database.readVerseNumbers(
+                bookId = BookId.OBA,
+                chapterNumber = 1,
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN one passage read and another unread WHEN marking both unread THEN neither stays read`() = runTest {
+        // Given
+        useCase(
+            passage = passage(bookId = BookId.OBA),
+            isRead = true,
+        )
+
+        // When
+        useCase(
+            passages = listOf(
+                passage(bookId = BookId.OBA),
+                passage(
+                    bookId = BookId.GEN,
+                    chapters = listOf(chapter(number = 1)),
+                ),
+            ),
+            isRead = false,
+        )
+
+        // Then
+        assertFalse(database.book(BookId.OBA).isRead)
+        assertEquals(
+            emptyList(),
             database.readVerseNumbers(
                 bookId = BookId.GEN,
                 chapterNumber = 1,
