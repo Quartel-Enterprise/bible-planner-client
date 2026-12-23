@@ -21,5 +21,8 @@ object WatchLifecycle {
     fun isSyncPending(): Boolean = koin.get<WatchSyncScheduler>().isPending
 
     @Throws(Exception::class)
+    fun hasSentEverything(): Boolean = koin.get<WatchSyncScheduler>().hasSentEverything
+
+    @Throws(Exception::class)
     suspend fun syncInBackground(): Boolean = koin.get<WatchSyncScheduler>().syncInBackground()
 }

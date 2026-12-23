@@ -12,6 +12,8 @@ enum WatchBackgroundSync {
 
     @MainActor
     static func scheduleIfPending() {
+        // A sync with the app open may have sent what an earlier run still owed.
+        if (try? WatchLifecycle.shared.hasSentEverything()) == true { isSyncOwed = false }
         guard (try? WatchLifecycle.shared.isSyncPending()) == true else { return }
         isSyncOwed = true
         schedule(after: firstDelay)

@@ -122,6 +122,38 @@ internal class WatchSyncSchedulerTest {
     }
 
     @Test
+    fun `GIVEN an app that just started WHEN no sync ended yet THEN marks may still be unsent`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertFalse(scheduler.isPending)
+        assertFalse(scheduler.hasSentEverything)
+    }
+
+    @Test
+    fun `GIVEN a sync that ended WHEN another one waits for the network THEN everything is sent only until then`() =
+        runTest {
+            // Given
+            prepareScenario()
+            scheduler()
+            runCurrent()
+            val hasSentAfterSync = scheduler.hasSentEverything
+
+            // When
+            isOnline.value = false
+            scheduler()
+            runCurrent()
+
+            // Then
+            assertTrue(hasSentAfterSync)
+            assertFalse(scheduler.hasSentEverything)
+        }
+
+    @Test
     fun `GIVEN a sync under way WHEN another is requested THEN it replaces the first`() = runTest {
         // Given
         sync = { if (syncCount == 1) awaitCancellation() else SyncOnceResult.COMPLETED }
