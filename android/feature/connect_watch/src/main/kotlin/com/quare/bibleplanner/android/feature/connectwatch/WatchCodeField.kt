@@ -29,7 +29,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiState
 
@@ -73,7 +76,10 @@ internal fun WatchCodeField(
         focusRequester.requestFocus()
     }
     // Why: the cells draw the code, so the text, the cursor and the selection of the field over them are clear.
-    CompositionLocalProvider(LocalTextSelectionColors provides hiddenSelectionColors) {
+    CompositionLocalProvider(
+        LocalTextSelectionColors provides hiddenSelectionColors,
+        LocalLayoutDirection provides LayoutDirection.Ltr,
+    ) {
         BasicTextField(
             state = textFieldState,
             modifier = Modifier
@@ -91,7 +97,7 @@ internal fun WatchCodeField(
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Characters,
                 autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Password,
+                keyboardType = KeyboardType.Ascii,
                 imeAction = ImeAction.Done,
             ),
             onKeyboardAction = { onConnect() },
@@ -121,7 +127,10 @@ private fun CodeCellsRow(
     isError: Boolean,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        // Why: the field already tells a screen reader the whole code, so the drawn cells stay silent.
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(
             space = cellSpacing,
             alignment = Alignment.CenterHorizontally,
