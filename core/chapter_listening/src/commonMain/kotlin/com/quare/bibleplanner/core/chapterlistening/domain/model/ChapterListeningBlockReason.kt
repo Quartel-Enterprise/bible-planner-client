@@ -5,5 +5,5 @@ enum class ChapterListeningBlockReason {
     DAILY_LIMIT_REACHED,
     PRO_ONLY,
     VERSION_NOT_ENABLED,
-    NARRATION_PAUSED,
+    NARRATION_SWITCHED_OFF,
 }

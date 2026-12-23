@@ -14,12 +14,10 @@ import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.ChapterListeningGate
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlaybackActions
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
-import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningControl
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -159,18 +157,6 @@ class ChapterListeningPlayerViewModel internal constructor(
         direction: ChapterDirectionModel,
         chapter: ChapterLocationModel?,
     ) {
-        val control = if (direction == ChapterDirectionModel.NEXT) {
-            ListeningControl.NEXT_CHAPTER
-        } else {
-            ListeningControl.PREVIOUS_CHAPTER
-        }
-        trackEvent(
-            name = AnalyticsEventNames.CHAPTER_LISTENING_CONTROL_CLICKED,
-            params = mapOf(
-                AnalyticsParams.CONTROL to control.key,
-                AnalyticsParams.SURFACE to ListeningSurface.PLAYER.key,
-            ),
-        )
         val target = chapter ?: return
         if (controller.state.value.session
                 ?.isPlaying != true

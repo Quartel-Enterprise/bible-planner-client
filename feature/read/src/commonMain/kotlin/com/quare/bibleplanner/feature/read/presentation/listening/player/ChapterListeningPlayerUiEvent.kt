@@ -8,14 +8,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytic
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningControl
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
 
-// Why: a skip goes through the unlock gate, which may hand out the day's free chapter.
-private val chapterSkipAnalytics: EventAnalytics = EventAnalytics.Track.Manual(
-    setOf(
-        AnalyticsEventNames.CHAPTER_LISTENING_CONTROL_CLICKED,
-        AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
-    ),
-)
-
 sealed interface ChapterListeningPlayerUiEvent : UiEvent {
     data object OnPlayPauseClick : ChapterListeningPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
@@ -32,11 +24,11 @@ sealed interface ChapterListeningPlayerUiEvent : UiEvent {
     }
 
     data object OnPreviousChapterClick : ChapterListeningPlayerUiEvent {
-        override val analytics: EventAnalytics = chapterSkipAnalytics
+        override val analytics: EventAnalytics = createControlAnalytics(ListeningControl.PREVIOUS_CHAPTER)
     }
 
     data object OnNextChapterClick : ChapterListeningPlayerUiEvent {
-        override val analytics: EventAnalytics = chapterSkipAnalytics
+        override val analytics: EventAnalytics = createControlAnalytics(ListeningControl.NEXT_CHAPTER)
     }
 
     // Why: a fraction of the chapter, as a slider gives it; the ViewModel maps it to a verse of the chapter playing.
@@ -93,10 +85,7 @@ sealed interface ChapterListeningPlayerUiEvent : UiEvent {
 
     data object OnUnlockClick : ChapterListeningPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            setOf(
-                AnalyticsEventNames.CHAPTER_LISTENING_UNLOCK_CLICKED,
-                AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
-            ),
+            AnalyticsEventNames.CHAPTER_LISTENING_UNLOCK_CLICKED,
         )
     }
 
