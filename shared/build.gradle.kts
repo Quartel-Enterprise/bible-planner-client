@@ -163,6 +163,7 @@ kotlin {
             kotlin.srcDir(getStoreScreenshotsSourceDir("android"))
             if (includesStoreScreenshots) {
                 kotlin.srcDir("src/storeScreenshots/kotlin")
+                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
                 dependencies {
                     // Why: the seed runs on a DataStore of its own, and writes studies, chats and episodes.
                     implementation(projects.core.provider.dataStore)
@@ -180,6 +181,7 @@ kotlin {
             kotlin.srcDir(getStoreScreenshotsSourceDir("apple"))
             if (includesStoreScreenshots) {
                 kotlin.srcDir("src/storeScreenshots/kotlin")
+                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
                 dependencies {
                     // Why: the seed runs on a DataStore of its own.
                     implementation(projects.core.provider.dataStore)
@@ -191,6 +193,7 @@ kotlin {
             kotlin.srcDir(getStoreScreenshotsSourceDir("js"))
             if (includesStoreScreenshots) {
                 kotlin.srcDir("src/storeScreenshots/kotlin")
+                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
                 dependencies { addStoreScreenshotsSeedDependencies() }
             }
         }

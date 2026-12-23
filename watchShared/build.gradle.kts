@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
 
+// Why: the sample reading of the README's image (docs/store-listing-screenshots.md#the-readme-image) is compiled only into
+// the framework of an Xcode Debug build, which passes this, as :shared's seed is.
+val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
+
 kotlin {
     addWatchosTargets(project).forEach { watchTarget ->
         watchTarget.binaries.framework {
@@ -65,6 +69,18 @@ kotlin {
         watchosMain.dependencies {
             // The database's builder
             implementation(libs.androidx.room.runtime)
+        }
+
+        watchosMain {
+            if (includesStoreScreenshots) {
+                kotlin.srcDir("src/watchosStoreScreenshots/kotlin")
+                // Why: the plan and the days read are the other devices' own files, so the image shows one reading.
+                kotlin.srcDir("../shared/src/storeScreenshotsReading/kotlin")
+                dependencies {
+                    implementation(projects.core.provider.supabase.testing)
+                    implementation(libs.androidx.sqlite.bundled)
+                }
+            }
         }
 
         jvmTest.dependencies {

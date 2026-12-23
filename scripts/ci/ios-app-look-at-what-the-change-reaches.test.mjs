@@ -174,6 +174,10 @@ for (const path of [
   });
 }
 
+test("the sample reading :shared and :watchShared both compile reaches the watch app too", () => {
+  assert.equal(reach(["shared/src/storeScreenshotsReading/kotlin/Reading.kt"]).watch, "true");
+});
+
 for (const path of [
   "core/image/src/appleMain/kotlin/PhotoSize.kt",
   "core/model/src/commonMain/kotlin/Verse.kt",
