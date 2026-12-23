@@ -1,0 +1,141 @@
+package com.quare.bibleplanner.wear.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
+import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
+import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
+import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
+import com.quare.bibleplanner.wear.day.WearDayScreen
+import com.quare.bibleplanner.wear.day.WearDayViewModel
+import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteScreen
+import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
+import com.quare.bibleplanner.wear.episodes.WearEpisodesScreen
+import com.quare.bibleplanner.wear.home.WearHomePage
+import com.quare.bibleplanner.wear.home.WearHomeScreen
+import com.quare.bibleplanner.wear.today.WearTodayScreen
+import com.quare.bibleplanner.wear.today.WearTodayViewModel
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+internal fun WearNavigationRoot() {
+    val backStack = rememberNavBackStack(WearRoute.Home)
+    val pagerState = rememberPagerState(pageCount = { WearHomePage.entries.size })
+    val trackWatchScreen = koinInject<TrackWatchScreen>()
+    val visibleScreen = when (backStack.lastOrNull()) {
+        is WearRoute.Day -> WatchScreen.DAY
+        is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
+        else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
+    }
+    LaunchedEffect(visibleScreen) { trackWatchScreen(visibleScreen) }
+    NavDisplay(
+        backStack = backStack,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
+        entryProvider = entryProvider {
+            entry<WearRoute.Home> {
+                WearHomeScreen(pagerState) { page ->
+                    when (page) {
+                        WearHomePage.TODAY -> TodayRoot(backStack)
+                        WearHomePage.EPISODES -> WearEpisodesScreen()
+                    }
+                }
+            }
+            entry<WearRoute.Day> { route ->
+                DayRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
+            entry<WearRoute.DayComplete> { route ->
+                DayCompleteRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun TodayRoot(backStack: NavBackStack<NavKey>) {
+    val presenter = koinViewModel<WearTodayViewModel>().presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                is WatchTodayUiAction.OpenDay -> backStack.open(action.day.toDayRoute())
+                is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+            }
+        }
+    }
+    WearTodayScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+    )
+}
+
+@Composable
+private fun DayRoot(
+    route: WearRoute.Day,
+    backStack: NavBackStack<NavKey>,
+) {
+    val presenter = koinViewModel<WearDayViewModel> { parametersOf(route.toLocation()) }.presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                is WatchDayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+                WatchDayUiAction.Close -> backStack.remove(route)
+            }
+        }
+    }
+    WearDayScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+    )
+}
+
+@Composable
+private fun DayCompleteRoot(
+    route: WearRoute.DayComplete,
+    backStack: NavBackStack<NavKey>,
+) {
+    val presenter = koinViewModel<WearDayCompleteViewModel> { parametersOf(route.toLocation()) }.presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                WatchDayCompleteUiAction.Close -> backStack.remove(route)
+            }
+        }
+    }
+    WearDayCompleteScreen(uiState = uiState)
+}
+
+// Why: a second quick tap would open the same screen twice, and leaving it would take two swipes.
+private fun NavBackStack<NavKey>.open(route: WearRoute) {
+    if (route !in this) add(route)
+}
+
+private fun WearHomePage.toWatchScreen(): WatchScreen = when (this) {
+    WearHomePage.TODAY -> WatchScreen.TODAY
+    WearHomePage.EPISODES -> WatchScreen.EPISODES
+}

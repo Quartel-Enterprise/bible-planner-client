@@ -6,11 +6,12 @@ Captures tapping a day card on the reading plan screen to open that day. Click-t
 
 ## When it fires
 
-User taps a day card in the reading plan list. The hero's primary button opens the reader instead and fires [plan_resume_reading_clicked](plan_resume_reading_clicked.md).
+User taps a day card in the reading plan list, or "Day 87 of 365" on the watch's Today screen. The hero's primary button opens the reader instead and fires [plan_resume_reading_clicked](plan_resume_reading_clicked.md).
 
 ## Trigger source
 
-`feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnDayClick`
+- `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnDayClick`
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnDayClick` (`source=watch_today`)
 
 ## Parameters
 
@@ -18,6 +19,7 @@ User taps a day card in the reading plan list. The hero's primary button opens t
 |---|---|---|---|
 | `week_number` | int | `12` | 1-based week of the tapped day |
 | `day_number` | int | `3` | 1-based day within the week |
+| `source` | string | `watch_today` | Only on the watch |
 
 ## Notes
 

@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.plan.data.sync.UserPreferencesRemoteStore
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
+import com.quare.bibleplanner.core.plan.domain.usecase.ClassifyDayTimingUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.DeleteDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetCompletedDayForChapter
@@ -106,6 +107,7 @@ val planModule = module {
     factoryOf(::GetReadingStreakUseCase).bind<GetReadingStreak>()
     factoryOf(::ObserveDayCompletionCandidatesUseCase).bind<ObserveDayCompletionCandidates>()
     factoryOf(::ResolvePlanStatusUseCase).bind<ResolvePlanStatus>()
+    factoryOf(::ClassifyDayTimingUseCase)
     factoryOf(::UpdateDayReadStatusUseCase)
     factoryOf(::SetPlanStartTimeUseCase)
     factoryOf(::MigratePlanPreferencesToSyncStoreUseCase)

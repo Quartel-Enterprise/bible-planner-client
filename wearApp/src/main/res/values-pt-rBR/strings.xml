@@ -1,3 +1,44 @@
 <resources>
     <string name="app_name">Planner Bíblico</string>
+    <string name="wear_kicker_new">SUA PRIMEIRA LEITURA</string>
+    <string name="wear_kicker_today">LEITURA DE HOJE</string>
+    <string name="wear_kicker_behind">CONTINUE DE ONDE PAROU</string>
+    <string name="wear_kicker_caught_up">VOCÊ ESTÁ EM DIA</string>
+    <string name="wear_kicker_ahead">VOCÊ ESTÁ ADIANTADO</string>
+    <string name="wear_overdue">Atrasado</string>
+    <string name="wear_day_of_total">Dia %1$d de %2$d</string>
+    <string name="wear_tomorrow_day">Amanhã · Dia %1$d</string>
+    <string name="wear_next_day">Próxima · Dia %1$d</string>
+    <string name="wear_mark_as_read">Marcar como lido</string>
+    <string name="wear_offline">Offline</string>
+    <string name="wear_plan_done_title">Plano concluído!</string>
+    <string name="wear_plan_done_days">%1$d de %2$d dias</string>
+    <string name="wear_plan_done_note">Que conquista.</string>
+    <string name="wear_day_complete_kicker">LEITURA DE HOJE CONCLUÍDA</string>
+    <string name="wear_day_complete_title_on_time">Você terminou %1$s</string>
+    <string name="wear_day_complete_title_overdue">Você colocou %1$s em dia</string>
+    <string name="wear_day_complete_title_early">Você se adiantou até %1$s</string>
+    <plurals name="wear_streak_days">
+        <item quantity="one">%1$d dia seguido</item>
+        <item quantity="other">%1$d dias seguidos</item>
+    </plurals>
+    <plurals name="wear_queued_marks">
+        <item quantity="one">%1$d marcação na fila</item>
+        <item quantity="other">%1$d marcações na fila</item>
+    </plurals>
+    <string name="wear_day_title">Dia %1$d</string>
+    <string name="wear_plan_progress">Progresso do plano</string>
+    <string name="wear_updated_at">Atualizado às %1$s</string>
+    <string name="wear_updated_on">Atualizado em %1$s</string>
+    <string name="wear_read_ahead">Adiantar leitura</string>
+    <plurals name="wear_day_read_passages">
+        <item quantity="one">%1$d de %2$d passagem concluída</item>
+        <item quantity="other">%1$d de %2$d passagens concluídas</item>
+    </plurals>
+    <plurals name="wear_remaining_days">
+        <item quantity="one">%1$d dia restante</item>
+        <item quantity="other">%1$d dias restantes</item>
+    </plurals>
+    <string name="wear_episodes_kicker">EPISÓDIOS</string>
+    <string name="wear_episodes_on_phone">Ouça os episódios no celular.</string>
 </resources>
