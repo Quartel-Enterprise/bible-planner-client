@@ -1,0 +1,11 @@
+<resources>
+    <string name="reading_reminder_title">Recordatorio de lectura</string>
+    <string name="reading_reminder_every_day">Recordar todos los días</string>
+    <string name="reading_reminder_time">Hora</string>
+    <string name="reading_reminder_description">Solo avisa si la lectura de hoy aún no está marcada. En el reloj vinculado, el aviso llega con el botón Marcar como leído.</string>
+    <string name="reading_reminder_blocked">Las notificaciones están desactivadas en este dispositivo. Actívalas para recibir el recordatorio.</string>
+    <string name="reading_reminder_open_settings">Abrir ajustes</string>
+    <string name="reading_reminder_time_title">Seleccionar hora</string>
+    <string name="reading_reminder_time_confirm">Aceptar</string>
+    <string name="reading_reminder_time_cancel">Cancelar</string>
+</resources>

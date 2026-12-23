@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
@@ -41,6 +42,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private val panelRoutes: Map<ProfileOptionItemType, NavKey> = mapOf(
     ProfileOptionItemType.THEME to ThemeNavRoute,
     ProfileOptionItemType.APP_LANGUAGE to AppLanguageNavRoute,
+    ProfileOptionItemType.READING_REMINDER to ReadingReminderNavRoute,
     ProfileOptionItemType.CONNECT_WATCH to ConnectWatchNavRoute,
     ProfileOptionItemType.STUDY_SUGGESTION to StudySuggestionNavRoute,
 )

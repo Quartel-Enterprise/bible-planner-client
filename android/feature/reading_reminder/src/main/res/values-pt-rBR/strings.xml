@@ -1,0 +1,11 @@
+<resources>
+    <string name="reading_reminder_title">Lembrete de leitura</string>
+    <string name="reading_reminder_every_day">Lembrar todos os dias</string>
+    <string name="reading_reminder_time">Horário</string>
+    <string name="reading_reminder_description">Só avisa se a leitura de hoje ainda não foi marcada. No relógio pareado, o aviso chega com o botão Marcar como lido.</string>
+    <string name="reading_reminder_blocked">As notificações estão desativadas neste aparelho. Ative para receber o lembrete.</string>
+    <string name="reading_reminder_open_settings">Abrir configurações</string>
+    <string name="reading_reminder_time_title">Selecionar horário</string>
+    <string name="reading_reminder_time_confirm">OK</string>
+    <string name="reading_reminder_time_cancel">Cancelar</string>
+</resources>

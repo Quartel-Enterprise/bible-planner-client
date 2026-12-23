@@ -55,6 +55,9 @@
     <string name="profile_delete_account_option">Delete account</string>
     <string name="profile_delete_account_option_subtitle">Permanently removes your account and all data</string>
     <string name="profile_delete_account_requires_internet">Connect to the internet to delete your account</string>
+    <string name="profile_reading_reminder_option">Reading reminder</string>
+    <string name="profile_reading_reminder_enabled">Every day at %1$s</string>
+    <string name="profile_reading_reminder_disabled">Off</string>
     <string name="profile_study_suggestion_option">Study suggestion</string>
     <string name="profile_study_suggestion_enabled_dialog">Enabled · prominent notice</string>
     <string name="profile_study_suggestion_enabled_banner">Enabled · discreet banner</string>

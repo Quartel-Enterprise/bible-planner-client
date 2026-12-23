@@ -11,6 +11,11 @@
     <string name="notification_paused_message">Paused at %1$d%%. Open the app to resume.</string>
     <string name="notification_episode_download_title">Downloading episode</string>
     <string name="notification_episode_download_channel">Episode downloads</string>
+    <string name="notification_reading_reminder_channel">Reading reminder</string>
+    <string name="notification_reading_reminder_title">Today\u2019s reading</string>
+    <string name="notification_reading_reminder_text">%1$s · Day %2$d of %3$d</string>
+    <string name="notification_reading_reminder_mark_read">Mark as read</string>
+    <string name="notification_reading_reminder_read_now">Read now</string>
     <string name="sync_status_bringing_data">Bringing your data\u2026</string>
     <string name="sync_status_all_set">All set</string>
     <string name="sync_status_failed">Couldn\u2019t bring all your data yet. We\u2019ll keep trying.</string>
