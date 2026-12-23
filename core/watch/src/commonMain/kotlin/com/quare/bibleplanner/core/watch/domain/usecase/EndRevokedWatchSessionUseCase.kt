@@ -27,12 +27,16 @@ internal class EndRevokedWatchSessionUseCase(
     }
 
     private suspend fun signOut() {
+        /*
+         * Why: a socket kept from the ended session would hold back the next connection, but failing to leave it isn't a
+         * reason to keep the session.
+         */
         suspendRunCatching {
-            // Why: a socket kept from the ended session would hold back the next connection.
             realtime.removeAllChannels()
             realtime.disconnect()
-            auth.signOut()
-        }.onFailure { error -> logger.e(error) { "Could not close the watch's ended session" } }
+        }.onFailure { error -> logger.e(error) { "Could not leave realtime with the ended session" } }
+        suspendRunCatching { auth.signOut() }
+            .onFailure { error -> logger.e(error) { "Could not close the watch's ended session" } }
     }
 
     private companion object {
