@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toWholeChapter
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
@@ -673,7 +672,7 @@ internal class ListeningPlaybackTest {
                     val step = if (direction == ChapterDirectionModel.NEXT) 1 else -1
                     readingOrder.getOrNull(readingOrder.indexOf(chapter) + step)
                 },
-                getChapterListeningAccess = { ChapterListeningAccessModel.Open },
+                isChapterOpenOnDevice = { true },
             ),
             tracker = tracker,
             onSegmentEnd = ::onSegmentEnd,
