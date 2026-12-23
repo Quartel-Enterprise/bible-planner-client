@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.TimeZoneProvider
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
@@ -14,13 +15,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
@@ -40,10 +41,12 @@ class PlannedReadingReminderScheduler(
     private val observeUnreadReadingReminders: ObserveUnreadReadingReminders,
     private val getAppLanguageFlow: GetAppLanguageFlow,
     private val notifications: PlannedReadingNotifications,
+    private val appForegroundStateHolder: AppForegroundStateHolder,
     private val timeZoneProvider: TimeZoneProvider,
     private val clock: Clock,
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
+    private var appliedSchedule: Schedule? = null
     private var appliedSettings: ReadingReminderSettingsModel? = null
 
     override suspend fun changeSettings(change: suspend () -> Unit) {
@@ -52,14 +55,15 @@ class PlannedReadingReminderScheduler(
     }
 
     /*
-     * Why: it goes on for as long as the app runs, which is when the reading changes. A passage marked in a day still
-     * unread changes nothing its notification says, so it plans nothing again.
+     * Why: it goes on for as long as the app runs, which is when the reading changes. Coming back to the app counts as
+     * opening it: iOS keeps it suspended for days, and the days planned ahead have to move along with the date.
      */
     override suspend fun onAppOpen() {
-        observePlans()
-            .distinctUntilChangedBy { plan ->
-                plan.withReadMarksCleared()
-            }.conflate()
+        combine(
+            observePlans(),
+            appForegroundStateHolder.isForeground,
+        ) { plan, _ -> plan }
+            .conflate()
             .collect { plan -> plan.schedule() }
     }
 
@@ -105,8 +109,19 @@ class PlannedReadingReminderScheduler(
         },
     )
 
+    /*
+     * Why: what is already planned isn't planned again: a passage marked in a day still unread changes nothing its
+     * notification says, and a setting changed with the app open gets here twice. A plan that failed isn't kept, so the
+     * next return to the app tries it again.
+     */
     private suspend fun Plan.schedule() {
         mutex.withLock {
+            val schedule = Schedule(
+                plan = withReadMarksCleared(),
+                today = getLocalNow().date,
+            )
+            if (schedule == appliedSchedule) return
+            appliedSchedule = null
             suspendRunCatching {
                 settleToday(settings)
                 val settledDate = repository.getSettledDate()
@@ -120,6 +135,7 @@ class PlannedReadingReminderScheduler(
                 if (settings.isEnabled) {
                     notifications.dismissShownExcept(unreadReminders.map { reminder -> reminder.date }.toSet())
                 }
+                appliedSchedule = schedule
             }.onFailure { error -> Logger.e(error) { "Failed to plan the reading reminders" } }
         }
     }
@@ -154,6 +170,11 @@ class PlannedReadingReminderScheduler(
         val settings: ReadingReminderSettingsModel,
         val unreadReminders: List<PlannedReadingReminderModel>,
         val language: Language,
+    )
+
+    private data class Schedule(
+        val plan: Plan,
+        val today: LocalDate,
     )
 
     private companion object {

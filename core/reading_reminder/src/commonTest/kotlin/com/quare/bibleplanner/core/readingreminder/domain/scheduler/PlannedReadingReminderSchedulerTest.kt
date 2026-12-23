@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 
 import androidx.datastore.preferences.core.emptyPreferences
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -30,6 +31,7 @@ import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -59,6 +61,7 @@ internal class PlannedReadingReminderSchedulerTest {
     private val language = MutableStateFlow(Language.ENGLISH)
     private val notifications = FakePlannedReadingNotifications()
     private val isNotificationAllowed = MutableStateFlow(true)
+    private val appForeground = AppForegroundStateHolder()
     private lateinit var now: Instant
     private lateinit var repository: ReadingReminderRepositoryImpl
     private lateinit var scheduler: PlannedReadingReminderScheduler
@@ -480,6 +483,82 @@ internal class PlannedReadingReminderSchedulerTest {
     }
 
     @Test
+    fun `GIVEN a plan that failed with the app open WHEN coming back to the app THEN plans it again`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        notifications.planningError = IllegalStateException("no permission")
+        openApp()
+        notifications.planningError = null
+
+        // When
+        returnToApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(today, tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the app suspended for a day WHEN coming back to it THEN moves the days planned ahead`() = runTest {
+        // Given
+        val lastDate = today.plus(DatePeriod(days = 60))
+        val nextDate = today.plus(DatePeriod(days = 61))
+        prepareScenario(unreadDates = listOf(lastDate, nextDate))
+        openApp()
+        now = now.plus(1.days)
+
+        // When
+        returnToApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(lastDate), planOf(lastDate, nextDate)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN nothing changed WHEN coming back to the app the same day THEN plans nothing again`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+
+        // When
+        returnToApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(today, tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open WHEN the settings change THEN plans the change only once`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today))
+        openApp()
+
+        // When
+        scheduler.changeSettings { repository.setTime(evening) }
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(
+                planOf(today),
+                planOf(
+                    today,
+                    time = evening,
+                ),
+            ),
+            notifications.plans,
+        )
+    }
+
+    @Test
     fun `GIVEN notifications that can not be planned WHEN planning again THEN does not throw`() = runTest {
         // Given
         prepareScenario(unreadDates = listOf(today))
@@ -584,6 +663,11 @@ internal class PlannedReadingReminderSchedulerTest {
         runCurrent()
     }
 
+    private fun TestScope.returnToApp() {
+        appForeground.onForegrounded()
+        runCurrent()
+    }
+
     private suspend fun TestScope.changeUnreadDates(vararg dates: LocalDate) {
         unreadReminders.emit(dates.map(::plannedReminder))
         runCurrent()
@@ -662,6 +746,7 @@ internal class PlannedReadingReminderSchedulerTest {
             observeUnreadReadingReminders = { unreadReminders },
             getAppLanguageFlow = { language },
             notifications = notifications,
+            appForegroundStateHolder = appForeground,
             timeZoneProvider = { timeZone },
             clock = object : Clock {
                 override fun now(): Instant = this@PlannedReadingReminderSchedulerTest.now

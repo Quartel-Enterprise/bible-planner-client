@@ -16,8 +16,6 @@ import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitEra
-import platform.Foundation.NSCalendarUnitHour
-import platform.Foundation.NSCalendarUnitMinute
 import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDateComponents
@@ -41,9 +39,7 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
     private val plannedUnits = NSCalendarUnitEra or
         NSCalendarUnitYear or
         NSCalendarUnitMonth or
-        NSCalendarUnitDay or
-        NSCalendarUnitHour or
-        NSCalendarUnitMinute
+        NSCalendarUnitDay
 
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
@@ -116,7 +112,8 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
     /*
      * Why: with no calendar and no time zone the hour is the one of wherever the phone is, so a trip needs no planning
      * again: a calendar set here would keep the time zone it was made in. The phone then reads the date in its own
-     * calendar (Buddhist, Japanese), so the date is written in that one.
+     * calendar (Buddhist, Japanese), so the date is written in that one. It is converted at noon, an hour no change of
+     * the clocks skips, so the chosen hour is kept as it is.
      */
     private fun createComponents(
         date: LocalDate,
@@ -126,18 +123,21 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
             year = date.year.toLong()
             month = date.month.number.toLong()
             day = date.day.toLong()
-            hour = time.hour.toLong()
-            minute = time.minute.toLong()
+            hour = NOON_HOUR
         }
         val plannedDate = checkNotNull(
             NSCalendar
                 .calendarWithIdentifier(NSCalendarIdentifierGregorian)
                 ?.dateFromComponents(gregorianComponents),
-        ) { "No date for $date at $time" }
-        return NSCalendar.currentCalendar.components(
-            unitFlags = plannedUnits,
-            fromDate = plannedDate,
-        )
+        ) { "No date for $date" }
+        return NSCalendar.currentCalendar
+            .components(
+                unitFlags = plannedUnits,
+                fromDate = plannedDate,
+            ).apply {
+                hour = time.hour.toLong()
+                minute = time.minute.toLong()
+            }
     }
 
     private suspend fun addRequest(request: UNNotificationRequest) {
@@ -191,6 +191,7 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
         const val ACTION_MARK_READ = "reading_reminder_mark_read"
         const val ACTION_READ_NOW = "reading_reminder_read_now"
         private const val CATEGORY_ID = "reading_reminder"
+        private const val NOON_HOUR = 12L
         private const val ID_PREFIX = "reading_reminder_"
 
         fun isReadingReminder(notificationId: String): Boolean = notificationId.startsWith(ID_PREFIX)

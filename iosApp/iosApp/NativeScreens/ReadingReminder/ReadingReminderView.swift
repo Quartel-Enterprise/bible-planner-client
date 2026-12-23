@@ -1,6 +1,11 @@
 import Observation
 import Shared
 import SwiftUI
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// An hour of the day, between the shared state and the system's time picker.
 struct ReadingReminderTime: Equatable {
@@ -101,8 +106,7 @@ final class ReadingReminderScreenModel {
     }
 
     /// The wheel reports every hour it goes by, so the time is saved when the picker or the sheet closes, or the app is
-    /// left with it open.
-    /// Leaving the app goes through inactive and then background, so the same time isn't sent twice.
+    /// left with it open. Closing the sheet closes the picker first, so the same time isn't sent twice.
     func savePickedTime() {
         guard let time = pickedTime, time != (sentTime ?? savedTime) else { return }
         sentTime = time
@@ -140,11 +144,21 @@ final class ReadingReminderScreenModel {
     }
 }
 
+/// The app's own notifications: SwiftUI's scenePhase doesn't change in a view that UIKit or AppKit presents.
+private enum AppActivity {
+    #if os(iOS)
+    static let didBecomeActive = UIApplication.didBecomeActiveNotification
+    static let willResignActive = UIApplication.willResignActiveNotification
+    #else
+    static let didBecomeActive = NSApplication.didBecomeActiveNotification
+    static let willResignActive = NSApplication.willResignActiveNotification
+    #endif
+}
+
 /// The reading reminder sheet: whether the app reminds of the day's reading, and at what time.
 struct ReadingReminderView: View {
     let model: ReadingReminderScreenModel
     @State private var localization = NativeLocalization.current()
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         let strings = ReadingReminderText(localization: localization)
@@ -160,9 +174,12 @@ struct ReadingReminderView: View {
                 }
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            // Back from the Settings app, where notifications may have been turned on.
-            if phase == .active { model.send(ReadingReminderUiEventOnResume.shared) } else { model.savePickedTime() }
+        // Back from the Settings app, where notifications may have been turned on.
+        .onReceive(NotificationCenter.default.publisher(for: AppActivity.didBecomeActive)) { _ in
+            model.send(ReadingReminderUiEventOnResume.shared)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AppActivity.willResignActive)) { _ in
+            model.savePickedTime()
         }
         .environment(\.locale, localization.locale)
         .followingAppLanguage($localization)

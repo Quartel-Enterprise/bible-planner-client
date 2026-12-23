@@ -125,6 +125,25 @@ internal class ReadingReminderSettingsUseCasesTest {
         assertEquals(listOf(expectedSettings), scheduler.scheduledSettings)
     }
 
+    @Test
+    fun `GIVEN the reminder still being turned on WHEN the caller is cancelled THEN saves and schedules it anyway`() =
+        runTest {
+            // Given
+            val closingSheet = launch { setEnabled(true) }
+            runCurrent()
+
+            // When
+            closingSheet.cancelAndJoin()
+
+            // Then
+            val expectedSettings = ReadingReminderSettingsModel(
+                isEnabled = true,
+                time = defaultTime,
+            )
+            assertEquals(expectedSettings, observeSettings().first())
+            assertEquals(listOf(expectedSettings), scheduler.scheduledSettings)
+        }
+
     @BeforeTest
     fun setUp() {
         val repository = ReadingReminderRepositoryImpl(SlowPreferencesDataStore())

@@ -80,6 +80,7 @@ fun initializeKoinForIos(
                             observeUnreadReadingReminders = get(),
                             getAppLanguageFlow = get(),
                             notifications = get(),
+                            appForegroundStateHolder = get(),
                             timeZoneProvider = get(),
                             clock = Clock.System,
                         )

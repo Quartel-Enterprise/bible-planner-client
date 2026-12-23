@@ -12,7 +12,7 @@ internal class SetReadingReminderTimeUseCase(
     private val scheduler: ReadingReminderScheduler,
 ) : SetReadingReminderTime {
     override suspend fun invoke(time: LocalTime) {
-        // Why: the iPhone's sheet has no confirm button, so it saves the time on the wheel as it closes.
+        // Why: a sheet closed right after a change would cancel it halfway, stored and not scheduled.
         withContext(NonCancellable) {
             scheduler.changeSettings { repository.setTime(time) }
         }
