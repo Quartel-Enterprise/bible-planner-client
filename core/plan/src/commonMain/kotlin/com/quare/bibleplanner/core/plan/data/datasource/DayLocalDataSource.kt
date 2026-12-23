@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.day.data.datasource
+package com.quare.bibleplanner.core.plan.data.datasource
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.room.dao.DayDao

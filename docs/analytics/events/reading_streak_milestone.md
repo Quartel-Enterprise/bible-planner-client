@@ -10,7 +10,7 @@ When the streak reaches 7, 30, 100 or 365 consecutive days — at most once per 
 
 ## Trigger source
 
-Derived from `PlanStatus.streakDays`, computed by `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/domain/usecase/impl/ResolvePlanStatusUseCase.kt` (`calculateStreak`) and exposed on `ReadingPlanUiState.Loaded.planStatus`. Compare the new streak value against the previous one whenever plan status is recomputed.
+Derived from `PlanStatus.streakDays`, computed by `core/plan/src/commonMain/kotlin/com/quare/bibleplanner/core/plan/domain/usecase/ResolvePlanStatusUseCase.kt` (`readingStreak`) and exposed on `ReadingPlanUiState.Loaded.planStatus`. Compare the new streak value against the previous one whenever plan status is recomputed.
 
 ## Parameters
 
