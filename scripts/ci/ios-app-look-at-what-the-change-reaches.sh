@@ -40,9 +40,9 @@ watch_app='^iosApp/(watchApp|watchWidgets)/'
 # What the watch app is built from beyond them: the project, its settings, the one file it takes from
 # the iPhone app, and the Kotlin its Swift calls.
 watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/NativeScreens/NativeLocalization\.swift$|^watchShared/|^core/(watch|presentation)/'
-# Markdown, and the source sets the watch app isn't built from: the ones above, but for its own, and
-# the tests, which its job doesn't compile.
-not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest)/'
+# Markdown, the versions of the Swift packages, none of which the watch app links, and the source sets
+# it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
+not_watch='\.md$|/Package\.resolved$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
 # Markdown, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
 # build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
 # lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
