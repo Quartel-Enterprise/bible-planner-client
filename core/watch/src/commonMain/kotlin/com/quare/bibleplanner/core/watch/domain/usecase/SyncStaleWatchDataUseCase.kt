@@ -4,8 +4,8 @@ import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import kotlinx.coroutines.flow.first
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /*
  * Why: with the app closed nothing tells the watch about a reading marked on the phone, and the person looks at the
@@ -16,7 +16,8 @@ internal class SyncStaleWatchDataUseCase(
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val scheduleStaleWatchSync: ScheduleStaleWatchSync,
 ) : SyncStaleWatchData {
-    private val maxAge: Duration = 1.hours
+    // Why: under the hour between two drawings, or the sync one of them started would still be fresh at the next.
+    private val maxAge: Duration = 45.minutes
 
     override suspend fun invoke() {
         val lastSyncTimestamp = watchSyncRepository.observeLastSyncTimestamp().first()

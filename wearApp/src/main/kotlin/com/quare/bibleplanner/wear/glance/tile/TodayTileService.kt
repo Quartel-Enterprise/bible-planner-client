@@ -62,6 +62,7 @@ class TodayTileService :
                 labelContent = { text(content.buttonText.layoutString) },
             )
         },
+        onClick = createOpenAppClickable(),
     )
 
     private fun MaterialScope.createMainText(content: TodayTileContent): LayoutElement = Column
@@ -85,15 +86,17 @@ class TodayTileService :
         }.build()
 
     private fun TodayTileContent.toClickable(): Clickable = if (dayToMark == null) {
-        clickable(
-            action = launchAction(ComponentName(this@TodayTileService, WearActivity::class.java)),
-        )
+        createOpenAppClickable()
     } else {
         clickable(
             action = loadAction(),
             id = dayToMark.toMarkAsReadClickId(),
         )
     }
+
+    private fun createOpenAppClickable(): Clickable = clickable(
+        action = launchAction(ComponentName(this, WearActivity::class.java)),
+    )
 
     private fun MaterialScope.toButtonColors(content: TodayTileContent): ButtonColors = if (content.isMainAction) {
         filledButtonColors()

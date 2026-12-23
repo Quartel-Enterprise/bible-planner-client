@@ -36,9 +36,13 @@ it a scope that outlives the composition.
 without opening the app: the id of the button carries the day drawn on it, and the presenter ignores it when that day
 isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes.
 
-The system also asks for both every hour, and for the Tile at midnight, when today's reading changes with nothing in the
-app changing. If the last sync is over an hour old by then, `SyncStaleWatchData` asks for one. That is how a reading
-marked on the phone reaches the watch face with the watch app closed.
+The system also asks for both every hour, and at midnight, when today's reading changes with nothing in the app changing:
+the Tile says its drawing is good until then, and the complications are asked for by `MidnightComplicationWorker`. If the
+last sync is over 45 minutes old by then, `SyncStaleWatchData` asks for one. That is how a reading marked on the phone
+reaches the watch face with the watch app closed.
+
+Neither waits for the session to be renewed, which may take minutes on an old one without a connection, while the system
+gives a Tile 10 seconds to answer: after a second, the account counts as connected.
 
 ## Marks and sync
 

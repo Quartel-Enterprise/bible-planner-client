@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: a Tile, a complication and the Smart Stack are drawn by the system from one answer, with no screen to keep a
@@ -39,8 +42,11 @@ class WatchGlancePresenter internal constructor(
 ) {
     private val markMutex = Mutex()
 
+    // Why: the system gives a Tile 10 seconds to answer, and renewing an old session may take minutes without a connection.
+    private val sessionWait: Duration = 1.seconds
+
     suspend fun loadUiState(): WatchGlanceUiState {
-        if (isSignedOut()) return WatchGlanceUiState.NotConnected
+        if (isKnownSignedOut()) return WatchGlanceUiState.NotConnected
         syncStaleWatchData()
         return WatchGlanceUiState.Connected(loadToday())
     }
@@ -60,7 +66,7 @@ class WatchGlancePresenter internal constructor(
 
     // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
     private suspend fun markIfStillDue(day: PlanDayLocationModel) {
-        if (isSignedOut() || (loadToday() as? WatchTodayUiState.Reading)?.day != day) return
+        if (isKnownSignedOut() || (loadToday() as? WatchTodayUiState.Reading)?.day != day) return
         updateDayReadStatus(
             weekNumber = day.weekNumber,
             dayNumber = day.dayNumber,
@@ -80,6 +86,9 @@ class WatchGlancePresenter internal constructor(
         scheduleWatchSync()
     }
 
+    // Why: having no session is known at once, so only a saved one takes longer, and its account is still connected.
+    private suspend fun isKnownSignedOut(): Boolean = withTimeoutOrNull(sessionWait) { isSignedOut() } == true
+
     private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
 
     /*
@@ -90,7 +99,7 @@ class WatchGlancePresenter internal constructor(
         merge(observeAuthenticatedUserId(), observeSettledUserId()),
         observeWatchPlan(),
     ) { _, plan ->
-        if (isSignedOut()) {
+        if (isKnownSignedOut()) {
             WatchGlanceUiState.NotConnected
         } else {
             WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null))

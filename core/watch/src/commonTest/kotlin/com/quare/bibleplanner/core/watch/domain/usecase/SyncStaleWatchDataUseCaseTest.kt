@@ -6,8 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 internal class SyncStaleWatchDataUseCaseTest {
     private val now = 1_700_000_000_000L
@@ -28,9 +28,9 @@ internal class SyncStaleWatchDataUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a last sync exactly one hour old WHEN checking its data THEN asks for a sync`() = runTest {
+    fun `GIVEN a last sync of 45 minutes ago WHEN checking its data THEN asks for a sync`() = runTest {
         // Given
-        prepareScenario(lastSyncAge = 1.hours)
+        prepareScenario(lastSyncAge = 45.minutes)
 
         // When
         useCase()
@@ -52,9 +52,9 @@ internal class SyncStaleWatchDataUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a last sync just under one hour old WHEN checking its data THEN asks for none`() = runTest {
+    fun `GIVEN a last sync just under 45 minutes old WHEN checking its data THEN asks for none`() = runTest {
         // Given
-        prepareScenario(lastSyncAge = 1.hours - 1.milliseconds)
+        prepareScenario(lastSyncAge = 45.minutes - 1.milliseconds)
 
         // When
         useCase()

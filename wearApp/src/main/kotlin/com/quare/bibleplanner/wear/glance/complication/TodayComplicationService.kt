@@ -21,10 +21,13 @@ import org.koin.android.ext.android.inject
 class TodayComplicationService : SuspendingComplicationDataSourceService() {
     private val presenter: WatchGlancePresenter by inject()
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? = createData(
-        type = request.complicationType,
-        content = presenter.loadUiState().toComplicationContentOrNull(resources),
-    )
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        scheduleMidnightComplicationUpdate()
+        return createData(
+            type = request.complicationType,
+            content = presenter.loadUiState().toComplicationContentOrNull(resources),
+        )
+    }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? = createData(
         type = type,

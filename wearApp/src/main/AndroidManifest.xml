@@ -66,8 +66,8 @@
                 android:resource="@drawable/tile_preview" />
         </service>
 
-        <!-- The app asks for an update when the plan changes. The period only catches midnight, when today's
-             reading becomes another one with nothing changing in the app. -->
+        <!-- The app asks for an update when the plan changes and at midnight. The period is what syncs a reading
+             marked on another device while the app is closed. -->
         <service
             android:name=".glance.complication.TodayComplicationService"
             android:exported="true"
@@ -80,7 +80,7 @@
 
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SHORT_TEXT,LONG_TEXT,MONOCHROMATIC_IMAGE" />
+                android:value="SHORT_TEXT,LONG_TEXT,ICON" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="3600" />

@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.watch.fake.planStatus
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -57,6 +58,7 @@ internal class WatchGlancePresenterTest {
     private lateinit var userId: MutableStateFlow<String?>
     private val settledUserId = MutableSharedFlow<String?>()
     private var isSignedOut = false
+    private var isSessionLoading = false
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     // Each schedule holds the marks already saved by then, which are the ones its sync can send.
@@ -278,6 +280,34 @@ internal class WatchGlancePresenterTest {
             assertEquals(listOf(markEvent(dayNumber = 1)), trackedEvents)
             assertEquals(listOf(listOf(readUpdate(dayNumber = 1))), scheduledSyncs)
         }
+
+    @Test
+    fun `GIVEN a session still being renewed WHEN marking the day THEN marks it without waiting for the session`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            isSessionLoading = true
+
+            // When
+            presenter.markAsRead(location(dayNumber = 1))
+
+            // Then
+            assertMarkedOnce()
+        }
+
+    @Test
+    fun `GIVEN a session still being renewed WHEN loading THEN shows the day to read`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        isSessionLoading = true
+
+        // When
+        val state = presenter.loadUiState()
+
+        // Then
+        val today = assertIs<WatchGlanceUiState.Connected>(state).today
+        assertEquals(location(dayNumber = 1), assertIs<WatchTodayUiState.Reading>(today).day)
+    }
 
     @Test
     fun `GIVEN an overdue day WHEN marking it THEN marks it and not the one of today`() = runTest(testDispatcher) {
@@ -678,7 +708,10 @@ internal class WatchGlancePresenterTest {
             scoringDispatcher = testDispatcher,
         )
         presenter = WatchGlancePresenter(
-            isSignedOut = { this@WatchGlancePresenterTest.isSignedOut },
+            isSignedOut = {
+                if (isSessionLoading) awaitCancellation()
+                this@WatchGlancePresenterTest.isSignedOut
+            },
             observeAuthenticatedUserId = { this@WatchGlancePresenterTest.userId },
             observeSettledUserId = { settledUserId },
             observeWatchPlan = if (isPlanReadFromDatabase) {

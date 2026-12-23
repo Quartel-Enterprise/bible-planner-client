@@ -10,6 +10,11 @@ private const val MAX_FRESH_HOURS = 1L
  * hourly drawing is what brings a reading marked on another device while the app is closed.
  */
 internal fun ZonedDateTime.toGlanceFreshnessMillis(): Long = minOf(
-    Duration.between(this, toLocalDate().plusDays(1).atStartOfDay(zone)),
+    getDurationUntilMidnight(),
     Duration.ofHours(MAX_FRESH_HOURS),
 ).toMillis()
+
+internal fun ZonedDateTime.getDurationUntilMidnight(): Duration = Duration.between(
+    this,
+    toLocalDate().plusDays(1).atStartOfDay(zone),
+)
