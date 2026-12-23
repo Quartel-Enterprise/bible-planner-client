@@ -63,8 +63,13 @@ final class ConnectWatchScreenModel {
         connection.viewModel?.onEvent(event: event)
     }
 
-    /// Cleans what was typed or pasted before the ViewModel answers, so the cells never show a letter it drops.
+    /// Cleans what was typed or pasted before the ViewModel answers, so the cells never show a letter it drops. While
+    /// a code is on its way the cells keep it, as the ViewModel does.
     func codeChanged() {
+        if let state, state.isBusy {
+            code = state.code
+            return
+        }
         let cleaned = WatchCodeKt.toWatchCode(code)
         if cleaned != code {
             code = cleaned
