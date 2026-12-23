@@ -10,6 +10,7 @@ class FakeBibleRepository(
     selectedVersionId: String,
 ) : BibleRepository {
     val bibles = MutableStateFlow(bibles)
+    private val defaultVersionId = selectedVersionId
     val selectedVersionId = MutableStateFlow(selectedVersionId)
     val syncedVersionId = MutableStateFlow<String?>(null)
     val selectedVersionIds = mutableListOf<String>()
@@ -35,5 +36,9 @@ class FakeBibleRepository(
 
     override suspend fun seedSyncedVersionId() {
         syncedVersionSeeds += 1
+    }
+
+    override suspend fun clearSelectedVersionId() {
+        selectedVersionId.value = defaultVersionId
     }
 }

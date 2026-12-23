@@ -3,14 +3,14 @@ package com.quare.bibleplanner.core.watch.domain.usecase
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
-import com.quare.bibleplanner.core.watch.domain.repository.WatchAccountRepository
+import com.quare.bibleplanner.core.watch.fake.FakeWatchAccountRepository
+import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.watchPlan
 import com.quare.bibleplanner.core.watch.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -26,6 +26,7 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
     private lateinit var plan: MutableStateFlow<WatchPlanModel>
     private lateinit var selectedVersionId: MutableStateFlow<String>
     private lateinit var accountRepository: FakeWatchAccountRepository
+    private lateinit var watchSyncRepository: FakeWatchSyncRepository
     private lateinit var isOnline: MutableStateFlow<Boolean>
     private lateinit var isServerAnswering: MutableStateFlow<Boolean>
     private var startedDownloads = 0
@@ -66,6 +67,22 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
         runCurrent()
 
         // Then
+        assertEquals(1, finishedDownloads)
+    }
+
+    @Test
+    fun `GIVEN an account that never synced WHEN its first sync ends THEN downloads only then`() = runTest {
+        // Given
+        prepareScenario(lastSyncTimestamp = null)
+        runCurrent()
+        val downloadsBeforeSync = startedDownloads
+
+        // When
+        watchSyncRepository.setLastSyncTimestamp(SYNC_TIMESTAMP)
+        runCurrent()
+
+        // Then
+        assertEquals(0, downloadsBeforeSync)
         assertEquals(1, finishedDownloads)
     }
 
@@ -211,16 +228,19 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
         nextDayNumber: Int? = 1,
         accountState: WatchAccountState = WatchAccountState.CONNECTED,
         isOnline: Boolean = true,
+        lastSyncTimestamp: Long? = SYNC_TIMESTAMP,
     ) {
         plan = MutableStateFlow(planAt(nextDayNumber))
         selectedVersionId = MutableStateFlow("ACF")
         accountRepository = FakeWatchAccountRepository(accountState)
+        watchSyncRepository = FakeWatchSyncRepository(lastSyncTimestamp)
         this@KeepUpcomingChaptersDownloadedUseCaseTest.isOnline = MutableStateFlow(isOnline)
         isServerAnswering = MutableStateFlow(true)
         val keepUpcomingChaptersDownloaded = KeepUpcomingChaptersDownloadedUseCase(
             observeWatchPlan = { plan },
             getSelectedVersionId = { selectedVersionId },
             watchAccountRepository = accountRepository,
+            watchSyncRepository = watchSyncRepository,
             networkConnectivityObserver = { this@KeepUpcomingChaptersDownloadedUseCaseTest.isOnline },
             downloadUpcomingChapters = {
                 startedDownloads++
@@ -230,16 +250,8 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
         )
         backgroundScope.launch { keepUpcomingChaptersDownloaded() }
     }
-}
 
-private class FakeWatchAccountRepository(
-    state: WatchAccountState,
-) : WatchAccountRepository {
-    private val state = MutableStateFlow(state)
-
-    override fun observeState(): Flow<WatchAccountState> = state
-
-    override suspend fun setState(state: WatchAccountState) {
-        this.state.value = state
+    private companion object {
+        const val SYNC_TIMESTAMP = 1_000L
     }
 }

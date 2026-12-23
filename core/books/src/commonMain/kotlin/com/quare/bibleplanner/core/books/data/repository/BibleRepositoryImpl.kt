@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.books.data.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.books.data.mapper.BibleMapper
 import com.quare.bibleplanner.core.books.data.model.BibleVersionsDownloadState
@@ -162,6 +163,10 @@ internal class BibleRepositoryImpl(
             key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
             value = pickedVersionId,
         )
+    }
+
+    override suspend fun clearSelectedVersionId() {
+        dataStore.edit { preferences -> preferences.remove(bibleVersionKey) }
     }
 
     private suspend fun writeSelectedVersionId(id: String) {

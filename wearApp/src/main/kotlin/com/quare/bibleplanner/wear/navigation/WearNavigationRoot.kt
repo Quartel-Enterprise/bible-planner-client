@@ -152,6 +152,8 @@ private fun ReaderRoot(
                     action.day.toReaderRoute(action.rowIndex)
 
                 is WatchReaderUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+
+                WatchReaderUiAction.Close -> backStack.remove(route)
             }
         }
     }
