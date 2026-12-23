@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.util
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +71,35 @@ internal class LocalizedReferenceLabelTest {
                 label,
             )
         }
+
+    // The app has one language while this runs, so at least two of the three aren't the app's.
+    @Test
+    fun `GIVEN every language WHEN building the reading label in each THEN names the books in the one asked for`() {
+        // Given
+        val passages = listOf(
+            passage(
+                bookId = BookId.EXO,
+                chapterRanges = "1-3",
+            ),
+            passage(
+                bookId = BookId.OBA,
+                chapterRanges = null,
+            ),
+        )
+
+        // When
+        val labels = Language.entries.associateWith { language -> passages.toReadingLabel(language) }
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.ENGLISH to "Exodus 1-3, Obadiah",
+                Language.PORTUGUESE_BRAZIL to "Êxodo 1-3, Obadias",
+                Language.SPANISH to "Éxodo 1-3, Abdías",
+            ),
+            labels,
+        )
+    }
 
     private fun passage(
         bookId: BookId,

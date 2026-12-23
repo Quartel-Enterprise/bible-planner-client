@@ -9,6 +9,9 @@ import com.quare.bibleplanner.core.utils.locale.readAppLanguage
 // Why: the shared code and every native screen read the name here, in the app's language, with no Compose resource.
 fun BookId.getBookName(): String = toBookName().read()
 
+// Why: a notification planned ahead is written in the language it is planned for, which may still be on its way here.
+fun BookId.getBookName(language: Language): String = toBookName().get(language)
+
 // Why: the SwiftUI and React screens read every book name from here, all 66 in the one language read up front.
 fun getBookNames(): Map<BookId, String> = getBookNames(readAppLanguage())
 

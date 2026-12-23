@@ -18,6 +18,13 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        #if os(iOS)
+        // The daily reading reminder has buttons of its own; only iPhone and iPad have it.
+        if ReadingReminderResponses.shared.isReadingReminder(response: response) {
+            ReadingReminderResponses.shared.handle(response: response, onComplete: completionHandler)
+            return
+        }
+        #endif
         NotificationTapRouter.shared.routeToBibleVersions(notificationId: response.notification.request.identifier)
         completionHandler()
     }
