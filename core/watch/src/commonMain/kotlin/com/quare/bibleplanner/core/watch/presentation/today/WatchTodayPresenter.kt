@@ -113,7 +113,7 @@ class WatchTodayPresenter internal constructor(
         val day = (uiState.value as? WatchTodayUiState.Reading)?.day ?: return
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,

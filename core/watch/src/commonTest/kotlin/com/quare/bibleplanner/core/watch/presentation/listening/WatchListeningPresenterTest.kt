@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningBlockReason
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -24,6 +25,7 @@ import com.quare.bibleplanner.core.watch.fake.MarkRequest
 import com.quare.bibleplanner.core.watch.fake.chapterLocation
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
+import com.quare.bibleplanner.core.watch.fake.genesisVerses
 import com.quare.bibleplanner.core.watch.fake.listeningSession
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.storedBook
@@ -162,9 +164,64 @@ internal class WatchListeningPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(genesis2), controller.startedChapters)
+        assertEquals(listOf(wholeChapterSegment(genesis2)), controller.startedSegments)
         assertEquals(listOf(genesis2), requestedChapters)
         assertTrue(controller.startedDayReadings.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a chapter split between two days WHEN opening it from the reader THEN plays only its verses`() =
+        runTest {
+            // Given
+            prepareScenario(rowIndex = 0)
+            planFlow.value = watchPlan(
+                weeks = listOf(
+                    week(
+                        number = 1,
+                        days = listOf(
+                            planDay(
+                                number = 1,
+                                passages = listOf(
+                                    genesisVerses(
+                                        startVerse = 2,
+                                        endVerse = 3,
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                nextDay = day,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(
+                    ListeningSegmentModel(
+                        chapter = genesis1,
+                        startVerse = 2,
+                        endVerse = 3,
+                    ),
+                ),
+                controller.startedSegments,
+            )
+            assertEquals(listOf(genesis1), requestedChapters)
+        }
+
+    @Test
+    fun `GIVEN no output WHEN the player waits for one THEN follows the outputs of the watch only once`() = runTest {
+        // Given
+        prepareScenario(isOutputReady = false)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertIs<WatchListeningUiState.NoOutput>(presenter.uiState.value)
+        assertEquals(1, audioOutput.isReady.subscriptionCount.value)
     }
 
     @Test
@@ -239,7 +296,7 @@ internal class WatchListeningPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(genesis2), controller.startedChapters)
+        assertEquals(listOf(wholeChapterSegment(genesis2)), controller.startedSegments)
         assertEquals(listOf(genesis2), requestedChapters)
         assertTrue(actions.isEmpty())
     }
@@ -935,7 +992,7 @@ internal class WatchListeningPresenterTest {
     private fun assertNothingAsked() {
         assertTrue(requestedChapters.isEmpty())
         assertTrue(controller.startedDayReadings.isEmpty())
-        assertTrue(controller.startedChapters.isEmpty())
+        assertTrue(controller.startedSegments.isEmpty())
         assertTrue(actions.isEmpty())
     }
 

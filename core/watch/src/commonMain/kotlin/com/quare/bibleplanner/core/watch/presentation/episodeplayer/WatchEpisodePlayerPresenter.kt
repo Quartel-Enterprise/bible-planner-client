@@ -37,6 +37,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,6 +98,15 @@ class WatchEpisodePlayerPresenter internal constructor(
         EpisodePlaybackStatusModel.PAUSED,
         EpisodePlaybackStatusModel.INTERRUPTED,
     )
+
+    // Why: shared, since each collector registers its own callbacks with the system.
+    private val isOutputReady: Flow<Boolean> = watchAudioOutput
+        .observeIsReady()
+        .shareIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(),
+            replay = 1,
+        )
     private var loadJob: Job? = null
     private var startJob: Job? = null
 
@@ -152,7 +163,7 @@ class WatchEpisodePlayerPresenter internal constructor(
             localState,
             controller.state,
             episodes,
-            watchAudioOutput.observeIsReady(),
+            isOutputReady,
         ) { localState, playback, episodes, isOutputReady ->
             watchEpisodePlayerUiStateMapper.map(
                 bookId = bookId,
@@ -249,7 +260,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     // Why: it needs no series, so an episode already loaded goes on without a connection.
     private suspend fun resume() {
         if (findLoadedSessionOrNull()?.isPlaying == true) return
-        watchAudioOutput.observeIsReady().first { isReady -> isReady }
+        isOutputReady.first { isReady -> isReady }
         val session = findLoadedSessionOrNull()?.takeUnless(EpisodePlaybackSessionModel::isPlaying) ?: return
         controller.togglePlayPause()
         trackEvent(
@@ -276,7 +287,7 @@ class WatchEpisodePlayerPresenter internal constructor(
             return WatchEpisodeRequest.Locked
         }
         setRequest(WatchEpisodeRequest.WaitingForOutput)
-        watchAudioOutput.observeIsReady().first { isReady -> isReady }
+        isOutputReady.first { isReady -> isReady }
         val isStarted = episodePlaybackStarter.startAt(
             bookId = bookId,
             seriesTitle = bookId.getBookName(),
