@@ -23,6 +23,7 @@ class JsBibleVersionsState internal constructor(
     val filterOptions: Array<JsFilterOption>,
     val isFiltering: Boolean,
     val hasNoResults: Boolean,
+    val hasVersionWaitingForDownload: Boolean,
 )
 
 // Why: language is the Language's locale tag ("en", "pt-BR", "es"), as the other presenters give it; the web names it.
@@ -35,12 +36,14 @@ class JsBibleVersionGroup internal constructor(
  * Why: downloadStatus is "not_started", "downloading", "paused" or "downloaded", progress the download's share from
  * 0 to 1 (0 unless it is in progress) and progressText that share as the apps write the percentage ("" unless in
  * progress). sizeInBytes is null when the server didn't say, and downloadedBytes the part of it downloaded (null unless
- * in progress with a size).
+ * in progress with a size). isWaitingForDownload marks the version picked on another device, which this one selects once
+ * it is downloaded.
  */
 class JsBibleVersion internal constructor(
     val id: String,
     val name: String,
     val isSelected: Boolean,
+    val isWaitingForDownload: Boolean,
     val hasPendingUpdate: Boolean,
     val downloadStatus: String,
     val progress: Double,

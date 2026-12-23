@@ -35,9 +35,10 @@ internal class BibleVersionsUiStateFactory(
         data: Map<Language, List<BibleModel>>,
         filters: BibleVersionFilters,
     ): BibleVersionsUiState.Success {
+        val bibles = data.values.flatten()
         val match = matcher.findMatch(
             query = filters.query,
-            bibles = data.values.flatten(),
+            bibles = bibles,
             activeFilters = filters.activeFilters,
             pinnedVersionId = filters.pinnedVersionId,
         )
@@ -66,6 +67,7 @@ internal class BibleVersionsUiStateFactory(
                 )
             },
             isFilterMenuVisible = filters.isFilterMenuVisible,
+            hasVersionWaitingForDownload = bibles.any(BibleModel::isWaitingForDownload),
         )
     }
 }
