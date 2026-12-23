@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.installattribution.domain.model.InstallCampaign
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.result.awaitLogInResult
 import com.revenuecat.purchases.kmp.result.awaitLogOutResult
@@ -19,11 +20,8 @@ internal class BillingUserAccountImpl(
         purchases.setFirebaseAppInstanceID(firebaseAppInstanceId)
     }
 
-    override fun setInstallCampaign(
-        source: String?,
-        name: String,
-    ) {
-        source?.let(purchases::setMediaSource)
-        purchases.setCampaign(name)
+    override fun setInstallCampaign(campaign: InstallCampaign) {
+        campaign.source?.let(purchases::setMediaSource)
+        purchases.setCampaign(campaign.name)
     }
 }

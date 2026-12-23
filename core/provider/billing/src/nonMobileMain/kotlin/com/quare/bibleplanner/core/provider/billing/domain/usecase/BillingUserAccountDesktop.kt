@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.installattribution.domain.model.InstallCampaign
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 
 internal class BillingUserAccountDesktop(
@@ -15,8 +16,5 @@ internal class BillingUserAccountDesktop(
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {}
 
-    override fun setInstallCampaign(
-        source: String?,
-        name: String,
-    ) {}
+    override fun setInstallCampaign(campaign: InstallCampaign) {}
 }

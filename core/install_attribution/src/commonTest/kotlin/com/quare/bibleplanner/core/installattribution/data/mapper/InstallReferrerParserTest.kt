@@ -215,6 +215,18 @@ class InstallReferrerParserTest {
         assertNull(blank)
     }
 
+    @Test
+    fun `GIVEN an encoded percent sign and no campaign WHEN parsing the campaign THEN returns null`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val campaign = parser.parseCampaign("utm_source=a%25b&utm_medium=organic")
+
+        // Then
+        assertNull(campaign)
+    }
+
     private fun prepareScenario() {
         parser = InstallReferrerParser()
     }

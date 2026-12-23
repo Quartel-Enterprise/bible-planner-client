@@ -20,13 +20,8 @@ internal class SyncBillingUserIdUseCase(
                 billingUserAccount.logOut()
             }
             billingUserAccount.setFirebaseAppInstanceId(getAppInstanceId())
-            // Why: last, since every read asks Google Play first and may take seconds.
-            getInstallCampaign()?.let { campaign ->
-                billingUserAccount.setInstallCampaign(
-                    source = campaign.source,
-                    name = campaign.name,
-                )
-            }
+            // Why: last, since the first read asks Google Play and may take seconds.
+            getInstallCampaign()?.let(billingUserAccount::setInstallCampaign)
         }
     }
 }

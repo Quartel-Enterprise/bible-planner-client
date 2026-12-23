@@ -161,21 +161,6 @@ class GetInstallCampaignUseCaseTest {
     }
 
     @Test
-    fun `GIVEN an install already reported WHEN getting the campaign THEN returns it`() = runTest {
-        // Given
-        prepareScenario(alreadyReported = true)
-
-        // When
-        val campaign = useCase()
-
-        // Then
-        assertEquals(
-            expected = folderCampaign,
-            actual = campaign,
-        )
-    }
-
-    @Test
     fun `GIVEN a store that throws WHEN getting the campaign THEN has none and keeps nothing`() = runTest {
         // Given
         prepareScenario(storeFailure = IllegalStateException("boom"))
@@ -278,7 +263,6 @@ class GetInstallCampaignUseCaseTest {
     private fun prepareScenario(
         keptReferrer: String? = null,
         storeReferrer: String? = FOLDER_REFERRER,
-        alreadyReported: Boolean = false,
         storeFailure: Exception? = null,
         readError: Exception? = null,
         saveError: Exception? = null,
@@ -287,7 +271,6 @@ class GetInstallCampaignUseCaseTest {
         storeError = storeFailure
         repository = InMemoryReferrerRepository(
             referrer = keptReferrer,
-            reported = alreadyReported,
             readError = readError,
             saveError = saveError,
         )
@@ -309,7 +292,6 @@ class GetInstallCampaignUseCaseTest {
 
 private class InMemoryReferrerRepository(
     var referrer: String?,
-    private val reported: Boolean,
     private val readError: Exception?,
     private val saveError: Exception?,
 ) : InstallAttributionRepository {
@@ -323,7 +305,7 @@ private class InMemoryReferrerRepository(
         this.referrer = referrer
     }
 
-    override suspend fun isInstallReported(): Boolean = reported
+    override suspend fun isInstallReported(): Boolean = error("unused")
 
     override suspend fun markInstallReported() = error("unused")
 

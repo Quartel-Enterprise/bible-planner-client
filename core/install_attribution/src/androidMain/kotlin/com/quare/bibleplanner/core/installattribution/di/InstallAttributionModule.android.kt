@@ -8,8 +8,9 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 internal actual val platformInstallAttributionModule: Module = module {
-    factory { AndroidInstallSourceReader(androidContext()) }
-    factory {
+    // Why: a single one, so the install report and the billing sync share one read of the referrer.
+    single { AndroidInstallSourceReader(androidContext()) }
+    factory<ReadInstallReferrer> {
         val reader = get<AndroidInstallSourceReader>()
         ReadInstallReferrer { reader.readReferrer() }
     }

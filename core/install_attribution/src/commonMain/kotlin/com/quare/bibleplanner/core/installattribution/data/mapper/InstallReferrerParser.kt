@@ -24,7 +24,8 @@ internal class InstallReferrerParser {
     ): T? {
         if (referrer.isNullOrBlank()) return null
         // Why: a Play link encoded twice hands the referrer back still encoded once (`oppref%3DXYZ%26...`).
-        return find(parseQueryString(referrer)) ?: find(parseQueryString(referrer.decodeURLQueryComponent()))
+        val query = if ('=' in referrer) referrer else referrer.decodeURLQueryComponent()
+        return find(parseQueryString(query))
     }
 
     private fun Parameters.findValue(name: String): String? = get(name)

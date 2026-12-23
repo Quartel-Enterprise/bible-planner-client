@@ -185,15 +185,9 @@ class SyncBillingUserIdUseCaseTest {
             firebaseAppInstanceIds += firebaseAppInstanceId
         }
 
-        override fun setInstallCampaign(
-            source: String?,
-            name: String,
-        ) {
-            installCampaigns += InstallCampaign(
-                source = source,
-                name = name,
-            )
-            calls += "campaign $name"
+        override fun setInstallCampaign(campaign: InstallCampaign) {
+            installCampaigns += campaign
+            calls += "campaign ${campaign.name}"
         }
     }
 }
