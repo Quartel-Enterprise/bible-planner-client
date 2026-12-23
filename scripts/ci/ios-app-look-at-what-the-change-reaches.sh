@@ -6,7 +6,7 @@
 # change reaches"):
 #
 #   apple   whether the change reaches the Apple apps at all, for the two macOS jobs. One that
-#           changes only what no Apple target compiles asks for no Mac.
+#           changes only what neither of them compiles asks for no Mac.
 #   kotlin  whether it reaches what Gradle builds for an Apple target, for macos-app's compile step.
 #           One that changes the Swift apps alone leaves every module as the base built it.
 #   tests   whether it reaches the Apple-only tests, for macos-app's test step. The modules they are
@@ -31,10 +31,11 @@ build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew
 modules='^(core|feature|shared)/|\.gradle\.kts$'
 # The Swift apps, their Xcode project and the Swift package between them and the framework.
 swift='^iosApp/'
-# Markdown, and the source sets no Apple target compiles. Each is named, so one added later counts
-# as compiled until someone lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
+# Markdown, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
+# build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
+# lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
 # doesn't say whether its filter sees the path a file was moved from, and this script does.
-not_apple='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain)/'
+not_apple='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|watchosMain)/'
 
 # --no-renames lists both paths of a moved file, so one moved out of a module, or into one of the
 # source sets above, still counts as a change to where it was. Without core.quotePath a name with an

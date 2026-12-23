@@ -270,6 +270,7 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 bibleplanner-kotlin-multiplatform = { id = "bibleplanner.kotlin.multiplatform" }
+bibleplanner-kotlin-multiplatformWatchos = { id = "bibleplanner.kotlin.multiplatform.watchos" }
 bibleplanner-android-compose = { id = "bibleplanner.android.compose" }
 bibleplanner-kotlin-bundledFiles = { id = "bibleplanner.kotlin.bundledFiles" }
 bibleplanner-kotlin-bundledStrings = { id = "bibleplanner.kotlin.bundledStrings" }
