@@ -14,6 +14,9 @@ import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashRepo
 import com.quare.bibleplanner.core.provider.language.di.appleLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
+import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingReminderScheduler
+import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigDataSource
 import com.quare.bibleplanner.di.initializeKoin
 import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
@@ -22,6 +25,7 @@ import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionD
 import com.quare.bibleplanner.feature.login.di.appleLoginModule
 import com.quare.bibleplanner.notification.IosBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.IosDownloadLiveActivity
+import com.quare.bibleplanner.notification.IosReadingReminderNotifications
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
@@ -33,6 +37,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import kotlin.experimental.ExperimentalNativeApi
+import kotlin.time.Clock
 
 private var isInitialized = false
 
@@ -67,6 +72,19 @@ fun initializeKoinForIos(
                     single { downloadLiveActivity }
                     single<AppCheckTokenProvider> { appCheckTokenProvider }
                     singleOf(::IosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
+                    singleOf(::IosReadingReminderNotifications).bind<PlannedReadingNotifications>()
+                    single {
+                        PlannedReadingReminderScheduler(
+                            repository = get(),
+                            observeActiveReadingReminder = get(),
+                            observeUnreadReadingReminders = get(),
+                            getAppLanguageFlow = get(),
+                            notifications = get(),
+                            appForegroundStateHolder = get(),
+                            timeZoneProvider = get(),
+                            clock = Clock.System,
+                        )
+                    }.bind<ReadingReminderScheduler>()
                     singleOf(::InProcessBibleVersionDownloader)
                     singleOf(::InProcessBibleVersionDownloaderFacade)
                     singleOf(::IosDownloadBackgroundTask)
