@@ -19,8 +19,9 @@ internal fun week(
 
 internal fun day(
     number: Int,
-    passages: List<PassageModel>,
+    passages: List<PassageModel> = emptyList(),
     isRead: Boolean = false,
+    isToday: Boolean = false,
 ): DayModel = DayModel(
     number = number,
     passages = passages,
@@ -30,7 +31,7 @@ internal fun day(
     readTimestamp = null,
     plannedReadDate = null,
     notes = null,
-    isToday = false,
+    isToday = isToday,
 )
 
 internal fun passage(
