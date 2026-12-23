@@ -37,9 +37,9 @@ day's reading, Pro and the stored audio. What is the Apple Watch's own is the au
 `iosAndWatchosMain` in `:core:chapter_listening` holds what the iPhone's session and this one have in common: how a call
 and lost headphones are reported, and the Now Playing picture. The Mac has no audio session.
 
-`watchModules` has the whole of `watchModule`, but nothing binds yet what takes a screen or the iPhone:
-`OpenOnPhone`, `RequestPhoneApproval`, `ScheduleWatchSync` and `ScheduleStaleWatchSync`. They come with the screens that
-need them, and leave the list of upcoming types of `WatchModulesTest` then.
+The screens differ from Wear OS's where the system does. The crown is the system's volume control, and the finger scrolls
+the options. The account's limit and the Pro passage have no button, since the watch can't bring the iPhone to the front:
+they say where the subscription is made. Leaving the player doesn't stop it: the system's Now Playing controls it too.
 
 ## The Xcode targets
 
@@ -75,6 +75,8 @@ SwiftUI and ends it when the screen leaves.
 - **The day** and **the reader** are pushed on the home's `NavigationStack`. The day's next chapter takes the place of the
   one that was read, so going back leads to where the reading was opened from. The text and its downloads follow
   [Wear OS's rules](wear-app.md#the-text-of-the-chapters), and so does the font, which here is the iPhone app's own file.
+- **The player** is pushed too, from Today for the day's whole reading or from the reader for one chapter (see
+  [Listening](#listening)).
 - **Day complete** covers the whole screen for a moment.
 
 The app's text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
