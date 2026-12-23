@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
 import com.quare.bibleplanner.core.devices.domain.repository.DevicesRepository
+import com.quare.bibleplanner.core.devices.domain.usecase.GetCurrentDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutWatches
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -15,6 +16,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class SignOutWatchesUseCase(
+    private val getCurrentDevice: GetCurrentDevice,
     private val devicesRepository: DevicesRepository,
     private val signOutDevice: SignOutDevice,
 ) : SignOutWatches {
@@ -23,6 +25,7 @@ internal class SignOutWatchesUseCase(
 
     // Why: only a phone has watches of its own. Leaving the account on a tablet or a computer changes nothing for them.
     override suspend fun invoke() {
+        if (getCurrentDevice().formFactor != DeviceFormFactor.PHONE) return
         withTimeoutOrNull(signOutTimeout) {
             // Why: whatever goes wrong here, the person still gets to leave the account on the phone.
             suspendRunCatching { signOutWatches() }
@@ -32,10 +35,6 @@ internal class SignOutWatchesUseCase(
 
     private suspend fun signOutWatches() {
         val devices = getDevices()
-        val isPhone = devices.any { device ->
-            device.isCurrentDevice && device.formFactor == DeviceFormFactor.PHONE
-        }
-        if (!isPhone) return
         coroutineScope {
             devices
                 .filter { device -> device.formFactor == DeviceFormFactor.WATCH }

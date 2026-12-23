@@ -3,7 +3,8 @@ package com.quare.bibleplanner.core.watch.presentation.connect
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
+import com.quare.bibleplanner.core.user.domain.model.SettledSession
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledSession
 import com.quare.bibleplanner.core.watch.domain.model.PhoneApprovalResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
@@ -33,11 +34,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
 class WatchConnectPresenter internal constructor(
     private val coroutineScope: CoroutineScope,
-    private val observeSettledUserId: ObserveSettledUserId,
+    private val observeSettledSession: ObserveSettledSession,
     private val watchAccountRepository: WatchAccountRepository,
     private val startWatchLink: StartWatchLink,
     private val requestPhoneApproval: RequestPhoneApproval,
@@ -96,8 +99,8 @@ class WatchConnectPresenter internal constructor(
     }
 
     // Why: null until the session is known, which never happens for an expired one while there is no connection.
-    private fun observeIsSignedIn(): Flow<Boolean?> = observeSettledUserId()
-        .map<String?, Boolean?> { userId -> userId != null }
+    private fun observeIsSignedIn(): Flow<Boolean?> = observeSettledSession()
+        .map<SettledSession, Boolean?> { session -> session is SettledSession.SignedIn }
         .onStart { emit(null) }
 
     private fun observeIsSessionLate(): Flow<Boolean> = flow {
@@ -117,7 +120,7 @@ class WatchConnectPresenter internal constructor(
         isSessionLate: Boolean,
         accountState: WatchAccountState,
     ): WatchConnectUiState = when {
-        accountState == WatchAccountState.CONNECTED -> if (isSignedIn == true || (isSignedIn == null && isSessionLate)) {
+        accountState == WatchAccountState.CONNECTED -> if (isSignedIn ?: isSessionLate) {
             WatchConnectUiState.SignedIn
         } else {
             WatchConnectUiState.Loading
@@ -196,14 +199,28 @@ class WatchConnectPresenter internal constructor(
     }
 
     private suspend fun connectWithCode(link: WatchLinkModel) {
-        connectionState.value = WatchConnectUiState.Code(
-            code = link.code.chunked(CODE_GROUP_SIZE).joinToString(separator = " "),
-            validMinutes = link.expiresIn.inWholeMinutes.toInt(),
-        )
+        val result = coroutineScope {
+            val countdown = launch { showCode(link) }
+            awaitWatchLinkConnection(link).also { countdown.cancel() }
+        }
         handleConnection(
-            result = awaitWatchLinkConnection(link),
+            result = result,
             expiredState = WatchConnectUiState.CodeExpired,
         )
+    }
+
+    // Why: the last minute counts as one, since a code that still works must not say it is valid for 0 minutes.
+    private suspend fun showCode(link: WatchLinkModel) {
+        var remaining = link.expiresIn
+        while (remaining.isPositive()) {
+            val fullMinutesAfter = (remaining - 1.nanoseconds).inWholeMinutes
+            connectionState.value = WatchConnectUiState.Code(
+                code = link.code.chunked(CODE_GROUP_SIZE).joinToString(separator = " "),
+                validMinutes = fullMinutesAfter.toInt() + 1,
+            )
+            delay(remaining - fullMinutesAfter.minutes)
+            remaining = fullMinutesAfter.minutes
+        }
     }
 
     private suspend fun handleConnection(

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.presentation.connect
 
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
+import com.quare.bibleplanner.core.user.domain.model.SettledSession
 import com.quare.bibleplanner.core.watch.domain.model.PhoneApprovalResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
@@ -15,8 +16,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -539,6 +543,32 @@ internal class WatchConnectPresenterTest {
     }
 
     @Test
+    fun `GIVEN a code on screen WHEN its time passes THEN counts the minutes down to the last one`() = runTest {
+        // Given
+        prepareScenario(
+            startResults = listOf(
+                WatchLinkStartResult.Started(
+                    link(
+                        code = FIRST_CODE,
+                        expiresIn = 2.minutes + 59.seconds,
+                    ),
+                ),
+            ),
+            connection = ::expireUnused,
+        )
+        presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+
+        // When
+        advanceTimeBy(3.minutes)
+
+        // Then
+        assertEquals(
+            listOf(3, 2, 1),
+            states.filterIsInstance<WatchConnectUiState.Code>().map { state -> state.validMinutes },
+        )
+    }
+
+    @Test
     fun `GIVEN an expired code WHEN asking for a new one THEN shows the new one`() = runTest {
         // Given
         prepareScenario(
@@ -852,10 +882,17 @@ internal class WatchConnectPresenterTest {
         return SyncOnceResult.COMPLETED
     }
 
-    private fun link(code: String): WatchLinkModel = WatchLinkModel(
+    private fun observeSession(): Flow<SettledSession> = userId.map { id ->
+        id?.let(SettledSession::SignedIn) ?: SettledSession.SignedOut
+    }
+
+    private fun link(
+        code: String,
+        expiresIn: Duration = linkLife,
+    ): WatchLinkModel = WatchLinkModel(
         code = code,
         pollToken = "token-of-$code",
-        expiresIn = linkLife,
+        expiresIn = expiresIn,
         pollInterval = 3.seconds,
     )
 
@@ -896,7 +933,7 @@ internal class WatchConnectPresenterTest {
         )
         presenter = WatchConnectPresenter(
             coroutineScope = screenScope,
-            observeSettledUserId = { if (isSessionSettled) userId else MutableSharedFlow() },
+            observeSettledSession = { if (isSessionSettled) observeSession() else MutableSharedFlow() },
             watchAccountRepository = accountRepository,
             startWatchLink = { startResults[startedLinks++] },
             requestPhoneApproval = { code ->

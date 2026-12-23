@@ -57,7 +57,8 @@ that came with the app closed is handled on the next start. A session that is on
 (`SettledSession` tells the two apart): the data waits for its account, and another one that connects erases it first.
 `SyncConnectedAccount` and `RefreshWatchData` only sync once the account is saved as connected, so the new account never
 gets what the previous one had pending. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
-phone's own sign-out ends its watches' sessions too: `EndSessionUseCase` calls `SignOutWatches` first.
+phone's own sign-out ends its watches' sessions too: `LogoutUseCase` calls `SignOutWatches` first. A phone signed out from
+another device leaves them connected.
 
 **Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`
 (only when signed out), `bibleplanner://plans` or the store page. `WatchPhoneLinkOpener` reads the first two.

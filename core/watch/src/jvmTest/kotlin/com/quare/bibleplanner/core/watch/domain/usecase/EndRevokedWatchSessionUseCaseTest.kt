@@ -101,9 +101,25 @@ internal class EndRevokedWatchSessionUseCaseTest {
         assertIs<SessionStatus.NotAuthenticated>(supabaseClient.auth.sessionStatus.value)
     }
 
+    @Test
+    fun `GIVEN a revoked session WHEN realtime cannot be left THEN the watch is signed out anyway`() = runTest {
+        // Given
+        prepareScenario(
+            remoteStates = listOf(RemoteSessionState.REVOKED),
+            isRealtimeStuck = true,
+        )
+
+        // When
+        useCase()
+
+        // Then
+        assertIs<SessionStatus.NotAuthenticated>(supabaseClient.auth.sessionStatus.value)
+    }
+
     private suspend fun prepareScenario(
         remoteStates: List<RemoteSessionState>,
         signOutStatus: HttpStatusCode = HttpStatusCode.NoContent,
+        isRealtimeStuck: Boolean = false,
     ) {
         supabaseClient = createSupabaseClient(
             supabaseUrl = "https://project.supabase.co",
@@ -153,7 +169,15 @@ internal class EndRevokedWatchSessionUseCaseTest {
             observeCurrentDeviceRevoked = { remoteStates.asFlow().map { } },
             checkRemoteSessionState = { remainingStates.next() },
             auth = supabaseClient.auth,
-            realtime = supabaseClient.realtime,
+            realtime = if (isRealtimeStuck) StuckRealtime(supabaseClient.realtime) else supabaseClient.realtime,
         )
+    }
+}
+
+private class StuckRealtime(
+    realtime: Realtime,
+) : Realtime by realtime {
+    override suspend fun removeAllChannels() {
+        error("The channels did not close")
     }
 }

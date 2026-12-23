@@ -10,5 +10,6 @@ internal class GetCurrentDeviceUseCase(
     override fun invoke(): CurrentDeviceModel = CurrentDeviceModel(
         name = deviceInfoProvider.deviceName,
         platform = deviceInfoProvider.platform,
+        formFactor = deviceInfoProvider.formFactor,
     )
 }
