@@ -24,6 +24,9 @@ object WatchLifecycle {
     fun isSyncPending(): Boolean = koin.get<WatchSyncScheduler>().isPending
 
     @Throws(Exception::class)
+    fun hasSentEverything(): Boolean = koin.get<WatchSyncScheduler>().hasSentEverything
+
+    @Throws(Exception::class)
     suspend fun syncInBackground(): Boolean = koin.get<WatchSyncScheduler>().syncInBackground()
 
     // Why: the system may end an app that outlives its background refresh, so the rest is left for the next one.

@@ -2,6 +2,8 @@ import SwiftUI
 import WatchShared
 
 struct WatchTodayScreen: View {
+    /// A reading marked on this page may only be saved once another one is shown. "Day complete" waits for this one.
+    let isVisible: Bool
     let onOpenDay: (PlanDayLocationModel) -> Void
     let onOpenReader: (PlanDayLocationModel) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
@@ -9,7 +11,11 @@ struct WatchTodayScreen: View {
     @State private var openOnIphoneResult: WatchOpenOnIphoneResult?
 
     var body: some View {
-        WatchPresenterView(createHolder: { try WatchScreens.shared.createToday() }, onAction: handle) { uiState, presenter in
+        WatchPresenterView(
+            isVisible: isVisible,
+            createHolder: { try WatchScreens.shared.createToday() },
+            onAction: handle
+        ) { uiState, presenter in
             WatchTodayView(uiState: uiState, onEvent: presenter.onEvent)
         }
         .openOnIphoneResult($openOnIphoneResult)
@@ -159,7 +165,7 @@ private struct WatchTodayView: View {
 
     @ViewBuilder private func queuedMarksLabel(_ queuedMarks: KotlinInt?) -> some View {
         if let queuedMarks, hasQueuedMarks(queuedMarks) {
-            Text(WatchText.text("queued_marks", queuedMarks.intValue))
+            Text(WatchText.text("queued_marks", Int(queuedMarks.intValue)))
                 .font(.footnote.weight(.semibold))
                 .padding(.top, 6)
         }
