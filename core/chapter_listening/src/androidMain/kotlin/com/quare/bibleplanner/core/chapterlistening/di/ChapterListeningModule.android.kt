@@ -19,7 +19,7 @@ import org.koin.dsl.module
 private const val WATCH_CACHE_MAX_BYTES = 100L * 1024 * 1024
 
 internal actual val platformChapterListeningModule: Module = module {
-    if (isRunningOnWatch) fileChapterAudioCache(WATCH_CACHE_MAX_BYTES) else fileChapterAudioCache()
+    fileChapterAudioCache(getMaxBytes = { if (isRunningOnWatch) WATCH_CACHE_MAX_BYTES else CACHE_MAX_BYTES })
     single { ChapterAudioCacheDirectory(Path(androidContext().cacheDir.path, CHAPTER_AUDIO_DIRECTORY)) }
     single { createListeningExoPlayer(androidContext()) }
     singleOf(::ListeningPlayerEvents)
