@@ -172,4 +172,8 @@ The two can't meet before the phone's millionth build, and the watch's code tell
 ./scripts/heavy-check.sh ./gradlew :wearApp:assembleDebug
 ```
 
-The `build` job of `build-and-test` assembles its release and runs its unit tests on every pull request.
+The `build` job of `build-and-test` assembles its release and runs its unit tests on every pull request. The screens' tests
+(`WearScreenTest`) are among them: they draw one screen in a given state under Robolectric, on a small round watch, and
+check what it shows and the event each tap sends.
+
+It isn't published yet. [Wear OS](../release-process.md#wear-os) has the steps left, and what to try on a real watch.

@@ -1,5 +1,6 @@
 import com.bibleplanner.buildlogic.CheckForbiddenDependenciesTask
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.configureRobolectricTests
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
 import com.bibleplanner.buildlogic.javaVersion
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
@@ -52,6 +53,10 @@ android {
         sourceCompatibility = javaVersion
         targetCompatibility = javaVersion
     }
+    testOptions {
+        // Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
+        unitTests.isIncludeAndroidResources = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -91,6 +96,7 @@ android {
 }
 
 configureKotlinJvmTarget()
+configureRobolectricTests()
 
 /*
  * Why: the watch is the same Firebase app as the phone (same application id), so both read one file. Set per variant,
@@ -203,9 +209,14 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
 
+    // Why: the screens' tests start its empty activity, which an application only finds in its own debug manifest.
+    debugImplementation(libs.androidx.compose.ui.testManifest)
+
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.koin.test)
+    testImplementation(libs.androidx.compose.ui.testJunit4Android)
+    testImplementation(libs.robolectric)
     testImplementation(project.dependencies.platform(libs.firebase.bom))
     testImplementation(libs.firebase.analytics)
     testImplementation(project.dependencies.platform(libs.supabase.bom))

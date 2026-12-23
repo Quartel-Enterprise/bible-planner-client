@@ -58,7 +58,7 @@ struct WatchConnectScreen: View {
     }
 }
 
-struct WatchConnectView: View {
+private struct WatchConnectView: View {
     let uiState: any WatchConnectUiState
     let onEvent: (any WatchConnectUiEvent) -> Void
 
