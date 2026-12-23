@@ -54,6 +54,7 @@ moduleGraphAssert {
         "appleMainImplementation",
         "iosMainImplementation",
         "macosMainImplementation",
+        "watchosMainImplementation",
         "jvmMainImplementation",
         "mobileMainImplementation",
         "webMainImplementation",
@@ -80,6 +81,10 @@ moduleGraphAssert {
         ":wearApp -X> :shared",
         ":wearApp -X> :feature:.*",
         ":wearApp -X> :core:provider:(ads|billing|koin)",
+        // The same for the framework of the Apple Watch app (docs/architecture/watchos-app.md).
+        ":watchShared -X> :shared",
+        ":watchShared -X> :feature:.*",
+        ":watchShared -X> :core:provider:(ads|billing|koin)",
     )
 }
 

@@ -1,8 +1,10 @@
 import com.bibleplanner.buildlogic.dependJsMainOnWebMain
+import com.bibleplanner.buildlogic.dependWatchosMainOn
 import org.gradle.api.tasks.PathSensitivity
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 kotlin {
@@ -72,6 +74,7 @@ kotlin {
 
     // Why: the dependsOn edges above turn off the default hierarchy.
     dependJsMainOnWebMain()
+    dependWatchosMainOn(sourceSets.appleMain.get())
 }
 
 tasks.withType<Test>().configureEach {

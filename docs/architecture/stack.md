@@ -1,6 +1,7 @@
 ## Stack
 
-- **Kotlin Multiplatform (KMP)** targeting Android, iOS, macOS and the web, plus the JVM for tests and tools
+- **Kotlin Multiplatform (KMP)** targeting Android, iOS, macOS and the web, plus the JVM for tests and tools, and watchOS
+  for the core modules [the Apple Watch app](watchos-app.md) uses
 - **Jetpack Compose** (Android), **SwiftUI** (iOS and macOS) and **React** (web) for the native UIs
 - **Koin** for dependency injection
 - **Room** (KMP) for local database
