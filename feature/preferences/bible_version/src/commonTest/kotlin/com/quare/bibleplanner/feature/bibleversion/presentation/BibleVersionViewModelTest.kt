@@ -381,7 +381,7 @@ internal class BibleVersionViewModelTest {
             ),
             requestDownloadNotificationPermission = RequestDownloadNotificationPermissionUseCase(
                 notificationPermissionRequester = permissionRequester,
-                trackEvent = { _, _ -> },
+                requestNotificationPermission = permissionRequester::request,
                 navigator = navigator,
             ),
             navigator = navigator,

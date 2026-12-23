@@ -7,6 +7,8 @@
     <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The reading reminder: Android drops every alarm when the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
@@ -130,6 +132,24 @@
                 android:name="androidx.work.WorkManagerInitializer"
                 tools:node="remove" />
         </provider>
+
+        <!-- The daily reading reminder: its alarm, and what the system sends when the alarm was lost (the phone
+             restarted, the app was updated) or its hour moved (another time zone, the clock changed). -->
+        <receiver
+            android:name=".reminder.ReadingReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The "Mark as read" button of the reminder's notification. -->
+        <receiver
+            android:name=".reminder.ReadingReminderMarkReadReceiver"
+            android:exported="false" />
 
         <!-- WorkManager foreground service for Bible initialization -->
         <service

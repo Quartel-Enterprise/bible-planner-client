@@ -52,6 +52,7 @@ import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
@@ -507,6 +508,7 @@ class NavRouteToDestinationMapperImplTest {
                 deviceRowId = "row-1",
                 currentName = "iPhone",
             ),
+            ReadingReminderNavRoute,
             StudySuggestionNavRoute,
         )
 
@@ -530,6 +532,7 @@ class NavRouteToDestinationMapperImplTest {
                 "share_verse" to DestinationType.RESPONSIVE,
                 "share_verse_image" to DestinationType.RESPONSIVE,
                 "rename_device" to DestinationType.DIALOG,
+                "reading_reminder" to DestinationType.RESPONSIVE,
                 "study_suggestion" to DestinationType.RESPONSIVE,
             ),
             actual = destinations,

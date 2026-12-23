@@ -1,0 +1,11 @@
+<resources>
+    <string name="reading_reminder_title">Reading reminder</string>
+    <string name="reading_reminder_every_day">Remind me every day</string>
+    <string name="reading_reminder_time">Time</string>
+    <string name="reading_reminder_description">It only reminds you if today\u2019s reading isn\u2019t marked yet. On a paired watch, the reminder comes with the Mark as read button.</string>
+    <string name="reading_reminder_blocked">Notifications are turned off on this device. Turn them on to get the reminder.</string>
+    <string name="reading_reminder_open_settings">Open settings</string>
+    <string name="reading_reminder_time_title">Select time</string>
+    <string name="reading_reminder_time_confirm">OK</string>
+    <string name="reading_reminder_time_cancel">Cancel</string>
+</resources>
