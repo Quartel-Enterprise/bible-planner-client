@@ -56,7 +56,7 @@ internal class WatchConnectedNotifier(
 
     private companion object {
         const val CHANNEL_ID = "watch_channel"
-        const val NOTIFICATION_ID = 1003
-        const val OPEN_APP_REQUEST_CODE = 1003
+        const val NOTIFICATION_ID = 1004
+        const val OPEN_APP_REQUEST_CODE = 1004
     }
 }
