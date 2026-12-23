@@ -33,10 +33,7 @@ struct EpisodeWatchStageSlot: View {
                     // Why: without a menu there is no menu interaction at all, so a phone's long press and drags stay
                     // the stage's own.
                     menu: hasMenu ? EpisodeStageMenu(
-                        content: EpisodeStageMenuContent(
-                            state: state,
-                            hasTheaterModeToggle: onTheaterModeToggle != nil
-                        ),
+                        content: EpisodeStageMenuContent(state: state, strings: strings),
                         strings: strings,
                         positionLink: positionLink,
                         onFullScreenToggle: onFullScreenToggle,
@@ -64,7 +61,7 @@ final class EpisodePositionLink {
     var url: String?
 }
 
-/// What the entries of the video's menu show, and nothing that moves with the playback.
+/// What the entries of the video's menu show, and nothing that moves with the playback but the Mac's timed link.
 struct EpisodeStageMenuContent: Equatable {
     let bookId: BookId
     let bookName: String
@@ -72,8 +69,9 @@ struct EpisodeStageMenuContent: Equatable {
     let firstChapter: Int?
     let shareLink: String
     let hasLinkAtPosition: Bool
+    /// The link at this moment with its time, on the Mac only: a menu that changes while it is open loses no click there.
+    let timedLink: TimedLink?
     let isAudioOnly: Bool
-    let hasTheaterModeToggle: Bool
     let theaterModeLabelKey: String
     let theaterModeSymbol: String
     let isSubtitlesEnabled: Bool
@@ -81,15 +79,26 @@ struct EpisodeStageMenuContent: Equatable {
     let isFinished: Bool
     let isDownloadable: Bool
 
-    init(state: EpisodePlayerUiStateLoaded, hasTheaterModeToggle: Bool) {
+    struct TimedLink: Equatable {
+        let url: String
+        let clock: String
+    }
+
+    init(state: EpisodePlayerUiStateLoaded, strings: EpisodePlayerText) {
         bookId = state.bookId
         bookName = state.bookName
         episodeNumber = state.episodeNumber
         firstChapter = state.firstChapter?.intValue
         shareLink = state.shareLink
         hasLinkAtPosition = state.shareLinkAtPosition != nil
+        #if os(macOS)
+        timedLink = state.shareLinkAtPosition.map { url in
+            TimedLink(url: url, clock: strings.clock(state.positionSeconds))
+        }
+        #else
+        timedLink = nil
+        #endif
         isAudioOnly = state.isAudioOnly
-        self.hasTheaterModeToggle = hasTheaterModeToggle
         theaterModeLabelKey = state.theaterModeLabelKey
         theaterModeSymbol = state.theaterModeSymbol
         isSubtitlesEnabled = state.isSubtitlesEnabled
@@ -115,8 +124,12 @@ struct EpisodeStageMenu: View, Equatable {
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
+    /// Leaves the actions out, as they are new on every update: an equal menu keeps the ones it was built with, so they
+    /// may only capture what the content covers, or what they read when they run (the page's model, `positionLink`).
     static func == (lhs: EpisodeStageMenu, rhs: EpisodeStageMenu) -> Bool {
-        lhs.content == rhs.content && lhs.strings == rhs.strings
+        lhs.content == rhs.content
+            && lhs.strings == rhs.strings
+            && (lhs.onTheaterModeToggle == nil) == (rhs.onTheaterModeToggle == nil)
     }
 
     var body: some View {
@@ -125,7 +138,11 @@ struct EpisodeStageMenu: View, Equatable {
             Button(strings.text("copy_link"), systemImage: "link") {
                 copyLink(content.shareLink, hasStartTime: false)
             }
-            if content.hasLinkAtPosition {
+            if let timedLink = content.timedLink {
+                Button(strings.format("copy_link_at_time", timedLink.clock), systemImage: "clock") {
+                    copyLink(timedLink.url, hasStartTime: true)
+                }
+            } else if content.hasLinkAtPosition {
                 Button(strings.text("copy_link_at"), systemImage: "clock") {
                     // Why: the episode may have ended with the menu open, which leaves no moment to link to.
                     copyLink(positionLink.url ?? content.shareLink, hasStartTime: positionLink.url != nil)

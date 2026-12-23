@@ -87,6 +87,7 @@
 "dislike" = "Dislike";
 "copy_link" = "Copy episode link";
 "copy_link_at" = "Copy link at this moment";
+"copy_link_at_time" = "Copy link at this moment (%@)";
 "autoplay" = "Autoplay";
 "autoplay_on" = "Autoplay is on";
 "autoplay_off" = "Autoplay is off";
