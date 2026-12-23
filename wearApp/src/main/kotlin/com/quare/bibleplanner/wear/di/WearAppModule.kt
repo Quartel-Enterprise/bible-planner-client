@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.wear.di
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
@@ -10,9 +11,13 @@ import com.quare.bibleplanner.wear.audio.WearAudioOutput
 import com.quare.bibleplanner.wear.connect.WearConnectViewModel
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
+import com.quare.bibleplanner.wear.episodes.WearEpisodeListViewModel
+import com.quare.bibleplanner.wear.episodes.WearEpisodePlayerViewModel
+import com.quare.bibleplanner.wear.episodes.WearEpisodesViewModel
 import com.quare.bibleplanner.wear.listening.WearListeningViewModel
 import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
+import com.quare.bibleplanner.wear.reader.WearChapterViewModel
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.startup.InitializeWearContent
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
@@ -41,6 +46,14 @@ internal val wearAppModule: Module = module {
     }
     viewModel { (day: PlanDayLocationModel, rowIndex: Int?) ->
         WearListeningViewModel { scope -> get { parametersOf(day, rowIndex, scope) } }
+    }
+    viewModel { WearEpisodesViewModel { scope -> get { parametersOf(scope) } } }
+    viewModel { WearEpisodeListViewModel { scope -> get { parametersOf(scope) } } }
+    viewModel { (bookId: BookId, episodeNumber: Int) ->
+        WearEpisodePlayerViewModel { scope -> get { parametersOf(bookId, episodeNumber, scope) } }
+    }
+    viewModel { (bookId: BookId, chapterNumber: Int) ->
+        WearChapterViewModel { scope -> get { parametersOf(bookId, chapterNumber, scope) } }
     }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayCompleteViewModel { scope -> get { parametersOf(day, scope) } }

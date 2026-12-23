@@ -1,0 +1,407 @@
+package com.quare.bibleplanner.core.watch.presentation.episodeplayer
+
+import com.quare.bibleplanner.core.books.util.getBookName
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeCountdown
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeListenedActions
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.restartIfEnded
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
+import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.isLocked
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
+import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
+import com.quare.bibleplanner.core.watch.presentation.episodes.toUnavailableReason
+import com.quare.bibleplanner.core.watch.presentation.getNextAfter
+import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/*
+ * Why: the shared player holds the session, so leaving this screen doesn't stop the episode, and opening it again on one
+ * already loaded goes on with it. The next episode plays here too, so the screen follows its number, not the route's.
+ */
+class WatchEpisodePlayerPresenter internal constructor(
+    private val bookId: BookId,
+    private val coroutineScope: CoroutineScope,
+    private val controller: EpisodePlaybackController,
+    private val watchAudioOutput: WatchAudioOutput,
+    private val observeWatchEpisodes: ObserveWatchEpisodes,
+    private val isProUser: IsProUserUseCase,
+    private val episodePlaybackStarter: EpisodePlaybackStarter,
+    private val episodeListenedActions: EpisodeListenedActions,
+    private val watchEpisodePlayerUiStateMapper: WatchEpisodePlayerUiStateMapper,
+    private val openOnPhone: OpenOnPhone,
+    private val trackEvent: TrackEvent,
+    episodeNumber: Int,
+) {
+    val uiState: StateFlow<WatchEpisodePlayerUiState>
+        field = MutableStateFlow<WatchEpisodePlayerUiState>(WatchEpisodePlayerUiState.Loading)
+
+    val uiAction: SharedFlow<WatchEpisodePlayerUiAction>
+        field = MutableSharedFlow<WatchEpisodePlayerUiAction>(extraBufferCapacity = 1)
+
+    private val localState = MutableStateFlow(
+        WatchEpisodePlayerLocalState(
+            episodeNumber = episodeNumber,
+            request = WatchEpisodeRequest.Loading,
+            isCaptionShown = true,
+            countdownSeconds = null,
+        ),
+    )
+
+    // Why: null while the series are being asked for.
+    private val episodes = MutableStateFlow<WatchEpisodesModel?>(null)
+    private val countdown = EpisodeCountdown(coroutineScope) { secondsLeft ->
+        localState.update { state -> state.copy(countdownSeconds = secondsLeft) }
+    }
+    private val loadedStatuses = setOf(
+        EpisodePlaybackStatusModel.PREPARING,
+        EpisodePlaybackStatusModel.PLAYING,
+        EpisodePlaybackStatusModel.PAUSED,
+        EpisodePlaybackStatusModel.INTERRUPTED,
+    )
+    private var loadJob: Job? = null
+    private var startJob: Job? = null
+
+    init {
+        coroutineScope.launch { observeUiState() }
+        coroutineScope.launch { closeWhenStopped() }
+        coroutineScope.launch { countDownWhenFinished() }
+        loadEpisodes()
+        start()
+    }
+
+    fun onEvent(event: WatchEpisodePlayerUiEvent) {
+        event.analytics.trackAutomatically(trackEvent)
+        when (event) {
+            WatchEpisodePlayerUiEvent.OnConnectHeadphonesClick -> watchAudioOutput.openHeadphoneSettings()
+
+            WatchEpisodePlayerUiEvent.OnUseSpeakerClick -> watchAudioOutput.openSpeakerPicker()
+
+            WatchEpisodePlayerUiEvent.OnPlayPauseClick -> togglePlayPause()
+
+            WatchEpisodePlayerUiEvent.OnSkipBackwardClick -> controller.skipBackward()
+
+            WatchEpisodePlayerUiEvent.OnSkipForwardClick -> controller.skipForward()
+
+            WatchEpisodePlayerUiEvent.OnRetryClick -> retry()
+
+            WatchEpisodePlayerUiEvent.OnSpeedClick -> changeSpeed()
+
+            WatchEpisodePlayerUiEvent.OnSleepTimerClick -> changeSleepTimer()
+
+            is WatchEpisodePlayerUiEvent.OnCaptionToggle -> localState.update { state ->
+                state.copy(isCaptionShown = event.isEnabled)
+            }
+
+            WatchEpisodePlayerUiEvent.OnCompletedToggle -> toggleCompleted()
+
+            WatchEpisodePlayerUiEvent.OnReadChapterClick -> openChapter()
+
+            WatchEpisodePlayerUiEvent.OnNextClick -> openNext()
+
+            WatchEpisodePlayerUiEvent.OnCountdownCancelClick -> countdown.cancel()
+
+            WatchEpisodePlayerUiEvent.OnDismissClick -> controller.stop()
+
+            WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick -> openProOnPhone()
+        }
+    }
+
+    private suspend fun observeUiState() {
+        combine(
+            localState,
+            controller.state,
+            episodes,
+            watchAudioOutput.observeIsReady(),
+        ) { localState, playback, episodes, isOutputReady ->
+            watchEpisodePlayerUiStateMapper.map(
+                bookId = bookId,
+                localState = localState,
+                playback = playback,
+                episodes = episodes,
+                isOutputReady = isOutputReady,
+                isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
+            )
+        }.collect { state -> uiState.value = state }
+    }
+
+    // Why: the notification, the headset and the sign-out stop the player too, not only this screen.
+    private suspend fun closeWhenStopped() {
+        localState
+            .map { state -> state.episodeNumber.takeIf { state.request == WatchEpisodeRequest.Started } }
+            .distinctUntilChanged()
+            .collectLatest { startedNumber ->
+                if (startedNumber == null) return@collectLatest
+                controller.state
+                    .map { playback -> playback.session?.isOf(startedNumber) == true }
+                    .distinctUntilChanged()
+                    .dropWhile { hasSession -> !hasSession }
+                    .first { hasSession -> !hasSession }
+                emit(WatchEpisodePlayerUiAction.Close)
+            }
+    }
+
+    private suspend fun countDownWhenFinished() {
+        combine(
+            localState,
+            controller.state,
+        ) { localState, playback ->
+            localState.request == WatchEpisodeRequest.Started &&
+                playback.session?.isFinishedByItself(localState.episodeNumber) == true
+        }.distinctUntilChanged().collect { hasFinished -> if (hasFinished) startCountdown() else countdown.cancel() }
+    }
+
+    // Why: someone asleep must not be woken by the next episode.
+    private fun EpisodePlaybackSessionModel.isFinishedByItself(episodeNumber: Int): Boolean =
+        isOf(episodeNumber) && status == EpisodePlaybackStatusModel.FINISHED && !hasEndedBySleepTimer
+
+    private fun startCountdown() {
+        val nextEpisode = findNextEpisodeOrNull() ?: return
+        if (isLockedAsKnown(nextEpisode)) return
+        countdown.start { play(nextEpisode.number) }
+    }
+
+    private fun loadEpisodes() {
+        loadJob?.cancel()
+        episodes.value = null
+        loadJob = coroutineScope.launch {
+            observeWatchEpisodes().collect { latestEpisodes ->
+                episodes.value = latestEpisodes.takeUnless { it.catalog == EpisodeCatalogModel.Loading }
+            }
+        }
+    }
+
+    private fun play(episodeNumber: Int) {
+        countdown.cancel()
+        localState.update { state ->
+            state.copy(
+                episodeNumber = episodeNumber,
+                request = WatchEpisodeRequest.Loading,
+            )
+        }
+        start()
+    }
+
+    private fun start() {
+        startJob?.cancel()
+        startJob = coroutineScope.launch {
+            val loadedSession = findSessionOrNull()?.takeIf { session -> session.status in loadedStatuses }
+            if (loadedSession == null) {
+                setRequest(WatchEpisodeRequest.Loading)
+                setRequest(requestAndPlay(episodes.filterNotNull().first()))
+            } else {
+                resume(loadedSession)
+                setRequest(WatchEpisodeRequest.Started)
+            }
+        }
+    }
+
+    // Why: it needs no series, so an episode already loaded goes on without a connection.
+    private fun resume(session: EpisodePlaybackSessionModel) {
+        if (session.isPlaying) return
+        controller.togglePlayPause()
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYBACK_TOGGLED,
+            params = createEpisodeParams(session.episode) + mapOf(AnalyticsParams.IS_PLAYING to true),
+        )
+    }
+
+    private suspend fun requestAndPlay(episodes: WatchEpisodesModel): WatchEpisodeRequest {
+        val episodeNumber = localState.value.episodeNumber
+        val catalog = episodes.catalog
+        if (catalog is EpisodeCatalogModel.Failed) {
+            return WatchEpisodeRequest.Failed(catalog.failure.toUnavailableReason())
+        }
+        val seriesProgress = episodes.findSeriesOrNull(bookId)
+        val episode = seriesProgress?.findEpisodeOrNull(episodeNumber)
+            ?: return WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.UNAVAILABLE)
+        // Why: the server is asked before an episode is refused, since the watch may still take a subscriber for free.
+        if (episode.isLocked(isPro = false) && !isProUser()) {
+            trackEvent(
+                name = AnalyticsEventNames.EPISODE_LOCKED,
+                params = createEpisodeParams(episodeNumber) + mapOf(AnalyticsParams.REASON to NOT_PRO_REASON),
+            )
+            return WatchEpisodeRequest.Locked
+        }
+        setRequest(WatchEpisodeRequest.WaitingForOutput)
+        watchAudioOutput.observeIsReady().first { isReady -> isReady }
+        val isStarted = episodePlaybackStarter.startAt(
+            bookId = bookId,
+            seriesTitle = bookId.getBookName(),
+            episode = episode,
+            appLanguage = episodes.language,
+            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episodeNumber),
+            position = null,
+        )
+        return if (isStarted) {
+            WatchEpisodeRequest.Started
+        } else {
+            WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.UNAVAILABLE)
+        }
+    }
+
+    // Why: an episode heard partway goes on in the language it was heard in, where its position was saved.
+    private fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Language? = progress
+        .filter { it.episode == episodeNumber && !it.isFinished && it.positionSeconds > 0 }
+        .maxByOrNull { it.updatedAtEpochMillis }
+        ?.language
+
+    private fun retry() {
+        if (episodes.value?.catalog is EpisodeCatalogModel.Failed) loadEpisodes()
+        start()
+    }
+
+    private fun togglePlayPause() {
+        val session = findSessionOrNull() ?: return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED,
+            params = mapOf(AnalyticsParams.CONTROL to if (session.isPlaying) PAUSE_CONTROL else PLAY_CONTROL),
+        )
+        controller.togglePlayPause()
+    }
+
+    private fun changeSpeed() {
+        val speed = listeningSpeedOptions.getNextAfter(controller.state.value.speed)
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED,
+            params = mapOf(
+                AnalyticsParams.SPEED to speed.toDouble(),
+                AnalyticsParams.SOURCE to PRESET_SOURCE,
+            ),
+        )
+        controller.setSpeed(speed)
+    }
+
+    private fun changeSleepTimer() {
+        val option = ListeningSleepTimerOption.entries.getNextAfter(controller.state.value.sleepTimer.selectedOption)
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SLEEP_TIMER_SET,
+            params = mapOf(AnalyticsParams.OPTION to option.key),
+        )
+        controller.setSleepTimer(option)
+    }
+
+    private fun toggleCompleted() {
+        val state = uiState.value as? WatchEpisodePlayerUiState.Player ?: return
+        val language = findSessionOrNull()?.language ?: return
+        coroutineScope.launch {
+            if (state.isCompleted) {
+                episodeListenedActions.markNotListened(
+                    bookId = bookId,
+                    episodeNumber = state.episodeNumber,
+                    source = SOURCE_VALUE,
+                )
+                controller.restartIfEnded(
+                    bookId = bookId,
+                    episodeNumber = state.episodeNumber,
+                )
+            } else {
+                episodeListenedActions.markListened(
+                    bookId = bookId,
+                    episodeNumber = state.episodeNumber,
+                    language = language,
+                    source = SOURCE_VALUE,
+                )
+            }
+        }
+    }
+
+    private fun openChapter() {
+        val chapterNumber = (uiState.value as? WatchEpisodePlayerUiState.Player)?.chapterNumber ?: return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYER_REFERENCE_CLICKED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.CHAPTER_NUMBER to chapterNumber,
+            ),
+        )
+        coroutineScope.launch {
+            emit(
+                WatchEpisodePlayerUiAction.OpenChapter(
+                    bookId = bookId,
+                    chapterNumber = chapterNumber,
+                ),
+            )
+        }
+    }
+
+    private fun openNext() {
+        val nextEpisode = findNextEpisodeOrNull() ?: return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED,
+            params = createEpisodeParams(nextEpisode.number) +
+                mapOf(AnalyticsParams.IS_LOCKED to isLockedAsKnown(nextEpisode)),
+        )
+        play(nextEpisode.number)
+    }
+
+    private fun openProOnPhone() {
+        coroutineScope.launch {
+            emit(WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PRO)))
+        }
+    }
+
+    private fun isLockedAsKnown(episode: EpisodeModel): Boolean = episode.isLocked(episodes.value?.isPro == true)
+
+    private fun findNextEpisodeOrNull(): EpisodeModel? = episodes.value
+        ?.findSeriesOrNull(bookId)
+        ?.findNextEpisodeOrNull(localState.value.episodeNumber)
+
+    private fun findSessionOrNull(): EpisodePlaybackSessionModel? = controller.state.value.session
+        ?.takeIf { session -> session.isOf(localState.value.episodeNumber) }
+
+    private fun EpisodePlaybackSessionModel.isOf(episodeNumber: Int): Boolean =
+        bookId == this@WatchEpisodePlayerPresenter.bookId && episode == episodeNumber
+
+    private fun createEpisodeParams(episodeNumber: Int): Map<String, Any> = mapOf(
+        AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+        AnalyticsParams.EPISODE_NUMBER to episodeNumber,
+    )
+
+    private fun setRequest(request: WatchEpisodeRequest) {
+        localState.update { state -> state.copy(request = request) }
+    }
+
+    private suspend fun emit(action: WatchEpisodePlayerUiAction) {
+        uiAction.emit(action)
+    }
+
+    private companion object {
+        const val SOURCE_VALUE = "watch_episode_player"
+        const val NOT_PRO_REASON = "not_pro"
+        const val PRESET_SOURCE = "preset"
+        const val PLAY_CONTROL = "play"
+        const val PAUSE_CONTROL = "pause"
+    }
+}

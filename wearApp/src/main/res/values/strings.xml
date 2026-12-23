@@ -39,7 +39,6 @@
         <item quantity="other">%1$d days left</item>
     </plurals>
     <string name="wear_episodes_kicker">EPISODES</string>
-    <string name="wear_episodes_on_phone">Listen to the episodes on your phone.</string>
     <string name="wear_connect_title">Connect your account</string>
     <string name="wear_connect_message">The watch uses the Bible Planner account on your phone.</string>
     <string name="wear_connect_button">Connect</string>
@@ -118,5 +117,43 @@
     <plurals name="wear_listening_remaining_minutes">
         <item quantity="one">%1$d min left</item>
         <item quantity="other">%1$d min left</item>
+    </plurals>
+    <string name="wear_episodes_continue_kicker">CONTINUE LISTENING</string>
+    <string name="wear_episodes_start_kicker">START LISTENING</string>
+    <string name="wear_episodes_again_kicker">LISTEN AGAIN</string>
+    <string name="wear_episodes_nothing_published">No episodes yet.</string>
+    <string name="wear_episodes_no_connection_message">Connect to the internet to see the episodes.</string>
+    <string name="wear_episodes_unavailable_title">Couldn\'t load the episodes</string>
+    <string name="wear_episode_summary">%1$s · Ep. %2$d · %3$d min</string>
+    <string name="wear_all_episodes">All episodes</string>
+    <string name="wear_episode_row_details">Ep. %1$d · %2$d min</string>
+    <string name="wear_episode_playing">Playing</string>
+    <string name="wear_episode_locked">Pro episode</string>
+    <string name="wear_episode_completed">Completed</string>
+    <string name="wear_episode_locked_message">Only episode 0 is free. You subscribe on your phone.</string>
+    <string name="wear_episode_preparing">Preparing the episode…</string>
+    <string name="wear_episode_no_connection_message">Connect to the internet to listen to this episode.</string>
+    <string name="wear_episode_unavailable_title">Couldn\'t open this episode</string>
+    <string name="wear_episode_position">%1$s · Episode %2$d of %3$d</string>
+    <string name="wear_episode_position_only">%1$s · Episode %2$d</string>
+    <string name="wear_episode_time">%1$s · %2$s</string>
+    <string name="wear_episode_skip_backward">Back 10 seconds</string>
+    <string name="wear_episode_skip_forward">Forward 10 seconds</string>
+    <string name="wear_episode_timer_end">End of episode</string>
+    <string name="wear_episode_show_caption">Show captions</string>
+    <string name="wear_episode_mark_completed">Mark as completed</string>
+    <string name="wear_episode_mark_not_completed">Mark as not completed</string>
+    <string name="wear_episode_read_chapter">Read %1$s %2$d</string>
+    <string name="wear_episode_finished">Episode completed</string>
+    <string name="wear_episode_next">Next: %1$s</string>
+    <string name="wear_episode_last">That was the last episode so far.</string>
+    <string name="wear_episode_number">Episode %1$d</string>
+    <string name="wear_episode_countdown">Episode %1$d · starts in %2$d s</string>
+    <string name="wear_episode_cancel">Cancel</string>
+    <string name="wear_episode_listen_now">Listen now</string>
+    <string name="wear_chapter_title">%1$s %2$d</string>
+    <plurals name="wear_episodes_completed">
+        <item quantity="one">%1$d of %2$d completed</item>
+        <item quantity="other">%1$d of %2$d completed</item>
     </plurals>
 </resources>

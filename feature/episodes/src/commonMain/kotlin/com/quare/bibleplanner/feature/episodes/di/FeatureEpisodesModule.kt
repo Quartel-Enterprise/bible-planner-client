@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.di
 
 import com.quare.bibleplanner.core.books.util.getBookNames
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeListenedActions
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
@@ -75,11 +73,9 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodesVoiceSearch)
     factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)
-    factoryOf(::EpisodePlaybackStarter)
     factoryOf(::EpisodePlaybackRequester)
     factoryOf(::EpisodePlaybackFailureWatcher)
     factoryOf(::EpisodeDownloadActions)
-    factoryOf(::EpisodeListenedActions)
     factoryOf(::SeriesCompletionCelebrator)
     factoryOf(::EpisodePlayerCelebration)
     factoryOf(::EpisodeReferenceRouteFinder)

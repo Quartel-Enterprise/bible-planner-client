@@ -15,7 +15,9 @@ import com.quare.bibleplanner.core.chapterlistening.data.repository.ReaderSidePa
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.createChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeListenedActions
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.createEpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
@@ -114,6 +116,8 @@ val chapterListeningModule = module {
     factoryOf(::SetEpisodeTheaterModeEnabledUseCase).bind<SetEpisodeTheaterModeEnabled>()
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
+    factoryOf(::EpisodePlaybackStarter)
+    factoryOf(::EpisodeListenedActions)
     // Why: the player calls back on its own threads, and the listening state is only touched on main.
     single(named(LISTENING_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single {

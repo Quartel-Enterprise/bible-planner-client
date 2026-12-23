@@ -1,11 +1,10 @@
 package com.quare.bibleplanner.wear.navigation
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -28,7 +27,6 @@ import com.quare.bibleplanner.wear.day.WearDayScreen
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteScreen
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
-import com.quare.bibleplanner.wear.episodes.WearEpisodesScreen
 import com.quare.bibleplanner.wear.home.WearHomePage
 import com.quare.bibleplanner.wear.home.WearHomeScreen
 import com.quare.bibleplanner.wear.listening.WearListeningScreen
@@ -51,6 +49,9 @@ internal fun WearNavigationRoot() {
         is WearRoute.Reader -> WatchScreen.READER
         is WearRoute.Listening -> WatchScreen.LISTENING
         is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
+        WearRoute.EpisodeList -> WatchScreen.EPISODE_LIST
+        is WearRoute.EpisodePlayer -> WatchScreen.EPISODE_PLAYER
+        is WearRoute.Chapter -> WatchScreen.CHAPTER
         else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
     }
     LaunchedEffect(visibleScreen) { trackWatchScreen(visibleScreen) }
@@ -66,7 +67,7 @@ internal fun WearNavigationRoot() {
                 WearHomeScreen(pagerState) { page ->
                     when (page) {
                         WearHomePage.TODAY -> TodayRoot(backStack)
-                        WearHomePage.EPISODES -> WearEpisodesScreen()
+                        WearHomePage.EPISODES -> EpisodesRoot(backStack)
                     }
                 }
             }
@@ -88,6 +89,14 @@ internal fun WearNavigationRoot() {
                     backStack = backStack,
                 )
             }
+            entry<WearRoute.EpisodeList> { EpisodeListRoot(backStack) }
+            entry<WearRoute.EpisodePlayer> { route ->
+                EpisodePlayerRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
+            entry<WearRoute.Chapter> { route -> ChapterRoot(route) }
             entry<WearRoute.DayComplete> { route ->
                 DayCompleteRoot(
                     route = route,
@@ -224,11 +233,6 @@ private fun DayCompleteRoot(
         }
     }
     WearDayCompleteScreen(uiState = uiState)
-}
-
-// Why: a second quick tap would open the same screen twice, and leaving it would take two swipes.
-private fun NavBackStack<NavKey>.open(route: WearRoute) {
-    if (route !in this) add(route)
 }
 
 private fun WearHomePage.toWatchScreen(): WatchScreen = when (this) {

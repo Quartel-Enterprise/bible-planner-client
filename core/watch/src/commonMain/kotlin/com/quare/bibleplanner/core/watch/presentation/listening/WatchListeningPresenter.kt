@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.getNextAfter
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -244,9 +245,6 @@ class WatchListeningPresenter internal constructor(
         )
         controller.setSleepTimer(option)
     }
-
-    // Why: a tap goes to the next option and back to the first, since a list wouldn't fit under the finger.
-    private fun <T> List<T>.getNextAfter(current: T): T = this[(indexOf(current) + 1) % size]
 
     private fun markFinishedAsRead() {
         val finishedChapter = controller.state.value.session

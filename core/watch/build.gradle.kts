@@ -20,12 +20,14 @@ kotlin {
             implementation(projects.core.plan)
             implementation(projects.core.date)
             implementation(projects.core.devices)
+            implementation(projects.core.episodes)
             implementation(projects.core.proStatus)
             api(projects.core.sync)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.watchLink)
             implementation(projects.core.provider.analytics)
+            implementation(projects.core.provider.language)
             implementation(projects.core.provider.room)
 
             // Connectivity
