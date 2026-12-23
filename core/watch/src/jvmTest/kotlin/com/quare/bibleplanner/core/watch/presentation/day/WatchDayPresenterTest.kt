@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -77,6 +78,7 @@ internal class WatchDayPresenterTest {
     private var scheduledSyncs = 0
     private lateinit var presenter: WatchDayPresenter
     private lateinit var actions: List<WatchDayUiAction>
+    private lateinit var actionsJob: Job
 
     @AfterTest
     fun tearDown() {
@@ -233,6 +235,24 @@ internal class WatchDayPresenterTest {
         // Then
         assertEquals(listOf<WatchDayUiAction>(WatchDayUiAction.Close), actions.distinct())
     }
+
+    @Test
+    fun `GIVEN the day covered by another screen WHEN another plan is selected THEN closes once it is back`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+            actionsJob.cancel()
+            planRepository.setSelectedReadingPlan(ReadingPlanType.BOOKS)
+            runCurrent()
+
+            // When
+            collectActions()
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<WatchDayUiAction>(WatchDayUiAction.Close), actions.distinct())
+        }
 
     @Test
     fun `GIVEN a day of a plan that is not the selected one WHEN opening it THEN never shows the other plan`() =
@@ -580,6 +600,12 @@ internal class WatchDayPresenterTest {
         "source" to "watch_day",
     )
 
+    private fun TestScope.collectActions() {
+        actions = mutableListOf<WatchDayUiAction>().also { collected ->
+            actionsJob = backgroundScope.launch { presenter.uiAction.collect(collected::add) }
+        }
+    }
+
     private suspend fun TestScope.prepareScenario(
         dayNumber: Int = DAY_NUMBER,
         passages: List<PassageModel> = dayPassages,
@@ -681,9 +707,7 @@ internal class WatchDayPresenterTest {
             ),
             trackEvent = trackEvent,
         )
-        actions = mutableListOf<WatchDayUiAction>().also { collected ->
-            backgroundScope.launch { presenter.uiAction.collect(collected::add) }
-        }
+        collectActions()
     }
 
     private companion object {
