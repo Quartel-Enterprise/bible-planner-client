@@ -40,6 +40,9 @@ watch_app='^iosApp/(watchApp|watchWidgets)/'
 # What the watch app is built from beyond them: the project, its settings, and the Kotlin its Swift
 # calls.
 watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^watchShared/|^core/watch/'
+# Markdown, and the source sets the watch app isn't built from: the ones above, but for its own, and
+# the tests, which its job doesn't compile.
+not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest)/'
 # Markdown, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
 # build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
 # lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
@@ -50,7 +53,7 @@ not_apple='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest
 # source sets above, still counts as a change to where it was. Without core.quotePath a name with an
 # accent would come quoted and match nothing.
 if files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$files" ]; then
-  if ! grep -v -E '\.md$' <<< "$files" | grep -q -E "$own|$build|$watch_app|$watch_shared"; then
+  if ! grep -v -E "$not_watch" <<< "$files" | grep -q -E "$own|$build|$watch_app|$watch_shared"; then
     watch=false
   fi
   files=$(grep -v -E "$not_apple|$watch_app" <<< "$files" || true)

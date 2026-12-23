@@ -15,7 +15,7 @@ on:
     # What the Apple apps are built from. The Android, JVM and web side of the modules starts a run too: on a pull
     # request the `changes` job below asks for no Mac then, and GitHub doesn't say whether a filter here would see
     # the path a file was moved from. See docs/ci.md, "What a change reaches".
-    paths: &apple-paths
+    paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
       - '.github/actions/select-xcode/**'
@@ -36,7 +36,26 @@ on:
   push:
     branches:
       - main
-    paths: *apple-paths
+    # The same list, without the watch app, whose job never runs here.
+    paths:
+      - '.github/workflows/ios-app.yml'
+      - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
+      - 'scripts/ci/ios-app-*.sh'
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'feature/**'
+      - 'core/**'
+      - 'build-logic/**'
+      - 'gradle/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      # Config.xcconfig includes it.
+      - 'version.xcconfig'
+      - '!iosApp/watchApp/**'
+      - '!iosApp/watchWidgets/**'
+      - '!**/*.md'
 
 permissions:
   contents: read
@@ -68,9 +87,9 @@ jobs:
   # On a pull request, reads what its change reaches from the paths it touches (see the script, and docs/ci.md, "What a
   # change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether xcode-build and macos-app
   # have anything to build, `kotlin` and `tests` whether two Gradle steps of macos-app do, and `watch` whether watch-app
-  # does. An answer other than "false"
-  # runs the job or the step, so all of it runs when this job fails, and on main, where it is skipped: a run of main
-  # also stands for the pushes it replaced in the queue (see `concurrency` above), which its own diff wouldn't list.
+  # does. An answer other than "false" runs the job or the step, so all of it runs when this job fails, and on main,
+  # watch-app aside, where it is skipped: a run of main also stands for the pushes it replaced in the queue (see
+  # `concurrency` above), which its own diff wouldn't list.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

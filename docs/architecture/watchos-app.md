@@ -32,9 +32,10 @@ Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
 A build phase of `watchApp` builds `WatchShared` with Gradle, as the iPhone app's does with `Shared`. The widgets link
 no Kotlin: an extension gets little memory, and the app hands them what they draw.
 
-**The iPhone app doesn't embed the watch app yet**, so no release ships it. Embedding needs the two bundle ids and their
-provisioning profiles in the Apple Developer account, and the release's `ios-build` signs every target it finds: without
-them it would fail. The watch app also needs the 64-bit slice first (see [The three slices](#the-three-slices)).
+**The iPhone app doesn't embed the watch app yet**, so no release ships it. The release would fail to export an app with a
+target it has no profile for. So embedding needs the two bundle ids and their provisioning profiles in the Apple Developer
+account, then both targets in what the `ios build` lane signs: its `update_code_signing_settings` calls and
+`provisioningProfiles` (`fastlane/Fastfile`), and `fastlane/Matchfile`. The watch app also needs the 64-bit slice first (see [The three slices](#the-three-slices)).
 
 ## Giving a module the watch targets
 

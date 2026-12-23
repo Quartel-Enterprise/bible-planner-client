@@ -107,6 +107,10 @@ for (const path of [WATCH_SWIFT, "iosApp/watchWidgets/WatchWidgetsBundle.swift",
   });
 }
 
+test("the watch's tests alone ask for no Mac", () => {
+  assert.deepEqual(reach(["watchShared/src/jvmTest/kotlin/WatchModulesTest.kt"]), NOTHING);
+});
+
 test("the watch's presenters reach everything", () => {
   assert.deepEqual(reach(["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt"]), EVERYTHING);
 });
@@ -229,30 +233,35 @@ const toRegExp = (pattern) =>
       .join("")}$`,
   );
 
-/** The workflow's one `paths` list, which pull requests declare and main's pushes reuse. */
-const paths = () => {
+/** The `paths` list of the event of this name. */
+const pathsOf = (event) => {
   const lines = WORKFLOW.split("\n");
-  const declared = lines.findIndex((line) => /^\s+paths: &apple-paths\s*$/.test(line));
+  const from = lines.indexOf(`  ${event}:`);
+  const declared = lines.findIndex((line, index) => index > from && /^\s+paths:\s*$/.test(line));
   const patterns = [];
-  for (const line of declared < 0 ? [] : lines.slice(declared + 1)) {
+  for (const line of from < 0 || declared < 0 ? [] : lines.slice(declared + 1)) {
     const item = line.match(/^\s+- '(.*)'\s*$/);
     if (item) patterns.push(item[1]);
     else if (!/^\s+#/.test(line)) break;
   }
-  return patterns.map((pattern) => {
-    const negative = pattern.startsWith("!");
-    return { pattern, negative, regExp: toRegExp(negative ? pattern.slice(1) : pattern) };
-  });
+  return patterns;
 };
-const PATHS = paths();
+const PATHS = pathsOf("pull_request").map((pattern) => {
+  const negative = pattern.startsWith("!");
+  return { pattern, negative, regExp: toRegExp(negative ? pattern.slice(1) : pattern) };
+});
 
 /** Whether a change to this path alone starts the workflow: the last pattern that matches it decides. */
 const starts = (path) => PATHS.reduce((started, { negative, regExp }) => (regExp.test(path) ? !negative : started), false);
 
-test("main starts the workflow on the paths pull requests do", () => {
+// watch-app never runs on main, so a push that reaches nothing else would take two Macs that build none of it.
+test("main starts the workflow on the paths pull requests do, but for the watch app's", () => {
+  const expected = pathsOf("pull_request")
+    .filter((pattern) => pattern !== "watchShared/**")
+    .flatMap((pattern) => (pattern === "!**/*.md" ? ["!iosApp/watchApp/**", "!iosApp/watchWidgets/**", pattern] : [pattern]));
+
   assert.ok(PATHS.length > 0);
-  assert.match(WORKFLOW, /\n  push:\n    branches:\n      - main\n    paths: \*apple-paths\n/);
-  assert.equal(WORKFLOW.match(/^\s+paths:/gm).length, 2);
+  assert.deepEqual(pathsOf("push"), expected);
 });
 
 test("the workflow starts on what the Apple apps are built from, and on nothing else", () => {

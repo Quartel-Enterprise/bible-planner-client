@@ -190,8 +190,8 @@ way. It tells in a comment the ones that had merged without the same job: `main`
 that would have run it.
 
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
-plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build` and
-`macos-app`), `./.github/actions/gradle` appends
+plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build`,
+`macos-app` and `watch-app`), `./.github/actions/gradle` appends
 `org.gradle.jvmargs=-Xmx4608M`, `kotlin.daemon.jvmargs=-Xmx1024M` and `org.gradle.workers.max=2` to
 `~/.gradle/gradle.properties`, which wins over the project's and which the Gradle run of Xcode's
 `Compile Kotlin Framework` build phase reads too. Kotlin/Native compiles and links inside the Gradle
@@ -289,7 +289,7 @@ started: cancelled after 15 minutes without a runner, re-run, cancelled again. `
 merges without that job when all of this holds
 (`scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.sh`):
 
-- **It is the only check that didn't pass.** With both macOS jobs missing nothing built the change
+- **It is the only check that didn't pass.** With both `xcode-build` and `macos-app` missing nothing built the change
   for an Apple target, and the pull request waits.
 - **It isn't `watch-app`.** No other job compiles the watch's Swift, so a pull request always waits for it.
 - **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
@@ -749,7 +749,8 @@ workflow leaves out what a change can't reach, at three levels.
 `feature/`, `core/`, `build-logic/`, the Gradle files, `.github/actions/gradle/`,
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
-start it. Pull requests declare the list and `main`'s pushes reuse it, through a YAML anchor. The run
+start it. `main`'s pushes leave out `watchShared/` and the watch app's folders, whose job never runs
+there, and are otherwise on the pull requests' list, which the script's tests check. The run
 starts with the `review-gate` job. It is not a required check, so a pull request it skips is not
 held; `merge-when-green` waits for it when it runs.
 
@@ -771,7 +772,7 @@ whether its filter sees the path a file was moved from, and a file moved from `c
 start nothing, on the pull request and on `main`. The script reads both paths of a moved file.
 
 `watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
-`:core:watch`, whose presenters the watch's Swift calls, to the Xcode project or its settings, or to
+`core/watch/`, where the watch screens' presenters go and which the watch's Swift calls, to the Xcode project or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
 compiles that module for the watch on Linux. A Kotlin name the watch's Swift uses and such a change
