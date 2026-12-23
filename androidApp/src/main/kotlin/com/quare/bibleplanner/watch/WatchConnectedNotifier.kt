@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.quare.bibleplanner.MainActivity
 import com.quare.bibleplanner.R
+import com.quare.bibleplanner.withAppLanguage
 
 internal class WatchConnectedNotifier(
     private val context: Context,
@@ -20,13 +21,15 @@ internal class WatchConnectedNotifier(
     @SuppressLint("MissingPermission")
     fun notify(watchName: String) {
         if (!notificationManager.areNotificationsEnabled()) return
-        createChannel()
+        // Why: read each time, since the service that answers the watch may start with the system's language.
+        val localizedContext = context.withAppLanguage()
+        createChannel(localizedContext)
         notificationManager.notify(
             NOTIFICATION_ID,
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setContentTitle(context.getString(R.string.notification_watch_connected_title, watchName))
-                .setContentText(context.getString(R.string.notification_watch_connected_message))
+                .setContentTitle(localizedContext.getString(R.string.notification_watch_connected_title, watchName))
+                .setContentText(localizedContext.getString(R.string.notification_watch_connected_message))
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentIntent(createOpenAppIntent())
                 .setAutoCancel(true)
@@ -34,11 +37,11 @@ internal class WatchConnectedNotifier(
         )
     }
 
-    private fun createChannel() {
+    private fun createChannel(localizedContext: Context) {
         notificationManager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                context.getString(R.string.notification_watch_channel),
+                localizedContext.getString(R.string.notification_watch_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )

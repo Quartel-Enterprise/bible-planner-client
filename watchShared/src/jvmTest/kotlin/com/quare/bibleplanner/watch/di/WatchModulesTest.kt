@@ -3,20 +3,34 @@ package com.quare.bibleplanner.watch.di
 import androidx.room3.RoomDatabase
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
+import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
+import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.module.flatten
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
+import kotlin.reflect.full.primaryConstructor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration
 
 internal class WatchModulesTest {
     // What watchPlatformModule binds and the JVM's modules don't.
     private val watchPlatformTypes: List<KClass<*>> = listOf(
         LanguageProvider::class,
+        OpenOnPhone::class,
+        RequestPhoneApproval::class,
         RoomDatabase.Builder::class,
     )
 
@@ -45,5 +59,36 @@ internal class WatchModulesTest {
 
         // Then
         verification.getOrThrow()
+    }
+
+    // Koin's own check skips them: it only reads public constructors, and theirs are internal.
+    @OptIn(KoinInternalApi::class)
+    @Test
+    fun `GIVEN the presenters of the watch screens WHEN reading what they ask for THEN every type has a definition`() {
+        // Given
+        val presenters = listOf(
+            WatchTodayPresenter::class,
+            WatchConnectPresenter::class,
+            WatchDayPresenter::class,
+            WatchDayCompletePresenter::class,
+            WatchGlancePresenter::class,
+            WatchGlanceTimelinePresenter::class,
+        )
+        val definedTypes = flatten(watchModules)
+            .flatMap { module -> module.mappings.values }
+            .flatMap { factory -> factory.beanDefinition.secondaryTypes + factory.beanDefinition.primaryType }
+        val knownTypes = definedTypes + watchPlatformTypes + inlineTypes + presenterParameterTypes
+
+        // When
+        val missingTypes = presenters
+            .flatMap { presenter -> requireNotNull(presenter.primaryConstructor).parameters }
+            .map { parameter -> parameter.type.classifier }
+            .filterNot { type -> type in knownTypes }
+
+        // Then
+        assertEquals(
+            expected = emptyList(),
+            actual = missingTypes,
+        )
     }
 }

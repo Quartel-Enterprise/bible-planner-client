@@ -41,8 +41,14 @@ internal class KeepWatchAccountUseCase(
     }
 
     private suspend fun connect(userId: String) {
-        if (hasDataOfEndedAccount(userId)) eraseData()
+        if (hasDataOfEndedAccount(userId)) eraseDataOfPreviousAccount()
         watchAccountRepository.setConnected(userId)
+    }
+
+    // Why: saved as connected, the sync would run for the new account with what the previous one had pending.
+    private suspend fun eraseDataOfPreviousAccount() {
+        if (getState() == WatchAccountState.CONNECTED) watchAccountRepository.setState(WatchAccountState.INTERRUPTED)
+        eraseData()
     }
 
     private suspend fun hasDataOfEndedAccount(userId: String): Boolean = when (getState()) {
