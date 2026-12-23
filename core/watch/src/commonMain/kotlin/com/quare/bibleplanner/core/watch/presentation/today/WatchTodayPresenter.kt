@@ -45,6 +45,16 @@ class WatchTodayPresenter internal constructor(
     fun onEvent(event: WatchTodayUiEvent) {
         when (event) {
             WatchTodayUiEvent.OnMarkAsReadClick -> markAsRead()
+
+            WatchTodayUiEvent.OnDayClick -> openDay(
+                day = (uiState.value as? WatchTodayUiState.Reading)?.day,
+                eventName = AnalyticsEventNames.DAY_CARD_CLICKED,
+            )
+
+            WatchTodayUiEvent.OnReadAheadClick -> openDay(
+                day = (uiState.value as? WatchTodayUiState.UpToDate)?.nextDay,
+                eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+            )
         }
     }
 
@@ -57,6 +67,22 @@ class WatchTodayPresenter internal constructor(
                 plan.toUiState(queuedMarks)
             }.collect { state -> uiState.value = state }
         }
+    }
+
+    private fun openDay(
+        day: PlanDayLocationModel?,
+        eventName: String,
+    ) {
+        if (day == null) return
+        trackEvent(
+            name = eventName,
+            params = mapOf(
+                AnalyticsParams.WEEK_NUMBER to day.weekNumber,
+                AnalyticsParams.DAY_NUMBER to day.dayNumber,
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+            ),
+        )
+        coroutineScope.launch { uiAction.emit(WatchTodayUiAction.OpenDay(day)) }
     }
 
     // Why: a second tap before the plan is read again would mark the same day twice.

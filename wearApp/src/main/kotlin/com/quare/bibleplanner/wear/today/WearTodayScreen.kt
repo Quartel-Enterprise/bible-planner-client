@@ -17,7 +17,6 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.quare.bibleplanner.core.books.util.getReadingLabel
-import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
@@ -32,7 +31,6 @@ import com.quare.bibleplanner.wear.component.StreakLabel
 internal fun WearTodayScreen(
     uiState: WatchTodayUiState,
     onEvent: (WatchTodayUiEvent) -> Unit,
-    onOpenDay: (PlanDayLocationModel) -> Unit,
 ) {
     when (uiState) {
         WatchTodayUiState.Loading -> LoadingScreen()
@@ -44,14 +42,14 @@ internal fun WearTodayScreen(
         ) {
             readingItems(
                 state = uiState,
-                onOpenDay = onOpenDay,
+                onEvent = onEvent,
             )
         }
 
         is WatchTodayUiState.UpToDate -> EdgeButtonScreen(
             buttonText = stringResource(R.string.wear_read_ahead),
             buttonColors = ButtonDefaults.filledTonalButtonColors(),
-            onButtonClick = { onOpenDay(uiState.nextDay) },
+            onButtonClick = { onEvent(WatchTodayUiEvent.OnReadAheadClick) },
         ) {
             upToDateItems(uiState)
         }
@@ -62,7 +60,7 @@ internal fun WearTodayScreen(
 
 private fun TransformingLazyColumnScope.readingItems(
     state: WatchTodayUiState.Reading,
-    onOpenDay: (PlanDayLocationModel) -> Unit,
+    onEvent: (WatchTodayUiEvent) -> Unit,
 ) {
     queuedMarksItem(state.queuedMarks)
     item { KickerText(text = stringResource(state.mode.toKickerRes())) }
@@ -75,7 +73,7 @@ private fun TransformingLazyColumnScope.readingItems(
     }
     item {
         CompactButton(
-            onClick = { onOpenDay(state.day) },
+            onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
             colors = ButtonDefaults.childButtonColors(),
         ) {
             Text(text = stringResource(R.string.wear_day_of_total, state.dayIndex, state.totalDays))

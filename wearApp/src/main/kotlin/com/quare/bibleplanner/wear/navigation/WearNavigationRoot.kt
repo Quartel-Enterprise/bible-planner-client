@@ -59,6 +59,7 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
+                is WatchTodayUiAction.OpenDay -> backStack.add(action.day.toDayRoute())
                 is WatchTodayUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
             }
         }
@@ -66,7 +67,6 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     WearTodayScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
-        onOpenDay = { day -> backStack.add(day.toDayRoute()) },
     )
 }
 
