@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedVersionSync
 import com.quare.bibleplanner.core.preferences.materialyou.domain.usecase.ObserveDynamicColorsSync
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.usecase.ObserveStudySuggestionSync
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.ObserveThemeSync
@@ -11,4 +12,5 @@ internal data class PreferenceSyncUseCases(
     val observeDynamicColorsSync: ObserveDynamicColorsSync,
     val observeLanguageSync: ObserveLanguageSync,
     val observeStudySuggestionSync: ObserveStudySuggestionSync,
+    val observeSelectedVersionSync: ObserveSelectedVersionSync,
 )

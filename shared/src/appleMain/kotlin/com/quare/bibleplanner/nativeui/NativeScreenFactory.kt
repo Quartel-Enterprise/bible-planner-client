@@ -97,6 +97,8 @@ interface NativeScreenFactory {
 
     fun createMobileAppScreen(): NativeSheetScreen
 
+    fun createConnectWatchScreen(): NativeSheetScreen
+
     fun createAccountDetailsScreen(): NativeSheetScreen
 
     fun createRenameDeviceScreen(route: RenameDeviceNavRoute): NativeSheetScreen

@@ -83,6 +83,13 @@ internal fun BibleVersionItem(
                     hasPendingUpdate = model.hasPendingUpdate,
                     size = model.version.size,
                 )
+                if (model.isWaitingForDownload) {
+                    Text(
+                        text = stringResource(R.string.bible_version_waiting_for_download),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 val downloadStatus = model.downloadStatus
                 if (downloadStatus is DownloadStatusModel.InProgress) {
                     LinearProgressIndicator(

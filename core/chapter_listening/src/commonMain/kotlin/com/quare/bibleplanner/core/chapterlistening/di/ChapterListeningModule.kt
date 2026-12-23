@@ -4,7 +4,10 @@ import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudio
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioCacheDataSourceImpl
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioRemoteDataSource
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioRemoteDataSourceImpl
+import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAccountStatusRemoteDataSource
+import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAccountStatusRemoteDataSourceImpl
 import com.quare.bibleplanner.core.chapterlistening.data.mapper.ChapterAudioMapper
+import com.quare.bibleplanner.core.chapterlistening.data.mapper.ListeningAccountStatusMapper
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterAudioRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningSettingsRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningUnlockRepositoryImpl
@@ -24,6 +27,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningC
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveChapterListeningAvailability
@@ -41,6 +45,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpiso
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.IsChapterOpenOnDeviceUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveChapterListeningAvailabilityUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
@@ -86,11 +91,14 @@ val chapterListeningModule = module {
             freshSessionRunner = get(),
         )
     }
+    factoryOf(::ListeningAccountStatusRemoteDataSourceImpl).bind<ListeningAccountStatusRemoteDataSource>()
+    factoryOf(::ListeningAccountStatusMapper)
     factoryOf(::ChapterAudioMapper)
     singleOf(::ChapterAudioRepositoryImpl).bind<ChapterAudioRepository>()
     factoryOf(::ListeningDateProvider)
     factoryOf(::GetListeningTimeUseCase)
     factoryOf(::GetListeningWordsUseCase)
+    factoryOf(::IsChapterOpenOnDeviceUseCase).bind<IsChapterOpenOnDevice>()
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
     factoryOf(::UnlockFreeChapterListeningUseCase).bind<UnlockFreeChapterListening>()
@@ -137,6 +145,7 @@ val chapterListeningModule = module {
             getChapterVerseContents = get(),
             getSelectedVersionIdFlow = get(),
             getChapterListeningAccess = get(),
+            isChapterOpenOnDevice = get(),
             getAdjacentListeningChapter = get(),
             getListeningChapterTitle = get(),
             getListeningTime = get(),

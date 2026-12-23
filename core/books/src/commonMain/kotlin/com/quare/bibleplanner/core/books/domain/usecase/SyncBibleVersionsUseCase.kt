@@ -16,7 +16,7 @@ internal class SyncBibleVersionsUseCase(
             if (existingVersion == null) {
                 insertVersion(versionModel)
             } else {
-                adoptRemoteVersionIfNothingDownloaded(
+                adoptRemoteVersionUnlessDownloaded(
                     existingVersion = existingVersion,
                     remoteVersion = versionModel,
                 )
@@ -35,15 +35,21 @@ internal class SyncBibleVersionsUseCase(
         )
     }
 
-    private suspend fun adoptRemoteVersionIfNothingDownloaded(
+    private suspend fun adoptRemoteVersionUnlessDownloaded(
         existingVersion: BibleVersionEntity,
         remoteVersion: VersionModel,
     ) {
         val isContentOutdated = remoteVersion.version.isNotEmpty() &&
             existingVersion.contentVersion != remoteVersion.version
         if (!isContentOutdated) return
-        val downloadedChapters = verseDao.countChaptersWithVersesByVersion(existingVersion.id)
-        if (downloadedChapters == 0) {
+        val hasTexts = verseDao.countChaptersWithVersesByVersion(existingVersion.id) > 0
+        val hasOnlySingleChapters = hasTexts && existingVersion.status == DownloadStatus.NOT_STARTED
+        /*
+         * Why: a version nobody downloaded whole offers no update, so chapters downloaded one by one would keep the old
+         * text for good, beside newer ones. They are downloaded again when next read.
+         */
+        if (hasOnlySingleChapters) verseDao.deleteVerseTextsByVersion(existingVersion.id)
+        if (!hasTexts || hasOnlySingleChapters) {
             bibleVersionDao.updateVersion(
                 existingVersion.copy(
                     totalChapters = remoteVersion.chapters,

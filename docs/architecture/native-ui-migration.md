@@ -553,16 +553,16 @@ name:
   account, annotations, Pro and the preferences, then the rest). One list can't do that and two would scroll apart,
   so there each section is a card drawn by hand: `ProfileSection` is a list section in the list and that card in
   two columns (`profileUsesCards`), with the same rows in both.
-- On a window at least 840 points wide and 500 tall, the theme, the language, the study suggestion and the account
-  details open beside the Profile tab, as in the system's Settings, instead of over it. They stay the sheet routes
-  they are in the shared back stack: `NativeRootController` draws the sheet route on top (a `SwiftUISheetScreen`
-  with a `profilePaneKind`) as the main page's trailing pane, with the width the book beside the Books list takes,
-  and doesn't present it. `ProfileSidePane` tells the profile which row to mark and lets it close the open screen
-  before it opens another, so the new one takes the pane. The pane closes with its close button, the Mac's Back
-  command or a change of tab, each through the screen's ViewModel. A window that narrows turns it into the sheet; a
-  sheet already presented stays one when the window widens. On the Mac the pane leaves the window's toolbar to the
-  profile (`setShownInPane`), so `SheetNavigation` draws the title and the X itself there, and Escape closes it. Login, log out, delete account and the other alerts
-  stay sheets and alerts over the window.
+- On a window at least 840 points wide and 500 tall, the theme, the language, the study suggestion, the connect watch
+  sheet and the account details open beside the Profile tab, as in the system's Settings, instead of over it. They
+  stay the sheet routes they are in the shared back stack: `NativeRootController` draws the sheet route on top (a
+  `SwiftUISheetScreen` with a `profilePaneKind`) as the main page's trailing pane, with the width the book beside the
+  Books list takes, and doesn't present it. `ProfileSidePane` tells the profile which row to mark and lets it close
+  the open screen before it opens another, so the new one takes the pane. The pane closes with its close button, the
+  Mac's Back command or a change of tab, each through the screen's ViewModel. A window that narrows turns it into the
+  sheet; a sheet already presented stays one when the window widens. On the Mac the pane leaves the window's toolbar
+  to the profile (`setShownInPane`), so `SheetNavigation` draws the title and the X itself there, and Escape closes
+  it. Login, log out, delete account and the other alerts stay sheets and alerts over the window.
 - From 840 points of width, and on an iPhone on its side, Annotations shows its filters in a column beside the list
   (`AnnotationsFilterColumn`) instead of in the list's first section: the types, the highlight colors, the periods
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
@@ -854,7 +854,7 @@ JS analogue of `AndroidRootNavDisplay`: it has the stack follow the `Navigator`'
 exactly one), tracks the destination on top, and reports the entries as `JsRoute`s: an `id` (a number each route keeps
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
-`"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
+`"edit_plan_start_date"`, `"study_suggestion"`, `"connect_watch"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
 `"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"mobile_app"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,

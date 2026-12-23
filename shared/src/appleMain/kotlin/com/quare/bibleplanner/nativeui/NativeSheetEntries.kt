@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -51,6 +52,7 @@ internal class NativeSheetEntries(
         PendingBibleUpdatesNavRoute to screenFactory::createPendingBibleUpdatesScreen,
         ReadingReminderNavRoute to screenFactory::createReadingReminderScreen,
         StudySuggestionNavRoute to screenFactory::createStudySuggestionScreen,
+        ConnectWatchNavRoute to screenFactory::createConnectWatchScreen,
         AccountDetailsNavRoute to screenFactory::createAccountDetailsScreen,
         EditProfileNavRoute to screenFactory::createEditProfileScreen,
         EditPhotoSourceNavRoute to screenFactory::createEditPhotoSourceScreen,

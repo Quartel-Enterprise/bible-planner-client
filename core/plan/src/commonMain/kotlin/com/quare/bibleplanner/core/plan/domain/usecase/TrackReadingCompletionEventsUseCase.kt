@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.plan.domain.usecase
 import com.quare.bibleplanner.core.model.plan.PlansModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.weeksFor
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
@@ -62,11 +63,6 @@ class TrackReadingCompletionEventsUseCase(
                 params = mapOf(AnalyticsParams.PLAN_TYPE to planType.toAnalyticsValue()),
             )
         }
-    }
-
-    private fun PlansModel.weeksFor(planType: ReadingPlanType): List<WeekPlanModel> = when (planType) {
-        ReadingPlanType.CHRONOLOGICAL -> chronologicalOrder
-        ReadingPlanType.BOOKS -> booksOrder
     }
 
     private fun WeekPlanModel?.isComplete(): Boolean = this != null && days.isNotEmpty() && days.all { it.isRead }

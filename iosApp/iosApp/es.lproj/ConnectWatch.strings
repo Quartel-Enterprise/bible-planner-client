@@ -1,0 +1,15 @@
+/* Strings of the SwiftUI connect watch sheet. */
+
+"title" = "Conectar reloj";
+"close" = "Cerrar";
+"ok" = "OK";
+"description" = "Escribe el código que aparece en el reloj.";
+"code_label" = "Código del reloj";
+"connect" = "Conectar";
+"connecting" = "Conectando";
+"connected" = "%@ conectado a tu cuenta";
+"invalid_code" = "Código incorrecto o vencido. Revisa el código en el reloj.";
+"too_many_attempts" = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
+"account_without_email" = "Tu cuenta no tiene correo, así que no se puede conectar a un reloj.";
+"failed" = "No se pudo conectar el reloj. Inténtalo de nuevo.";
+"offline" = "Sin internet. Conéctate para continuar.";

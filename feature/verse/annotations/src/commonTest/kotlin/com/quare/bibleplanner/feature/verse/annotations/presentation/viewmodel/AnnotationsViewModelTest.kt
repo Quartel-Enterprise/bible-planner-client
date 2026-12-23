@@ -1031,7 +1031,7 @@ internal class AnnotationsViewModelTest {
         viewModel = AnnotationsViewModel(
             removePassageAnnotations = { passage -> removedPassages += passage },
             isWholeChapterRead = { _, _ -> chapterReadAnswer.await() },
-            setSelectedVersion = { versionId -> selectedVersionIds += versionId },
+            setSelectedVersion = { versionId -> selectedVersionIds.add(versionId) },
             shouldBlockAddVerseNote = { addVerseNoteBlockedAnswer.await() },
             getMaxFreeVerseNotesAmount = { MAX_FREE_VERSE_NOTES },
             observeNoteDrawing = { emptyFlow() },

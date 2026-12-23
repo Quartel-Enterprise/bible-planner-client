@@ -39,6 +39,7 @@ import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksViewMode
 import com.quare.bibleplanner.feature.chapterstudy.presentation.viewmodel.ChapterStudyViewModel
 import com.quare.bibleplanner.feature.chat.presentation.viewmodel.ChatViewModel
 import com.quare.bibleplanner.feature.congrats.presentation.viewmodel.CongratsViewModel
+import com.quare.bibleplanner.feature.connectwatch.presentation.viewmodel.ConnectWatchViewModel
 import com.quare.bibleplanner.feature.contactsupport.presentation.viewmodel.ContactSupportViewModel
 import com.quare.bibleplanner.feature.day.presentation.viewmodel.DayViewModel
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.viewmodel.DayReadingCompleteBannerViewModel
@@ -462,6 +463,11 @@ object NativeViewModels {
         ViewModelHolder(ReadingReminderViewModel::class) {
             KoinPlatform.getKoin().get()
         }
+
+    @Throws(Exception::class)
+    fun createConnectWatch(): ViewModelHolder<ConnectWatchViewModel> = ViewModelHolder(ConnectWatchViewModel::class) {
+        KoinPlatform.getKoin().get()
+    }
 
     @Throws(Exception::class)
     fun createStudySuggestion(): ViewModelHolder<StudySuggestionViewModel> =

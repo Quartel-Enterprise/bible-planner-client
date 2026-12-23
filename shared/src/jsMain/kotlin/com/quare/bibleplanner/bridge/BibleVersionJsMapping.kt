@@ -74,6 +74,7 @@ private fun BibleModel.toJs(): JsBibleVersion = JsBibleVersion(
     id = version.id,
     name = version.name,
     isSelected = isSelected,
+    isWaitingForDownload = isWaitingForDownload,
     hasPendingUpdate = hasPendingUpdate,
     downloadStatus = when (downloadStatus) {
         DownloadStatusModel.NotStarted -> "not_started"

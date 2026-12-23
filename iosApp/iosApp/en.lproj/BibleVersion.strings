@@ -12,6 +12,7 @@
 "paused_progress" = "Paused %@";
 "tap_to_download" = "Tap to download";
 "update_available" = "Update available";
+"waiting_for_download" = "Chosen on another device. Used here once downloaded.";
 "status_with_size" = "%1$@ · %2$@";
 "size_progress" = "%1$@ of %2$@";
 "load_error" = "We were unable to download the Bible versions to your device. Please check your internet connection and try again.";

@@ -14,7 +14,7 @@ Derived, not a direct UiEvent. The UI already detects this transition for its au
 
 - `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `focusCurrentWeekIfJustCompleted(...)`, reached from `ReadingPlanUiEvent.OnDayReadClick`
 
-That hook only covers toggles made from the plan list. For full coverage (Day screen toggles, chapter toggles that complete the last day), derive at the domain layer where day read status is written (`UpdateDayReadStatusUseCase` in `core/plan`), comparing week state before and after — the plan's stated trigger ("ReadingPlan auto-advance") alone would under-count.
+That hook only covers toggles made from the plan list, so the event is derived at the domain layer where the read status is written (`TrackReadingCompletionEventsUseCase` in `core/plan`), comparing the week before and after: `UpdateDayReadStatusUseCase` for a whole day, and `UpdateDayPassageReadStatusUseCase` for a chapter or a passage that completes the last day.
 
 ## Parameters
 

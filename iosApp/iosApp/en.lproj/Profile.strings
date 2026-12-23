@@ -10,6 +10,7 @@
 "reading_reminder_option" = "Reading reminder";
 "reading_reminder_enabled" = "Every day at %@";
 "reading_reminder_disabled" = "Off";
+"connect_watch_option" = "Connect watch";
 "study_suggestion_option" = "Study suggestion";
 "study_suggestion_enabled_dialog" = "Enabled · prominent notice";
 "study_suggestion_enabled_banner" = "Enabled · discreet banner";

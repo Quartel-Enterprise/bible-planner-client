@@ -269,6 +269,14 @@ private struct ProfileList: View {
                     action: { open(.readingReminder, as: .readingReminder) }
                 )
             }
+            if state.isConnectWatchRowVisible {
+                ProfileRow(
+                    title: strings.text("connect_watch_option"),
+                    systemImage: "applewatch",
+                    isSelected: sidePane.openKind == .connectWatch,
+                    action: { open(.connectWatch, as: .connectWatch) }
+                )
+            }
             ProfileRow(
                 title: strings.text("study_suggestion_option"),
                 systemImage: "sparkles",

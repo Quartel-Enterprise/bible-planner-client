@@ -13,6 +13,7 @@
     <string name="profile_release_notes_subtitle">Mira qué cambió</string>
     <string name="profile_instagram">Instagram</string>
     <string name="profile_start_date">Fecha de inicio del plan</string>
+    <string name="profile_connect_watch_option">Conectar reloj</string>
     <string name="profile_delete_progress_option">Eliminar todo el progreso</string>
     <string name="profile_no_progress_to_delete_message">No hay progreso para eliminar</string>
     <string name="profile_donate_option">Donar</string>

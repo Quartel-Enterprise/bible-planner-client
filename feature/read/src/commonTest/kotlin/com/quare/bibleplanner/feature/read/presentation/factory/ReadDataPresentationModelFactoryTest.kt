@@ -61,6 +61,7 @@ internal class ReadDataPresentationModelFactoryTest {
         downloadedChapters = 10,
         downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.4f),
         isSelected = true,
+        isWaitingForDownload = false,
         hasPendingUpdate = false,
     )
     private lateinit var factory: ReadDataPresentationModelFactory
