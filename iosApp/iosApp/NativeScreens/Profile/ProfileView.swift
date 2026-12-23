@@ -259,6 +259,16 @@ private struct ProfileList: View {
                 isSubtitleLoading: NativeLoadable.shared.isLoading(loadable: state.planStartDate),
                 action: { model.select(.editPlanStartDay) }
             )
+            if state.isReadingReminderRowVisible {
+                ProfileRow(
+                    title: strings.text("reading_reminder_option"),
+                    systemImage: "bell",
+                    subtitle: strings.readingReminderSubtitle(state),
+                    isSubtitleLoading: NativeLoadable.shared.isLoading(loadable: state.readingReminder),
+                    isSelected: sidePane.openKind == .readingReminder,
+                    action: { open(.readingReminder, as: .readingReminder) }
+                )
+            }
             if state.isConnectWatchRowVisible {
                 ProfileRow(
                     title: strings.text("connect_watch_option"),

@@ -75,6 +75,8 @@ interface NativeScreenFactory {
 
     fun createEditPlanStartDateScreen(): NativeSheetScreen
 
+    fun createReadingReminderScreen(): NativeSheetScreen
+
     fun createStudySuggestionScreen(): NativeSheetScreen
 
     fun createPaywallScreen(route: PaywallNavRoute): NativeScreen
