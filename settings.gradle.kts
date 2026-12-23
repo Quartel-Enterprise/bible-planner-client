@@ -40,6 +40,7 @@ plugins {
 }
 
 include(":androidApp")
+include(":wearApp")
 include(":shared")
 include(":shared:testing")
 include(":core:model")
