@@ -19,4 +19,6 @@ internal class NeverLoadingBibleRepository : BibleRepository {
     override suspend fun applySyncedVersionId(id: String) = error("Unexpected call")
 
     override suspend fun seedSyncedVersionId() = error("Unexpected call")
+
+    override suspend fun clearSelectedVersionId() = error("Unexpected call")
 }

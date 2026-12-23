@@ -9,10 +9,18 @@ internal class FakeWatchAccountRepository(
     state: WatchAccountState,
 ) : WatchAccountRepository {
     val state = MutableStateFlow(state)
+    var lastUserId: String? = null
 
     override fun observeState(): Flow<WatchAccountState> = state
 
     override suspend fun setState(state: WatchAccountState) {
         this.state.value = state
     }
+
+    override suspend fun setConnected(userId: String) {
+        lastUserId = userId
+        state.value = WatchAccountState.CONNECTED
+    }
+
+    override suspend fun getLastConnectedUserId(): String? = lastUserId
 }

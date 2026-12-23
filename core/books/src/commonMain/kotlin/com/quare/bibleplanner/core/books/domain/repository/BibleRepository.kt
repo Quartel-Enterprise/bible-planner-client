@@ -24,4 +24,7 @@ interface BibleRepository {
      * The language's default is not a pick, so it stays on this device.
      */
     suspend fun seedSyncedVersionId()
+
+    // Why: only this device's, so it goes back to the language's default. The account's is cleared with the synced data.
+    suspend fun clearSelectedVersionId()
 }

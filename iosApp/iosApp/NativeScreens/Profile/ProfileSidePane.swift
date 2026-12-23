@@ -7,6 +7,7 @@ enum ProfilePaneKind {
     case theme
     case appLanguage
     case studySuggestion
+    case connectWatch
 }
 
 /// What shows beside the Profile tab on a wide window. One for the app, since the profile and the screen beside it

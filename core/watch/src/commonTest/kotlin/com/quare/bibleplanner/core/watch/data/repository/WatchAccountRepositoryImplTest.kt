@@ -54,6 +54,21 @@ internal class WatchAccountRepositoryImplTest {
             assertEquals(WatchAccountState.NEVER_CONNECTED, state)
         }
 
+    @Test
+    fun `GIVEN an account that connected WHEN its session ends THEN still knows whose data it is`() = runTest {
+        // Given
+        prepareScenario()
+        repository.setConnected(USER_ID)
+        val connectedState = repository.observeState().first()
+
+        // When
+        repository.setState(WatchAccountState.INTERRUPTED)
+
+        // Then
+        assertEquals(WatchAccountState.CONNECTED, connectedState)
+        assertEquals(USER_ID, repository.getLastConnectedUserId())
+    }
+
     private fun prepareScenario(preferences: Preferences = preferencesOf()) {
         dataStore = FakePreferencesDataStore(preferences)
         repository = WatchAccountRepositoryImpl(dataStore)
@@ -61,5 +76,6 @@ internal class WatchAccountRepositoryImplTest {
 
     private companion object {
         const val STATE_KEY = "watch_account_state"
+        const val USER_ID = "user-1"
     }
 }

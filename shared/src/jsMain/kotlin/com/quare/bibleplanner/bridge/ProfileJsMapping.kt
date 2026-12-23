@@ -33,6 +33,7 @@ internal fun ProfileUiState.toJs(): JsProfileState = JsProfileState(
     bibleDownloadProgress = bibleDownloadProgress.valueOrNull()?.toDouble(),
     isPlanStartDateLoading = planStartDate is Loadable.Loading,
     planStartDate = planStartDate.valueOrNull()?.toString(),
+    isConnectWatchRowVisible = isConnectWatchRowVisible,
     studySuggestion = studySuggestion.valueOrNull()?.toKey(),
     annotations = annotationsSummary.valueOrNull()?.toJs(),
     currentDate = currentDate.toString(),

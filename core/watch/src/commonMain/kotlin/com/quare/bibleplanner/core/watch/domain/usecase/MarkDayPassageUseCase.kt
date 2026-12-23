@@ -9,14 +9,17 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsVa
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /*
  * Why: rows tapped one after the other each write the day's row, so each waits for the one before, and one instance
  * serves every screen. Whether the day got completed is read from the plan around each mark, since the screen may still
  * show an earlier one as unread; for the same reason, a mark that asks for what an earlier one already did is dropped.
+ * The screen may close right after the tap, which must not lose the mark.
  */
 internal class MarkDayPassageUseCase(
     private val observeWatchPlan: ObserveWatchPlan,
@@ -33,14 +36,30 @@ internal class MarkDayPassageUseCase(
         row: WatchDayPassageModel,
         isRead: Boolean,
         source: String,
-    ): Boolean = updateMutex.withLock {
+    ): Boolean = withContext(NonCancellable) {
+        updateMutex.withLock {
+            updateReadStatus(
+                day = day,
+                row = row,
+                isRead = isRead,
+                source = source,
+            )
+        }
+    }
+
+    private suspend fun updateReadStatus(
+        day: PlanDayLocationModel,
+        row: WatchDayPassageModel,
+        isRead: Boolean,
+        source: String,
+    ): Boolean {
         val currentRow = findCurrentRow(
             day = day,
             row = row,
         )
-        if (currentRow?.passage?.isRead == isRead) return@withLock false
+        if (currentRow?.passage?.isRead == isRead) return false
         val wasDayRead = isDayRead(day)
-        updateDayPassageReadStatus(
+        return updateDayPassageReadStatus(
             weekNumber = day.weekNumber,
             dayNumber = day.dayNumber,
             passageIndex = row.passageIndex,

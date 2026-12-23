@@ -11,6 +11,7 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'app_language',
   'contact_support',
   'edit_plan_start_date',
+  'connect_watch',
   'study_suggestion',
   'reader_appearance',
   'verse_selection',

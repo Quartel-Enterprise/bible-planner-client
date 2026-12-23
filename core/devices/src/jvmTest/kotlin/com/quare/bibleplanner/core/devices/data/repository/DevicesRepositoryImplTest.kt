@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.devices.data.dto.RegisterDeviceRequest
 import com.quare.bibleplanner.core.devices.data.local.UserDeviceLocalStore
 import com.quare.bibleplanner.core.devices.data.mapper.UserDeviceDtoToEntityMapper
 import com.quare.bibleplanner.core.devices.data.mapper.UserDeviceEntityToDomainMapper
+import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.devices.fake.FakeUserDeviceDao
 import com.quare.bibleplanner.core.devices.fake.RecordingSupabaseClient
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
@@ -193,6 +194,56 @@ class DevicesRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `GIVEN devices only the server knows WHEN fetching them THEN returns them and leaves the local list alone`() =
+        runTest {
+            // Given
+            prepareScenario(
+                responseBody =
+                    """
+                    [{
+                        "id": "watch-row",
+                        "user_id": "user-1",
+                        "device_id": "installation-2",
+                        "name": "Pixel Watch",
+                        "platform": "wearos",
+                        "form_factor": "watch",
+                        "location_city": null,
+                        "location_country": null,
+                        "last_active_at": "2026-12-01T12:00:00Z",
+                        "created_at": "2026-12-01T12:00:00Z",
+                        "updated_at": "2026-12-01T12:00:00Z"
+                    }]
+                    """.trimIndent(),
+            )
+
+            // When
+            val devices = repository.fetchDevices().getOrThrow()
+
+            // Then
+            assertEquals(
+                expected = listOf("watch-row" to DeviceFormFactor.WATCH),
+                actual = devices.map { device -> device.id to device.formFactor },
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = repository.observeDevices().first(),
+            )
+        }
+
+    @Test
+    fun `GIVEN nobody signed in WHEN fetching the devices THEN fails without asking the server`() = runTest {
+        // Given
+        prepareScenario(userId = null)
+
+        // When
+        val result = repository.fetchDevices()
+
+        // Then
+        assertTrue(result.isFailure)
+        assertTrue(supabase.requests.isEmpty())
+    }
+
     private fun entity(
         id: String,
         deviceId: String,
@@ -210,9 +261,13 @@ class DevicesRepositoryImplTest {
         isNamePendingSync = false,
     )
 
-    private fun prepareScenario(initialRows: List<UserDeviceEntity> = emptyList()) {
+    private fun prepareScenario(
+        initialRows: List<UserDeviceEntity> = emptyList(),
+        responseBody: String = "[]",
+        userId: String? = "user-1",
+    ) {
         dao = FakeUserDeviceDao(initialRows = initialRows)
-        supabase = RecordingSupabaseClient(responseBody = "[]")
+        supabase = RecordingSupabaseClient(responseBody = responseBody)
         repository = DevicesRepositoryImpl(
             localStore = UserDeviceLocalStore(
                 userDeviceDao = dao,
@@ -230,7 +285,9 @@ class DevicesRepositoryImplTest {
                 ),
             ),
             deviceInfoProvider = deviceInfoProvider,
+            dtoToEntityMapper = UserDeviceDtoToEntityMapper(),
             entityToDomainMapper = UserDeviceEntityToDomainMapper(),
+            getAuthenticatedUserId = { userId },
             currentTimestampProvider = { NOW },
         )
     }
