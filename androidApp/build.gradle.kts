@@ -95,6 +95,12 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    bundle {
+        language {
+            // Why: the app has its own language setting, and a split installs only the phone's languages.
+            enableSplit = false
+        }
+    }
     signingConfigs {
         create("release") {
             if (releaseKeystorePath != null) {

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android"],
+      "text": {
+        "en": "Fixed a problem that showed the app in English when the language you chose in it wasn't one of your phone's languages.",
+        "pt": "Corrigimos um problema que mostrava o app em inglês quando o idioma escolhido nele não era um dos idiomas do celular.",
+        "es": "Corregimos un problema que mostraba la app en inglés cuando el idioma elegido en ella no era uno de los idiomas del teléfono."
+      }
+    }
+  ]
+}
