@@ -132,8 +132,8 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 `DayNavRoute` and `BibleVersionSelectorRoute` stay `screen` although wide windows draw them as a dialog over the screen below: the mapping can't see the window,
 and one value keeps their views comparable across window sizes. `ContactSupportNavRoute` stays `responsive` for the same reason, although the iPhone draws it as a page.
 
-The watch apps have their own screens and routes: `WearNavigationRoot` logs the page or route on screen through
-`TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_today`,
+The watch apps have their own screens and routes: `WearNavigationRoot` on Wear OS and `WatchHomeView` on the Apple Watch
+log the page or route on screen through `TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_today`,
 `watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`, `watch_listening`,
 `watch_episode_list`, `watch_episode_player`, `watch_chapter`).
 
