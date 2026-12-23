@@ -57,6 +57,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsU
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionId
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCase
@@ -177,6 +179,7 @@ val booksModule = module {
     factoryOf(::GetVersesWithTextsByChapterIdFlowUseCase)
     factoryOf(::GetSelectedVersionIdFlowUseCase).bind<GetSelectedVersionIdFlow>()
     factoryOf(::SetSelectedVersionUseCase).bind<SetSelectedVersion>()
+    factoryOf(::ObserveAccountVersionIdUseCase).bind<ObserveAccountVersionId>()
     factoryOf(::ObserveSelectedVersionSyncUseCase).bind<ObserveSelectedVersionSync>()
     factoryOf(::GetVersesShareContentUseCase).bind<GetVersesShareContent>()
     factoryOf(::GetChapterVerseTextsUseCase).bind<GetChapterVerseTexts>()

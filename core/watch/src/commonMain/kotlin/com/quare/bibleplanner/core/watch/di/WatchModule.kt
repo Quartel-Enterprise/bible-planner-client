@@ -30,6 +30,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVersesUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarksUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChapters
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChaptersUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
@@ -40,6 +42,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.WatchDataLock
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
@@ -65,11 +68,13 @@ val watchModule = module {
     factoryOf(::RefreshWatchDataUseCase).bind<RefreshWatchData>()
     factoryOf(::TrackWatchScreenUseCase).bind<TrackWatchScreen>()
     factoryOf(::ClearWatchDataUseCase).bind<ClearWatchData>()
+    singleOf(::WatchDataLock)
     factoryOf(::KeepWatchAccountUseCase).bind<KeepWatchAccount>()
     factoryOf(::SyncConnectedAccountUseCase).bind<SyncConnectedAccount>()
     factoryOf(::EndRevokedWatchSessionUseCase).bind<EndRevokedWatchSession>()
     singleOf(::MarkDayPassageUseCase).bind<MarkDayPassage>()
     factoryOf(::ObserveChapterVersesUseCase).bind<ObserveChapterVerses>()
+    factoryOf(::ObserveUpcomingChaptersUseCase).bind<ObserveUpcomingChapters>()
     factoryOf(::DownloadUpcomingChaptersUseCase).bind<DownloadUpcomingChapters>()
     factoryOf(::KeepUpcomingChaptersDownloadedUseCase).bind<KeepUpcomingChaptersDownloaded>()
     factoryOf(::WatchConnectPresenter)

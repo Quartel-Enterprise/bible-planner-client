@@ -63,8 +63,8 @@ internal fun wholeBookPassage(bookId: BookId): PassageModel = PassageModel(
 
 // A chapter the plan splits: these verses of Genesis 1, with the others on another day or row.
 internal fun genesisVerses(
-    startVerse: Int,
-    endVerse: Int,
+    startVerse: Int?,
+    endVerse: Int?,
 ): PassageModel = PassageModel(
     bookId = BookId.GEN,
     chapters = listOf(

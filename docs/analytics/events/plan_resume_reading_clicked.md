@@ -20,6 +20,7 @@ User taps the primary button of the hero card on the reading-plan screen, in any
 | `week_number` | int | `12` | 1-based week of the day being resumed |
 | `day_number` | int | `3` | 1-based day within the week |
 | `source` | string | `watch_today` | Only on the watch |
+| `destination` | string | `read` | Only on the watch: `read` for "Read", `day` for "Read ahead" |
 
 ## Notes
 
