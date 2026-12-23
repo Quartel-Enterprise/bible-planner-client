@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
+import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.feature.readingplan.presentation.content.COLLAPSED_WEEK_LIMIT
 import com.quare.bibleplanner.feature.readingplan.presentation.content.ReadingPlanListItem
 import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
