@@ -57,13 +57,16 @@ internal class PairedAppleWatchListener(
         }
     }
 
-    // Why: the app may be in the background, and iOS would suspend it before the server answers.
+    /*
+     * Why: the app may be in the background, and iOS would suspend it before the server answers. The task begins before
+     * the hop to the main thread, which iOS could suspend the app ahead of.
+     */
     private fun answer(
         code: String,
         reply: (Map<Any?, *>) -> Unit,
     ) {
+        val endBackgroundTask = createBackgroundTask()
         applicationScope.launch(Dispatchers.Main) {
-            val endBackgroundTask = createBackgroundTask()
             try {
                 val answer = withTimeoutOrNull(answerTimeLimit) { createReply(code) } ?: WatchLinkPhoneReply.FAILED.name
                 reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to answer))

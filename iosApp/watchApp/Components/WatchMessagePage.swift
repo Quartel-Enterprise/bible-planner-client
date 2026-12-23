@@ -27,11 +27,3 @@ struct WatchMessagePage<Extra: View>: View {
         }
     }
 }
-
-extension WatchMessagePage where Extra == EmptyView {
-    init(symbol: String, title: String, note: String?, buttonText: String, onButtonClick: @escaping () -> Void) {
-        self.init(symbol: symbol, title: title, note: note, buttonText: buttonText, onButtonClick: onButtonClick) {
-            EmptyView()
-        }
-    }
-}
