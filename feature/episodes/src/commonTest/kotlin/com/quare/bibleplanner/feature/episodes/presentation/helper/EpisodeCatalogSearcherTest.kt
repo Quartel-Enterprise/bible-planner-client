@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -33,8 +34,10 @@ import kotlin.test.assertTrue
 
 internal class EpisodeCatalogSearcherTest {
     private val searcher = EpisodeCatalogSearcher(
-        nameSearch = BookNameSearch(MatchNamesUseCase()),
-        findScripturePassages = FindScripturePassagesUseCase(),
+        bookSearch = BookSearch(
+            nameSearch = BookNameSearch(MatchNamesUseCase()),
+            findScripturePassages = FindScripturePassagesUseCase(),
+        ),
         rowMapper = EpisodeRowMapper(EpisodeLanguagePicker()),
     )
     private val englishNames = mapOf(
@@ -50,6 +53,8 @@ internal class EpisodeCatalogSearcherTest {
         BookId.JOB to "Jó",
         BookId.JOL to "Joel",
         BookId.JHN to "João",
+        BookId.LUK to "Lucas",
+        BookId.JUD to "Judas",
     )
     private val english = EpisodeLocaleModel(
         language = Language.ENGLISH,
@@ -527,6 +532,49 @@ internal class EpisodeCatalogSearcherTest {
             ),
             result,
         )
+    }
+
+    @Test
+    fun `GIVEN a misspelled name with a chapter WHEN searching THEN shows its episode and the correction`() {
+        // Given
+        val query = "gnesis 3"
+
+        // When
+        val result = search(query = query)
+
+        // Then
+        assertEquals(listOf(bookRow(BookId.GEN)), result.books)
+        assertEquals(listOf(2), result.episodes.map { episode -> episode.row.number })
+        assertEquals("Genesis 3", result.correction?.shownName)
+        assertTrue(result.isReference)
+    }
+
+    @Test
+    fun `GIVEN an unlisted book spelled like a listed one WHEN searching its chapter THEN does not correct it`() {
+        // Given
+        val books = portugueseRows(BookId.LUK)
+
+        // When
+        val result = search(
+            query = "Judas 1",
+            books = books,
+            bibleBooks = listOf(
+                book(
+                    bookId = BookId.LUK,
+                    chapterCount = 24,
+                ),
+                book(
+                    bookId = BookId.JUD,
+                    chapterCount = 1,
+                ),
+            ),
+            locale = portuguese,
+        )
+
+        // Then
+        assertTrue(result.books.isEmpty())
+        assertNull(result.correction)
+        assertFalse(result.isReference)
     }
 
     @Test

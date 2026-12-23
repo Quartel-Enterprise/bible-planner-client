@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionMod
 
 /*
  * Why: books are the series the search keeps; a reference fills episodes (those covering its chapter) or notice (a
- * chapter or verse the book doesn't have), and a typo fills correction instead.
+ * chapter or verse the book doesn't have), and a typo fills correction, alone or with either.
  */
 internal data class EpisodeSearchResultModel(
     val books: List<EpisodeBookUiModel>,

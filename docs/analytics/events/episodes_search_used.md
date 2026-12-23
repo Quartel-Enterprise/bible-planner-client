@@ -17,7 +17,7 @@ User types in the Episodes search field. `OnSearchQueryChange` fires on every ke
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `query_length` | int | `4` | Character count of the debounced query. The query text itself is never logged |
-| `is_corrected` | string | `"true"` | Nothing matched the query as typed, so the list shows the closest book name instead |
+| `is_corrected` | string | `"true"` | Nothing matched the query as typed, so the list shows the closest book name instead. Both this and `is_reference` are true for a reference whose book is misspelled ("gnesis 2") |
 | `is_reference` | string | `"false"` | The query was a Bible reference, which lists the episodes covering its chapter or says the book doesn't have it |
 
 ## Notes

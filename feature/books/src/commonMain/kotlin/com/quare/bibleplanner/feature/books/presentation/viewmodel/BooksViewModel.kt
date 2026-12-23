@@ -8,7 +8,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCas
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
-import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -60,7 +60,7 @@ class BooksViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val loadBookNames: LoadBookNames,
-    private val nameSearch: BookNameSearch,
+    private val bookSearch: BookSearch,
     private val bookReferenceSearcher: BookReferenceSearcher,
     private val bookPresentationMapper: BookPresentationMapper,
     private val voiceSearch: BooksVoiceSearch,
@@ -140,7 +140,7 @@ class BooksViewModel internal constructor(
     override fun handleEvent(event: BooksUiEvent) {
         when (event) {
             is BooksUiEvent.OnSearchQueryChange -> {
-                nameSearch.unpin()
+                bookSearch.unpin()
                 updateState(searchQuery = event.query)
                 val state = uiState.value as? BooksUiState.Success
                 trackSearchUsed(
@@ -169,7 +169,7 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnSearchSuggestionClick -> {
                 searchTracker.onQueryReplaced(event.suggestion.name)
-                nameSearch.pin(event.suggestion.id)
+                bookSearch.pin(event.suggestion.id)
                 updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
@@ -298,7 +298,7 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnClearSearch -> {
                 searchTracker.cancel()
-                nameSearch.unpin()
+                bookSearch.unpin()
                 updateState(searchQuery = "")
             }
 
@@ -479,20 +479,20 @@ class BooksViewModel internal constructor(
         }
 
         val namesById = presentationModels.associate { book -> book.id to book.name }
-        val reference = bookReferenceSearcher.search(
-            query = currentQuery,
-            books = allBooks,
-            bookNames = bookNames,
-        )
-        loadVerseTexts(reference)
-        val searchResult = nameSearch.search(
+        val searchResult = bookSearch.search(
             query = currentQuery,
             names = namesById,
+            books = allBooks,
+            allNames = namesById,
         )
-        val pinnedName = searchResult.pinnedName
-        val matchingBookIds = reference?.bookIds ?: searchResult.ids
-        // Why: a reference names its books exactly, so no closest name stands in for what was typed.
-        val correction = searchResult.correction?.takeIf { reference == null }
+        val reference = searchResult.reference?.let { reference ->
+            bookReferenceSearcher.toResult(
+                reference = reference,
+                books = allBooks,
+                bookNames = namesById,
+            )
+        }
+        loadVerseTexts(reference)
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             filterSelection.isActive ||
             sortOrder != null
@@ -505,7 +505,7 @@ class BooksViewModel internal constructor(
         }
 
         val filtered = presentationModels.filter { book ->
-            val matchesQuery = book.id in matchingBookIds
+            val matchesQuery = book.id in searchResult.ids
             val matchesTestament = if (isSearchFilterOrSortActive || currentTestament == null) {
                 true
             } else {
@@ -517,11 +517,20 @@ class BooksViewModel internal constructor(
 
         val booksById = presentationModels.associateBy { book -> book.id }
         val searchCorrection = buildSearchCorrection(
-            correction = correction,
+            correction = searchResult.correction,
             typedQuery = currentQuery,
-            names = namesById,
-            shownIds = filtered.map { book -> book.id },
-            isAllowed = { bookId -> booksById[bookId]?.let(::isAllowedByFilters) == true },
+            names = searchResult.names,
+            // Why: the filters hide neither a passage nor a notice, so its correction stays even when they hide its book.
+            shownIds = if (reference == null) {
+                filtered.map { book -> book.id }
+            } else {
+                searchResult.ids.toList()
+            },
+            isAllowed = { bookId ->
+                // Why: a suggestion that carries the chapter leads to a passage, which the filters don't hide.
+                bookId in searchResult.idsWithPassage ||
+                    booksById[bookId]?.let(::isAllowedByFilters) == true
+            },
         )
 
         val categorizedBooks = bookCategorizationMapper
@@ -547,7 +556,7 @@ class BooksViewModel internal constructor(
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
                 highlightQuery = if (reference == null) {
-                    searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText
+                    searchCorrection?.shownName ?: searchResult.pinnedName ?: searchResult.searchedText
                 } else {
                     ""
                 },

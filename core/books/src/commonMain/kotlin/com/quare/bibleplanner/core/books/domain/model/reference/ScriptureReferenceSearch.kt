@@ -20,3 +20,6 @@ sealed interface ScriptureReferenceSearch {
         val verseCount: Int,
     ) : ScriptureReferenceSearch
 }
+
+val ScriptureReferenceSearch.passages: List<ScripturePassage>
+    get() = (this as? ScriptureReferenceSearch.Passages)?.passages.orEmpty()

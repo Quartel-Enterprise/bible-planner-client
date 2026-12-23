@@ -17,7 +17,7 @@ User types in the Books search field. `OnSearchQueryChange` fires on every keyst
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `query_length` | int | `4` | Character count of the debounced query. The query text itself is never logged |
-| `is_corrected` | string | `"true"` | Nothing matched the query as typed, so the results shown are those of the closest book name (a typo was tolerated, e.g. "genezis" → Gênesis) |
+| `is_corrected` | string | `"true"` | Nothing matched the query as typed, so the results shown are those of the closest book name (a typo was tolerated, e.g. "genezis" → Gênesis). Both this and `is_reference` are true for a reference whose book is misspelled ("gnesis 2") |
 | `is_reference` | string | `"true"` | The query reads as a Bible reference ("gn 1:13", "João 3"), so the results start with the passages it names |
 
 ## Notes

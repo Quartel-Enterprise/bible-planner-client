@@ -233,10 +233,17 @@ private struct EpisodesContent: View {
         }
     }
 
-    /// What a search adds above the series: a reference's notice, the episodes it points at, and the corrected
-    /// search's card with the other close names.
+    /// What a search adds above the series: the corrected search's card with the other close names, then a reference's
+    /// notice and the episodes it points at.
     @ViewBuilder
     private func searchSections(_ state: EpisodesUiStateLoaded) -> some View {
+        if let correction = state.searchCorrection {
+            Section {
+                SearchCorrectionView(correction: correction, strings: searchStrings) { suggestion in
+                    onEvent(EpisodesUiEventOnSearchSuggestionClick(suggestion: suggestion))
+                }
+            }
+        }
         if let notice = state.searchNotice {
             Section {
                 SearchReferenceNoticeView(notice: notice, strings: searchStrings)
@@ -248,13 +255,6 @@ private struct EpisodesContent: View {
                     EpisodesSearchEpisodeRow(episode: episode, strings: strings) {
                         onEvent(EpisodesUiEventOnSearchEpisodeClick(bookId: episode.bookId, episodeNumber: episode.row.number))
                     }
-                }
-            }
-        }
-        if let correction = state.searchCorrection {
-            Section {
-                SearchCorrectionView(correction: correction, strings: searchStrings) { suggestion in
-                    onEvent(EpisodesUiEventOnSearchSuggestionClick(suggestion: suggestion))
                 }
             }
         }

@@ -32,14 +32,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiStat
 private val thumbnailWidth = 112.dp
 private val sectionTitleSpacing = 8.dp
 
-// Why: what a search adds above the series it keeps: a reference's notice or episodes, or the closest name to a typo.
+// Why: what a search adds above the series it keeps: the closest name to a typo, then a reference's notice or episodes.
 internal fun LazyListScope.searchResults(
     state: EpisodesUiState.Loaded,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
-    state.searchNotice?.let { notice ->
-        item(key = "search_notice") { ReferenceNoticeCard(notice = notice) }
-    }
     state.searchCorrection?.let { correction ->
         item(key = "search_correction") {
             SearchCorrectionSection(
@@ -47,6 +44,9 @@ internal fun LazyListScope.searchResults(
                 onSuggestionClick = { suggestion -> onEvent(EpisodesUiEvent.OnSearchSuggestionClick(suggestion)) },
             )
         }
+    }
+    state.searchNotice?.let { notice ->
+        item(key = "search_notice") { ReferenceNoticeCard(notice = notice) }
     }
     if (state.searchEpisodes.isEmpty()) return
     item(key = "search_episodes_title") {

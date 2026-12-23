@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
@@ -803,8 +804,10 @@ internal class EpisodesViewModelListOptionsTest {
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
                 catalogSearcher = EpisodeCatalogSearcher(
-                    nameSearch = BookNameSearch(MatchNamesUseCase()),
-                    findScripturePassages = FindScripturePassagesUseCase(),
+                    bookSearch = BookSearch(
+                        nameSearch = BookNameSearch(MatchNamesUseCase()),
+                        findScripturePassages = FindScripturePassagesUseCase(),
+                    ),
                     rowMapper = EpisodeRowMapper(languagePicker),
                 ),
                 voiceSearch = EpisodesVoiceSearch(
