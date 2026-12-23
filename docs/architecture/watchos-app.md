@@ -180,6 +180,8 @@ Today it fails resolving those libraries. Once they publish the target
 ([supabase-kt's request](https://github.com/supabase/supabase-kt/issues/1471)), remove the property from
 `WatchosTargets.kt` in `build-logic`.
 
+[Apple Watch](../release-process.md#apple-watch) has every step left before the first release, and what to try on a real watch.
+
 ## Building it
 
 ```bash
