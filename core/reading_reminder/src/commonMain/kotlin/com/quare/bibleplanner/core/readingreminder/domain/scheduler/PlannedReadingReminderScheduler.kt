@@ -13,7 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -46,11 +46,15 @@ class PlannedReadingReminderScheduler(
     }
 
     /*
-     * Why: it goes on for as long as the app runs, which is when the reading changes. A verse marked inside a passage
-     * still unread changes nothing a notification says, so it plans nothing again.
+     * Why: it goes on for as long as the app runs, which is when the reading changes. A passage marked in a day still
+     * unread changes nothing its notification says, so it plans nothing again.
      */
     override suspend fun onAppOpen() {
-        observePlans().distinctUntilChanged().conflate().collect { plan -> plan.apply() }
+        observePlans()
+            .distinctUntilChangedBy { plan ->
+                plan.withoutReadMarks()
+            }.conflate()
+            .collect { plan -> plan.apply() }
     }
 
     suspend fun planAgain() {
@@ -81,6 +85,16 @@ class PlannedReadingReminderScheduler(
             }
         }
     }
+
+    private fun Plan.withoutReadMarks(): Plan = copy(
+        unreadReminders = unreadReminders.map { planned ->
+            planned.copy(
+                reminder = planned.reminder.copy(
+                    passages = planned.reminder.passages.map { passage -> passage.copy(isRead = false) },
+                ),
+            )
+        },
+    )
 
     private suspend fun Plan.apply() {
         mutex.withLock {

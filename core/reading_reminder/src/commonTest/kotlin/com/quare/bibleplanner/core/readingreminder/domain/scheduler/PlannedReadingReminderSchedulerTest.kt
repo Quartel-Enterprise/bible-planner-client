@@ -1,0 +1,612 @@
+package com.quare.bibleplanner.core.readingreminder.domain.scheduler
+
+import androidx.datastore.preferences.core.emptyPreferences
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
+import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.fake.passage
+import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/*
+ * The scheduler runs over the real repository. "Today" is December 10, 2026, it is 06:00 and the reminder is on at
+ * 07:00 unless the test says otherwise.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class PlannedReadingReminderSchedulerTest {
+    private val saoPaulo = TimeZoneContext.System.get("America/Sao_Paulo")
+    private val auckland = TimeZoneContext.System.get("Pacific/Auckland")
+    private val yesterday = december(9)
+    private val today = december(10)
+    private val tomorrow = december(11)
+    private val dayAfterTomorrow = december(12)
+    private val morning = LocalTime(
+        hour = 7,
+        minute = 0,
+    )
+    private val evening = LocalTime(
+        hour = 20,
+        minute = 30,
+    )
+
+    // Emits every list it is given, also one equal to the last, as the plan does when a verse is marked.
+    private val unreadReminders = MutableSharedFlow<List<PlannedReadingReminderModel>>(replay = 1)
+    private val language = MutableStateFlow(Language.ENGLISH)
+    private val notifications = FakePlannedReadingNotifications()
+    private lateinit var repository: ReadingReminderRepositoryImpl
+    private lateinit var scheduler: PlannedReadingReminderScheduler
+
+    @Test
+    fun `GIVEN the hour of today still ahead WHEN the app opens THEN plans today and the days after`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(today, tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the hour of today already past WHEN the app opens THEN plans only the days after`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            hour = 8,
+        )
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the exact hour of the reminder WHEN the app opens THEN today is no longer ahead`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            hour = 7,
+        )
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN unread days of past dates WHEN the app opens THEN never plans them`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(december(1), yesterday, today))
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(today)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN unread days beyond 60 days WHEN the app opens THEN plans up to the sixtieth day after today`() =
+        runTest {
+            // Given
+            val allDates = (0..100).map { days -> today.plus(DatePeriod(days = days)) }
+            prepareScenario(unreadDates = allDates)
+
+            // When
+            openApp()
+
+            // Then
+            assertEquals(
+                (0..60).map { days -> today.plus(DatePeriod(days = days)) },
+                notifications.plans.single().dates,
+            )
+        }
+
+    // At 08:00 of the 10th in Auckland it is still the 9th in UTC and in the Americas.
+    @Test
+    fun `GIVEN a phone in Auckland past the hour WHEN the app opens THEN goes by the time there`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            hour = 8,
+            timeZone = auckland,
+        )
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN another time and language chosen WHEN the app opens THEN plans with both`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            hour = 8,
+        )
+        repository.setTime(evening)
+        language.value = Language.PORTUGUESE_BRAZIL
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            listOf(
+                planOf(
+                    today,
+                    tomorrow,
+                    time = evening,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+            ),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open WHEN a day is marked as read THEN it drops out of the plan`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+
+        // When
+        changeUnreadDates(tomorrow)
+
+        // Then
+        assertEquals(
+            listOf(planOf(today, tomorrow), planOf(tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open and a day read WHEN it is unmarked THEN it comes back to the plan`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(tomorrow))
+        openApp()
+
+        // When
+        changeUnreadDates(today, tomorrow)
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow), planOf(today, tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open WHEN another time is chosen THEN plans every day again at that time`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+
+        // When
+        repository.setTime(evening)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            planOf(
+                today,
+                tomorrow,
+                time = evening,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open WHEN its language changes THEN plans every day again in that language`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+
+        // When
+        language.value = Language.SPANISH
+        runCurrent()
+
+        // Then
+        assertEquals(
+            planOf(
+                today,
+                tomorrow,
+                language = Language.SPANISH,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open WHEN the same dates get the reading of another plan THEN plans the new reading`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today))
+            openApp()
+            val booksPlanReminder = plannedReminder(
+                date = today,
+                readingPlanType = ReadingPlanType.BOOKS,
+            )
+
+            // When
+            unreadReminders.emit(listOf(booksPlanReminder))
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(booksPlanReminder), notifications.plans.last().reminders)
+        }
+
+    @Test
+    fun `GIVEN the app open WHEN a verse mark leaves every unread day the same THEN plans nothing again`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+
+        // When
+        changeUnreadDates(today, tomorrow)
+
+        // Then
+        assertEquals(
+            listOf(planOf(today, tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    // The notification names every passage of the day, read or not, so it still says the same.
+    @Test
+    fun `GIVEN the app open WHEN one of the two passages of a day is read THEN plans nothing again`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today))
+        openApp()
+
+        // When
+        unreadReminders.emit(
+            listOf(
+                plannedReminder(
+                    date = today,
+                    isFirstPassageRead = true,
+                ),
+            ),
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(1, notifications.plans.size)
+    }
+
+    @Test
+    fun `GIVEN the reminder off WHEN the app opens THEN removes what was planned without following the plan`() =
+        runTest {
+            // Given
+            prepareScenario(
+                unreadDates = listOf(today, tomorrow),
+                isEnabled = false,
+            )
+
+            // When
+            openApp()
+
+            // Then
+            assertEquals(
+                listOf(planOf()),
+                notifications.plans,
+            )
+            assertEquals(0, unreadReminders.subscriptionCount.value)
+        }
+
+    @Test
+    fun `GIVEN the app open WHEN the reminder is turned off THEN removes what was planned and leaves the plan`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow))
+            openApp()
+
+            // When
+            repository.setEnabled(false)
+            runCurrent()
+
+            // Then
+            assertEquals(planOf(), notifications.plans.last())
+            assertEquals(0, unreadReminders.subscriptionCount.value)
+        }
+
+    @Test
+    fun `GIVEN the app open with the reminder off WHEN it is turned on THEN plans the unread days`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            isEnabled = false,
+        )
+        openApp()
+
+        // When
+        repository.setEnabled(true)
+        runCurrent()
+
+        // Then
+        assertEquals(planOf(today, tomorrow), notifications.plans.last())
+    }
+
+    @Test
+    fun `GIVEN shown notifications WHEN one of their days is read THEN dismisses only the one of that day`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(yesterday, today, tomorrow))
+        notifications.shownDates = setOf(yesterday, today)
+        openApp()
+
+        // When
+        changeUnreadDates(yesterday, tomorrow)
+
+        // Then
+        assertEquals(setOf(yesterday), notifications.shownDates)
+    }
+
+    @Test
+    fun `GIVEN shown notifications WHEN the reminder is turned off THEN leaves them where they are`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        notifications.shownDates = setOf(today)
+        openApp()
+
+        // When
+        repository.setEnabled(false)
+        runCurrent()
+
+        // Then
+        assertEquals(setOf(today), notifications.shownDates)
+    }
+
+    @Test
+    fun `GIVEN no app open WHEN planning again THEN plans once and dismisses the day read`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(tomorrow, dayAfterTomorrow))
+        notifications.shownDates = setOf(today)
+
+        // When
+        scheduler.planAgain()
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow, dayAfterTomorrow)),
+            notifications.plans,
+        )
+        assertEquals(emptySet(), notifications.shownDates)
+        assertEquals(0, unreadReminders.subscriptionCount.value)
+    }
+
+    @Test
+    fun `GIVEN no app open WHEN the settings change THEN plans once with them and returns`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        repository.setTime(evening)
+
+        // When
+        scheduler.onSettingsChange()
+
+        // Then
+        assertEquals(
+            listOf(
+                planOf(
+                    today,
+                    tomorrow,
+                    time = evening,
+                ),
+            ),
+            notifications.plans,
+        )
+        assertEquals(0, unreadReminders.subscriptionCount.value)
+    }
+
+    @Test
+    fun `GIVEN no app open WHEN the reminder was turned off THEN removes what was planned`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            isEnabled = false,
+        )
+
+        // When
+        scheduler.onSettingsChange()
+
+        // Then
+        assertEquals(
+            listOf(planOf()),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN a plan that failed with the app open WHEN the reading changes THEN plans the change`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        notifications.planningError = IllegalStateException("no permission")
+        openApp()
+        notifications.planningError = null
+
+        // When
+        changeUnreadDates(tomorrow)
+
+        // Then
+        assertEquals(
+            listOf(planOf(tomorrow)),
+            notifications.plans,
+        )
+    }
+
+    @Test
+    fun `GIVEN notifications that can not be planned WHEN planning again THEN does not throw`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today))
+        notifications.planningError = IllegalStateException("no permission")
+
+        // When
+        val result = runCatching { scheduler.planAgain() }
+
+        // Then
+        assertEquals(Result.success(Unit), result)
+    }
+
+    private fun TestScope.openApp() {
+        backgroundScope.launch { scheduler.onAppOpen() }
+        runCurrent()
+    }
+
+    private suspend fun TestScope.changeUnreadDates(vararg dates: LocalDate) {
+        unreadReminders.emit(dates.map(::plannedReminder))
+        runCurrent()
+    }
+
+    private fun december(day: Int): LocalDate = LocalDate(
+        year = 2026,
+        month = 12,
+        day = day,
+    )
+
+    private fun planOf(
+        vararg dates: LocalDate,
+        time: LocalTime = morning,
+        language: Language = Language.ENGLISH,
+    ): FakePlannedReadingNotifications.Plan = FakePlannedReadingNotifications.Plan(
+        reminders = dates.map(::plannedReminder),
+        time = time,
+        language = language,
+    )
+
+    private fun plannedReminder(
+        date: LocalDate,
+        readingPlanType: ReadingPlanType = ReadingPlanType.CHRONOLOGICAL,
+        isFirstPassageRead: Boolean = false,
+    ): PlannedReadingReminderModel = PlannedReadingReminderModel(
+        date = date,
+        reminder = ReadingReminderModel(
+            location = PlanDayLocationModel(
+                weekNumber = 1,
+                dayNumber = 1,
+                readingPlanType = readingPlanType,
+            ),
+            passages = listOf(
+                passage(
+                    bookId = BookId.GEN,
+                    chapterNumbers = listOf(1),
+                    isRead = isFirstPassageRead,
+                ),
+                passage(
+                    bookId = BookId.EXO,
+                    chapterNumbers = listOf(1),
+                ),
+            ),
+            dayIndex = 1,
+            totalDays = 364,
+        ),
+    )
+
+    private suspend fun prepareScenario(
+        unreadDates: List<LocalDate>,
+        hour: Int = 6,
+        timeZone: TimeZone = saoPaulo,
+        isEnabled: Boolean = true,
+    ) {
+        val now = LocalDateTime(
+            date = today,
+            time = LocalTime(
+                hour = hour,
+                minute = 0,
+            ),
+        ).toInstant(
+            timeZone = timeZone,
+            onTransition = TransitionHandler.USE_OFFSET_BEFORE,
+        )
+        repository = ReadingReminderRepositoryImpl(FakePreferencesDataStore(emptyPreferences()))
+        repository.setEnabled(isEnabled)
+        unreadReminders.emit(unreadDates.map(::plannedReminder))
+        scheduler = PlannedReadingReminderScheduler(
+            repository = repository,
+            observeUnreadReadingReminders = { unreadReminders },
+            getAppLanguageFlow = { language },
+            notifications = notifications,
+            timeZoneProvider = { timeZone },
+            clock = object : Clock {
+                override fun now(): Instant = now
+            },
+        )
+    }
+}
+
+// Keeps what is planned each time, and what is on the screen of the phone.
+private class FakePlannedReadingNotifications : PlannedReadingNotifications {
+    val plans = mutableListOf<Plan>()
+    var shownDates = emptySet<LocalDate>()
+    var planningError: Exception? = null
+
+    override suspend fun replacePlanned(
+        reminders: List<PlannedReadingReminderModel>,
+        time: LocalTime,
+        language: Language,
+    ) {
+        planningError?.let { error -> throw error }
+        plans += Plan(
+            reminders = reminders,
+            time = time,
+            language = language,
+        )
+    }
+
+    override suspend fun dismissShownExcept(dates: Set<LocalDate>) {
+        shownDates = shownDates intersect dates
+    }
+
+    data class Plan(
+        val reminders: List<PlannedReadingReminderModel>,
+        val time: LocalTime,
+        val language: Language,
+    ) {
+        val dates: List<LocalDate>
+            get() = reminders.map { reminder -> reminder.date }
+    }
+}
