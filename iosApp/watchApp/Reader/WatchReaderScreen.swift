@@ -96,7 +96,7 @@ private struct WatchReaderView: View {
         WatchTextPage {
             position
             VStack(alignment: .leading, spacing: 9) {
-                ForEach([1, 0.92, 1, 0.7], id: \.self) { width in
+                ForEach([1, 0.92, 0.98, 0.7], id: \.self) { width in
                     Capsule()
                         .fill(.quaternary)
                         .frame(height: 13)
