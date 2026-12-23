@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.bibleversion.data.dto
+package com.quare.bibleplanner.core.books.data.dto
 
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
