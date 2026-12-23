@@ -79,7 +79,7 @@ private struct WatchDayView: View {
             }
             .accessibilityRepresentation {
                 Toggle(
-                    WatchText.text("mark_as_read"),
+                    label,
                     isOn: Binding(
                         get: { row.passage.isRead },
                         set: { _ in onEvent(WatchDayUiEventOnPassageReadToggle(row: row)) }

@@ -13,6 +13,8 @@ enum WatchBackgroundSync {
     private static let retryDelay: TimeInterval = 15 * 60
     /// Only while a widget is in use: without one, nobody sees what the refresh brings.
     private static let widgetDelay: TimeInterval = 60 * 60
+    /// The system ends a refresh at 15 seconds.
+    private static let timeLimit: TimeInterval = 13
 
     @MainActor
     static func scheduleNext() async {
@@ -27,6 +29,7 @@ enum WatchBackgroundSync {
     /// Asks for the next refresh before syncing, since the system may suspend the app first. A scheduled refresh can't be
     /// canceled, so without widgets the one left after a sync that completed finds nothing owed and asks for no other.
     static func run() async {
+        let start = Date()
         let isOwed = isSyncOwed
         let isInUse = await hasWidgets()
         guard isOwed || isInUse else { return }
@@ -34,8 +37,11 @@ enum WatchBackgroundSync {
         let hasEnded = try? await WatchLifecycle.shared.syncInBackground().boolValue
         if hasEnded == true { isSyncOwed = false }
         await WatchGlancePublisher.publish()
-        // Here too, since the system may suspend the app before its own download ends. Last, as the refresh is short.
-        if hasEnded == true { try? await WatchLifecycle.shared.downloadUpcomingChapters() }
+        // Here too, since the system may suspend the app before its own download ends. Last, with the time left.
+        let timeLeft = timeLimit - Date().timeIntervalSince(start)
+        if hasEnded == true, timeLeft > 0 {
+            try? await WatchLifecycle.shared.downloadUpcomingChapters(timeLimitSeconds: timeLeft)
+        }
     }
 
     private static func hasWidgets() async -> Bool {

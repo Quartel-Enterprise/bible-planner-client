@@ -40,6 +40,10 @@ internal class WatchSyncScheduler(
     private val lastFailedRequest = MutableStateFlow(NO_REQUEST)
     val isPending: Boolean get() = lastRequest.value != lastEndedRequest.value
 
+    // Why: a sync also ends with nobody signed in, when there is no reading to bring.
+    var hasSyncedAccount: Boolean = false
+        private set
+
     /*
      * Why: a new request replaces the sync under way, so marks made one after the other leave in a single one and don't
      * wait for the retry of one that failed. What the server didn't confirm stays pending for the next.
@@ -81,7 +85,9 @@ internal class WatchSyncScheduler(
         var retryDelay = firstRetryDelay
         while (true) {
             networkConnectivityObserver.observe().first { isOnline -> isOnline }
-            if (sync() != SyncOnceResult.FAILED) return
+            val result = sync()
+            hasSyncedAccount = result == SyncOnceResult.COMPLETED
+            if (result != SyncOnceResult.FAILED) return
             lastFailedRequest.value = request
             delay(retryDelay)
             retryDelay = (retryDelay * 2).coerceAtMost(longestRetryDelay)
