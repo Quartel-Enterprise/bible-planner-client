@@ -99,6 +99,7 @@ for (const path of [
   "iosApp/iosApp.xcodeproj/project.pbxproj",
   "iosApp/Configuration/Config.xcconfig",
   "iosApp/iosApp/NativeScreens/NativeLocalization.swift",
+  "iosApp/iosApp/NativeScreens/Listening/ListeningSpeedNumber.swift",
   "iosApp/iosApp/NativeScreens/UserClock.swift",
   "iosApp/iosApp/Fonts/lora.ttf",
   "iosApp/iosApp/Services/AppCheck/AppCheckConfiguration.swift",
