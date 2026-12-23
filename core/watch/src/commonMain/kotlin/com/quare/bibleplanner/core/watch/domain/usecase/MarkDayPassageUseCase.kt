@@ -1,12 +1,15 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
+import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.NonCancellable
@@ -53,20 +56,19 @@ internal class MarkDayPassageUseCase(
         isRead: Boolean,
         source: String,
     ): Boolean {
-        val currentRow = findCurrentRow(
-            day = day,
-            row = row,
-        )
-        if (currentRow?.passage?.isRead == isRead) return false
-        val wasDayRead = isDayRead(day)
-        return updateDayPassageReadStatus(
-            weekNumber = day.weekNumber,
-            dayNumber = day.dayNumber,
-            passageIndex = row.passageIndex,
-            chapterIndex = row.chapterIndex,
-            isRead = isRead,
-            readingPlanType = day.readingPlanType,
-        ).fold(
+        val planDay = findPlanDay(day)
+        if (planDay?.findRow(row)?.passage?.isRead == isRead) return false
+        val wasDayRead = planDay?.isRead == true
+        return suspendRunCatching {
+            updateDayPassageReadStatus(
+                weekNumber = day.weekNumber,
+                dayNumber = day.dayNumber,
+                passageIndex = row.passageIndex,
+                chapterIndex = row.chapterIndex,
+                isRead = isRead,
+                readingPlanType = day.readingPlanType,
+            ).getOrThrow()
+        }.fold(
             onSuccess = {
                 trackToggle(
                     day = day,
@@ -75,27 +77,22 @@ internal class MarkDayPassageUseCase(
                     source = source,
                 )
                 scheduleWatchSync()
-                !wasDayRead && isDayRead(day)
+                !wasDayRead && findPlanDay(day)?.isRead == true
             },
-            onFailure = { false },
+            onFailure = { throwable ->
+                Logger.e(throwable) { "Failed to mark the passage" }
+                false
+            },
         )
     }
 
-    private suspend fun isDayRead(day: PlanDayLocationModel): Boolean =
-        observeWatchPlan().first().findDay(day)?.isRead == true
+    private suspend fun findPlanDay(day: PlanDayLocationModel): DayModel? = observeWatchPlan().first().findDay(day)
 
-    private suspend fun findCurrentRow(
-        day: PlanDayLocationModel,
-        row: WatchDayPassageModel,
-    ): WatchDayPassageModel? = observeWatchPlan()
-        .first()
-        .findDay(day)
-        ?.let { planDay ->
-            watchDayPassagesMapper.map(
-                planDay = planDay,
-                books = booksRepository.getBooksFlow().first(),
-            )
-        }?.find { currentRow ->
+    private suspend fun DayModel.findRow(row: WatchDayPassageModel): WatchDayPassageModel? = watchDayPassagesMapper
+        .map(
+            planDay = this,
+            books = booksRepository.getBooksFlow().first(),
+        ).find { currentRow ->
             currentRow.passageIndex == row.passageIndex && currentRow.chapterIndex == row.chapterIndex
         }
 
