@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.data.catalog.createMacSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreErrorMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStorePackageMapper
@@ -18,7 +19,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePur
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBillingUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserMacUseCase
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatusMacUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression

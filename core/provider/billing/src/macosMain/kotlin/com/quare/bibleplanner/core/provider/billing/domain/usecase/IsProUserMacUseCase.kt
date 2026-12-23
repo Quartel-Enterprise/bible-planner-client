@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreBilling
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreFetchPolicy

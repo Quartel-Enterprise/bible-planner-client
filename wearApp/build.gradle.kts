@@ -10,6 +10,7 @@ import com.google.gms.googleservices.GoogleServicesTask
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
@@ -135,11 +136,16 @@ tasks.named { taskName -> taskName == "preReleaseBuild" || taskName == "check" }
 dependencies {
     // Core
     implementation(projects.core.books)
+    implementation(projects.core.chapterListening)
     implementation(projects.core.date)
+    implementation(projects.core.dayStudy)
     implementation(projects.core.devices)
+    implementation(projects.core.episodes)
     implementation(projects.core.model)
     implementation(projects.core.network)
     implementation(projects.core.plan)
+    implementation(projects.core.watch)
+    implementation(projects.core.watchLink)
     implementation(projects.core.provider.analytics)
     implementation(projects.core.provider.appCheck)
     implementation(projects.core.provider.crashlytics)
@@ -161,20 +167,39 @@ dependencies {
     // DB
     implementation(libs.androidx.room.runtime)
 
+    // Tile and complications
+    implementation(libs.androidx.wear.complications.dataSourceKtx)
+    implementation(libs.androidx.wear.protolayout.material3)
+    implementation(libs.androidx.wear.tiles)
+
+    // Background sync
+    implementation(libs.androidx.work.runtime.ktx)
+
+    // The paired phone: the Data Layer to ask it for the account, and links to open on it
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.playServices)
+    implementation(libs.androidx.wear.remoteInteractions)
+    implementation(libs.androidx.concurrent.futuresKtx)
+
     // Koin
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)
+    implementation(libs.koin.compose.viewmodel)
 
     // Wear Compose, on the phone's Compose BOM
     implementation(project.dependencies.platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.compose.ui.core)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.material3)
-    implementation(libs.androidx.wear.compose.uiTooling)
-    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.wear.compose.navigation3)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
 
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
@@ -184,4 +209,5 @@ dependencies {
     testImplementation(project.dependencies.platform(libs.supabase.bom))
     testImplementation(libs.supabase.functions)
     testImplementation(libs.ktor.client.core)
+    testImplementation(libs.kotlinx.io.core)
 }

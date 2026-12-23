@@ -25,11 +25,11 @@ kotlin {
             implementation(projects.core.dayStudy)
             implementation(projects.core.model)
             implementation(projects.core.plan)
+            implementation(projects.core.proStatus)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
-            implementation(projects.core.provider.billing)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.supabase)
 

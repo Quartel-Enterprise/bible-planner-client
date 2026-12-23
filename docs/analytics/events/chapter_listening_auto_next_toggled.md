@@ -12,6 +12,8 @@ Tap on the auto next switch of the expanded player, in a single chapter and in t
 
 `feature/read/.../presentation/listening/player/ChapterListeningPlayerViewModel.kt` — `OnAutoNextToggle`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnAutoNextToggle`.
+
 ## Parameters
 
 | Name | Type | Example | Description |

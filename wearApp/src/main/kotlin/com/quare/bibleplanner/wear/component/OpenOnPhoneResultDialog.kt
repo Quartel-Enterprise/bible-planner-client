@@ -1,0 +1,43 @@
+package com.quare.bibleplanner.wear.component
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
+import androidx.wear.compose.material3.FailureConfirmationDialog
+import androidx.wear.compose.material3.OpenOnPhoneDialog
+import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
+import androidx.wear.compose.material3.confirmationDialogCurvedText
+import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
+import com.quare.bibleplanner.wear.R
+
+// Why: null while there is nothing to say about the last "Open on phone".
+@Composable
+internal fun OpenOnPhoneResultDialog(
+    isOpened: Boolean?,
+    onDismiss: () -> Unit,
+) {
+    val openedText = stringResource(R.string.wear_opened_on_phone)
+    val openedStyle = OpenOnPhoneDialogDefaults.curvedTextStyle
+    OpenOnPhoneDialog(
+        visible = isOpened == true,
+        onDismissRequest = onDismiss,
+        curvedText = {
+            openOnPhoneDialogCurvedText(
+                text = openedText,
+                style = openedStyle,
+            )
+        },
+    )
+    val failedText = stringResource(R.string.wear_phone_far_title)
+    val failedStyle = ConfirmationDialogDefaults.curvedTextStyle
+    FailureConfirmationDialog(
+        visible = isOpened == false,
+        onDismissRequest = onDismiss,
+        curvedText = {
+            confirmationDialogCurvedText(
+                text = failedText,
+                style = failedStyle,
+            )
+        },
+    )
+}

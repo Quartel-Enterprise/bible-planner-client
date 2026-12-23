@@ -17,6 +17,8 @@ Centralized, not per-destination:
 
 Both call the `TrackDestination` use case (`core/provider/analytics/.../TrackDestinationUseCase.kt`), which casts the `NavKey` to the sealed `NavRoute` (`core/model/.../route/NavRoute.kt`, implemented by every route) and maps it via `NavRouteToDestinationMapper` to a stable `screen_name` and a `screen_class`, using the table in [README.md](../README.md#navkey--screen_name--screen_class-mapping). Because the mapper's `when` is exhaustive over the sealed `NavRoute`, a new route that isn't added there fails the build. `MainNavRoute` itself is not logged (it is the tab container; the active tab's key is logged instead).
 
+On the watch, `wearApp/.../navigation/WearNavigationRoot.kt` calls `TrackWatchScreen` (`core/watch/.../TrackWatchScreenUseCase.kt`) when the screen on top or the home page changes. Its screens are the `WatchScreen` entries, not `NavRoute`s: `watch_connect` (logged by `connect/WearAccountRoot.kt`, once for the whole flow), `watch_today`, `watch_episodes`, `watch_day`, `watch_reader`, `watch_listening` and `watch_day_complete`, all with `screen_class = screen` and no arguments.
+
 ## Parameters
 
 | Name | Type | Example | Description |
@@ -31,5 +33,5 @@ Both call the `TrackDestination` use case (`core/provider/analytics/.../TrackDes
 - `screen_class` carries the **kind** of destination, not the route's class name. A class name would be obfuscated by R8 in release builds, and the kind is the axis funnels actually need. The `destination_*` vocabulary is kept in the code (`Destination`, `DestinationType`, `NavRouteToDestinationMapper`, `TrackDestination`) — only the wire names are GA4's, because they are the only names GA4 populates `unifiedScreenName` from.
 - Firebase's automatic screen tracking is explicitly disabled — `google_analytics_automatic_screen_reporting_enabled=false` in `androidApp/src/main/AndroidManifest.xml` and `FirebaseAutomaticScreenReportingEnabled=false` in `iosApp/iosApp/Info.plist` and `iosApp/macosApp/Info.plist`. In a single-activity Compose app it only ever reported `MainActivity` as `screen_class` with no `screen_name` at all. Those empty auto-views were what put 96% of `screenPageViews` under `(not set)` in the 30 days before this rename — the navigation data itself was never missing, it was just being logged under the custom name `destination_view`, which GA4 does not read `unifiedScreenName` from.
 - A few responsive settings routes render as either a dialog or a bottom sheet depending on window width; they get the dedicated `responsive` value instead of being forced into `dialog` or `bottom_sheet` (see the note under the mapping table in the README).
-- **Android, iOS and the Mac only.** The web sends no analytics yet.
+- **Android, Wear OS, iOS and the Mac only.** The web sends no analytics yet.
 - Keep the NavKey mapping table in the README in sync with `Nav3SavedStateConfiguration.kt` when adding routes — the compiler enforces the mapper side of this via the sealed `NavRoute` hierarchy, but the README table itself is not auto-checked.

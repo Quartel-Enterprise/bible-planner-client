@@ -12,6 +12,8 @@ Tap on a speed chip of the expanded player.
 
 `feature/read/.../presentation/listening/player/ChapterListeningPlayerViewModel.kt` — `OnSpeedClick`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnSpeedClick` (manual): each tap goes to the next speed.
+
 ## Parameters
 
 | Name | Type | Example | Description |

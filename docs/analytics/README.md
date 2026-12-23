@@ -76,7 +76,8 @@ Parameters shared across many events are defined once here; event files referenc
 | `chapter_number` | int | `5` | 1-based chapter within the book |
 | `source` | string | event-specific enum | Which surface triggered the event |
 | `reason` | string | event-specific enum | Why the event happened (errors, gates) |
-| `method` | string | `google` \| `apple` | Auth provider |
+| `method` | string | `google` \| `apple` \| `paired_phone` \| `code` | Auth provider, or how a watch was connected |
+| `destination` | string | `login` \| `plans` \| `store` | What the watch opened on the phone |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
@@ -130,6 +131,10 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 
 `DayNavRoute` and `BibleVersionSelectorRoute` stay `screen` although wide windows draw them as a dialog over the screen below: the mapping can't see the window,
 and one value keeps their views comparable across window sizes. `ContactSupportNavRoute` stays `responsive` for the same reason, although the iPhone draws it as a page.
+
+The watch apps have their own screens and routes: `WearNavigationRoot` logs the page or route on screen through
+`TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_today`,
+`watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`, `watch_listening`).
 
 ### NavKey → screen_name / screen_class mapping
 
@@ -375,6 +380,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [chapter_listening_unlock_clicked](events/chapter_listening_unlock_clicked.md) | P1 | Listening |
 | [chapter_listening_finish_offer_dismissed](events/chapter_listening_finish_offer_dismissed.md) | P2 | Listening |
 | [chapter_listening_back_to_verse_clicked](events/chapter_listening_back_to_verse_clicked.md) | P2 | Listening |
+| [watch_audio_output_clicked](events/watch_audio_output_clicked.md) | P2 | Listening |
 
 ### Episodes
 
@@ -637,6 +643,11 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [watch_connected](events/watch_connected.md) | P1 | Account |
 | [watch_connect_failed](events/watch_connect_failed.md) | P1 | Account |
 | [watch_connect_dismissed](events/watch_connect_dismissed.md) | P2 | Account |
+| [watch_link_started](events/watch_link_started.md) | P1 | Account |
+| [watch_link_finished](events/watch_link_finished.md) | P1 | Account |
+| [watch_link_dismissed](events/watch_link_dismissed.md) | P2 | Account |
+| [watch_session_ended](events/watch_session_ended.md) | P1 | Account |
+| [open_on_phone_clicked](events/open_on_phone_clicked.md) | P2 | Account |
 
 ### Settings & shell
 
