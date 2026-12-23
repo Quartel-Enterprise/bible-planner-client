@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeText
 import com.quare.bibleplanner.wear.theme.WearTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -46,12 +47,13 @@ abstract class WearScreenTest {
     // Why: the scale is set inside the content, since Robolectric's own doesn't reach an activity already running.
     protected fun setScreen(
         fontScale: Float = 1f,
+        timeText: @Composable () -> Unit = { TimeText() },
         content: @Composable () -> Unit,
     ) {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
                 WearTheme {
-                    AppScaffold { content() }
+                    AppScaffold(timeText = timeText) { content() }
                 }
             }
         }
