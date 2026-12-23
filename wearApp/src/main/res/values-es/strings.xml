@@ -40,7 +40,6 @@
         <item quantity="other">%1$d días restantes</item>
     </plurals>
     <string name="wear_episodes_kicker">EPISODIOS</string>
-    <string name="wear_episodes_on_phone">Escucha los episodios en el teléfono.</string>
     <string name="wear_connect_message">El reloj usa la cuenta de Bible Planner del teléfono.</string>
     <string name="wear_connecting">Obteniendo la cuenta del teléfono…</string>
     <string name="wear_connected_title">Conectado</string>
@@ -117,6 +116,44 @@
     <plurals name="wear_listening_remaining_minutes">
         <item quantity="one">Queda %1$d min</item>
         <item quantity="other">Quedan %1$d min</item>
+    </plurals>
+    <string name="wear_episodes_continue_kicker">SIGUE ESCUCHANDO</string>
+    <string name="wear_episodes_start_kicker">EMPIEZA A ESCUCHAR</string>
+    <string name="wear_episodes_again_kicker">ESCUCHA DE NUEVO</string>
+    <string name="wear_episodes_nothing_published">Todavía no hay episodios.</string>
+    <string name="wear_episodes_no_connection_message">Conéctate a internet para ver los episodios.</string>
+    <string name="wear_episodes_unavailable_title">No se pudieron cargar los episodios</string>
+    <string name="wear_episode_summary">%1$s · Ep. %2$d · %3$d min</string>
+    <string name="wear_all_episodes">Todos los episodios</string>
+    <string name="wear_episode_row_details">Ep. %1$d · %2$d min</string>
+    <string name="wear_episode_playing">Reproduciendo</string>
+    <string name="wear_episode_locked">Episodio Pro</string>
+    <string name="wear_episode_completed">Completado</string>
+    <string name="wear_episode_locked_message">Solo el episodio 0 es gratis. La suscripción se hace en el teléfono.</string>
+    <string name="wear_episode_preparing">Preparando el episodio…</string>
+    <string name="wear_episode_no_connection_message">Conéctate a internet para escuchar este episodio.</string>
+    <string name="wear_episode_unavailable_title">No se pudo abrir este episodio</string>
+    <string name="wear_episode_position">%1$s · Episodio %2$d de %3$d</string>
+    <string name="wear_episode_position_only">%1$s · Episodio %2$d</string>
+    <string name="wear_episode_time">%1$s · %2$s</string>
+    <string name="wear_episode_skip_backward">Retroceder 10 segundos</string>
+    <string name="wear_episode_skip_forward">Avanzar 10 segundos</string>
+    <string name="wear_episode_timer_end">Fin del episodio</string>
+    <string name="wear_episode_show_caption">Mostrar subtítulos</string>
+    <string name="wear_episode_mark_completed">Marcar como completado</string>
+    <string name="wear_episode_mark_not_completed">Marcar como no completado</string>
+    <string name="wear_episode_read_chapter">Leer %1$s %2$d</string>
+    <string name="wear_episode_finished">Episodio completado</string>
+    <string name="wear_episode_next">Siguiente: %1$s</string>
+    <string name="wear_episode_last">Este fue el último episodio hasta ahora.</string>
+    <string name="wear_episode_number">Episodio %1$d</string>
+    <string name="wear_episode_countdown">Episodio %1$d · empieza en %2$d s</string>
+    <string name="wear_episode_cancel">Cancelar</string>
+    <string name="wear_episode_listen_now">Escuchar ahora</string>
+    <string name="wear_chapter_title">%1$s %2$d</string>
+    <plurals name="wear_episodes_completed">
+        <item quantity="one">%1$d de %2$d completado</item>
+        <item quantity="other">%1$d de %2$d completados</item>
     </plurals>
     <string name="wear_tile_label">Lectura de hoy</string>
     <string name="wear_tile_description">Mira la lectura de hoy y márcala como leída.</string>

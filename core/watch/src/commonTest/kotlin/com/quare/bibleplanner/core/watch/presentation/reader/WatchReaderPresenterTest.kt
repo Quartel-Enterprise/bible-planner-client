@@ -749,9 +749,11 @@ internal class WatchReaderPresenterTest {
             rowIndex = rowIndex,
             coroutineScope = backgroundScope,
             getSelectedVersionId = { selectedVersionId },
-            observeChapterVerses = chapterServer::observeVerses,
-            downloadChapter = chapterServer,
-            networkConnectivityObserver = { this@WatchReaderPresenterTest.isOnline },
+            watchChapterTextLoader = WatchChapterTextLoader(
+                observeChapterVerses = chapterServer::observeVerses,
+                downloadChapter = chapterServer,
+                networkConnectivityObserver = { this@WatchReaderPresenterTest.isOnline },
+            ),
             markDayPassage = { day, row, isRead, source ->
                 markRequests += MarkRequest(
                     day = day,

@@ -27,7 +27,7 @@ it a scope that outlives the composition.
 
 - **Home** is a vertical pager of two pages, Today and Episodes, switched with the crown. So the lists inside a page
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
-- **The day**, **the reader**, **the player** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
+- **The day**, **the reader**, **the players**, **the episodes** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
 ## The account
 
@@ -94,6 +94,20 @@ RevenueCat is down the server lets everyone listen, so the watch may take a free
 account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
 
 The stored audio is limited to 100 MB, less than on the phone.
+
+## Episodes
+
+The watch plays the books' episodes with sound only, over the phone's player: `EpisodePlaybackController`,
+`EpisodePlaybackStarter`, `EpisodeListenedActions` and `EpisodeCountdown`, in `:core:chapter_listening`. The rules of the
+series (which episode comes next, which one is locked, how many were completed) are in `:core:episodes`, shared with the
+phone's screens. The captions come from the episode's timeline, as the line spoken at the position.
+
+Only episode 0 is free. Before it refuses another one, the player asks the server whether the account is Pro
+(`WatchProStatusRepository.fetchIsPro`), since the last answer the watch kept may be old. The subscription is made on the phone, so the screen
+offers to open it there. Each request carries an App Check token, and a rejected one shows "Try again".
+
+There is no download: an episode needs a connection. The passage an episode talks about opens as text only
+(`WatchChapterPresenter`), with no mark, since it isn't a day of the plan.
 
 ## Tile and complications
 

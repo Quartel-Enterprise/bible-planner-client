@@ -1,9 +1,10 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel

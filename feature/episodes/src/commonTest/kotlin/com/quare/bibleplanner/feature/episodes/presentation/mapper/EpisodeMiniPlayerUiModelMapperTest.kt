@@ -2,16 +2,16 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.testing.session
 import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.testing.media
+import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
-import com.quare.bibleplanner.feature.episodes.session
-import com.quare.bibleplanner.feature.episodes.timeline
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

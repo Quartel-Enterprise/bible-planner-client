@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.di
 
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetAdjacentListeningChapter
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
@@ -30,6 +31,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVersesUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarksUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodesUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
@@ -42,15 +45,23 @@ import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiStateMapper
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiStateMapper
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiStateMapper
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningDayMapper
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiStateMapper
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchChapterTextLoader
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import kotlinx.coroutines.CoroutineScope
@@ -89,6 +100,17 @@ val watchModule = module {
     factoryOf(::IsWatchListeningActiveUseCase).bind<IsWatchListeningActive>()
     factoryOf(::WatchListeningDayMapper)
     factoryOf(::WatchListeningUiStateMapper)
+    // Why: the watch always draws the episode's player, as the phone does.
+    factory { IsEpisodePlayerScreenAvailable { true } }
+    factoryOf(::ObserveWatchEpisodesUseCase).bind<ObserveWatchEpisodes>()
+    factoryOf(::WatchEpisodesUiStateMapper)
+    factoryOf(::WatchEpisodeListUiStateMapper)
+    factoryOf(::WatchEpisodePlayerUiStateMapper)
+    factoryOf(::WatchChapterTextLoader)
+    factoryOf(::WatchEpisodesPresenter)
+    factoryOf(::WatchEpisodeListPresenter)
+    factoryOf(::WatchEpisodePlayerPresenter)
+    factoryOf(::WatchChapterPresenter)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchGlancePresenter)
     factoryOf(::WatchGlanceTimelinePresenter)
@@ -104,9 +126,7 @@ val watchModule = module {
             booksRepository = get(),
             watchDayPassagesMapper = get(),
             getSelectedVersionId = get(),
-            observeChapterVerses = get(),
-            downloadChapter = get(),
-            networkConnectivityObserver = get(),
+            watchChapterTextLoader = get(),
             markDayPassage = get(),
             isWatchListeningActive = get(),
             trackEvent = get(),
