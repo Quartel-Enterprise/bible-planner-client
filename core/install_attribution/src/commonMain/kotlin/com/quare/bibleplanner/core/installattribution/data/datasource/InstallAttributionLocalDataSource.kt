@@ -13,6 +13,7 @@ internal class InstallAttributionLocalDataSource(
     private val dataStore: DataStore<Preferences>,
 ) {
     private val installIdKey = stringPreferencesKey("install_attribution_install_id")
+    private val installReferrerKey = stringPreferencesKey("install_attribution_referrer")
     private val reportedKey = booleanPreferencesKey("install_attribution_reported")
 
     suspend fun isReported(): Boolean = dataStore.read(reportedKey).orFalse()
@@ -21,6 +22,15 @@ internal class InstallAttributionLocalDataSource(
         dataStore.write(
             key = reportedKey,
             value = true,
+        )
+    }
+
+    suspend fun getInstallReferrer(): String? = dataStore.read(installReferrerKey)
+
+    suspend fun saveInstallReferrer(referrer: String) {
+        dataStore.write(
+            key = installReferrerKey,
+            value = referrer,
         )
     }
 

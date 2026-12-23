@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.installattribution.domain.model.InstallCampaign
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreBilling
 
 internal class BillingUserAccountMac(
@@ -16,4 +17,7 @@ internal class BillingUserAccountMac(
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {
         macStoreBilling.setFirebaseAppInstanceId(firebaseAppInstanceId)
     }
+
+    // Why: the App Store never tells the app which campaign an install came from.
+    override fun setInstallCampaign(campaign: InstallCampaign) {}
 }
