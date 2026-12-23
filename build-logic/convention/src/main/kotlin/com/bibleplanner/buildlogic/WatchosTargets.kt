@@ -11,7 +11,11 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
  * docs/architecture/watchos-app.md.
  */
 val Project.includesWatchosDeviceArm64: Boolean
-    get() = providers.gradleProperty("watchosDeviceArm64").isPresent
+    get() = providers
+        .gradleProperty("watchosDeviceArm64")
+        // Why: the bare flag has an empty value.
+        .map { value -> value.isEmpty() || value.toBoolean() }
+        .getOrElse(false)
 
 /** `watchosArm64` is the arm64_32 slice, of the watches before Series 9. */
 fun KotlinMultiplatformExtension.addWatchosTargets(project: Project): List<KotlinNativeTarget> = listOfNotNull(

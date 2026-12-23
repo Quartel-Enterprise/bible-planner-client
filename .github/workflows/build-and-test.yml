@@ -177,6 +177,14 @@ jobs:
       - name: Compile the watch framework's Kotlin
         run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64
 
+      # Gradle skips a target its host can't compile and still succeeds (kotlin.native.ignoreDisabledTargets), so
+      # this fails when a slice left no klib.
+      - name: Check both slices were compiled
+        run: |
+          for slice in watchosSimulatorArm64 watchosArm64; do
+            ls -d "watchShared/build/classes/kotlin/$slice/main/klib/"*
+          done
+
   build:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
