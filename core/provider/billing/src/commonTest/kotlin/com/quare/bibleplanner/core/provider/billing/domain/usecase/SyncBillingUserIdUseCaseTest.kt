@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.GetAppInstanceId
-import com.quare.bibleplanner.core.user.domain.usecase.AwaitSignedOut
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -43,27 +41,6 @@ class SyncBillingUserIdUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a saved session still loading WHEN it restores the user THEN logs in without ever logging out`() =
-        runTest {
-            // Given
-            val userId = MutableStateFlow<String?>(null)
-            val useCase = createUseCase(
-                userId = userId,
-                awaitSignedOut = { awaitCancellation() },
-            )
-            backgroundScope.launch { useCase() }
-            runCurrent()
-
-            // When
-            userId.value = "user-1"
-            runCurrent()
-
-            // Then
-            assertEquals(0, billingUserAccount.logOutCount)
-            assertEquals(listOf("user-1"), billingUserAccount.loggedInUserIds)
-        }
-
-    @Test
     fun `GIVEN an app instance id WHEN syncing THEN attaches it after the identity change`() = runTest {
         // Given
         val useCase = createUseCase(
@@ -98,19 +75,8 @@ class SyncBillingUserIdUseCaseTest {
     private fun createUseCase(
         userId: String?,
         appInstanceId: String? = "app-instance-id",
-    ): SyncBillingUserIdUseCase = createUseCase(
-        userId = MutableStateFlow(userId),
-        awaitSignedOut = {},
-        appInstanceId = appInstanceId,
-    )
-
-    private fun createUseCase(
-        userId: MutableStateFlow<String?>,
-        awaitSignedOut: AwaitSignedOut,
-        appInstanceId: String? = "app-instance-id",
     ): SyncBillingUserIdUseCase = SyncBillingUserIdUseCase(
-        observeAuthenticatedUserId = { userId },
-        awaitSignedOut = awaitSignedOut,
+        observeSettledUserId = { MutableStateFlow(userId) },
         getAppInstanceId = GetAppInstanceId { appInstanceId },
         billingUserAccount = billingUserAccount,
     )
