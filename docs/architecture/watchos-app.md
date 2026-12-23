@@ -65,8 +65,9 @@ and use cases. What changes is the channel to the paired phone, WatchConnectivit
 
 1. `RequestIphoneApproval` sends the code to the iPhone with `PairedIphone`, the watch's side of the only `WCSession` an app
    has. The keys of the messages are in `PairedAppleWatchMessage` (`core/watch_link`), which both apps read.
-2. iOS starts the iPhone app in the background to answer. `PairedAppleWatchListener` (`:shared`) approves the code with the
-   iPhone's account and posts the notice that a watch was connected. It asks nothing: the system only delivers a message
+2. iOS starts the iPhone app in the background to answer. `PairedAppleWatchListener` (`:shared`) answers with
+   `AnswerPairedWatch`, as Android does: it approves the code with the iPhone's account and posts the notice that a watch
+   was connected. It asks nothing: the system only delivers a message
    between an app and its own watch app. An iPad pairs with no watch, so it doesn't listen.
 3. The watch polls the server and gets its own session. Tokens never go through WatchConnectivity.
 

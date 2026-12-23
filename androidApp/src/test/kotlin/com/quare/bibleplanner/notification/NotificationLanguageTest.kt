@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.watchlink.domain.WatchConnectedNotifier
 import com.quare.bibleplanner.di.androidAppModule
 import com.quare.bibleplanner.di.androidModule
 import com.quare.bibleplanner.feature.applanguage.presentation.utils.applyAppLanguageLocale
@@ -26,7 +27,7 @@ import kotlin.test.assertEquals
 
 /*
  * Why: the notifications come from the graph the app starts, with the Application as its context and no activity
- * open, as when WorkManager starts the process for a download. The phone is in English.
+ * open, as when WorkManager starts the process for a download or a paired watch does. The phone is in English.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -34,7 +35,7 @@ import kotlin.test.assertEquals
     application = Application::class,
     qualifiers = "en-rUS",
 )
-internal class DownloadNotificationLanguageTest {
+internal class NotificationLanguageTest {
     private val defaultLocale = Locale.getDefault()
     private lateinit var context: Application
     private lateinit var koin: Koin
@@ -165,6 +166,26 @@ internal class DownloadNotificationLanguageTest {
         )
         assertEquals(
             expected = listOf("Descargas de episodios"),
+            actual = getChannelNames(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a process still in the language of the phone WHEN a watch connects THEN is told in the app one`() {
+        // Given
+        prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
+        Locale.setDefault(Locale.US)
+
+        // When
+        koin.get<WatchConnectedNotifier>().notify("Pixel Watch")
+
+        // Then
+        assertEquals(
+            expected = listOf("Pixel Watch conectado à sua conta", "Seu plano de leitura já aparece no relógio."),
+            actual = getShownTexts(),
+        )
+        assertEquals(
+            expected = listOf("Relógio"),
             actual = getChannelNames(),
         )
     }

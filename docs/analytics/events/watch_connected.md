@@ -11,7 +11,7 @@ The server accepts the code, sent from Profile › Connect watch or by the paire
 ## Trigger source
 
 - `feature/connect_watch/.../presentation/viewmodel/ConnectWatchViewModel.kt` — success of `ConnectWatchUiEvent.OnConnectClick`
-- `androidApp/.../watch/WatchLinkListenerService.kt` and `shared/src/iosMain/.../watch/PairedAppleWatchListener.kt` — the paired watch's request, approved (`source=paired_phone`)
+- `core/watch_link/.../domain/usecase/impl/AnswerPairedWatchUseCase.kt` — the paired watch's request, approved (`source=paired_phone`)
 
 ## Parameters
 

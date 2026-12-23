@@ -10,26 +10,30 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.quare.bibleplanner.MainActivity
 import com.quare.bibleplanner.R
+import com.quare.bibleplanner.core.watchlink.domain.WatchConnectedNotifier
 import com.quare.bibleplanner.withAppLanguage
 
-internal class WatchConnectedNotifier(
+internal class AndroidWatchConnectedNotifier(
     private val context: Context,
-) {
+) : WatchConnectedNotifier {
     private val notificationManager = NotificationManagerCompat.from(context)
 
     // Why: connecting asks for no notification permission, so without it the watch alone says it is connected.
     @SuppressLint("MissingPermission")
-    fun notify(watchName: String) {
+    override fun notify(watchName: String) {
         if (!notificationManager.areNotificationsEnabled()) return
-        // Why: read each time, since the service that answers the watch may start with the system's language.
+        /*
+         * Why: asked each time, since the service that answers the watch may start with the system's language. It also
+         * changes the default locale, which the texts below are read by.
+         */
         val localizedContext = context.withAppLanguage()
         createChannel(localizedContext)
         notificationManager.notify(
             NOTIFICATION_ID,
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setContentTitle(localizedContext.getString(R.string.notification_watch_connected_title, watchName))
-                .setContentText(localizedContext.getString(R.string.notification_watch_connected_message))
+                .setContentTitle(WatchConnectedText.readTitle(watchName))
+                .setContentText(WatchConnectedText.readMessage())
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentIntent(createOpenAppIntent())
                 .setAutoCancel(true)
