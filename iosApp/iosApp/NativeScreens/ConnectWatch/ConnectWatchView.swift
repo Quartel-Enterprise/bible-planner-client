@@ -124,6 +124,7 @@ struct ConnectWatchView: View {
         SheetNavigation(
             title: strings.text("title"),
             closeTitle: strings.text("close"),
+            isClosedByReturn: false,
             onClose: { model.send(ConnectWatchUiEventOnDismiss.shared) }
         ) {
             SheetScrollLayout {
@@ -250,14 +251,6 @@ private struct WatchCodeField: View {
                     }
                     #endif
                 }
-                #if os(macOS)
-                // Beside the profile the close button takes Return (`SheetNavigation`), so the field answers it first.
-                // Both sending the code is fine: the ViewModel ignores a second one.
-                .onKeyPress(.return) {
-                    onSubmit()
-                    return .handled
-                }
-                #endif
                 .focused($isFocused)
                 // The clear code sits before the first cell, so a tap on any of them lands after it: the caret can't
                 // be seen, and one left in the middle of the code would edit the wrong letter.
