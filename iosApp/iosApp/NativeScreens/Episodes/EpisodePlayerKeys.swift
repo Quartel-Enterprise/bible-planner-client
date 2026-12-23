@@ -215,9 +215,40 @@ private struct EpisodePlayerShortcutSection: Identifiable {
     ]
 }
 
-/// What a menu's item does, as of the page's last update: the menu keeps the first closure it is given.
+/// What a menu's item and a key do, as of the page's last update: both keep the first closure they are given.
+/// Why: it handles the keys itself, since a closure over the modifier, which holds this object, would never free the page.
 private final class LatestPress {
-    var onPress: ((EpisodePlayerShortcut, Bool) -> Void)?
+    var shortcuts: [EpisodePlayerShortcutUiModel] = []
+    var onPress: ((EpisodePlayerShortcut, _ isRepeat: Bool) -> Void)?
+    var onPercentPress: ((Int) -> Void)?
+    var onEscape: (() -> Bool)?
+
+    func handle(_ press: KeyPress) -> KeyPress.Result {
+        if press.key == .escape { return !shortcuts.isEmpty && onEscape?() == true ? .handled : .ignored }
+        guard let key = EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
+        else { return .ignored }
+        return handle(key, isRepeat: press.phase == .repeat) ? .handled : .ignored
+    }
+
+    func handle(_ key: EpisodePlayerKey, isRepeat: Bool) -> Bool {
+        guard let shortcut = shortcuts.first(where: { $0.keys.contains(key.name) })?.shortcut else { return false }
+        if shortcut == .seekToPercent {
+            if let digit = key.digit, !isRepeat { onPercentPress?(digit * 10) }
+        } else {
+            onPress?(shortcut, isRepeat)
+        }
+        return true
+    }
+}
+
+/// Why: `onKeyPress` keeps its closure in the environment, and one that is new on every playback tick rebuilds the
+/// stage's open menu (`EpisodeStageMenu`). `latest` is the same object on every tick, so this is never built again.
+private struct EpisodeKeyListener: ViewModifier {
+    let latest: LatestPress
+
+    func body(content: Content) -> some View {
+        content.onKeyPress(phases: [.down, .repeat]) { press in latest.handle(press) }
+    }
 }
 
 /// The player's keys, on the Mac and on an iPad or iPhone with a keyboard. The page takes the keyboard's focus for them,
@@ -241,7 +272,10 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        latest.shortcuts = shortcuts
         latest.onPress = onPress
+        latest.onPercentPress = onPercentPress
+        latest.onEscape = onEscape
         return content
             .focusable(isEnabled)
             .focusEffectDisabled()
@@ -262,12 +296,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
                 if !hasFocus { takeFocusBack() }
             }
             #endif
-            .onKeyPress(phases: [.down, .repeat]) { press in
-                if press.key == .escape { return isEnabled && onEscape() ? .handled : .ignored }
-                guard let key = EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
-                else { return .ignored }
-                return handle(key, isRepeat: press.phase == .repeat) ? .handled : .ignored
-            }
+            .modifier(EpisodeKeyListener(latest: latest))
             #if os(macOS)
             // The window's key events come first, so the keys work after a click took the focus from the page, and the
             // menu's items, which show the same keys, don't act on them again.
@@ -290,16 +319,6 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
     }
     #endif
 
-    private func handle(_ key: EpisodePlayerKey, isRepeat: Bool) -> Bool {
-        guard let shortcut = shortcuts.first(where: { $0.keys.contains(key.name) })?.shortcut else { return false }
-        if shortcut == .seekToPercent {
-            if let digit = key.digit, !isRepeat { onPercentPress(digit * 10) }
-        } else {
-            onPress(shortcut, isRepeat)
-        }
-        return true
-    }
-
     #if os(macOS)
     private static let escapeKeyCode: UInt16 = 53
 
@@ -314,7 +333,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             window.sendEvent(event)
             return true
         }
-        return handle(key, isRepeat: event.isARepeat)
+        return latest.handle(key, isRepeat: event.isARepeat)
     }
     #endif
 }
