@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 // The watch screens' logic, shared by Wear OS and watchOS. No ViewModel types here: each app wraps the presenters.

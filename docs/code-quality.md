@@ -189,7 +189,7 @@ python3 scripts/check_unused_strings.py # every string is referenced by the code
 ```
 
 The same workflow runs `python3 scripts/check_ios_translations.py` for the SwiftUI screens' tables: every
-`.strings` and `.stringsdict` table in `iosApp/iosApp/en.lproj` must exist in `pt-BR.lproj` and
+`.strings` and `.stringsdict` table in the `en.lproj` of `iosApp/iosApp` and `iosApp/watchApp` must exist in `pt-BR.lproj` and
 `es.lproj` with the same keys, and each key (each plural variant, in a `.stringsdict`) must use the same
 format specifiers in every language.
 
