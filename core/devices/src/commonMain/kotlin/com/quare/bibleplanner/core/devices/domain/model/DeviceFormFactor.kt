@@ -4,5 +4,6 @@ enum class DeviceFormFactor {
     PHONE,
     TABLET,
     COMPUTER,
+    WATCH,
     UNKNOWN,
 }
