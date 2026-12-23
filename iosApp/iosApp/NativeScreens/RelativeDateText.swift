@@ -37,7 +37,7 @@ struct RelativeDateText: Equatable, LocalizedStringTable {
 
     /// The day relative to today and the time on the system's 12 or 24-hour clock, such as "Yesterday, 14:05".
     func relativeDateTime(_ date: Date, representation: any DateRepresentation) -> String {
-        "\(dateRepresentation(representation)), \(time(date))"
+        "\(dateRepresentation(representation)), \(UserClock.timeText(date, locale: locale))"
     }
 
     /// The month's standalone name for a Kotlin `Month`'s ordinal, capitalized like the shared labels ("Março" rather
@@ -49,17 +49,6 @@ struct RelativeDateText: Equatable, LocalizedStringTable {
         guard names.indices.contains(ordinal) else { return "" }
         let name = names[ordinal]
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
-    }
-
-    /// The in-app language decides the words, but the user's clock setting decides between 12 and 24 hours, which a
-    /// locale built from a language tag alone would ignore.
-    private func time(_ date: Date) -> String {
-        let systemTimeFormat = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .autoupdatingCurrent) ?? ""
-        var components = Locale.Components(locale: locale)
-        // A 12-hour clock writes its hour as "h" or "K"; the day period may be "a", "b" or "B", or missing.
-        let isTwelveHour = systemTimeFormat.contains("h") || systemTimeFormat.contains("K")
-        components.hourCycle = isTwelveHour ? .oneToTwelve : .zeroToTwentyThree
-        return date.formatted(.dateTime.hour().minute().locale(Locale(components: components)))
     }
 }
 
