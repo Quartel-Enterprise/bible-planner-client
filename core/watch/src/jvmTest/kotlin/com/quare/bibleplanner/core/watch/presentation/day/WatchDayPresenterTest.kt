@@ -5,9 +5,11 @@ import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
@@ -564,6 +566,8 @@ internal class WatchDayPresenterTest {
                 updatePassageReadStatus = updatePassageReadStatus,
                 getPlansByWeek = getPlansByWeek,
                 currentTimestampProvider = { readTimestamp },
+                trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
+                updateLock = ReadStatusUpdateLock(),
             ),
             scheduleWatchSync = { scheduledSyncs++ },
             trackEvent = { name, params -> trackedEvents += name to params },
