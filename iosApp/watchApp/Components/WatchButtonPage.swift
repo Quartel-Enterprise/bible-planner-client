@@ -11,9 +11,10 @@ struct WatchButtonPage<Content: View>: View {
         WatchTextPage { content }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 WatchPageButton(text: buttonText, emphasis: emphasis, onClick: onButtonClick)
-                    .padding(.horizontal, 10)
+                    // The system's own margin, wider on the watches whose corners would cut the button's ends.
+                    .scenePadding(.horizontal)
                     .padding(.top, 12)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 10)
                     .background {
                         // A long text scrolls under the button, and would show around it.
                         LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center)
