@@ -52,7 +52,7 @@ class PlannedReadingReminderScheduler(
     override suspend fun onAppOpen() {
         observePlans()
             .distinctUntilChangedBy { plan ->
-                plan.withoutReadMarks()
+                plan.withReadMarksCleared()
             }.conflate()
             .collect { plan -> plan.apply() }
     }
@@ -86,7 +86,7 @@ class PlannedReadingReminderScheduler(
         }
     }
 
-    private fun Plan.withoutReadMarks(): Plan = copy(
+    private fun Plan.withReadMarksCleared(): Plan = copy(
         unreadReminders = unreadReminders.map { planned ->
             planned.copy(
                 reminder = planned.reminder.copy(
