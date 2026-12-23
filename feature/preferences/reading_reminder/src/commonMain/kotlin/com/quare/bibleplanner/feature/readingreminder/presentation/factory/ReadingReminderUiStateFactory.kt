@@ -27,7 +27,7 @@ internal class ReadingReminderUiStateFactory(
     ) { settings, status, isPickerVisible ->
         ReadingReminderUiState(
             content = ReadingReminderContentModel(
-                isOn = settings.isEnabled && status == NotificationPermissionStatus.GRANTED,
+                isOn = settings.isReminding(status),
                 time = settings.time,
                 isBlockedBySystem = status == NotificationPermissionStatus.BLOCKED,
             ).toLoaded(),

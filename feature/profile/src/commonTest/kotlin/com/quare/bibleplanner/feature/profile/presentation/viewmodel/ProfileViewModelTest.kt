@@ -1046,7 +1046,7 @@ internal class ProfileViewModelTest {
                 ),
                 getSelectedBible = getSelectedBible,
                 getAppLanguageFlow = { flowOf(appLanguage) },
-                observeReadingReminderSettings = {
+                observeActiveReadingReminder = {
                     flowOf(
                         ReadingReminderSettingsModel(
                             isEnabled = true,

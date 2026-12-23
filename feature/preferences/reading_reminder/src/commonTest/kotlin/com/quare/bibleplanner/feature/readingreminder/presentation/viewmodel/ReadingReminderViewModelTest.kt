@@ -643,6 +643,31 @@ internal class ReadingReminderViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a prompt the system no longer shows WHEN turning it on THEN offers the settings`() = runTest {
+        // Given
+        prepareScenario(
+            status = NotificationPermissionStatus.CAN_ASK,
+            statusAfterPrompt = NotificationPermissionStatus.CAN_ASK,
+            promptResult = NotificationPermissionPromptResult.PERMANENTLY_DENIED,
+        )
+
+        // When
+        viewModel.onEvent(ReadingReminderUiEvent.OnToggleClick(isNewValueOn = true))
+        runCurrent()
+        viewModel.onEvent(ReadingReminderUiEvent.OnResume)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            loadedContent(
+                isOn = false,
+                isBlockedBySystem = true,
+            ),
+            viewModel.uiState.value.content,
+        )
+    }
+
     private fun loadedContent(
         isOn: Boolean,
         isBlockedBySystem: Boolean = false,
@@ -668,6 +693,7 @@ internal class ReadingReminderViewModelTest {
         isStoredOn: Boolean = false,
         status: NotificationPermissionStatus = NotificationPermissionStatus.GRANTED,
         statusAfterPrompt: NotificationPermissionStatus = NotificationPermissionStatus.GRANTED,
+        promptResult: NotificationPermissionPromptResult = statusAfterPrompt.toPromptResult(),
         statusGate: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         promptGate: CompletableDeferred<Unit> = CompletableDeferred(Unit),
     ) {
@@ -682,6 +708,7 @@ internal class ReadingReminderViewModelTest {
         notifications = FakeSystemNotifications(
             status = status,
             statusAfterPrompt = statusAfterPrompt,
+            promptResult = promptResult,
             statusGate = statusGate,
             promptGate = promptGate,
         )
@@ -728,6 +755,7 @@ private class InMemoryReminder(
 private class FakeSystemNotifications(
     var status: NotificationPermissionStatus,
     private val statusAfterPrompt: NotificationPermissionStatus,
+    private val promptResult: NotificationPermissionPromptResult,
     private val statusGate: CompletableDeferred<Unit>,
     private val promptGate: CompletableDeferred<Unit>,
 ) {
@@ -743,10 +771,12 @@ private class FakeSystemNotifications(
         promptCount++
         promptGate.await()
         status = statusAfterPrompt
-        return when (statusAfterPrompt) {
-            NotificationPermissionStatus.GRANTED -> NotificationPermissionPromptResult.GRANTED
-            NotificationPermissionStatus.CAN_ASK -> NotificationPermissionPromptResult.DENIED
-            NotificationPermissionStatus.BLOCKED -> NotificationPermissionPromptResult.PERMANENTLY_DENIED
-        }
+        return promptResult
     }
+}
+
+private fun NotificationPermissionStatus.toPromptResult(): NotificationPermissionPromptResult = when (this) {
+    NotificationPermissionStatus.GRANTED -> NotificationPermissionPromptResult.GRANTED
+    NotificationPermissionStatus.CAN_ASK -> NotificationPermissionPromptResult.DENIED
+    NotificationPermissionStatus.BLOCKED -> NotificationPermissionPromptResult.PERMANENTLY_DENIED
 }

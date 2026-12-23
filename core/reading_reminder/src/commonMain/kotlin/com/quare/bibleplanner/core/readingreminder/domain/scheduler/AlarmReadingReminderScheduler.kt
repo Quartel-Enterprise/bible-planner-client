@@ -54,8 +54,10 @@ class AlarmReadingReminderScheduler(
         mutex.withLock {
             val settings = getSettings()
             val today = getToday()
-            if (settings.isEnabled && isOwed(today, settings.time) &&
-                getTriggerAt(today, settings.time) <= clock.now()
+            if (settings.isEnabled && isDue(
+                    date = today,
+                    time = settings.time,
+                )
             ) {
                 // Why: settled before it is shown, so one that fails isn't tried over and over by an alarm in the past.
                 repository.setSettledDate(today)
@@ -70,8 +72,17 @@ class AlarmReadingReminderScheduler(
         val settings = getSettings()
         if (settings.isEnabled) {
             val nextDate = generateSequence(getToday()) { date -> date.plus(DatePeriod(days = 1)) }
-                .first { date -> isOwed(date, settings.time) }
-            alarm.set(getTriggerAt(nextDate, settings.time).toEpochMilliseconds())
+                .first { date ->
+                    isOwed(
+                        date = date,
+                        time = settings.time,
+                    )
+                }
+            val triggerAt = getTriggerAt(
+                date = nextDate,
+                time = settings.time,
+            )
+            alarm.set(triggerAt.toEpochMilliseconds())
         } else {
             alarm.cancel()
         }
@@ -79,10 +90,31 @@ class AlarmReadingReminderScheduler(
 
     private suspend fun getSettings(): ReadingReminderSettingsModel = repository.observeSettings().first()
 
+    private suspend fun isDue(
+        date: LocalDate,
+        time: LocalTime,
+    ): Boolean {
+        val isOwed = isOwed(
+            date = date,
+            time = time,
+        )
+        val triggerAt = getTriggerAt(
+            date = date,
+            time = time,
+        )
+        return isOwed && triggerAt <= clock.now()
+    }
+
     private suspend fun isOwed(
         date: LocalDate,
         time: LocalTime,
-    ): Boolean = !isSettled(date) && !isPastWhenChosen(date, time)
+    ): Boolean {
+        val isPastWhenChosen = isPastWhenChosen(
+            date = date,
+            time = time,
+        )
+        return !isPastWhenChosen && !isSettled(date)
+    }
 
     private suspend fun isSettled(date: LocalDate): Boolean {
         val settledDate = repository.getSettledDate() ?: return false
