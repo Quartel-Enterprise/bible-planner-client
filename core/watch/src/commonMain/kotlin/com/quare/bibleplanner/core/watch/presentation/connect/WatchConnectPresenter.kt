@@ -18,11 +18,14 @@ import com.quare.bibleplanner.core.watchlink.domain.usecase.AwaitWatchLinkConnec
 import com.quare.bibleplanner.core.watchlink.domain.usecase.StartWatchLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
@@ -68,25 +71,34 @@ class WatchConnectPresenter internal constructor(
     private fun observeState() {
         coroutineScope.launch {
             combine(
-                observeSettledUserId(),
+                observeIsSignedIn(),
                 watchAccountRepository.observeState(),
                 connectionState,
-            ) { userId, accountState, connectionState ->
+            ) { isSignedIn, accountState, connectionState ->
                 connectionState ?: toAccountUiState(
-                    isSignedIn = userId != null,
+                    isSignedIn = isSignedIn,
                     accountState = accountState,
                 )
             }.collect { state -> uiState.value = state }
         }
     }
 
-    // Why: signed out but still saved as connected means the data is being wiped, which takes a moment.
+    // Why: null until the session is known, which never happens for an expired one while there is no connection.
+    private fun observeIsSignedIn(): Flow<Boolean?> = observeSettledUserId()
+        .map<String?, Boolean?> { userId -> userId != null }
+        .onStart { emit(null) }
+
+    /*
+     * Why: a connected watch works offline, so it opens before its session is known. Signed out but still saved as
+     * connected means the data is being wiped, which takes a moment.
+     */
     private fun toAccountUiState(
-        isSignedIn: Boolean,
+        isSignedIn: Boolean?,
         accountState: WatchAccountState,
     ): WatchConnectUiState = when {
-        isSignedIn -> WatchConnectUiState.SignedIn
-        accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.Loading
+        isSignedIn == true -> WatchConnectUiState.SignedIn
+        isSignedIn == null && accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.SignedIn
+        isSignedIn == null || accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.Loading
         accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
         else -> WatchConnectUiState.Welcome
     }
