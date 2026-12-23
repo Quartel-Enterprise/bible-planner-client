@@ -33,6 +33,9 @@ class ConnectWatchViewModel internal constructor(
 ) : TrackedViewModel<ConnectWatchUiEvent>(trackEvent) {
     private var isOnline = true
 
+    // Why: what the sheet says while online, so a refusal is still there after the connection is lost and returns.
+    private var onlineStatus = ConnectWatchStatus.TYPING
+
     val uiState: StateFlow<ConnectWatchUiState>
         field = MutableStateFlow<ConnectWatchUiState>(
             ConnectWatchUiState(
@@ -60,35 +63,29 @@ class ConnectWatchViewModel internal constructor(
         when (event) {
             is ConnectWatchUiEvent.OnCodeChange -> updateCode(event.text)
             ConnectWatchUiEvent.OnConnectClick -> connect()
-            ConnectWatchUiEvent.OnDismiss -> navigator.navigateBackFrom(ConnectWatchNavRoute)
+            ConnectWatchUiEvent.OnDismiss -> dismiss()
         }
     }
 
     private fun updateConnectivity(isConnected: Boolean) {
         isOnline = isConnected
         uiState.update { state ->
-            when {
-                state.isBusy -> state
-                !isConnected -> state.copy(status = ConnectWatchStatus.OFFLINE)
-                state.status == ConnectWatchStatus.OFFLINE -> state.copy(status = ConnectWatchStatus.TYPING)
-                else -> state
-            }
+            if (state.isBusy) state else state.copy(status = getVisibleStatus())
         }
     }
 
+    private fun getVisibleStatus(): ConnectWatchStatus = if (isOnline) onlineStatus else ConnectWatchStatus.OFFLINE
+
     // Why: the code the watch is showing is already on its way, so what is typed meanwhile can't change it.
     private fun updateCode(text: String) {
-        uiState.update { state ->
-            val code = text.toWatchCode()
-            if (state.isBusy || code == state.code) {
-                state
-            } else {
-                ConnectWatchUiState(
-                    code = code,
-                    status = if (isOnline) ConnectWatchStatus.TYPING else ConnectWatchStatus.OFFLINE,
-                )
-            }
-        }
+        val state = uiState.value
+        val code = text.toWatchCode()
+        if (state.isBusy || code == state.code) return
+        onlineStatus = ConnectWatchStatus.TYPING
+        uiState.value = ConnectWatchUiState(
+            code = code,
+            status = getVisibleStatus(),
+        )
     }
 
     private fun connect() {
@@ -122,7 +119,21 @@ class ConnectWatchViewModel internal constructor(
             name = AnalyticsEventNames.WATCH_CONNECT_FAILED,
             params = mapOf(AnalyticsParams.REASON to failure.name.lowercase()),
         )
-        uiState.update { it.copy(status = if (isOnline) failure.toStatus() else ConnectWatchStatus.OFFLINE) }
+        // Why: a failure for lack of a connection is over once the connection returns.
+        val isConnectionFailure = !isOnline && failure == WatchLinkApprovalFailure.NO_CONNECTION
+        onlineStatus = if (isConnectionFailure) ConnectWatchStatus.TYPING else failure.toStatus()
+        uiState.update { it.copy(status = getVisibleStatus()) }
+    }
+
+    // Why: the sheet is still closing for a moment after the watch connects, and leaving then is no drop-off.
+    private fun dismiss() {
+        if (uiState.value.status != ConnectWatchStatus.CONNECTED) {
+            trackEvent(
+                name = AnalyticsEventNames.WATCH_CONNECT_DISMISSED,
+                params = emptyMap(),
+            )
+        }
+        navigator.navigateBackFrom(ConnectWatchNavRoute)
     }
 
     private fun WatchLinkApprovalFailure.toStatus(): ConnectWatchStatus = when (this) {

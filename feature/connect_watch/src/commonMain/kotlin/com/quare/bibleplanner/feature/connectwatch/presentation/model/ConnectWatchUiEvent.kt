@@ -22,9 +22,8 @@ sealed interface ConnectWatchUiEvent : UiEvent {
     }
 
     data object OnDismiss : ConnectWatchUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.WATCH_CONNECT_DISMISSED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.WATCH_CONNECT_DISMISSED,
         )
     }
 }
