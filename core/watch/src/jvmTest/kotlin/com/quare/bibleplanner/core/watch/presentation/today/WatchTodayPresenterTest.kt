@@ -592,6 +592,7 @@ internal class WatchTodayPresenterTest {
                 openedDestinations += destination
                 isPhoneInReach
             },
+            isWatchListeningActive = { _, _ -> false },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf<WatchTodayUiAction>().also { collected ->
