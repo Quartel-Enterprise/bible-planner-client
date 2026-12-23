@@ -12,12 +12,13 @@ The Read screen fails to load chapter content and shows a retry affordance; the 
 
 - `feature/read/.../ReadViewModel.kt` — `ReadUiEvent.OnRetryClick`
 - `core/watch/.../presentation/reader/WatchReaderPresenter.kt` — `WatchReaderUiEvent.OnRetryClick` (`source=watch_reader`)
+- `core/watch/.../presentation/chapter/WatchChapterPresenter.kt` — `WatchChapterUiEvent.OnRetryClick` (`source=watch_chapter`)
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `source` | string | `watch_reader` | Only on the watch |
+| `source` | string | `watch_reader` | Only on the watch: `watch_reader` \| `watch_chapter` (the passage of an episode) |
 
 ## Notes
 

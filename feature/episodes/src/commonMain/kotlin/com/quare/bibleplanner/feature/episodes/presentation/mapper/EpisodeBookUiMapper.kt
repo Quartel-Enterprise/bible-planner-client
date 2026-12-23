@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel

@@ -39,11 +39,9 @@ class TimelineResolver {
         elements = timeline.elements
             .filter { element -> seconds >= element.fromSeconds && seconds < element.toSeconds }
             .map { element -> element.toActiveElement(seconds) },
-        cue = timeline.cues.findLastOnAt(
+        cue = findCueAt(
+            timeline = timeline,
             seconds = seconds,
-            lead = 0.0,
-            startOf = TimelineCueModel::startSeconds,
-            isOn = { cue -> cue.isOnAt(seconds) },
         ),
         speakerId = timeline.lines
             .findLastOnAt(
@@ -56,6 +54,17 @@ class TimelineResolver {
             timeline = timeline,
             seconds = seconds,
         )?.number,
+    )
+
+    // Why: the caption alone, for the watch, which plays the episode with no picture.
+    fun findCueAt(
+        timeline: EpisodeTimelineModel,
+        seconds: Double,
+    ): TimelineCueModel? = timeline.cues.findLastOnAt(
+        seconds = seconds,
+        lead = 0.0,
+        startOf = TimelineCueModel::startSeconds,
+        isOn = { cue -> cue.isOnAt(seconds) },
     )
 
     // Why: the line being spoken, or the last one before a pause, so switching language returns to the same line.

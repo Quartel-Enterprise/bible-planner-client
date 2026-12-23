@@ -3,10 +3,15 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.testing.session
 import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.testing.ENGLISH_DURATION_SECONDS
+import com.quare.bibleplanner.core.episodes.testing.media
+import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -17,9 +22,6 @@ import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
-import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
-import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
@@ -29,8 +31,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPla
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
-import com.quare.bibleplanner.feature.episodes.session
-import com.quare.bibleplanner.feature.episodes.timeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

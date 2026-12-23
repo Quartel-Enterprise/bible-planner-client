@@ -8,9 +8,13 @@ Captures a user without Pro trying to play a Pro episode, or to download any epi
 
 A locked episode is tapped, from its row (on the series screen or in the player's series list), from a continue button or from the player's next episode, or a row's download button is tapped without Pro (`source = "download"`). The paywall opens (`source = "episodes"`), and when signed out the login warning goes over it (`reason = "episodes"`).
 
+On the watch, the player opened on a Pro episode without Pro. It opens no paywall: it offers to open it on the phone.
+
 ## Trigger source
 
 `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events and `EpisodePlayerUiEvent.OnNextEpisodeClick` / `OnEpisodeRowClick`, and `requestDownloadAccess`, reached from `EpisodeSeriesUiEvent.OnDownloadClick` and `EpisodePlayerUiEvent.OnDownloadClick`
+
+`core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — once the server says the account is not Pro (always `reason = "not_pro"`)
 
 ## Parameters
 

@@ -8,9 +8,13 @@ A Bible reference on the video stage was tapped.
 
 Tap on the reference under a title or a quote of the stage. It opens the reader in the person's Bible version.
 
+On the watch, "Read Genesis 3" under the player: the first chapter the episode talks about, opened on the watch.
+
 ## Trigger source
 
 `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent` `OnReferenceClick` (manual: the book and chapter are known once the reference is read)
+
+`core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — `WatchEpisodePlayerUiEvent.OnReadChapterClick`
 
 ## Parameters
 

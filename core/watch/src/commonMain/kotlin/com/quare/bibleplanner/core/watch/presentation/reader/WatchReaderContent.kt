@@ -3,11 +3,13 @@ package com.quare.bibleplanner.core.watch.presentation.reader
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 
 sealed interface WatchReaderContent {
-    data object Downloading : WatchReaderContent
+    sealed interface Missing : WatchReaderContent
 
-    data object NoConnection : WatchReaderContent
+    data object Downloading : Missing
 
-    data object Failed : WatchReaderContent
+    data object NoConnection : Missing
+
+    data object Failed : Missing
 
     data class Verses(
         val verses: List<WatchVerseModel>,

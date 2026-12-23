@@ -2,7 +2,7 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 @Composable

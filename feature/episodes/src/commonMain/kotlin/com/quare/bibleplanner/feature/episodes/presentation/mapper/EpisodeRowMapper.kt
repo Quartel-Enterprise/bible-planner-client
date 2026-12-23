@@ -6,11 +6,12 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
 import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
+import com.quare.bibleplanner.core.episodes.domain.model.isLocked
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
@@ -35,7 +36,7 @@ internal class EpisodeRowMapper(
             thumbnailUrl = details?.thumbnailUrl,
             firstChapter = episode.chapters?.first,
             lastChapter = episode.chapters?.last,
-            durationMinutes = details?.durationSeconds?.let(::toMinutes) ?: 0,
+            durationMinutes = details?.calculateMinutes() ?: 0,
             progressPercent = calculateProgressPercent(
                 episode = episode,
                 progress = context.progress,
@@ -92,9 +93,6 @@ internal class EpisodeRowMapper(
         return (saved.positionSeconds * FULL_PERCENT / durationSeconds).toInt().coerceIn(0, FULL_PERCENT)
     }
 
-    // Why: rounded up, so a short episode reads "1 min" rather than "0 min".
-    private fun toMinutes(durationSeconds: Int): Int = (durationSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
-
     private fun EpisodePlaybackSessionModel?.toPlayback(
         bookId: BookId,
         episode: EpisodeModel,
@@ -110,6 +108,5 @@ internal class EpisodeRowMapper(
 
     private companion object {
         const val FULL_PERCENT = 100
-        const val SECONDS_PER_MINUTE = 60
     }
 }

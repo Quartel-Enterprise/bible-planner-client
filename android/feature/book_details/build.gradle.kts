@@ -7,5 +7,6 @@ dependencies {
     implementation(projects.feature.episodes)
     implementation(projects.core.model)
     implementation(projects.core.books)
+    implementation(projects.core.episodes)
     implementation(libs.compose.shimmer)
 }
