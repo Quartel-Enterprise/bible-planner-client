@@ -6,11 +6,12 @@ Captures using the previous/next chapter suggestions in the reader. Measures con
 
 ## When it fires
 
-User taps the previous- or next-chapter suggestion at the bottom of the chapter reader.
+User taps the previous- or next-chapter suggestion at the bottom of the chapter reader, or the day's next chapter at the bottom of the watch's.
 
 ## Trigger source
 
-`feature/read/src/commonMain/kotlin/com/quare/bibleplanner/feature/read/presentation/ReadViewModel.kt` — `ReadUiEvent.OnNavigationSuggestionClick`
+- `feature/read/src/commonMain/kotlin/com/quare/bibleplanner/feature/read/presentation/ReadViewModel.kt` — `ReadUiEvent.OnNavigationSuggestionClick`
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/reader/WatchReaderPresenter.kt` — `WatchReaderUiEvent.OnNextClick` (`source=watch_reader`, always `next`)
 
 ## Parameters
 
@@ -19,6 +20,7 @@ User taps the previous- or next-chapter suggestion at the bottom of the chapter 
 | `direction` | string | `next` | `previous` \| `next` |
 | `book_id` | string | `exodus` | Target book of the suggestion |
 | `chapter_number` | int | `1` | Target chapter of the suggestion |
+| `source` | string | `watch_reader` | Only on the watch |
 
 ## Notes
 

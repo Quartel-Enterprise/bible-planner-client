@@ -7,5 +7,6 @@ enum class WatchScreen(
     TODAY(screenName = "watch_today"),
     EPISODES(screenName = "watch_episodes"),
     DAY(screenName = "watch_day"),
+    READER(screenName = "watch_reader"),
     DAY_COMPLETE(screenName = "watch_day_complete"),
 }

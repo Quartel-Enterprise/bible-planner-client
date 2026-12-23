@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.watch.presentation.day
 
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -16,9 +15,12 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatu
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
+import com.quare.bibleplanner.core.watch.fake.genesisVerses
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
@@ -491,6 +493,69 @@ internal class WatchDayPresenterTest {
             assertTrue(actions.isEmpty())
         }
 
+    @Test
+    fun `GIVEN the rows of the day WHEN tapping the label of a chapter THEN opens it and tracks the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val rows = loadedState().passages
+
+            // When
+            tapLabel(rows[1])
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(openReader(rowIndex = 1)), actions)
+            assertEquals(listOf(openEvent(chapterNumber = 2)), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a whole book WHEN tapping its label THEN opens its row as chapter 1`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val rows = loadedState().passages
+
+        // When
+        tapLabel(rows[2])
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(openReader(rowIndex = 2)), actions)
+        assertEquals(listOf(openEvent(chapterNumber = 1)), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN an unread row WHEN tapping its label THEN does not mark it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val rows = loadedState().passages
+
+        // When
+        tapLabel(rows[0])
+
+        // Then
+        assertEquals(listOf(false, false, false), loadedState().readRows())
+        assertEquals(0, scheduledSyncs)
+    }
+
+    // The screen may still hand over the row as it was drawn before the mark.
+    @Test
+    fun `GIVEN a row marked since it was drawn WHEN tapping its label THEN still opens its chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val drawnRows = loadedState().passages
+            tap(drawnRows[0])
+            runCurrent()
+
+            // When
+            tapLabel(drawnRows[0])
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(openReader(rowIndex = 0)), actions)
+        }
+
     private fun TestScope.loadedState(): WatchDayUiState.Loaded {
         runCurrent()
         return assertIs<WatchDayUiState.Loaded>(presenter.uiState.value)
@@ -502,21 +567,18 @@ internal class WatchDayPresenterTest {
         presenter.onEvent(WatchDayUiEvent.OnPassageReadToggle(row))
     }
 
-    private fun genesisVerses(
-        startVerse: Int,
-        endVerse: Int,
-    ): PassageModel = PassageModel(
-        bookId = BookId.GEN,
-        chapters = listOf(
-            ChapterModel(
-                number = 1,
-                startVerse = startVerse,
-                endVerse = endVerse,
-                bookId = BookId.GEN,
-            ),
-        ),
-        isRead = false,
-        chapterRanges = null,
+    private fun tapLabel(row: WatchDayPassageModel) {
+        presenter.onEvent(WatchDayUiEvent.OnPassageClick(row))
+    }
+
+    private fun openReader(rowIndex: Int): WatchDayUiAction = WatchDayUiAction.OpenReader(
+        day = dayLocation(DAY_NUMBER),
+        rowIndex = rowIndex,
+    )
+
+    private fun openEvent(chapterNumber: Int): Pair<String, Map<String, Any>> = "chapter_clicked" to mapOf(
+        "chapter_number" to chapterNumber,
+        "source" to "watch_day",
     )
 
     private fun dayLocation(dayNumber: Int): PlanDayLocationModel = PlanDayLocationModel(
@@ -611,31 +673,39 @@ internal class WatchDayPresenterTest {
             localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
             scoringDispatcher = testDispatcher,
         )
+        val observeWatchPlan = ObserveWatchPlanUseCase(
+            planRepository = planRepository,
+            getPlansByWeek = getPlansByWeek,
+            resolvePlanStatus = ResolvePlanStatusUseCase(),
+            currentTimestampProvider = { readTimestamp },
+            localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
+            appForegroundStateHolder = AppForegroundStateHolder(),
+        )
+        val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         presenter = WatchDayPresenter(
             day = dayLocation(dayNumber),
             coroutineScope = backgroundScope,
-            observeWatchPlan = ObserveWatchPlanUseCase(
-                planRepository = planRepository,
-                getPlansByWeek = getPlansByWeek,
-                resolvePlanStatus = ResolvePlanStatusUseCase(),
-                currentTimestampProvider = { readTimestamp },
-                localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
-                appForegroundStateHolder = AppForegroundStateHolder(),
-            ),
+            observeWatchPlan = observeWatchPlan,
             booksRepository = database.booksRepository,
             watchSyncRepository = watchSyncRepository,
             watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
-            updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
-                dayRepository = dayRepository,
+            markDayPassage = MarkDayPassageUseCase(
+                observeWatchPlan = observeWatchPlan,
                 booksRepository = database.booksRepository,
-                updatePassageReadStatus = updatePassageReadStatus,
-                getPlansByWeek = getPlansByWeek,
-                currentTimestampProvider = { readTimestamp },
-                trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
-                updateLock = ReadStatusUpdateLock(),
+                watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
+                updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
+                    dayRepository = dayRepository,
+                    booksRepository = database.booksRepository,
+                    updatePassageReadStatus = updatePassageReadStatus,
+                    getPlansByWeek = getPlansByWeek,
+                    currentTimestampProvider = { readTimestamp },
+                    trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
+                    updateLock = ReadStatusUpdateLock(),
+                ),
+                scheduleWatchSync = { scheduledSyncs++ },
+                trackEvent = trackEvent,
             ),
-            scheduleWatchSync = { scheduledSyncs++ },
-            trackEvent = { name, params -> trackedEvents += name to params },
+            trackEvent = trackEvent,
         )
         collectActions()
     }
