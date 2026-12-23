@@ -37,6 +37,30 @@ target it has no profile for. So embedding needs the two bundle ids and their pr
 account, then both targets in what the `ios build` lane signs: its `update_code_signing_settings` calls and
 `provisioningProfiles` (`fastlane/Fastfile`), and `fastlane/Matchfile`. The watch app also needs the 64-bit slice first (see [The three slices](#the-three-slices)).
 
+## Screens
+
+Each screen draws a presenter of `:core:watch`, the one [Wear OS](wear-app.md#screens) draws. `WatchScreens` builds it
+with a scope of its own, and `WatchPresenterView` keeps it while the screen is on the stack, mirrors its state for
+SwiftUI and ends it when the screen leaves.
+
+- **Home** is a vertical `TabView` of two pages, Today and Episodes. The crown scrolls a text too long for the page, then
+  changes the page.
+- **The day** is pushed on the home's `NavigationStack`, and **Day complete** covers the whole screen for a moment.
+
+Its text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
+language the way Kotlin does for the books' names. `scripts/check_ios_translations.py` checks both apps' tables.
+
+## Marks and sync
+
+A mark goes to the watch's database at once, and `WatchSyncScheduler` syncs it, waiting for the network and trying again
+after a failure. watchOS has no job that waits for the network with the app closed, as `WorkManager` does on Wear OS. So
+when the app leaves the screen with a sync pending, `WatchBackgroundSync` asks the system for a background refresh. The
+system grants few of them, and mostly to an app with a complication on the watch face: without one, the marks go up the
+next time the app opens.
+
+`WatchApp` tells `AppForegroundStateHolder` when the app is on screen, which opens realtime and asks for a sync, as on
+Wear OS.
+
 ## Giving a module the watch targets
 
 Opt-in, only for a module the watch uses, on top of the usual plugin:
