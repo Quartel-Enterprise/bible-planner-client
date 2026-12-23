@@ -23,6 +23,7 @@ internal class KeepWatchAccountUseCase(
     private val observeSettledSession: ObserveSettledSession,
     private val watchAccountRepository: WatchAccountRepository,
     private val clearWatchData: ClearWatchData,
+    private val watchDataLock: WatchDataLock,
     private val trackEvent: TrackEvent,
 ) : KeepWatchAccount {
     private val logger = Logger.withTag(LOG_TAG)
@@ -87,7 +88,7 @@ internal class KeepWatchAccountUseCase(
     private suspend fun eraseData() {
         var backoff = initialBackoff
         while (true) {
-            suspendRunCatching { clearWatchData() }
+            suspendRunCatching { watchDataLock.hold { clearWatchData() } }
                 .onSuccess { return }
                 .onFailure { throwable ->
                     logger.e(throwable) { "Could not erase the data of the account that ended; retrying in $backoff" }
