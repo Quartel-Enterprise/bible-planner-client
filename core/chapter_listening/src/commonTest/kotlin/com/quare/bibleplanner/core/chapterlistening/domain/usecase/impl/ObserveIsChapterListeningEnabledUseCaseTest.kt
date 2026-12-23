@@ -134,10 +134,12 @@ internal class ObserveIsChapterListeningEnabledUseCaseTest {
         booleanRemoteConfig = FakeObserveBooleanRemoteConfig(isEnabled)
         stringRemoteConfig = FakeObserveStringRemoteConfig(cloudVersions)
         useCase = ObserveIsChapterListeningEnabledUseCase(
-            audioPlayer = SupportAudioPlayer(isSupported),
-            getSelectedVersionIdFlow = { flowOf(selectedVersionId) },
-            observeBooleanRemoteConfig = booleanRemoteConfig,
-            observeStringRemoteConfig = stringRemoteConfig,
+            ObserveChapterListeningAvailabilityUseCase(
+                audioPlayer = SupportAudioPlayer(isSupported),
+                getSelectedVersionIdFlow = { flowOf(selectedVersionId) },
+                observeBooleanRemoteConfig = booleanRemoteConfig,
+                observeStringRemoteConfig = stringRemoteConfig,
+            ),
         )
     }
 }

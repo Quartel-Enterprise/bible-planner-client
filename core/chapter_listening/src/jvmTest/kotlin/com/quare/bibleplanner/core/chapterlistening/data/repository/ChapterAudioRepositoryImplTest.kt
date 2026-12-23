@@ -475,6 +475,27 @@ internal class ChapterAudioRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN the free chapters used up from the function WHEN getting the audio THEN says the limit is reached`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondFunction(
+                    status = HttpStatusCode.PaymentRequired,
+                    body = """{"error":"limit","code":"LISTENING_LIMIT_REACHED"}""",
+                ),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+            )
+
+            // Then
+            assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED), result)
+        }
+
+    @Test
     fun `GIVEN a generation in progress from the function WHEN getting the audio THEN says the audio is unavailable`() =
         runTest {
             // Given
