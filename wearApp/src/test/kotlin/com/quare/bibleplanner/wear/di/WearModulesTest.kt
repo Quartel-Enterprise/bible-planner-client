@@ -7,6 +7,7 @@ import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.io.files.Path
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -23,6 +24,7 @@ internal class WearModulesTest {
         HttpClientEngine::class,
         CoroutineDispatcher::class,
         CoroutineScope::class,
+        Path::class,
     )
 
     // The screen showing a presenter hands it the day, and its ViewModel the function that builds it.

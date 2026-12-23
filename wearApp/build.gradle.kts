@@ -204,4 +204,5 @@ dependencies {
     testImplementation(project.dependencies.platform(libs.supabase.bom))
     testImplementation(libs.supabase.functions)
     testImplementation(libs.ktor.client.core)
+    testImplementation(libs.kotlinx.io.core)
 }
