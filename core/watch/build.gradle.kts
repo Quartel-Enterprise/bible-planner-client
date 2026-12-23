@@ -18,6 +18,7 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.plan)
             implementation(projects.core.date)
+            implementation(projects.core.utils)
             api(projects.core.sync)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)
@@ -34,6 +35,9 @@ kotlin {
             // DataStore
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
