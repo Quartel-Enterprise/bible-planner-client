@@ -55,7 +55,10 @@ internal class WatchLinkRepositoryImpl(
             if (failureMapper.isLinkExpired(throwable)) {
                 WatchLinkPollResult.Expired
             } else {
-                logger.w(throwable) { "Could not check the watch link" }
+                // Why: a watch left offline polls for minutes, and each try would say the same.
+                if (!failureMapper.isNoConnection(throwable)) {
+                    logger.w(throwable) { "Could not check the watch link" }
+                }
                 WatchLinkPollResult.Failed
             }
         },
@@ -66,10 +69,11 @@ internal class WatchLinkRepositoryImpl(
     }.fold(
         onSuccess = { WatchLinkSignInResult.SIGNED_IN },
         onFailure = { throwable ->
-            logger.e(throwable) { "Could not sign the watch in" }
             if (failureMapper.isSignInRefused(throwable)) {
+                logger.e(throwable) { "The server refused to sign the watch in" }
                 WatchLinkSignInResult.REFUSED
             } else {
+                logger.w(throwable) { "Could not sign the watch in yet" }
                 WatchLinkSignInResult.UNAVAILABLE
             }
         },
