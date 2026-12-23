@@ -5,6 +5,7 @@ import WidgetKit
 @MainActor
 enum WatchGlancePublisher {
     private static var watch: (any Watch)?
+    private static var lastPublish: Task<Void, Never>?
 
     static func start() {
         MarkReadingIntent.markAsRead = markAsRead
@@ -14,24 +15,31 @@ enum WatchGlancePublisher {
     }
 
     static func publish() async {
-        guard let days = try? await WatchGlances.shared.loadDays() else { return }
-        publish(days)
+        await publish { try await WatchGlances.shared.loadDays() }
     }
 
     /// The system draws the widget again as soon as this returns, so what it draws has to be written by then. The
     /// app may be suspended right after, so the sync is left to a background refresh.
     private static func markAsRead(_ reading: WatchGlance.Reading) async {
-        let days = try? await WatchGlances.shared.loadDaysAfterMarking(
-            weekNumber: Int32(reading.weekNumber),
-            dayNumber: Int32(reading.dayNumber),
-            readingPlanType: reading.planType
-        )
-        if let days { publish(days) }
+        await publish {
+            try await WatchGlances.shared.loadDaysAfterMarking(
+                weekNumber: Int32(reading.weekNumber),
+                dayNumber: Int32(reading.dayNumber),
+                readingPlanType: reading.planType
+            )
+        }
         await WatchBackgroundSync.scheduleNext()
     }
 
-    private static func publish(_ days: [WatchGlanceDay]) {
-        guard WatchGlanceStore.write(days.map(WatchGlance.init)) else { return }
-        WidgetCenter.shared.reloadAllTimelines()
+    /// One after the other: a load that began before a mark would otherwise end after it, and draw the reading as unread.
+    private static func publish(_ loadDays: @escaping () async throws -> [WatchGlanceDay]) async {
+        let previousPublish = lastPublish
+        let publish = Task {
+            await previousPublish?.value
+            guard let days = try? await loadDays(), WatchGlanceStore.write(days.map(WatchGlance.init)) else { return }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        lastPublish = publish
+        await publish.value
     }
 }
