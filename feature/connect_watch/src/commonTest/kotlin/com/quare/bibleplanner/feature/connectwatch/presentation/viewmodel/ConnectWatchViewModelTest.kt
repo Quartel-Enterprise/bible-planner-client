@@ -692,6 +692,43 @@ internal class ConnectWatchViewModelTest {
         assertTracked(AnalyticsEventNames.WATCH_CONNECT_DISMISSED to emptyMap())
     }
 
+    @Test
+    fun `GIVEN a connected watch WHEN dismissing the closing sheet THEN tracks no dismissal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendCode()
+            approve()
+
+            // When
+            viewModel.onEvent(ConnectWatchUiEvent.OnDismiss)
+
+            // Then
+            assertTracked(
+                submittedEvent,
+                AnalyticsEventNames.WATCH_CONNECTED to emptyMap(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a refused code WHEN the connection is lost and returns THEN still says why it was refused`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendCode()
+            refuse(WatchLinkApprovalFailure.TOO_MANY_ATTEMPTS)
+
+            // When
+            isOnline.value = false
+            isOnline.value = true
+
+            // Then
+            assertState(
+                code = CODE,
+                status = ConnectWatchStatus.TOO_MANY_ATTEMPTS,
+            )
+        }
+
     private fun failedEvent(reason: String): Pair<String, Map<String, Any>> =
         AnalyticsEventNames.WATCH_CONNECT_FAILED to mapOf(AnalyticsParams.REASON to reason)
 
