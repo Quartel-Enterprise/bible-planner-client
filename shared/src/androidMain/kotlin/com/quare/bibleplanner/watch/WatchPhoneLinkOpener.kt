@@ -1,10 +1,10 @@
 package com.quare.bibleplanner.watch
 
+import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
-import com.quare.bibleplanner.core.presentation.navigation.Navigator
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchPhoneChannel
