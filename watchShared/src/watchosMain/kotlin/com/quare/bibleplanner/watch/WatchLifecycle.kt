@@ -3,7 +3,9 @@ package com.quare.bibleplanner.watch
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChapters
 import com.quare.bibleplanner.watch.sync.WatchSyncScheduler
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.mp.KoinPlatform
+import kotlin.time.Duration.Companion.seconds
 
 object WatchLifecycle {
     private val koin get() = KoinPlatform.getKoin()
@@ -24,8 +26,10 @@ object WatchLifecycle {
     @Throws(Exception::class)
     suspend fun syncInBackground(): Boolean = koin.get<WatchSyncScheduler>().syncInBackground()
 
+    // Why: the system may end an app that outlives its background refresh, so the rest is left for the next one.
     @Throws(Exception::class)
-    suspend fun downloadUpcomingChapters() {
-        koin.get<DownloadUpcomingChapters>()()
+    suspend fun downloadUpcomingChapters(timeLimitSeconds: Double) {
+        if (!koin.get<WatchSyncScheduler>().hasSyncedAccount) return
+        withTimeoutOrNull(timeLimitSeconds.seconds) { koin.get<DownloadUpcomingChapters>()() }
     }
 }
