@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -35,6 +36,7 @@ internal class ObserveWatchPlanUseCaseTest {
     private val secondDay = LocalDateTime.parse("2026-01-02T00:00")
 
     private lateinit var now: LocalDateTime
+    private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var planRepository: FakePlanRepository
     private lateinit var plans: List<WatchPlanModel>
@@ -127,6 +129,22 @@ internal class ObserveWatchPlanUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a watch that slept past midnight WHEN the app comes back THEN recomputes the plan at once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(today = firstDayEvening)
+            runCurrent()
+
+            // When
+            now = secondDay
+            appForegroundStateHolder.onForegrounded()
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(1, 2), plans.map { plan -> plan.status.todayDay?.dayNumber })
+        }
+
+    @Test
     fun `GIVEN the app left open WHEN minutes pass on the same day THEN emits nothing new`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -160,6 +178,7 @@ internal class ObserveWatchPlanUseCaseTest {
         readChapters: Set<Int> = emptySet(),
     ) {
         now = today
+        appForegroundStateHolder = AppForegroundStateHolder()
         booksRepository = FakeBooksRepository(listOf(genesis(readChapters)))
         planRepository = FakePlanRepository(
             plans = mapOf(
@@ -212,6 +231,7 @@ internal class ObserveWatchPlanUseCaseTest {
             resolvePlanStatus = ResolvePlanStatusUseCase(),
             currentTimestampProvider = { 0L },
             localDateTimeProvider = { now },
+            appForegroundStateHolder = appForegroundStateHolder,
         )
         plans = mutableListOf<WatchPlanModel>().also { collected ->
             backgroundScope.launch { observeWatchPlan().collect(collected::add) }

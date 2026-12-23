@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.fake.MarkRequest
@@ -18,6 +19,7 @@ import com.quare.bibleplanner.core.watch.fake.watchPlan
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -182,7 +184,7 @@ internal class WatchReaderPresenterTest {
 
         // Then
         assertEquals(WatchReaderContent.Verses(versesOf(genesis(1)).slice(1..2)), state.content)
-        assertEquals("1:2–3", state.passage.chapterRanges)
+        assertEquals("1:2-3", state.passage.chapterRanges)
     }
 
     @Test
@@ -682,6 +684,7 @@ internal class WatchReaderPresenterTest {
             trackEvent = { name, params -> trackedEvents += name to params },
             observeWatchPlan = { planFlow.filterNotNull() },
             booksRepository = booksRepository,
+            watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
         )
         actions = mutableListOf<WatchReaderUiAction>().also { collected ->
             backgroundScope.launch { presenter.uiAction.collect(collected::add) }

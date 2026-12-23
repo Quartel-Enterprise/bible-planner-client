@@ -13,7 +13,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
-import com.quare.bibleplanner.core.watch.presentation.day.toPassageRows
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +47,7 @@ class WatchReaderPresenter internal constructor(
     private val trackEvent: TrackEvent,
     observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
+    watchDayPassagesMapper: WatchDayPassagesMapper,
 ) {
     val uiState: StateFlow<WatchReaderUiState>
         field = MutableStateFlow<WatchReaderUiState>(WatchReaderUiState.Loading)
@@ -59,7 +60,12 @@ class WatchReaderPresenter internal constructor(
     private val dayRows: Flow<List<WatchDayPassageModel>> = combine(
         observeWatchPlan().mapNotNull { plan -> plan.findDay(day) },
         booksRepository.getBooksFlow(),
-    ) { planDay, books -> planDay.toPassageRows(books) }.distinctUntilChanged()
+    ) { planDay, books ->
+        watchDayPassagesMapper.map(
+            planDay = planDay,
+            books = books,
+        )
+    }.distinctUntilChanged()
 
     init {
         openChapter()

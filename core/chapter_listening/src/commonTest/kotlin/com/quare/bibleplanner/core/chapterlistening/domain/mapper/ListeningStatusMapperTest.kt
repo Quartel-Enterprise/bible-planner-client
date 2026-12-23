@@ -21,6 +21,7 @@ internal class ListeningStatusMapperTest {
                 ChapterAudioFailureModel.NOT_SIGNED_IN to ListeningStatusModel.NEEDS_SIGN_IN,
                 ChapterAudioFailureModel.VERSION_NOT_ENABLED to ListeningStatusModel.VERSION_UNAVAILABLE,
                 ChapterAudioFailureModel.BUDGET_REACHED to ListeningStatusModel.NARRATION_PAUSED,
+                ChapterAudioFailureModel.LIMIT_REACHED to ListeningStatusModel.LIMIT_REACHED,
                 ChapterAudioFailureModel.UNAVAILABLE to ListeningStatusModel.AUDIO_UNAVAILABLE,
             ),
             statuses,

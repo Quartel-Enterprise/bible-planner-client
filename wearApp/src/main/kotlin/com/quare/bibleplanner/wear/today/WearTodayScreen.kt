@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -68,7 +69,7 @@ internal fun WearTodayScreen(
             isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnOpenOnPhoneClick) },
         ) {
-            planDoneItems(uiState.totalDays)
+            planDoneItems(uiState)
         }
     }
 }
@@ -106,7 +107,7 @@ private fun TransformingLazyColumnScope.readingItems(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
             if (isBehind) OverdueBadge()
@@ -119,7 +120,7 @@ private fun TransformingLazyColumnScope.readingItems(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             },
             colors = ButtonDefaults.filledTonalButtonColors(),
@@ -153,7 +154,8 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
     }
 }
 
-private fun TransformingLazyColumnScope.planDoneItems(totalDays: Int) {
+private fun TransformingLazyColumnScope.planDoneItems(state: WatchTodayUiState.PlanDone) {
+    queuedMarksItem(state.queuedMarks)
     item {
         Icon(
             imageVector = Icons.Default.EmojiEvents,
@@ -168,7 +170,7 @@ private fun TransformingLazyColumnScope.planDoneItems(totalDays: Int) {
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    item { SecondaryText(text = stringResource(R.string.wear_plan_done_days, totalDays, totalDays)) }
+    item { SecondaryText(text = stringResource(R.string.wear_plan_done_days, state.totalDays, state.totalDays)) }
     item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
 }
 

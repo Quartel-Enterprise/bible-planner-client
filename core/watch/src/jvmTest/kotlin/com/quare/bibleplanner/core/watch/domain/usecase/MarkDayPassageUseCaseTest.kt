@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
@@ -19,7 +21,7 @@ import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
-import com.quare.bibleplanner.core.watch.presentation.day.toPassageRows
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -262,8 +264,10 @@ internal class MarkDayPassageUseCaseTest {
         source = SOURCE,
     )
 
-    private suspend fun rows(): List<WatchDayPassageModel> = checkNotNull(observeWatchPlan().first().findDay(day))
-        .toPassageRows(database.booksRepository.getBooks())
+    private suspend fun rows(): List<WatchDayPassageModel> = WatchDayPassagesMapper(ChaptersRangeMapper()).map(
+        planDay = checkNotNull(observeWatchPlan().first().findDay(day)),
+        books = database.booksRepository.getBooks(),
+    )
 
     private suspend fun readRows(): List<Boolean> = rows().map { row -> row.passage.isRead }
 
@@ -320,10 +324,13 @@ internal class MarkDayPassageUseCaseTest {
             resolvePlanStatus = ResolvePlanStatusUseCase(),
             currentTimestampProvider = { readTimestamp },
             localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
+            appForegroundStateHolder = AppForegroundStateHolder(),
         )
         trackedEvents = mutableListOf()
         markDayPassage = MarkDayPassageUseCase(
             observeWatchPlan = observeWatchPlan,
+            booksRepository = database.booksRepository,
+            watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
             updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
                 dayRepository = FakeDayRepository(
                     daysWithNotesCount = 0,
