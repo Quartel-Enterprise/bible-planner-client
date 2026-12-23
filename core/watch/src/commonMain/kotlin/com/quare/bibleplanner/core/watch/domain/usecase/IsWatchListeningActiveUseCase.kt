@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
-import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 
 internal class IsWatchListeningActiveUseCase(
@@ -11,10 +11,10 @@ internal class IsWatchListeningActiveUseCase(
 ) : IsWatchListeningActive {
     override fun invoke(
         day: PlanDayLocationModel,
-        chapter: ChapterLocationModel?,
+        segment: ListeningSegmentModel?,
     ): Boolean {
         val session = controller.state.value.session ?: return false
-        val isAsked = if (chapter == null) session.day?.location == day else session.segment.chapter == chapter
+        val isAsked = if (segment == null) session.day?.location == day else session.segment == segment
         return isAsked && !session.isOver()
     }
 

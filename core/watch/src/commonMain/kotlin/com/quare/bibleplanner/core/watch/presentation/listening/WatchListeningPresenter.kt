@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
@@ -16,6 +17,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
@@ -90,6 +92,15 @@ class WatchListeningPresenter internal constructor(
             started = SharingStarted.WhileSubscribed(),
             replay = 1,
         )
+
+    // Why: shared, since each collector registers its own callbacks with the system.
+    private val isOutputReady: Flow<Boolean> = watchAudioOutput
+        .observeIsReady()
+        .shareIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(),
+            replay = 1,
+        )
     private var startJob: Job? = null
 
     init {
@@ -126,7 +137,7 @@ class WatchListeningPresenter internal constructor(
             controller.state,
             listeningDay.filterNotNull(),
             getSelectedVersionId(),
-            watchAudioOutput.observeIsReady(),
+            isOutputReady,
         ) { request, listeningState, listeningDay, versionId, isOutputReady ->
             watchListeningUiStateMapper.map(
                 request = request,
@@ -156,15 +167,17 @@ class WatchListeningPresenter internal constructor(
         startJob?.cancel()
         startJob = coroutineScope.launch {
             val currentDay = listeningDay.first()
+            val rowSegment = rowIndex?.let { index ->
+                currentDay
+                    ?.rows
+                    ?.getOrNull(index)
+                    ?.passage
+                    ?.toListeningSegment()
+            }
             val chapter = if (rowIndex == null) {
                 currentDay?.let { day -> findLockedChapter(day) ?: day.firstUnreadChapter }
             } else {
-                currentDay?.rows?.getOrNull(rowIndex)?.let { row ->
-                    ChapterLocationModel(
-                        bookId = row.passage.bookId,
-                        chapterNumber = row.chapterNumber,
-                    )
-                }
+                rowSegment?.chapter
             }
             if (currentDay == null || chapter == null) {
                 actionChannel.send(WatchListeningUiAction.Close)
@@ -172,6 +185,7 @@ class WatchListeningPresenter internal constructor(
                 requestAndPlay(
                     currentDay = currentDay,
                     chapter = chapter,
+                    rowSegment = rowSegment,
                 )
             }
         }
@@ -191,14 +205,15 @@ class WatchListeningPresenter internal constructor(
     private suspend fun requestAndPlay(
         currentDay: WatchListeningDay,
         chapter: ChapterLocationModel,
+        rowSegment: ListeningSegmentModel?,
     ) {
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = chapter.takeIf { rowIndex != null },
+            segment = rowSegment,
         )
         if (!isActive) {
             request.value = WatchListeningRequest.WaitingForOutput
-            watchAudioOutput.observeIsReady().first { isReady -> isReady }
+            isOutputReady.first { isReady -> isReady }
             request.value = WatchListeningRequest.Requesting(chapter)
             val permission = requestChapterListening(chapter)
             if (permission is ChapterListeningPermissionModel.Blocked) {
@@ -208,6 +223,7 @@ class WatchListeningPresenter internal constructor(
             play(
                 currentDay = currentDay,
                 chapter = chapter,
+                rowSegment = rowSegment,
             )
         }
         request.value = WatchListeningRequest.Started(chapter)
@@ -216,15 +232,16 @@ class WatchListeningPresenter internal constructor(
     private fun play(
         currentDay: WatchListeningDay,
         chapter: ChapterLocationModel,
+        rowSegment: ListeningSegmentModel?,
     ) {
-        if (rowIndex == null) {
+        if (rowSegment == null) {
             controller.startDayReading(
                 day = currentDay.listeningDay,
                 chapter = chapter,
             )
         } else {
-            controller.startChapter(
-                chapter = chapter,
+            controller.startSegment(
+                segment = rowSegment,
                 shouldForceCanonOrder = false,
             )
         }

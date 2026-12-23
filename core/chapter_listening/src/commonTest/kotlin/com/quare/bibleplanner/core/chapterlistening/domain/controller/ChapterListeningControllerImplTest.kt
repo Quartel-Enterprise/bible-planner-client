@@ -218,6 +218,27 @@ internal class ChapterListeningControllerImplTest {
     }
 
     @Test
+    fun `GIVEN some verses of a chapter WHEN starting them THEN plays only those verses`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        controller.startSegment(
+            segment = ListeningSegmentModel(
+                chapter = genesisOne,
+                startVerse = 2,
+                endVerse = 2,
+            ),
+            shouldForceCanonOrder = false,
+        )
+
+        // Then
+        assertEquals(listOf(2), session?.verses?.map { it.number })
+        assertEquals(6.seconds, audioPlayer.plays.single().position)
+        assertNull(session?.day)
+    }
+
+    @Test
     fun `GIVEN no connection and no cached audio WHEN starting THEN asks for a connection without playing`() =
         runTest(testDispatcher) {
             // Given

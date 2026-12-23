@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.di
 
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetAdjacentListeningChapter
+import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
@@ -91,6 +92,8 @@ val watchModule = module {
     // Why: a chapter opened by itself stops at its end here; the day's reading goes on through its own chapters.
     factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _, _ -> null } }
     factoryOf(::IsWatchListeningActiveUseCase).bind<IsWatchListeningActive>()
+    // Why: the shared player writes the book's name with it, and the rest of dayStudyModule is for the AI studies.
+    factoryOf(::BookIdWireNameMapper)
     factoryOf(::WatchListeningDayMapper)
     factoryOf(::WatchListeningUiStateMapper)
     factoryOf(::WatchTodayPresenter)
