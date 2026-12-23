@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">Planner Bíblico</string>
+    <string name="wear_kicker_new">TU PRIMERA LECTURA</string>
+    <string name="wear_kicker_today">LECTURA DE HOY</string>
+    <string name="wear_kicker_behind">CONTINÚA DONDE LO DEJASTE</string>
+    <string name="wear_kicker_caught_up">ESTÁS AL DÍA</string>
+    <string name="wear_kicker_ahead">VAS ADELANTADO</string>
+    <string name="wear_overdue">Atrasado</string>
+    <string name="wear_day_of_total">Día %1$d de %2$d</string>
+    <string name="wear_tomorrow_day">Mañana · Día %1$d</string>
+    <string name="wear_next_day">Próxima · Día %1$d</string>
+    <string name="wear_mark_as_read">Marcar como leído</string>
+    <string name="wear_offline">Sin conexión</string>
+    <string name="wear_plan_done_title">¡Plan completado!</string>
+    <string name="wear_plan_done_days">%1$d de %2$d días</string>
+    <string name="wear_plan_done_note">¡Qué logro!</string>
+    <string name="wear_day_complete_kicker">LECTURA DE HOY COMPLETADA</string>
+    <string name="wear_day_complete_title_on_time">Terminaste %1$s</string>
+    <string name="wear_day_complete_title_overdue">Pusiste al día el %1$s</string>
+    <string name="wear_day_complete_title_early">Te adelantaste hasta el %1$s</string>
+    <plurals name="wear_streak_days">
+        <item quantity="one">%1$d día seguido</item>
+        <item quantity="other">%1$d días seguidos</item>
+    </plurals>
+    <plurals name="wear_queued_marks">
+        <item quantity="one">%1$d marca en la cola</item>
+        <item quantity="other">%1$d marcas en la cola</item>
+    </plurals>
 </resources>

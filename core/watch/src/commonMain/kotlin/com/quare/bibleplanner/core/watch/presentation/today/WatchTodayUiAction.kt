@@ -1,0 +1,9 @@
+package com.quare.bibleplanner.core.watch.presentation.today
+
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+
+sealed interface WatchTodayUiAction {
+    data class ShowDayComplete(
+        val day: PlanDayLocationModel,
+    ) : WatchTodayUiAction
+}

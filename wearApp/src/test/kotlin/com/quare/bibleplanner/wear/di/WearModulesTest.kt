@@ -2,7 +2,7 @@ package com.quare.bibleplanner.wear.di
 
 import android.content.Context
 import com.google.firebase.analytics.FirebaseAnalytics
-import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,8 +25,11 @@ internal class WearModulesTest {
         CoroutineScope::class,
     )
 
-    // planModule needs it, but :feature:day still binds it. It goes away from here once core/plan does.
-    private val missingTypes: List<KClass<*>> = listOf(DayRepository::class)
+    // The screen showing a presenter hands it these as Koin parameters.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(
+        CoroutineScope::class,
+        PlanDayLocationModel::class,
+    )
 
     // Firebase builds these itself, through getInstance: Koin only sees constructors with obfuscated types.
     private val firebaseConstructorTypes: List<KClass<*>> = listOf(FirebaseAnalytics::class.java)
@@ -43,7 +46,7 @@ internal class WearModulesTest {
         val verification = runCatching {
             graph.verify(
                 extraTypes =
-                    externalTypes + missingTypes + firebaseConstructorTypes,
+                    externalTypes + presenterParameterTypes + firebaseConstructorTypes,
             )
         }
 

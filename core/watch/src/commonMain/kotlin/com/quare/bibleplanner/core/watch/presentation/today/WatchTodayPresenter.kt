@@ -1,0 +1,122 @@
+package com.quare.bibleplanner.core.watch.presentation.today
+
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.PlanDayRef
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class WatchTodayPresenter internal constructor(
+    private val coroutineScope: CoroutineScope,
+    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeQueuedMarks: ObserveQueuedMarks,
+    private val updateDayReadStatus: UpdateDayReadStatusUseCase,
+    private val trackEvent: TrackEvent,
+) {
+    val uiState: StateFlow<WatchTodayUiState>
+        field = MutableStateFlow<WatchTodayUiState>(WatchTodayUiState.Loading)
+
+    val uiAction: SharedFlow<WatchTodayUiAction>
+        field = MutableSharedFlow<WatchTodayUiAction>(extraBufferCapacity = 1)
+
+    private var markJob: Job? = null
+
+    init {
+        observeToday()
+    }
+
+    fun onEvent(event: WatchTodayUiEvent) {
+        when (event) {
+            WatchTodayUiEvent.OnMarkAsReadClick -> markAsRead()
+        }
+    }
+
+    private fun observeToday() {
+        coroutineScope.launch {
+            combine(
+                observeWatchPlan(),
+                observeQueuedMarks(),
+            ) { plan, queuedMarks ->
+                plan.toUiState(queuedMarks)
+            }.collect { state -> uiState.value = state }
+        }
+    }
+
+    // Why: a second tap before the plan is read again would mark the same day twice.
+    private fun markAsRead() {
+        val day = (uiState.value as? WatchTodayUiState.Reading)?.day ?: return
+        if (markJob?.isActive == true) return
+        trackMark(day)
+        markJob = coroutineScope.launch {
+            updateDayReadStatus(
+                weekNumber = day.weekNumber,
+                dayNumber = day.dayNumber,
+                isRead = true,
+                readingPlanType = day.readingPlanType,
+            )
+            uiAction.emit(WatchTodayUiAction.ShowDayComplete(day))
+        }
+    }
+
+    private fun trackMark(day: PlanDayLocationModel) {
+        trackEvent(
+            name = AnalyticsEventNames.DAY_READ_TOGGLED,
+            params = mapOf(
+                AnalyticsParams.PLAN_TYPE to day.readingPlanType.toAnalyticsValue(),
+                AnalyticsParams.WEEK_NUMBER to day.weekNumber,
+                AnalyticsParams.DAY_NUMBER to day.dayNumber,
+                AnalyticsParams.IS_READ to true.toString(),
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+            ),
+        )
+    }
+
+    private fun WatchPlanModel.toUiState(queuedMarks: Int?): WatchTodayUiState {
+        val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(status.totalDays)
+        val location = nextDay.toLocation(readingPlanType)
+        return if (status.mode == PlanMode.CaughtUp || status.mode == PlanMode.Ahead) {
+            WatchTodayUiState.UpToDate(
+                mode = status.mode,
+                nextDay = location,
+                nextDayIndex = nextDay.globalIndex,
+                nextPassages = nextDay.passages,
+                streakDays = status.shownStreakDays,
+                queuedMarks = queuedMarks,
+            )
+        } else {
+            WatchTodayUiState.Reading(
+                mode = status.mode,
+                day = location,
+                dayIndex = nextDay.globalIndex,
+                totalDays = status.totalDays,
+                passages = nextDay.passages,
+                queuedMarks = queuedMarks,
+            )
+        }
+    }
+
+    private fun PlanDayRef.toLocation(readingPlanType: ReadingPlanType): PlanDayLocationModel = PlanDayLocationModel(
+        weekNumber = weekNumber,
+        dayNumber = dayNumber,
+        readingPlanType = readingPlanType,
+    )
+
+    private companion object {
+        const val SOURCE_VALUE = "watch_today"
+    }
+}

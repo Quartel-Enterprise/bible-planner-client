@@ -52,7 +52,7 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffec
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.core.books.util.toReadingLabel
-import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.DayTimingState
+import com.quare.bibleplanner.core.model.plan.DayTimingState
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.StudyCtaState
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
