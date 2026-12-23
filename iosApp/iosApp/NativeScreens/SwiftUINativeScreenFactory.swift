@@ -78,6 +78,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         PlanStartDateScreens.planStartDate()
     }
 
+    func createReadingReminderScreen() -> any NativeSheetScreen {
+        ReadingReminderScreens.readingReminder()
+    }
+
     func createStudySuggestionScreen() -> any NativeSheetScreen {
         StudySuggestionScreens.studySuggestion()
     }
