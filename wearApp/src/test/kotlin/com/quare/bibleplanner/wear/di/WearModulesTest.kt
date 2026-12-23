@@ -2,6 +2,7 @@ package com.quare.bibleplanner.wear.di
 
 import android.content.Context
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,6 +25,12 @@ internal class WearModulesTest {
         CoroutineScope::class,
     )
 
+    // The screen showing a presenter hands it the day, and its ViewModel the function that builds it.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(
+        PlanDayLocationModel::class,
+        Function1::class,
+    )
+
     // Firebase builds these itself, through getInstance: Koin only sees constructors with obfuscated types.
     private val firebaseConstructorTypes: List<KClass<*>> = listOf(FirebaseAnalytics::class.java)
         .flatMap { firebaseClass -> firebaseClass.constructors.toList() }
@@ -37,7 +44,7 @@ internal class WearModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = externalTypes + firebaseConstructorTypes)
+            graph.verify(extraTypes = externalTypes + presenterParameterTypes + firebaseConstructorTypes)
         }
 
         // Then

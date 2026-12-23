@@ -1,17 +1,26 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.readingreminder.fake.FakeReadingReminderScheduler
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadingReminderSettingsUseCasesTest {
     private val defaultTime = LocalTime(
         hour = 7,
@@ -98,9 +107,46 @@ internal class ReadingReminderSettingsUseCasesTest {
         )
     }
 
+    @Test
+    fun `GIVEN a time still being saved WHEN the caller is cancelled THEN saves and schedules it anyway`() = runTest {
+        // Given
+        val closingSheet = launch { setTime(eveningTime) }
+        runCurrent()
+
+        // When
+        closingSheet.cancelAndJoin()
+
+        // Then
+        val expectedSettings = ReadingReminderSettingsModel(
+            isEnabled = false,
+            time = eveningTime,
+        )
+        assertEquals(expectedSettings, observeSettings().first())
+        assertEquals(listOf(expectedSettings), scheduler.scheduledSettings)
+    }
+
+    @Test
+    fun `GIVEN the reminder still being turned on WHEN the caller is cancelled THEN saves and schedules it anyway`() =
+        runTest {
+            // Given
+            val closingSheet = launch { setEnabled(true) }
+            runCurrent()
+
+            // When
+            closingSheet.cancelAndJoin()
+
+            // Then
+            val expectedSettings = ReadingReminderSettingsModel(
+                isEnabled = true,
+                time = defaultTime,
+            )
+            assertEquals(expectedSettings, observeSettings().first())
+            assertEquals(listOf(expectedSettings), scheduler.scheduledSettings)
+        }
+
     @BeforeTest
     fun setUp() {
-        val repository = ReadingReminderRepositoryImpl(FakePreferencesDataStore(emptyPreferences()))
+        val repository = ReadingReminderRepositoryImpl(SlowPreferencesDataStore())
         scheduler = FakeReadingReminderScheduler(repository)
         observeSettings = ObserveReadingReminderSettingsUseCase(repository)
         setEnabled = SetReadingReminderEnabledUseCase(
@@ -111,5 +157,17 @@ internal class ReadingReminderSettingsUseCasesTest {
             repository = repository,
             scheduler = scheduler,
         )
+    }
+}
+
+// Takes a while to write, as the disk of a phone does, so a caller can be cancelled halfway.
+private class SlowPreferencesDataStore(
+    private val dataStore: DataStore<Preferences> = FakePreferencesDataStore(emptyPreferences()),
+) : DataStore<Preferences> by dataStore {
+    private val writeTime = 10.milliseconds
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        delay(writeTime)
+        return dataStore.updateData(transform)
     }
 }

@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model
 
+import com.quare.bibleplanner.core.model.plan.DayTimingState
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.DayTimingState
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.StudyCtaState
 import kotlinx.datetime.LocalDate
 import software.quare.loadable.Loadable

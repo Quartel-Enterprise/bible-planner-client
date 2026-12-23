@@ -1,6 +1,6 @@
-package com.quare.bibleplanner.feature.dayreadingcomplete.domain.usecase
+package com.quare.bibleplanner.core.plan.domain.usecase
 
-import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.DayTimingState
+import com.quare.bibleplanner.core.model.plan.DayTimingState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime

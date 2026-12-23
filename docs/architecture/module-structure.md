@@ -23,6 +23,7 @@ core/
 ├── plan/            # Plan data (JSON) domain + data
 │   └── testing/     # In-memory fakes of plan's interfaces, for other modules' tests
 ├── presentation/    # (and presentation/testing: ViewModelTestStore, test-only) Bridge that lets SwiftUI and React use the shared ViewModels (FlowWatcher, Watch, ViewModelHolder), the app snackbar queue (AppSnackbarController), SharedElementKeys, and TrackedViewModel and UiEvent, the base of every shared ViewModel and its events
+├── watch/           # What the watch apps share: a plain presenter per screen, no ViewModel (see wear-app.md)
 ├── utils/           # Kotlin extension utilities
 └── provider/
     ├── koin/        # Koin initialization — register new modules here

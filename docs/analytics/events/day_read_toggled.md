@@ -6,12 +6,13 @@ Captures marking a whole plan day as read (or unread). Together with [chapter_re
 
 ## When it fires
 
-User taps the read checkbox on a day row in the reading plan list, taps the day-level read toggle on the Day screen, or taps "Mark as read" on the reading reminder's notification.
+User taps the read checkbox on a day row in the reading plan list, taps the day-level read toggle on the Day screen, taps "Mark as read" on the reading reminder's notification, or taps "Mark as read" on the watch's Today screen.
 
 ## Trigger source
 
 - `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnDayReadClick` (`source=plan_list`)
 - `feature/day/src/commonMain/kotlin/com/quare/bibleplanner/feature/day/presentation/viewmodel/DayViewModel.kt` — `DayUiEvent.OnDayReadToggle` (`source=day_screen`)
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnMarkAsReadClick` (`source=watch_today`)
 - `core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/MarkReminderDayReadUseCase.kt` (`source=reading_reminder`)
 
 ## Parameters
@@ -22,7 +23,7 @@ User taps the read checkbox on a day row in the reading plan list, taps the day-
 | `week_number` | int | `12` | 1-based week within the plan |
 | `day_number` | int | `3` | 1-based day within the week |
 | `is_read` | string | `"true"` | New read status after the toggle |
-| `source` | string | `plan_list` \| `day_screen` \| `reading_reminder` | Which surface triggered the toggle |
+| `source` | string | `plan_list` \| `day_screen` \| `watch_today` \| `reading_reminder` | Which surface triggered the toggle |
 
 ## Notes
 

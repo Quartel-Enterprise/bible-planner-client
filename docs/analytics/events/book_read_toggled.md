@@ -6,11 +6,13 @@ Captures the "mark all chapters" bulk action on the book details screen. Signals
 
 ## When it fires
 
-User taps the mark-all-chapters toggle on the book details screen.
+User taps the mark-all-chapters toggle on the book details screen, or, on the watch, a day's passage that is a whole book.
 
 ## Trigger source
 
 `feature/book_details/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookdetails/presentation/viewmodel/BookDetailsViewModel.kt` — `BookDetailsUiEvent.OnToggleAllChapters` and `BookDetailsUiEvent.OnMarkAllReadClick` (`is_read=true`), and `BookDetailsUiEvent.OnUnmarkAllConfirm` (`is_read=false`)
+
+`core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/day/WatchDayPresenter.kt` — a row of the day that has no chapter of its own
 
 ## Parameters
 
@@ -18,6 +20,7 @@ User taps the mark-all-chapters toggle on the book details screen.
 |---|---|---|---|
 | `book_id` | string | `genesis` | Book being toggled |
 | `is_read` | string | `"true"` | New status: `true` marks all chapters read, `false` clears them |
+| `source` | string | `watch_day` | Only on the watch: the screen of the tap |
 
 ## Notes
 

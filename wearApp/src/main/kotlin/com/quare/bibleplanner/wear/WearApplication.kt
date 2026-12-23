@@ -6,10 +6,16 @@ import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.utils.isDebuggable
 import com.quare.bibleplanner.wear.di.wearModules
+import com.quare.bibleplanner.wear.startup.InitializeWearContent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
 class WearApplication : Application() {
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
         val isDebug = isDebuggable()
@@ -22,5 +28,6 @@ class WearApplication : Application() {
             modules(wearModules)
         }.koin
         koin.get<CrashReporter>().configure(isDebug = isDebug)
+        koin.get<InitializeWearContent>()(applicationScope)
     }
 }
