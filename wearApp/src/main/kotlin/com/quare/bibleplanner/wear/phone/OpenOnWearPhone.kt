@@ -18,9 +18,12 @@ internal class OpenOnWearPhone(
 ) : OpenOnPhone {
     private val openTimeout: Duration = 10.seconds
 
+    // Why: each helper starts an executor of its own, so one is kept instead of one per tap.
+    private val remoteActivityHelper = RemoteActivityHelper(context)
+
     override suspend fun invoke(destination: PhoneDestination): Boolean = suspendRunCatching {
         withTimeoutOrNull(openTimeout) {
-            RemoteActivityHelper(context).startRemoteActivity(createIntent(destination)).await()
+            remoteActivityHelper.startRemoteActivity(createIntent(destination)).await()
             true
         } ?: false
     }.getOrDefault(false)
