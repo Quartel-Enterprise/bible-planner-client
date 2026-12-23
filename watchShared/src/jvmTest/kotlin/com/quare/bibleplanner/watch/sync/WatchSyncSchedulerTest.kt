@@ -1,0 +1,174 @@
+package com.quare.bibleplanner.watch.sync
+
+import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class WatchSyncSchedulerTest {
+    private val isOnline = MutableStateFlow(true)
+    private var syncCount = 0
+    private var sync: suspend () -> SyncOnceResult = { SyncOnceResult.COMPLETED }
+    private lateinit var scheduler: WatchSyncScheduler
+
+    @Test
+    fun `GIVEN no request WHEN the app starts THEN nothing syncs`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(0, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a connection WHEN a sync is requested THEN it runs once and nothing is pending`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        scheduler()
+        runCurrent()
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN no connection WHEN a sync is requested THEN it waits for the network`() = runTest {
+        // Given
+        isOnline.value = false
+        prepareScenario()
+
+        // When
+        scheduler()
+        runCurrent()
+        val countOffline = syncCount
+        val isPendingOffline = scheduler.isPending
+        isOnline.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(0, countOffline)
+        assertTrue(isPendingOffline)
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync that fails WHEN time passes THEN it tries again until one completes`() = runTest {
+        // Given
+        sync = { if (syncCount < 3) SyncOnceResult.FAILED else SyncOnceResult.COMPLETED }
+        prepareScenario()
+
+        // When
+        scheduler()
+        runCurrent()
+        val isPendingAfterFailure = scheduler.isPending
+        advanceTimeBy(10.minutes)
+
+        // Then
+        assertTrue(isPendingAfterFailure)
+        assertEquals(3, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync that throws WHEN time passes THEN it tries again`() = runTest {
+        // Given
+        sync = { if (syncCount == 1) error("sync failed") else SyncOnceResult.COMPLETED }
+        prepareScenario()
+
+        // When
+        scheduler()
+        advanceTimeBy(10.minutes)
+
+        // Then
+        assertEquals(2, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN nobody signed in WHEN a sync is requested THEN it never tries again`() = runTest {
+        // Given
+        sync = { SyncOnceResult.NOT_SIGNED_IN }
+        prepareScenario()
+
+        // When
+        scheduler()
+        advanceTimeBy(10.minutes)
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync under way WHEN another is requested THEN it replaces the first`() = runTest {
+        // Given
+        sync = { if (syncCount == 1) awaitCancellation() else SyncOnceResult.COMPLETED }
+        prepareScenario()
+        scheduler()
+        runCurrent()
+
+        // When
+        scheduler()
+        runCurrent()
+
+        // Then
+        assertEquals(2, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a connection WHEN syncing in the background THEN says it ended`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val hasEnded = scheduler.syncInBackground()
+
+        // Then
+        assertTrue(hasEnded)
+        assertEquals(1, syncCount)
+    }
+
+    @Test
+    fun `GIVEN no connection WHEN syncing in the background THEN gives up with the sync still pending`() = runTest {
+        // Given
+        isOnline.value = false
+        prepareScenario()
+
+        // When
+        val hasEnded = scheduler.syncInBackground()
+
+        // Then
+        assertFalse(hasEnded)
+        assertTrue(scheduler.isPending)
+    }
+
+    private fun TestScope.prepareScenario() {
+        scheduler = WatchSyncScheduler(
+            coroutineScope = backgroundScope,
+            refreshWatchData = {
+                syncCount++
+                sync()
+            },
+            networkConnectivityObserver = { isOnline },
+        )
+    }
+}

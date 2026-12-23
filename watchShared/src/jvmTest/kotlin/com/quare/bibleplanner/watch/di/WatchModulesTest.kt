@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.watch.di
 
 import androidx.room3.RoomDatabase
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
@@ -29,6 +30,9 @@ internal class WatchModulesTest {
         CoroutineScope::class,
     )
 
+    // The screen showing a presenter hands it the day.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(PlanDayLocationModel::class)
+
     @Test
     fun `GIVEN the watch koin graph WHEN verifying it THEN every dependency has a definition`() {
         // Given
@@ -36,7 +40,7 @@ internal class WatchModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = watchPlatformTypes + inlineTypes)
+            graph.verify(extraTypes = watchPlatformTypes + inlineTypes + presenterParameterTypes)
         }
 
         // Then
