@@ -1,4 +1,5 @@
 import AppIntents
+import os
 
 /// Marks the reading drawn on the Smart Stack's widget.
 ///
@@ -28,9 +29,12 @@ struct MarkReadingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await Self.markAsRead?(
-            WatchGlance.Reading(weekNumber: weekNumber, dayNumber: dayNumber, planType: planType)
-        )
+        guard let markAsRead = Self.markAsRead else {
+            // Not thrown: WidgetKit asks for errors to be handled here. The widget is drawn again, still unread.
+            Logger().error("The reading wasn't marked: the system ran the widget's button outside the app")
+            return .result()
+        }
+        await markAsRead(WatchGlance.Reading(weekNumber: weekNumber, dayNumber: dayNumber, planType: planType))
         return .result()
     }
 }

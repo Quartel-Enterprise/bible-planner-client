@@ -26,4 +26,24 @@ struct WatchGlance: Codable, Equatable {
     let planProgress: Double
     let reading: Reading?
     let markAsReadLabel: String
+
+    /// Without an account. The app and the widgets each pass their own text, read from their own tables.
+    static func notConnected(date: String, title: String, note: String) -> WatchGlance {
+        WatchGlance(
+            date: date,
+            isConnected: false,
+            kicker: "BIBLE PLANNER",
+            headline: title,
+            detail: note,
+            badge: nil,
+            streakDays: nil,
+            streakLabel: nil,
+            faceTitle: title,
+            faceDetail: note,
+            dayText: nil,
+            planProgress: 0,
+            reading: nil,
+            markAsReadLabel: ""
+        )
+    }
 }
