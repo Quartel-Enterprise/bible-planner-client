@@ -88,6 +88,8 @@ android {
     testOptions {
         // Why: the unit tests only build the native entries; any android.* stub they touch returns a default.
         unitTests.isReturnDefaultValues = true
+        // Why: without the app's resources on the Robolectric classpath its strings render empty.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -241,6 +243,7 @@ dependencies {
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlin.reflect)
+    testImplementation(libs.robolectric)
 
     // The end-to-end flows on the native root, on a device (src/androidTest, docs/testing/end-to-end-tests.md)
     androidTestImplementation(projects.android.noteDrawing)

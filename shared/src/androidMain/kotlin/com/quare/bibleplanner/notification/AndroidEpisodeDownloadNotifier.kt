@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.notification
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.ServiceInfo
@@ -16,19 +14,16 @@ internal class AndroidEpisodeDownloadNotifier(
     private val context: Context,
     private val stringProvider: NotificationStringProvider,
 ) {
-    init {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            stringProvider.getEpisodeDownloadChannelName(),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply { setShowBadge(false) }
-        NotificationManagerCompat.from(context).createNotificationChannel(channel)
-    }
+    private val notificationManager = NotificationManagerCompat.from(context)
 
     fun buildForegroundInfo(
         workId: String,
         progress: Float,
     ): ForegroundInfo {
+        notificationManager.createDownloadChannel(
+            channelId = CHANNEL_ID,
+            channelName = stringProvider.getEpisodeDownloadChannelName(),
+        )
         val percent = (progress * PERCENT).roundToInt()
         val contentText = if (percent > 0) {
             stringProvider.getPreparingProgress(percent)
