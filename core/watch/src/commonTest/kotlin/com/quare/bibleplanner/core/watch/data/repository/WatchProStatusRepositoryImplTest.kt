@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.watch.data.repository
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
@@ -15,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -228,6 +231,22 @@ internal class WatchProStatusRepositoryImplTest {
         assertEquals(1, server.requests)
     }
 
+    @Test
+    fun `GIVEN a store that can not be written WHEN asking THEN it is not Pro and nothing fails`() = runTest {
+        // Given
+        prepareScenario(
+            isPro = true,
+            isWriteFailing = true,
+        )
+
+        // When
+        val isPro = repository.fetchIsPro()
+
+        // Then
+        assertFalse(isPro)
+        assertEquals(1, server.requests)
+    }
+
     private fun advanceClock(duration: Duration) {
         now += duration.inWholeMilliseconds
     }
@@ -237,14 +256,25 @@ internal class WatchProStatusRepositoryImplTest {
     }
 
     // With a null isPro the server can't say, as when the watch is offline or signed out.
-    private fun prepareScenario(isPro: Boolean?) {
+    private fun prepareScenario(
+        isPro: Boolean?,
+        isWriteFailing: Boolean = false,
+    ) {
+        val dataStore = FakePreferencesDataStore(emptyPreferences())
         server = FakeListeningStatusServer(isPro)
         repository = WatchProStatusRepositoryImpl(
-            dataStore = FakePreferencesDataStore(emptyPreferences()),
+            dataStore = if (isWriteFailing) ReadOnlyDataStore(dataStore) else dataStore,
             unlockRepository = server,
             currentTimestampProvider = { now },
         )
     }
+}
+
+private class ReadOnlyDataStore(
+    delegate: DataStore<Preferences>,
+) : DataStore<Preferences> by delegate {
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+        throw IOException("No space left on device")
 }
 
 private class FakeListeningStatusServer(

@@ -16,8 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
@@ -56,7 +54,6 @@ private fun VolumeCrownItem(content: @Composable () -> Unit) {
     val visibleTime = 2.seconds
     val context = LocalContext.current
     val volume = remember { WearVolume(checkNotNull(context.getSystemService<AudioManager>())) }
-    val focusRequester = remember { FocusRequester() }
     var turnCount by remember { mutableIntStateOf(0) }
     var isLevelVisible by remember { mutableStateOf(false) }
     LaunchedEffect(turnCount) {
@@ -73,7 +70,6 @@ private fun VolumeCrownItem(content: @Composable () -> Unit) {
                 turnCount++
                 true
             }.requestFocusOnHierarchyActive()
-            .focusRequester(focusRequester)
             .focusable(),
     ) {
         content()

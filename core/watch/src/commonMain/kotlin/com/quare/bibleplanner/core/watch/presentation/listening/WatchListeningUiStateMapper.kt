@@ -17,6 +17,9 @@ internal class WatchListeningUiStateMapper(
     private val getListeningChapterTitle: GetListeningChapterTitle,
     private val getListeningTime: GetListeningTimeUseCase,
 ) {
+    // Why: the player's state changes on every word read, and the title only with the chapter.
+    private val chapterTitles = mutableMapOf<ChapterLocationModel, String>()
+
     suspend fun map(
         request: WatchListeningRequest,
         listeningState: ChapterListeningStateModel,
@@ -49,18 +52,21 @@ internal class WatchListeningUiStateMapper(
         } ?: createPreparing(request.chapter)
     }
 
+    private suspend fun getTitle(chapter: ChapterLocationModel): String =
+        chapterTitles.getOrPut(chapter) { getListeningChapterTitle(chapter) }
+
     private suspend fun createPreparing(chapter: ChapterLocationModel): WatchListeningUiState =
-        WatchListeningUiState.Preparing(getListeningChapterTitle(chapter))
+        WatchListeningUiState.Preparing(getTitle(chapter))
 
     private suspend fun createFinished(
         session: ListeningSessionModel,
         finishedChapter: ChapterLocationModel,
         listeningDay: WatchListeningDay,
     ): WatchListeningUiState = WatchListeningUiState.Finished(
-        title = getListeningChapterTitle(finishedChapter),
+        title = getTitle(finishedChapter),
         nextTitle = session.segment.chapter
             .takeIf { chapter -> chapter != finishedChapter && session.isPlaying }
-            ?.let { chapter -> getListeningChapterTitle(chapter) },
+            ?.let { chapter -> getTitle(chapter) },
         canMarkAsRead = listeningDay.rowByLastChapter[finishedChapter]?.passage?.isRead == false,
     )
 
@@ -107,7 +113,7 @@ internal class WatchListeningUiStateMapper(
         verse: ListeningVerseModel,
         listeningState: ChapterListeningStateModel,
     ): WatchListeningUiState = WatchListeningUiState.Player(
-        title = getListeningChapterTitle(segment.chapter),
+        title = getTitle(segment.chapter),
         verseNumber = verse.number,
         lastVerseNumber = verses.last().number,
         verseText = verse.text,

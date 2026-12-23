@@ -10,6 +10,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAccountStatusRemoteDataSource
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ListeningAccountStatusRequestDto
 import com.quare.bibleplanner.core.chapterlistening.data.mapper.ListeningAccountStatusMapper
+import com.quare.bibleplanner.core.chapterlistening.data.model.AccountStatusAnswerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
@@ -20,7 +21,10 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -38,6 +42,10 @@ internal class ChapterListeningUnlockRepositoryImpl(
 ) : ChapterListeningUnlockRepository {
     // Why: the person waits for this before anything plays; it covers a session renewal too, not only the call.
     private val accountAnswerTimeout: Duration = 5.seconds
+    private val accountStatusMutex = Mutex()
+
+    @Volatile
+    private var lastAnswer: AccountStatusAnswerModel? = null
     private val unlockDateKey = stringPreferencesKey("listening_unlock_date")
     private val unlockedChaptersKey = stringSetPreferencesKey("listening_unlocked_chapters")
     private val unlimitedUserIdsKey = stringSetPreferencesKey("listening_unlimited_user_ids")
@@ -82,8 +90,21 @@ internal class ChapterListeningUnlockRepositoryImpl(
         saveUnlimited(false)
     }
 
+    // Why: a player that opens asks for the access and for Pro at once, and whoever waited takes the same answer.
     override suspend fun fetchAccountStatus(): ListeningDayStatusModel? {
         val userId = getAuthenticatedUserId() ?: return null
+        val answerBefore = lastAnswer
+        return accountStatusMutex
+            .withLock {
+                lastAnswer?.takeIf { answer -> answer !== answerBefore && answer.userId == userId }
+                    ?: AccountStatusAnswerModel(
+                        userId = userId,
+                        status = fetchServerStatus(userId),
+                    ).also { answer -> lastAnswer = answer }
+            }.status
+    }
+
+    private suspend fun fetchServerStatus(userId: String): ListeningDayStatusModel? {
         val date = dateProvider.today
         val status = suspendRunCatching {
             withTimeoutOrNull(accountAnswerTimeout) {
