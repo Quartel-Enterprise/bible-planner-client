@@ -72,8 +72,13 @@ class WatchDayPresenter internal constructor(
         }
     }
 
+    // Why: the row may have been marked since it was drawn, so it is found by its place in the day.
     private fun openReader(row: WatchDayPassageModel) {
         val state = uiState.value as? WatchDayUiState.Loaded ?: return
+        val rowIndex = state.passages.indexOfFirst { passage ->
+            passage.passageIndex == row.passageIndex && passage.chapterIndex == row.chapterIndex
+        }
+        if (rowIndex < 0) return
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_CLICKED,
             params = mapOf(
@@ -85,7 +90,7 @@ class WatchDayPresenter internal constructor(
             uiAction.emit(
                 WatchDayUiAction.OpenReader(
                     day = day,
-                    rowIndex = state.passages.indexOf(row),
+                    rowIndex = rowIndex,
                 ),
             )
         }
