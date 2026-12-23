@@ -3,8 +3,8 @@ package com.quare.bibleplanner.core.readingreminder.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import com.quare.bibleplanner.core.datastore.read
 import com.quare.bibleplanner.core.datastore.write
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlin.time.Instant
 
 /*
  * Why: kept only on this device, never synced: the hour that suits a phone isn't the one that suits a tablet, and
@@ -24,7 +25,8 @@ internal class ReadingReminderRepositoryImpl(
 ) : ReadingReminderRepository {
     private val enabledKey = booleanPreferencesKey("reading_reminder_enabled")
     private val secondOfDayKey = intPreferencesKey("reading_reminder_second_of_day")
-    private val nextEpochDayKey = intPreferencesKey("reading_reminder_next_epoch_day")
+    private val settledEpochDayKey = longPreferencesKey("reading_reminder_settled_epoch_day")
+    private val changedAtMillisKey = longPreferencesKey("reading_reminder_changed_at_millis")
     private val defaultTime = LocalTime(
         hour = 7,
         minute = 0,
@@ -52,15 +54,25 @@ internal class ReadingReminderRepositoryImpl(
         )
     }
 
-    override suspend fun getNextDate(): LocalDate? = dataStore.read(nextEpochDayKey)?.let(LocalDate::fromEpochDays)
+    override suspend fun getSettledDate(): LocalDate? = dataStore
+        .read(settledEpochDayKey)
+        ?.let(LocalDate::fromEpochDays)
 
-    override suspend fun setNextDate(date: LocalDate?) {
-        dataStore.edit { preferences ->
-            if (date == null) {
-                preferences.remove(nextEpochDayKey)
-            } else {
-                preferences[nextEpochDayKey] = date.toEpochDays().toInt()
-            }
-        }
+    override suspend fun setSettledDate(date: LocalDate) {
+        dataStore.write(
+            key = settledEpochDayKey,
+            value = date.toEpochDays(),
+        )
+    }
+
+    override suspend fun getChangedAt(): Instant? = dataStore
+        .read(changedAtMillisKey)
+        ?.let(Instant::fromEpochMilliseconds)
+
+    override suspend fun setChangedAt(instant: Instant) {
+        dataStore.write(
+            key = changedAtMillisKey,
+            value = instant.toEpochMilliseconds(),
+        )
     }
 }

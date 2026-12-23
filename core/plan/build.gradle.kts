@@ -62,5 +62,9 @@ kotlin {
             implementation(projects.core.plan.testing)
             implementation(projects.core.provider.room.testing)
         }
+
+        jvmTest.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
     }
 }

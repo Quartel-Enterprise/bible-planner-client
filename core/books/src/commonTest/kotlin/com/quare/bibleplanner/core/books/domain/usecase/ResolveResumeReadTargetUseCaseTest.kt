@@ -900,6 +900,15 @@ private fun passageOf(
     chapterRanges = null,
 )
 
+private fun passage(
+    bookId: BookId,
+    isRead: Boolean = false,
+): PassageModel = passageOf(
+    bookId = bookId,
+    chapterNumbers = listOf(1),
+    isRead = isRead,
+)
+
 private fun bookOf(
     id: BookId,
     chapters: List<BookChapterModel>,

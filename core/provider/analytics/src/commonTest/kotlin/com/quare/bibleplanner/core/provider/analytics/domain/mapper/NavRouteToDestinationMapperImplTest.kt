@@ -530,6 +530,7 @@ class NavRouteToDestinationMapperImplTest {
                 "share_verse" to DestinationType.RESPONSIVE,
                 "share_verse_image" to DestinationType.RESPONSIVE,
                 "rename_device" to DestinationType.DIALOG,
+                "reading_reminder" to DestinationType.RESPONSIVE,
                 "study_suggestion" to DestinationType.RESPONSIVE,
             ),
             actual = destinations,

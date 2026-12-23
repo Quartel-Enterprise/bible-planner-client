@@ -14,6 +14,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadingReminderRepositoryImplTest {
@@ -25,7 +26,8 @@ internal class ReadingReminderRepositoryImplTest {
         hour = 21,
         minute = 45,
     )
-    private val nextDate = LocalDate(
+    private val changedAt = Instant.fromEpochMilliseconds(1_797_000_000_000)
+    private val settledDate = LocalDate(
         year = 2026,
         month = 12,
         day = 11,
@@ -150,36 +152,45 @@ internal class ReadingReminderRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN nothing stored WHEN reading the next date THEN there is none`() = runTest {
+    fun `GIVEN nothing stored WHEN reading the settled date THEN there is none`() = runTest {
         // When
-        val date = repository.getNextDate()
+        val date = repository.getSettledDate()
 
         // Then
         assertNull(date)
     }
 
     @Test
-    fun `GIVEN a next date kept WHEN reading it THEN returns the same date`() = runTest {
+    fun `GIVEN a settled date kept WHEN reading it THEN returns the same date`() = runTest {
         // Given
-        repository.setNextDate(nextDate)
+        repository.setSettledDate(settledDate)
 
         // When
-        val date = repository.getNextDate()
+        val date = repository.getSettledDate()
 
         // Then
-        assertEquals(nextDate, date)
+        assertEquals(settledDate, date)
     }
 
     @Test
-    fun `GIVEN a next date kept WHEN clearing it THEN there is none`() = runTest {
-        // Given
-        repository.setNextDate(nextDate)
-
+    fun `GIVEN nothing stored WHEN reading when the settings changed THEN there is no moment`() = runTest {
         // When
-        repository.setNextDate(null)
+        val changedAt = repository.getChangedAt()
 
         // Then
-        assertNull(repository.getNextDate())
+        assertNull(changedAt)
+    }
+
+    @Test
+    fun `GIVEN the moment of a change kept WHEN reading it THEN returns the same moment`() = runTest {
+        // Given
+        repository.setChangedAt(changedAt)
+
+        // When
+        val keptMoment = repository.getChangedAt()
+
+        // Then
+        assertEquals(changedAt, keptMoment)
     }
 
     @BeforeTest

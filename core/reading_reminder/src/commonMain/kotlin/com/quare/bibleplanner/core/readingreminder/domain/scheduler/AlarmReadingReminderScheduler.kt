@@ -12,19 +12,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /*
- * Why: the reminder on a platform that wakes the app at a time (Android). One alarm is set at a time, for the date
- * kept as the next one; what the reading looks like is only asked when it goes off, so nothing has to follow the
- * plan or the read marks. Keeping the date is what makes it once a day: a trip west lives the same hour twice, and a
- * phone that was off at the hour still owes that day's reminder when it is turned on. The device's clock decides,
- * since it is the one the alarm and the person both go by.
+ * Why: the reminder on a platform that wakes the app at a time (Android). One alarm is set at a time; what the
+ * reading looks like is only asked when it goes off, so nothing has to follow the plan or the read marks. The last
+ * date settled is kept because no alarm tells once a day by itself: a trip west lives the same hour twice, two wake
+ * ups can come together, and a phone that was off at the hour still owes that day's reminder when it is turned on.
+ * The device's clock decides, since it is the one the alarm and the person both go by.
  */
 class AlarmReadingReminderScheduler(
     private val repository: ReadingReminderRepository,
@@ -36,77 +36,76 @@ class AlarmReadingReminderScheduler(
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
 
-    // Why: the system may hold an inexact alarm for a while, past midnight when the hour is late at night.
-    private val longestAlarmDelay = 1.hours
-
     override suspend fun onSettingsChange() {
         mutex.withLock {
-            setNextAlarm(
-                settings = getSettings(),
-                keptDate = null,
-            )
+            repository.setChangedAt(clock.now())
+            setNextAlarm()
         }
     }
 
+    // Why: a reminder still owed today gets an alarm already past, which goes off at once.
     override suspend fun onAppOpen() {
-        mutex.withLock {
-            setNextAlarm(
-                settings = getSettings(),
-                keptDate = repository.getNextDate(),
-            )
-        }
+        mutex.withLock { setNextAlarm() }
     }
 
     // Why: the alarm went off, or the phone restarted or moved its clock, which can leave the hour behind.
     suspend fun onWakeUp() {
         mutex.withLock {
             val settings = getSettings()
-            val keptDate = repository.getNextDate()
-            if (settings.isEnabled && keptDate != null && isDue(keptDate, settings)) {
+            val today = getToday()
+            if (settings.isEnabled && isOwed(today, settings.time) &&
+                getTriggerAt(today, settings.time) <= clock.now()
+            ) {
+                // Why: settled before it is shown, so one that fails isn't tried over and over by an alarm in the past.
+                repository.setSettledDate(today)
                 suspendRunCatching { getTodayReadingReminder()?.let(notifier::show) }
                     .onFailure { error -> Logger.e(error) { "Failed to show the reading reminder" } }
             }
-            setNextAlarm(
-                settings = settings,
-                keptDate = keptDate,
-            )
+            setNextAlarm()
+        }
+    }
+
+    private suspend fun setNextAlarm() {
+        val settings = getSettings()
+        if (settings.isEnabled) {
+            val nextDate = generateSequence(getToday()) { date -> date.plus(DatePeriod(days = 1)) }
+                .first { date -> isOwed(date, settings.time) }
+            alarm.set(getTriggerAt(nextDate, settings.time).toEpochMilliseconds())
+        } else {
+            alarm.cancel()
         }
     }
 
     private suspend fun getSettings(): ReadingReminderSettingsModel = repository.observeSettings().first()
 
-    private fun isDue(
+    private suspend fun isOwed(
         date: LocalDate,
-        settings: ReadingReminderSettingsModel,
+        time: LocalTime,
+    ): Boolean = !isSettled(date) && !isPastWhenChosen(date, time)
+
+    // Why: a trip west can go back to the date before the last one settled; further ahead, the clock was wrong then.
+    private suspend fun isSettled(date: LocalDate): Boolean {
+        val settledDate = repository.getSettledDate() ?: return false
+        val tomorrow = getToday().plus(DatePeriod(days = 1))
+        return settledDate <= tomorrow && date <= settledDate
+    }
+
+    // Why: turning it on, or choosing an hour already past, asks for the next day's reminder and not for one right now.
+    private suspend fun isPastWhenChosen(
+        date: LocalDate,
+        time: LocalTime,
     ): Boolean {
-        val now = clock.now()
-        val delay = now - Instant.fromEpochMilliseconds(getTriggerAt(date, settings))
-        return !delay.isNegative() && (date == getToday(now) || delay <= longestAlarmDelay)
+        val changedAt = repository.getChangedAt() ?: return false
+        return changedAt <= clock.now() && getTriggerAt(date, time) <= changedAt
     }
 
-    private suspend fun setNextAlarm(
-        settings: ReadingReminderSettingsModel,
-        keptDate: LocalDate?,
-    ) {
-        if (!settings.isEnabled) {
-            repository.setNextDate(null)
-            alarm.cancel()
-            return
-        }
-        val now = clock.now()
-        val today = getToday(now)
-        val tomorrow = today.plus(DatePeriod(days = 1))
-        // Why: a date further ahead comes from a clock that was wrong when it was kept.
-        val earliestDate = keptDate?.takeIf { date -> date in today..tomorrow } ?: today
-        val nextDate = if (getTriggerAt(earliestDate, settings) > now.toEpochMilliseconds()) earliestDate else tomorrow
-        repository.setNextDate(nextDate)
-        alarm.set(getTriggerAt(nextDate, settings))
-    }
-
-    private fun getToday(now: Instant): LocalDate = now.toLocalDateTime(timeZoneProvider.getTimeZone()).date
+    private fun getToday(): LocalDate = clock
+        .now()
+        .toLocalDateTime(timeZoneProvider.getTimeZone())
+        .date
 
     private fun getTriggerAt(
         date: LocalDate,
-        settings: ReadingReminderSettingsModel,
-    ): Long = date.atTime(settings.time).toTimestampIn(timeZoneProvider.getTimeZone())
+        time: LocalTime,
+    ): Instant = Instant.fromEpochMilliseconds(date.atTime(time).toTimestampIn(timeZoneProvider.getTimeZone()))
 }
