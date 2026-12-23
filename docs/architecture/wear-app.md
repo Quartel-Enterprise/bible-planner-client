@@ -27,7 +27,7 @@ it a scope that outlives the composition.
 
 - **Home** is a vertical pager of two pages, Today and Episodes, switched with the crown. So the lists inside a page
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
-- **The day** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
+- **The day**, **the reader** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
 ## The account
 
@@ -56,6 +56,17 @@ phone's own sign-out ends its watches' sessions too: `EndSessionUseCase` calls `
 
 **Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`
 (only when signed out), `bibleplanner://plans` or the store page. `WatchPhoneLinkOpener` reads the first two.
+
+## The text of the chapters
+
+The watch never holds a whole Bible version. `KeepUpcomingChaptersDownloaded` stores the chapters of the day to read and
+of the next one, in the account's version (`ObserveSelectedVersionSync`), each time a mark, another device or the
+connection changes what comes next. `WearSyncWorker` does the same after a sync made with the app closed. Any other
+chapter is downloaded when the reader opens it, through `DownloadChapter` in `core/books`. A chapter stays stored once
+read: a year of them is a few megabytes of text.
+
+The reader moves inside the day only: its "next" is the day's next chapter. It uses Lora, the phone reader's default
+font, from a copy in `wearApp/src/main/res/font`, because the watch can't depend on `:android:designsystem`.
 
 ## Marks and sync
 
