@@ -27,7 +27,7 @@ it a scope that outlives the composition.
 
 - **Home** is a vertical pager of two pages, Today and Episodes, switched with the crown. So the lists inside a page
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
-- **The day**, **the reader** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
+- **The day**, **the reader**, **the player** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
 ## The account
 
@@ -55,7 +55,8 @@ is handled on the next start. `EndRevokedWatchSession` notices a sign-out from a
 phone's own sign-out ends its watches' sessions too: `EndSessionUseCase` calls `SignOutWatches` first.
 
 **Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`
-(only when signed out), `bibleplanner://plans` or the store page. `WatchPhoneLinkOpener` reads the first two.
+(only when signed out), `bibleplanner://plans`, `bibleplanner://pro` (the paywall, only for an account without Pro) or the
+store page. `WatchPhoneLinkOpener` reads all but the last.
 
 ## The text of the chapters
 
@@ -67,6 +68,24 @@ read: a year of them is a few megabytes of text.
 
 The reader moves inside the day only: its "next" is the day's next chapter. It uses Lora, the phone reader's default
 font, from a copy in `wearApp/src/main/res/font`, because the watch can't depend on `:android:designsystem`.
+
+## Listening
+
+The player is the phone's: `ChapterListeningController` and its media service, from `:core:chapter_listening`.
+`WatchListeningPresenter` drives it. Listen on Today plays what is left of the day's reading, in order. Listen in the
+reader plays only that chapter: the watch's `GetAdjacentListeningChapter` answers `null`.
+
+**The output.** `WearAudioOutput` answers whether something suitable is connected, by the same rules ExoPlayer applies with
+`setSuppressPlaybackOnUnsuitableOutput`. Headphones always are. The watch's speaker is from Android 15 on, once the
+person picks it in the system's list, which is the only way Wear OS gives; below that the app offers only headphones.
+The player asks for the output before it asks the server to listen, so looking for the headphones never spends the free
+chapter of the day. When the headphones go away, it pauses.
+
+**Pro.** There is no RevenueCat on the watch. `WatchProStatusRepository` reads Pro from the listening status of the server
+and binds `IsProUserUseCase` and `ObserveIsProUser` (`:core:pro_status`), the contracts the shared player asks. A free
+account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
+
+The stored audio is limited to 100 MB, less than on the phone.
 
 ## Marks and sync
 

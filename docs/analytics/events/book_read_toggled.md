@@ -12,7 +12,7 @@ User taps the mark-all-chapters toggle on the book details screen, or, on the wa
 
 `feature/book_details/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookdetails/presentation/viewmodel/BookDetailsViewModel.kt` — `BookDetailsUiEvent.OnToggleAllChapters` and `BookDetailsUiEvent.OnMarkAllReadClick` (`is_read=true`), and `BookDetailsUiEvent.OnUnmarkAllConfirm` (`is_read=false`)
 
-`core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/domain/usecase/MarkDayPassageUseCase.kt` — a row of the day, or the reader, on a passage that has no chapter of its own
+`core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/domain/usecase/MarkDayPassageUseCase.kt` — a row of the day, the reader or the player, on a passage that has no chapter of its own
 
 ## Parameters
 
