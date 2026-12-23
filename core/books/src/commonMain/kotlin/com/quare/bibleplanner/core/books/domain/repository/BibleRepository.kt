@@ -8,7 +8,8 @@ interface BibleRepository {
 
     fun getSelectedVersionIdFlow(): Flow<String>
 
-    suspend fun setSelectedVersionId(id: String)
+    // Why: true only when this device's version or the account's changed, since picking the same one is not a change.
+    suspend fun updateSelectedVersionId(id: String): Boolean
 
     /*
      * Why: the account's version, null until there is one. It differs from the selected one while this device has not

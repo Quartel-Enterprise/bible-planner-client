@@ -63,27 +63,14 @@ describe('BibleVersionContent', () => {
     expect(screen.getAllByText(message)).toHaveLength(1)
   })
 
-  it('keeps the selected version when it is picked again while another one waits', () => {
-    const events = fakeEvents()
-    const current = aVersion({ id: 'ACF', name: 'Almeida Corrigida Fiel', isSelected: true })
-    // The waiting version is hidden, as the "Downloaded" filter does.
-    const groups = [{ language: 'pt-BR', versions: [current, aVersion()] }]
-    render(<BibleVersionContent state={aState({ groups, hasVersionWaitingForDownload: true })} events={events} />)
-
-    fireEvent.click(screen.getByRole('radio', { name: /Almeida Corrigida Fiel/ }))
-    fireEvent.click(screen.getByRole('radio', { name: /Nova Versão Internacional/ }))
-
-    expect(events.handleSelect.mock.calls).toEqual([['ACF'], ['NVI']])
-  })
-
-  it('selects another version, but not the selected one again', () => {
+  it('sends every pick once, the selected version included, as the apps do', () => {
     const events = fakeEvents()
     render(<BibleVersionContent state={aState()} events={events} />)
 
     fireEvent.click(screen.getByRole('radio', { name: /Almeida Corrigida Fiel/ }))
     fireEvent.click(screen.getByRole('radio', { name: /King James Version/ }))
 
-    expect(events.handleSelect.mock.calls).toEqual([['KJV']])
+    expect(events.handleSelect.mock.calls).toEqual([['ACF'], ['KJV']])
   })
 
   it('offers the actions each download state allows', () => {

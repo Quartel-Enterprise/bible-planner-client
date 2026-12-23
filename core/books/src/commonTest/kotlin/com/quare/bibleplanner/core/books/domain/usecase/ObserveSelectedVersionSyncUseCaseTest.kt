@@ -1,10 +1,11 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
-import com.quare.bibleplanner.core.books.domain.model.BibleModel
-import com.quare.bibleplanner.core.books.domain.model.VersionModel
+import com.quare.bibleplanner.core.books.fake.ThrowingBibleVersionDao
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
-import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
-import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
+import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
+import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
+import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -14,6 +15,7 @@ import kotlin.test.assertEquals
 
 internal class ObserveSelectedVersionSyncUseCaseTest {
     private lateinit var repository: FakeBibleRepository
+    private lateinit var bibleVersionDao: FakeBibleVersionDao
 
     @Test
     fun `GIVEN no synced version WHEN the sync starts THEN offers the pick of this device once and applies nothing`() =
@@ -57,7 +59,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             assertEquals(emptyList(), repository.appliedVersionIds)
             assertEquals(emptyList(), repository.selectedVersionIds)
             assertEquals(0, repository.syncedVersionSeeds)
-            assertEquals(0, repository.bibles.subscriptionCount.value)
+            assertEquals(0, bibleVersionDao.versions.subscriptionCount.value)
         }
 
     @Test
@@ -65,7 +67,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         // Given
         prepareScenario(
             syncedVersionId = "WEB",
-            arrivingStatus = DownloadStatusModel.Downloaded,
+            arrivingStatus = DownloadStatus.DONE,
         )
         startSync()
 
@@ -96,7 +98,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         // Given
         prepareScenario(
             syncedVersionId = "WEB",
-            arrivingStatus = DownloadStatusModel.InProgress.Downloading(0.9f),
+            arrivingStatus = DownloadStatus.IN_PROGRESS,
         )
         startSync()
 
@@ -112,7 +114,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         // Given
         prepareScenario(
             syncedVersionId = "WEB",
-            currentStatus = DownloadStatusModel.InProgress.Downloading(0f),
+            currentStatus = DownloadStatus.IN_PROGRESS,
         )
         startSync()
 
@@ -129,7 +131,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             // Given
             prepareScenario(
                 syncedVersionId = "WEB",
-                currentStatus = DownloadStatusModel.InProgress.Paused(0.5f),
+                currentStatus = DownloadStatus.PAUSED,
             )
             startSync()
 
@@ -146,7 +148,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             // Given
             prepareScenario(
                 syncedVersionId = "WEB",
-                currentStatus = DownloadStatusModel.NotStarted,
+                currentStatus = DownloadStatus.NOT_STARTED,
             )
             startSync()
 
@@ -158,7 +160,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a current version missing from the list WHEN one not downloaded arrives THEN selects it at once`() =
+    fun `GIVEN a current version this device does not know WHEN one not downloaded arrives THEN selects it at once`() =
         runTest {
             // Given
             prepareScenario(
@@ -175,7 +177,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a version waiting WHEN its download finishes THEN selects it and stops observing the bibles`() =
+    fun `GIVEN a version waiting WHEN its download finishes THEN selects it and stops observing the versions`() =
         runTest {
             // Given
             prepareScenario(syncedVersionId = "KJV")
@@ -188,7 +190,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             // Then
             assertEquals("WEB" to "KJV", selectedWhileWaiting to repository.selectedVersionId.value)
             assertEquals(listOf("KJV"), repository.appliedVersionIds)
-            assertEquals(0, repository.bibles.subscriptionCount.value)
+            assertEquals(0, bibleVersionDao.versions.subscriptionCount.value)
         }
 
     @Test
@@ -199,9 +201,9 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             startSync()
 
             // When
-            repository.bibles.value = bibles(
-                currentStatus = DownloadStatusModel.NotStarted,
-                arrivingStatus = DownloadStatusModel.NotStarted,
+            bibleVersionDao.versions.value = versions(
+                currentStatus = DownloadStatus.NOT_STARTED,
+                arrivingStatus = DownloadStatus.NOT_STARTED,
             )
             runCurrent()
 
@@ -218,7 +220,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
 
             // When
             repository.syncedVersionId.value = "ACF"
-            repository.setSelectedVersionId("ACF")
+            repository.updateSelectedVersionId("ACF")
             runCurrent()
             finishArrivingDownload()
 
@@ -243,12 +245,12 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
     }
 
     @Test
-    fun `GIVEN nothing downloaded here WHEN a version this app does not list arrives THEN never selects it`() =
+    fun `GIVEN nothing downloaded here WHEN a version this device does not know arrives THEN never selects it`() =
         runTest {
             // Given
             prepareScenario(
                 syncedVersionId = "WEB",
-                currentStatus = DownloadStatusModel.NotStarted,
+                currentStatus = DownloadStatus.NOT_STARTED,
             )
             startSync()
 
@@ -266,7 +268,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             // Given
             prepareScenario(
                 syncedVersionId = "WEB",
-                arrivingStatus = DownloadStatusModel.Downloaded,
+                arrivingStatus = DownloadStatus.DONE,
             )
             startSync()
 
@@ -297,8 +299,20 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             assertEquals("web", repository.selectedVersionId.value)
         }
 
+    @Test
+    fun `GIVEN reading the versions fails WHEN one arrives THEN ends without throwing at the other syncs`() = runTest {
+        // Given
+        prepareScenario(syncedVersionId = "KJV")
+
+        // When
+        createUseCase(ThrowingBibleVersionDao()).invoke()
+
+        // Then
+        assertEquals("WEB", repository.selectedVersionId.value)
+    }
+
     private fun TestScope.startSync() {
-        backgroundScope.launch { ObserveSelectedVersionSyncUseCase(repository).invoke() }
+        backgroundScope.launch { createUseCase(bibleVersionDao).invoke() }
         runCurrent()
     }
 
@@ -308,50 +322,50 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
     }
 
     private fun TestScope.finishArrivingDownload() {
-        repository.bibles.value = bibles(
-            currentStatus = DownloadStatusModel.Downloaded,
-            arrivingStatus = DownloadStatusModel.Downloaded,
+        bibleVersionDao.versions.value = versions(
+            currentStatus = DownloadStatus.DONE,
+            arrivingStatus = DownloadStatus.DONE,
         )
         runCurrent()
     }
 
-    private fun bibles(
-        currentStatus: DownloadStatusModel,
-        arrivingStatus: DownloadStatusModel,
-    ): List<BibleModel> = mapOf(
+    private fun createUseCase(bibleVersionDao: BibleVersionDao): ObserveSelectedVersionSyncUseCase =
+        ObserveSelectedVersionSyncUseCase(
+            bibleRepository = repository,
+            bibleVersionDao = bibleVersionDao,
+        )
+
+    private fun versions(
+        currentStatus: DownloadStatus,
+        arrivingStatus: DownloadStatus,
+    ): List<BibleVersionEntity> = mapOf(
         "WEB" to currentStatus,
         "KJV" to arrivingStatus,
-        "ACF" to DownloadStatusModel.NotStarted,
-    ).map { (id, downloadStatus) ->
-        BibleModel(
-            version = VersionModel(
-                id = id,
-                name = id,
-                version = "1.0.0",
-                language = Language.ENGLISH,
-                chapters = 1189,
-                size = null,
-            ),
-            downloadedChapters = 0,
-            downloadStatus = downloadStatus,
-            isSelected = false,
-            isWaitingForDownload = false,
-            hasPendingUpdate = false,
+        "ACF" to DownloadStatus.NOT_STARTED,
+    ).map { (id, status) ->
+        BibleVersionEntity(
+            id = id,
+            status = status,
+            totalChapters = 1189,
+            contentVersion = "1.0.0",
         )
     }
 
     private fun prepareScenario(
         syncedVersionId: String?,
         selectedVersionId: String = "WEB",
-        currentStatus: DownloadStatusModel = DownloadStatusModel.Downloaded,
-        arrivingStatus: DownloadStatusModel = DownloadStatusModel.NotStarted,
+        currentStatus: DownloadStatus = DownloadStatus.DONE,
+        arrivingStatus: DownloadStatus = DownloadStatus.NOT_STARTED,
     ) {
         repository = FakeBibleRepository(
-            bibles = bibles(
+            bibles = emptyList(),
+            selectedVersionId = selectedVersionId,
+        )
+        bibleVersionDao = FakeBibleVersionDao(
+            versions(
                 currentStatus = currentStatus,
                 arrivingStatus = arrivingStatus,
             ),
-            selectedVersionId = selectedVersionId,
         )
         repository.syncedVersionId.value = syncedVersionId
     }
