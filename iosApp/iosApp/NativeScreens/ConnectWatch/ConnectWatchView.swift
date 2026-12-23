@@ -89,6 +89,11 @@ final class ConnectWatchScreenModel {
     private func receive(_ newState: ConnectWatchUiState) {
         let oldStatus = state?.status
         state = newState
+        // What was typed between the tap on Connect and this state's arrival never reached the ViewModel, which was
+        // already sending, so the cells go back to the code on its way.
+        if newState.isBusy, code != newState.code {
+            code = newState.code
+        }
         guard newState.status != oldStatus, let status = ConnectWatchStatusKind(newState.status) else { return }
         // VoiceOver stays on the button or the field, so it reads the text that shows between them.
         if let problem = ConnectWatchText(localization: .current()).problem(status) {
