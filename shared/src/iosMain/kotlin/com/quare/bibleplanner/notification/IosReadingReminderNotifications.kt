@@ -5,6 +5,9 @@ import com.quare.bibleplanner.core.books.util.toReadingLabel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -48,24 +51,30 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
         language: Language,
     ) {
         val plannedIds = reminders.map { reminder -> getNotificationId(reminder.date) }.toSet()
-        val leftoverIds = getPendingIds().filter { id -> isReadingReminder(id) && id !in plannedIds }
+        val leftoverIds = fetchPendingIds().filter { id -> isReadingReminder(id) && id !in plannedIds }
         center.removePendingNotificationRequestsWithIdentifiers(leftoverIds)
         if (reminders.isEmpty()) return
         registerActions(language)
-        reminders.forEach { reminder ->
-            addRequest(
-                createRequest(
-                    planned = reminder,
-                    time = time,
-                    language = language,
-                ),
-            )
+        // Why: up to 61 requests, each a round trip to the system, so they go together instead of one after another.
+        coroutineScope {
+            reminders
+                .map { reminder ->
+                    async {
+                        addRequest(
+                            createRequest(
+                                planned = reminder,
+                                time = time,
+                                language = language,
+                            ),
+                        )
+                    }
+                }.awaitAll()
         }
     }
 
     override suspend fun dismissShownExcept(dates: Set<LocalDate>) {
         val keptIds = dates.map(::getNotificationId).toSet()
-        val readIds = getShownIds().filter { id -> isReadingReminder(id) && id !in keptIds }
+        val readIds = fetchShownIds().filter { id -> isReadingReminder(id) && id !in keptIds }
         center.removeDeliveredNotificationsWithIdentifiers(readIds)
     }
 
@@ -164,13 +173,13 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
         center.setNotificationCategories(setOf(category))
     }
 
-    private suspend fun getPendingIds(): List<String> = suspendCancellableCoroutine { continuation ->
+    private suspend fun fetchPendingIds(): List<String> = suspendCancellableCoroutine { continuation ->
         center.getPendingNotificationRequestsWithCompletionHandler { requests ->
             continuation.resume(requests.orEmpty().filterIsInstance<UNNotificationRequest>().map { it.identifier })
         }
     }
 
-    private suspend fun getShownIds(): List<String> = suspendCancellableCoroutine { continuation ->
+    private suspend fun fetchShownIds(): List<String> = suspendCancellableCoroutine { continuation ->
         center.getDeliveredNotificationsWithCompletionHandler { notifications ->
             continuation.resume(
                 notifications.orEmpty().filterIsInstance<UNNotification>().map { it.request.identifier },

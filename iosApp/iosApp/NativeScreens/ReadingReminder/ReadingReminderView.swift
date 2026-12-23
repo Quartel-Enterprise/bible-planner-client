@@ -63,6 +63,8 @@ final class ReadingReminderScreenModel {
     private(set) var isPickerOpen = false
 
     @ObservationIgnored private var hasChangedTime = false
+    /// The last time sent to be saved, which reaches the state only a moment later.
+    @ObservationIgnored private var sentTime: ReadingReminderTime? = nil
     @ObservationIgnored private let connection = ViewModelConnection<ReadingReminderViewModel> {
         try NativeViewModels.shared.createReadingReminder()
     }
@@ -100,8 +102,10 @@ final class ReadingReminderScreenModel {
 
     /// The wheel reports every hour it goes by, so the time is saved when the picker or the sheet closes, or the app is
     /// left with it open.
+    /// Leaving the app goes through inactive and then background, so the same time isn't sent twice.
     func savePickedTime() {
-        guard let time = pickedTime, time != savedTime else { return }
+        guard let time = pickedTime, time != (sentTime ?? savedTime) else { return }
+        sentTime = time
         hasChangedTime = true
         send(ReadingReminderUiEventOnTimeSelected(hour: Int32(time.hour), minute: Int32(time.minute)))
     }

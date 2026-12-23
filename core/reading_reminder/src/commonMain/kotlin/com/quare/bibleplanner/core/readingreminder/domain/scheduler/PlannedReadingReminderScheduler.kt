@@ -60,11 +60,11 @@ class PlannedReadingReminderScheduler(
             .distinctUntilChangedBy { plan ->
                 plan.withReadMarksCleared()
             }.conflate()
-            .collect { plan -> plan.apply() }
+            .collect { plan -> plan.schedule() }
     }
 
     suspend fun planAgain() {
-        observePlans().first().apply()
+        observePlans().first().schedule()
     }
 
     /*
@@ -105,7 +105,7 @@ class PlannedReadingReminderScheduler(
         },
     )
 
-    private suspend fun Plan.apply() {
+    private suspend fun Plan.schedule() {
         mutex.withLock {
             suspendRunCatching {
                 settleToday(settings)

@@ -26,7 +26,10 @@ class BundledString(
     fun read(): String = get(readAppLanguage())
 
     // Why: strings.xml marks its arguments by position (%1$s, %2$d), as Compose's getString(resource, args) fills them.
-    fun read(vararg arguments: Any): String = read().toFormattedText(arguments)
+    fun read(vararg arguments: Any): String = get(
+        language = readAppLanguage(),
+        arguments = arguments,
+    )
 }
 
 private fun String.toFormattedText(arguments: Array<out Any>): String = placeholder.replace(this) { match ->
