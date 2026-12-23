@@ -2,7 +2,7 @@
 #
 # Look at what the change reaches. Run by the changes job of .github/workflows/ios-app.yml on a
 # pull request, in a checkout of two commits: GitHub's merge of the pull request with its base, and
-# the base, its first parent. It answers three questions from the changed paths (docs/ci.md, "What a
+# the base, its first parent. It answers four questions from the changed paths (docs/ci.md, "What a
 # change reaches"):
 #
 #   apple   whether the change reaches the Apple apps at all, for the two macOS jobs. One that
@@ -12,6 +12,9 @@
 #   tests   whether it reaches the Apple-only tests, for macos-app's test step. The modules they are
 #           of sit under core/, with every module they depend on, all the way down, which this
 #           script's tests hold.
+#   watch   whether it reaches the Apple Watch app, for the watch-app job: its Swift, its framework's
+#           module or what every build reads. A change to another
+#           module doesn't, since build-and-test's watchos job already compiles it for the watch.
 #
 # A diff that fails or lists no file counts as a change to all of it.
 #
@@ -20,6 +23,7 @@ set -e
 apple=true
 kotlin=true
 tests=true
+watch=true
 
 # What runs the jobs themselves: a change to it runs all of them, so it is seen working before it
 # merges.
@@ -31,6 +35,14 @@ build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew
 modules='^(core|feature|shared)/|\.gradle\.kts$'
 # The Swift apps, their Xcode project and the Swift package between them and the framework.
 swift='^iosApp/'
+# The watch app's folders, which neither the iPhone app nor the Mac's has in its targets.
+watch_app='^iosApp/(watchApp|watchWidgets)/'
+# What the watch app is built from beyond them: the project, its settings, and the Kotlin its Swift
+# calls.
+watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^watchShared/'
+# Markdown, the versions of the Swift packages, none of which the watch app links, and the source sets
+# it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
+not_watch='\.md$|/Package\.resolved$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
 # Markdown, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
 # build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
 # lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
@@ -41,7 +53,10 @@ not_apple='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest
 # source sets above, still counts as a change to where it was. Without core.quotePath a name with an
 # accent would come quoted and match nothing.
 if files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$files" ]; then
-  files=$(grep -v -E "$not_apple" <<< "$files" || true)
+  if ! grep -v -E "$not_watch" <<< "$files" | grep -q -E "$own|$build|$watch_app|$watch_shared"; then
+    watch=false
+  fi
+  files=$(grep -v -E "$not_apple|$watch_app" <<< "$files" || true)
   if ! grep -q -E "$own|$build|$modules|$swift" <<< "$files"; then
     apple=false
   fi
@@ -56,4 +71,5 @@ fi
   echo "apple=$apple"
   echo "kotlin=$kotlin"
   echo "tests=$tests"
+  echo "watch=$watch"
 } | tee -a "$GITHUB_OUTPUT"
