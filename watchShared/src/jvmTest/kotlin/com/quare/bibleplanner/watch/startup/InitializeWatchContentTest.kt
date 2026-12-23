@@ -51,6 +51,15 @@ internal class InitializeWatchContentTest {
         assertTrue(wait.isCompleted)
     }
 
+    private suspend fun keepRunning(job: String) {
+        runningJobs += job
+        try {
+            awaitCancellation()
+        } finally {
+            runningJobs -= job
+        }
+    }
+
     private fun prepareScenario(initializeBibleVersions: suspend () -> Unit) {
         initializeWatchContent = InitializeWatchContent(
             seedWatchContent = {},
@@ -62,14 +71,5 @@ internal class InitializeWatchContentTest {
             initializeBibleVersions = initializeBibleVersions,
             keepUpcomingChaptersDownloaded = { keepRunning("chapters") },
         )
-    }
-
-    private suspend fun keepRunning(job: String) {
-        runningJobs += job
-        try {
-            awaitCancellation()
-        } finally {
-            runningJobs -= job
-        }
     }
 }
