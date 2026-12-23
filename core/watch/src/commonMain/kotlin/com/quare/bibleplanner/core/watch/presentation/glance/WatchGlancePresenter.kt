@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
@@ -47,37 +48,53 @@ class WatchGlancePresenter internal constructor(
     // Why: the system gives a Tile 10 seconds to answer, and renewing an old session may take minutes without a connection.
     private val sessionWait: Duration = 1.seconds
 
-    suspend fun loadUiState(): WatchGlanceUiState {
-        if (isKnownSignedOut()) return WatchGlanceUiState.NotConnected
-        syncStaleWatchData()
-        return WatchGlanceUiState.Connected(loadToday())
-    }
+    suspend fun loadUiState(): WatchGlanceUiState = loadPlanOrNull().toUiState()
 
     /*
      * Why: it answers what to draw too, so a session still being renewed is waited for once, not twice. A second quick
      * tap waits for the first, and then finds the day read. A mark that fails still lets the Tile be drawn.
      */
-    suspend fun loadUiStateAfterMarking(day: PlanDayLocationModel): WatchGlanceUiState {
-        if (isKnownSignedOut()) return WatchGlanceUiState.NotConnected
+    suspend fun loadUiStateAfterMarking(day: PlanDayLocationModel): WatchGlanceUiState =
+        loadPlanAfterMarkingOrNull(day).toUiState()
+
+    // Why: null when nobody is signed in, whose plan a glance doesn't draw.
+    internal suspend fun loadPlanOrNull(): WatchPlanModel? {
+        if (isKnownSignedOut()) return null
+        syncStaleWatchData()
+        return loadPlan()
+    }
+
+    internal suspend fun loadPlanAfterMarkingOrNull(day: PlanDayLocationModel): WatchPlanModel? {
+        if (isKnownSignedOut()) return null
         markMutex.withLock {
             suspendRunCatching { markIfStillDue(day) }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to mark the day as read from a glance" } }
         }
         syncStaleWatchData()
-        return WatchGlanceUiState.Connected(loadToday())
+        return loadPlan()
     }
 
     /*
      * Why: it also emits when it starts. The process may have ended between the last change and the new drawing, and
      * asking for one that changes nothing costs little.
      */
-    fun observeChanges(): Flow<Unit> = observeUiState()
+    fun observeChanges(): Flow<Unit> = observePlanOrNull()
+        .map { plan -> plan.toUiState() }
         .distinctUntilChanged()
         .map { }
 
+    /*
+     * Why: a session that failed to refresh has no user id, but isn't signed out, so the ids only say when to look again.
+     * The settled one tells the sign-out that comes after such a failure, when the other is already null.
+     */
+    internal fun observePlanOrNull(): Flow<WatchPlanModel?> = combine(
+        merge(observeAuthenticatedUserId(), observeSettledUserId()),
+        observeWatchPlan(),
+    ) { _, plan -> if (isKnownSignedOut()) null else plan }
+
     // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
     private suspend fun markIfStillDue(day: PlanDayLocationModel) {
-        if ((loadToday() as? WatchTodayUiState.Reading)?.day != day) return
+        if ((loadPlan().toTodayUiState(queuedMarks = null) as? WatchTodayUiState.Reading)?.day != day) return
         updateDayReadStatus(
             weekNumber = day.weekNumber,
             dayNumber = day.dayNumber,
@@ -100,22 +117,11 @@ class WatchGlancePresenter internal constructor(
     // Why: having no session is known at once, so only a saved one takes longer, and its account is still connected.
     private suspend fun isKnownSignedOut(): Boolean = withTimeoutOrNull(sessionWait) { isSignedOut() } == true
 
-    private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
+    private suspend fun loadPlan(): WatchPlanModel = observeWatchPlan().first()
 
-    /*
-     * Why: a session that failed to refresh has no user id, but isn't signed out, so the ids only say when to look again.
-     * The settled one tells the sign-out that comes after such a failure, when the other is already null.
-     */
-    private fun observeUiState(): Flow<WatchGlanceUiState> = combine(
-        merge(observeAuthenticatedUserId(), observeSettledUserId()),
-        observeWatchPlan(),
-    ) { _, plan ->
-        if (isKnownSignedOut()) {
-            WatchGlanceUiState.NotConnected
-        } else {
-            WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null))
-        }
-    }
+    private fun WatchPlanModel?.toUiState(): WatchGlanceUiState =
+        this?.let { plan -> WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null)) }
+            ?: WatchGlanceUiState.NotConnected
 
     private companion object {
         const val SOURCE_VALUE = "watch_glance"

@@ -23,3 +23,7 @@
 "read_ahead" = "Leer por adelantado";
 "episodes_kicker" = "EPISODIOS";
 "episodes_on_iphone" = "Escucha los episodios en el iPhone.";
+"connect_account" = "Conecta tu cuenta";
+"connect_account_note" = "Toca para ver la lectura de hoy.";
+"face_caught_up" = "Estás al día";
+"face_ahead" = "Vas adelantado";
