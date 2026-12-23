@@ -42,4 +42,15 @@ enum WatchText {
         default: text("kicker_today")
         }
     }
+
+    /// Late, the day goes next to the overdue badge, with no room for the plan's total.
+    static func dayLabel(of state: WatchTodayUiStateReading) -> String {
+        state.mode == .behind
+            ? text("day_title", Int(state.dayIndex))
+            : text("day_of_total", Int(state.dayIndex), Int(state.totalDays))
+    }
+
+    static func nextDayLabel(of state: WatchTodayUiStateUpToDate) -> String {
+        text(state.mode == .caughtup ? "tomorrow_day" : "next_day", Int(state.nextDayIndex))
+    }
 }

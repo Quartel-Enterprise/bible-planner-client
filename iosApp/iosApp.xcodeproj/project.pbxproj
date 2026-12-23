@@ -179,6 +179,7 @@
 		A3A7C0000000000000000015 /* Exceptions for "watchWidgets" folder in "watchApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"/Localized: Localizable.strings",
 				Shared/MarkReadingIntent.swift,
 				Shared/WatchGlance.swift,
 				Shared/WatchGlanceStore.swift,
