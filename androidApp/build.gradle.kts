@@ -232,6 +232,9 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.compose.viewmodel)
 
+    // Logging
+    implementation(libs.kermit)
+
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
 

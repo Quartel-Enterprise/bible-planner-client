@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlin.time.Instant
 
 interface ReadingReminderRepository {
     fun observeSettings(): Flow<ReadingReminderSettingsModel>
@@ -12,7 +13,13 @@ interface ReadingReminderRepository {
 
     suspend fun setTime(time: LocalTime)
 
-    suspend fun getNextDate(): LocalDate?
+    // Why: the last date whose reminder was settled, shown or not needed.
+    suspend fun getSettledDate(): LocalDate?
 
-    suspend fun setNextDate(date: LocalDate?)
+    suspend fun setSettledDate(date: LocalDate)
+
+    // Why: when the person last touched the settings.
+    suspend fun getChangedAt(): Instant?
+
+    suspend fun setChangedAt(instant: Instant)
 }

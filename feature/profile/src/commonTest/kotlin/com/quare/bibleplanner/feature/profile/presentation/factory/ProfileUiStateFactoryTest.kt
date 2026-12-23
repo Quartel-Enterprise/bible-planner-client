@@ -154,6 +154,32 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN Android WHEN creating the initial state THEN shows the reading reminder row`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertTrue(state.isReadingReminderRowVisible)
+    }
+
+    @Test
+    fun `GIVEN a platform with no reminder WHEN creating the initial state THEN hides its row`() = runTest {
+        listOf(Platform.Ios, Platform.Web, Platform.Desktop.MacOs).forEach { platform ->
+            // Given
+            prepareScenario(platform = platform)
+
+            // When
+            val state = factory.createInitialState()
+
+            // Then
+            assertFalse(state.isReadingReminderRowVisible, "on $platform")
+        }
+    }
+
+    @Test
     fun `GIVEN iOS WHEN creating the initial state THEN shows the update row`() = runTest {
         // Given
         prepareScenario(platform = Platform.Ios)
