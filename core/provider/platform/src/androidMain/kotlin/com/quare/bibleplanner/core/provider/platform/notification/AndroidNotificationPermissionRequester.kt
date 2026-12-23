@@ -53,7 +53,7 @@ internal class AndroidNotificationPermissionRequester(
         // Why: a first prompt closed without an answer ends like one refused for good, but Android still shows it again.
         val isDecided = isGranted ||
             (wasRefusedBefore && result == NotificationPermissionPromptResult.PERMANENTLY_DENIED)
-        if (isDecided) permissionDecision.keep()
+        if (isDecided) withContext(Dispatchers.IO) { permissionDecision.keep() }
         result
     }
 

@@ -64,6 +64,7 @@ internal class ObserveActiveReadingReminderUseCaseTest {
         // Given
         prepareScenario(NotificationPermissionStatus.GRANTED)
         foreground.onBackgrounded()
+        runCurrent()
         status = NotificationPermissionStatus.BLOCKED
 
         // When
