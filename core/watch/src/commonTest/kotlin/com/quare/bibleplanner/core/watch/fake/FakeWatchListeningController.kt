@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -27,7 +28,7 @@ internal class FakeWatchListeningController(
 
     // The shared player only has a session a moment after it is asked to start.
     var isSessionHeldBack = false
-    val startedChapters = mutableListOf<ChapterLocationModel>()
+    val startedSegments = mutableListOf<ListeningSegmentModel>()
     val startedDayReadings = mutableListOf<Pair<ListeningDayModel, ChapterLocationModel>>()
     var playPauseToggles = 0
         private set
@@ -40,13 +41,13 @@ internal class FakeWatchListeningController(
     var dismissedFinishOffers = 0
         private set
 
-    override fun startChapter(
-        chapter: ChapterLocationModel,
+    override fun startSegment(
+        segment: ListeningSegmentModel,
         shouldForceCanonOrder: Boolean,
     ) {
-        startedChapters += chapter
+        startedSegments += segment
         play(
-            chapter = chapter,
+            segment = segment,
             day = null,
         )
     }
@@ -57,7 +58,7 @@ internal class FakeWatchListeningController(
     ) {
         startedDayReadings += day to chapter
         play(
-            chapter = chapter,
+            segment = day.segments.first { segment -> segment.chapter == chapter },
             day = day,
         )
     }
@@ -132,16 +133,16 @@ internal class FakeWatchListeningController(
     }
 
     private fun play(
-        chapter: ChapterLocationModel,
+        segment: ListeningSegmentModel,
         day: ListeningDayModel?,
     ) {
         if (isSessionHeldBack) return
         setSession(
             listeningSession(
-                chapter = chapter,
+                chapter = segment.chapter,
                 status = ListeningStatusModel.PLAYING,
                 day = day,
-            ),
+            ).copy(segment = segment),
         )
     }
 

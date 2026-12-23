@@ -6,9 +6,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InstallAttributionLocalDataSourceTest {
+    private lateinit var dataStore: FakePreferencesDataStore
     private lateinit var dataSource: InstallAttributionLocalDataSource
 
     @Test
@@ -52,7 +54,67 @@ class InstallAttributionLocalDataSourceTest {
         )
     }
 
+    @Test
+    fun `GIVEN a fresh install WHEN reading the install referrer THEN there is none`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val referrer = dataSource.getInstallReferrer()
+
+        // Then
+        assertNull(referrer)
+    }
+
+    @Test
+    fun `GIVEN a fresh install WHEN saving the install referrer THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        dataSource.saveInstallReferrer(REFERRER)
+
+        // Then
+        assertEquals(
+            expected = REFERRER,
+            actual = dataSource.getInstallReferrer(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a saved install referrer WHEN the app starts again THEN is still kept`() = runTest {
+        // Given
+        prepareScenario()
+        dataSource.saveInstallReferrer(REFERRER)
+
+        // When
+        val referrer = InstallAttributionLocalDataSource(dataStore).getInstallReferrer()
+
+        // Then
+        assertEquals(
+            expected = REFERRER,
+            actual = referrer,
+        )
+    }
+
+    @Test
+    fun `GIVEN a fresh install WHEN saving the install referrer THEN it stays unreported`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        dataSource.saveInstallReferrer(REFERRER)
+
+        // Then
+        assertFalse(dataSource.isReported())
+    }
+
     private fun prepareScenario() {
-        dataSource = InstallAttributionLocalDataSource(FakePreferencesDataStore(emptyPreferences()))
+        dataStore = FakePreferencesDataStore(emptyPreferences())
+        dataSource = InstallAttributionLocalDataSource(dataStore)
+    }
+
+    private companion object {
+        const val REFERRER = "utm_source=download_page&utm_medium=referral&utm_campaign=getsemani-folder"
     }
 }

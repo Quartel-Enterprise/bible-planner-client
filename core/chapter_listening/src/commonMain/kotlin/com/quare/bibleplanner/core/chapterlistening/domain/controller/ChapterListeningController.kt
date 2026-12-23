@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.controller
 
+import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toWholeChapterSegment
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +18,16 @@ interface ChapterListeningController {
 
     fun startChapter(
         chapter: ChapterLocationModel,
+        shouldForceCanonOrder: Boolean,
+    ) {
+        startSegment(
+            segment = chapter.toWholeChapterSegment(),
+            shouldForceCanonOrder = shouldForceCanonOrder,
+        )
+    }
+
+    fun startSegment(
+        segment: ListeningSegmentModel,
         shouldForceCanonOrder: Boolean,
     )
 

@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
-import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.devices.di.devicesModule
 import com.quare.bibleplanner.core.di.modelModule
 import com.quare.bibleplanner.core.episodes.di.episodesModule
@@ -25,14 +24,7 @@ import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
 import com.quare.bibleplanner.core.watch.di.watchModule
 import com.quare.bibleplanner.core.watchlink.di.watchLinkModule
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
-import org.koin.dsl.module
 import software.quare.connectivity.connectivityModule
-
-// Why: the shared player writes the book's name with it, and the rest of dayStudyModule is for the AI studies.
-private val bookNameModule: Module = module {
-    factoryOf(::BookIdWireNameMapper)
-}
 
 /*
  * Why: the watch's own list instead of CommonKoinUtils.modules, which brings the ads, the store billing and every
@@ -41,7 +33,6 @@ private val bookNameModule: Module = module {
 internal val watchModules: List<Module> = listOf(
     analyticsModule,
     appCheckModule,
-    bookNameModule,
     booksModule,
     chapterListeningModule,
     connectivityModule,

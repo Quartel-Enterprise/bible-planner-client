@@ -3,7 +3,6 @@ package com.quare.bibleplanner.core.watch.presentation.reader
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
-import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -11,6 +10,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.domain.model.toChapterNumber
+import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
@@ -248,10 +248,7 @@ class WatchReaderPresenter internal constructor(
         val state = uiState.value as? WatchReaderUiState.Loaded ?: return
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = ChapterLocationModel(
-                bookId = state.passage.bookId,
-                chapterNumber = state.passage.toChapterNumber(),
-            ),
+            segment = state.passage.toListeningSegment(),
         )
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,

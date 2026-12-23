@@ -20,6 +20,7 @@ kotlin {
             implementation(projects.core.chapterListening)
             implementation(projects.core.plan)
             implementation(projects.core.date)
+            implementation(projects.core.dayStudy)
             implementation(projects.core.devices)
             implementation(projects.core.proStatus)
             api(projects.core.sync)

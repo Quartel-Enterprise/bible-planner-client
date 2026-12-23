@@ -45,11 +45,11 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isDayActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
         val isChapterActive = isWatchListeningActive(
             day = day,
-            chapter = genesis1,
+            segment = wholeChapterSegment(genesis1),
         )
 
         // Then
@@ -65,7 +65,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -80,7 +80,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -95,7 +95,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = otherDay,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -110,7 +110,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -125,7 +125,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -140,7 +140,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -155,7 +155,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -170,7 +170,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = null,
+            segment = null,
         )
 
         // Then
@@ -185,7 +185,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = genesis1,
+            segment = wholeChapterSegment(genesis1),
         )
 
         // Then
@@ -200,7 +200,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = genesis1,
+            segment = wholeChapterSegment(genesis1),
         )
 
         // Then
@@ -215,7 +215,7 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = genesis2,
+            segment = wholeChapterSegment(genesis2),
         )
 
         // Then
@@ -230,11 +230,39 @@ internal class IsWatchListeningActiveUseCaseTest {
         // When
         val isActive = isWatchListeningActive(
             day = day,
-            chapter = genesis1,
+            segment = wholeChapterSegment(genesis1),
         )
 
         // Then
         assertFalse(isActive)
+    }
+
+    @Test
+    fun `GIVEN some verses of a chapter playing WHEN asking about its other verses THEN they are not active`() {
+        // Given
+        val firstHalf = wholeChapterSegment(genesis1).copy(
+            startVerse = 1,
+            endVerse = 15,
+        )
+        val secondHalf = wholeChapterSegment(genesis1).copy(
+            startVerse = 16,
+            endVerse = 31,
+        )
+        prepareScenario(session = chapterSession(ListeningStatusModel.PLAYING).copy(segment = firstHalf))
+
+        // When
+        val isFirstHalfActive = isWatchListeningActive(
+            day = day,
+            segment = firstHalf,
+        )
+        val isSecondHalfActive = isWatchListeningActive(
+            day = day,
+            segment = secondHalf,
+        )
+
+        // Then
+        assertTrue(isFirstHalfActive)
+        assertFalse(isSecondHalfActive)
     }
 
     private fun dayReadingSession(status: ListeningStatusModel): ListeningSessionModel = listeningSession(

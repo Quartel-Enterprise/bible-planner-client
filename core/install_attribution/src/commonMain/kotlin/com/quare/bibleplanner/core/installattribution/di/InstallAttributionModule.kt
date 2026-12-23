@@ -5,7 +5,9 @@ import com.quare.bibleplanner.core.installattribution.data.datasource.InstallAtt
 import com.quare.bibleplanner.core.installattribution.data.mapper.InstallReferrerParser
 import com.quare.bibleplanner.core.installattribution.data.repository.InstallAttributionRepositoryImpl
 import com.quare.bibleplanner.core.installattribution.domain.repository.InstallAttributionRepository
+import com.quare.bibleplanner.core.installattribution.domain.usecase.GetInstallCampaign
 import com.quare.bibleplanner.core.installattribution.domain.usecase.ReportAppInstall
+import com.quare.bibleplanner.core.installattribution.domain.usecase.impl.GetInstallCampaignUseCase
 import com.quare.bibleplanner.core.installattribution.domain.usecase.impl.ReportAppInstallUseCase
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -21,6 +23,7 @@ val installAttributionModule = module {
     factoryOf(::InstallAttributionRemoteDataSource)
     singleOf(::InstallAttributionRepositoryImpl).bind<InstallAttributionRepository>()
 
+    factoryOf(::GetInstallCampaignUseCase).bind<GetInstallCampaign>()
     factoryOf(::ReportAppInstallUseCase).bind<ReportAppInstall>()
 }
 

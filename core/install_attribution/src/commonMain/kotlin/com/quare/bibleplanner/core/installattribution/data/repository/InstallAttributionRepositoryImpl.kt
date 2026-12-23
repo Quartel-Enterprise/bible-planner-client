@@ -19,6 +19,12 @@ internal class InstallAttributionRepositoryImpl(
 
     override suspend fun getOrCreateInstallId(): String = localDataSource.getOrCreateInstallId()
 
+    override suspend fun getInstallReferrer(): String? = localDataSource.getInstallReferrer()
+
+    override suspend fun saveInstallReferrer(referrer: String) {
+        localDataSource.saveInstallReferrer(referrer)
+    }
+
     override suspend fun sendInstallReport(report: InstallReport): InstallReportOutcome =
         remoteDataSource.trackAppInstall(
             TrackAppInstallRequestDto(

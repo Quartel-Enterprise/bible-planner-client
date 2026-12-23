@@ -5,8 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -47,7 +49,19 @@ internal class WatchProStatusRepositoryImpl(
     // Why: the player asks it between two chapters, and waiting for the server there would be heard as silence.
     override suspend fun loadIsPro(): Boolean = dataStore.data.first().isPro()
 
-    override suspend fun fetchIsPro(): Boolean {
+    // Why: it renews the answer in the background, so a store that can't be read or written must not end the app.
+    override suspend fun fetchIsPro(): Boolean = suspendRunCatching { fetchFreshIsPro() }
+        .onFailure { throwable -> Logger.e(throwable) { "Could not renew what the watch knows about Pro" } }
+        .getOrDefault(false)
+
+    override suspend fun clear() {
+        dataStore.edit { preferences ->
+            preferences.remove(isProKey)
+            preferences.remove(checkedAtKey)
+        }
+    }
+
+    private suspend fun fetchFreshIsPro(): Boolean {
         val preferences = dataStore.data.first()
         if (preferences.isFresh()) return preferences.isPro()
         val isPro = unlockRepository.fetchAccountStatus()?.isUnlimited ?: return preferences.isPro()
@@ -58,19 +72,13 @@ internal class WatchProStatusRepositoryImpl(
         return isPro
     }
 
-    override suspend fun clear() {
-        dataStore.edit { preferences ->
-            preferences.remove(isProKey)
-            preferences.remove(checkedAtKey)
-        }
-    }
-
     private fun Preferences.isPro(): Boolean = this[isProKey] == true
 
     private fun Preferences.isFresh(): Boolean {
         val checkedAt = this[checkedAtKey] ?: return false
         val age = (currentTimestampProvider.getCurrentTimestamp() - checkedAt).milliseconds
-        return age < if (isPro()) proMaxAge else freeMaxAge
+        // Why: a negative age means the clock moved back since the check, so the stored answer can't be trusted.
+        return !age.isNegative() && age < if (isPro()) proMaxAge else freeMaxAge
     }
 
     private companion object {
