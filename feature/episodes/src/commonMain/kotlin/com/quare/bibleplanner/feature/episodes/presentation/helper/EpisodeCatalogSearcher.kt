@@ -1,8 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
-import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
-import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
@@ -25,8 +24,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchR
  * suggestion, so each ViewModel gets its own.
  */
 internal class EpisodeCatalogSearcher(
-    private val nameSearch: BookNameSearch,
-    private val findScripturePassages: FindScripturePassages,
+    private val bookSearch: BookSearch,
     private val rowMapper: EpisodeRowMapper,
 ) {
     // Why: a search result plays or opens its episode; downloading stays on the series screen.
@@ -37,11 +35,11 @@ internal class EpisodeCatalogSearcher(
     )
 
     fun pin(bookId: BookId) {
-        nameSearch.pin(bookId)
+        bookSearch.pin(bookId)
     }
 
     fun unpin() {
-        nameSearch.unpin()
+        bookSearch.unpin()
     }
 
     fun search(
@@ -66,33 +64,29 @@ internal class EpisodeCatalogSearcher(
         )
         if (query.isBlank()) return toResult(allowedBooks)
         val listedNames = books.associate { book -> book.bookId to book.name }
-        val reference = findScripturePassages(
+        val result = bookSearch.search(
             query = query,
-            // Why: only the books the tab lists, so a reference never points at a book with no row.
-            books = bibleBooks.filter { book -> book.id in listedNames },
-            bookNames = listedNames,
+            names = listedNames,
+            books = bibleBooks,
+            allNames = locale.bookNames,
         )
-        if (reference != null) {
-            return searchReference(
+        val shownBooks = allowedBooks.filter { book -> book.bookId in result.ids }
+        val allowedBookIds = allowedBooks.map(EpisodeBookUiModel::bookId).toSet()
+        val searchResult = result.reference?.let { reference ->
+            searchReference(
                 reference = reference,
-                books = allowedBooks,
+                books = shownBooks,
                 series = series,
                 locale = locale,
                 isPro = isPro,
                 session = session,
             )
-        }
-        val result = nameSearch.search(
-            query = query,
-            names = listedNames,
-        )
-        val shownBooks = allowedBooks.filter { book -> book.bookId in result.ids }
-        val allowedBookIds = allowedBooks.map(EpisodeBookUiModel::bookId).toSet()
-        return toResult(shownBooks).copy(
+        } ?: toResult(shownBooks)
+        return searchResult.copy(
             correction = buildSearchCorrection(
                 correction = result.correction,
                 typedQuery = query,
-                names = listedNames,
+                names = result.names,
                 shownIds = shownBooks.map(EpisodeBookUiModel::bookId),
                 isAllowed = { bookId -> bookId in allowedBookIds },
             ),
@@ -107,11 +101,6 @@ internal class EpisodeCatalogSearcher(
         isPro: Boolean,
         session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
-        val bookIds = when (reference) {
-            is ScriptureReferenceSearch.Passages -> reference.passages.map { passage -> passage.bookId }.toSet()
-            is ScriptureReferenceSearch.ChapterNotFound -> setOf(reference.bookId)
-            is ScriptureReferenceSearch.VerseNotFound -> setOf(reference.bookId)
-        }
         val shownBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
         val episodes = (reference as? ScriptureReferenceSearch.Passages)
             ?.passages
@@ -128,12 +117,12 @@ internal class EpisodeCatalogSearcher(
                 )
             }.distinctBy { episode -> episode.bookId to episode.row.number }
         return EpisodeSearchResultModel(
-            books = books.filter { book -> book.bookId in bookIds },
+            books = books,
             episodes = episodes,
             // Why: a book the filters hide has no row to explain, so the search says nothing was found instead.
             notice = reference
                 .toNoticeOrNull(locale.bookNames)
-                ?.takeIf { bookIds.any { bookId -> bookId in shownBookIds } },
+                ?.takeIf { books.isNotEmpty() },
             correction = null,
             isReference = true,
         )

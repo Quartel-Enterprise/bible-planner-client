@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeM
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
@@ -987,8 +988,10 @@ internal class EpisodesViewModelSearchTest {
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
                 catalogSearcher = EpisodeCatalogSearcher(
-                    nameSearch = BookNameSearch(MatchNamesUseCase()),
-                    findScripturePassages = FindScripturePassagesUseCase(),
+                    bookSearch = BookSearch(
+                        nameSearch = BookNameSearch(MatchNamesUseCase()),
+                        findScripturePassages = FindScripturePassagesUseCase(),
+                    ),
                     rowMapper = EpisodeRowMapper(languagePicker),
                 ),
                 voiceSearch = EpisodesVoiceSearch(

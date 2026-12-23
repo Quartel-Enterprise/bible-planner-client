@@ -273,10 +273,10 @@ function LoadedBody({
           }}
         />
       )}
-      {state.searchNotice && <ReferenceNoticeCard notice={state.searchNotice} />}
       {state.searchCorrection && (
         <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
       )}
+      {state.searchNotice && <ReferenceNoticeCard notice={state.searchNotice} />}
       {state.searchEpisodes.length > 0 && (
         <SearchEpisodesSection
           episodes={state.searchEpisodes}

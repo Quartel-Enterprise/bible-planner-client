@@ -216,6 +216,18 @@ private fun LazyGridScope.booksGridItems(
     if (!state.shouldShowTestamentToggle) {
         val resultsCount = state.filteredBooks.size
         val hasReference = state.referencePassages.isNotEmpty() || state.referenceNotice != null
+        state.searchCorrection?.let { correction ->
+            item(
+                key = "search_correction_item",
+                span = { GridItemSpan(columnCount) },
+            ) {
+                SearchCorrectionSection(
+                    correction = correction,
+                    onSuggestionClick = { suggestion -> onEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion)) },
+                    modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
+                )
+            }
+        }
         if (hasReference) {
             item(
                 key = "reference_item",
@@ -225,18 +237,6 @@ private fun LazyGridScope.booksGridItems(
                     passages = state.referencePassages,
                     notice = state.referenceNotice,
                     onEvent = onEvent,
-                    modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
-                )
-            }
-        }
-        state.searchCorrection?.let { correction ->
-            item(
-                key = "search_correction_item",
-                span = { GridItemSpan(columnCount) },
-            ) {
-                SearchCorrectionSection(
-                    correction = correction,
-                    onSuggestionClick = { suggestion -> onEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion)) },
                     modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
                 )
             }

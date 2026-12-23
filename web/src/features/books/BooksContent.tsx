@@ -156,6 +156,9 @@ function BookSections({
     if (state.filteredBooks.length === 0 && !hasReference) return <EmptyState />
     return (
       <>
+        {state.searchCorrection && (
+          <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
+        )}
         {hasReference && (
           <BooksReferenceSection
             passages={state.passages}
@@ -164,9 +167,6 @@ function BookSections({
               section.events.handlePassageClick(passage.title)
             }}
           />
-        )}
-        {state.searchCorrection && (
-          <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
         )}
         {state.filteredBooks.length > 0 && (
           <BookSection title={strings.booksCount(state.filteredBooks.length)} books={state.filteredBooks} {...section} />

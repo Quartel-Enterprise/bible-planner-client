@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 internal class BookReferenceSearcherTest {
     private lateinit var searcher: BookReferenceSearcher
     private lateinit var verseTextReads: List<ChapterRef>
-    private lateinit var searchedQueries: List<String>
+    private lateinit var reference: ScriptureReferenceSearch
 
     private val genesis = BookDataModel(
         id = BookId.GEN,
@@ -65,19 +65,6 @@ internal class BookReferenceSearcherTest {
     )
 
     @Test
-    fun `GIVEN a text that is not a reference WHEN searching THEN returns no result`() {
-        // Given
-        prepareScenario(searchResult = null)
-
-        // When
-        val result = search()
-
-        // Then
-        assertNull(result)
-        assertEquals(listOf(QUERY), searchedQueries)
-    }
-
-    @Test
     fun `GIVEN a whole chapter WHEN searching THEN titles it with the book name and chapter without verse text`() {
         // Given
         prepareScenario(
@@ -108,7 +95,6 @@ internal class BookReferenceSearcherTest {
                     ),
                 ),
                 notice = null,
-                bookIds = setOf(BookId.GEN),
             ),
             result,
         )
@@ -120,13 +106,13 @@ internal class BookReferenceSearcherTest {
         prepareScenario(searchResult = passages(passage(startVerse = 13)))
 
         // When
-        val passage = search()?.passages?.single()
+        val passage = search().passages.single()
 
         // Then
-        assertEquals("Gênesis 1:13", passage?.title)
-        assertEquals(13, passage?.startVerse)
-        assertNull(passage?.endVerse)
-        assertEquals(BookPassageVerseText.Loading, passage?.verseText)
+        assertEquals("Gênesis 1:13", passage.title)
+        assertEquals(13, passage.startVerse)
+        assertNull(passage.endVerse)
+        assertEquals(BookPassageVerseText.Loading, passage.verseText)
     }
 
     @Test
@@ -142,12 +128,12 @@ internal class BookReferenceSearcherTest {
         )
 
         // When
-        val passage = search()?.passages?.single()
+        val passage = search().passages.single()
 
         // Then
-        assertEquals("Gênesis 1:4–7", passage?.title)
-        assertEquals(4, passage?.startVerse)
-        assertEquals(7, passage?.endVerse)
+        assertEquals("Gênesis 1:4–7", passage.title)
+        assertEquals(4, passage.startVerse)
+        assertEquals(7, passage.endVerse)
     }
 
     @Test
@@ -166,10 +152,9 @@ internal class BookReferenceSearcherTest {
         // Then
         assertEquals(
             listOf("Gênesis 1", "João 1"),
-            result?.passages?.map { it.title },
+            result.passages.map { it.title },
         )
-        assertEquals(listOf(3, 1), result?.passages?.map { it.chapterCount })
-        assertEquals(setOf(BookId.GEN, BookId.JHN), result?.bookIds)
+        assertEquals(listOf(3, 1), result.passages.map { it.chapterCount })
     }
 
     @Test
@@ -178,11 +163,11 @@ internal class BookReferenceSearcherTest {
         prepareScenario(searchResult = passages(passage(bookId = BookId.EXO)))
 
         // When
-        val passage = search()?.passages?.single()
+        val passage = search().passages.single()
 
         // Then
-        assertEquals("EXO 1", passage?.title)
-        assertEquals(0, passage?.chapterCount)
+        assertEquals("EXO 1", passage.title)
+        assertEquals(0, passage.chapterCount)
     }
 
     @Test
@@ -208,7 +193,6 @@ internal class BookReferenceSearcherTest {
                     chapterNumber = 51,
                     chapterCount = 50,
                 ),
-                bookIds = setOf(BookId.GEN),
             ),
             result,
         )
@@ -239,7 +223,6 @@ internal class BookReferenceSearcherTest {
                     verseNumber = 40,
                     verseCount = 36,
                 ),
-                bookIds = setOf(BookId.JHN),
             ),
             result,
         )
@@ -291,7 +274,7 @@ internal class BookReferenceSearcherTest {
     @Test
     fun `GIVEN no result WHEN finding the chapters to load THEN asks for nothing`() {
         // Given
-        prepareScenario(searchResult = null)
+        prepareScenario(searchResult = passages(passage(startVerse = 1)))
 
         // When
         val chapters = searcher.findChaptersToLoad(null)
@@ -335,7 +318,7 @@ internal class BookReferenceSearcherTest {
         // Then
         assertEquals(
             BookPassageVerseText.Loaded("A terra era sem forma Haja luz Viu Deus que a luz era boa"),
-            search()?.passages?.single()?.verseText,
+            search().passages.single().verseText,
         )
         assertEquals(listOf(genesisOneInAra), verseTextReads)
     }
@@ -351,7 +334,7 @@ internal class BookReferenceSearcherTest {
             searcher.loadVerseTexts(chapters)
 
             // Then
-            assertEquals(BookPassageVerseText.Unavailable, search()?.passages?.single()?.verseText)
+            assertEquals(BookPassageVerseText.Unavailable, search().passages.single().verseText)
         }
 
     @Test
@@ -367,7 +350,7 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(chapters)
 
         // Then
-        assertEquals(BookPassageVerseText.Hidden, search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Hidden, search().passages.single().verseText)
     }
 
     @Test
@@ -394,7 +377,7 @@ internal class BookReferenceSearcherTest {
             // Then
             assertEquals(
                 BookPassageVerseText.Loaded(genesisOneTexts.getValue(3)),
-                search()?.passages?.single()?.verseText,
+                search().passages.single().verseText,
             )
             assertEquals(listOf(genesisOneInAra, genesisOneInAra), verseTextReads)
         }
@@ -438,7 +421,7 @@ internal class BookReferenceSearcherTest {
         )
 
         // Then
-        assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Loading, search().passages.single().verseText)
         assertEquals(1, searcher.findChaptersToLoad(search()).size)
     }
 
@@ -455,7 +438,7 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(chapters)
 
         // Then
-        assertEquals(BookPassageVerseText.Hidden, search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Hidden, search().passages.single().verseText)
     }
 
     @Test
@@ -471,7 +454,7 @@ internal class BookReferenceSearcherTest {
         searcher.setTextSource(textSource(ARA))
 
         // Then
-        assertEquals(BookPassageVerseText.Loaded("No princípio"), search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Loaded("No princípio"), search().passages.single().verseText)
         assertTrue(searcher.findChaptersToLoad(search()).isEmpty())
     }
 
@@ -488,7 +471,7 @@ internal class BookReferenceSearcherTest {
         searcher.setTextSource(textSource(NVI))
 
         // Then
-        assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Loading, search().passages.single().verseText)
         assertEquals(
             setOf(
                 ChapterLocationModel(
@@ -520,7 +503,7 @@ internal class BookReferenceSearcherTest {
         // Then
         assertEquals(
             BookPassageVerseText.Loaded("No princípio Deus criou"),
-            search()?.passages?.single()?.verseText,
+            search().passages.single().verseText,
         )
         assertEquals(listOf(genesisOneInAra, genesisOneInNvi), verseTextReads)
     }
@@ -544,7 +527,7 @@ internal class BookReferenceSearcherTest {
         runCurrent()
 
         // Then
-        assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
+        assertEquals(BookPassageVerseText.Loading, search().passages.single().verseText)
     }
 
     @Test
@@ -582,8 +565,8 @@ internal class BookReferenceSearcherTest {
         isDownloaded = isDownloaded,
     )
 
-    private fun search(): BookReferenceResultModel? = searcher.search(
-        query = QUERY,
+    private fun search(): BookReferenceResultModel = searcher.toResult(
+        reference = reference,
         books = books,
         bookNames = bookNames,
     )
@@ -613,7 +596,7 @@ internal class BookReferenceSearcherTest {
     )
 
     private fun prepareScenario(
-        searchResult: ScriptureReferenceSearch?,
+        searchResult: ScriptureReferenceSearch,
         versionId: String? = ARA,
         verseTexts: Map<ChapterRef, Map<Int, String>> = emptyMap(),
         gates: Map<String, CompletableDeferred<Unit>> = emptyMap(),
@@ -621,13 +604,8 @@ internal class BookReferenceSearcherTest {
     ) {
         val reads = mutableListOf<ChapterRef>()
         verseTextReads = reads
-        val queries = mutableListOf<String>()
-        searchedQueries = queries
+        reference = searchResult
         searcher = BookReferenceSearcher(
-            findScripturePassages = { query, _, _ ->
-                queries += query
-                searchResult
-            },
             getChapterVerseTexts = { chapter ->
                 reads += chapter
                 gates[chapter.bibleVersionId]?.await()
@@ -639,7 +617,6 @@ internal class BookReferenceSearcherTest {
     }
 
     private companion object {
-        const val QUERY = "gn 1"
         const val ARA = "ARA"
         const val NVI = "NVI"
     }

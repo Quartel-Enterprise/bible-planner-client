@@ -158,6 +158,26 @@ describe('BooksContent', () => {
       expect(screen.queryByText('Did you mean:')).toBeNull()
     })
 
+    it('says what it corrected above the passage of a misspelled reference', () => {
+      renderContent({
+        ...correctedState([]),
+        passages: [
+          {
+            bookId: 'JHN',
+            title: 'João 3',
+            chapterNumber: 3,
+            chapterCount: 21,
+            verseTextState: 'chapter',
+            verseText: null,
+          },
+        ],
+      })
+
+      const correction = screen.getByRole('status')
+      const passage = screen.getByText('João 3')
+      expect(correction.compareDocumentPosition(passage)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
     it('marks the corrected name in the results', () => {
       const { container } = renderContent(correctedState([]))
 

@@ -3,7 +3,7 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
-import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
+import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseTexts
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -20,7 +20,6 @@ import kotlinx.coroutines.coroutineScope
 
 // Why: keeps the verse texts already read in the version in use, so typing on doesn't read the same chapter again.
 internal class BookReferenceSearcher(
-    private val findScripturePassages: FindScripturePassages,
     private val getChapterVerseTexts: GetChapterVerseTexts,
 ) {
     private var textSource: SelectedBibleTextSourceModel? = null
@@ -42,43 +41,22 @@ internal class BookReferenceSearcher(
         failedChapters = emptySet()
     }
 
-    fun search(
-        query: String,
+    fun toResult(
+        reference: ScriptureReferenceSearch,
         books: List<BookDataModel>,
         bookNames: Map<BookId, String>,
-    ): BookReferenceResultModel? {
-        val result = findScripturePassages(
-            query = query,
-            books = books,
-            bookNames = bookNames,
-        ) ?: return null
+    ): BookReferenceResultModel {
         val chapterCounts = books.associate { book -> book.id to book.chapters.size }
-
-        fun nameOf(bookId: BookId): String = bookNames[bookId] ?: bookId.name
-        return when (result) {
-            is ScriptureReferenceSearch.Passages -> BookReferenceResultModel(
-                passages = result.passages.map { passage ->
-                    passage.toModel(
-                        bookName = nameOf(passage.bookId),
-                        chapterCount = chapterCounts[passage.bookId] ?: 0,
-                    )
-                },
-                notice = null,
-                bookIds = result.passages.map { it.bookId }.toSet(),
-            )
-
-            is ScriptureReferenceSearch.ChapterNotFound -> BookReferenceResultModel(
-                passages = emptyList(),
-                notice = result.toNoticeOrNull(bookNames),
-                bookIds = setOf(result.bookId),
-            )
-
-            is ScriptureReferenceSearch.VerseNotFound -> BookReferenceResultModel(
-                passages = emptyList(),
-                notice = result.toNoticeOrNull(bookNames),
-                bookIds = setOf(result.bookId),
-            )
-        }
+        val passages = (reference as? ScriptureReferenceSearch.Passages)?.passages.orEmpty()
+        return BookReferenceResultModel(
+            passages = passages.map { passage ->
+                passage.toModel(
+                    bookName = bookNames[passage.bookId] ?: passage.bookId.name,
+                    chapterCount = chapterCounts[passage.bookId] ?: 0,
+                )
+            },
+            notice = reference.toNoticeOrNull(bookNames),
+        )
     }
 
     // Why: the chapters whose verse texts a shown passage still waits for, each asked for only once per version.
@@ -148,15 +126,6 @@ internal class BookReferenceSearcher(
         isChapterRead = isChapterRead,
         verseText = toVerseText(),
     )
-
-    private fun ScripturePassage.toTitle(bookName: String): String {
-        val verses = when {
-            startVerse == null -> ""
-            endVerse == null -> ":$startVerse"
-            else -> ":$startVerse–$endVerse"
-        }
-        return "$bookName $chapterNumber$verses"
-    }
 
     private fun ScripturePassage.toVerseText(): BookPassageVerseText? {
         val start = startVerse ?: return null

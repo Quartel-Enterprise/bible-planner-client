@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeM
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -2014,6 +2015,61 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN a misspelled book with a chapter WHEN typing it THEN corrects the book and lists that chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Gnesis 2"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf("Genesis 2"), state.referencePassages.map { it.title })
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(
+                SearchCorrectionModel<BookId>(
+                    shownName = "Genesis 2",
+                    typedQuery = "Gnesis 2",
+                    suggestions = emptyList(),
+                ),
+                state.searchCorrection,
+            )
+        }
+
+    @Test
+    fun `GIVEN the favorites filter hiding the book WHEN misspelling its reference THEN still says it is corrected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Gnesis 2"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf("Genesis 2"), state.referencePassages.map { it.title })
+            assertEquals("Genesis 2", state.searchCorrection?.shownName)
+        }
+
+    @Test
+    fun `GIVEN the favorites filter WHEN misspelling a book with a missing chapter THEN keeps notice and correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Gnesis 99"))
+
+            // Then
+            val state = successState()
+            assertIs<BookReferenceNoticeModel.ChapterNotFound>(state.referenceNotice)
+            assertEquals("Genesis", state.searchCorrection?.shownName)
+        }
+
+    @Test
     fun `GIVEN a reference in English WHEN the app language changes THEN titles the passage in the new language`() =
         runTest(testDispatcher) {
             // Given
@@ -3478,10 +3534,12 @@ internal class BooksViewModelTest {
             requestLoginNudgeIfNeeded = { loginNudgeRequests++ },
             navigator = navigator,
             loadBookNames = loadBookNames,
-            nameSearch = BookNameSearch(MatchNamesUseCase()),
+            bookSearch = BookSearch(
+                nameSearch = BookNameSearch(MatchNamesUseCase()),
+                findScripturePassages = FindScripturePassagesUseCase(),
+            ),
             bookPresentationMapper = BookPresentationMapper(),
             bookReferenceSearcher = BookReferenceSearcher(
-                findScripturePassages = FindScripturePassagesUseCase(),
                 getChapterVerseTexts = { chapter ->
                     verseTextReads += chapter
                     verseTextGates[chapter.bibleVersionId]?.await()
