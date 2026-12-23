@@ -1,10 +1,14 @@
 package com.quare.bibleplanner.watch
 
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterUiState
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
@@ -13,6 +17,15 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiState
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
@@ -104,6 +117,61 @@ object WatchScreens {
     }
 
     @Throws(Exception::class)
+    fun createEpisodes(): WatchPresenterHolder<WatchEpisodesPresenter, WatchEpisodesUiState, WatchEpisodesUiAction> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchEpisodesPresenter> { parametersOf(coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = presenter.uiAction,
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    @Throws(Exception::class)
+    fun createEpisodeList(): WatchPresenterHolder<WatchEpisodeListPresenter, WatchEpisodeListUiState, WatchEpisodeListUiAction> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchEpisodeListPresenter> { parametersOf(coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = presenter.uiAction,
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    @Throws(Exception::class)
+    fun createEpisodePlayer(
+        bookId: BookId,
+        episodeNumber: Int,
+    ): WatchPresenterHolder<WatchEpisodePlayerPresenter, WatchEpisodePlayerUiState, WatchEpisodePlayerUiAction> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchEpisodePlayerPresenter> { parametersOf(bookId, episodeNumber, coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = presenter.uiAction,
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    // Why: this presenter asks nothing of its screen, so its holder has no actions.
+    @Throws(Exception::class)
+    fun createChapter(
+        bookId: BookId,
+        chapterNumber: Int,
+    ): WatchPresenterHolder<WatchChapterPresenter, WatchChapterUiState, Unit> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchChapterPresenter> { parametersOf(bookId, chapterNumber, coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = emptyFlow(),
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    @Throws(Exception::class)
     fun createDayComplete(
         day: PlanDayLocationModel,
     ): WatchPresenterHolder<WatchDayCompletePresenter, WatchDayCompleteUiState, WatchDayCompleteUiAction> {
@@ -123,6 +191,8 @@ object WatchScreens {
     }
 
     // Why: book names are bundled strings of the shared code.
+    fun getBookName(bookId: BookId): String = bookId.getBookName()
+
     fun getReadingLabel(passages: List<PassageModel>): String = passages.getReadingLabel()
 
     private fun createScreenScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

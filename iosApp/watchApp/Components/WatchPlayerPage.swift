@@ -1,0 +1,88 @@
+import SwiftUI
+import WatchShared
+
+/// What is playing and its controls, with the options under them. The crown is the volume, as in every player of the
+/// watch, so the options are scrolled with the finger.
+struct WatchPlayerPage<Player: View, Options: View>: View {
+    let title: String
+    let status: String
+    @ViewBuilder let player: Player
+    @ViewBuilder let options: Options
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(status)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        WatchVolumeControl()
+                            .frame(width: 24, height: 24)
+                    }
+                    player
+                }
+                VStack(spacing: 4) { options }
+                    .padding(.top, 8)
+            }
+            .padding(.horizontal, 4)
+        }
+        .navigationTitle {
+            Text(title)
+                .foregroundStyle(.tint)
+        }
+    }
+}
+
+/// Play and pause between the two buttons that move through what is playing.
+struct WatchPlaybackControls: View {
+    struct Step {
+        let symbol: String
+        let label: String
+        let onClick: () -> Void
+    }
+
+    let isPlaying: Bool
+    let back: Step
+    let forward: Step
+    let onPlayPause: () -> Void
+
+    var body: some View {
+        HStack {
+            stepButton(back)
+            Spacer()
+            Button(action: onPlayPause) {
+                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                    .font(.title2)
+                    .frame(width: 54, height: 54)
+                    .background(.quaternary, in: .circle)
+            }
+            .accessibilityLabel(WatchText.text(isPlaying ? "listening_pause" : "listening_play"))
+            .watchPrimaryGesture()
+            Spacer()
+            stepButton(forward)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func stepButton(_ step: Step) -> some View {
+        Button(action: step.onClick) {
+            Image(systemName: step.symbol)
+                .font(.title3)
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .accessibilityLabel(WatchText.text(step.label))
+    }
+}
+
+struct WatchAiVoicesNote: View {
+    var body: some View {
+        Text(WatchText.text("listening_ai_voices"))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 4)
+    }
+}

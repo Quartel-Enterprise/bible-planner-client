@@ -2,8 +2,10 @@ package com.quare.bibleplanner.watch.di
 
 import androidx.room3.RoomDatabase
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
@@ -24,6 +26,7 @@ internal class WatchModulesTest {
         LanguageProvider::class,
         RoomDatabase.Builder::class,
         WatchAudioOutput::class,
+        KeepWatchAwake::class,
         OpenOnPhone::class,
         RequestPhoneApproval::class,
     )
@@ -31,7 +34,7 @@ internal class WatchModulesTest {
     // The watch only streams the episodes, so nothing in it asks for the coordinator of their downloads.
     private val phoneOnlyTypes: List<KClass<*>> = listOf(EpisodeDownloadKeeper::class)
 
-    // The arguments the definitions write in line, and the day a screen hands to its presenter.
+    // The arguments the definitions write in line, and what a screen hands to its presenter.
     private val inlineTypes: List<KClass<*>> = listOf(
         Boolean::class,
         Functions.Config::class,
@@ -41,6 +44,8 @@ internal class WatchModulesTest {
         CoroutineScope::class,
         Path::class,
         PlanDayLocationModel::class,
+        BookId::class,
+        Int::class,
     )
 
     @Test

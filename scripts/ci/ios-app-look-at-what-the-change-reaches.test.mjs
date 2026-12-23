@@ -101,6 +101,7 @@ for (const path of [
   "iosApp/iosApp/NativeScreens/NativeLocalization.swift",
   "iosApp/iosApp/NativeScreens/UserClock.swift",
   "iosApp/iosApp/Fonts/lora.ttf",
+  "iosApp/iosApp/Services/AppCheck/AppCheckConfiguration.swift",
 ]) {
   test(`${path} reaches every Swift app and no Kotlin`, () => {
     assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
@@ -131,8 +132,11 @@ for (const sourceSet of ["appleTest", "watchosTest"]) {
   });
 }
 
-test("a Swift package's bump doesn't reach the watch app, which links none", () => {
-  assert.deepEqual(reach(["iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"]), NO_KOTLIN);
+test("a Swift package's bump reaches the watch app, which links Firebase's App Check", () => {
+  assert.deepEqual(reach(["iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"]), {
+    ...NO_KOTLIN,
+    watch: "true",
+  });
 });
 
 test("a change to the watch app doesn't hide one to the iPhone's", () => {

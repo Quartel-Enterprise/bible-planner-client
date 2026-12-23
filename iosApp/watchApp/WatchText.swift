@@ -16,6 +16,21 @@ enum WatchText {
         )
     }
 
+    static func speed(_ speed: Float) -> String {
+        let format = FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(1...2))
+        return "\(Double(speed).formatted(format))×"
+    }
+
+    /// The last option is the end of what is playing, a chapter or an episode, which each player names.
+    static func sleepTimer(_ option: Chapter_listeningListeningSleepTimerOption, end: String) -> String {
+        switch option {
+        case .fifteenMinutes: text("listening_timer_minutes", 15)
+        case .thirtyMinutes: text("listening_timer_minutes", 30)
+        case .endOfChapter: text(end)
+        default: text("listening_timer_off")
+        }
+    }
+
     static func kicker(of mode: PlanMode) -> String {
         switch mode {
         case .theNew: text("kicker_new")
