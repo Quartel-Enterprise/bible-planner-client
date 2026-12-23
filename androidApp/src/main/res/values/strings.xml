@@ -20,7 +20,5 @@
     <string name="sync_status_bringing_data">Bringing your data\u2026</string>
     <string name="sync_status_all_set">All set</string>
     <string name="sync_status_failed">Couldn\u2019t bring all your data yet. We\u2019ll keep trying.</string>
-    <string name="notification_watch_connected_title">%1$s connected to your account</string>
-    <string name="notification_watch_connected_message">Your reading plan is already on the watch.</string>
     <string name="notification_watch_channel">Watch</string>
 </resources>

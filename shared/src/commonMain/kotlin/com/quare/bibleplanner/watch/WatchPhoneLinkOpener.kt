@@ -14,7 +14,10 @@ import com.quare.bibleplanner.core.watchlink.domain.model.WatchPhoneChannel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-// Why: "Open on phone" on the watch arrives as a link, the only thing Wear OS lets a watch open on its phone.
+/*
+ * Why: "Open on phone" on the watch arrives as a link, the only thing Wear OS lets a watch open on its phone. The Apple
+ * Watch sends the same link, so both phones read it here.
+ */
 internal class WatchPhoneLinkOpener(
     private val applicationScope: ApplicationScope,
     private val isSignedOut: IsSignedOut,

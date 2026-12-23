@@ -1,12 +1,9 @@
 package com.quare.bibleplanner.watch
 
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.watchlink.domain.model.PairedAppleWatchMessage
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkPhoneReply
-import com.quare.bibleplanner.core.watchlink.domain.usecase.AnswerWatchLinkRequest
+import com.quare.bibleplanner.core.watchlink.domain.usecase.AnswerPairedWatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -20,11 +17,10 @@ import kotlin.time.Duration.Companion.seconds
  * only delivers a message between an app and its own watch app, so no confirmation is asked.
  */
 internal class PairedAppleWatchListener(
-    private val answerWatchLinkRequest: AnswerWatchLinkRequest,
-    private val watchPhoneLinkOpener: WatchPhoneLinkOpener,
-    private val watchConnectedNotice: WatchConnectedNotice,
+    // Why: started on every launch, while most people have no Apple Watch to send a message.
+    private val answerPairedWatch: Lazy<AnswerPairedWatch>,
+    private val watchPhoneLinkOpener: Lazy<WatchPhoneLinkOpener>,
     private val applicationScope: ApplicationScope,
-    private val trackEvent: TrackEvent,
 ) {
     // Why: iOS gives the background about 30 seconds and ends an app that takes longer, and the watch waits no more than that.
     private val answerTimeLimit = 25.seconds
@@ -45,7 +41,7 @@ internal class PairedAppleWatchListener(
         message: Map<Any?, *>,
         reply: (Map<Any?, *>) -> Unit,
     ) {
-        (message[PairedAppleWatchMessage.URL_KEY] as? String)?.let(watchPhoneLinkOpener::open)
+        (message[PairedAppleWatchMessage.URL_KEY] as? String)?.let(watchPhoneLinkOpener.value::open)
         val code = message[PairedAppleWatchMessage.CODE_KEY] as? String
         if (code == null) {
             reply(emptyMap<Any?, Any>())
@@ -57,16 +53,20 @@ internal class PairedAppleWatchListener(
         }
     }
 
-    // Why: the app may be in the background, and iOS would suspend it before the server answers.
+    /*
+     * Why: the app may be in the background, and iOS would suspend it before the server answers. The task begins before
+     * the hop to the main thread, which iOS could suspend the app ahead of.
+     */
     private fun answer(
         code: String,
         reply: (Map<Any?, *>) -> Unit,
     ) {
+        val endBackgroundTask = createBackgroundTask()
         applicationScope.launch(Dispatchers.Main) {
-            val endBackgroundTask = createBackgroundTask()
             try {
-                val answer = withTimeoutOrNull(answerTimeLimit) { createReply(code) } ?: WatchLinkPhoneReply.FAILED.name
-                reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to answer))
+                val answer =
+                    withTimeoutOrNull(answerTimeLimit) { answerPairedWatch.value(code) } ?: WatchLinkPhoneReply.FAILED
+                reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to answer.name))
             } finally {
                 endBackgroundTask()
             }
@@ -86,20 +86,7 @@ internal class PairedAppleWatchListener(
         return end
     }
 
-    private suspend fun createReply(code: String): String {
-        val answer = answerWatchLinkRequest(code)
-        answer.connectedWatchName?.let { watchName ->
-            trackEvent(
-                name = AnalyticsEventNames.WATCH_CONNECTED,
-                params = mapOf(AnalyticsParams.SOURCE to SOURCE_VALUE),
-            )
-            watchConnectedNotice.show(watchName)
-        }
-        return answer.reply.name
-    }
-
     private companion object {
         const val TASK_NAME = "watch_link_approval"
-        const val SOURCE_VALUE = "paired_phone"
     }
 }
