@@ -1183,11 +1183,22 @@ Share API, and offers no share button in a browser without it. The dialog to get
 (`src/features/mobile-app`), which the sidebar's callout and the Profile tab open, draws its QR code the same way
 (`MobileAppPresenter.loadImage`) over the two stores' buttons; the code holds the address of `web/public/download`, a
 static page that sends a phone to its own store, and a phone-sized window hides the code, which can't be scanned from
-its own screen. A link shared elsewhere can add `?c=<code>` to that address (1 to 30 letters and digits, e.g.
-`https://web.bibleplanner.app/download?c=igrejatelao`), and the page passes the code to both stores, so one QR code
-serves every phone and its installs are still counted. The code is lowercased, and App Store Connect shows it as a
-campaign (`ct`), Google Play as the `utm_campaign` of the install referrer (`utm_source=download_page`,
-`utm_medium=referral`). Without a code, or with an invalid one, the store links carry nothing.
+its own screen. A link shared elsewhere can add `?c=<code>` to that address (1 to 30 characters, hyphens included:
+letters and digits, with single hyphens between them, e.g. `https://web.bibleplanner.app/download/?c=igreja-telao`),
+and the page passes the code to both stores, so one QR code serves every phone and its installs are still counted.
+The code is lowercased, and App Store Connect shows it as a campaign (`ct`), Google Play as the `utm_campaign` of the
+install referrer (`utm_source=download_page`, `utm_medium=referral`). Without a code, or with an invalid one, the store
+links carry nothing.
+
+Each open with a valid code is counted too, before the redirect: the page sends a `HEAD` request to
+`/download/open/<code>/<store>` (`ios`, `android`, or `other` for a computer), an address with no file behind it, and
+Cloudflare's analytics of the domain count it by path. To read it: Cloudflare dashboard > `bibleplanner.app` >
+Analytics > Requests, add the filter "Path starts with `/download/open/<code>/`" and pick the period. "Top paths"
+splits the count by store and "Requests over time" by day; the prefix `/download/open/` alone compares every code.
+Cloudflare keeps about 30 days, so a campaign's numbers have to be noted down before that. They are opens, not people:
+reopening the link counts again, a bot or link preview that runs JavaScript counts, and Cloudflare may sample the
+requests of a longer period, which makes the number an estimate.
+
 The study unlock route stays on the placeholder: it
 plays a rewarded video, the web graph's `RewardedAdService` is unsupported (no ad provider), so no shared ViewModel
 offers the unlock on JS and the route is never pushed there.
