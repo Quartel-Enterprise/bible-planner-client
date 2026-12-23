@@ -28,5 +28,6 @@ sealed interface WatchTodayUiState {
 
     data class PlanDone(
         val totalDays: Int,
+        val queuedMarks: Int?,
     ) : WatchTodayUiState
 }

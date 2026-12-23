@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.feature.read.presentation.listening
 
 import co.touchlab.kermit.Logger
-import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toListeningAnalyticsParams
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.UnlockFreeChapterListening
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
@@ -15,8 +15,6 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.studyunlock.domain.model.StudyUnlockResultModel
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.IsRewardedUnlockEnabled
@@ -31,11 +29,11 @@ import kotlin.random.Random
 internal class ChapterListeningGate(
     private val getChapterListeningAccess: GetChapterListeningAccess,
     private val recordChapterListeningUnlock: RecordChapterListeningUnlock,
+    private val unlockFreeChapterListening: UnlockFreeChapterListening,
     private val prepareRewardedUnlockOffer: PrepareRewardedUnlockOffer,
     private val checkRewardedUnlockEnabled: IsRewardedUnlockEnabled,
     private val studyUnlockResultStore: StudyUnlockResultStore,
     private val navigator: Navigator,
-    private val trackEvent: TrackEvent,
 ) {
     private var earnedJob: Job? = null
 
@@ -83,10 +81,10 @@ internal class ChapterListeningGate(
                 onAllowed = onAllowed,
             )
 
-            access.isFreeUnlockAvailable -> unlockForFree(
-                chapter = chapter,
-                onAllowed = onAllowed,
-            )
+            access.isFreeUnlockAvailable -> {
+                unlockFreeChapterListening(chapter)
+                onAllowed()
+            }
 
             else -> openPaywallTeaser(access.allowance)
         }
@@ -108,8 +106,11 @@ internal class ChapterListeningGate(
         earnedJob?.cancel()
         earnedJob = scope.launch {
             val result = studyUnlockResultStore.observeResult(requestKey).first()
-            if (result == StudyUnlockResultModel.UNLOCKED_WITHOUT_VIDEO) trackFreeUnlock(chapter)
-            recordUnlock(chapter)
+            if (result == StudyUnlockResultModel.UNLOCKED_WITHOUT_VIDEO) {
+                unlockFreeChapterListening(chapter)
+            } else {
+                recordChapterListeningUnlock(chapter)
+            }
             onAllowed()
         }
         navigator.navigate(
@@ -120,28 +121,6 @@ internal class ChapterListeningGate(
                 rewardedRemainingToday = access.rewardedRemainingToday,
                 canUnlockWithoutVideo = access.isFreeUnlockAvailable,
             ),
-        )
-    }
-
-    private suspend fun unlockForFree(
-        chapter: ChapterLocationModel,
-        onAllowed: () -> Unit,
-    ) {
-        trackFreeUnlock(chapter)
-        recordUnlock(chapter)
-        onAllowed()
-    }
-
-    // Why: like a failed access check, a failed write still lets the person listen to what they unlocked.
-    private suspend fun recordUnlock(chapter: ChapterLocationModel) {
-        suspendRunCatching { recordChapterListeningUnlock(chapter) }
-            .onFailure { throwable -> Logger.e(throwable) { "Could not record the listening unlock of $chapter" } }
-    }
-
-    private fun trackFreeUnlock(chapter: ChapterLocationModel) {
-        trackEvent(
-            name = AnalyticsEventNames.CHAPTER_LISTENING_FREE_UNLOCKED,
-            params = chapter.toListeningAnalyticsParams(),
         )
     }
 

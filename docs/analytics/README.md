@@ -131,6 +131,10 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 `DayNavRoute` and `BibleVersionSelectorRoute` stay `screen` although wide windows draw them as a dialog over the screen below: the mapping can't see the window,
 and one value keeps their views comparable across window sizes. `ContactSupportNavRoute` stays `responsive` for the same reason, although the iPhone draws it as a page.
 
+The watch apps have their own screens and routes: `WearNavigationRoot` logs the page or route on screen through
+`TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_today`,
+`watch_episodes`, `watch_day`, `watch_day_complete`).
+
 ### NavKey → screen_name / screen_class mapping
 
 | NavKey (`core/model/.../route/`) | `screen_name` | `screen_class` | Route args → params |
@@ -149,6 +153,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 | `EpisodeSeriesNavRoute` | `episode_series` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`) |
 | `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
+| `ConnectWatchNavRoute` | `connect_watch` | `responsive` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
 | `DayNavRoute` | `day` | `screen` | `plan_type`, `week_number`, `day_number` |
@@ -631,6 +636,10 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [account_details_dismissed](events/account_details_dismissed.md) | P2 | Account |
 | [device_renamed](events/device_renamed.md) | P2 | Account |
 | [device_rename_cancelled](events/device_rename_cancelled.md) | P3 | Account |
+| [watch_connect_submitted](events/watch_connect_submitted.md) | P1 | Account |
+| [watch_connected](events/watch_connected.md) | P1 | Account |
+| [watch_connect_failed](events/watch_connect_failed.md) | P1 | Account |
+| [watch_connect_dismissed](events/watch_connect_dismissed.md) | P2 | Account |
 
 ### Settings & shell
 

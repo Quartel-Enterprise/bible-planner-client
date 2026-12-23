@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.core.watch.presentation.today.toTodayUiState
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /*
  * Why: a Tile, a complication and the Smart Stack are drawn by the system from one answer, with no screen to keep a
@@ -28,16 +31,32 @@ class WatchGlancePresenter internal constructor(
     private val observeWatchPlan: ObserveWatchPlan,
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
+    private val syncStaleWatchData: SyncStaleWatchData,
     private val trackEvent: TrackEvent,
 ) {
-    suspend fun loadUiState(): WatchGlanceUiState = if (isSignedOut()) {
-        WatchGlanceUiState.NotConnected
-    } else {
-        WatchGlanceUiState.Connected(loadToday())
+    private val markMutex = Mutex()
+
+    suspend fun loadUiState(): WatchGlanceUiState {
+        if (isSignedOut()) return WatchGlanceUiState.NotConnected
+        syncStaleWatchData()
+        return WatchGlanceUiState.Connected(loadToday())
     }
 
-    // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
+    // Why: a second quick tap waits for the first, and then finds the day read.
     suspend fun markAsRead(day: PlanDayLocationModel) {
+        markMutex.withLock { markIfStillDue(day) }
+    }
+
+    /*
+     * Why: it also emits when it starts. The process may have ended between the last change and the new drawing, and
+     * asking for one that changes nothing costs little.
+     */
+    fun observeChanges(): Flow<Unit> = observeUiState()
+        .distinctUntilChanged()
+        .map { }
+
+    // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
+    private suspend fun markIfStillDue(day: PlanDayLocationModel) {
         if (isSignedOut() || (loadToday() as? WatchTodayUiState.Reading)?.day != day) return
         updateDayReadStatus(
             weekNumber = day.weekNumber,
@@ -58,18 +77,19 @@ class WatchGlancePresenter internal constructor(
         scheduleWatchSync()
     }
 
-    /*
-     * Why: it also emits when it starts. The process may have ended between the last change and the new drawing, and
-     * asking for one that changes nothing costs little.
-     */
-    fun observeChanges(): Flow<Unit> = combine(
+    private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
+
+    // Why: a session that failed to refresh has no user id, but isn't signed out, so the id only says when to look again.
+    private fun observeUiState(): Flow<WatchGlanceUiState> = combine(
         observeAuthenticatedUserId(),
         observeWatchPlan(),
-    ) { userId, plan -> userId to plan.toTodayUiState(queuedMarks = null) }
-        .distinctUntilChanged()
-        .map { }
-
-    private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
+    ) { _, plan ->
+        if (isSignedOut()) {
+            WatchGlanceUiState.NotConnected
+        } else {
+            WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null))
+        }
+    }
 
     private companion object {
         const val SOURCE_VALUE = "watch_glance"

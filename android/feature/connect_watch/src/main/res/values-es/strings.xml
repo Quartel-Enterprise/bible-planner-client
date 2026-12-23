@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_watch_title">Conectar reloj</string>
+    <string name="connect_watch_description">Escribe el código que aparece en el reloj.</string>
+    <string name="connect_watch_code_label">Código del reloj</string>
+    <string name="connect_watch_connect">Conectar</string>
+    <string name="connect_watch_connecting">Conectando</string>
+    <string name="connect_watch_connected">%1$s conectado a tu cuenta</string>
+    <string name="connect_watch_invalid_code">Código incorrecto o vencido. Revisa el código en el reloj.</string>
+    <string name="connect_watch_too_many_attempts">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="connect_watch_account_without_email">Tu cuenta no tiene correo, así que no se puede conectar a un reloj.</string>
+    <string name="connect_watch_failed">No se pudo conectar el reloj. Inténtalo de nuevo.</string>
+    <string name="connect_watch_offline">Sin internet. Conéctate para continuar.</string>
+</resources>

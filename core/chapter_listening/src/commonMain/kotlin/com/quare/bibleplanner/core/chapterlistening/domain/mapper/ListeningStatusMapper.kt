@@ -8,5 +8,6 @@ internal fun ChapterAudioFailureModel.toListeningStatus(): ListeningStatusModel 
     ChapterAudioFailureModel.NOT_SIGNED_IN -> ListeningStatusModel.NEEDS_SIGN_IN
     ChapterAudioFailureModel.VERSION_NOT_ENABLED -> ListeningStatusModel.VERSION_UNAVAILABLE
     ChapterAudioFailureModel.BUDGET_REACHED -> ListeningStatusModel.NARRATION_PAUSED
+    ChapterAudioFailureModel.LIMIT_REACHED -> ListeningStatusModel.LIMIT_REACHED
     ChapterAudioFailureModel.UNAVAILABLE -> ListeningStatusModel.AUDIO_UNAVAILABLE
 }

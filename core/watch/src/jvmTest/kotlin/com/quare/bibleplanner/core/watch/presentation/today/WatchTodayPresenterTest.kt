@@ -130,7 +130,32 @@ internal class WatchTodayPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchTodayUiState.PlanDone(totalDays = 2), presenter.uiState.value)
+        assertEquals(
+            WatchTodayUiState.PlanDone(
+                totalDays = 2,
+                queuedMarks = null,
+            ),
+            presenter.uiState.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a plan finished offline WHEN it loads THEN shows the queued marks`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(plan = donePlan())
+        queuedMarks.value = 1
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(
+            WatchTodayUiState.PlanDone(
+                totalDays = 2,
+                queuedMarks = 1,
+            ),
+            presenter.uiState.value,
+        )
     }
 
     @Test

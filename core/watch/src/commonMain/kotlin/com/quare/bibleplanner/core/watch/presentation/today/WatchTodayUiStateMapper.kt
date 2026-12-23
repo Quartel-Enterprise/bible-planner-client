@@ -7,7 +7,10 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 
 internal fun WatchPlanModel.toTodayUiState(queuedMarks: Int?): WatchTodayUiState {
-    val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(status.totalDays)
+    val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(
+        totalDays = status.totalDays,
+        queuedMarks = queuedMarks,
+    )
     val location = nextDay.toLocation(readingPlanType)
     return if (status.mode == PlanMode.CaughtUp || status.mode == PlanMode.Ahead) {
         WatchTodayUiState.UpToDate(

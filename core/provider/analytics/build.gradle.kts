@@ -82,6 +82,10 @@ tasks.withType<Test>().configureEach {
                     include("**/*.kt")
                     exclude("**/build/**")
                 },
+                fileTree(rootProject.layout.projectDirectory.dir("core/watch")) {
+                    include("**/*.kt")
+                    exclude("**/build/**")
+                },
             ).withPropertyName("featureUiEventSources")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs

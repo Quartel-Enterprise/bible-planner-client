@@ -26,27 +26,33 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningW
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveChapterListeningAvailability
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeAutoPlayEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeShortcutKeys
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RequestChapterListening
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeAutoPlayEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeShortcutKeys
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeTheaterModeEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.UnlockFreeChapterListening
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveChapterListeningAvailabilityUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeShortcutKeysUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeTheaterModeEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RequestChapterListeningUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeAutoPlayEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeShortcutKeysUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeTheaterModeEnabledUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.UnlockFreeChapterListeningUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +93,9 @@ val chapterListeningModule = module {
     factoryOf(::GetListeningWordsUseCase)
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
+    factoryOf(::UnlockFreeChapterListeningUseCase).bind<UnlockFreeChapterListening>()
+    factoryOf(::RequestChapterListeningUseCase).bind<RequestChapterListening>()
+    factoryOf(::ObserveChapterListeningAvailabilityUseCase).bind<ObserveChapterListeningAvailability>()
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
     factoryOf(::AreEpisodesAvailableUseCase).bind<AreEpisodesAvailable>()
     factoryOf(::ObserveEpisodeAutoPlayEnabledUseCase).bind<ObserveEpisodeAutoPlayEnabled>()

@@ -34,14 +34,22 @@ it a scope that outlives the composition.
 `TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
 `:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark as read" on the Tile marks
 without opening the app: the id of the button carries the day drawn on it, and the presenter ignores it when that day
-isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes. At
-midnight nothing changes in the app, so the Tile expires then and the complications refresh every hour.
+isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes.
+
+The system also asks for both every hour, and for the Tile at midnight, when today's reading changes with nothing in the
+app changing. If the last sync is over an hour old by then, `SyncStaleWatchData` asks for one. That is how a reading
+marked on the phone reaches the watch face with the watch app closed.
 
 ## Marks and sync
 
 A mark goes to the watch's database at once, online or not, and `ScheduleWatchSync` asks for a sync. On Wear OS it is a
 unique `WorkManager` job that waits for the network, so a mark made offline goes up when it returns even with the app
 closed. "Updated at" on the day's screen is the last sync that completed (`RefreshWatchData`).
+
+`WearActivity` tells `AppForegroundStateHolder` when the app is on screen, as the phone does. That opens realtime, which
+only runs in the foreground, and `KeepWatchSynced` asks for a sync, so a mark made on the phone shows when the watch
+app is opened again. Nothing schedules a sync when the process starts: `WorkManager` may have started it to run one, and
+the new request would replace it.
 
 ## Same application, own version code
 

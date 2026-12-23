@@ -60,6 +60,7 @@ enum ListeningStatusKind: String {
     case versionUnavailable = "VERSION_UNAVAILABLE"
     case audioUnavailable = "AUDIO_UNAVAILABLE"
     case narrationPaused = "NARRATION_PAUSED"
+    case limitReached = "LIMIT_REACHED"
     case nextLocked = "NEXT_LOCKED"
     case finished = "FINISHED"
 
@@ -82,6 +83,9 @@ enum ListeningStatusKind: String {
         case .narrationPaused:
             // Retrying can't help until the monthly generation budget resets.
             ListeningUnavailableCopy(symbol: "clock", key: "narration_paused", actionKey: nil)
+        case .limitReached:
+            // Retrying can't help until the free chapter comes back.
+            ListeningUnavailableCopy(symbol: "lock", key: "limit_reached", actionKey: nil)
         case .preparing, .playing, .paused, .interrupted, .nextLocked, .finished:
             nil
         }

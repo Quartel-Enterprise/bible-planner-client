@@ -22,7 +22,7 @@ import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.wear.WearActivity
-import com.quare.bibleplanner.wear.glance.toMillisUntilTomorrow
+import com.quare.bibleplanner.wear.glance.toGlanceFreshnessMillis
 import com.quare.bibleplanner.wear.theme.toTileColorScheme
 import com.quare.bibleplanner.wear.theme.wearColorScheme
 import org.koin.android.ext.android.inject
@@ -42,7 +42,7 @@ class TodayTileService :
         val content = presenter.loadUiState().toTileContent(resources)
         return Tile
             .Builder()
-            .setFreshnessIntervalMillis(ZonedDateTime.now().toMillisUntilTomorrow())
+            .setFreshnessIntervalMillis(ZonedDateTime.now().toGlanceFreshnessMillis())
             .setTileTimeline(Timeline.fromLayoutElement(createTileLayout(content)))
             .build()
     }

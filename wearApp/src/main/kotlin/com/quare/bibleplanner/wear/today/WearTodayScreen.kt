@@ -19,6 +19,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -62,7 +63,7 @@ internal fun WearTodayScreen(
             upToDateItems(uiState)
         }
 
-        is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState.totalDays)
+        is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState)
     }
 }
 
@@ -99,7 +100,7 @@ private fun TransformingLazyColumnScope.readingItems(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
             if (isBehind) OverdueBadge()
@@ -131,7 +132,7 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
 }
 
 @Composable
-private fun PlanDoneScreen(totalDays: Int) {
+private fun PlanDoneScreen(state: WatchTodayUiState.PlanDone) {
     val columnState = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = columnState) { contentPadding ->
         TransformingLazyColumn(
@@ -140,6 +141,7 @@ private fun PlanDoneScreen(totalDays: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
             rotaryScrollableBehavior = null,
         ) {
+            queuedMarksItem(state.queuedMarks)
             item {
                 Icon(
                     imageVector = Icons.Default.EmojiEvents,
@@ -154,7 +156,11 @@ private fun PlanDoneScreen(totalDays: Int) {
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            item { SecondaryText(text = stringResource(R.string.wear_plan_done_days, totalDays, totalDays)) }
+            item {
+                SecondaryText(
+                    text = stringResource(R.string.wear_plan_done_days, state.totalDays, state.totalDays),
+                )
+            }
             item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
         }
     }

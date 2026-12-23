@@ -6,4 +6,6 @@ sealed interface WatchDayUiAction {
     data class ShowDayComplete(
         val day: PlanDayLocationModel,
     ) : WatchDayUiAction
+
+    data object Close : WatchDayUiAction
 }
