@@ -11,6 +11,7 @@ object AnalyticsParams {
     const val SOURCE = "source"
     const val REASON = "reason"
     const val METHOD = "method"
+    const val DESTINATION = "destination"
     const val INPUT = "input"
     const val IS_PRO = "is_pro"
     const val IS_REWARDED = "is_rewarded"

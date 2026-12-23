@@ -1,0 +1,38 @@
+package com.quare.bibleplanner.wear.phone
+
+import android.content.Context
+import android.content.Intent
+import androidx.concurrent.futures.await
+import androidx.core.net.toUri
+import androidx.wear.remote.interactions.RemoteActivityHelper
+import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watchlink.domain.model.WatchPhoneChannel
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+internal class OpenOnWearPhone(
+    private val context: Context,
+) : OpenOnPhone {
+    private val openTimeout: Duration = 10.seconds
+
+    override suspend fun invoke(destination: PhoneDestination): Boolean = suspendRunCatching {
+        withTimeoutOrNull(openTimeout) {
+            RemoteActivityHelper(context).startRemoteActivity(createIntent(destination)).await()
+            true
+        } ?: false
+    }.getOrDefault(false)
+
+    private fun createIntent(destination: PhoneDestination): Intent = Intent(Intent.ACTION_VIEW)
+        .addCategory(Intent.CATEGORY_BROWSABLE)
+        .setData(destination.toUrl().toUri())
+
+    // Why: the phone's app has the watch's application id, so the watch's own package opens its store page.
+    private fun PhoneDestination.toUrl(): String = when (this) {
+        PhoneDestination.LOGIN -> WatchPhoneChannel.LOGIN_URL
+        PhoneDestination.PLANS -> WatchPhoneChannel.PLANS_URL
+        PhoneDestination.STORE -> "market://details?id=${context.packageName}"
+    }
+}

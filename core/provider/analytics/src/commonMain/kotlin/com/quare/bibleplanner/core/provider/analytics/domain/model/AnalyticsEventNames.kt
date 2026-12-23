@@ -188,6 +188,11 @@ object AnalyticsEventNames {
     const val WATCH_CONNECTED = "watch_connected"
     const val WATCH_CONNECT_FAILED = "watch_connect_failed"
     const val WATCH_CONNECT_DISMISSED = "watch_connect_dismissed"
+    const val WATCH_LINK_STARTED = "watch_link_started"
+    const val WATCH_LINK_FINISHED = "watch_link_finished"
+    const val WATCH_LINK_DISMISSED = "watch_link_dismissed"
+    const val WATCH_SESSION_ENDED = "watch_session_ended"
+    const val OPEN_ON_PHONE_CLICKED = "open_on_phone_clicked"
 
     const val RATE_APP_STORE_CLICKED = "rate_app_store_clicked"
     const val RATE_APP_STORE_DISMISSED = "rate_app_store_dismissed"

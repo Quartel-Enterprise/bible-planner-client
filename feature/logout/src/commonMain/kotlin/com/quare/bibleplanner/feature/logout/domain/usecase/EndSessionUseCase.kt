@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.logout.domain.usecase
 
 import com.quare.bibleplanner.core.clear.domain.ClearLocalUserData
+import com.quare.bibleplanner.core.devices.domain.usecase.SignOutWatches
 import com.quare.bibleplanner.core.devices.domain.usecase.UnregisterCurrentDevice
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -17,10 +18,12 @@ class EndSessionUseCase(
     private val auth: Auth,
     private val realtime: Realtime,
     private val clearLocalUserData: ClearLocalUserData,
+    private val signOutWatches: SignOutWatches,
     private val unregisterCurrentDevice: UnregisterCurrentDevice,
     private val intentionalLogoutMarker: IntentionalLogoutMarker,
 ) : EndSession {
     override suspend fun invoke(): Result<Unit> {
+        signOutWatches()
         unregisterCurrentDevice()
         return suspendRunCatching {
             realtime.removeAllChannels()

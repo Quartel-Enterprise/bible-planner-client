@@ -1,0 +1,306 @@
+package com.quare.bibleplanner.core.watch.presentation.connect
+
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
+import com.quare.bibleplanner.core.watch.domain.model.PhoneApprovalResult
+import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
+import com.quare.bibleplanner.core.watch.domain.repository.WatchAccountRepository
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
+import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkConnectionResult
+import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkModel
+import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkStartResult
+import com.quare.bibleplanner.core.watchlink.domain.usecase.AwaitWatchLinkConnection
+import com.quare.bibleplanner.core.watchlink.domain.usecase.StartWatchLink
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+class WatchConnectPresenter internal constructor(
+    private val coroutineScope: CoroutineScope,
+    private val observeSettledUserId: ObserveSettledUserId,
+    private val watchAccountRepository: WatchAccountRepository,
+    private val startWatchLink: StartWatchLink,
+    private val requestPhoneApproval: RequestPhoneApproval,
+    private val awaitWatchLinkConnection: AwaitWatchLinkConnection,
+    private val refreshWatchData: RefreshWatchData,
+    private val openOnPhone: OpenOnPhone,
+    private val trackEvent: TrackEvent,
+) {
+    val uiState: StateFlow<WatchConnectUiState>
+        field = MutableStateFlow<WatchConnectUiState>(WatchConnectUiState.Loading)
+
+    // Why: the plan the first download brings is worth a short wait, but the sync goes on by itself without the screen.
+    private val firstDownloadWait: Duration = 20.seconds
+
+    // Why: a saved session is known at once, and only an expired one waits for a connection to be renewed.
+    private val sessionWait: Duration = 1.seconds
+
+    // Why: a little over the interval between two checks of the code.
+    private val lateApprovalWait: Duration = 5.seconds
+
+    // Why: null while nobody is connecting, when the account alone says what to show.
+    private val connectionState = MutableStateFlow<WatchConnectUiState?>(null)
+    private var connectionJob: Job? = null
+    private var lastMethod = WatchConnectMethod.PAIRED_PHONE
+
+    init {
+        observeState()
+    }
+
+    fun onEvent(event: WatchConnectUiEvent) {
+        when (event) {
+            WatchConnectUiEvent.OnConnectClick -> connect(WatchConnectMethod.PAIRED_PHONE)
+            WatchConnectUiEvent.OnUseCodeClick -> connect(WatchConnectMethod.CODE)
+            WatchConnectUiEvent.OnRetryClick -> connect(lastMethod)
+            WatchConnectUiEvent.OnLogInOnPhoneClick -> openLoginOnPhone()
+            WatchConnectUiEvent.OnInstallOnPhoneClick -> openStoreOnPhone()
+            WatchConnectUiEvent.OnBack -> leave()
+        }
+    }
+
+    private fun observeState() {
+        coroutineScope.launch {
+            combine(
+                observeIsSignedIn(),
+                observeIsSessionLate(),
+                watchAccountRepository.observeState(),
+                connectionState,
+            ) { isSignedIn, isSessionLate, accountState, connectionState ->
+                connectionState ?: toAccountUiState(
+                    isSignedIn = isSignedIn,
+                    isSessionLate = isSessionLate,
+                    accountState = accountState,
+                )
+            }.collect { state -> uiState.value = state }
+        }
+    }
+
+    // Why: null until the session is known, which never happens for an expired one while there is no connection.
+    private fun observeIsSignedIn(): Flow<Boolean?> = observeSettledUserId()
+        .map<String?, Boolean?> { userId -> userId != null }
+        .onStart { emit(null) }
+
+    private fun observeIsSessionLate(): Flow<Boolean> = flow {
+        emit(false)
+        delay(sessionWait)
+        emit(true)
+    }
+
+    /*
+     * Why: a connected watch works offline, so it opens even when its session can't be known, but only after a wait: one
+     * whose session ended with the app closed would show the reading for an instant. Signed out but still saved as
+     * connected lasts until the end is saved, and then until the data is erased.
+     */
+    private fun toAccountUiState(
+        isSignedIn: Boolean?,
+        isSessionLate: Boolean,
+        accountState: WatchAccountState,
+    ): WatchConnectUiState = when {
+        isSignedIn == true -> WatchConnectUiState.SignedIn
+
+        accountState == WatchAccountState.CONNECTED -> if (isSignedIn == null && isSessionLate) {
+            WatchConnectUiState.SignedIn
+        } else {
+            WatchConnectUiState.Loading
+        }
+
+        isSignedIn == null || accountState == WatchAccountState.ENDING -> WatchConnectUiState.Loading
+
+        accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
+
+        else -> WatchConnectUiState.Welcome
+    }
+
+    private fun connect(method: WatchConnectMethod) {
+        lastMethod = method
+        connectionJob?.cancel()
+        connectionState.value = WatchConnectUiState.Connecting
+        trackEvent(
+            name = AnalyticsEventNames.WATCH_LINK_STARTED,
+            params = mapOf(AnalyticsParams.METHOD to method.analyticsValue),
+        )
+        connectionJob = coroutineScope.launch {
+            when (val result = startWatchLink()) {
+                WatchLinkStartResult.NoConnection -> finish(WatchConnectUiState.NoConnection)
+
+                WatchLinkStartResult.Failed -> finish(WatchConnectUiState.Failed)
+
+                is WatchLinkStartResult.Started -> when (method) {
+                    WatchConnectMethod.PAIRED_PHONE -> connectThroughPhone(result.link)
+                    WatchConnectMethod.CODE -> connectWithCode(result.link)
+                }
+            }
+        }
+    }
+
+    /*
+     * Why: the code is watched while the phone is asked. Its answer can get lost or come late with the code approved, and
+     * then the phone would say "connected" and the watch that it failed.
+     */
+    private suspend fun connectThroughPhone(link: WatchLinkModel) {
+        coroutineScope {
+            val connection = async { awaitWatchLinkConnection(link) }
+            val refusal = async { findPhoneRefusal(link.code) }
+            val refusedState = select {
+                connection.onAwait { null }
+                refusal.onAwait { state -> state }
+            }
+            if (refusedState == null) {
+                refusal.cancel()
+                handleConnection(
+                    result = connection.await(),
+                    expiredState = WatchConnectUiState.Failed,
+                )
+            } else {
+                connection.cancel()
+                finish(refusedState)
+            }
+        }
+    }
+
+    private suspend fun findPhoneRefusal(code: String): WatchConnectUiState? = when (requestPhoneApproval(code)) {
+        PhoneApprovalResult.APPROVED -> null
+
+        PhoneApprovalResult.PHONE_SIGNED_OUT -> WatchConnectUiState.PhoneSignedOut(isOpenedOnPhone = false)
+
+        PhoneApprovalResult.PHONE_OUT_OF_REACH -> WatchConnectUiState.PhoneOutOfReach
+
+        PhoneApprovalResult.APP_MISSING -> WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false)
+
+        PhoneApprovalResult.ACCOUNT_WITHOUT_EMAIL -> WatchConnectUiState.AccountWithoutEmail
+
+        PhoneApprovalResult.FAILED -> {
+            // Why: also what a phone that never answered counts as, and one more check may find its approval.
+            delay(lateApprovalWait)
+            WatchConnectUiState.Failed
+        }
+    }
+
+    private suspend fun connectWithCode(link: WatchLinkModel) {
+        connectionState.value = WatchConnectUiState.Code(
+            code = link.code.chunked(CODE_GROUP_SIZE).joinToString(separator = " "),
+            validMinutes = link.expiresIn.inWholeMinutes.toInt(),
+        )
+        handleConnection(
+            result = awaitWatchLinkConnection(link),
+            expiredState = WatchConnectUiState.CodeExpired,
+        )
+    }
+
+    private suspend fun handleConnection(
+        result: WatchLinkConnectionResult,
+        expiredState: WatchConnectUiState,
+    ) {
+        when (result) {
+            WatchLinkConnectionResult.CONNECTED -> {
+                trackResult(CONNECTED_RESULT)
+                downloadPlan()
+            }
+
+            WatchLinkConnectionResult.EXPIRED -> finish(expiredState)
+
+            WatchLinkConnectionResult.FAILED -> finish(WatchConnectUiState.Failed)
+        }
+    }
+
+    // Why: the sign-in is over before the account is observed, and Connect would flash between the two.
+    private suspend fun downloadPlan() {
+        connectionState.value = WatchConnectUiState.DownloadingPlan
+        withTimeoutOrNull(firstDownloadWait) {
+            watchAccountRepository.observeState().first { state -> state == WatchAccountState.CONNECTED }
+            refreshWatchData()
+        }
+        connectionState.value = null
+    }
+
+    private fun finish(state: WatchConnectUiState) {
+        trackResult(state.toAnalyticsResult())
+        connectionState.value = state
+    }
+
+    private fun trackResult(result: String) {
+        trackEvent(
+            name = AnalyticsEventNames.WATCH_LINK_FINISHED,
+            params = mapOf(
+                AnalyticsParams.METHOD to lastMethod.analyticsValue,
+                AnalyticsParams.RESULT to result,
+            ),
+        )
+    }
+
+    private fun openLoginOnPhone() {
+        openOnPhone(
+            destination = PhoneDestination.LOGIN,
+            openedState = WatchConnectUiState.PhoneSignedOut(isOpenedOnPhone = true),
+        )
+    }
+
+    private fun openStoreOnPhone() {
+        openOnPhone(
+            destination = PhoneDestination.STORE,
+            openedState = WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = true),
+        )
+    }
+
+    private fun openOnPhone(
+        destination: PhoneDestination,
+        openedState: WatchConnectUiState,
+    ) {
+        connectionJob?.cancel()
+        trackEvent(
+            name = AnalyticsEventNames.OPEN_ON_PHONE_CLICKED,
+            params = mapOf(AnalyticsParams.DESTINATION to destination.analyticsValue),
+        )
+        connectionJob = coroutineScope.launch {
+            connectionState.value = if (openOnPhone(destination)) {
+                openedState
+            } else {
+                WatchConnectUiState.PhoneOutOfReach
+            }
+        }
+    }
+
+    private fun leave() {
+        connectionJob?.cancel()
+        connectionState.value = null
+        trackEvent(
+            name = AnalyticsEventNames.WATCH_LINK_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
+    private fun WatchConnectUiState.toAnalyticsResult(): String = when (this) {
+        is WatchConnectUiState.PhoneSignedOut -> "phone_signed_out"
+        WatchConnectUiState.PhoneOutOfReach -> "phone_out_of_reach"
+        is WatchConnectUiState.PhoneAppMissing -> "phone_app_missing"
+        WatchConnectUiState.CodeExpired -> "code_expired"
+        WatchConnectUiState.AccountWithoutEmail -> "account_without_email"
+        WatchConnectUiState.NoConnection -> "no_connection"
+        else -> "failed"
+    }
+
+    private companion object {
+        const val CODE_GROUP_SIZE = 3
+        const val CONNECTED_RESULT = "connected"
+    }
+}

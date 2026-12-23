@@ -41,6 +41,37 @@
     </plurals>
     <string name="wear_episodes_kicker">EPISODES</string>
     <string name="wear_episodes_on_phone">Listen to the episodes on your phone.</string>
+    <string name="wear_connect_message">The watch uses the Bible Planner account on your phone.</string>
+    <string name="wear_connecting">Getting the account from your phone…</string>
+    <string name="wear_connected_title">Connected</string>
+    <string name="wear_connected_message">Downloading your plan…</string>
+    <string name="wear_phone_signed_out_title">Sign in on your phone</string>
+    <string name="wear_phone_signed_out_message">To use the watch you need to be signed in.</string>
+    <string name="wear_open_on_phone">Open on phone</string>
+    <string name="wear_opened_on_phone">Continue on your phone</string>
+    <string name="wear_phone_far_title">Phone out of reach</string>
+    <string name="wear_use_code">Use a code</string>
+    <string name="wear_try_again">Try again</string>
+    <string name="wear_phone_app_missing_title">Install Bible Planner on your phone</string>
+    <string name="wear_install_on_phone">Install on phone</string>
+    <string name="wear_code_kicker">This watch\'s code</string>
+    <string name="wear_code_message">On your phone, open Profile › Connect watch.</string>
+    <string name="wear_code_expired_title">The code expired</string>
+    <string name="wear_code_expired_message">Get a new one to connect the watch.</string>
+    <string name="wear_new_code">New code</string>
+    <string name="wear_no_email_title">Account with no email</string>
+    <string name="wear_no_email_message">An account with no email can\'t be connected to a watch.</string>
+    <string name="wear_no_connection_title">No connection</string>
+    <string name="wear_connect_no_connection_message">Connect to the internet to continue.</string>
+    <string name="wear_connect_failed_title">Couldn\'t connect</string>
+    <string name="wear_connect_failed_message">Something went wrong. Try again.</string>
+    <string name="wear_session_ended_title">You signed out</string>
+    <string name="wear_session_ended_message">The data on this watch was erased.</string>
+    <string name="wear_session_ended_button">Connect again</string>
+    <plurals name="wear_code_valid_minutes">
+        <item quantity="one">Valid for %1$d minute</item>
+        <item quantity="other">Valid for %1$d minutes</item>
+    </plurals>
     <string name="wear_tile_label">Today\'s reading</string>
     <string name="wear_tile_description">See today\'s reading and mark it as read.</string>
     <string name="wear_connect_account">Connect your account</string>

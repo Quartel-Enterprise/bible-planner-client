@@ -78,7 +78,33 @@
                     android:host="auth-callback"
                     android:scheme="bibleplanner" />
             </intent-filter>
+
+            <!-- "Open on phone" on the watch: WatchPhoneLinkOpener reads them. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="bibleplanner" />
+                <data android:host="login" />
+                <data android:host="plans" />
+            </intent-filter>
         </activity>
+
+        <!-- The paired watch asks for the account here (docs/architecture/wear-app.md). -->
+        <service
+            android:name=".watch.WatchLinkListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+
+                <data
+                    android:host="*"
+                    android:pathPrefix="/watch-link"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

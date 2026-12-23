@@ -1,0 +1,211 @@
+package com.quare.bibleplanner.wear.connect
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.PhonelinkErase
+import androidx.compose.material.icons.filled.TimerOff
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.Text
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiEvent
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
+import com.quare.bibleplanner.wear.R
+import com.quare.bibleplanner.wear.component.EdgeButtonScreen
+import com.quare.bibleplanner.wear.component.IconMessageItem
+import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.ProgressScreen
+
+@Composable
+internal fun WearConnectScreen(
+    uiState: WatchConnectUiState,
+    onEvent: (WatchConnectUiEvent) -> Unit,
+) {
+    when (uiState) {
+        WatchConnectUiState.Loading, WatchConnectUiState.SignedIn -> LoadingScreen()
+
+        WatchConnectUiState.Welcome -> MessageScreen(
+            icon = Icons.Default.AccountCircle,
+            titleRes = R.string.wear_connect_account,
+            messageRes = R.string.wear_connect_message,
+            buttonRes = R.string.wear_connect,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnConnectClick) },
+        )
+
+        WatchConnectUiState.SessionEnded -> MessageScreen(
+            icon = Icons.AutoMirrored.Filled.Logout,
+            titleRes = R.string.wear_session_ended_title,
+            messageRes = R.string.wear_session_ended_message,
+            buttonRes = R.string.wear_session_ended_button,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnConnectClick) },
+        )
+
+        WatchConnectUiState.Connecting -> ProgressScreen(
+            title = stringResource(R.string.wear_connecting),
+            message = null,
+        )
+
+        WatchConnectUiState.DownloadingPlan -> ProgressScreen(
+            title = stringResource(R.string.wear_connected_title),
+            message = stringResource(R.string.wear_connected_message),
+        )
+
+        is WatchConnectUiState.PhoneSignedOut -> PhoneSignedOutScreen(
+            isOpenedOnPhone = uiState.isOpenedOnPhone,
+            onEvent = onEvent,
+        )
+
+        WatchConnectUiState.PhoneOutOfReach -> CodeFallbackScreen(
+            icon = Icons.Default.PhonelinkErase,
+            titleRes = R.string.wear_phone_far_title,
+            messageRes = null,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+        )
+
+        is WatchConnectUiState.PhoneAppMissing -> PhoneAppMissingScreen(
+            isOpenedOnPhone = uiState.isOpenedOnPhone,
+            onEvent = onEvent,
+        )
+
+        is WatchConnectUiState.Code -> WearConnectCodeScreen(uiState)
+
+        WatchConnectUiState.CodeExpired -> MessageScreen(
+            icon = Icons.Default.TimerOff,
+            titleRes = R.string.wear_code_expired_title,
+            messageRes = R.string.wear_code_expired_message,
+            buttonRes = R.string.wear_new_code,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+        )
+
+        WatchConnectUiState.AccountWithoutEmail -> CodeFallbackScreen(
+            icon = Icons.Default.AccountCircle,
+            titleRes = R.string.wear_no_email_title,
+            messageRes = R.string.wear_no_email_message,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+        )
+
+        WatchConnectUiState.NoConnection -> MessageScreen(
+            icon = Icons.Default.CloudOff,
+            titleRes = R.string.wear_no_connection_title,
+            messageRes = R.string.wear_connect_no_connection_message,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+        )
+
+        WatchConnectUiState.Failed -> CodeFallbackScreen(
+            icon = Icons.Default.ErrorOutline,
+            titleRes = R.string.wear_connect_failed_title,
+            messageRes = R.string.wear_connect_failed_message,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+        )
+    }
+}
+
+// Why: once the phone shows its sign-in, what is left to do on the watch is to ask it again.
+@Composable
+private fun PhoneSignedOutScreen(
+    isOpenedOnPhone: Boolean,
+    onEvent: (WatchConnectUiEvent) -> Unit,
+) {
+    MessageScreen(
+        icon = Icons.Default.AccountCircle,
+        titleRes = R.string.wear_phone_signed_out_title,
+        messageRes = R.string.wear_phone_signed_out_message,
+        buttonRes = if (isOpenedOnPhone) R.string.wear_try_again else R.string.wear_open_on_phone,
+        onButtonClick = {
+            onEvent(
+                if (isOpenedOnPhone) WatchConnectUiEvent.OnRetryClick else WatchConnectUiEvent.OnLogInOnPhoneClick,
+            )
+        },
+    )
+}
+
+// Why: with the store open on the phone, what is left to do on the watch is to ask it again once the app is there.
+@Composable
+private fun PhoneAppMissingScreen(
+    isOpenedOnPhone: Boolean,
+    onEvent: (WatchConnectUiEvent) -> Unit,
+) {
+    CodeFallbackScreen(
+        icon = Icons.Default.InstallMobile,
+        titleRes = R.string.wear_phone_app_missing_title,
+        messageRes = null,
+        buttonRes = if (isOpenedOnPhone) R.string.wear_try_again else R.string.wear_install_on_phone,
+        onButtonClick = {
+            onEvent(
+                if (isOpenedOnPhone) WatchConnectUiEvent.OnRetryClick else WatchConnectUiEvent.OnInstallOnPhoneClick,
+            )
+        },
+        onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+    )
+}
+
+@Composable
+private fun MessageScreen(
+    icon: ImageVector,
+    @StringRes titleRes: Int,
+    @StringRes messageRes: Int,
+    @StringRes buttonRes: Int,
+    onButtonClick: () -> Unit,
+) {
+    EdgeButtonScreen(
+        buttonText = stringResource(buttonRes),
+        buttonColors = ButtonDefaults.buttonColors(),
+        isCrownScrollEnabled = true,
+        onButtonClick = onButtonClick,
+    ) {
+        item {
+            IconMessageItem(
+                icon = icon,
+                title = stringResource(titleRes),
+                message = stringResource(messageRes),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CodeFallbackScreen(
+    icon: ImageVector,
+    @StringRes titleRes: Int,
+    @StringRes messageRes: Int?,
+    @StringRes buttonRes: Int,
+    onButtonClick: () -> Unit,
+    onUseCodeClick: () -> Unit,
+) {
+    EdgeButtonScreen(
+        buttonText = stringResource(buttonRes),
+        buttonColors = ButtonDefaults.buttonColors(),
+        isCrownScrollEnabled = true,
+        onButtonClick = onButtonClick,
+    ) {
+        item {
+            IconMessageItem(
+                icon = icon,
+                title = stringResource(titleRes),
+                message = messageRes?.let { stringResource(it) },
+            )
+        }
+        item {
+            CompactButton(
+                onClick = onUseCodeClick,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+            ) {
+                Text(text = stringResource(R.string.wear_use_code))
+            }
+        }
+    }
+}

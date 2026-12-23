@@ -19,4 +19,8 @@ sealed interface WatchTodayUiEvent {
             AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
         )
     }
+
+    data object OnOpenOnPhoneClick : WatchTodayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.OPEN_ON_PHONE_CLICKED)
+    }
 }

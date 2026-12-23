@@ -41,6 +41,37 @@
     </plurals>
     <string name="wear_episodes_kicker">EPISODIOS</string>
     <string name="wear_episodes_on_phone">Escucha los episodios en el teléfono.</string>
+    <string name="wear_connect_message">El reloj usa la cuenta de Bible Planner del teléfono.</string>
+    <string name="wear_connecting">Obteniendo la cuenta del teléfono…</string>
+    <string name="wear_connected_title">Conectado</string>
+    <string name="wear_connected_message">Descargando tu plan…</string>
+    <string name="wear_phone_signed_out_title">Inicia sesión en el teléfono</string>
+    <string name="wear_phone_signed_out_message">Para usar el reloj debes haber iniciado sesión.</string>
+    <string name="wear_open_on_phone">Abrir en el teléfono</string>
+    <string name="wear_opened_on_phone">Continúa en el teléfono</string>
+    <string name="wear_phone_far_title">Teléfono fuera de alcance</string>
+    <string name="wear_use_code">Usar código</string>
+    <string name="wear_try_again">Reintentar</string>
+    <string name="wear_phone_app_missing_title">Instala Bible Planner en el teléfono</string>
+    <string name="wear_install_on_phone">Instalar en el teléfono</string>
+    <string name="wear_code_kicker">Código de este reloj</string>
+    <string name="wear_code_message">En el teléfono, abre Perfil › Conectar reloj.</string>
+    <string name="wear_code_expired_title">El código caducó</string>
+    <string name="wear_code_expired_message">Genera otro para conectar el reloj.</string>
+    <string name="wear_new_code">Nuevo código</string>
+    <string name="wear_no_email_title">Cuenta sin correo</string>
+    <string name="wear_no_email_message">Una cuenta sin correo no se puede conectar a un reloj.</string>
+    <string name="wear_no_connection_title">Sin conexión</string>
+    <string name="wear_connect_no_connection_message">Conéctate a internet para continuar.</string>
+    <string name="wear_connect_failed_title">No se pudo conectar</string>
+    <string name="wear_connect_failed_message">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="wear_session_ended_title">Cerraste sesión</string>
+    <string name="wear_session_ended_message">Los datos de este reloj se borraron.</string>
+    <string name="wear_session_ended_button">Conectar de nuevo</string>
+    <plurals name="wear_code_valid_minutes">
+        <item quantity="one">Válido por %1$d minuto</item>
+        <item quantity="other">Válido por %1$d minutos</item>
+    </plurals>
     <string name="wear_tile_label">Lectura de hoy</string>
     <string name="wear_tile_description">Mira la lectura de hoy y márcala como leída.</string>
     <string name="wear_connect_account">Conecta tu cuenta</string>

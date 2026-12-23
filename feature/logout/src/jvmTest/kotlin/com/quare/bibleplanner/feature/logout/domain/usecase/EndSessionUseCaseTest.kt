@@ -31,6 +31,7 @@ internal class EndSessionUseCaseTest {
     private lateinit var useCase: EndSessionUseCase
     private lateinit var supabaseClient: SupabaseClient
     private lateinit var logoutMarker: RecordingLogoutMarker
+    private lateinit var signOutSteps: MutableList<String>
     private var unregisterCalls = 0
     private var clearLocalDataCalls = 0
 
@@ -57,6 +58,21 @@ internal class EndSessionUseCaseTest {
             assertIs<SessionStatus.NotAuthenticated>(supabaseClient.auth.sessionStatus.value)
             assertTrue(logoutMarker.isMarked)
         }
+
+    @Test
+    fun `GIVEN connected watches WHEN ending the session THEN signs them out before this device leaves`() = runTest {
+        // Given
+        prepareScenario(clearLocalData = {})
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(
+            expected = listOf(WATCHES_STEP, UNREGISTER_STEP),
+            actual = signOutSteps,
+        )
+    }
 
     @Test
     fun `GIVEN the device cannot be unregistered WHEN ending the session THEN still signs out`() = runTest {
@@ -123,6 +139,7 @@ internal class EndSessionUseCaseTest {
         signOutFails: Boolean = false,
     ) {
         logoutMarker = RecordingLogoutMarker()
+        signOutSteps = mutableListOf()
         unregisterCalls = 0
         clearLocalDataCalls = 0
         supabaseClient = createSupabaseClient(
@@ -176,8 +193,10 @@ internal class EndSessionUseCaseTest {
                 clearLocalDataCalls++
                 clearLocalData()
             },
+            signOutWatches = { signOutSteps += WATCHES_STEP },
             unregisterCurrentDevice = {
                 unregisterCalls++
+                signOutSteps += UNREGISTER_STEP
                 unregisterResult
             },
             intentionalLogoutMarker = logoutMarker,
@@ -185,6 +204,8 @@ internal class EndSessionUseCaseTest {
     }
 
     private companion object {
+        const val WATCHES_STEP = "watches"
+        const val UNREGISTER_STEP = "unregister"
         const val SUPABASE_URL = "https://project.supabase.co"
         const val SUPABASE_KEY = "anon-key"
         const val SERVER_ERROR = """{"code":500,"msg":"Internal error"}"""
