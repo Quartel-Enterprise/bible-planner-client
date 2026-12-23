@@ -1,7 +1,9 @@
 import WatchKit
 import WatchShared
+import WidgetKit
 
-/// Sends the marks the server hasn't confirmed once the app is off the screen, where nothing else waits for the network.
+/// Syncs the watch while the app is off the screen, where nothing else waits for the network: the marks the server
+/// hasn't confirmed, and what was read on another device, for the widgets to show it.
 ///
 /// The system decides when each refresh runs, and may never run one for a watch whose face has none of the app's
 /// complications. The marks then go up the next time the app opens.
@@ -9,21 +11,37 @@ enum WatchBackgroundSync {
     static let identifier = "sync"
     private static let firstDelay: TimeInterval = 60
     private static let retryDelay: TimeInterval = 15 * 60
+    /// Only while a widget is in use: without one, nobody sees what the refresh brings.
+    private static let widgetDelay: TimeInterval = 60 * 60
 
     @MainActor
-    static func scheduleIfPending() {
-        guard (try? WatchLifecycle.shared.isSyncPending()) == true else { return }
-        isSyncOwed = true
-        schedule(after: firstDelay)
+    static func scheduleNext() async {
+        if (try? WatchLifecycle.shared.isSyncPending()) == true {
+            isSyncOwed = true
+            schedule(after: firstDelay)
+        } else if await hasWidgets() {
+            schedule(after: widgetDelay)
+        }
     }
 
     /// Asks for the next refresh before syncing, since the system may suspend the app first. A scheduled refresh can't be
-    /// canceled, so the one left after a sync that completed finds nothing owed and asks for no other.
+    /// canceled, so without widgets the one left after a sync that completed finds nothing owed and asks for no other.
     static func run() async {
-        guard isSyncOwed else { return }
-        await schedule(after: retryDelay)
+        let isOwed = isSyncOwed
+        let isInUse = await hasWidgets()
+        guard isOwed || isInUse else { return }
+        await schedule(after: isOwed ? retryDelay : widgetDelay)
         let hasEnded = try? await WatchLifecycle.shared.syncInBackground().boolValue
         if hasEnded == true { isSyncOwed = false }
+        await WatchGlancePublisher.publish()
+    }
+
+    private static func hasWidgets() async -> Bool {
+        await withCheckedContinuation { continuation in
+            WidgetCenter.shared.getCurrentConfigurations { result in
+                continuation.resume(returning: (try? result.get())?.isEmpty == false)
+            }
+        }
     }
 
     /// Kept on disk: the refresh may start the app again, with no memory of the marks it left behind.

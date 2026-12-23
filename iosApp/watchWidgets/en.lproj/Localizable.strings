@@ -1,0 +1,5 @@
+"widget_name" = "Today’s reading";
+"widget_description" = "See today’s reading and mark it as read.";
+"connect_account" = "Connect your account";
+"connect_account_note" = "Tap to see today’s reading.";
+"Mark as read" = "Mark as read";

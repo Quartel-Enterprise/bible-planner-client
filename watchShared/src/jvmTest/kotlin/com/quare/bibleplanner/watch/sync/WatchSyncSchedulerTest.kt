@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.watch.sync
 
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,9 +15,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class WatchSyncSchedulerTest {
+    private val firstRetryDelay = 30.seconds
     private val isOnline = MutableStateFlow(true)
     private var syncCount = 0
     private var sync: suspend () -> SyncOnceResult = { SyncOnceResult.COMPLETED }
@@ -177,6 +180,110 @@ internal class WatchSyncSchedulerTest {
             assertTrue(scheduler.isPending)
             assertEquals(0, currentTime)
         }
+
+    @Test
+    fun `GIVEN nothing pending WHEN a refresh is requested THEN it syncs once`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        scheduler.requestUnlessPending()
+        runCurrent()
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync under way WHEN a refresh is requested THEN the sync goes on until it ends`() = runTest {
+        // Given
+        val syncEnd = CompletableDeferred<SyncOnceResult>()
+        sync = { syncEnd.await() }
+        prepareScenario()
+        scheduler()
+        runCurrent()
+
+        // When
+        scheduler.requestUnlessPending()
+        runCurrent()
+        syncEnd.complete(SyncOnceResult.COMPLETED)
+        runCurrent()
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync just requested WHEN a refresh is requested at once THEN only one sync runs`() = runTest {
+        // Given
+        prepareScenario()
+        scheduler()
+
+        // When
+        scheduler.requestUnlessPending()
+        runCurrent()
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync waiting to try again WHEN a refresh is requested THEN it keeps the time of its next try`() =
+        runTest {
+            // Given
+            sync = { if (syncCount == 1) SyncOnceResult.FAILED else SyncOnceResult.COMPLETED }
+            prepareScenario()
+            scheduler()
+            advanceTimeBy(firstRetryDelay - 1.seconds)
+
+            // When
+            scheduler.requestUnlessPending()
+            runCurrent()
+            val countBeforeRetry = syncCount
+            advanceTimeBy(2.seconds)
+
+            // Then
+            assertEquals(1, countBeforeRetry)
+            assertEquals(2, syncCount)
+            assertFalse(scheduler.isPending)
+        }
+
+    @Test
+    fun `GIVEN a sync waiting for the network WHEN a refresh is requested THEN one sync runs once online`() = runTest {
+        // Given
+        isOnline.value = false
+        prepareScenario()
+        scheduler()
+        runCurrent()
+
+        // When
+        scheduler.requestUnlessPending()
+        isOnline.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(1, syncCount)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync that ended WHEN a refresh is requested THEN another one runs`() = runTest {
+        // Given
+        prepareScenario()
+        scheduler.requestUnlessPending()
+        runCurrent()
+
+        // When
+        scheduler.requestUnlessPending()
+        runCurrent()
+
+        // Then
+        assertEquals(2, syncCount)
+        assertFalse(scheduler.isPending)
+    }
 
     private fun TestScope.prepareScenario() {
         scheduler = WatchSyncScheduler(

@@ -7,6 +7,7 @@ struct WatchApp: App {
 
     init() {
         WatchKoinKt.initializeKoinForWatch()
+        WatchGlancePublisher.start()
     }
 
     var body: some Scene {
@@ -17,7 +18,7 @@ struct WatchApp: App {
             // A lowered wrist leaves the app inactive, still on screen, so only the background counts as leaving it.
             if phase == .background {
                 try? WatchLifecycle.shared.onBackgrounded()
-                WatchBackgroundSync.scheduleIfPending()
+                Task { await WatchBackgroundSync.scheduleNext() }
             } else {
                 try? WatchLifecycle.shared.onForegrounded()
             }

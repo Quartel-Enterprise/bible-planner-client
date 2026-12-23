@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.watch.di
 
+import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleStaleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.watch.startup.InitializeWatchContent
 import com.quare.bibleplanner.watch.sync.WatchSyncScheduler
@@ -20,4 +21,5 @@ internal val watchAppModule: Module = module {
             networkConnectivityObserver = get(),
         )
     }.bind<ScheduleWatchSync>()
+    single<ScheduleStaleWatchSync> { ScheduleStaleWatchSync(get<WatchSyncScheduler>()::requestUnlessPending) }
 }

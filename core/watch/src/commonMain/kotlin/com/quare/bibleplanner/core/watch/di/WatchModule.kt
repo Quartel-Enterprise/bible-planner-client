@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -39,6 +40,7 @@ val watchModule = module {
     factoryOf(::WatchDayPassagesMapper)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchGlancePresenter)
+    factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
 }
