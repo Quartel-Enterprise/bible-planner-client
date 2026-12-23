@@ -63,7 +63,7 @@ internal class PairedAppleWatchListener(
         reply: (Map<Any?, *>) -> Unit,
     ) {
         applicationScope.launch(Dispatchers.Main) {
-            val endBackgroundTask = beginBackgroundTask()
+            val endBackgroundTask = createBackgroundTask()
             try {
                 val answer = withTimeoutOrNull(answerTimeLimit) { createReply(code) } ?: WatchLinkPhoneReply.FAILED.name
                 reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to answer))
@@ -73,7 +73,7 @@ internal class PairedAppleWatchListener(
         }
     }
 
-    private fun beginBackgroundTask(): () -> Unit {
+    private fun createBackgroundTask(): () -> Unit {
         var task = UIBackgroundTaskInvalid
         val end = {
             if (task != UIBackgroundTaskInvalid) UIApplication.sharedApplication.endBackgroundTask(task)
