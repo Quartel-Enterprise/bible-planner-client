@@ -480,6 +480,7 @@ internal class WatchTodayPresenterTest {
                 updateLock = ReadStatusUpdateLock(),
             ),
             scheduleWatchSync = { scheduledSyncs++ },
+            openOnPhone = { true },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf<WatchTodayUiAction>().also { collected ->
