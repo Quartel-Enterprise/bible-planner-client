@@ -9,7 +9,6 @@ internal class SetReadingReminderEnabledUseCase(
     private val scheduler: ReadingReminderScheduler,
 ) : SetReadingReminderEnabled {
     override suspend fun invoke(isEnabled: Boolean) {
-        repository.setEnabled(isEnabled)
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setEnabled(isEnabled) }
     }
 }

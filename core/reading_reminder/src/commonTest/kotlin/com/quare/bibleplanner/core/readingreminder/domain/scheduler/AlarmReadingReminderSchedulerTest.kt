@@ -484,6 +484,50 @@ internal class AlarmReadingReminderSchedulerTest {
     }
 
     @Test
+    fun `GIVEN an hour already past being stored WHEN the phone wakes up meanwhile THEN waits for tomorrow`() =
+        runTest {
+            // Given
+            prepareScenario(
+                now = december(
+                    day = 10,
+                    hour = 10,
+                ),
+            )
+            turnOn()
+            moveReminderTo(hour = 12)
+            clock.dateTime = december(
+                day = 10,
+                hour = 11,
+            )
+
+            // When
+            val change = launch {
+                scheduler.changeSettings {
+                    repository.setTime(
+                        LocalTime(
+                            hour = 10,
+                            minute = 30,
+                        ),
+                    )
+                    delay(decisionTime)
+                }
+            }
+            val wakeUp = launch { scheduler.onWakeUp() }
+            joinAll(change, wakeUp)
+
+            // Then
+            assertTrue(shownReminders.isEmpty())
+            assertEquals(
+                december(
+                    day = 11,
+                    hour = 10,
+                    minute = 30,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    @Test
     fun `GIVEN the reminder of today already shown WHEN moving it later today THEN does not remind again that date`() =
         runTest {
             // Given
@@ -955,26 +999,25 @@ internal class AlarmReadingReminderSchedulerTest {
         }
 
     private suspend fun turnOn() {
-        repository.setEnabled(true)
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setEnabled(true) }
     }
 
     private suspend fun turnOff() {
-        repository.setEnabled(false)
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setEnabled(false) }
     }
 
     private suspend fun moveReminderTo(
         hour: Int,
         minute: Int = 0,
     ) {
-        repository.setTime(
-            LocalTime(
-                hour = hour,
-                minute = minute,
-            ),
-        )
-        scheduler.onSettingsChange()
+        scheduler.changeSettings {
+            repository.setTime(
+                LocalTime(
+                    hour = hour,
+                    minute = minute,
+                ),
+            )
+        }
     }
 
     private fun december(

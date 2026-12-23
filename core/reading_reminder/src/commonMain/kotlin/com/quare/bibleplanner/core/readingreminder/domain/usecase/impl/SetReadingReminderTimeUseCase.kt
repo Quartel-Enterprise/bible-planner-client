@@ -14,8 +14,7 @@ internal class SetReadingReminderTimeUseCase(
     override suspend fun invoke(time: LocalTime) {
         // Why: the iPhone's sheet has no confirm button, so it saves the time on the wheel as it closes.
         withContext(NonCancellable) {
-            repository.setTime(time)
-            scheduler.onSettingsChange()
+            scheduler.changeSettings { repository.setTime(time) }
         }
     }
 }

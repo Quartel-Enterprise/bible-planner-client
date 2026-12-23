@@ -46,7 +46,8 @@ class PlannedReadingReminderScheduler(
     private val mutex = Mutex()
     private var appliedSettings: ReadingReminderSettingsModel? = null
 
-    override suspend fun onSettingsChange() {
+    override suspend fun changeSettings(change: suspend () -> Unit) {
+        change()
         planAgain()
     }
 

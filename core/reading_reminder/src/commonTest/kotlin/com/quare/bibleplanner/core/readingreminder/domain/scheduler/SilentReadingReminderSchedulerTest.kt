@@ -8,15 +8,15 @@ internal class SilentReadingReminderSchedulerTest {
     private val scheduler = SilentReadingReminderScheduler()
 
     @Test
-    fun `GIVEN a platform without a reminder WHEN the settings change THEN nothing happens`() = runTest {
+    fun `GIVEN a platform without a reminder WHEN the settings change THEN still stores the change`() = runTest {
         // Given
-        val change = suspend { scheduler.onSettingsChange() }
+        var isStored = false
 
         // When
-        val result = runCatching { change() }
+        scheduler.changeSettings { isStored = true }
 
         // Then
-        assertTrue(result.isSuccess)
+        assertTrue(isStored)
     }
 
     @Test

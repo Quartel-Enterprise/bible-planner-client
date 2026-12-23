@@ -428,10 +428,9 @@ internal class PlannedReadingReminderSchedulerTest {
     fun `GIVEN no app open WHEN the settings change THEN plans once with them and returns`() = runTest {
         // Given
         prepareScenario(unreadDates = listOf(today, tomorrow))
-        repository.setTime(evening)
 
         // When
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setTime(evening) }
 
         // Then
         assertEquals(
@@ -448,15 +447,12 @@ internal class PlannedReadingReminderSchedulerTest {
     }
 
     @Test
-    fun `GIVEN no app open WHEN the reminder was turned off THEN removes what was planned`() = runTest {
+    fun `GIVEN no app open WHEN the reminder is turned off THEN removes what was planned`() = runTest {
         // Given
-        prepareScenario(
-            unreadDates = listOf(today, tomorrow),
-            isEnabled = false,
-        )
+        prepareScenario(unreadDates = listOf(today, tomorrow))
 
         // When
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setEnabled(false) }
 
         // Then
         assertEquals(
