@@ -52,7 +52,9 @@ struct EpisodeWatchStageSlot: View {
             #if os(iOS)
             .modifier(EpisodeMinimizeDragModifier(isDragEnabled: isMinimizeDraggable))
             #endif
-            .onChange(of: state.shareLinkAtPosition, initial: true) { _, link in positionLink.url = link }
+            .onChange(of: hasMenu ? state.shareLinkAtPosition : nil, initial: true) { _, link in
+                positionLink.url = link
+            }
     }
 }
 
