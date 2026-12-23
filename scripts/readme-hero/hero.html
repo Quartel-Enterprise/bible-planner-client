@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
   The README's opening image (scripts/readme-hero/generate.sh): the same reading plan on the native UIs, each in its
-  device. compose.mjs fills the {{…}} slots (the theme and the captures' file URLs), writes the page next to the
-  captures and photographs it. Transparent around the devices, so it sits on GitHub's page in either theme.
+  device, and the day's reading on the watch. compose.mjs fills the {{…}} slots (the theme and the captures' file
+  URLs), writes the page next to the captures and photographs it. Transparent around the devices, so it sits on
+  GitHub's page in either theme.
 -->
 <html data-theme="{{theme}}">
 <head>
@@ -86,6 +87,24 @@
   }
   .android-status svg { width: 34px; height: 11px; }
 
+  /*
+    The watches, both dark only: a case around each screen, under the Mac's caption and left of the browser. They share
+    the row, so one alone is drawn larger and the second one takes its place without moving anything else.
+  */
+  .watches {
+    position: absolute; left: 480px; top: 456px; width: 212px; display: flex; justify-content: center;
+    align-items: flex-end; gap: 8px; z-index: 2;
+  }
+  .watch { position: static; flex: 1 1 0; max-width: 150px; gap: 10px; }
+  .watch .case {
+    width: 100%; padding: 5px; background: #0b0b0c; box-shadow: 0 0 0 1.5px #3a3a3e, 0 16px 30px rgba(0, 0, 0, 0.45);
+  }
+  .watch .case img { display: block; width: 100%; }
+  .watch .caption { white-space: nowrap; }
+  .wear .case, .wear .case img { border-radius: 50%; }
+  .applewatch .case { border-radius: 26px; }
+  .applewatch .case img { border-radius: 21px; }
+
   /* The devices compose.mjs found no captures for */
   {{missing}}
 </style>
@@ -129,6 +148,17 @@
       </div>
     </div>
     <div class="caption"><b>Android</b><span>Jetpack Compose<br>Material 3 Expressive</span></div>
+  </div>
+
+  <div class="watches">
+    <div class="device watch wear">
+      <div class="case"><img id="wear" alt="" src="{{captures}}/wear-dark.png"></div>
+      <div class="caption"><b>Wear OS</b><span>Compose</span></div>
+    </div>
+    <div class="device watch applewatch">
+      <div class="case"><img id="watch" alt="" src="{{captures}}/watch-dark.png"></div>
+      <div class="caption"><b>Apple Watch</b><span>SwiftUI</span></div>
+    </div>
   </div>
 </body>
 </html>
