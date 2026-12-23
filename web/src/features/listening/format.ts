@@ -15,6 +15,7 @@ const unavailableKeys: ReadonlySet<string> = new Set<ListeningUnavailableKey>([
   'version_unavailable',
   'audio_unavailable',
   'narration_paused',
+  'limit_reached',
 ])
 
 /** Why the chapter can't play, or null while it can. */
@@ -24,7 +25,8 @@ export function unavailableKey(status: string): ListeningUnavailableKey | null {
 
 /*
  * Why: the way out of an unavailable chapter, the action the ViewModel takes for "unavailable_action": signing in, or
- * trying again. Another version, or next month's budget, is the only way out of the other two, so they have none.
+ * trying again. Another version, next month's budget or tomorrow's free chapter is the only way out of the others, so
+ * they have none.
  */
 export function unavailableActionText(key: ListeningUnavailableKey, strings: ListeningMessages): string | null {
   if (key === 'needs_sign_in') return strings.signIn

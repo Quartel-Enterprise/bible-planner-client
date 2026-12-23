@@ -184,6 +184,10 @@ object AnalyticsEventNames {
     const val DEVICE_RENAMED = "device_renamed"
     const val DEVICE_RENAME_CANCELLED = "device_rename_cancelled"
     const val RENAME_DEVICE_CLICKED = "rename_device_clicked"
+    const val WATCH_CONNECT_SUBMITTED = "watch_connect_submitted"
+    const val WATCH_CONNECTED = "watch_connected"
+    const val WATCH_CONNECT_FAILED = "watch_connect_failed"
+    const val WATCH_CONNECT_DISMISSED = "watch_connect_dismissed"
 
     const val RATE_APP_STORE_CLICKED = "rate_app_store_clicked"
     const val RATE_APP_STORE_DISMISSED = "rate_app_store_dismissed"

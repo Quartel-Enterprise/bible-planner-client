@@ -1,5 +1,5 @@
 {
-  "path": ["core", "feature", "shared", "androidApp", "iosApp"],
+  "path": ["core", "feature", "shared", "androidApp", "wearApp", "iosApp"],
   "format": ["kotlin", "swift"],
   "minTokens": 70,
   "ignore": [

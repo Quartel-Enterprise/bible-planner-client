@@ -64,12 +64,21 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`. Right after a
   sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
   10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
-  the account's data yet. The pulls of a session take turns, so the `CONNECTED` one still covers what changed meanwhile.
+  the account's data yet. All pulls take turns (a session's and `SyncOnce`'s), so the
+  `CONNECTED` one still covers what changed meanwhile.
   That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
   `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts
   sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note
   ("Bringing your data…", then "All set"), shown only once it has lasted a second, which each UI draws in its root
   snackbar's place.
+- **One shot** — `SyncOnce` pushes what is pending and then pulls every registered `Synchronizer` once, without
+  realtime, for a process that is only awake for a moment (a watch's Tile, a background refresh). It returns
+  `COMPLETED`, `FAILED` (worth a retry: a push or a pull failed, the session couldn't load or refresh, or the account
+  changed halfway) or `NOT_SIGNED_IN`. It doesn't seed, change `InitialSyncStatus` or check the network: whoever
+  schedules it asks for a connection. Note drawings go up but don't come down (`NoteDrawingSynchronizer` downloads
+  them in its push loop), and an avatar that fails to upload stays pending without failing the call. The Supabase
+  client drops its session in the background, where a request would go out as anonymous and get an empty list, so it
+  prepares the session first (`BackgroundSession` in `core/user`).
 - **Realtime** — `observeRealtime` applies live inserts and updates.
   Remote stores take the injected `Realtime`, never `supabaseClient.realtime`: Koin binds it to
   `SerializedRemovalRealtime`, which removes channels one at a time to work around supabase-kt#1414 (concurrent
@@ -97,3 +106,13 @@ A verse note's drawing is the one synced thing that isn't a row: its strokes are
 the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`
 (`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't
 upload never holds the notes back. The format is in [note-drawing-format.md](note-drawing-format.md).
+
+### Watch link
+
+`core/watch_link` connects a watch to an account without a password, through the `watch-link-*` edge functions of the
+`bible-planner-api` repo. The watch calls `StartWatchLink` and shows the code it gets, then `AwaitWatchLinkConnection`,
+which polls until the code is approved and signs the watch in with a session of its own (`verifyEmailOtp`), so it
+reaches `ObserveAuthenticatedSession` as any login does. The signed in phone, computer or browser approves the typed
+code with `ApproveWatchLink` (`feature/connect_watch`). The token is handed out once: a sign-in that fails for a
+passing reason is tried again with the same token, never by asking for another. The server only gives a code to a
+watch, so `GetCurrentDevice` has to report the platform as `wearos` or `watchos`.

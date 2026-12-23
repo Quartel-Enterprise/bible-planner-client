@@ -75,6 +75,11 @@ moduleGraphAssert {
         ":android:feature:.* -X> :android:feature:.*",
         ":(?!(android:|androidApp )).* -X> :android:.*",
         ":android:.* -X> :shared",
+        // The watch app (docs/architecture/wear-app.md) takes only what it uses from core. What it must not ship
+        // through another module is caught by :wearApp:checkForbiddenDependencies, which sees the whole classpath.
+        ":wearApp -X> :shared",
+        ":wearApp -X> :feature:.*",
+        ":wearApp -X> :core:provider:(ads|billing|koin)",
     )
 }
 
