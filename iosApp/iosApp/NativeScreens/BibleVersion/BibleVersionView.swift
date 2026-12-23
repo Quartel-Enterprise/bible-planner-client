@@ -292,6 +292,11 @@ private struct BibleVersionRow: View {
                         ))
                         .font(.caption)
                         .foregroundStyle(statusColor(download))
+                        if bible.isWaitingForDownload {
+                            Text(strings.text("waiting_for_download"))
+                                .font(.caption)
+                                .foregroundStyle(Color.accentColor)
+                        }
                         if let progress = download.progress {
                             ProgressView(value: progress)
                                 .tint(download == .paused(progress: progress) ? Color.secondary : Color.accentColor)

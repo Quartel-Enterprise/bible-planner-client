@@ -49,14 +49,28 @@ describe('BibleVersionContent', () => {
     expect(screen.getByRole('radio', { name: /King James Version/ }).getAttribute('aria-checked')).toBe('false')
   })
 
-  it('selects another version, but not the selected one again', () => {
+  it('marks only the version picked on another device, which waits for its download', () => {
+    const waiting = aVersion({ id: 'KJV', name: 'King James Version', isWaitingForDownload: true })
+    render(
+      <BibleVersionContent
+        state={aState({ groups: [{ language: 'en', versions: [aVersion(), waiting] }] })}
+        events={fakeEvents()}
+      />,
+    )
+
+    const message = 'Chosen on another device. Used here once downloaded.'
+    expect(within(rowOf('King James Version')).getByText(message)).toBeTruthy()
+    expect(screen.getAllByText(message)).toHaveLength(1)
+  })
+
+  it('sends every pick once, the selected version included, as the apps do', () => {
     const events = fakeEvents()
     render(<BibleVersionContent state={aState()} events={events} />)
 
     fireEvent.click(screen.getByRole('radio', { name: /Almeida Corrigida Fiel/ }))
     fireEvent.click(screen.getByRole('radio', { name: /King James Version/ }))
 
-    expect(events.handleSelect.mock.calls).toEqual([['KJV']])
+    expect(events.handleSelect.mock.calls).toEqual([['ACF'], ['KJV']])
   })
 
   it('offers the actions each download state allows', () => {
