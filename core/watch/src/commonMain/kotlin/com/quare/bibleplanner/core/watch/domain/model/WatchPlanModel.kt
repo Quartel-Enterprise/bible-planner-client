@@ -11,8 +11,10 @@ data class WatchPlanModel(
     val weeks: List<WeekPlanModel>,
     val status: PlanStatus,
 ) {
+    // Why: the selected plan can change, here or on another device, while a day of the previous one is open.
     fun findDay(day: PlanDayLocationModel): DayModel? = weeks
-        .find { week -> week.number == day.weekNumber }
+        .takeIf { day.readingPlanType == readingPlanType }
+        ?.find { week -> week.number == day.weekNumber }
         ?.days
         ?.find { planDay -> planDay.number == day.dayNumber }
 }

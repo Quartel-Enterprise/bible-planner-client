@@ -18,7 +18,7 @@ internal class TrackWatchScreenUseCaseTest {
 
         // Then
         assertEquals(
-            expected = listOf(
+            expected = listOf<Pair<String, Map<String, Any>>>(
                 "screen_view" to mapOf(
                     "screen_name" to "watch_day",
                     "screen_class" to "screen",
