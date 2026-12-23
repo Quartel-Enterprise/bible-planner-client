@@ -36,8 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanStatus
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
 import kotlin.math.abs
 import kotlin.math.round

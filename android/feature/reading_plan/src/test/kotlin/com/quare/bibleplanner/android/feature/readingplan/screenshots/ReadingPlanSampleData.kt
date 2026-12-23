@@ -4,13 +4,13 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.model.plan.PlanDayRef
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanDayRef
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanStatus
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
