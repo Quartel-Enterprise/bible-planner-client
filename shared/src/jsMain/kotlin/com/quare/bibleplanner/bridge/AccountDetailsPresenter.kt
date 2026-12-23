@@ -42,7 +42,7 @@ class JsAccountInfo internal constructor(
     val createdDate: String?,
 )
 
-// Why: formFactor is "phone", "tablet", "computer" or "unknown".
+// Why: formFactor is "phone", "tablet", "computer", "watch" or "unknown".
 class JsDevice internal constructor(
     val id: String,
     val name: String,

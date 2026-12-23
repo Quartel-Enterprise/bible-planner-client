@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.readingplan.domain.model
+package com.quare.bibleplanner.core.model.plan
 
 data class PlanStatus(
     val mode: PlanMode,

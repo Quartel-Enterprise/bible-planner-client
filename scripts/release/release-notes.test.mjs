@@ -622,6 +622,16 @@ describe("the release workflow", () => {
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
   });
 
+  test("submits for review on Linux, without the binary, so no macOS runner holds a submission", () => {
+    for (const [name, lane] of [["ios-submit", "fastlane ios submit"], ["macos-submit", "fastlane mac submit"]]) {
+      assert.match(jobs[name], /\n    runs-on: ubuntu-latest\n/, name);
+      assert.equal(jobs[name].includes("download-artifact"), false, name);
+      // The lane takes the build to submit from version.xcconfig, so the run's version has to be on it first.
+      const bump = jobs[name].indexOf('./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"');
+      assert.ok(bump >= 0 && bump < jobs[name].indexOf(lane), `${name} bumps the version before the lane reads it`);
+    }
+  });
+
   test("refreshes the Play listing's screenshots only when a completed production rollout asks for them", () => {
     const job = jobs["android-screenshots"];
     assert.match(workflow, /\n      screenshots:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
