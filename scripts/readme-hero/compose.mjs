@@ -20,17 +20,21 @@ const QUALITY = 90
 const template = await readFile(join(import.meta.dirname, 'hero.html'), 'utf8')
 const favicon = pathToFileURL(resolve(import.meta.dirname, '../../shared/icons/bible_planner_logo.png'))
 
-// The device each capture goes in (hero.html's classes). generate.sh refuses to draw without all of them; run by hand,
-// this leaves out a device whose captures aren't there, for a draft on a machine that can't make them all.
-const DEVICES = { android: 'android', ios: 'iphone', mac: 'mac', web: 'web' }
+// The device each capture goes in (hero.html's classes). generate.sh refuses to draw without all of them but the Apple
+// Watch, which has no capture yet; run by hand, this leaves out a device whose captures aren't there, for a draft on a
+// machine that can't make them all.
+const DEVICES = { android: 'android', ios: 'iphone', mac: 'mac', web: 'web', wear: 'wear', watch: 'applewatch' }
+// The watches' screens are dark in either theme.
+const DARK_ONLY = ['wear', 'watch']
 
 async function missingDevices(theme) {
   const missing = []
   for (const [platform, device] of Object.entries(DEVICES)) {
+    const file = `${platform}-${DARK_ONLY.includes(platform) ? 'dark' : theme}.png`
     try {
-      await access(join(captures, `${platform}-${theme}.png`))
+      await access(join(captures, file))
     } catch {
-      console.warn(`No ${platform}-${theme}.png: the ${platform} device is left out`)
+      console.warn(`No ${file}: the ${platform} device is left out`)
       missing.push(`.${device}`)
     }
   }

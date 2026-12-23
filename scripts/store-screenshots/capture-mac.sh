@@ -15,7 +15,8 @@
 #
 # The app takes this Mac's screen for the whole run, about ten seconds per capture: leave the keyboard and mouse alone
 # until it ends. The run stops at the first capture when the window is on a display that isn't Retina, whose captures
-# the art would blur.
+# the art would blur, or still in full screen, where the system opens it while the app in front is in full screen and
+# which the app leaves by itself (StoreScreenshotsRun).
 
 set -euo pipefail
 
@@ -151,6 +152,11 @@ while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
             height="$(sips -g pixelHeight "$capture" | awk '/pixelHeight/ { print $2 }')"
             if [ "${width:-0}" -lt "$RETINA_WIDTH" ]; then
                 echo "❌ The Mac capture is ${width:-no} px wide and the art takes $RETINA_WIDTH: its display isn't Retina"
+                exit 1
+            fi
+            if [ "$width" -gt "$RETINA_WIDTH" ]; then
+                echo "❌ The Mac capture is $width px wide and the art takes $RETINA_WIDTH: the window is in full" \
+                    "screen, where macOS opens it while the app in front is. Take that app out of it and run this again"
                 exit 1
             fi
             if [ "${height:-0}" -lt "$RETINA_MIN_HEIGHT" ]; then

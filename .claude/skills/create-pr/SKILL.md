@@ -265,19 +265,20 @@ user.
 #### The README's image
 
 `README.md` opens with an image of the reading plan of the sample reading on Android, the iPhone, the
-Mac and the web (see [The README image](../../../docs/store-listing-screenshots.md#the-readme-image)).
-Once the tests pass, decide whether the branch visibly changes something that image shows (the
-reading plan screen, the theme, the bottom bar or sidebar around it, the sample reading). If it does,
+Mac and the web, and of its reading of the day on the Wear OS watch (see
+[The README image](../../../docs/store-listing-screenshots.md#the-readme-image)). Once the tests
+pass, decide whether the branch visibly changes something that image shows (the reading plan screen,
+the watch's Today, the theme, the bottom bar or sidebar around it, the sample reading). If it does,
 refresh it in this same pull request:
 
 ```bash
 ./scripts/heavy-check.sh ./scripts/readme-hero/generate.sh
 ```
 
-`generate.sh` draws the image only when `build/outputs/readme-hero/` holds the captures of all four
+`generate.sh` draws the image only when `build/outputs/readme-hero/` holds the captures of all five
 platforms, and a fresh worktree has none. So capture only the platforms the change reaches
 (`READMEHERO_CAPTURES=android,web`) only when this checkout already has the others' captures from
-the current `main`; otherwise capture all four, as above.
+the current `main`; otherwise capture all five, as above.
 
 Either way, add one line to the description of step 8 saying which: "The README's image is
 refreshed (Android, web)" or "The README's image doesn't show this change".
