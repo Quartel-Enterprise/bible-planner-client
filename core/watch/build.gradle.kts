@@ -40,9 +40,6 @@ kotlin {
             implementation(libs.supabase.auth)
             implementation(libs.supabase.realtime)
 
-            // Logging
-            implementation(libs.kermit)
-
             // DataStore
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)
