@@ -14,11 +14,13 @@ Tap on the close button of the mini player.
 `feature/read/.../presentation/listening/miniplayer/ListeningMiniPlayerViewModel.kt` (the mini player over every other
 screen) — `ReadListeningUiEvent.OnCloseClick`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `WatchListeningUiEvent.OnStopClick`.
+
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `surface` | string | `mini_player` | Where the control was used: `mini_player` (the bar over the reader, or over any other screen while a chapter plays) \| `player` (the expanded player sheet) |
+| `surface` | string | `mini_player` | Where the control was used: `mini_player` (the bar over the reader, or over any other screen while a chapter plays) \| `player` (the expanded player sheet) \| `watch_player` (the Wear OS app) |
 
 ## Notes
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +26,7 @@ import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiEvent
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
+import com.quare.bibleplanner.wear.component.IconCompactButton
 import com.quare.bibleplanner.wear.component.IconMessageItem
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.ProgressScreen
@@ -109,6 +111,13 @@ private fun ChapterScreen(
             items = verses,
             key = WatchVerseModel::number,
         ) { verse -> VerseText(verse) }
+        item {
+            IconCompactButton(
+                icon = Icons.Default.Headphones,
+                text = stringResource(R.string.wear_listen_to_chapter),
+                onClick = { onEvent(WatchReaderUiEvent.OnListenClick) },
+            )
+        }
         state.nextPassage?.let { nextPassage ->
             item {
                 CompactButton(

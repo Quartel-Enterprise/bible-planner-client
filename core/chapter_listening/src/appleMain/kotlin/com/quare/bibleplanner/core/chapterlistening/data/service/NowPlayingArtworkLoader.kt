@@ -50,7 +50,7 @@ internal class NowPlayingArtworkLoader(
         requestedUrl = requested.url
         val url = NSURL.URLWithString(requested.url) ?: return
         val dataTask = NSURLSession.sharedSession.dataTaskWithURL(url) { data, response, _ ->
-            val statusCode = (response as? NSHTTPURLResponse)?.statusCode
+            val statusCode = (response as? NSHTTPURLResponse)?.statusCode?.toLong()
             // Why: an exception escaping this block crashes the app; a picture that fails to decode is left out.
             val artwork = data
                 ?.takeIf { statusCode in successfulStatusCodes }

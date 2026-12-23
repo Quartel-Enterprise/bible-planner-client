@@ -28,6 +28,7 @@ internal class OpenOnIphone(
     private fun PhoneDestination.toUrlOrNull(): String? = when (this) {
         PhoneDestination.LOGIN -> WatchPhoneChannel.LOGIN_URL
         PhoneDestination.PLANS -> WatchPhoneChannel.PLANS_URL
+        PhoneDestination.PRO -> WatchPhoneChannel.PRO_URL
         PhoneDestination.STORE -> null
     }
 }

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.data.catalog.createAppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.source.BillingCustomerInfoSource
@@ -16,7 +17,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePur
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBillingMobileUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBillingUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserMobileUseCase
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatusUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression

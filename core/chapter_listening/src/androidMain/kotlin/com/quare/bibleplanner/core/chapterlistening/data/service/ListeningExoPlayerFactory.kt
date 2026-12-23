@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
+import com.quare.bibleplanner.core.utils.isRunningOnWatch
 
 /*
  * Why: ExoPlayer owns audio focus and the wake lock (unplugged headphones are the session's, which
@@ -34,4 +35,6 @@ internal fun createListeningExoPlayer(context: Context): ExoPlayer = ExoPlayer
             .build(),
         true,
     ).setWakeMode(C.WAKE_MODE_LOCAL)
+    // Why: a watch plays media only on headphones, or on its speaker once the person picks it; Wear OS asks for this.
+    .setSuppressPlaybackOnUnsuitableOutput(isRunningOnWatch)
     .build()

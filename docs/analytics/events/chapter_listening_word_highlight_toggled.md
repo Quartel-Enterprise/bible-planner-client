@@ -12,6 +12,8 @@ Tap on the word highlight switch of the expanded player.
 
 `feature/read/.../presentation/listening/player/ChapterListeningPlayerViewModel.kt` — `OnWordHighlightToggle`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnWordHighlightToggle`.
+
 ## Parameters
 
 | Name | Type | Example | Description |

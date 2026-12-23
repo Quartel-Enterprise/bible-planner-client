@@ -135,7 +135,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 The watch apps have their own screens and routes: `WearNavigationRoot` on Wear OS and `WatchHomeView` on the Apple Watch
 log the page or route on screen through `TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_connect`,
 logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `watch_today`,
-`watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`).
+`watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`, `watch_listening`).
 
 ### NavKey → screen_name / screen_class mapping
 
@@ -381,6 +381,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [chapter_listening_unlock_clicked](events/chapter_listening_unlock_clicked.md) | P1 | Listening |
 | [chapter_listening_finish_offer_dismissed](events/chapter_listening_finish_offer_dismissed.md) | P2 | Listening |
 | [chapter_listening_back_to_verse_clicked](events/chapter_listening_back_to_verse_clicked.md) | P2 | Listening |
+| [watch_audio_output_clicked](events/watch_audio_output_clicked.md) | P2 | Listening |
 
 ### Episodes
 

@@ -1,12 +1,17 @@
 package com.quare.bibleplanner.watch.di
 
 import androidx.room3.RoomDatabase
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.io.files.Path
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -18,9 +23,15 @@ internal class WatchModulesTest {
     private val watchPlatformTypes: List<KClass<*>> = listOf(
         LanguageProvider::class,
         RoomDatabase.Builder::class,
+        WatchAudioOutput::class,
+        OpenOnPhone::class,
+        RequestPhoneApproval::class,
     )
 
-    // The arguments the definitions write in line.
+    // The watch only streams the episodes, so nothing in it asks for the coordinator of their downloads.
+    private val phoneOnlyTypes: List<KClass<*>> = listOf(EpisodeDownloadKeeper::class)
+
+    // The arguments the definitions write in line, and the day a screen hands to its presenter.
     private val inlineTypes: List<KClass<*>> = listOf(
         Boolean::class,
         Functions.Config::class,
@@ -28,10 +39,9 @@ internal class WatchModulesTest {
         HttpClientEngine::class,
         CoroutineDispatcher::class,
         CoroutineScope::class,
+        Path::class,
+        PlanDayLocationModel::class,
     )
-
-    // The screen showing a presenter hands it the day.
-    private val presenterParameterTypes: List<KClass<*>> = listOf(PlanDayLocationModel::class)
 
     @Test
     fun `GIVEN the watch koin graph WHEN verifying it THEN every dependency has a definition`() {
@@ -40,7 +50,7 @@ internal class WatchModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = watchPlatformTypes + inlineTypes + presenterParameterTypes)
+            graph.verify(extraTypes = watchPlatformTypes + phoneOnlyTypes + inlineTypes)
         }
 
         // Then

@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.provider.billing.domain.usecase
+package com.quare.bibleplanner.core.prostatus.domain.usecase
 
 import kotlinx.coroutines.flow.Flow
 

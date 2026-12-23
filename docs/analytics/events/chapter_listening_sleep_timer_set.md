@@ -12,6 +12,8 @@ Tap on a sleep timer chip of the expanded player.
 
 `feature/read/.../presentation/listening/player/ChapterListeningPlayerViewModel.kt` — `OnSleepTimerClick`.
 
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnSleepTimerClick` (manual): each tap goes to the next option.
+
 ## Parameters
 
 | Name | Type | Example | Description |

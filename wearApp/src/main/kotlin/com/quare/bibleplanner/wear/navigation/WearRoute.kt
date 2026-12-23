@@ -26,6 +26,15 @@ internal sealed interface WearRoute : NavKey {
         val rowIndex: Int?,
     ) : WearRoute
 
+    // Why: with no rowIndex it plays the day's whole reading.
+    @Serializable
+    data class Listening(
+        val weekNumber: Int,
+        val dayNumber: Int,
+        val readingPlanType: ReadingPlanType,
+        val rowIndex: Int?,
+    ) : WearRoute
+
     @Serializable
     data class DayComplete(
         val weekNumber: Int,
@@ -66,6 +75,19 @@ internal fun PlanDayLocationModel.toReaderRoute(rowIndex: Int?): WearRoute.Reade
 )
 
 internal fun WearRoute.Reader.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)
+
+internal fun PlanDayLocationModel.toListeningRoute(rowIndex: Int?): WearRoute.Listening = WearRoute.Listening(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+    rowIndex = rowIndex,
+)
+
+internal fun WearRoute.Listening.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
     weekNumber = weekNumber,
     dayNumber = dayNumber,
     readingPlanType = readingPlanType,
