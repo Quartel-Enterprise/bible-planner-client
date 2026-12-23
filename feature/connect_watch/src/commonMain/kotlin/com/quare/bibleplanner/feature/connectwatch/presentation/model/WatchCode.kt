@@ -9,3 +9,12 @@ fun String.toWatchCode(): String =
     filter { character -> character in 'A'..'Z' || character in 'a'..'z' || character in '0'..'9' }
         .take(ConnectWatchUiState.CODE_LENGTH)
         .uppercase()
+
+/*
+ * Why: the caret stays after the code, so one pasted over a full code arrives after it, and cutting the text at six
+ * characters would keep the old code.
+ */
+fun String.toWatchCode(previousCode: String): String {
+    val added = removePrefix(previousCode).toWatchCode()
+    return if (added.length == ConnectWatchUiState.CODE_LENGTH) added else toWatchCode()
+}

@@ -124,6 +124,43 @@ internal class BibleContentDaosTest {
         }
 
     @Test
+    fun `GIVEN a version with verse texts WHEN inserting it again THEN keeps its texts and its status`() = runTest {
+        // Given
+        val verseIds = seedGenesisChapterOne()
+        val version = BibleVersionEntity(
+            id = VERSION_ID,
+            status = DownloadStatus.PAUSED,
+            totalChapters = 1189,
+            contentVersion = "1.0.0",
+        )
+        database.bibleVersionDao().insertVersion(version)
+        database.verseDao().upsertVerseTexts(
+            listOf(
+                VerseTextEntity(
+                    verseId = verseIds.first(),
+                    bibleVersionId = VERSION_ID,
+                    text = "In the beginning",
+                    id = 0,
+                    heading = null,
+                ),
+            ),
+        )
+
+        // When
+        database.bibleVersionDao().insertVersion(version.copy(status = DownloadStatus.NOT_STARTED))
+
+        // Then
+        assertEquals(
+            expected = version,
+            actual = database.bibleVersionDao().getVersionById(VERSION_ID),
+        )
+        assertEquals(
+            expected = 1,
+            actual = database.verseDao().countChaptersWithVersesByVersion(VERSION_ID),
+        )
+    }
+
+    @Test
     fun `GIVEN a verse range read WHEN listing the pending reads THEN addresses each verse by its chapter`() = runTest {
         // Given
         seedGenesisChapterOne()

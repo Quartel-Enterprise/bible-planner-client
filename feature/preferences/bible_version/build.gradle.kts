@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -20,7 +19,6 @@ kotlin {
             implementation(projects.core.provider.language)
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.room)
-            implementation(projects.core.provider.supabase)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.model)
             api(projects.core.presentation)
@@ -40,10 +38,6 @@ kotlin {
             // Kermit
             implementation(libs.kermit)
 
-            // Supabase
-            implementation(project.dependencies.platform(libs.supabase.bom))
-            implementation(libs.supabase.storage)
-
             // Data Store
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)
@@ -52,12 +46,12 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.ktor.client.mock)
 
             // Shared fakes
             implementation(projects.core.books.testing)
             implementation(projects.core.provider.dataStore.testing)
             implementation(projects.core.provider.room.testing)
+            implementation(projects.core.provider.supabase.testing)
         }
     }
 }

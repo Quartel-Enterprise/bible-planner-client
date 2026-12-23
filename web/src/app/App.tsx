@@ -20,6 +20,7 @@ import { ChapterStudyScreen } from '@/features/chapter-study/ChapterStudyScreen'
 import { ChatScreen } from '@/features/chat/ChatScreen'
 import { CongratsDialog } from '@/features/congrats/CongratsDialog'
 import { CropPhotoScreen } from '@/features/crop-photo/CropPhotoScreen'
+import { ConnectWatchDialog } from '@/features/connect-watch/ConnectWatchDialog'
 import { ContactSupportDialog } from '@/features/contact-support/ContactSupportDialog'
 import { DayReadingCompleteDialog } from '@/features/day-reading-complete/DayReadingCompleteDialog'
 import { DayScreen } from '@/features/day/DayScreen'
@@ -113,6 +114,7 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'app_language') return <AppLanguageDialog />
   if (route.kind === 'contact_support') return <ContactSupportDialog />
   if (route.kind === 'edit_plan_start_date') return <EditPlanStartDateDialog />
+  if (route.kind === 'connect_watch') return <ConnectWatchDialog />
   if (route.kind === 'study_suggestion') return <StudySuggestionDialog />
   if (route.kind === 'reader_appearance') return <ReaderAppearanceDialog />
   if (route.kind === 'verse_selection') return <VerseSelectionPanel />
