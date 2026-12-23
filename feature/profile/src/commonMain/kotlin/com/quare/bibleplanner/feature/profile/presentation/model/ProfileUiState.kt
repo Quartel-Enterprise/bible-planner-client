@@ -29,4 +29,7 @@ data class ProfileUiState(
     val isPrivacyOptionsVisible: Boolean,
     val isRatingStoreChooserVisible: Boolean,
     val isMobileAppRowVisible: Boolean,
-)
+) {
+    // Why: the watch joins the account of this device, so there is nothing to connect it to while signed out.
+    val isConnectWatchRowVisible: Boolean get() = accountStatusModel is AccountStatusModel.LoggedIn
+}

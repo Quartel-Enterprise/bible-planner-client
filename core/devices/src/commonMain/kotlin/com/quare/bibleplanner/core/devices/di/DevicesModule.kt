@@ -9,12 +9,14 @@ import com.quare.bibleplanner.core.devices.data.mapper.UserDeviceEntityToDomainM
 import com.quare.bibleplanner.core.devices.data.repository.DevicesRepositoryImpl
 import com.quare.bibleplanner.core.devices.data.sync.DevicesSynchronizer
 import com.quare.bibleplanner.core.devices.domain.repository.DevicesRepository
+import com.quare.bibleplanner.core.devices.domain.usecase.GetCurrentDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveCurrentDeviceRevoked
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDevices
 import com.quare.bibleplanner.core.devices.domain.usecase.RenameDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.UnregisterCurrentDevice
+import com.quare.bibleplanner.core.devices.domain.usecase.impl.GetCurrentDeviceUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.impl.ObserveCurrentDeviceRevokedUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.impl.ObserveDeviceRegistrationUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.impl.ObserveDevicesUseCase
@@ -45,6 +47,7 @@ val devicesModule = module {
         )
     }
 
+    factoryOf(::GetCurrentDeviceUseCase).bind<GetCurrentDevice>()
     factoryOf(::ObserveDevicesUseCase).bind<ObserveDevices>()
     factoryOf(::RenameDeviceUseCase).bind<RenameDevice>()
     factoryOf(::SignOutDeviceUseCase).bind<SignOutDevice>()
