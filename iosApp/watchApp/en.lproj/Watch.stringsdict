@@ -60,6 +60,8 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>ld</string>
+			<key>zero</key>
+			<string>%1$ld days left</string>
 			<key>one</key>
 			<string>%1$ld day left</string>
 			<key>other</key>
