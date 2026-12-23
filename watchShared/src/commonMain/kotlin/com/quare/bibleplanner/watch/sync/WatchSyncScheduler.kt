@@ -36,16 +36,12 @@ internal class WatchSyncScheduler(
     private val backgroundTimeLimit = 10.seconds
 
     private val lastRequest = MutableStateFlow(NO_REQUEST)
-    private val lastEndedRequest = MutableStateFlow(NO_REQUEST)
+    private val lastEnd = MutableStateFlow<WatchSyncEnd?>(null)
     private val lastFailedRequest = MutableStateFlow(NO_REQUEST)
-    val isPending: Boolean get() = lastRequest.value != lastEndedRequest.value
-
-    // Why: a sync also ends with nobody signed in, when there is no reading to bring.
-    var hasSyncedAccount: Boolean = false
-        private set
+    val isPending: Boolean get() = lastRequest.value != (lastEnd.value?.request ?: NO_REQUEST)
 
     // Why: a process that hasn't synced yet has nothing pending, and may still have marks an earlier one didn't send.
-    val hasSentEverything: Boolean get() = lastEndedRequest.value != NO_REQUEST && !isPending
+    val hasSentEverything: Boolean get() = lastEnd.value != null && !isPending
 
     /*
      * Why: a new request replaces the sync under way, so marks made one after the other leave in a single one and don't
@@ -54,8 +50,11 @@ internal class WatchSyncScheduler(
     init {
         coroutineScope.launch {
             lastRequest.filter { request -> request != NO_REQUEST }.collectLatest { request ->
-                syncUntilItEnds(request)
-                lastEndedRequest.value = request
+                val result = syncUntilItEnds(request)
+                lastEnd.value = WatchSyncEnd(
+                    request = request,
+                    result = result,
+                )
             }
         }
     }
@@ -70,31 +69,30 @@ internal class WatchSyncScheduler(
     }
 
     // Why: gives up at the first failure, since the app is suspended long before the next try.
-    suspend fun syncInBackground(): Boolean {
+    suspend fun syncInBackground(): SyncOnceResult {
         val request = request()
         return withTimeoutOrNull(backgroundTimeLimit) {
             combine(
-                lastEndedRequest,
+                lastEnd,
                 lastFailedRequest,
-            ) { endedRequest, failedRequest ->
+            ) { end, failedRequest ->
                 when {
-                    endedRequest >= request -> true
-                    failedRequest >= request -> false
+                    end != null && end.request >= request -> end.result
+                    failedRequest >= request -> SyncOnceResult.FAILED
                     else -> null
                 }
             }.filterNotNull().first()
-        } ?: false
+        } ?: SyncOnceResult.FAILED
     }
 
     private fun request(): Int = lastRequest.updateAndGet { request -> request + 1 }
 
-    private suspend fun syncUntilItEnds(request: Int) {
+    private suspend fun syncUntilItEnds(request: Int): SyncOnceResult {
         var retryDelay = firstRetryDelay
         while (true) {
             networkConnectivityObserver.observe().first { isOnline -> isOnline }
             val result = sync()
-            hasSyncedAccount = result == SyncOnceResult.COMPLETED
-            if (result != SyncOnceResult.FAILED) return
+            if (result != SyncOnceResult.FAILED) return result
             lastFailedRequest.value = request
             delay(retryDelay)
             retryDelay = (retryDelay * 2).coerceAtMost(longestRetryDelay)

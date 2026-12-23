@@ -122,36 +122,6 @@ internal class WatchSyncSchedulerTest {
     }
 
     @Test
-    fun `GIVEN someone signed in WHEN a sync ends THEN the account is synced`() = runTest {
-        // Given
-        prepareScenario()
-
-        // When
-        scheduler()
-        runCurrent()
-
-        // Then
-        assertTrue(scheduler.hasSyncedAccount)
-    }
-
-    @Test
-    fun `GIVEN a synced account WHEN a sync ends with nobody signed in THEN the account is no longer synced`() =
-        runTest {
-            // Given
-            sync = { if (syncCount == 1) SyncOnceResult.COMPLETED else SyncOnceResult.NOT_SIGNED_IN }
-            prepareScenario()
-            scheduler()
-            runCurrent()
-
-            // When
-            scheduler()
-            runCurrent()
-
-            // Then
-            assertFalse(scheduler.hasSyncedAccount)
-        }
-
-    @Test
     fun `GIVEN an app that just started WHEN no sync ended yet THEN marks may still be unsent`() = runTest {
         // Given
         prepareScenario()
@@ -201,17 +171,47 @@ internal class WatchSyncSchedulerTest {
     }
 
     @Test
-    fun `GIVEN a connection WHEN syncing in the background THEN says it ended`() = runTest {
+    fun `GIVEN a connection WHEN syncing in the background THEN says it completed`() = runTest {
         // Given
         prepareScenario()
 
         // When
-        val hasEnded = scheduler.syncInBackground()
+        val result = scheduler.syncInBackground()
 
         // Then
-        assertTrue(hasEnded)
+        assertEquals(SyncOnceResult.COMPLETED, result)
         assertEquals(1, syncCount)
     }
+
+    @Test
+    fun `GIVEN nobody signed in WHEN syncing in the background THEN says so with nothing pending`() = runTest {
+        // Given
+        sync = { SyncOnceResult.NOT_SIGNED_IN }
+        prepareScenario()
+
+        // When
+        val result = scheduler.syncInBackground()
+
+        // Then
+        assertEquals(SyncOnceResult.NOT_SIGNED_IN, result)
+        assertFalse(scheduler.isPending)
+    }
+
+    @Test
+    fun `GIVEN a sync in the background that completed WHEN a later one fails THEN its result stays the same`() =
+        runTest {
+            // Given
+            sync = { if (syncCount == 1) SyncOnceResult.COMPLETED else SyncOnceResult.FAILED }
+            prepareScenario()
+
+            // When
+            val result = scheduler.syncInBackground()
+            val laterResult = scheduler.syncInBackground()
+
+            // Then
+            assertEquals(SyncOnceResult.COMPLETED, result)
+            assertEquals(SyncOnceResult.FAILED, laterResult)
+        }
 
     @Test
     fun `GIVEN no connection WHEN syncing in the background THEN gives up with the sync still pending`() = runTest {
@@ -220,10 +220,10 @@ internal class WatchSyncSchedulerTest {
         prepareScenario()
 
         // When
-        val hasEnded = scheduler.syncInBackground()
+        val result = scheduler.syncInBackground()
 
         // Then
-        assertFalse(hasEnded)
+        assertEquals(SyncOnceResult.FAILED, result)
         assertTrue(scheduler.isPending)
     }
 
@@ -235,10 +235,10 @@ internal class WatchSyncSchedulerTest {
             prepareScenario()
 
             // When
-            val hasEnded = scheduler.syncInBackground()
+            val result = scheduler.syncInBackground()
 
             // Then
-            assertFalse(hasEnded)
+            assertEquals(SyncOnceResult.FAILED, result)
             assertTrue(scheduler.isPending)
             assertEquals(0, currentTime)
         }

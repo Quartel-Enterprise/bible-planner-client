@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.wear.startup
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepUpcomingChaptersDownloaded
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
@@ -31,8 +33,12 @@ internal class InitializeWearContent(
             launch { endRevokedWatchSession() }
             launch { observeDeviceRegistration() }
             launch {
-                // Why: first, since a version whose content changed drops the chapters that are already here.
-                initializeBibleVersions()
+                /*
+                 * Why: first, since a version whose content changed drops the chapters that are already here. A failure
+                 * thrown here would end the syncs launched beside it.
+                 */
+                suspendRunCatching { initializeBibleVersions() }
+                    .onFailure { throwable -> Logger.e(throwable) { "Failed to update the Bible versions" } }
                 keepUpcomingChaptersDownloaded()
             }
             launch { refreshWearGlances() }

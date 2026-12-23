@@ -55,7 +55,8 @@ private struct WatchReaderView: View {
                 onEvent(WatchReaderUiEventOnListenClick.shared)
             }
             if let nextPassage = state.nextPassage {
-                WatchPageButton(text: nextLabel(nextPassage), emphasis: .secondary) {
+                // The chapter's number comes last, and one line would cut it off after a long book name.
+                WatchPageButton(text: nextLabel(nextPassage), emphasis: .secondary, lineLimit: 2) {
                     onEvent(WatchReaderUiEventOnNextClick.shared)
                 }
             }

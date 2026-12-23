@@ -39,6 +39,8 @@ private struct WatchTodayView: View {
     let uiState: any WatchTodayUiState
     let onEvent: (any WatchTodayUiEvent) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         switch uiState {
         case let state as WatchTodayUiStateReading: reading(state)
@@ -61,11 +63,7 @@ private struct WatchTodayView: View {
                 dayButton(state)
                 if state.mode == .behind { overdueBadge }
             }
-            // Under each other when the two don't fit side by side, as with a large text.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) { readingButtons }
-                VStack(alignment: .leading, spacing: 6) { readingButtons }
-            }
+            readingButtonsLayout { readingButtons }
             .padding(.top, 4)
             queuedMarksLabel(state.queuedMarks)
         }
@@ -80,6 +78,13 @@ private struct WatchTodayView: View {
             Text(text)
                 .font(.title3.bold())
         }
+    }
+
+    /// Under each other with a large text, which would be too small side by side.
+    private var readingButtonsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 6))
     }
 
     @ViewBuilder private var readingButtons: some View {
