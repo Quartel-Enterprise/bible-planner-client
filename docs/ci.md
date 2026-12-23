@@ -779,7 +779,8 @@ versions, since the watch links none) or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
 compiles that module for the watch on Linux. A Kotlin name the watch's Swift uses and such a change
-renames is what this misses, until the next pull request that does reach the watch app.
+renames is what this misses, until the next pull request that does reach the watch app. `core/model` is one of those
+modules on purpose: the watch's Swift reads a few of its types, and far more pull requests touch it than rename one.
 
 **What `macos-app` skips.** Two of its steps follow the script's other answers:
 
