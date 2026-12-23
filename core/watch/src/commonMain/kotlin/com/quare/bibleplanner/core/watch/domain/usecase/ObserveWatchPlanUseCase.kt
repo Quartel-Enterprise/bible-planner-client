@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
@@ -23,6 +24,7 @@ internal class ObserveWatchPlanUseCase(
     private val resolvePlanStatus: ResolvePlanStatus,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val localDateTimeProvider: LocalDateTimeProvider,
+    private val appForegroundStateHolder: AppForegroundStateHolder,
 ) : ObserveWatchPlan {
     private val dayCheckInterval = 1.minutes
 
@@ -42,10 +44,16 @@ internal class ObserveWatchPlanUseCase(
             }
         }
 
-    private fun observeToday(): Flow<LocalDate> = flow {
+    // Why: the interval stands still while the watch sleeps, so the date is also read when the app comes back.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeToday(): Flow<LocalDate> = appForegroundStateHolder.isForeground
+        .flatMapLatest { observeDate() }
+        .distinctUntilChanged()
+
+    private fun observeDate(): Flow<LocalDate> = flow {
         while (true) {
             emit(localDateTimeProvider.getLocalDateTime(currentTimestampProvider.getCurrentTimestamp()).date)
             delay(dayCheckInterval)
         }
-    }.distinctUntilChanged()
+    }
 }

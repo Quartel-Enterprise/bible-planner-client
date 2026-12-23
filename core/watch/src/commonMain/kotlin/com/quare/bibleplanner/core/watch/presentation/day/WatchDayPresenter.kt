@@ -25,6 +25,7 @@ class WatchDayPresenter internal constructor(
     private val observeWatchPlan: ObserveWatchPlan,
     private val booksRepository: BooksRepository,
     private val watchSyncRepository: WatchSyncRepository,
+    private val watchDayPassagesMapper: WatchDayPassagesMapper,
     private val markDayPassage: MarkDayPassage,
     private val trackEvent: TrackEvent,
 ) {
@@ -56,7 +57,10 @@ class WatchDayPresenter internal constructor(
                     books = books,
                     lastSyncTimestamp = lastSyncTimestamp,
                 )
-            }.collect { state -> if (state != null) uiState.value = state }
+            }.collect { state ->
+                // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
+                if (state == null) uiAction.emit(WatchDayUiAction.Close) else uiState.value = state
+            }
         }
     }
 
@@ -72,8 +76,13 @@ class WatchDayPresenter internal constructor(
         }
     }
 
+    // Why: the row may have been marked since it was drawn, so it is found by its place in the day.
     private fun openReader(row: WatchDayPassageModel) {
         val state = uiState.value as? WatchDayUiState.Loaded ?: return
+        val rowIndex = state.passages.indexOfFirst { passage ->
+            passage.passageIndex == row.passageIndex && passage.chapterIndex == row.chapterIndex
+        }
+        if (rowIndex < 0) return
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_CLICKED,
             params = mapOf(
@@ -85,7 +94,7 @@ class WatchDayPresenter internal constructor(
             uiAction.emit(
                 WatchDayUiAction.OpenReader(
                     day = day,
-                    rowIndex = state.passages.indexOf(row),
+                    rowIndex = rowIndex,
                 ),
             )
         }
@@ -101,7 +110,10 @@ class WatchDayPresenter internal constructor(
                 weekNumber = day.weekNumber,
                 dayNumber = day.dayNumber,
             ),
-            passages = planDay.toPassageRows(books),
+            passages = watchDayPassagesMapper.map(
+                planDay = planDay,
+                books = books,
+            ),
             readDays = status.readDays,
             totalDays = status.totalDays,
             lastSyncTimestamp = lastSyncTimestamp,

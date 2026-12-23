@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.day
 
-import android.text.format.DateFormat
+import android.content.Context
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -28,7 +29,6 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.SecondaryText
-import java.util.Date
 
 @Composable
 internal fun WearDayScreen(
@@ -120,10 +120,21 @@ private fun LoadedDayScreen(
             }
             state.lastSyncTimestamp?.let { timestamp ->
                 item {
-                    val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(timestamp))
-                    SecondaryText(text = stringResource(R.string.wear_updated_at, time))
+                    val syncMoment = LocalContext.current.formatSyncMoment(timestamp)
+                    SecondaryText(text = stringResource(R.string.wear_updated_at, syncMoment))
                 }
             }
         }
     }
+}
+
+// Why: after days offline the time alone would read as today's.
+private fun Context.formatSyncMoment(timestamp: Long): String {
+    val timeFlags = DateUtils.FORMAT_SHOW_TIME
+    val flags = if (DateUtils.isToday(timestamp)) {
+        timeFlags
+    } else {
+        timeFlags or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+    }
+    return DateUtils.formatDateTime(this, timestamp, flags)
 }
