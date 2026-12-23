@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -29,6 +30,7 @@ import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /*
@@ -56,6 +58,8 @@ internal class PlannedReadingReminderSchedulerTest {
     private val unreadReminders = MutableSharedFlow<List<PlannedReadingReminderModel>>(replay = 1)
     private val language = MutableStateFlow(Language.ENGLISH)
     private val notifications = FakePlannedReadingNotifications()
+    private val isNotificationAllowed = MutableStateFlow(true)
+    private lateinit var now: Instant
     private lateinit var repository: ReadingReminderRepositoryImpl
     private lateinit var scheduler: PlannedReadingReminderScheduler
 
@@ -492,6 +496,93 @@ internal class PlannedReadingReminderSchedulerTest {
         assertEquals(Result.success(Unit), result)
     }
 
+    @Test
+    fun `GIVEN the reminder of today already shown WHEN moving it later today THEN plans from tomorrow`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        openApp()
+        now = now.plus(2.hours)
+
+        // When
+        repository.setTime(evening)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                time = evening,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the app opened after the reminder was shown WHEN moving it later today THEN plans from tomorrow`() =
+        runTest {
+            // Given
+            prepareScenario(
+                unreadDates = listOf(today, tomorrow),
+                hour = 8,
+            )
+            openApp()
+
+            // When
+            repository.setTime(evening)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    time = evening,
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder turned on after its hour WHEN moving it later today THEN plans today`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            hour = 8,
+            isEnabled = false,
+        )
+        openApp()
+        repository.setEnabled(true)
+        runCurrent()
+
+        // When
+        repository.setTime(evening)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            planOf(
+                today,
+                tomorrow,
+                time = evening,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the app open with notifications off WHEN they are allowed again THEN plans the unread days`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow))
+        isNotificationAllowed.value = false
+        openApp()
+
+        // When
+        isNotificationAllowed.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(planOf(today, tomorrow), notifications.plans.last())
+    }
+
     private fun TestScope.openApp() {
         backgroundScope.launch { scheduler.onAppOpen() }
         runCurrent()
@@ -552,7 +643,7 @@ internal class PlannedReadingReminderSchedulerTest {
         timeZone: TimeZone = saoPaulo,
         isEnabled: Boolean = true,
     ) {
-        val now = LocalDateTime(
+        now = LocalDateTime(
             date = today,
             time = LocalTime(
                 hour = hour,
@@ -567,12 +658,17 @@ internal class PlannedReadingReminderSchedulerTest {
         unreadReminders.emit(unreadDates.map(::plannedReminder))
         scheduler = PlannedReadingReminderScheduler(
             repository = repository,
+            observeActiveReadingReminder = {
+                combine(repository.observeSettings(), isNotificationAllowed) { settings, isAllowed ->
+                    settings.copy(isEnabled = settings.isEnabled && isAllowed)
+                }
+            },
             observeUnreadReadingReminders = { unreadReminders },
             getAppLanguageFlow = { language },
             notifications = notifications,
             timeZoneProvider = { timeZone },
             clock = object : Clock {
-                override fun now(): Instant = now
+                override fun now(): Instant = this@PlannedReadingReminderSchedulerTest.now
             },
         )
     }

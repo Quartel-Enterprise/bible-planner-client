@@ -11,6 +11,12 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSCalendarUnitDay
+import platform.Foundation.NSCalendarUnitEra
+import platform.Foundation.NSCalendarUnitHour
+import platform.Foundation.NSCalendarUnitMinute
+import platform.Foundation.NSCalendarUnitMonth
+import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDateComponents
 import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
@@ -24,10 +30,17 @@ import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 // Why: one pending notification for each date, whose id carries the date, so planning it again replaces it.
 internal class IosReadingReminderNotifications : PlannedReadingNotifications {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
+    private val plannedUnits = NSCalendarUnitEra or
+        NSCalendarUnitYear or
+        NSCalendarUnitMonth or
+        NSCalendarUnitDay or
+        NSCalendarUnitHour or
+        NSCalendarUnitMinute
 
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
@@ -40,13 +53,12 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
         if (reminders.isEmpty()) return
         registerActions(language)
         reminders.forEach { reminder ->
-            center.addNotificationRequest(
-                request = createRequest(
+            addRequest(
+                createRequest(
                     planned = reminder,
                     time = time,
                     language = language,
                 ),
-                withCompletionHandler = null,
             )
         }
     }
@@ -93,19 +105,42 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
     }
 
     /*
-     * Why: with no time zone the hour is the one of wherever the phone is, so a trip needs no planning again. The
-     * calendar is named because a phone set to another one (Buddhist, Japanese) would read the year in it.
+     * Why: with no calendar and no time zone the hour is the one of wherever the phone is, so a trip needs no planning
+     * again: a calendar set here would keep the time zone it was made in. The phone then reads the date in its own
+     * calendar (Buddhist, Japanese), so the date is written in that one.
      */
     private fun createComponents(
         date: LocalDate,
         time: LocalTime,
-    ): NSDateComponents = NSDateComponents().apply {
-        calendar = NSCalendar.calendarWithIdentifier(NSCalendarIdentifierGregorian)
-        year = date.year.toLong()
-        month = date.month.number.toLong()
-        day = date.day.toLong()
-        hour = time.hour.toLong()
-        minute = time.minute.toLong()
+    ): NSDateComponents {
+        val gregorianComponents = NSDateComponents().apply {
+            year = date.year.toLong()
+            month = date.month.number.toLong()
+            day = date.day.toLong()
+            hour = time.hour.toLong()
+            minute = time.minute.toLong()
+        }
+        val plannedDate = checkNotNull(
+            NSCalendar
+                .calendarWithIdentifier(NSCalendarIdentifierGregorian)
+                ?.dateFromComponents(gregorianComponents),
+        ) { "No date for $date at $time" }
+        return NSCalendar.currentCalendar.components(
+            unitFlags = plannedUnits,
+            fromDate = plannedDate,
+        )
+    }
+
+    private suspend fun addRequest(request: UNNotificationRequest) {
+        suspendCancellableCoroutine { continuation ->
+            center.addNotificationRequest(request) { error ->
+                if (error == null) {
+                    continuation.resume(Unit)
+                } else {
+                    continuation.resumeWithException(IllegalStateException(error.localizedDescription))
+                }
+            }
+        }
     }
 
     // Why: the app has no other category, and setting one replaces the titles of the language before.

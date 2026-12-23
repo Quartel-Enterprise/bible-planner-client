@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLangua
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderRepository
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveActiveReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveUnreadReadingReminders
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
@@ -33,6 +35,7 @@ import kotlin.time.Clock
  */
 class PlannedReadingReminderScheduler(
     private val repository: ReadingReminderRepository,
+    private val observeActiveReadingReminder: ObserveActiveReadingReminder,
     private val observeUnreadReadingReminders: ObserveUnreadReadingReminders,
     private val getAppLanguageFlow: GetAppLanguageFlow,
     private val notifications: PlannedReadingNotifications,
@@ -40,6 +43,7 @@ class PlannedReadingReminderScheduler(
     private val clock: Clock,
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
+    private var appliedSettings: ReadingReminderSettingsModel? = null
 
     override suspend fun onSettingsChange() {
         planAgain()
@@ -61,9 +65,12 @@ class PlannedReadingReminderScheduler(
         observePlans().first().apply()
     }
 
-    // Why: with the reminder off the plan isn't followed, since every mark scores its days against the whole Bible.
+    /*
+     * Why: iOS drops what is planned while notifications are off, so a permission that comes back plans again. With the
+     * reminder off the plan isn't followed, since every mark scores its days against the whole Bible.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observePlans(): Flow<Plan> = repository.observeSettings().flatMapLatest { settings ->
+    private fun observePlans(): Flow<Plan> = observeActiveReadingReminder().flatMapLatest { settings ->
         if (settings.isEnabled) {
             combine(
                 observeUnreadReadingReminders(),
@@ -99,8 +106,12 @@ class PlannedReadingReminderScheduler(
     private suspend fun Plan.apply() {
         mutex.withLock {
             suspendRunCatching {
+                settleToday(settings)
+                val settledDate = repository.getSettledDate()
                 notifications.replacePlanned(
-                    reminders = unreadReminders.filter { reminder -> isUpcoming(reminder, settings) },
+                    reminders = unreadReminders.filter { reminder ->
+                        reminder.date != settledDate && isUpcoming(reminder, settings)
+                    },
                     time = settings.time,
                     language = language,
                 )
@@ -111,14 +122,31 @@ class PlannedReadingReminderScheduler(
         }
     }
 
+    /*
+     * Why: iOS doesn't tell the app that a notification was shown, so it is worked out from the hour that was planned:
+     * once it goes by, today had its reminder, and moving the time to later today must not bring a second one.
+     */
+    private suspend fun settleToday(settings: ReadingReminderSettingsModel) {
+        val now = getLocalNow()
+        val plannedSettings = appliedSettings ?: settings
+        val plannedAt = now.date.atTime(plannedSettings.time)
+        val changedAt = repository.getChangedAt()
+        val isPlannedAhead = changedAt == null || plannedAt > changedAt
+        if (plannedSettings.isEnabled && isPlannedAhead && plannedAt <= now) repository.setSettledDate(now.date)
+        if (plannedSettings != settings) repository.setChangedAt(now)
+        appliedSettings = settings
+    }
+
     private fun isUpcoming(
         reminder: PlannedReadingReminderModel,
         settings: ReadingReminderSettingsModel,
     ): Boolean {
-        val now = clock.now().toLocalDateTime(timeZoneProvider.getTimeZone())
+        val now = getLocalNow()
         return reminder.date.atTime(settings.time) > now &&
             reminder.date <= now.date.plus(DatePeriod(days = DAYS_AHEAD))
     }
+
+    private fun getLocalNow(): LocalDateTime = clock.now().toLocalDateTime(timeZoneProvider.getTimeZone())
 
     private data class Plan(
         val settings: ReadingReminderSettingsModel,

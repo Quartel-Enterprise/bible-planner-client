@@ -49,7 +49,7 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
 @Observable
 final class ReadingReminderScreenModel {
     private(set) var state: ReadingReminderUiState? = nil
-    /// The time on the wheel, until it rests and is saved; nil when it shows the saved one.
+    /// The time on the wheel, nil until it moves. It stays once saved, which takes a moment to reach the state.
     private(set) var pickedTime: ReadingReminderTime? = nil
     private(set) var isPickerOpen = false
 
@@ -89,10 +89,10 @@ final class ReadingReminderScreenModel {
         pickedTime = time
     }
 
-    /// The wheel reports every hour it goes by, so the time is saved once it rests, or when the picker or sheet closes.
+    /// The wheel reports every hour it goes by, so the time is saved when the picker or the sheet closes, or the app is
+    /// left with it open.
     func savePickedTime() {
-        guard let time = pickedTime else { return }
-        pickedTime = nil
+        guard let time = pickedTime, time != savedTime else { return }
         hasChangedTime = true
         send(ReadingReminderUiEventOnTimeSelected(hour: Int32(time.hour), minute: Int32(time.minute)))
     }
@@ -108,6 +108,13 @@ final class ReadingReminderScreenModel {
 
     func clear() {
         connection.clear()
+    }
+
+    private var savedTime: ReadingReminderTime? {
+        guard let state,
+              let content = NativeLoadable.shared.valueOrNull(loadable: state.content) as? ReadingReminderContentModel
+        else { return nil }
+        return ReadingReminderTime(content.time)
     }
 
     private func closePicker() {
@@ -151,7 +158,6 @@ struct ReadingReminderView: View {
 
 private struct ReadingReminderSections: View {
     private let blockedOpacity = 0.45
-    private let restingTime = Duration.milliseconds(700)
 
     let content: ReadingReminderContentModel
     let strings: ReadingReminderText
@@ -189,8 +195,8 @@ private struct ReadingReminderSections: View {
         }
     }
 
-    private var savedTime: ReadingReminderTime {
-        ReadingReminderTime(content.time)
+    private var shownTime: ReadingReminderTime {
+        model.pickedTime ?? ReadingReminderTime(content.time)
     }
 
     private var timeRow: some View {
@@ -198,7 +204,7 @@ private struct ReadingReminderSections: View {
             withAnimation { model.togglePicker() }
         } label: {
             LabeledContent(strings.text("time")) {
-                Text((model.pickedTime ?? savedTime).text(locale: strings.locale))
+                Text(shownTime.text(locale: strings.locale))
                     .foregroundStyle(model.isPickerOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             }
             .contentShape(Rectangle())
@@ -211,7 +217,7 @@ private struct ReadingReminderSections: View {
         DatePicker(
             strings.text("time"),
             selection: Binding(
-                get: { (model.pickedTime ?? savedTime).date },
+                get: { shownTime.date },
                 set: { model.pick(ReadingReminderTime(date: $0)) }
             ),
             displayedComponents: .hourAndMinute
@@ -221,12 +227,7 @@ private struct ReadingReminderSections: View {
         #endif
         .labelsHidden()
         .frame(maxWidth: .infinity)
-        .task(id: model.pickedTime) {
-            guard model.pickedTime != nil else { return }
-            // Cancelled when the wheel moves again.
-            guard (try? await Task.sleep(for: restingTime)) != nil else { return }
-            model.savePickedTime()
-        }
+        .environment(\.locale, UserClock.locale(strings.locale))
     }
 }
 

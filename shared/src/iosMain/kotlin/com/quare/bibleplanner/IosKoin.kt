@@ -76,6 +76,7 @@ fun initializeKoinForIos(
                     single {
                         PlannedReadingReminderScheduler(
                             repository = get(),
+                            observeActiveReadingReminder = get(),
                             observeUnreadReadingReminders = get(),
                             getAppLanguageFlow = get(),
                             notifications = get(),
