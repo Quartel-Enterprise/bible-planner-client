@@ -386,7 +386,7 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
 
 ## How they reach the stores
 
-- **A production release refreshes Play's listing.** `release.yml` calls the `store screenshots`
+- **A production release started with `screenshots` on refreshes Play's listing.** It is off by default. `release.yml` calls the `store screenshots`
   workflow (`listing-art/frame-play.sh`, on Linux) after the AAB is on the production track with a
   completed rollout. It is non-blocking: a failure ships the release with the previous images,
   visibly, and never holds the binary. Betas, test tracks and drafts skip it.

@@ -123,6 +123,19 @@ if [ "$prerelease" != "true" ]; then
   echo
 fi
 
+# --- screenshots ----------------------------------------------------------
+# Only a completed production rollout of Android refreshes them.
+screenshots="false"
+if [ "$android" = "true" ] && [ "$track" = "production" ] && [ "$complete_android" = "true" ]; then
+  echo "Make the Play listing's screenshots again and upload them? (No = keep the ones it has)"
+  case "$(ask 'screenshots? [y/N]: ')" in
+    ""|[Nn]*) ;;
+    [Yy]*)    screenshots="true" ;;
+    *)        echo "Invalid option." >&2; exit 1 ;;
+  esac
+  echo
+fi
+
 # --- summary & confirm ----------------------------------------------------
 echo "Review:"
 echo "  release type             : $([ "$prerelease" = "true" ] && echo "pre-release (beta)" || echo "production")"
@@ -133,10 +146,11 @@ echo "  macos                    : $macos"
 echo "  track                    : $track"
 echo "  complete_android_release : $complete_android"
 echo "  submit_for_review        : $submit"
+echo "  screenshots              : $screenshots"
 echo
 case "$(ask 'Trigger this release? [y/N]: ')" in
   [Yy]*) ;;
   *) echo "Cancelled."; exit 0 ;;
 esac
 
-dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease"
+dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease" "$screenshots"
