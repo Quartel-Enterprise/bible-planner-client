@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 kotlin {
@@ -30,7 +31,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(projects.core.utils)
         }
-        macosMain.dependencies {
+        appleMain.dependencies {
             implementation(projects.core.utils)
         }
         webMain.dependencies {

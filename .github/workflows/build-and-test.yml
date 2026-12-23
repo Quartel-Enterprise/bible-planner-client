@@ -152,6 +152,39 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs
 
+  # The Kotlin of the Apple Watch app (docs/architecture/watchos-app.md). Kotlin compiles a klib for an Apple target on
+  # Linux, so a watch actual that is missing or no longer compiles fails here without one of the few macOS runners.
+  # Only the link needs a Mac. Both slices: NSInteger is 32 bits on a watch and 64 on its simulator.
+  watchos:
+    needs: review-gate
+    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Never saves: an entry of its own would take a share of the 10 GB budget (docs/ci.md, "Gradle cache").
+    env:
+      GRADLE_CACHE_READ_ONLY: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup Gradle
+        uses: ./.github/actions/gradle
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      - name: Compile the watch framework's Kotlin
+        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64
+
+      # Gradle skips a target its host can't compile and still succeeds (kotlin.native.ignoreDisabledTargets), so
+      # this fails when a slice left no klib.
+      - name: Check both slices were compiled
+        run: |
+          for slice in watchosSimulatorArm64 watchosArm64; do
+            ls -d "watchShared/build/classes/kotlin/$slice/main/klib/"*
+          done
+
   build:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}

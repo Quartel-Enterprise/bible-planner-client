@@ -14,6 +14,10 @@ gradlePlugin {
             id = "bibleplanner.kotlin.multiplatform"
             implementationClass = "KotlinMultiplatformConventionPlugin"
         }
+        register("kotlinMultiplatformWatchos") {
+            id = "bibleplanner.kotlin.multiplatform.watchos"
+            implementationClass = "WatchosConventionPlugin"
+        }
         register("bundledFiles") {
             id = "bibleplanner.kotlin.bundledFiles"
             implementationClass = "BundledFilesConventionPlugin"

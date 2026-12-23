@@ -7,6 +7,7 @@ shared/              # Kotlin Multiplatform library with the shared code (UI + l
 └── testing/         # The end-to-end harness (E2eApp and its fakes) :androidApp's flows run on (test-only dependency)
 androidApp/          # Android application module
 wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
+watchShared/         # Kotlin framework of the Apple Watch app, on core/ alone (see watchos-app.md)
 iosApp/              # iOS and native macOS apps (Xcode project); macosApp/ holds the Mac-only Swift files
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
@@ -52,7 +53,8 @@ feature/
   depend on a shared Compose UI module: there is none left, and the native screens draw with
   `android/designsystem`.
 - The watch app (`:wearApp`) depends on `core` modules only, never on `:shared`, a feature or
-  `:core:provider:{ads,billing,koin}`. See [The Wear OS app](wear-app.md).
+  `:core:provider:{ads,billing,koin}`. See [The Wear OS app](wear-app.md). The same holds for `:watchShared`, the
+  framework of [the Apple Watch app](watchos-app.md).
 - Domain types a screen also draws, like `Theme`, `ContrastType`, `ReaderFont` and `ShareCardFont`, live in
   `core/model`, so every native UI reads the same values.
 
@@ -79,6 +81,9 @@ it wires `appleMain` and `macosMain` itself: macOS takes the `nonMobileMain` fal
 one, since the mobile SDK it replaces (AdMob) has no macOS artifact. `:core:provider:billing` is the exception:
 RevenueCat's Kotlin SDK has no macOS artifact either, but the Mac App Store requires StoreKit, so its `macosMain`
 sits on `MacStoreBilling`, which the Mac app implements in Swift over RevenueCat's Apple SDK.
+
+A core module the Apple Watch app uses also compiles for watchOS, through one more plugin: see
+[The Apple Watch app](watchos-app.md#giving-a-module-the-watch-targets).
 
 ### Within every `feature/` or `core/` module
 

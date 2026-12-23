@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 kotlin {
@@ -33,8 +34,13 @@ kotlin {
             implementation(libs.koin.android)
         }
 
-        // Why: the iOS and Mac apps both report through Firebase Crashlytics, which their Swift code configures.
-        appleMain.dependencies {
+        // Why: the iOS and Mac apps report through Firebase Crashlytics, which their Swift code configures. Not in
+        // appleMain: the watch app doesn't link it.
+        iosMain.dependencies {
+            implementation(libs.crashkios.crashlytics)
+        }
+
+        macosMain.dependencies {
             implementation(libs.crashkios.crashlytics)
         }
     }
