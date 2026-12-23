@@ -9,4 +9,6 @@ internal enum class AppPlatform(
     MACOS(headerValue = "macos"),
     WEB(headerValue = "web"),
     DESKTOP(headerValue = "desktop"),
+    WEAR_OS(headerValue = "wearos"),
+    WATCH_OS(headerValue = "watchos"),
 }

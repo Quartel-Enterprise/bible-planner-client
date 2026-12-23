@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -118,6 +119,8 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         )
 
         is CongratsNavRoute -> createBottomSheetDestination("congrats")
+
+        is ConnectWatchNavRoute -> createResponsiveDestination("connect_watch")
 
         is ContactSupportNavRoute -> createResponsiveDestination("contact_support")
 

@@ -72,6 +72,8 @@
     <string name="read_listening_audio_unavailable_body">Não foi possível carregar este capítulo agora</string>
     <string name="read_listening_narration_paused_title">Narração pausada por enquanto</string>
     <string name="read_listening_narration_paused_body">Novos capítulos voltam no mês que vem. Os já narrados continuam tocando.</string>
+    <string name="read_listening_limit_reached_title">Você já usou a escuta grátis de hoje</string>
+    <string name="read_listening_limit_reached_body">Ela volta amanhã. Com o Pro você ouve quantos capítulos quiser.</string>
     <string name="read_listening_sleep_timer_ended">Timer encerrado · boa noite</string>
     <string name="read_back">Voltar</string>
     <string name="read_next_chapter_named">Próximo: %1$s</string>

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.TabletMac
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -209,5 +210,6 @@ private fun DeviceFormFactor.toIcon(): ImageVector = when (this) {
     DeviceFormFactor.PHONE -> Icons.Outlined.Smartphone
     DeviceFormFactor.TABLET -> Icons.Outlined.TabletMac
     DeviceFormFactor.COMPUTER -> Icons.Outlined.Computer
+    DeviceFormFactor.WATCH -> Icons.Outlined.Watch
     DeviceFormFactor.UNKNOWN -> Icons.Outlined.Devices
 }
