@@ -19,8 +19,8 @@ struct WatchListeningScreen: View {
     private func handle(_ action: any WatchListeningUiAction) {
         switch action {
         case let action as WatchListeningUiActionShowDayComplete:
-            // Nothing is left to play, so the celebration doesn't lead back to the player.
-            onClose()
+            // With nothing left to play, the celebration doesn't lead back to the player.
+            if !action.hasMoreToPlay { onClose() }
             onDayComplete(action.day)
         case is WatchListeningUiActionClose: onClose()
         default: break

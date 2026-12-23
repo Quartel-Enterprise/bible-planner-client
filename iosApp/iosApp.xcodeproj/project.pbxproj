@@ -120,6 +120,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Fonts/lora.ttf,
+				NativeScreens/Listening/ListeningSpeedNumber.swift,
 				NativeScreens/NativeLocalization.swift,
 				NativeScreens/UserClock.swift,
 				Services/AppCheck/AppCheckConfiguration.swift,

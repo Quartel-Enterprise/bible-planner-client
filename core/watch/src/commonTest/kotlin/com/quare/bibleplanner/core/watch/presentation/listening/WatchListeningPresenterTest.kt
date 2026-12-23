@@ -800,7 +800,10 @@ internal class WatchListeningPresenterTest {
 
             // Then
             assertEquals(
-                listOf(WatchListeningUiAction.ShowDayComplete(day), WatchListeningUiAction.Close),
+                listOf(
+                    dayCompleteAction(hasMoreToPlay = false),
+                    WatchListeningUiAction.Close,
+                ),
                 actions,
             )
         }
@@ -821,9 +824,32 @@ internal class WatchListeningPresenterTest {
             runCurrent()
 
             // Then
-            assertEquals(listOf<WatchListeningUiAction>(WatchListeningUiAction.ShowDayComplete(day)), actions)
+            assertEquals(listOf(dayCompleteAction(hasMoreToPlay = true)), actions)
             assertEquals(1, controller.dismissedFinishOffers)
             assertEquals(0, controller.stops)
+        }
+
+    @Test
+    fun `GIVEN a mark that completes the day WHEN the next chapter is locked THEN says nothing else will play`() =
+        runTest {
+            // Given
+            prepareScenario(isDayCompletedByMark = true)
+            runCurrent()
+            controller.updateSession { session ->
+                session.copy(
+                    status = ListeningStatusModel.NEXT_LOCKED,
+                    finishedChapter = genesis1,
+                    lockedSegment = wholeChapterSegment(genesis2),
+                )
+            }
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchListeningUiEvent.OnMarkAsReadClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(dayCompleteAction(hasMoreToPlay = false)), actions)
         }
 
     @Test
@@ -1036,6 +1062,12 @@ internal class WatchListeningPresenterTest {
             chapterNumbers = chapterNumber..chapterNumber,
         ).copy(chapterRanges = chapterNumber.toString()),
     )
+
+    private fun dayCompleteAction(hasMoreToPlay: Boolean): WatchListeningUiAction =
+        WatchListeningUiAction.ShowDayComplete(
+            day = day,
+            hasMoreToPlay = hasMoreToPlay,
+        )
 
     private fun openOnPhoneResult(result: OpenOnPhoneResult): WatchListeningUiAction =
         WatchListeningUiAction.ShowOpenOnPhoneResult(result)

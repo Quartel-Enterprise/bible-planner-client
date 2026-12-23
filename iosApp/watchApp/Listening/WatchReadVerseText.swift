@@ -7,6 +7,8 @@ struct WatchReadVerseText: View {
     let text: String
     let readRange: NSRange?
     let isWordHighlighted: Bool
+    /// The finger stopped scrolling the verse, which takes the crown from the volume.
+    let onScrollEnd: () -> Void
 
     private static let visibleLines: CGFloat = 3
 
@@ -21,19 +23,25 @@ struct WatchReadVerseText: View {
     }
 
     var body: some View {
-        let height = min(textHeight(of: text), (font.lineHeight * Self.visibleLines).rounded(.up))
+        // Measured once per word read: each measure lays the whole verse out again.
+        let font = self.font
+        let fullHeight = textHeight(of: text, font: font)
+        let height = min(fullHeight, (font.lineHeight * Self.visibleLines).rounded(.up))
+        let offset = followedRange.map { readOffset(of: $0, font: font, fullHeight: fullHeight) }
         Group {
-            if followedRange == nil {
-                ScrollView { verse }
+            if let offset {
+                verse(font: font)
+                    .offset(y: -offset)
+                    .animation(.default, value: offset)
             } else {
-                verse
-                    .offset(y: -readOffset)
-                    .animation(.default, value: readOffset)
-                    .frame(height: height, alignment: .top)
-                    .clipped()
+                // A verse that fits leaves the drag to the player's own scroll, which reaches the options.
+                ScrollView { verse(font: font) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onScrollEnd(onScrollEnd)
             }
         }
         .frame(height: height, alignment: .top)
+        .clipped()
         .onChange(of: readRange, initial: true) { _, range in
             if let range { lastRead = LastRead(text: text, range: range) }
         }
@@ -45,7 +53,7 @@ struct WatchReadVerseText: View {
         readRange ?? lastRead.flatMap { $0.text == text ? $0.range : nil }
     }
 
-    private var verse: some View {
+    private func verse(font: UIFont) -> some View {
         Text(attributedText)
             .font(Font(font))
             .fixedSize(horizontal: false, vertical: true)
@@ -65,11 +73,11 @@ struct WatchReadVerseText: View {
     }
 
     /// One line of what was already read stays above, so the eye keeps its place.
-    private var readOffset: CGFloat {
-        guard let followedRange, followedRange.upperBound <= (text as NSString).length else { return 0 }
-        let readText = (text as NSString).substring(to: followedRange.upperBound)
-        let linesAbove = (textHeight(of: readText) / font.lineHeight).rounded() - 2
-        let hiddenHeight = textHeight(of: text) - font.lineHeight * Self.visibleLines
+    private func readOffset(of range: NSRange, font: UIFont, fullHeight: CGFloat) -> CGFloat {
+        guard range.upperBound <= (text as NSString).length else { return 0 }
+        let readText = (text as NSString).substring(to: range.upperBound)
+        let linesAbove = (textHeight(of: readText, font: font) / font.lineHeight).rounded() - 2
+        let hiddenHeight = fullHeight - font.lineHeight * Self.visibleLines
         return max(0, min(linesAbove * font.lineHeight, hiddenHeight))
     }
 
@@ -80,7 +88,7 @@ struct WatchReadVerseText: View {
             .scaledFont(for: UIFont(name: "Lora-Regular", size: 15) ?? .systemFont(ofSize: 15))
     }
 
-    private func textHeight(of text: String) -> CGFloat {
+    private func textHeight(of text: String, font: UIFont) -> CGFloat {
         guard width > 0 else { return font.lineHeight }
         return (text as NSString).boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),

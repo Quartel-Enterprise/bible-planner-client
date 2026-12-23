@@ -100,7 +100,7 @@ object WatchScreens {
         )
     }
 
-    // Why: with no rowIndex it plays the day's whole reading.
+    // Why: with no rowIndex it plays the day's reading from its first chapter still to be read.
     @Throws(Exception::class)
     fun createListening(
         day: PlanDayLocationModel,

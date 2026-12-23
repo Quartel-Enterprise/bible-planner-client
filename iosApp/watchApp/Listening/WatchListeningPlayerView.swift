@@ -10,11 +10,12 @@ struct WatchListeningPlayerView: View {
         WatchPlayerPage(
             title: state.title,
             status: WatchText.text("listening_verse", Int(state.verseNumber), Int(state.lastVerseNumber))
-        ) {
+        ) { onScrollEnd in
             WatchReadVerseText(
                 text: state.verseText,
                 readRange: state.readRange.map { NSRange(location: Int($0.first), length: Int($0.last - $0.first) + 1) },
-                isWordHighlighted: state.settings.isWordHighlightEnabled
+                isWordHighlighted: state.settings.isWordHighlightEnabled,
+                onScrollEnd: onScrollEnd
             )
             WatchPlaybackControls(
                 isPlaying: state.isPlaying,
