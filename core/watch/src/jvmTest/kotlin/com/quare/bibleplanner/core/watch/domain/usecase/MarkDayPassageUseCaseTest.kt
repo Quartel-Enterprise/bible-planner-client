@@ -228,6 +228,7 @@ internal class MarkDayPassageUseCaseTest {
                     "book_read_toggled" to mapOf(
                         "book_id" to "oba",
                         "is_read" to false,
+                        "source" to SOURCE,
                     ),
                 ),
                 trackedEvents,
