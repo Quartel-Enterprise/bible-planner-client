@@ -122,6 +122,36 @@ internal class WatchSyncSchedulerTest {
     }
 
     @Test
+    fun `GIVEN someone signed in WHEN a sync ends THEN the account is synced`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        scheduler()
+        runCurrent()
+
+        // Then
+        assertTrue(scheduler.hasSyncedAccount)
+    }
+
+    @Test
+    fun `GIVEN a synced account WHEN a sync ends with nobody signed in THEN the account is no longer synced`() =
+        runTest {
+            // Given
+            sync = { if (syncCount == 1) SyncOnceResult.COMPLETED else SyncOnceResult.NOT_SIGNED_IN }
+            prepareScenario()
+            scheduler()
+            runCurrent()
+
+            // When
+            scheduler()
+            runCurrent()
+
+            // Then
+            assertFalse(scheduler.hasSyncedAccount)
+        }
+
+    @Test
     fun `GIVEN a sync under way WHEN another is requested THEN it replaces the first`() = runTest {
         // Given
         sync = { if (syncCount == 1) awaitCancellation() else SyncOnceResult.COMPLETED }

@@ -9,6 +9,8 @@ struct WatchPlayerPage<Player: View, Options: View>: View {
     @ViewBuilder let player: Player
     @ViewBuilder let options: Options
 
+    @State private var volumeFocusRequests = 0
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
@@ -18,7 +20,7 @@ struct WatchPlayerPage<Player: View, Options: View>: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 4)
-                        WatchVolumeControl()
+                        WatchVolumeControl(focusRequests: volumeFocusRequests)
                             .frame(width: 24, height: 24)
                     }
                     player
@@ -28,6 +30,7 @@ struct WatchPlayerPage<Player: View, Options: View>: View {
             }
             .padding(.horizontal, 4)
         }
+        .watchVolumeCrown(focusRequests: $volumeFocusRequests)
         .navigationTitle {
             Text(title)
                 .foregroundStyle(.tint)

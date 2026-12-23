@@ -13,11 +13,17 @@ struct WatchReadVerseText: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var width: CGFloat = 0
+    @State private var lastRead: LastRead?
+
+    private struct LastRead: Equatable {
+        let text: String
+        let range: NSRange
+    }
 
     var body: some View {
         let height = min(textHeight(of: text), (font.lineHeight * Self.visibleLines).rounded(.up))
         Group {
-            if readRange == nil {
+            if followedRange == nil {
                 ScrollView { verse }
             } else {
                 verse
@@ -28,7 +34,15 @@ struct WatchReadVerseText: View {
             }
         }
         .frame(height: height, alignment: .top)
+        .onChange(of: readRange, initial: true) { _, range in
+            if let range { lastRead = LastRead(text: text, range: range) }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    /// No word is being read in the pause after a verse's last one, and the text stays where that one was.
+    private var followedRange: NSRange? {
+        readRange ?? lastRead.flatMap { $0.text == text ? $0.range : nil }
     }
 
     private var verse: some View {
@@ -52,8 +66,8 @@ struct WatchReadVerseText: View {
 
     /// One line of what was already read stays above, so the eye keeps its place.
     private var readOffset: CGFloat {
-        guard let readRange, readRange.upperBound <= (text as NSString).length else { return 0 }
-        let readText = (text as NSString).substring(to: readRange.upperBound)
+        guard let followedRange, followedRange.upperBound <= (text as NSString).length else { return 0 }
+        let readText = (text as NSString).substring(to: followedRange.upperBound)
         let linesAbove = (textHeight(of: readText) / font.lineHeight).rounded() - 2
         let hiddenHeight = textHeight(of: text) - font.lineHeight * Self.visibleLines
         return max(0, min(linesAbove * font.lineHeight, hiddenHeight))
