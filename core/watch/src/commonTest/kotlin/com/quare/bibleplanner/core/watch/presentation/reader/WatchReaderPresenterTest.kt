@@ -207,6 +207,25 @@ internal class WatchReaderPresenterTest {
     }
 
     @Test
+    fun `GIVEN a range with no end WHEN opening it THEN shows the verses from its start`() = runTest {
+        // Given
+        prepareScenario(
+            passages = listOf(
+                genesisVerses(
+                    startVerse = 3,
+                    endVerse = null,
+                ),
+            ),
+        )
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertEquals(WatchReaderContent.Verses(versesOf(genesis(1)).slice(2..3)), state.content)
+    }
+
+    @Test
     fun `GIVEN a chapter on screen WHEN another plan is selected THEN closes the reader`() = runTest {
         // Given
         prepareScenario()
