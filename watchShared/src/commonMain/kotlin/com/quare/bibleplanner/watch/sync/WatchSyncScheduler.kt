@@ -57,6 +57,11 @@ internal class WatchSyncScheduler(
         request()
     }
 
+    // Why: for a sync that only refreshes, which a pending one already does.
+    fun requestUnlessPending() {
+        if (!isPending) request()
+    }
+
     // Why: gives up at the first failure, since the app is suspended long before the next try.
     suspend fun syncInBackground(): Boolean {
         val request = request()
