@@ -45,7 +45,7 @@ internal class ObserveIsChapterListeningEnabledUseCaseTest {
     @Test
     fun `GIVEN listening paused WHEN observing THEN listening is off`() = runTest {
         // Given
-        prepareScenario(ChapterListeningAvailabilityModel.PAUSED)
+        prepareScenario(ChapterListeningAvailabilityModel.SWITCHED_OFF)
 
         // When
         val isEnabled = useCase().first()
@@ -55,21 +55,20 @@ internal class ObserveIsChapterListeningEnabledUseCaseTest {
     }
 
     @Test
-    fun `GIVEN an observer of a version not enabled WHEN listening is paused THEN does not repeat off`() =
-        runTest {
-            // Given
-            prepareScenario(ChapterListeningAvailabilityModel.VERSION_NOT_ENABLED)
-            val values = mutableListOf<Boolean>()
-            backgroundScope.launch { useCase().collect(values::add) }
-            runCurrent()
+    fun `GIVEN an observer of a version not enabled WHEN listening is paused THEN does not repeat off`() = runTest {
+        // Given
+        prepareScenario(ChapterListeningAvailabilityModel.VERSION_NOT_ENABLED)
+        val values = mutableListOf<Boolean>()
+        backgroundScope.launch { useCase().collect(values::add) }
+        runCurrent()
 
-            // When
-            availability.value = ChapterListeningAvailabilityModel.PAUSED
-            runCurrent()
+        // When
+        availability.value = ChapterListeningAvailabilityModel.SWITCHED_OFF
+        runCurrent()
 
-            // Then
-            assertEquals(listOf(false), values)
-        }
+        // Then
+        assertEquals(listOf(false), values)
+    }
 
     private fun prepareScenario(initialAvailability: ChapterListeningAvailabilityModel) {
         availability = MutableStateFlow(initialAvailability)

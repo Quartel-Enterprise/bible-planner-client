@@ -22,7 +22,7 @@ internal class ObserveChapterListeningAvailabilityUseCase(
     private val observeStringRemoteConfig: ObserveStringRemoteConfig,
 ) : ObserveChapterListeningAvailability {
     override fun invoke(): Flow<ChapterListeningAvailabilityModel> {
-        if (!audioPlayer.isSupported) return flowOf(ChapterListeningAvailabilityModel.PAUSED)
+        if (!audioPlayer.isSupported) return flowOf(ChapterListeningAvailabilityModel.SWITCHED_OFF)
         return combine(
             observeBooleanRemoteConfig(
                 key = CHAPTER_LISTENING_ENABLED_KEY,
@@ -35,7 +35,7 @@ internal class ObserveChapterListeningAvailabilityUseCase(
             getSelectedVersionIdFlow(),
         ) { isEnabled, cloudVersions, versionId ->
             when {
-                !isEnabled -> ChapterListeningAvailabilityModel.PAUSED
+                !isEnabled -> ChapterListeningAvailabilityModel.SWITCHED_OFF
                 versionId.uppercase() in toVersionIds(cloudVersions) -> ChapterListeningAvailabilityModel.AVAILABLE
                 else -> ChapterListeningAvailabilityModel.VERSION_NOT_ENABLED
             }

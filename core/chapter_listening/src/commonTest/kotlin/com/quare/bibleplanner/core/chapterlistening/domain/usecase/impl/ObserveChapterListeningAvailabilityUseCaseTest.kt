@@ -87,7 +87,7 @@ internal class ObserveChapterListeningAvailabilityUseCaseTest {
         val availability = useCase().first()
 
         // Then
-        assertEquals(ChapterListeningAvailabilityModel.PAUSED, availability)
+        assertEquals(ChapterListeningAvailabilityModel.SWITCHED_OFF, availability)
     }
 
     @Test
@@ -99,7 +99,7 @@ internal class ObserveChapterListeningAvailabilityUseCaseTest {
         val availability = useCase().first()
 
         // Then
-        assertEquals(ChapterListeningAvailabilityModel.PAUSED, availability)
+        assertEquals(ChapterListeningAvailabilityModel.SWITCHED_OFF, availability)
     }
 
     @Test
@@ -111,7 +111,7 @@ internal class ObserveChapterListeningAvailabilityUseCaseTest {
         val availability = useCase().first()
 
         // Then
-        assertEquals(ChapterListeningAvailabilityModel.PAUSED, availability)
+        assertEquals(ChapterListeningAvailabilityModel.SWITCHED_OFF, availability)
     }
 
     @Test
@@ -149,7 +149,7 @@ internal class ObserveChapterListeningAvailabilityUseCaseTest {
         assertEquals(
             listOf(
                 ChapterListeningAvailabilityModel.AVAILABLE,
-                ChapterListeningAvailabilityModel.PAUSED,
+                ChapterListeningAvailabilityModel.SWITCHED_OFF,
             ),
             availabilities,
         )

@@ -28,7 +28,9 @@ internal class RequestChapterListeningUseCase(
                 ChapterListeningBlockReason.VERSION_NOT_ENABLED,
             )
 
-            ChapterListeningAvailabilityModel.PAUSED -> createBlock(ChapterListeningBlockReason.NARRATION_PAUSED)
+            ChapterListeningAvailabilityModel.SWITCHED_OFF -> createBlock(
+                ChapterListeningBlockReason.NARRATION_SWITCHED_OFF,
+            )
         }
 
     // Why: like the access check, one that fails lets the person listen; the server still refuses what isn't available.
