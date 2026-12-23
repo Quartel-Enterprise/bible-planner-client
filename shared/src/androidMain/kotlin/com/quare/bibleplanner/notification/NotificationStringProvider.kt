@@ -19,6 +19,8 @@ interface NotificationStringProvider {
 
     fun getPausedMessage(percent: Int): String
 
+    fun getBibleDownloadChannelName(): String
+
     fun getEpisodeDownloadTitle(): String
 
     fun getEpisodeDownloadChannelName(): String
