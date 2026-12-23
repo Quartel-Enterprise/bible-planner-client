@@ -25,15 +25,21 @@ internal class PairedIphone {
         session.activateSession()
     }
 
-    // Why: iOS starts the app in the background to answer, so it doesn't have to be open there.
-    suspend fun fetchAnswer(message: Map<Any?, *>): PairedIphoneAnswer {
+    /*
+     * Why: iOS starts the app in the background to answer, so it doesn't have to be open there. The time to answer only
+     * counts once the iPhone is found, or finding it would leave too little for the app to start.
+     */
+    suspend fun fetchAnswer(
+        message: Map<Any?, *>,
+        replyTimeout: Duration,
+    ): PairedIphoneAnswer {
         val isReachable = withTimeoutOrNull(reachTimeout) {
             sessionDelegate.isActivated.first { isActivated -> isActivated }
             if (!session.companionAppInstalled) return@withTimeoutOrNull false
             sessionDelegate.isReachable.first { isReachable -> isReachable }
         } ?: false
         return when {
-            isReachable -> send(message)
+            isReachable -> withTimeoutOrNull(replyTimeout) { send(message) } ?: PairedIphoneAnswer.Failed
             sessionDelegate.isActivated.value && !session.companionAppInstalled -> PairedIphoneAnswer.AppMissing
             else -> PairedIphoneAnswer.OutOfReach
         }

@@ -15,10 +15,17 @@ struct WatchConnectScreen: View {
 
     var body: some View {
         NavigationStack(path: path) {
-            WatchConnectView(uiState: uiState, onEvent: onEvent)
-                .navigationDestination(for: Step.self) { _ in
+            // A swipe back shows the root for a moment, and the pushed step drawn there too would look like a second copy.
+            ZStack {
+                if isFirstScreen {
                     WatchConnectView(uiState: uiState, onEvent: onEvent)
+                } else {
+                    Color.clear
                 }
+            }
+            .navigationDestination(for: Step.self) { _ in
+                WatchConnectView(uiState: uiState, onEvent: onEvent)
+            }
         }
         .onChange(of: isVisible, initial: true) { _, isVisible in
             guard isVisible, !isTracked else { return }
@@ -77,8 +84,15 @@ private struct WatchConnectView: View {
             retry(symbol: "iphone.slash", title: "iphone_far", note: WatchIphoneReach.note, offersCode: true)
         case is WatchConnectUiStatePhoneAppMissing:
             retry(symbol: "iphone", title: "iphone_app_missing", offersCode: true)
+        // The iPhone would refuse the same account again, and a code can be typed on a device with another one.
         case is WatchConnectUiStateAccountWithoutEmail:
-            retry(symbol: "person", title: "no_email_title", note: "no_email_note", offersCode: true)
+            message(
+                symbol: "person",
+                title: "no_email_title",
+                note: "no_email_note",
+                button: "use_code",
+                event: WatchConnectUiEventOnUseCodeClick.shared
+            )
         case is WatchConnectUiStateNoConnection:
             retry(symbol: "wifi.slash", title: "no_connection_title", note: "no_connection_note")
         case is WatchConnectUiStateFailed:
