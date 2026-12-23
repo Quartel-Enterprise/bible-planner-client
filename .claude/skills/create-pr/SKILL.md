@@ -451,14 +451,25 @@ for _ in $(seq 120); do
     # What merge-when-green.yml doesn't take for a failure either: a failed review-gate check is the
     # gate holding the checks for the review's open threads. merge-when-green's own runs don't count,
     # but only when cancelled (a newer run replaced it): its failure is a missing token or a merge
-    # GitHub refused (a conflict with main), which keeps the label and leaves no comment. A cancelled
-    # macOS job of ios-app is one no runner took: rerun-unassigned-jobs.yml runs it again, and
-    # merge-when-green.yml merges without it when it can.
-    gh pr checks "$pr" --json name,workflow,bucket -q '.[]
+    # GitHub refused (a conflict with main), which keeps the label and leaves no comment. A macOS job
+    # of ios-app cancelled without a runner is one none took: rerun-unassigned-jobs.yml runs it again,
+    # and merge-when-green.yml merges without it when it can. One cancelled on a runner (its timeout,
+    # a person) still counts, and so does one whose runner can't be read.
+    gh pr checks "$pr" --json name,workflow,bucket,link -q '.[]
+      | select(.bucket == "fail" or .bucket == "cancel")
       | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)
       | select((.workflow == "merge-when-green" and .bucket == "cancel") | not)
-      | select((.workflow == "ios-app" and (.name == "xcode-build" or .name == "macos-app") and .bucket == "cancel") | not)
-      | .bucket' 2>/dev/null | grep -qxE 'fail|cancel' && exit 2
+      | "\(.bucket) \(.workflow) \(.name) \(.link)"' 2>/dev/null | {
+      while read -r bucket workflow name link; do
+        case "$bucket $workflow $name" in
+          "cancel ios-app xcode-build" | "cancel ios-app macos-app")
+            runner=$(gh api "repos/{owner}/{repo}/actions/jobs/${link##*/}" -q '.runner_name // ""' 2>/dev/null || echo unknown)
+            [ -z "$runner" ] && continue
+            ;;
+        esac
+        exit 2
+      done
+    } || exit 2
   fi
   sleep 60
 done

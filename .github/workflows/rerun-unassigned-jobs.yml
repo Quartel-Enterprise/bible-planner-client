@@ -123,16 +123,8 @@ jobs:
           gh run rerun "$RUN_ID" --failed
 
       # A pull request merge-when-green merged without one of these jobs counted on this run of main to
-      # run it (docs/ci.md, "A macOS job no runner took"). On a run of main alone, so the scripts
-      # checked out are main's own.
-      - name: Checkout the scripts
-        if: steps.rerun.outputs.left != '' && github.event.workflow_run.event == 'push'
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout: scripts/ci
-
+      # run it (docs/ci.md, "A macOS job no runner took"). The script is main's own: a workflow_run's
+      # commit is the default branch's, and nothing of a pull request is read on a run of main.
       - name: Tell the pull request that merged without the job
         if: steps.rerun.outputs.left != '' && github.event.workflow_run.event == 'push'
         env:
@@ -142,4 +134,9 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
           WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           JOBS: ${{ steps.rerun.outputs.left }}
-        run: scripts/ci/rerun-unassigned-jobs-tell-the-pull-request-that-merged-without-the-job.sh
+        run: |
+          script="$RUNNER_TEMP/tell-the-pull-request-that-merged-without-the-job.sh"
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GH_REPO/contents/scripts/ci/rerun-unassigned-jobs-tell-the-pull-request-that-merged-without-the-job.sh?ref=$GITHUB_SHA" \
+            > "$script"
+          bash "$script"

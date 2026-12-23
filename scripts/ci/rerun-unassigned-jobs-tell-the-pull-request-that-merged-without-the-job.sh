@@ -6,38 +6,53 @@
 # run it (docs/ci.md, "A macOS job no runner took"): this adds that main's run didn't either.
 #
 # A run of main also stands for the pushes it replaced in the queue (docs/ci.md, "Concurrency on
-# main"), so every commit since the last run of main that was not replaced is looked at, not the run's
-# own alone. Only a pull request with that comment's marker for the same job is told, and once per run.
+# main"), and a run before it may have ended without the job as well, with no re-run because a newer
+# run existed. So for each job, every commit since the last run of main in which a runner took that
+# job is looked at, not this run's own alone. Only a pull request with the other comment's marker for
+# the same job is told, and once per run.
 #
 # Environment: GH_REPO, GH_TOKEN (GITHUB_TOKEN: actions read, pull requests write), HEAD_SHA, RUN_ID,
 # WORKFLOW_ID, and JOBS, the names of the jobs no runner took, separated by commas.
 #
 set -euo pipefail
 
-# The head of the run of main before this one that ran to its end: a cancelled one was replaced, and
-# this run stands for its push. With none among the latest runs, only this run's own commit is read.
-before=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=main&event=push&per_page=100" \
-  | RUN_ID="$RUN_ID" jq -r '[.workflow_runs[] | select(.id < (env.RUN_ID | tonumber) and .status == "completed" and .conclusion != "cancelled")]
-      | max_by(.id) | .head_sha // empty')
-commits=$HEAD_SHA
-if [ -n "$before" ] && [ "$before" != "$HEAD_SHA" ]; then
-  commits=$(gh api "repos/$GH_REPO/compare/$before...$HEAD_SHA" | jq -r '.commits[].sha')
-fi
+# The runs of main before this one, newest first.
+earlier=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=main&event=push&per_page=30" \
+  | RUN_ID="$RUN_ID" jq -r '[.workflow_runs[] | select(.id < (env.RUN_ID | tonumber))] | sort_by(-.id) | .[] | "\(.id) \(.head_sha)"')
 
-while read -r commit; do
-  if [ -z "$commit" ]; then
+while read -r job; do
+  if [ -z "$job" ]; then
     continue
   fi
-  pr=$(gh api "repos/$GH_REPO/commits/$commit/pulls" | jq -r 'first | .number // empty')
-  if [ -z "$pr" ]; then
-    echo "No pull request merged as $commit."
-    continue
-  fi
-  comments=$(gh api --paginate "repos/$GH_REPO/issues/$pr/comments?per_page=100" --jq '.[].body')
-  while read -r job; do
-    if [ -z "$job" ]; then
+  # The head of the last run in which a runner took the job, whatever it made of it. With none among
+  # those runs, only this run's own commit is read.
+  ran_at=""
+  while read -r id sha; do
+    if [ -z "$id" ]; then
       continue
     fi
+    ran=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" < /dev/null \
+      | JOB="$job" jq 'any(.jobs[]; .name == env.JOB and .status == "completed" and (.runner_name // "") != "")')
+    if [ "$ran" = true ]; then
+      ran_at=$sha
+      break
+    fi
+  done <<< "$earlier"
+  commits=$HEAD_SHA
+  if [ -n "$ran_at" ] && [ "$ran_at" != "$HEAD_SHA" ]; then
+    commits=$(gh api "repos/$GH_REPO/compare/$ran_at...$HEAD_SHA" < /dev/null | jq -r '.commits[].sha')
+  fi
+
+  while read -r commit; do
+    if [ -z "$commit" ]; then
+      continue
+    fi
+    pr=$(gh api "repos/$GH_REPO/commits/$commit/pulls" < /dev/null | jq -r 'first | .number // empty')
+    if [ -z "$pr" ]; then
+      echo "No pull request merged as $commit."
+      continue
+    fi
+    comments=$(gh api --paginate "repos/$GH_REPO/issues/$pr/comments?per_page=100" --jq '.[].body' < /dev/null)
     if ! grep -q -F -- "<!-- merged-without: $job -->" <<< "$comments"; then
       echo "#$pr didn't merge without $job."
       continue
@@ -52,6 +67,6 @@ while read -r commit; do
     body+=" A later run of \`main\`, or the next pull request that starts \`ios-app\`, is the first to run"
     body+=" that job on this change."
     body+=$'\n\n'"$told"
-    gh pr comment "$pr" --body "$body"
-  done < <(tr ',' '\n' <<< "$JOBS" | sed 's/^ *//; s/ *$//')
-done <<< "$commits"
+    gh pr comment "$pr" --body "$body" < /dev/null
+  done <<< "$commits"
+done < <(tr ',' '\n' <<< "$JOBS" | sed 's/^ *//; s/ *$//')

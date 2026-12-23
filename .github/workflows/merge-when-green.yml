@@ -56,15 +56,6 @@ jobs:
     concurrency:
       group: merge-when-green-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
     steps:
-      # The scripts of the commit this workflow's own file comes from: main's on a workflow_run, the
-      # pull request's merge on a label. No credential stays in the checkout.
-      - name: Checkout the scripts
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout: scripts/ci
-
       # Reads the pull request with MERGE_WHEN_GREEN_TOKEN too, so a missing token fails here, before
       # anything else runs.
       - name: Check whether every check passed
@@ -125,14 +116,26 @@ jobs:
           unfinished=$(jq -c '[.[] | select(.bucket != "pass" and .bucket != "skipping")
             | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)]' <<< "$others")
 
-          # A macOS job of ios-app that no runner took doesn't hold the pull request: the script
-          # answers with that job when it is all that is unfinished and the pull request can merge
-          # without it (docs/ci.md, "A macOS job no runner took"). A request of its own that fails
-          # leaves the pull request waiting, as an unfinished check does.
+          # A macOS job of ios-app that no runner took doesn't hold the pull request: when one check
+          # of that workflow is all that is unfinished, the script answers with the job the pull
+          # request can merge without (docs/ci.md, "A macOS job no runner took"). No run checks the
+          # repository out for it: the two scripts are read now that they are needed, at the commit
+          # this workflow's own file comes from, main's on a workflow_run and the pull request's merge
+          # on a label. A request that fails, the script's or one of these, leaves the pull request
+          # waiting, as an unfinished check does.
           set_aside=""
-          if [ "$unfinished" != "[]" ]; then
-            set_aside=$(GH_TOKEN="$GITHUB_TOKEN" PR_NUMBER="$pr" UNFINISHED="$unfinished" \
-              scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.sh) || {
+          if [ "$(jq 'length == 1 and .[0].workflow == "ios-app"' <<< "$unfinished")" = true ]; then
+            scripts="$RUNNER_TEMP/merge-when-green"
+            mkdir -p "$scripts"
+            set_aside=$(
+              for script in set-aside-the-job-no-runner-took say-which-job-the-pull-request-merged-without; do
+                GH_TOKEN="$GITHUB_TOKEN" gh api -H "Accept: application/vnd.github.raw" \
+                  "repos/$GH_REPO/contents/scripts/ci/merge-when-green-$script.sh?ref=$GITHUB_SHA" \
+                  > "$scripts/$script.sh" || exit 1
+              done
+              GH_TOKEN="$GITHUB_TOKEN" PR_NUMBER="$pr" UNFINISHED="$unfinished" \
+                bash "$scripts/set-aside-the-job-no-runner-took.sh"
+            ) || {
               echo "::warning::Could not tell whether #$pr waits for a job no runner took."
               set_aside=""
             }
@@ -255,7 +258,8 @@ jobs:
           gh api --method DELETE "repos/$GH_REPO/issues/$PR_NUMBER/labels/merge-when-green" > /dev/null
 
       # Cancels the run the job may be waiting in again, so it takes no Mac for a merged pull request,
-      # and leaves a comment: the record that the job never ran on this change. See the script.
+      # and leaves a comment: the record that the job never ran on this change. See the script, which
+      # the first step read with the other one.
       - name: Say which job the pull request merged without
         if: steps.merge.outcome == 'success' && steps.green.outputs.set_aside != ''
         env:
@@ -263,4 +267,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.green.outputs.pr }}
           SET_ASIDE: ${{ steps.green.outputs.set_aside }}
-        run: scripts/ci/merge-when-green-say-which-job-the-pull-request-merged-without.sh
+        run: bash "$RUNNER_TEMP/merge-when-green/say-which-job-the-pull-request-merged-without.sh"
