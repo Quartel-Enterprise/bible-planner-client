@@ -4,7 +4,7 @@ description: Selects the Xcode every job that builds an Apple app uses, on the x
 runs:
   using: composite
   steps:
-    # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md). One place for the four jobs,
+    # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md). One place for the five jobs,
     # so a bump moves them together: see docs/ci.md, "macOS runners".
     - uses: maxim-lobanov/setup-xcode@v1
       with:

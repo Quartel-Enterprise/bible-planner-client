@@ -462,7 +462,7 @@ for _ in $(seq 120); do
       | "\(.bucket) \(.workflow) \(.name) \(.link)"' 2>/dev/null | {
       while read -r bucket workflow name link; do
         case "$bucket $workflow $name" in
-          "cancel ios-app xcode-build" | "cancel ios-app macos-app")
+          "cancel ios-app xcode-build" | "cancel ios-app macos-app" | "cancel ios-app watch-app")
             runner=$(gh api "repos/{owner}/{repo}/actions/jobs/${link##*/}" -q '.runner_name // ""' 2>/dev/null || echo unknown)
             [ -z "$runner" ] && continue
             ;;
@@ -513,10 +513,11 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
       in "Resolving a conflict with `main`" below. The label is still on, so the green checks of the
       merge commit merge the pull request.
     - GitHub refused the merge for another reason: tell the user what the run says, and stop.
-  - `xcode-build` or `macos-app` cancelled with no step run: no macOS runner took it (see
+  - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run: no macOS runner took it (see
     [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
     `rerun-unassigned-jobs` does, and `merge-when-green` merges without the job when it is the only
-    check missing and the other macOS job compiled the change. Wait again as above.
+    check missing and the other macOS job compiled the change (never without `watch-app`: no other
+    job compiles the watch's Swift). Wait again as above.
   - Any other check: read its failed log (`gh run view <run> --log-failed`), reproduce the failure
     locally on the failing module or task alone, through `heavy-check.sh` (`:<module>:jvmTest`, the
     failing `compileKotlin*` or `lintDebug` task, a UI test on the task's emulator as

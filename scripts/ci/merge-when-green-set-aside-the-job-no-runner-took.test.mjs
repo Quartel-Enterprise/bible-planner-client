@@ -272,6 +272,7 @@ for (const [title, checks] of [
   ["another check next to the job", [unfinished("macos-app"), unfinished("build", "pending", "build-and-test")]],
   ["a check of another workflow", [unfinished("build", "cancel", "build-and-test")]],
   ["a job of ios-app that needs no Mac", [unfinished("changes")]],
+  ["the watch app's job", [unfinished("watch-app")]],
   ["a job that ran and failed", [unfinished("macos-app", "fail")]],
   ["nothing", []],
 ]) {
@@ -684,12 +685,15 @@ test("the workflow checks nothing out, and speaks of the job only after a merge"
   assert.match(MERGE_WHEN_GREEN, /\n {6}actions: write\n {6}checks: read\n {6}contents: read\n {6}pull-requests: write\n/);
 });
 
-test("the jobs set aside are the ones ios-app runs on a Mac", () => {
+// watch-app is always waited for: no other job compiles the watch's Swift.
+const ALWAYS_WAITED_FOR = ["watch-app"];
+
+test("the jobs set aside are the ones ios-app runs on a Mac, but for the ones always waited for", () => {
   const onAMac = [...IOS_APP.matchAll(/\n {2}([\w-]+):\n(?: {4}.*\n)*? {4}runs-on: xcode-27\n/g)].map(([, job]) => job);
   const named = [...readFileSync(SET_ASIDE, "utf8").matchAll(/\.\[0\]\.name == "([\w-]+)"/g)].map(([, job]) => job);
 
   assert.ok(onAMac.length > 0);
-  assert.deepEqual(named.toSorted(), onAMac.toSorted());
+  assert.deepEqual([...named, ...ALWAYS_WAITED_FOR].toSorted(), onAMac.toSorted());
 });
 
 test("a job no runner took is told apart the same way where it is re-run and where it is set aside", () => {
