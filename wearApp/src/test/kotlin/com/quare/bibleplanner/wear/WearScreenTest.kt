@@ -2,6 +2,8 @@ package com.quare.bibleplanner.wear
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -41,10 +43,16 @@ abstract class WearScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    protected fun setScreen(content: @Composable () -> Unit) {
+    // Why: the scale is set inside the content, since Robolectric's own doesn't reach an activity already running.
+    protected fun setScreen(
+        fontScale: Float = 1f,
+        content: @Composable () -> Unit,
+    ) {
         compose.setContent {
-            WearTheme {
-                AppScaffold { content() }
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+                WearTheme {
+                    AppScaffold { content() }
+                }
             }
         }
     }

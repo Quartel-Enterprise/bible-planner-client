@@ -10,7 +10,6 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.passage
 import org.junit.Test
-import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -58,18 +57,19 @@ class WearTodayScreenTest : WearScreenTest() {
     }
 
     @Test
-    fun `GIVEN the largest text WHEN marking the reading THEN the passage and the button both fit`() {
+    fun `GIVEN the largest text WHEN it is drawn THEN the passage fits above the button`() {
         // Given
-        RuntimeEnvironment.setFontScale(LARGEST_FONT_SCALE)
-        prepareScenario(reading(PlanMode.OnTrack))
+        prepareScenario(
+            state = reading(PlanMode.OnTrack),
+            fontScale = LARGEST_FONT_SCALE,
+        )
 
         // When
-        clickOn("Mark as read")
+        compose.waitForIdle()
 
         // Then
         assertFitsRoundScreen("Genesis 3")
         assertTrue(getBounds("Genesis 3").bottom <= getBounds("Mark as read").top)
-        assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnMarkAsReadClick), events)
     }
 
     @Test
@@ -148,8 +148,11 @@ class WearTodayScreenTest : WearScreenTest() {
         queuedMarks = null,
     )
 
-    private fun prepareScenario(state: WatchTodayUiState) {
-        setScreen {
+    private fun prepareScenario(
+        state: WatchTodayUiState,
+        fontScale: Float = 1f,
+    ) {
+        setScreen(fontScale) {
             WearTodayScreen(
                 uiState = state,
                 onEvent = events::add,

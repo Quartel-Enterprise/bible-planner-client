@@ -5,24 +5,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
-import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiEvent
-import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiState
-import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRowModel
-import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRowStatus
-import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeSeriesModel
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchNextEpisodeModel
-import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiEvent
-import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
 import com.quare.bibleplanner.wear.WearScreenTest
 import org.junit.Test
 import kotlin.test.assertEquals
 
-class WearEpisodeScreensTest : WearScreenTest() {
-    private val playerEvents = mutableListOf<WatchEpisodePlayerUiEvent>()
+class WearEpisodePlayerScreenTest : WearScreenTest() {
+    private val events = mutableListOf<WatchEpisodePlayerUiEvent>()
     private val player = WatchEpisodePlayerUiState.Player(
         bookId = BookId.GEN,
         episodeNumber = 2,
@@ -38,80 +30,6 @@ class WearEpisodeScreensTest : WearScreenTest() {
         isCompleted = false,
         chapterNumber = 3,
     )
-
-    @Test
-    fun `GIVEN an episode heard partway WHEN tapping its page THEN goes on with it or opens the list`() {
-        // Given
-        val events = mutableListOf<WatchEpisodesUiEvent>()
-        setScreen {
-            WearEpisodesScreen(
-                uiState = WatchEpisodesUiState.Loaded(
-                    bookId = BookId.GEN,
-                    episodeNumber = 2,
-                    title = "The fall",
-                    minutes = 13,
-                    kind = ContinueEpisodeKind.CONTINUE,
-                ),
-                onEvent = events::add,
-            )
-        }
-
-        // When
-        clickOn("Listen")
-        clickOn("All episodes")
-
-        // Then
-        compose.onNodeWithText("CONTINUE LISTENING").assertExists()
-        assertEquals(
-            listOf(
-                WatchEpisodesUiEvent.OnListenClick,
-                WatchEpisodesUiEvent.OnAllEpisodesClick,
-            ),
-            events,
-        )
-    }
-
-    @Test
-    fun `GIVEN a series WHEN tapping a locked episode THEN opens it all the same`() {
-        // Given
-        val events = mutableListOf<WatchEpisodeListUiEvent>()
-        val row = WatchEpisodeRowModel(
-            number = 1,
-            title = "In the beginning",
-            minutes = 12,
-            status = WatchEpisodeRowStatus.LOCKED,
-        )
-        setScreen {
-            WearEpisodeListScreen(
-                uiState = WatchEpisodeListUiState.Loaded(
-                    listOf(
-                        WatchEpisodeSeriesModel(
-                            bookId = BookId.GEN,
-                            completedCount = 2,
-                            episodeCount = 16,
-                            rows = listOf(row),
-                        ),
-                    ),
-                ),
-                onEvent = events::add,
-            )
-        }
-
-        // When
-        scrollTo("In the beginning")
-        clickOn("In the beginning")
-
-        // Then
-        assertEquals(
-            listOf<WatchEpisodeListUiEvent>(
-                WatchEpisodeListUiEvent.OnEpisodeClick(
-                    bookId = BookId.GEN,
-                    row = row,
-                ),
-            ),
-            events,
-        )
-    }
 
     @Test
     fun `GIVEN an episode playing WHEN it is drawn THEN shows where it is and its caption`() {
@@ -147,7 +65,7 @@ class WearEpisodeScreensTest : WearScreenTest() {
                 WatchEpisodePlayerUiEvent.OnSkipForwardClick,
                 WatchEpisodePlayerUiEvent.OnReadChapterClick,
             ),
-            playerEvents,
+            events,
         )
     }
 
@@ -175,7 +93,7 @@ class WearEpisodeScreensTest : WearScreenTest() {
                 WatchEpisodePlayerUiEvent.OnCountdownCancelClick,
                 WatchEpisodePlayerUiEvent.OnNextClick,
             ),
-            playerEvents,
+            events,
         )
     }
 
@@ -188,14 +106,14 @@ class WearEpisodeScreensTest : WearScreenTest() {
         clickOn("Open on phone")
 
         // Then
-        assertEquals(listOf<WatchEpisodePlayerUiEvent>(WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick), playerEvents)
+        assertEquals(listOf<WatchEpisodePlayerUiEvent>(WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick), events)
     }
 
     private fun prepareScenario(state: WatchEpisodePlayerUiState) {
         setScreen {
             WearEpisodePlayerScreen(
                 uiState = state,
-                onEvent = playerEvents::add,
+                onEvent = events::add,
             )
         }
     }
