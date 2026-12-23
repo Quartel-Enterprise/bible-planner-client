@@ -8,6 +8,10 @@ import androidx.wear.compose.material3.ColorScheme
  * values of android/designsystem because no module outside :androidApp depends on :android:*, and Wear Material 3
  * has a ColorScheme of its own. The dim roles, which the phone has no value for, are a step darker than their color and
  * still keep 4.5:1 with the text drawn on them.
+ *
+ * Two differences are on purpose, both from the design of the watch. A primary container is the phone's secondary one:
+ * its own bright blue would compete with the screen's single filled action. Each surface is one tone lighter than the
+ * phone's, since here it sits on black instead of on a dark gray.
  */
 internal val wearColorScheme: ColorScheme = ColorScheme(
     primary = Color(0xFFB8C3FF),

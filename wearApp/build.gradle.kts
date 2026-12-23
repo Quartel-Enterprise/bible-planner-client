@@ -128,7 +128,7 @@ val checkForbiddenDependencies = tasks.register<CheckForbiddenDependenciesTask>(
     )
 }
 
-tasks.named { taskName -> taskName == "preReleaseBuild" }.configureEach {
+tasks.named { taskName -> taskName == "preReleaseBuild" || taskName == "check" }.configureEach {
     dependsOn(checkForbiddenDependencies)
 }
 

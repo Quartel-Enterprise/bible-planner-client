@@ -11,7 +11,7 @@ whether the account is Pro comes from the server. Two checks hold that:
 - `assertModuleGraph` (root `build.gradle.kts`) refuses a direct dependency on `:shared`, a feature, `:android:*`,
   `:core:provider:ads`, `:core:provider:billing` (RevenueCat, on Android) or `:core:provider:koin`.
 - `:wearApp:checkForbiddenDependencies` walks the whole release classpath, so an SDK that arrives through another
-  module fails too, with the path that brought it. Every release build of `:wearApp` runs it.
+  module fails too, with the path that brought it. Every release build of `:wearApp` runs it, and so does `check`.
 
 Its Koin graph is a list of its own, `wearModules`, not `CommonKoinUtils.modules`. `WearModulesTest` checks that
 every class it builds through a constructor finds its dependencies. A definition written as a lambda behind an interface
