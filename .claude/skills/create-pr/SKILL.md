@@ -390,10 +390,14 @@ gh pr edit --add-label merge-when-green
 
 The workflow squash merges the pull request once every check on its head commit has passed and
 every review conversation is resolved, including the checks of the fix commit the opening
-`ai-review` pushes. The label is this project's merge, not GitHub's auto-merge: don't call
-`set_auto_merge` or `gh pr merge --auto`. That merge happens minutes later, so wait for it without
-blocking the turn, in one of the three ways below. Before ending the turn, tell the user the label
-and the wait are on, and that the task gets cleaned up once the merge happens.
+`ai-review` pushes. One check doesn't hold it: a macOS job of `ios-app` that no runner took, when it
+is the only one missing and other jobs read what the pull request changes. The workflow then merges
+without it and says so in a comment (see
+[docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)), so don't merge past such a job by
+hand, and wait when the workflow waits for it. The label is this project's merge, not GitHub's
+auto-merge: don't call `set_auto_merge` or `gh pr merge --auto`. That merge happens minutes later, so
+wait for it without blocking the turn, in one of the three ways below. Before ending the turn, tell
+the user the label and the wait are on, and that the task gets cleaned up once the merge happens.
 
 - **With the `ccd_pr` tools** (a session in the Claude desktop app), turn on the app's Auto-fix.
   Call `get_status`; if it doesn't report this pull request, bind it with `bind_pr` and its URL.
@@ -444,13 +448,16 @@ for _ in $(seq 120); do
     *) [ "$autofix" = 1 ] || exit 3 ;;
   esac
   if [ "$autofix" = 0 ]; then
-    # The filter of merge-when-green.yml: a failed review-gate check is the gate holding the checks
-    # for the review's open threads, not a failure. merge-when-green's own runs don't count either,
+    # What merge-when-green.yml doesn't take for a failure either: a failed review-gate check is the
+    # gate holding the checks for the review's open threads. merge-when-green's own runs don't count,
     # but only when cancelled (a newer run replaced it): its failure is a missing token or a merge
-    # GitHub refused (a conflict with main), which keeps the label and leaves no comment.
+    # GitHub refused (a conflict with main), which keeps the label and leaves no comment. A cancelled
+    # macOS job of ios-app is one no runner took: rerun-unassigned-jobs.yml runs it again, and
+    # merge-when-green.yml merges without it when it can.
     gh pr checks "$pr" --json name,workflow,bucket -q '.[]
       | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)
       | select((.workflow == "merge-when-green" and .bucket == "cancel") | not)
+      | select((.workflow == "ios-app" and (.name == "xcode-build" or .name == "macos-app") and .bucket == "cancel") | not)
       | .bucket' 2>/dev/null | grep -qxE 'fail|cancel' && exit 2
   fi
   sleep 60
@@ -495,6 +502,10 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
       in "Resolving a conflict with `main`" below. The label is still on, so the green checks of the
       merge commit merge the pull request.
     - GitHub refused the merge for another reason: tell the user what the run says, and stop.
+  - `xcode-build` or `macos-app` cancelled with no step run: no macOS runner took it (see
+    [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
+    `rerun-unassigned-jobs` does, and `merge-when-green` merges without the job when it is the only
+    check missing and the other macOS job compiled the change. Wait again as above.
   - Any other check: read its failed log (`gh run view <run> --log-failed`), reproduce the failure
     locally on the failing module or task alone, through `heavy-check.sh` (`:<module>:jvmTest`, the
     failing `compileKotlin*` or `lintDebug` task, a UI test on the task's emulator as
@@ -538,7 +549,10 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   Otherwise a check is stuck pending, or no workflow completion is left to start
   `merge-when-green`. Report the pending checks (`gh pr checks <pr>`) and stop; the label
   stays on. With Auto-fix on, a cancelled check also shows up only here: re-run it once
-  (`gh run rerun <run> --failed`) and start the loop again instead of stopping.
+  (`gh run rerun <run> --failed`) and start the loop again instead of stopping. A macOS job of
+  `ios-app` that no runner took is the exception: it was re-run twice already, and
+  `merge-when-green` kept waiting for a reason its run prints (both macOS jobs are missing, or the
+  pull request changes what that job alone compiles). Report that and stop.
 
 Resolving a conflict with `main`, whether `<ci-monitor-event>`, `mergeable` or a failed
 `merge-when-green` run reported it: merge `origin/main` into the branch (a merge commit, never a

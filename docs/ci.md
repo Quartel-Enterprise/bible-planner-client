@@ -178,6 +178,14 @@ and one whose branch moved on without a new `ios-app` run (a push the `paths` fi
 that failed on a runner is never the reason for a re-run. `release.yml` is left out: re-run its job by
 hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`.
 
+A pull request labeled `merge-when-green` doesn't always wait for those re-runs: when such a job is
+the only check it lacks, it merges without it (see
+[A macOS job no runner took](#a-macos-job-no-runner-took)). When a run of `main` has no re-run left
+for a job, the workflow's last step looks at the pull request of each commit that run stood for, its
+own and those of the pushes it replaced in the queue (see [Concurrency on main](#concurrency-on-main)),
+and tells in a comment the ones that had merged without the same job: `main`'s run was the first that
+would have run it.
+
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
 plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build` and
 `macos-app`), `./.github/actions/gradle` appends
@@ -269,6 +277,60 @@ every check passed` step.
 A green pull request with an unresolved review conversation is not merged: the workflow removes the
 label and comments on the pull request instead. See
 [Unresolved conversations](#unresolved-conversations).
+
+### A macOS job no runner took
+
+GitHub hands out fewer macOS runners than `ios-app` asks for (see
+[The macOS queue](#the-macos-queue)), so a pull request can sit green but for a job that never
+started: cancelled after 15 minutes without a runner, re-run, cancelled again. `merge-when-green`
+merges without that job when all of this holds
+(`scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.sh`):
+
+- **It is the only check that didn't pass.** With both macOS jobs missing nothing built the change
+  for an Apple target, and the pull request waits.
+- **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
+  ended cancelled, without a runner's name and with GitHub's `not acquired by Runner` annotation, and
+  the job has no runner now: it ended that way again or waits in a re-run. A job in its first wait is
+  waited for, and so is one a runner took. One that failed on the last runner that took it stays a
+  failure whatever came after: `rerun-unassigned-jobs` re-runs every failed job of the run, the one
+  that really failed too, and that re-run may find no runner.
+- **The other macOS job compiled what the pull request changes.** Each job is waited for on what it
+  alone compiles, and both on what each builds its own way:
+
+  | Waited for | On a change to |
+  |---|---|
+  | `macos-app` | A `macosMain`, `macosTest`, `macosArm64Main` or `macosArm64Test` source set, an `appleTest` one (only its `macosArm64Test` tasks run those tests), `iosApp/macosApp/` |
+  | `xcode-build` | An `iosMain`, `iosArm64Main` or `iosSimulatorArm64Main` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
+  | Both | `ios-app.yml`, its actions (`.github/actions/gradle/`, `.github/actions/select-xcode/`) and its scripts, `iosApp/iosApp.xcodeproj/`, `gradle/libs.versions.toml`, and an `expect` |
+
+  A file moved out of one of those counts by the path it left. The files the Mac's target leaves out
+  are its exceptions in `project.pbxproj`: the script lists them, and its tests fail when the two
+  lists differ. An `expect` is a hunk of a Kotlin file with a line that declares one: the line the
+  hunk changes, one next to it, or the one git names after the hunk's `@@`, so that a parameter or a
+  member that changes counts while the line with `expect` stays. The `actual` out of step may be
+  either platform's, hence both jobs.
+
+So a pull request merges about 15 minutes after the push when one job finds no runner, instead of
+waiting for up to two re-runs of 15 minutes each. When the script can't tell (a request to GitHub
+fails, the pull request's diff is too large to send), the pull request waits, and the step says so in
+a warning. A pull request this leaves waiting is one for a person to decide on: with both jobs
+without a runner after two re-runs, nothing merges it.
+
+After the merge, the `Say which job the pull request merged without` step cancels the run, where
+`rerun-unassigned-jobs` may have started the job again: it would take a Mac for a merged pull
+request. Then it comments on the pull request, which is the record that the job never ran on that
+change. `main`'s `ios-app` run of the merge is the first to run it, and when no runner takes it there
+either, `rerun-unassigned-jobs` adds a second comment (see [macOS runners](#macos-runners)). A
+re-run that `rerun-unassigned-jobs` starts in the second between the merge and the cancel is left to
+GitHub's 15 minutes.
+
+Both workflows check out `scripts/ci` alone and without a credential, at the commit their own file
+comes from: `main`'s on a `workflow_run`, the pull request's merge on a label, where the workflow's
+file is the pull request's too. The scripts' tests
+(`node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs`, in
+`build-and-test`'s `store-art-scripts` job) answer each request with a stand-in for `gh`, run the
+`Check whether every check passed` step as it is written in the workflow, and fail when `ios-app`
+gains a macOS job the script doesn't name: decide then what that job waits for.
 
 The merge uses the `MERGE_WHEN_GREEN_TOKEN` secret, not `GITHUB_TOKEN`: a merge made with
 `GITHUB_TOKEN` triggers no other workflow, so the push to `main` would run no checks and
