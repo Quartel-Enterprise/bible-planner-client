@@ -9,8 +9,8 @@
 /* Begin PBXBuildFile section */
 		AAA1B0C00000000000000003 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = AAA1B0C00000000000000001 /* GoogleSignIn */; };
 		DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000000C /* GoogleSignIn */; };
-		A3A7C0000000000000000061 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000060 /* FirebaseCore */; };
-		A3A7C0000000000000000063 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000062 /* FirebaseAppCheck */; };
+		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
+		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
@@ -299,8 +299,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A3A7C0000000000000000063 /* FirebaseAppCheck in Frameworks */,
-				A3A7C0000000000000000061 /* FirebaseCore in Frameworks */,
+				A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */,
+				A3A7C0000000000000000071 /* FirebaseCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -491,8 +491,8 @@
 			);
 			name = watchApp;
 			packageProductDependencies = (
-				A3A7C0000000000000000060 /* FirebaseCore */,
-				A3A7C0000000000000000062 /* FirebaseAppCheck */,
+				A3A7C0000000000000000070 /* FirebaseCore */,
+				A3A7C0000000000000000072 /* FirebaseAppCheck */,
 			);
 			productName = watchApp;
 			productReference = A3A7C0000000000000000002 /* BiblePlanner.app */;
@@ -1424,12 +1424,12 @@
 			package = DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
 		};
-		A3A7C0000000000000000060 /* FirebaseCore */ = {
+		A3A7C0000000000000000070 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
 		};
-		A3A7C0000000000000000062 /* FirebaseAppCheck */ = {
+		A3A7C0000000000000000072 /* FirebaseAppCheck */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAppCheck;
