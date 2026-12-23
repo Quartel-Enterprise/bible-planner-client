@@ -35,7 +35,7 @@ struct WatchTodayScreen: View {
     }
 }
 
-struct WatchTodayView: View {
+private struct WatchTodayView: View {
     let uiState: any WatchTodayUiState
     let onEvent: (any WatchTodayUiEvent) -> Void
 
