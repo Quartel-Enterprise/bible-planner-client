@@ -134,8 +134,8 @@ struct ReadingReminderView: View {
             onClose: model.dismiss
         ) {
             Form {
-                if let content = NativeLoadable.shared.valueOrNull(loadable: model.state?.content ?? LoadableLoading.shared)
-                    as? ReadingReminderContentModel {
+                if let state = model.state,
+                   let content = NativeLoadable.shared.valueOrNull(loadable: state.content) as? ReadingReminderContentModel {
                     ReadingReminderSections(content: content, strings: strings, model: model)
                 }
             }
