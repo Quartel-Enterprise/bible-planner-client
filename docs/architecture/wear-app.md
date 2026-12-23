@@ -49,9 +49,14 @@ When the phone can't do it (out of reach, or without the app) the watch shows th
 Connect watch on any device. A phone version older than this feature has no capability, so it counts as "without the app",
 and its store page offers the update.
 
-**The session ending.** `KeepWatchAccount` runs for as long as the process does. When the account is gone it erases the
-watch's data (`ClearWatchData`) and the app says so. It remembers the last state, so an end that came with the app closed
-is handled on the next start. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
+The watch checks the code while it asks the phone, not after, since the phone's answer can get lost with the code approved.
+
+**The session ending.** `KeepWatchAccount` runs for as long as the process does. When someone signs out, it erases the
+watch's data (`ClearWatchData`), trying again until it works, and the app says so. It remembers the last state, so an end
+that came with the app closed is handled on the next start. A session that is only missing from the storage erases nothing
+(`SettledSession` tells the two apart): the data waits for its account, and another one that connects erases it first.
+`SyncConnectedAccount` and `RefreshWatchData` only sync once the account is saved as connected, so the new account never
+gets what the previous one had pending. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
 phone's own sign-out ends its watches' sessions too: `EndSessionUseCase` calls `SignOutWatches` first.
 
 **Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`

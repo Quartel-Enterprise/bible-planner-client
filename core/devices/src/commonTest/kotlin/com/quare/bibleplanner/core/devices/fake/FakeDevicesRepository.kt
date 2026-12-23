@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeDevicesRepository(
     private val signOutResult: Result<Unit> = Result.success(Unit),
     private val unregisterResult: Result<Unit> = Result.success(Unit),
+    private val observedDevices: Flow<List<DeviceModel>>? = null,
     private val renameFailure: Throwable? = null,
+    private val onFetch: suspend () -> Result<List<DeviceModel>> = { Result.failure(IllegalStateException("offline")) },
 ) : DevicesRepository {
     val devices = MutableStateFlow<List<DeviceModel>>(emptyList())
     val renames = mutableListOf<Pair<String, String>>()
@@ -18,7 +20,9 @@ internal class FakeDevicesRepository(
     var unregisterCalls: Int = 0
         private set
 
-    override fun observeDevices(): Flow<List<DeviceModel>> = devices
+    override fun observeDevices(): Flow<List<DeviceModel>> = observedDevices ?: devices
+
+    override suspend fun fetchDevices(): Result<List<DeviceModel>> = onFetch()
 
     override suspend fun renameDevice(
         deviceRowId: String,

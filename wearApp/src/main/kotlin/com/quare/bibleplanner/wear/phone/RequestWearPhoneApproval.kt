@@ -20,18 +20,21 @@ internal class RequestWearPhoneApproval(
     // Why: the phone may have to start the app and renew its session before it answers.
     private val replyTimeout: Duration = 30.seconds
 
-    // Why: a call that fails means the phone went away or the watch has no Data Layer, and the typed code solves both.
+    // Why: a failure to look for the phone means the phone went away or the watch has no Data Layer, and the typed code solves both.
     override suspend fun invoke(code: String): PhoneApprovalResult = suspendRunCatching {
         withTimeoutOrNull(replyTimeout) { requestApproval(code) } ?: PhoneApprovalResult.FAILED
     }.getOrDefault(PhoneApprovalResult.PHONE_OUT_OF_REACH)
 
     private suspend fun requestApproval(code: String): PhoneApprovalResult {
         val phone = findPhone() ?: return resolveMissingPhone()
-        val reply = Wearable
-            .getMessageClient(context)
-            .sendRequest(phone.id, WatchPhoneChannel.APPROVE_PATH, code.encodeToByteArray())
-            .await()
-            .decodeToString()
+        // Why: the phone may have approved the code before its answer got lost, so this isn't a phone out of reach.
+        val reply = suspendRunCatching {
+            Wearable
+                .getMessageClient(context)
+                .sendRequest(phone.id, WatchPhoneChannel.APPROVE_PATH, code.encodeToByteArray())
+                .await()
+                .decodeToString()
+        }.getOrNull()
         return when (WatchLinkPhoneReply.entries.find { entry -> entry.name == reply }) {
             WatchLinkPhoneReply.APPROVED -> PhoneApprovalResult.APPROVED
             WatchLinkPhoneReply.SIGNED_OUT -> PhoneApprovalResult.PHONE_SIGNED_OUT

@@ -65,17 +65,15 @@ internal fun WearConnectScreen(
         WatchConnectUiState.PhoneOutOfReach -> CodeFallbackScreen(
             icon = Icons.Default.PhonelinkErase,
             titleRes = R.string.wear_phone_far_title,
+            messageRes = null,
             buttonRes = R.string.wear_try_again,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
             onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
 
-        WatchConnectUiState.PhoneAppMissing -> CodeFallbackScreen(
-            icon = Icons.Default.InstallMobile,
-            titleRes = R.string.wear_phone_app_missing_title,
-            buttonRes = R.string.wear_install_on_phone,
-            onButtonClick = { onEvent(WatchConnectUiEvent.OnInstallOnPhoneClick) },
-            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+        is WatchConnectUiState.PhoneAppMissing -> PhoneAppMissingScreen(
+            isOpenedOnPhone = uiState.isOpenedOnPhone,
+            onEvent = onEvent,
         )
 
         is WatchConnectUiState.Code -> WearConnectCodeScreen(uiState)
@@ -88,25 +86,30 @@ internal fun WearConnectScreen(
             onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
 
-        WatchConnectUiState.AccountWithoutEmail -> RetryScreen(
+        WatchConnectUiState.AccountWithoutEmail -> CodeFallbackScreen(
             icon = Icons.Default.AccountCircle,
             titleRes = R.string.wear_no_email_title,
             messageRes = R.string.wear_no_email_message,
-            onEvent = onEvent,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
 
-        WatchConnectUiState.NoConnection -> RetryScreen(
+        WatchConnectUiState.NoConnection -> MessageScreen(
             icon = Icons.Default.CloudOff,
             titleRes = R.string.wear_no_connection_title,
             messageRes = R.string.wear_connect_no_connection_message,
-            onEvent = onEvent,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
         )
 
-        WatchConnectUiState.Failed -> RetryScreen(
+        WatchConnectUiState.Failed -> CodeFallbackScreen(
             icon = Icons.Default.ErrorOutline,
             titleRes = R.string.wear_connect_failed_title,
             messageRes = R.string.wear_connect_failed_message,
-            onEvent = onEvent,
+            buttonRes = R.string.wear_try_again,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
     }
 }
@@ -130,19 +133,23 @@ private fun PhoneSignedOutScreen(
     )
 }
 
+// Why: with the store open on the phone, what is left to do on the watch is to ask it again once the app is there.
 @Composable
-private fun RetryScreen(
-    icon: ImageVector,
-    @StringRes titleRes: Int,
-    @StringRes messageRes: Int,
+private fun PhoneAppMissingScreen(
+    isOpenedOnPhone: Boolean,
     onEvent: (WatchConnectUiEvent) -> Unit,
 ) {
-    MessageScreen(
-        icon = icon,
-        titleRes = titleRes,
-        messageRes = messageRes,
-        buttonRes = R.string.wear_try_again,
-        onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
+    CodeFallbackScreen(
+        icon = Icons.Default.InstallMobile,
+        titleRes = R.string.wear_phone_app_missing_title,
+        messageRes = null,
+        buttonRes = if (isOpenedOnPhone) R.string.wear_try_again else R.string.wear_install_on_phone,
+        onButtonClick = {
+            onEvent(
+                if (isOpenedOnPhone) WatchConnectUiEvent.OnRetryClick else WatchConnectUiEvent.OnInstallOnPhoneClick,
+            )
+        },
+        onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
     )
 }
 
@@ -174,6 +181,7 @@ private fun MessageScreen(
 private fun CodeFallbackScreen(
     icon: ImageVector,
     @StringRes titleRes: Int,
+    @StringRes messageRes: Int?,
     @StringRes buttonRes: Int,
     onButtonClick: () -> Unit,
     onUseCodeClick: () -> Unit,
@@ -188,7 +196,7 @@ private fun CodeFallbackScreen(
             IconMessageItem(
                 icon = icon,
                 title = stringResource(titleRes),
-                message = null,
+                message = messageRes?.let { stringResource(it) },
             )
         }
         item {
