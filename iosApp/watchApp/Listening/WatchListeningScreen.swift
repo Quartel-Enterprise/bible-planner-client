@@ -93,10 +93,7 @@ private struct WatchListeningView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             if state.canMarkAsRead {
-                Button(WatchText.text("dismiss")) { onEvent(WatchListeningUiEventOnDismissClick.shared) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                WatchSmallButton(text: WatchText.text("dismiss")) { onEvent(WatchListeningUiEventOnDismissClick.shared) }
                     .fixedSize()
                     .padding(.top, 8)
             }

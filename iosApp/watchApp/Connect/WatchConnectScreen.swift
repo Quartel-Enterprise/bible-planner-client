@@ -58,7 +58,7 @@ struct WatchConnectScreen: View {
     }
 }
 
-private struct WatchConnectView: View {
+struct WatchConnectView: View {
     let uiState: any WatchConnectUiState
     let onEvent: (any WatchConnectUiEvent) -> Void
 
@@ -201,10 +201,7 @@ private struct WatchConnectView: View {
             onButtonClick: { onEvent(event) }
         ) {
             if offersCode {
-                Button(WatchText.text("use_code")) { onEvent(WatchConnectUiEventOnUseCodeClick.shared) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+                WatchSmallButton(text: WatchText.text("use_code")) { onEvent(WatchConnectUiEventOnUseCodeClick.shared) }
                     .fixedSize()
                     .padding(.top, 8)
             }
