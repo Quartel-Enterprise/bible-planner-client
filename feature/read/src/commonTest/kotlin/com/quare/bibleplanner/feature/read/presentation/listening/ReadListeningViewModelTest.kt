@@ -1137,7 +1137,7 @@ internal class ReadListeningViewModelTest {
         )
         val gate = ChapterListeningGate(
             getChapterListeningAccess = { access },
-            recordChapterListeningUnlock = { },
+            recordChapterListeningUnlock = { _, _ -> },
             unlockFreeChapterListening = { },
             prepareRewardedUnlockOffer = { false },
             checkRewardedUnlockEnabled = { true },

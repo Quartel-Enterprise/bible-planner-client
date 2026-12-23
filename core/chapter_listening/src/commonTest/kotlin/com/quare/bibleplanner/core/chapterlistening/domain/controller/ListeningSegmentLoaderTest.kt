@@ -321,6 +321,25 @@ internal class ListeningSegmentLoaderTest {
         }
 
     @Test
+    fun `GIVEN a play pending WHEN loading THEN asks for the audio as playback`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val session = createStoredSession(
+            segment = wholeChapter,
+            status = ListeningStatusModel.PREPARING,
+        )
+
+        // When
+        loader.load(
+            session = session,
+            leftSession = null,
+        )
+
+        // Then
+        assertEquals(listOf(genesisOne), audioRepository.playbackRequests)
+    }
+
+    @Test
     fun `GIVEN an interruption while loading WHEN loading THEN keeps it interrupted`() = runTest(testDispatcher) {
         // Given
         prepareScenario()

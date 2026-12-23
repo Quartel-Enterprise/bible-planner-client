@@ -1,22 +1,18 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
-import androidx.datastore.preferences.core.emptyPreferences
-import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningUnlockRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAvailabilityModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningBlockReason
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemoteConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,11 +20,6 @@ import kotlin.test.assertIs
 
 // Runs over the real access rule and unlock record, so what a request spends is what the next one finds.
 internal class RequestChapterListeningUseCaseTest {
-    private val today = LocalDate(
-        year = 2026,
-        month = 10,
-        day = 4,
-    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,
@@ -38,7 +29,7 @@ internal class RequestChapterListeningUseCaseTest {
         chapterNumber = 2,
     )
     private lateinit var useCase: RequestChapterListeningUseCase
-    private lateinit var unlockRepository: ChapterListeningUnlockRepositoryImpl
+    private lateinit var unlockRepository: FakeChapterListeningUnlockRepository
     private lateinit var trackedEvents: MutableList<String>
 
     @Test
@@ -52,7 +43,7 @@ internal class RequestChapterListeningUseCaseTest {
 
             // Then
             assertEquals(ChapterListeningPermissionModel.Allowed, permission)
-            assertEquals(setOf(genesisOne), unlockRepository.getUnlockedChapters(today))
+            assertEquals(setOf(genesisOne), findUnlockedChapters())
             assertEquals(listOf("chapter_listening_free_unlocked"), trackedEvents)
         }
 
@@ -197,7 +188,7 @@ internal class RequestChapterListeningUseCaseTest {
 
             // Then
             assertEquals(ChapterListeningPermissionModel.Allowed, permission)
-            assertEquals(setOf(genesisOne), unlockRepository.getUnlockedChapters(today))
+            assertEquals(setOf(genesisOne), findUnlockedChapters())
         }
 
     @Test
@@ -229,11 +220,54 @@ internal class RequestChapterListeningUseCaseTest {
             assertNothingSpent()
         }
 
+    @Test
+    fun `GIVEN a chapter unlocked on another device WHEN requesting it THEN allows it without spending anything`() =
+        runTest {
+            // Given
+            prepareScenario(accountStatus = createSpentStatus(unlockedChapter = genesisOne))
+
+            // When
+            val permission = useCase(genesisOne)
+
+            // Then
+            assertEquals(ChapterListeningPermissionModel.Allowed, permission)
+            assertNothingSpent()
+        }
+
+    @Test
+    fun `GIVEN the free chapter spent on another device WHEN requesting another THEN blocks it for the daily limit`() =
+        runTest {
+            // Given
+            prepareScenario(accountStatus = createSpentStatus(unlockedChapter = genesisOne))
+
+            // When
+            val permission = useCase(genesisTwo)
+
+            // Then
+            assertEquals(blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED), permission)
+            assertNothingSpent()
+        }
+
+    private fun createSpentStatus(unlockedChapter: ChapterLocationModel): ListeningDayStatusModel =
+        ListeningDayStatusModel(
+            isUnlimited = false,
+            rewardedRemainingToday = 0,
+            freeRemainingToday = 0,
+            allowance = ListeningAllowanceModel(
+                hasRewardedUnlocks = true,
+                hasFreeUnlocks = true,
+            ),
+            unlockedChapters = setOf(unlockedChapter),
+        )
+
     private fun blocked(reason: ChapterListeningBlockReason): ChapterListeningPermissionModel =
         ChapterListeningPermissionModel.Blocked(reason)
 
-    private suspend fun assertNothingSpent(unlockedBefore: Set<ChapterLocationModel> = emptySet()) {
-        assertEquals(unlockedBefore, unlockRepository.getUnlockedChapters(today))
+    private fun findUnlockedChapters(): Set<ChapterLocationModel> =
+        unlockRepository.unlocks.map { unlock -> unlock.chapter }.toSet()
+
+    private fun assertNothingSpent(unlockedBefore: Set<ChapterLocationModel> = emptySet()) {
+        assertEquals(unlockedBefore, findUnlockedChapters())
         assertEquals(emptyList(), trackedEvents)
     }
 
@@ -244,21 +278,18 @@ internal class RequestChapterListeningUseCaseTest {
         unlockedToday: Set<ChapterLocationModel> = emptySet(),
         rewardedDailyLimit: Int = 1,
         freeDailyLimit: Int = 1,
+        accountStatus: ListeningDayStatusModel? = null,
     ) {
-        val dateProvider = ListeningDateProvider(
-            currentTimestampProvider = { 0L },
-            localDateTimeProvider = { LocalDateTime(today, LocalTime(9, 0)) },
-        )
         val remoteLimits = mapOf(
             "listening_rewarded_daily_limit" to rewardedDailyLimit,
             "listening_free_daily_limit" to freeDailyLimit,
         )
         trackedEvents = mutableListOf()
-        unlockRepository = ChapterListeningUnlockRepositoryImpl(FakePreferencesDataStore(emptyPreferences()))
+        unlockRepository = FakeChapterListeningUnlockRepository(accountStatus)
         unlockedToday.forEach { chapter ->
-            unlockRepository.addUnlockedChapter(
-                date = today,
+            unlockRepository.addUnlock(
                 chapter = chapter,
+                source = ListeningUnlockSource.FREE,
             )
         }
         useCase = RequestChapterListeningUseCase(
@@ -267,14 +298,10 @@ internal class RequestChapterListeningUseCaseTest {
                 getAuthenticatedUserId = { "user-1".takeIf { isSignedIn } },
                 isProUser = { isPro },
                 unlockRepository = unlockRepository,
-                dateProvider = dateProvider,
                 getIntRemoteConfig = RemoteLimits(remoteLimits),
             ),
             unlockFreeChapterListening = UnlockFreeChapterListeningUseCase(
-                recordChapterListeningUnlock = RecordChapterListeningUnlockUseCase(
-                    unlockRepository = unlockRepository,
-                    dateProvider = dateProvider,
-                ),
+                recordChapterListeningUnlock = RecordChapterListeningUnlockUseCase(unlockRepository),
                 trackEvent = { name, _ -> trackedEvents += name },
             ),
         )

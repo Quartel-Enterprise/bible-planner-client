@@ -4,7 +4,10 @@ import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudio
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioCacheDataSourceImpl
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioRemoteDataSource
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioRemoteDataSourceImpl
+import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAccountStatusRemoteDataSource
+import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAccountStatusRemoteDataSourceImpl
 import com.quare.bibleplanner.core.chapterlistening.data.mapper.ChapterAudioMapper
+import com.quare.bibleplanner.core.chapterlistening.data.mapper.ListeningAccountStatusMapper
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterAudioRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningSettingsRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningUnlockRepositoryImpl
@@ -86,6 +89,8 @@ val chapterListeningModule = module {
             freshSessionRunner = get(),
         )
     }
+    factoryOf(::ListeningAccountStatusRemoteDataSourceImpl).bind<ListeningAccountStatusRemoteDataSource>()
+    factoryOf(::ListeningAccountStatusMapper)
     factoryOf(::ChapterAudioMapper)
     singleOf(::ChapterAudioRepositoryImpl).bind<ChapterAudioRepository>()
     factoryOf(::ListeningDateProvider)

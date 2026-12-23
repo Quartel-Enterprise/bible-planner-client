@@ -8,4 +8,6 @@ internal data class ChapterAudioRequestDto(
     @SerialName("book") val book: String,
     @SerialName("chapter") val chapter: Int,
     @SerialName("version") val version: String,
+    @SerialName("utc_offset_minutes") val utcOffsetMinutes: Int,
+    @SerialName("unlock") val unlock: String?,
 )

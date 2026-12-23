@@ -21,7 +21,7 @@ The unlock sheet opens. A locked surface opens it from its `Unlock` call to acti
 
 ## Notes
 
-- `surface=chapter_listening` unlocks one chapter for listening, counted on the device (one a day by default, Remote Config `listening_rewarded_daily_limit`), not by the server like the AI studies.
+- `surface=chapter_listening` unlocks one chapter for listening, one a day by default (Remote Config `listening_rewarded_daily_limit`), counted by the server for the account, like the AI studies; the device's own record answers while the server can't be asked.
 
 - The matching impression is [screen_view](screen_view.md) with `screen_name=study_unlock`.
 - `rewarded_ads_enabled` is on for everyone (no A/B experiment), so watch this event's exits against the paywall conversion from the locked surfaces before and after the release, not just the ad revenue.

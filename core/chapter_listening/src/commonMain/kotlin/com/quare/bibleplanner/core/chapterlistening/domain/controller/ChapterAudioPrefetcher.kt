@@ -61,6 +61,7 @@ internal class ChapterAudioPrefetcher(
         chapterAudioRepository.loadChapterAudio(
             bibleVersionId = current.bibleVersionId,
             chapter = next.chapter,
+            isForPlayback = false,
         )
     }
 }

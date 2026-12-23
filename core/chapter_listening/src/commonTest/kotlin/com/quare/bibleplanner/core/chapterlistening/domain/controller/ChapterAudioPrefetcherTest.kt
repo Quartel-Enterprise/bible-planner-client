@@ -45,6 +45,20 @@ internal class ChapterAudioPrefetcherTest {
     }
 
     @Test
+    fun `GIVEN an open next chapter WHEN prefetching THEN does not ask for it as playback`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        prefetcher.prefetchNext(createSession(genesisOne))
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(genesisTwo), audioRepository.requests)
+        assertEquals(emptyList(), audioRepository.playbackRequests)
+    }
+
+    @Test
     fun `GIVEN a locked next chapter WHEN prefetching THEN leaves it alone`() = runTest {
         // Given
         prepareScenario(lockedChapter = genesisTwo)

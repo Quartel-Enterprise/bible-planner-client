@@ -4,9 +4,11 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioRes
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 
 interface ChapterAudioRepository {
+    // Why: playing a chapter may spend the free one of the day; downloading it ahead of time never does.
     suspend fun loadChapterAudio(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
+        isForPlayback: Boolean,
     ): ChapterAudioResultModel
 
     suspend fun refresh(

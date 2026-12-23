@@ -1,13 +1,12 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
@@ -16,11 +15,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 internal class RecordChapterListeningUnlockUseCaseTest {
-    private val today = LocalDate(
-        year = 2026,
-        month = 10,
-        day = 4,
-    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,
@@ -29,15 +23,18 @@ internal class RecordChapterListeningUnlockUseCaseTest {
     private lateinit var unlockRepository: RecordingUnlockRepository
 
     @Test
-    fun `GIVEN a chapter WHEN recording its unlock THEN stores it for today`() = runTest {
+    fun `GIVEN a chapter WHEN recording its unlock THEN stores it with the way it was earned`() = runTest {
         // Given
         prepareScenario(writeError = null)
 
         // When
-        useCase(genesisOne)
+        useCase(
+            chapter = genesisOne,
+            source = ListeningUnlockSource.REWARDED,
+        )
 
         // Then
-        assertEquals(listOf(today to genesisOne), unlockRepository.additions)
+        assertEquals(listOf(genesisOne to ListeningUnlockSource.REWARDED), unlockRepository.additions)
     }
 
     @Test
@@ -46,11 +43,16 @@ internal class RecordChapterListeningUnlockUseCaseTest {
         prepareScenario(writeError = IOException("No space left on device"))
 
         // When
-        val result = runCatching { useCase(genesisOne) }
+        val result = runCatching {
+            useCase(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.REWARDED,
+            )
+        }
 
         // Then
         assertTrue(result.isSuccess)
-        assertEquals(listOf(today to genesisOne), unlockRepository.additions)
+        assertEquals(listOf(genesisOne to ListeningUnlockSource.REWARDED), unlockRepository.additions)
     }
 
     @Test
@@ -59,7 +61,12 @@ internal class RecordChapterListeningUnlockUseCaseTest {
         prepareScenario(writeError = CancellationException("cancelled"))
 
         // When
-        val result = runCatching { useCase(genesisOne) }
+        val result = runCatching {
+            useCase(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.REWARDED,
+            )
+        }
 
         // Then
         assertIs<CancellationException>(result.exceptionOrNull())
@@ -67,28 +74,28 @@ internal class RecordChapterListeningUnlockUseCaseTest {
 
     private fun prepareScenario(writeError: Exception?) {
         unlockRepository = RecordingUnlockRepository(writeError)
-        useCase = RecordChapterListeningUnlockUseCase(
-            unlockRepository = unlockRepository,
-            dateProvider = ListeningDateProvider(
-                currentTimestampProvider = { 0L },
-                localDateTimeProvider = { LocalDateTime(today, LocalTime(9, 0)) },
-            ),
-        )
+        useCase = RecordChapterListeningUnlockUseCase(unlockRepository)
     }
 }
 
 private class RecordingUnlockRepository(
     private val writeError: Exception?,
 ) : ChapterListeningUnlockRepository {
-    val additions = mutableListOf<Pair<LocalDate, ChapterLocationModel>>()
+    val additions = mutableListOf<Pair<ChapterLocationModel, ListeningUnlockSource>>()
 
-    override suspend fun getUnlockedChapters(date: LocalDate): Set<ChapterLocationModel> = error("unused")
+    override suspend fun getTodayUnlocks(): List<ListeningUnlockModel> = error("unused")
 
-    override suspend fun addUnlockedChapter(
-        date: LocalDate,
+    override suspend fun addUnlock(
         chapter: ChapterLocationModel,
+        source: ListeningUnlockSource,
     ) {
-        additions += date to chapter
+        additions += chapter to source
         writeError?.let { throw it }
     }
+
+    override suspend fun confirmUnlock(chapter: ChapterLocationModel) = error("unused")
+
+    override suspend fun removeUnlock(chapter: ChapterLocationModel) = error("unused")
+
+    override suspend fun fetchAccountStatus(): ListeningDayStatusModel? = error("unused")
 }
