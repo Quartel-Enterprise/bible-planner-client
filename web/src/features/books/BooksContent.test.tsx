@@ -167,6 +167,7 @@ describe('BooksContent', () => {
             title: 'João 3',
             chapterNumber: 3,
             chapterCount: 21,
+            isChapterRead: false,
             verseTextState: 'chapter',
             verseText: null,
           },

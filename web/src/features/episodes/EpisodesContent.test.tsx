@@ -241,8 +241,8 @@ describe('EpisodesContent', () => {
       )
 
       const [correction, notice] = screen.getAllByRole('status')
-      expect(correction.textContent).toBe('Showing Genesis · you typed “gnesis 51”')
-      expect(notice.textContent).toContain('51')
+      expect(correction?.textContent).toBe('Showing Genesis · you typed “gnesis 51”')
+      expect(notice?.textContent).toContain('51')
     })
 
     it('leaves the search field alone when the suggestion is no longer current', () => {
