@@ -74,7 +74,7 @@ private struct WatchConnectView: View {
         case is WatchConnectUiStatePhoneSignedOut:
             retry(symbol: "person", title: "iphone_signed_out_title", note: "iphone_signed_out_note")
         case is WatchConnectUiStatePhoneOutOfReach:
-            retry(symbol: "iphone.slash", title: "iphone_far", offersCode: true)
+            retry(symbol: "iphone.slash", title: "iphone_far", note: WatchIphoneReach.note, offersCode: true)
         case is WatchConnectUiStatePhoneAppMissing:
             retry(symbol: "iphone", title: "iphone_app_missing", offersCode: true)
         case is WatchConnectUiStateAccountWithoutEmail:

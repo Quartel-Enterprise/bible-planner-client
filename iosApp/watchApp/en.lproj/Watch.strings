@@ -35,6 +35,7 @@
 "iphone_signed_out_title" = "Sign in on your iPhone";
 "iphone_signed_out_note" = "To use the watch you need to be signed in.";
 "iphone_far" = "iPhone out of reach";
+"iphone_locked_note" = "Unlock your iPhone and try again.";
 "iphone_app_missing" = "Install Bible Planner on your iPhone";
 "use_code" = "Use a code";
 "try_again" = "Try again";

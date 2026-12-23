@@ -5,12 +5,15 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.watchlink.domain.model.PairedAppleWatchMessage
+import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkPhoneReply
 import com.quare.bibleplanner.core.watchlink.domain.usecase.AnswerWatchLinkRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskInvalid
 import platform.WatchConnectivity.WCSession
+import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: the paired Apple Watch asks for the account here, and iOS starts the app in the background to answer it. The system
@@ -23,6 +26,9 @@ internal class PairedAppleWatchListener(
     private val applicationScope: ApplicationScope,
     private val trackEvent: TrackEvent,
 ) {
+    // Why: iOS gives the background about 30 seconds and ends an app that takes longer, and the watch waits no more than that.
+    private val answerTimeLimit = 25.seconds
+
     // Why: the session keeps only a weak reference to its delegate.
     private val sessionDelegate = PairedAppleWatchSessionDelegate(onMessage = ::handleMessage)
 
@@ -57,16 +63,27 @@ internal class PairedAppleWatchListener(
         reply: (Map<Any?, *>) -> Unit,
     ) {
         applicationScope.launch(Dispatchers.Main) {
-            val task = UIApplication.sharedApplication.beginBackgroundTaskWithName(
-                taskName = TASK_NAME,
-                expirationHandler = null,
-            )
+            val endBackgroundTask = beginBackgroundTask()
             try {
-                reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to createReply(code)))
+                val answer = withTimeoutOrNull(answerTimeLimit) { createReply(code) } ?: WatchLinkPhoneReply.FAILED.name
+                reply(mapOf(PairedAppleWatchMessage.REPLY_KEY to answer))
             } finally {
-                if (task != UIBackgroundTaskInvalid) UIApplication.sharedApplication.endBackgroundTask(task)
+                endBackgroundTask()
             }
         }
+    }
+
+    private fun beginBackgroundTask(): () -> Unit {
+        var task = UIBackgroundTaskInvalid
+        val end = {
+            if (task != UIBackgroundTaskInvalid) UIApplication.sharedApplication.endBackgroundTask(task)
+            task = UIBackgroundTaskInvalid
+        }
+        task = UIApplication.sharedApplication.beginBackgroundTaskWithName(
+            taskName = TASK_NAME,
+            expirationHandler = end,
+        )
+        return end
     }
 
     private suspend fun createReply(code: String): String {

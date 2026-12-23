@@ -35,6 +35,7 @@
 "iphone_signed_out_title" = "Inicia sesión en el iPhone";
 "iphone_signed_out_note" = "Para usar el reloj debes haber iniciado sesión.";
 "iphone_far" = "iPhone fuera de alcance";
+"iphone_locked_note" = "Desbloquea el iPhone e inténtalo de nuevo.";
 "iphone_app_missing" = "Instala Bible Planner en el iPhone";
 "use_code" = "Usar código";
 "try_again" = "Reintentar";

@@ -30,13 +30,18 @@ private struct WatchOpenOnIphoneResultView: View {
                 .background(.quaternary, in: .circle)
                 .padding(.bottom, 8)
                 .accessibilityHidden(true)
-            Text(WatchText.text(result.isOpened ? "open_on_iphone" : "iphone_far"))
+            Text(WatchText.text(title))
                 .font(.headline)
-            if result.isOpened {
-                Text(WatchText.text(result.note))
+            if let note = result.isOpened ? result.note : WatchIphoneReach.note {
+                Text(WatchText.text(note))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var title: String {
+        if result.isOpened { return "open_on_iphone" }
+        return WatchIphoneReach.isAppMissing ? "iphone_app_missing" : "iphone_far"
     }
 }

@@ -35,6 +35,7 @@
 "iphone_signed_out_title" = "Entre na sua conta no iPhone";
 "iphone_signed_out_note" = "Para usar o relógio é preciso estar logado.";
 "iphone_far" = "iPhone fora de alcance";
+"iphone_locked_note" = "Desbloqueie o iPhone e tente de novo.";
 "iphone_app_missing" = "Instale o Bible Planner no iPhone";
 "use_code" = "Usar código";
 "try_again" = "Tentar de novo";
