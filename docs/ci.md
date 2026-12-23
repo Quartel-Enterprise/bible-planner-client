@@ -304,7 +304,7 @@ merges without that job when all of this holds
   | Waited for | On a change to |
   |---|---|
   | `macos-app` | A `macosMain`, `macosTest`, `macosArm64Main` or `macosArm64Test` source set, `iosApp/macosApp/`, and what only its tests run: an `appleTest` source set and the `appleMain` of `:core:image` and `:core:provider:billing` |
-  | `xcode-build` | An `iosMain`, `iosArm64Main` or `iosSimulatorArm64Main` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
+  | `xcode-build` | An `iosMain`, `iosArm64Main`, `iosSimulatorArm64Main` or `iosAndWatchosMain` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
   | The one whose app compiles them | The lines of a Swift file under an `#if os(…)` |
   | Both | `ios-app.yml`, its actions (`.github/actions/gradle/`, `.github/actions/select-xcode/`) and its scripts, `iosApp/iosApp.xcodeproj/`, what configures the Gradle build (`build-logic/`, `gradle/`, every `*.gradle.kts`, `gradle.properties`, `gradlew`), an `expect`, and an `#if` that comes or goes in a Swift file |
 
@@ -772,7 +772,7 @@ whether its filter sees the path a file was moved from, and a file moved from `c
 start nothing, on the pull request and on `main`. The script reads both paths of a moved file.
 
 `watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
-`core/watch/`, where the watch screens' presenters go and which the watch's Swift calls, to the Xcode project or its settings, or to
+`:core:watch`, whose presenters the watch's Swift calls, to the Xcode project or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
 compiles that module for the watch on Linux. A Kotlin name the watch's Swift uses and such a change

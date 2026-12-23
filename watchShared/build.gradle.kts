@@ -21,8 +21,11 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.books)
+            implementation(projects.core.chapterListening)
             implementation(projects.core.date)
+            implementation(projects.core.dayStudy)
             implementation(projects.core.devices)
+            implementation(projects.core.episodes)
             implementation(projects.core.model)
             implementation(projects.core.network)
             implementation(projects.core.plan)
@@ -39,6 +42,7 @@ kotlin {
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.utils.jsonReader)
+            implementation(projects.core.watch)
             implementation(projects.core.watchLink)
             implementation(libs.quare.connectivity)
 
@@ -50,6 +54,7 @@ kotlin {
         watchosMain.dependencies {
             // The database's builder
             implementation(libs.androidx.room.runtime)
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         jvmTest.dependencies {
@@ -60,6 +65,7 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.io.core)
         }
     }
 }
