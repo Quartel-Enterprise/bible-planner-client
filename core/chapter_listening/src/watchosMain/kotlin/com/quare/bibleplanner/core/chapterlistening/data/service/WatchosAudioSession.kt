@@ -49,6 +49,9 @@ class WatchosAudioSession {
     internal var isActivated = false
         private set
 
+    // Why: lost headphones ask for a new activation, but unlike a call they leave this session to be given back.
+    private var hasSessionToGiveBack = false
+
     fun observeHasOutput(): Flow<Boolean> = flow {
         outputObserverCount++
         try {
@@ -93,6 +96,7 @@ class WatchosAudioSession {
             }
         }
         if (isActivated) {
+            hasSessionToGiveBack = true
             interruptionObserver.start()
             hasOutput.value = true
         } else if (hasOutput.value == null) {
@@ -104,7 +108,10 @@ class WatchosAudioSession {
 
     private fun onInterruption(interruption: AudioInterruptionModel) {
         when (interruption) {
-            AudioInterruptionModel.BEGAN -> isActivated = false
+            AudioInterruptionModel.BEGAN -> {
+                isActivated = false
+                hasSessionToGiveBack = false
+            }
 
             AudioInterruptionModel.PAUSE_REQUESTED -> {
                 isActivated = false
@@ -120,8 +127,9 @@ class WatchosAudioSession {
         if (isHeldByPlayer || outputObserverCount > 0) return
         hasOutput.value = null
         interruptionObserver.stop()
-        if (!isActivated) return
         isActivated = false
+        if (!hasSessionToGiveBack) return
+        hasSessionToGiveBack = false
         AVAudioSession.sharedInstance().setActive(
             active = false,
             withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation,
