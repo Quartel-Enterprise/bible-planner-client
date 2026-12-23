@@ -15,22 +15,20 @@ internal class ToggleChapterReadStatusUseCase(
         strategy: UpdateReadStatusOfPassageStrategy,
         passage: PassageModel,
         readingPlanType: ReadingPlanType,
-    ): Result<Boolean> = calculateChapterReadStatus(
-        passage = passage,
-        strategy = strategy,
-    ).fold(
-        onSuccess = { newReadStatus ->
-            updateDayPassageReadStatus(
-                weekNumber = weekNumber,
-                dayNumber = dayNumber,
-                passageIndex = strategy.passageIndex,
-                chapterIndex = strategy.chapterIndexOrNull(),
-                isRead = newReadStatus,
-                readingPlanType = readingPlanType,
-            ).map { newReadStatus }
-        },
-        onFailure = { error -> Result.failure(error) },
-    )
+    ): Result<Boolean> {
+        val newReadStatus = calculateChapterReadStatus(
+            passage = passage,
+            strategy = strategy,
+        ).getOrElse { error -> return Result.failure(error) }
+        return updateDayPassageReadStatus(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            passageIndex = strategy.passageIndex,
+            chapterIndex = strategy.chapterIndexOrNull(),
+            isRead = newReadStatus,
+            readingPlanType = readingPlanType,
+        ).map { newReadStatus }
+    }
 
     private fun UpdateReadStatusOfPassageStrategy.chapterIndexOrNull(): Int? = when (this) {
         is UpdateReadStatusOfPassageStrategy.Chapter -> chapterIndex
