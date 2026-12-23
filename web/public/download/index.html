@@ -173,8 +173,11 @@
          * in two ways counts as one campaign. A hyphen separates words (getsemani-folder), so it only goes between them.
          */
         var channel = (new URLSearchParams(location.search).get('c') || '').toLowerCase()
-        var hasChannel = channel.length <= 30 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(channel)
-        if (hasChannel) {
+        var agent = navigator.userAgent
+        // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
+        var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+        var store = /Android/.test(agent) ? 'android' : isApplePhone ? 'ios' : 'other'
+        if (channel.length <= 30 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(channel)) {
           var appStore = new URL(links.appStore)
           // pt is the account's provider token, from App Store Connect's campaign links; it is public, as they are.
           appStore.searchParams.set('pt', '128230466')
@@ -184,18 +187,13 @@
           var play = new URL(links.play)
           play.searchParams.set('referrer', 'utm_source=download_page&utm_medium=referral&utm_campaign=' + channel)
           links.play = play.href
-        }
-        var agent = navigator.userAgent
-        // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
-        var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
-        var store = /Android/.test(agent) ? 'android' : isApplePhone ? 'ios' : 'other'
-        /*
-         * Why: the stores count installs per code, but not how many people opened the link. The address says it all, so
-         * Cloudflare's own analytics of the domain count the opens by path (docs/architecture/native-ui-migration.md)
-         * and the page needs no analytics SDK, cookie or identifier. No file has this address and the answer is
-         * ignored. keepalive lets the request outlive the redirect below, which never waits for it or fails with it.
-         */
-        if (hasChannel) {
+          /*
+           * Why: the stores count installs per code, but not how many people opened the link. The address says it all,
+           * so Cloudflare's own analytics of the domain count the opens by path
+           * (docs/architecture/native-ui-migration.md) and the page needs no analytics SDK, cookie or identifier. No file
+           * has this address and the answer is ignored. keepalive lets the request outlive the redirect below, which
+           * never waits for it or fails with it.
+           */
           try {
             fetch('/download/open/' + channel + '/' + store, {
               method: 'HEAD',
