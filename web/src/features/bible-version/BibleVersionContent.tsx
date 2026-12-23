@@ -108,15 +108,7 @@ function VersionActions({ version, events }: { version: BibleVersion; events: Bi
   }
 }
 
-function VersionRow({
-  version,
-  events,
-  isAnotherWaiting,
-}: {
-  version: BibleVersion
-  events: BibleVersionEvents
-  isAnotherWaiting: boolean
-}) {
+function VersionRow({ version, events }: { version: BibleVersion; events: BibleVersionEvents }) {
   const { bibleVersion: strings } = useMessages()
   const isInProgress = version.downloadStatus === 'downloading' || version.downloadStatus === 'paused'
   const isUpdate = version.downloadStatus === 'downloaded' && version.hasPendingUpdate
@@ -126,8 +118,9 @@ function VersionRow({
         <RadioGroupItem
           value={version.id}
           onClick={() => {
-            // Why: the group doesn't report its value again, and picking the current version keeps it for the account.
-            if (version.isSelected && isAnotherWaiting) events.handleSelect(version.id)
+            // Why: the group doesn't report its value again, and the ViewModel decides whether picking the current
+            // version changes anything: it keeps it for the account when another device picked a different one.
+            if (version.isSelected) events.handleSelect(version.id)
           }}
         />
         <VersionAbbreviation versionId={version.id} isSelected={version.isSelected} />
@@ -172,7 +165,7 @@ function VersionGroups({ state, events }: { state: BibleVersionsState; events: B
           <h3 className="text-sm font-medium text-muted-foreground">{languageName(group.language, languageNames)}</h3>
           <div className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
             {group.versions.map((version) => (
-              <VersionRow key={version.id} version={version} events={events} isAnotherWaiting={state.hasVersionWaitingForDownload} />
+              <VersionRow key={version.id} version={version} events={events} />
             ))}
           </div>
         </section>

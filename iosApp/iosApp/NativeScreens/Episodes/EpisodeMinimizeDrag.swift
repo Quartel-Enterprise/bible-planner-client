@@ -21,27 +21,6 @@ protocol EpisodeMinimizingScreen: AnyObject {
     var landsInMiniPlayer: Bool { get }
 }
 
-private struct EpisodeMinimizeDragKey: EnvironmentKey {
-    static let defaultValue: ((EpisodeMinimizeDrag) -> Bool)? = nil
-}
-
-private struct EpisodeStageFrameKey: EnvironmentKey {
-    static let defaultValue: ((CGRect) -> Void)? = nil
-}
-
-extension EnvironmentValues {
-    /// Set by the player's page, read by every stage slot, so each layout's stage drags the page into the mini player.
-    var episodeMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)? {
-        get { self[EpisodeMinimizeDragKey.self] }
-        set { self[EpisodeMinimizeDragKey.self] = newValue }
-    }
-
-    var episodeStageFrame: ((CGRect) -> Void)? {
-        get { self[EpisodeStageFrameKey.self] }
-        set { self[EpisodeStageFrameKey.self] = newValue }
-    }
-}
-
 /// Follows a downward drag that starts on the stage, above its progress bar, so the bar's scrubbing and the stage's
 /// taps keep their own gestures; a drag that starts sideways is left alone to its end.
 struct EpisodeMinimizeDragModifier: ViewModifier {
@@ -52,8 +31,10 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
     /// The bottom of the stage, where the progress bar takes the drags.
     private static let barZoneHeight: CGFloat = 32
 
-    @Environment(\.episodeMinimizeDrag) private var onDrag
-    @Environment(\.episodeStageFrame) private var onStageFrame
+    /// Set by the player's page, so each layout's stage drags the page into the mini player.
+    /// Why: the model and not closures over it, which are new on every playback tick: a changed environment rebuilds the
+    /// stage's open menu, and the tap in progress is lost (`EpisodeStageMenu`).
+    @Environment(EpisodePlayerScreenModel.self) private var model: EpisodePlayerScreenModel?
     @State private var phase = Phase.idle
     /// Counts the drags, so the late clean-up of one that the system cut short never touches the next.
     @State private var generation = 0
@@ -64,9 +45,9 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 stageHeight = frame.height
-                onStageFrame?(frame)
+                model?.stageFrame = frame
             }
-            .simultaneousGesture(drag, isEnabled: onDrag != nil && isDragEnabled)
+            .simultaneousGesture(drag, isEnabled: model != nil && isDragEnabled)
             // A drag the system cut short (a call, another touch taking over) ends no gesture, so the pop is put back.
             // On the next turn, after the gesture's own end, which settles a drag that ended as usual.
             .onChange(of: isTracking) { _, isTracking in
@@ -85,23 +66,22 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
         DragGesture(minimumDistance: 12, coordinateSpace: .local)
             .updating($isTracking) { _, isTracking, _ in isTracking = true }
             .onChanged { value in
-                guard let onDrag else { return }
                 switch phase {
                 case .idle:
                     generation += 1
                     let isDown = value.translation.height > abs(value.translation.width)
                     let isAboveBar = value.startLocation.y < (stageHeight ?? .infinity) - Self.barZoneHeight
-                    phase = isDown && isAboveBar && onDrag(.began) ? .active : .rejected
-                    if phase == .active { _ = onDrag(.changed(translation: value.translation.height)) }
+                    phase = isDown && isAboveBar && send(.began) ? .active : .rejected
+                    if phase == .active { send(.changed(translation: value.translation.height)) }
                 case .active:
-                    _ = onDrag(.changed(translation: value.translation.height))
+                    send(.changed(translation: value.translation.height))
                 case .rejected:
                     break
                 }
             }
             .onEnded { value in
                 if phase == .active {
-                    _ = onDrag?(.ended(
+                    send(.ended(
                         translation: value.translation.height,
                         predictedTranslation: value.predictedEndTranslation.height
                     ))
@@ -110,8 +90,13 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
             }
     }
 
+    @discardableResult
+    private func send(_ drag: EpisodeMinimizeDrag) -> Bool {
+        model?.onMinimizeDrag?(drag) ?? false
+    }
+
     private func cancelIfActive() {
-        if phase == .active { _ = onDrag?(.cancelled) }
+        if phase == .active { send(.cancelled) }
         phase = .idle
     }
 

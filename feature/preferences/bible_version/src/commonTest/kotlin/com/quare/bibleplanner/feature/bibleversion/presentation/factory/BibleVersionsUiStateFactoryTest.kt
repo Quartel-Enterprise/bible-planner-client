@@ -96,7 +96,6 @@ internal class BibleVersionsUiStateFactoryTest {
                     ),
                 ),
                 isFilterMenuVisible = false,
-                hasVersionWaitingForDownload = false,
             ),
             actual = state,
         )
@@ -383,25 +382,6 @@ internal class BibleVersionsUiStateFactoryTest {
 
         // Then
         assertTrue(assertIs<BibleVersionsUiState.Success>(state).isFilterMenuVisible)
-    }
-
-    @Test
-    fun `GIVEN a version waiting for its download WHEN a filter hides it THEN still tells one is waiting`() = runTest {
-        // Given
-        prepareScenario(bibles = listOf(acf, reinaValora.copy(isWaitingForDownload = true)))
-
-        // When
-        val state = createState(
-            filters(activeFilters = setOf(BibleVersionFilterType.ByLanguage(Language.PORTUGUESE_BRAZIL))),
-        )
-
-        // Then
-        val success = assertIs<BibleVersionsUiState.Success>(state)
-        assertEquals(
-            expected = listOf(acf),
-            actual = success.groups.flatMap(BibleVersionGroupUiModel::versions),
-        )
-        assertTrue(success.hasVersionWaitingForDownload)
     }
 
     private suspend fun createState(filters: BibleVersionFilters): BibleVersionsUiState =

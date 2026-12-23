@@ -22,7 +22,6 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVer
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
-import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.toAnalyticsValue
@@ -212,24 +211,14 @@ class BibleVersionViewModel internal constructor(
     }
 
     private fun selectVersion(id: String) {
-        if (isChangingAccountVersion(id)) {
-            trackEvent(
-                name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
-                params = mapOf(AnalyticsParams.VERSION_ID to id),
-            )
-        }
         viewModelScope.launch {
-            setSelectedVersion(id)
+            if (setSelectedVersion(id)) {
+                trackEvent(
+                    name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
+                    params = mapOf(AnalyticsParams.VERSION_ID to id),
+                )
+            }
         }
-    }
-
-    // Why: while the version picked on another device waits, picking the current one again keeps it for the account.
-    private fun isChangingAccountVersion(id: String): Boolean {
-        val state = uiState.value as? BibleVersionsUiState.Success ?: return true
-        val isAlreadySelected = state.groups
-            .flatMap(BibleVersionGroupUiModel::versions)
-            .any { it.version.id == id && it.isSelected }
-        return !isAlreadySelected || state.hasVersionWaitingForDownload
     }
 
     private fun dismiss() {

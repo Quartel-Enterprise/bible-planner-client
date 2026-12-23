@@ -42,7 +42,6 @@ export function aState(overrides: Partial<BibleVersionsState> = {}): BibleVersio
     ],
     isFiltering: false,
     hasNoResults: false,
-    hasVersionWaitingForDownload: false,
     ...overrides,
   }
 }
