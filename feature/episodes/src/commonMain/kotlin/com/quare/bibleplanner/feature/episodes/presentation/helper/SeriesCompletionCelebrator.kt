@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.episodes.domain.model.SeriesProgressSummaryModel
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesProgressSummaryModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

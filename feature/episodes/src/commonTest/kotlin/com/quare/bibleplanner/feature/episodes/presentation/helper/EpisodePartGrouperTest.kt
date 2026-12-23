@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.part
+import com.quare.bibleplanner.core.episodes.testing.series
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.part
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartGroupModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
-import com.quare.bibleplanner.feature.episodes.series
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

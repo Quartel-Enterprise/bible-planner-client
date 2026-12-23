@@ -28,6 +28,8 @@ submodule instead of being copied into each test source set:
 | --- | --- |
 | `:core:books:testing` | `FakeBooksRepository`, `FakeBibleRepository`, `FakeBibleVersionRepository`, `FakeBibleVersionDownloaderFacade` |
 | `:core:plan:testing` | `FakePlanRepository`, `FakeDayRepository`, `InMemoryBibleDatabase` (`jvmTest` only) |
+| `:core:episodes:testing` | `FakeEpisodesRepository`, `FakeEpisodeProgressRepository`, and the episode, series, progress and timeline fixtures |
+| `:core:chapter_listening:testing` | `FakeEpisodePlaybackController` and the `session` fixture of an episode |
 | `:core:sync:testing` | `FakeSynchronizer`, `FakeSyncOnce` |
 | `:core:day_study:testing` | `FakeDayStudyRepository`, `FakeDayStudyGenerationCoordinator` |
 | `:core:chapter_study:testing` | `FakeChapterStudyRepository`, `FakeChapterStudyGenerationCoordinator` |

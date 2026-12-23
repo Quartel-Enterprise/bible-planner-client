@@ -2,6 +2,9 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
+import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -15,12 +18,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
-import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction

@@ -8,9 +8,13 @@ A sleep timer option was chosen in the episode player.
 
 Tap on a chip of the sleep timer sheet.
 
+On the watch, a tap on Sleep timer, which goes to the next option.
+
 ## Trigger source
 
 `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent` `OnSleepTimerClick`
+
+`core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — `WatchEpisodePlayerUiEvent.OnSleepTimerClick`
 
 ## Parameters
 

@@ -6,12 +6,14 @@ The person chose where the watch plays, from the screen shown when nothing suita
 
 ## When it fires
 
-Tap on Connect headphones or on Use the watch's speaker, before a chapter plays on the watch.
+Tap on Connect headphones or on Use the watch's speaker, before a chapter or an episode plays on the watch.
 
 ## Trigger source
 
 `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `WatchListeningUiEvent.OnConnectHeadphonesClick` and
 `OnUseSpeakerClick`.
+
+`core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — `WatchEpisodePlayerUiEvent.OnConnectHeadphonesClick` and `OnUseSpeakerClick`
 
 ## Parameters
 
