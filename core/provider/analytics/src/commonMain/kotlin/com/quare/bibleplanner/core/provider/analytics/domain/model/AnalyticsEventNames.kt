@@ -236,6 +236,12 @@ object AnalyticsEventNames {
     const val STUDY_SUGGESTION_MODE_CHANGED = "study_suggestion_mode_changed"
     const val STUDY_SUGGESTION_MODE_BLOCKED_CLICKED = "study_suggestion_mode_blocked_clicked"
     const val STUDY_SUGGESTION_DISMISSED = "study_suggestion_dismissed"
+    const val READING_REMINDER_TOGGLED = "reading_reminder_toggled"
+    const val READING_REMINDER_TIME_CLICKED = "reading_reminder_time_clicked"
+    const val READING_REMINDER_TIME_CHANGED = "reading_reminder_time_changed"
+    const val READING_REMINDER_TIME_DISMISSED = "reading_reminder_time_dismissed"
+    const val READING_REMINDER_SETTINGS_CLICKED = "reading_reminder_settings_clicked"
+    const val READING_REMINDER_DISMISSED = "reading_reminder_dismissed"
     const val EDIT_PLAN_START_DATE_DISMISSED = "edit_plan_start_date_dismissed"
     const val BOTTOM_TAB_CLICKED = "bottom_tab_clicked"
 

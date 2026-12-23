@@ -30,6 +30,7 @@ import com.quare.bibleplanner.core.provider.crashlytics.di.crashlyticsModule
 import com.quare.bibleplanner.core.provider.platform.di.platformModule
 import com.quare.bibleplanner.core.provider.room.di.roomModule
 import com.quare.bibleplanner.core.provider.supabase.supabaseModule
+import com.quare.bibleplanner.core.readingreminder.di.readingReminderModule
 import com.quare.bibleplanner.core.remoteconfig.di.remoteConfigModule
 import com.quare.bibleplanner.core.review.di.reviewModule
 import com.quare.bibleplanner.core.search.di.searchModule
@@ -77,6 +78,7 @@ import com.quare.bibleplanner.feature.paywall.di.paywallModule
 import com.quare.bibleplanner.feature.paywallteaser.di.paywallTeaserModule
 import com.quare.bibleplanner.feature.profile.di.featureProfileModule
 import com.quare.bibleplanner.feature.readingplan.di.readingPlanModule
+import com.quare.bibleplanner.feature.readingreminder.di.featureReadingReminderModule
 import com.quare.bibleplanner.feature.releasenotes.di.releaseNotesModule
 import com.quare.bibleplanner.feature.studysuggestion.di.featureStudySuggestionModule
 import com.quare.bibleplanner.feature.studyunlock.di.featureStudyUnlockModule
@@ -109,6 +111,8 @@ object CommonKoinUtils {
         featureThemeSelectionModule,
         studySuggestionModule,
         featureStudySuggestionModule,
+        readingReminderModule,
+        featureReadingReminderModule,
         materialYouModule,
         featureMaterialYouModule,
         readingPlanModule,

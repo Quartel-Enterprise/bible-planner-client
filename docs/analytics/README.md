@@ -188,6 +188,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 | `LegalDocumentNavRoute` | `legal_document` | `screen` | `page` (`privacy` \| `terms`) |
 | `ReleaseNotesNavRoute` | `release_notes` | `screen` | — |
 | `RenameDeviceNavRoute` | `rename_device` | `dialog` | — |
+| `ReadingReminderNavRoute` | `reading_reminder` | `responsive` | — |
 | `StudySuggestionNavRoute` | `study_suggestion` | `responsive` | — |
 | `StudyUnlockNavRoute` | `study_unlock` | `responsive` | `surface` (`chapter_study` \| `day_study` \| `day_reading_complete`) |
 | `SubscriptionDetailsNavRoute` | `subscription_details` | `responsive` | — |
@@ -689,6 +690,12 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [study_suggestion_mode_changed](events/study_suggestion_mode_changed.md) | P2 | Settings |
 | [study_suggestion_mode_blocked_clicked](events/study_suggestion_mode_blocked_clicked.md) | P2 | Settings |
 | [study_suggestion_dismissed](events/study_suggestion_dismissed.md) | P2 | Settings |
+| [reading_reminder_toggled](events/reading_reminder_toggled.md) | P1 | Settings |
+| [reading_reminder_time_clicked](events/reading_reminder_time_clicked.md) | P2 | Settings |
+| [reading_reminder_time_changed](events/reading_reminder_time_changed.md) | P2 | Settings |
+| [reading_reminder_time_dismissed](events/reading_reminder_time_dismissed.md) | P2 | Settings |
+| [reading_reminder_settings_clicked](events/reading_reminder_settings_clicked.md) | P2 | Settings |
+| [reading_reminder_dismissed](events/reading_reminder_dismissed.md) | P2 | Settings |
 | [pro_card_clicked](events/pro_card_clicked.md) | P2 | Settings |
 | [account_card_clicked](events/account_card_clicked.md) | P2 | Settings |
 | [login_row_clicked](events/login_row_clicked.md) | P2 | Settings |

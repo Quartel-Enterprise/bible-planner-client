@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionSta
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
@@ -49,6 +50,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,6 +80,13 @@ internal class ProfileUiStateFactoryTest {
         hasProviderPhoto = false,
         isUsingProviderPhoto = false,
         provider = null,
+    )
+    private val readingReminder = ReadingReminderSettingsModel(
+        isEnabled = true,
+        time = LocalTime(
+            hour = 7,
+            minute = 0,
+        ),
     )
     private val studySuggestion = StudySuggestionSettingsModel(
         isEnabled = true,
@@ -141,6 +150,32 @@ internal class ProfileUiStateFactoryTest {
 
             // Then
             assertFalse(state.isMobileAppRowVisible, "on $platform")
+        }
+    }
+
+    @Test
+    fun `GIVEN Android WHEN creating the initial state THEN shows the reading reminder row`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertTrue(state.isReadingReminderRowVisible)
+    }
+
+    @Test
+    fun `GIVEN a platform with no reminder WHEN creating the initial state THEN hides its row`() = runTest {
+        listOf(Platform.Ios, Platform.Web, Platform.Desktop.MacOs).forEach { platform ->
+            // Given
+            prepareScenario(platform = platform)
+
+            // When
+            val state = factory.createInitialState()
+
+            // Then
+            assertFalse(state.isReadingReminderRowVisible, "on $platform")
         }
     }
 
@@ -347,6 +382,10 @@ internal class ProfileUiStateFactoryTest {
         assertEquals(
             expected = Loadable.Loaded(planStartDate),
             actual = state.planStartDate,
+        )
+        assertEquals(
+            expected = Loadable.Loaded(readingReminder),
+            actual = state.readingReminder,
         )
         assertEquals(
             expected = Loadable.Loaded(studySuggestion),
@@ -751,6 +790,7 @@ internal class ProfileUiStateFactoryTest {
             getSelectedVersionDownloadedChapters = GetSelectedVersionDownloadedChaptersFlowUseCase(getSelectedBible),
             getSelectedBible = getSelectedBible,
             getAppLanguageFlow = { flowOf(Language.ENGLISH) },
+            observeActiveReadingReminder = { flowOf(readingReminder) },
             observeStudySuggestionSettings = { flowOf(studySuggestion) },
             getSelectedVersionId = { flowOf(selectedVersion.id) },
             observeAnnotatedPassages = { versionId ->
