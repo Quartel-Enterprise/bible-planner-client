@@ -13,15 +13,20 @@ internal class GetInstallCampaignUseCase(
     private val readInstallReferrer: ReadInstallReferrer,
     private val referrerParser: InstallReferrerParser,
 ) : GetInstallCampaign {
-    override suspend fun invoke(): InstallCampaign? = suspendRunCatching {
-        getStoreCampaign() ?: referrerParser.parseCampaign(repository.getInstallReferrer())
-    }.onFailure { throwable ->
-        Logger.w(
-            tag = TAG,
-            throwable = throwable,
-            messageString = "Failed to get the install campaign",
-        )
-    }.getOrNull()
+    // Why: caught apart, so a store answer that fails to read, parse or save still leaves the kept referrer.
+    override suspend fun invoke(): InstallCampaign? = getOrLog { getStoreCampaign() } ?: getOrLog { getKeptCampaign() }
+
+    private inline fun getOrLog(get: () -> InstallCampaign?): InstallCampaign? = suspendRunCatching(get)
+        .onFailure { throwable ->
+            Logger.w(
+                tag = TAG,
+                throwable = throwable,
+                messageString = "Failed to get the install campaign",
+            )
+        }.getOrNull()
+
+    private suspend fun getKeptCampaign(): InstallCampaign? =
+        referrerParser.parseCampaign(repository.getInstallReferrer())
 
     /*
      * Why: Google Play forgets the referrer after 90 days, and someone may only sign in or subscribe later than that. It

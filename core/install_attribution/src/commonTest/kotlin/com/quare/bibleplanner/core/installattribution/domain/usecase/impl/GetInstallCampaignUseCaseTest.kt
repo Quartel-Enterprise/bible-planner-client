@@ -189,6 +189,42 @@ class GetInstallCampaignUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a kept referrer WHEN the store throws THEN returns the kept one`() = runTest {
+        // Given
+        prepareScenario(
+            keptReferrer = FOLDER_REFERRER,
+            storeFailure = IllegalStateException("boom"),
+        )
+
+        // When
+        val campaign = useCase()
+
+        // Then
+        assertEquals(
+            expected = folderCampaign,
+            actual = campaign,
+        )
+    }
+
+    @Test
+    fun `GIVEN a kept referrer WHEN the store answers a broken encoding THEN returns the kept one`() = runTest {
+        // Given
+        prepareScenario(
+            keptReferrer = FOLDER_REFERRER,
+            storeReferrer = "utm_source=download_page&utm_campaign=%ZZ",
+        )
+
+        // When
+        val campaign = useCase()
+
+        // Then
+        assertEquals(
+            expected = folderCampaign,
+            actual = campaign,
+        )
+    }
+
+    @Test
     fun `GIVEN a kept referrer that cannot be read WHEN getting the campaign THEN has none`() = runTest {
         // Given
         prepareScenario(
