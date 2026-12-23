@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.usecase.DeleteDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetDaysWithNotesCountUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
@@ -1143,6 +1144,8 @@ internal class DayViewModelTest {
             currentTimestampProvider = { now },
             trackEvent = trackEvent,
         )
+        val trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent)
+        val updateLock = ReadStatusUpdateLock()
         val getMaxFreeNotesAmount = GetMaxFreeNotesAmountUseCase(FixedIntRemoteConfig(value = 3))
         val updateDayNotes = UpdateDayNotesUseCase(dayRepository)
         val getBooks = GetBooksFlowUseCase(database.booksRepository)
@@ -1152,7 +1155,8 @@ internal class DayViewModelTest {
                 updatePassageReadStatus = updatePassageReadStatus,
                 getPlansByWeekUseCase = getPlansByWeek,
                 currentTimestampProvider = { now },
-                trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent),
+                trackReadingCompletionEvents = trackReadingCompletionEvents,
+                updateLock = updateLock,
             ),
             toggleChapterReadStatus = ToggleChapterReadStatusUseCase(
                 calculateChapterReadStatus = IsChapterReadStatusUseCase(getBooks),
@@ -1162,6 +1166,8 @@ internal class DayViewModelTest {
                     updatePassageReadStatus = updatePassageReadStatus,
                     getPlansByWeek = getPlansByWeek,
                     currentTimestampProvider = { now },
+                    trackReadingCompletionEvents = trackReadingCompletionEvents,
+                    updateLock = updateLock,
                 ),
             ),
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),

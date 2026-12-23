@@ -115,7 +115,7 @@ class InMemoryBibleDatabase(
     }
 }
 
-// Why: only the books come from the database; the preferences behave as in the shared fake.
+// Why: the books and their favorites are in the database; the preferences behave as in the shared fake.
 private class DaoBooksRepository(
     private val bookDao: BookDao,
 ) : BooksRepository by FakeBooksRepository(emptyList()) {
@@ -129,4 +129,17 @@ private class DaoBooksRepository(
         getBooksFlow().map { books -> books.find { book -> book.id == bookId } }
 
     override suspend fun getBooks(): List<BookDataModel> = getBooksFlow().first()
+
+    override suspend fun isDatabaseInitialized(): Boolean = getBooks().isNotEmpty()
+
+    override suspend fun updateBookFavoriteStatus(
+        bookId: BookId,
+        isFavorite: Boolean,
+    ) {
+        bookDao.updateBookFavoriteStatus(
+            bookId = bookId.name,
+            isFavorite = isFavorite,
+            updatedAt = 0L,
+        )
+    }
 }

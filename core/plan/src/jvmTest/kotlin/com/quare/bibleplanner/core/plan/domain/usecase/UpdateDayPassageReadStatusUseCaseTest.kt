@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
@@ -56,6 +57,7 @@ internal class UpdateDayPassageReadStatusUseCaseTest {
     private lateinit var useCase: UpdateDayPassageReadStatusUseCase
     private lateinit var database: InMemoryBibleDatabase
     private lateinit var dayRepository: FakeDayRepository
+    private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
 
     @AfterTest
     fun tearDown() {
@@ -219,6 +221,39 @@ internal class UpdateDayPassageReadStatusUseCaseTest {
                     .map { it.isRead },
             )
             assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the last unread passage of the plan WHEN marking it read THEN tracks the completed week and plan`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            markPassage(
+                passageIndex = 0,
+                chapterIndex = null,
+                isRead = true,
+            )
+            val eventsBefore = trackedEvents.toList()
+
+            // When
+            markPassage(
+                passageIndex = 1,
+                chapterIndex = null,
+                isRead = true,
+            )
+
+            // Then
+            assertTrue(eventsBefore.isEmpty())
+            assertEquals(
+                listOf(
+                    "week_completed" to mapOf<String, Any>(
+                        "plan_type" to "books",
+                        "week_number" to 1,
+                    ),
+                    "plan_completed" to mapOf<String, Any>("plan_type" to "books"),
+                ),
+                trackedEvents,
+            )
         }
 
     @Test
@@ -461,6 +496,10 @@ internal class UpdateDayPassageReadStatusUseCaseTest {
                 },
             ),
             currentTimestampProvider = { readTimestamp },
+            trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { name, params ->
+                trackedEvents += name to params
+            },
+            updateLock = ReadStatusUpdateLock(),
         )
     }
 }

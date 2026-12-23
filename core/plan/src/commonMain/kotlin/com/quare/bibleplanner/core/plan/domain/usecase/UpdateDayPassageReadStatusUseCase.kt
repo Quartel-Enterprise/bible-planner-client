@@ -7,8 +7,12 @@ import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
+import com.quare.bibleplanner.core.plan.domain.weeksFor
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 
 class UpdateDayPassageReadStatusUseCase(
     private val dayRepository: DayRepository,
@@ -16,8 +20,10 @@ class UpdateDayPassageReadStatusUseCase(
     private val updatePassageReadStatus: UpdatePassageReadStatusUseCase,
     private val getPlansByWeek: GetPlansByWeekUseCase,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val trackReadingCompletionEvents: TrackReadingCompletionEventsUseCase,
+    private val updateLock: ReadStatusUpdateLock,
 ) {
-    // Why: a null chapterIndex is the whole passage, which may be a book with no chapters listed.
+    // Why: a passage that is a whole book lists no chapters, so without a chapterIndex the passage is marked as a whole.
     suspend operator fun invoke(
         weekNumber: Int,
         dayNumber: Int,
@@ -25,14 +31,17 @@ class UpdateDayPassageReadStatusUseCase(
         chapterIndex: Int?,
         isRead: Boolean,
         readingPlanType: ReadingPlanType,
-    ): Result<Unit> {
+    ): Result<Unit> = updateLock.mutex.withLock {
         val errorResult = Result.failure<Unit>(IllegalStateException())
-        val day = findDay(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-        ) ?: return errorResult
-        val passage = day.passages.getOrNull(passageIndex) ?: return errorResult
+        val plansBefore = getPlansByWeek().first()
+        val passage = plansBefore
+            .weeksFor(readingPlanType)
+            .findDay(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+            )?.passages
+            ?.getOrNull(passageIndex)
+            ?: return errorResult
         val passageToUpdate = if (chapterIndex == null) {
             passage
         } else {
@@ -49,11 +58,13 @@ class UpdateDayPassageReadStatusUseCase(
             isRead = isRead,
         )
 
-        val updatedDay = findDay(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-        ) ?: return errorResult
+        val plansAfter = getPlansByWeek().first()
+        val updatedDay = plansAfter
+            .weeksFor(readingPlanType)
+            .findDay(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+            ) ?: return errorResult
         dayRepository.updateDayReadStatus(
             weekNumber = weekNumber,
             dayNumber = dayNumber,
@@ -61,16 +72,21 @@ class UpdateDayPassageReadStatusUseCase(
             isRead = updatedDay.isRead,
             readTimestamp = if (updatedDay.isRead) currentTimestampProvider.getCurrentTimestamp() else null,
         )
-        return Result.success(Unit)
+        if (isRead) {
+            trackReadingCompletionEvents(
+                before = plansBefore,
+                after = plansAfter,
+                readingPlanType = readingPlanType,
+                weekNumber = weekNumber,
+            )
+        }
+        Result.success(Unit)
     }
 
-    private suspend fun findDay(
+    private fun List<WeekPlanModel>.findDay(
         weekNumber: Int,
         dayNumber: Int,
-        readingPlanType: ReadingPlanType,
-    ): DayModel? = getPlansByWeek(readingPlanType)
-        .first()
-        .find { week -> week.number == weekNumber }
+    ): DayModel? = find { week -> week.number == weekNumber }
         ?.days
         ?.find { day -> day.number == dayNumber }
 
