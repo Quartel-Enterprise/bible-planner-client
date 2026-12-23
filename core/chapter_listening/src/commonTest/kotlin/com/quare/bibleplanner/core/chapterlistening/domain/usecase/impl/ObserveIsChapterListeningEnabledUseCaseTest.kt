@@ -1,122 +1,27 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
-import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
-import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.ObserveBooleanRemoteConfig
-import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.ObserveStringRemoteConfig
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAvailabilityModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 
+// Why the availability is what it is lives in ObserveChapterListeningAvailabilityUseCaseTest; this only maps it.
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ObserveIsChapterListeningEnabledUseCaseTest {
     private lateinit var useCase: ObserveIsChapterListeningEnabledUseCase
-    private lateinit var booleanRemoteConfig: FakeObserveBooleanRemoteConfig
-    private lateinit var stringRemoteConfig: FakeObserveStringRemoteConfig
+    private lateinit var availability: MutableStateFlow<ChapterListeningAvailabilityModel>
 
     @Test
-    fun `GIVEN a platform without an audio player WHEN observing THEN listening is off`() = runTest {
+    fun `GIVEN listening available WHEN observing THEN listening is on`() = runTest {
         // Given
-        prepareScenario(
-            isSupported = false,
-            isEnabled = true,
-            cloudVersions = null,
-            selectedVersionId = "a21",
-        )
-
-        // When
-        val isEnabled = useCase().first()
-
-        // Then
-        assertFalse(isEnabled)
-    }
-
-    @Test
-    fun `GIVEN a supported platform WHEN observing THEN follows the kill switch which defaults to off`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = true,
-            isEnabled = true,
-            cloudVersions = "A21",
-            selectedVersionId = "a21",
-        )
-
-        // When
-        val isEnabled = useCase().first()
-
-        // Then
-        assertTrue(isEnabled)
-        assertEquals("chapter_listening_enabled" to false, booleanRemoteConfig.requests.single())
-        assertEquals("listening_cloud_versions" to "", stringRemoteConfig.requests.single())
-    }
-
-    @Test
-    fun `GIVEN no cloud versions in Remote Config WHEN observing THEN listening is off`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = true,
-            isEnabled = true,
-            cloudVersions = null,
-            selectedVersionId = "a21",
-        )
-
-        // When
-        val isEnabled = useCase().first()
-
-        // Then
-        assertFalse(isEnabled)
-    }
-
-    @Test
-    fun `GIVEN the kill switch off WHEN observing THEN listening is off`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = true,
-            isEnabled = false,
-            cloudVersions = null,
-            selectedVersionId = "a21",
-        )
-
-        // When
-        val isEnabled = useCase().first()
-
-        // Then
-        assertFalse(isEnabled)
-    }
-
-    @Test
-    fun `GIVEN a version outside the remote list WHEN observing THEN listening is off`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = true,
-            isEnabled = true,
-            cloudVersions = " A21 , niv",
-            selectedVersionId = "rvr",
-        )
-
-        // When
-        val isEnabled = useCase().first()
-
-        // Then
-        assertFalse(isEnabled)
-    }
-
-    @Test
-    fun `GIVEN a version in the remote list WHEN observing THEN matches it ignoring case and spaces`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = true,
-            isEnabled = true,
-            cloudVersions = " A21 , niv",
-            selectedVersionId = "NIV",
-        )
+        prepareScenario(ChapterListeningAvailabilityModel.AVAILABLE)
 
         // When
         val isEnabled = useCase().first()
@@ -125,73 +30,49 @@ internal class ObserveIsChapterListeningEnabledUseCaseTest {
         assertTrue(isEnabled)
     }
 
-    private fun prepareScenario(
-        isSupported: Boolean,
-        isEnabled: Boolean,
-        cloudVersions: String?,
-        selectedVersionId: String,
-    ) {
-        booleanRemoteConfig = FakeObserveBooleanRemoteConfig(isEnabled)
-        stringRemoteConfig = FakeObserveStringRemoteConfig(cloudVersions)
-        useCase = ObserveIsChapterListeningEnabledUseCase(
-            ObserveChapterListeningAvailabilityUseCase(
-                audioPlayer = SupportAudioPlayer(isSupported),
-                getSelectedVersionIdFlow = { flowOf(selectedVersionId) },
-                observeBooleanRemoteConfig = booleanRemoteConfig,
-                observeStringRemoteConfig = stringRemoteConfig,
-            ),
-        )
-    }
-}
+    @Test
+    fun `GIVEN a version that is not enabled WHEN observing THEN listening is off`() = runTest {
+        // Given
+        prepareScenario(ChapterListeningAvailabilityModel.VERSION_NOT_ENABLED)
 
-private class FakeObserveBooleanRemoteConfig(
-    private val value: Boolean,
-) : ObserveBooleanRemoteConfig {
-    val requests = mutableListOf<Pair<String, Boolean>>()
+        // When
+        val isEnabled = useCase().first()
 
-    override fun invoke(
-        key: String,
-        default: Boolean,
-    ): Flow<Boolean> {
-        requests += key to default
-        return flowOf(value)
-    }
-}
-
-private class FakeObserveStringRemoteConfig(
-    private val value: String?,
-) : ObserveStringRemoteConfig {
-    val requests = mutableListOf<Pair<String, String>>()
-
-    override fun invoke(
-        key: String,
-        default: String,
-    ): Flow<String> {
-        requests += key to default
-        return flowOf(value ?: default)
-    }
-}
-
-private class SupportAudioPlayer(
-    override val isSupported: Boolean,
-) : ChapterAudioPlayer {
-    override val supportsStreaming: Boolean = false
-    override val events: Flow<ChapterAudioPlayerEvent> = emptyFlow()
-    override val position: Duration = Duration.ZERO
-
-    override fun play(
-        source: ListeningAudioSource,
-        position: Duration,
-        speed: Float,
-        playbackId: Int,
-    ) = error("unused")
-
-    override fun seekTo(position: Duration) {
+        // Then
+        assertFalse(isEnabled)
     }
 
-    override fun setSpeed(speed: Float) = error("unused")
+    @Test
+    fun `GIVEN listening paused WHEN observing THEN listening is off`() = runTest {
+        // Given
+        prepareScenario(ChapterListeningAvailabilityModel.PAUSED)
 
-    override fun pause() = error("unused")
+        // When
+        val isEnabled = useCase().first()
 
-    override fun release() = error("unused")
+        // Then
+        assertFalse(isEnabled)
+    }
+
+    @Test
+    fun `GIVEN an observer of a version not enabled WHEN listening is paused THEN does not repeat off`() =
+        runTest {
+            // Given
+            prepareScenario(ChapterListeningAvailabilityModel.VERSION_NOT_ENABLED)
+            val values = mutableListOf<Boolean>()
+            backgroundScope.launch { useCase().collect(values::add) }
+            runCurrent()
+
+            // When
+            availability.value = ChapterListeningAvailabilityModel.PAUSED
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(false), values)
+        }
+
+    private fun prepareScenario(initialAvailability: ChapterListeningAvailabilityModel) {
+        availability = MutableStateFlow(initialAvailability)
+        useCase = ObserveIsChapterListeningEnabledUseCase(observeChapterListeningAvailability = { availability })
+    }
 }
