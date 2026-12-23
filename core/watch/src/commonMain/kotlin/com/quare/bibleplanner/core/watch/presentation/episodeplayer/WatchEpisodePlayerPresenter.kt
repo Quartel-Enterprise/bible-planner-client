@@ -278,8 +278,11 @@ class WatchEpisodePlayerPresenter internal constructor(
         val seriesProgress = episodes.findSeriesOrNull(bookId)
         val episode = seriesProgress?.findEpisodeOrNull(episodeNumber)
             ?: return WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.UNAVAILABLE)
-        // Why: the server is asked before an episode is refused, since the watch may still take a subscriber for free.
-        if (episode.isLocked(isPro = false) && !watchProStatusRepository.fetchIsPro()) {
+        /*
+         * Why: the server is asked before an episode is refused, since the watch may still take a subscriber for free.
+         * One the watch already knows is Pro plays at once: the server refuses the episode itself if that changed.
+         */
+        if (episode.isLocked(episodes.isPro) && !watchProStatusRepository.fetchIsPro()) {
             trackEvent(
                 name = AnalyticsEventNames.EPISODE_LOCKED,
                 params = createEpisodeParams(episodeNumber) + mapOf(AnalyticsParams.REASON to NOT_PRO_REASON),

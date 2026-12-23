@@ -402,6 +402,23 @@ internal class WatchEpisodePlayerPresenterTest {
     }
 
     @Test
+    fun `GIVEN an account the watch knows is Pro WHEN opening a Pro episode THEN plays it without asking the server`() =
+        runTest {
+            // Given
+            prepareScenario(
+                episodes = genesisEpisodes(isPro = true),
+                isProOnServer = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(1), startedEpisodes())
+            assertEquals(0, watchProStatusRepository.fetchCount)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN the server refuses it for not being Pro THEN shows it locked`() = runTest {
         // Given
         prepareScenario()
@@ -1234,7 +1251,10 @@ internal class WatchEpisodePlayerPresenterTest {
     fun `GIVEN a locked episode WHEN tapping open on phone THEN opens the Pro screen there and says it did`() =
         runTest {
             // Given
-            prepareScenario(isProOnServer = false)
+            prepareScenario(
+                episodes = genesisEpisodes(isPro = false),
+                isProOnServer = false,
+            )
             runCurrent()
             trackedEvents.clear()
 
@@ -1265,6 +1285,7 @@ internal class WatchEpisodePlayerPresenterTest {
     fun `GIVEN a phone out of reach WHEN tapping open on phone THEN says it did not open`() = runTest {
         // Given
         prepareScenario(
+            episodes = genesisEpisodes(isPro = false),
             isProOnServer = false,
             isPhoneReachable = false,
         )
