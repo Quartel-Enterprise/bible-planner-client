@@ -1,4 +1,4 @@
-import com.bibleplanner.buildlogic.getAppCheckDebugToken
+import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -107,7 +107,7 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            resValue("string", "app_check_debug_token", getAppCheckDebugToken())
+            resValue("string", "app_check_debug_token", loadAppCheckDebugToken())
         }
         getByName("release") {
             isMinifyEnabled = true

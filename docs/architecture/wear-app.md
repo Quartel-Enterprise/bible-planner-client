@@ -11,7 +11,7 @@ whether the account is Pro comes from the server. Two checks hold that:
 - `assertModuleGraph` (root `build.gradle.kts`) refuses a direct dependency on `:shared`, a feature, `:android:*`,
   `:core:provider:ads`, `:core:provider:billing` (RevenueCat, on Android) or `:core:provider:koin`.
 - `:wearApp:checkForbiddenDependencies` walks the whole release classpath, so an SDK that arrives through another
-  module fails too, with the path that brought it. Every release build of `:wearApp` runs it.
+  module fails too, with the path that brought it. Every release build of `:wearApp` runs it, and so does `check`.
 
 Its Koin graph is a list of its own, `wearModules`, not `CommonKoinUtils.modules`. `WearModulesTest` checks that
 every class it builds through a constructor finds its dependencies. A definition written as a lambda behind an interface
@@ -42,7 +42,7 @@ as one listing, and the Wearable Data Layer lets them talk to each other. It is 
 reads `androidApp/google-services.json`, so there is no second file to download or decode in CI.
 
 Google Play takes each version code once per application, whatever the device. The watch's is **1,000,000 + the phone's**,
-both from `version.xcconfig`:
+both from `version.xcconfig`. For example, with `versionName=2.17.0` and `versionCode=66` there:
 
 | | `versionName` | `versionCode` |
 |---|---|---|

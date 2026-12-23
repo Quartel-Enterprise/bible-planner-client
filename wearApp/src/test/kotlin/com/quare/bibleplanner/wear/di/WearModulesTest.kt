@@ -44,9 +44,7 @@ internal class WearModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(
-                extraTypes = externalTypes + presenterParameterTypes + firebaseConstructorTypes,
-            )
+            graph.verify(extraTypes = externalTypes + presenterParameterTypes + firebaseConstructorTypes)
         }
 
         // Then
