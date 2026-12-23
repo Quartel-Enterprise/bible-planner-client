@@ -14,6 +14,11 @@ enum WatchGlancePublisher {
         }
     }
 
+    /// For a reload the system put off. With the app on screen it takes nothing from the widgets' daily budget.
+    static func redraw() {
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     static func publish() async {
         await publish { try await WatchGlances.shared.loadDays() }
     }

@@ -21,6 +21,7 @@ struct WatchApp: App {
                 WatchBackgroundSync.scheduleNext()
             } else {
                 try? WatchLifecycle.shared.onForegrounded()
+                if phase == .active { WatchGlancePublisher.redraw() }
             }
         }
         .backgroundTask(.appRefresh(WatchBackgroundSync.identifier)) {

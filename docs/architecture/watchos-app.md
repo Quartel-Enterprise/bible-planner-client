@@ -62,7 +62,7 @@ A mark goes to the watch's database at once, and `WatchSyncScheduler` syncs it, 
 after a failure. watchOS has no job that waits for the network with the app closed, as `WorkManager` does on Wear OS. So
 when the app leaves the screen with a sync pending, `WatchBackgroundSync` asks the system for a background refresh. The
 system grants few of them, and mostly to an app with a complication on the watch face: without one, the marks go up the
-next time the app opens. While one of its widgets is in use, it also asks for a refresh every hour, which brings what was
+next time the app opens. While one of its widgets shows someone's reading, it also asks for a refresh every hour, which brings what was
 read on another device.
 
 `WatchApp` tells `AppForegroundStateHolder` when the app is on screen, which opens realtime and asks for a sync, as on
@@ -77,7 +77,8 @@ Without an account the small ones show the app's icon.
 - **What they draw.** `WatchGlanceTimelinePresenter` in `:core:watch` answers today and the six days after it, as if
   nothing else were read, because today's reading changes at midnight with the app closed. `WatchGlancePublisher` turns it
   into text and writes it to `WatchGlanceStore`, a file in the App Group, whenever the plan or the account changes and
-  after each background refresh. It asks for new timelines only when the file changed, since the system grants few a day.
+  after each background refresh. It asks for new timelines only when
+  the file changed, since the system grants few a day, and each time the app is on screen, when they cost nothing.
 - **Marking.** `MarkReadingIntent` runs in the app's process, started in the background if needed, because only the app has
   the database. watchOS 27 has a property for it. Before that, conforming to `ForegroundContinuableIntent` is what
   does it, and the app never comes to the front.

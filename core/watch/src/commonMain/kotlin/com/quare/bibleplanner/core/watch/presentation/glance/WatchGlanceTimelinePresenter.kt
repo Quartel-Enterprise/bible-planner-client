@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.glance
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
@@ -66,9 +67,16 @@ class WatchGlanceTimelinePresenter internal constructor(
         )
     }
 
+    // Why: it runs for each of the days ahead on every change of the plan, so only the weeks whose today moved are copied.
     private fun List<WeekPlanModel>.withToday(date: LocalDate): List<WeekPlanModel> = map { week ->
-        week.copy(days = week.days.map { day -> day.copy(isToday = day.plannedReadDate == date) })
+        if (week.days.all { day -> day.isToday == day.isPlannedFor(date) }) {
+            week
+        } else {
+            week.copy(days = week.days.map { day -> day.copy(isToday = day.isPlannedFor(date)) })
+        }
     }
+
+    private fun DayModel.isPlannedFor(date: LocalDate): Boolean = plannedReadDate == date
 
     private fun PlanStatus.toProgress(): Double = if (totalDays == 0) 0.0 else readDays.toDouble() / totalDays
 
