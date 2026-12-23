@@ -9,9 +9,17 @@ struct WatchButtonPage<Content: View>: View {
 
     var body: some View {
         WatchTextPage { content }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 WatchPageButton(text: buttonText, emphasis: emphasis, onClick: onButtonClick)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    .background {
+                        // A long text scrolls under the button, and would show around it.
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center)
+                    }
             }
+            .ignoresSafeArea(.container, edges: .bottom)
     }
 }
 

@@ -28,7 +28,7 @@ struct WatchListeningScreen: View {
     }
 }
 
-private struct WatchListeningView: View {
+struct WatchListeningView: View {
     let uiState: any WatchListeningUiState
     let onEvent: (any WatchListeningUiEvent) -> Void
 
@@ -66,6 +66,8 @@ private struct WatchListeningView: View {
             )
             if state.canMarkAsRead {
                 WatchSmallButton(text: WatchText.text("dismiss")) { onEvent(WatchListeningUiEventOnDismissClick.shared) }
+                    .fixedSize()
+                    .padding(.top, 8)
             }
         }
     }

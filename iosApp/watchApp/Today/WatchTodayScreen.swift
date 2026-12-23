@@ -35,7 +35,7 @@ struct WatchTodayScreen: View {
     }
 }
 
-private struct WatchTodayView: View {
+struct WatchTodayView: View {
     let uiState: any WatchTodayUiState
     let onEvent: (any WatchTodayUiEvent) -> Void
 
@@ -56,8 +56,7 @@ private struct WatchTodayView: View {
         ) {
             offlineLabel(queuedMarks: state.queuedMarks)
             WatchKicker(text: WatchText.kicker(of: state.mode))
-            Text(WatchScreens.shared.getReadingLabel(passages: state.passages))
-                .font(.title2.bold())
+            readingTitle(WatchScreens.shared.getReadingLabel(passages: state.passages))
             HStack(spacing: 6) {
                 dayButton(state)
                 if state.mode == .behind { overdueBadge }
@@ -67,17 +66,29 @@ private struct WatchTodayView: View {
                 HStack(spacing: 6) { readingButtons }
                 VStack(alignment: .leading, spacing: 6) { readingButtons }
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
             .padding(.top, 4)
             queuedMarksLabel(state.queuedMarks)
         }
     }
 
+    /// Smaller when it needs a second line, which on a small watch would push the other actions off the page.
+    private func readingTitle(_ text: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text)
+                .font(.title2.bold())
+                .lineLimit(1)
+            Text(text)
+                .font(.title3.bold())
+        }
+    }
+
     @ViewBuilder private var readingButtons: some View {
-        Button(WatchText.text("read"), systemImage: "book") { onEvent(WatchTodayUiEventOnReadClick.shared) }
-        Button(WatchText.text("listen"), systemImage: "headphones") { onEvent(WatchTodayUiEventOnListenClick.shared) }
+        WatchSmallButton(onClick: { onEvent(WatchTodayUiEventOnReadClick.shared) }) {
+            Label(WatchText.text("read"), systemImage: "book").frame(maxWidth: .infinity)
+        }
+        WatchSmallButton(onClick: { onEvent(WatchTodayUiEventOnListenClick.shared) }) {
+            Label(WatchText.text("listen"), systemImage: "headphones").frame(maxWidth: .infinity)
+        }
     }
 
     private func dayButton(_ state: WatchTodayUiStateReading) -> some View {

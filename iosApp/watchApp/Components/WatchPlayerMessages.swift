@@ -51,18 +51,3 @@ struct WatchFinishedMessage: View {
             .foregroundStyle(.secondary)
     }
 }
-
-/// The second choice of a page whose main button is at the bottom.
-struct WatchSmallButton: View {
-    let text: String
-    let onClick: () -> Void
-
-    var body: some View {
-        Button(text, action: onClick)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
-            .fixedSize()
-            .padding(.top, 8)
-    }
-}

@@ -25,7 +25,7 @@ struct WatchEpisodesScreen: View {
     }
 }
 
-private struct WatchEpisodesView: View {
+struct WatchEpisodesView: View {
     let uiState: any WatchEpisodesUiState
     let onEvent: (any WatchEpisodesUiEvent) -> Void
 
@@ -63,9 +63,7 @@ private struct WatchEpisodesView: View {
             )
             .font(.footnote)
             .foregroundStyle(.secondary)
-            Button {
-                onEvent(WatchEpisodesUiEventOnAllEpisodesClick.shared)
-            } label: {
+            WatchSmallButton(onClick: { onEvent(WatchEpisodesUiEventOnAllEpisodesClick.shared) }) {
                 HStack(spacing: 4) {
                     Text(WatchText.text("all_episodes"))
                     Image(systemName: "chevron.forward")
@@ -73,9 +71,6 @@ private struct WatchEpisodesView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
             .fixedSize()
             .padding(.top, 8)
         }

@@ -31,7 +31,7 @@ struct WatchEpisodePlayerScreen: View {
     }
 }
 
-private struct WatchEpisodePlayerStateView: View {
+struct WatchEpisodePlayerStateView: View {
     let uiState: any WatchEpisodePlayerUiState
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 
@@ -93,6 +93,8 @@ private struct WatchEpisodePlayerStateView: View {
                 onEvent(WatchEpisodePlayerUiEventOnCountdownCancelClick.shared)
             }
         }
+        .fixedSize()
+        .padding(.top, 8)
     }
 
     /// The subscription is only sold on the iPhone, which the watch can't bring to the front, so there is no button.
