@@ -3,12 +3,16 @@ package com.quare.bibleplanner.core.sync.data
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class SnapshotPullerTest {
@@ -260,6 +264,65 @@ internal class SnapshotPullerTest {
         assertTrue(isComplete)
     }
 
+    // A timeout is a cancellation, so it doesn't fail the way another error of the dataset does.
+    @Test
+    fun `GIVEN a fetch that times out WHEN pulling THEN applies the rest and tracks a single sync_failed`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(
+                name = "timing-out",
+                shouldTimeOutFetch = true,
+            ),
+            FakeSynchronizer(name = "succeeding"),
+        )
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertFalse(isComplete)
+        assertEquals(listOf("succeeding"), appliedNames)
+        assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN an apply that times out WHEN pulling THEN applies the rest and tracks a single sync_failed`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(
+                name = "timing-out",
+                shouldTimeOutApply = true,
+            ),
+            FakeSynchronizer(name = "succeeding"),
+        )
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertFalse(isComplete)
+        assertEquals(listOf("succeeding"), appliedNames)
+        assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN the time limit of the caller WHEN it ends during a pull THEN it is not a failed dataset`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(
+                name = "slow",
+                fetchDelayMillis = FETCH_DELAY_MILLIS,
+            ),
+        )
+
+        // When
+        val isComplete = withTimeoutOrNull(FETCH_DELAY_MILLIS / 2) { puller.fetchAndApplyAll() }
+
+        // Then
+        assertNull(isComplete)
+        assertEquals(emptyList(), trackedEvents)
+    }
+
     private fun prepareScenario(vararg synchronizers: FakeSynchronizer) {
         synchronizers.forEach { it.appliedNames = appliedNames }
         puller = SnapshotPuller(
@@ -277,6 +340,8 @@ private class FakeSynchronizer(
     private val name: String,
     private val shouldFailFetch: Boolean = false,
     private val shouldFailApply: Boolean = false,
+    private val shouldTimeOutFetch: Boolean = false,
+    private val shouldTimeOutApply: Boolean = false,
     private val fetchDelayMillis: Long = 0L,
     private val events: MutableList<String> = mutableListOf(),
 ) : Synchronizer {
@@ -292,11 +357,17 @@ private class FakeSynchronizer(
 
     override suspend fun fetchSnapshot(): FetchedSnapshot {
         delay(fetchDelayMillis)
+        if (shouldTimeOutFetch) {
+            timeOut()
+        }
         if (shouldFailFetch) {
             error("fetch failed")
         }
         events += "fetched:$name"
         return FetchedSnapshot {
+            if (shouldTimeOutApply) {
+                timeOut()
+            }
             if (shouldFailApply) {
                 error("apply failed")
             }
@@ -306,4 +377,12 @@ private class FakeSynchronizer(
     }
 
     override suspend fun clearLocal() {}
+
+    private suspend fun timeOut() {
+        withTimeout(TIMEOUT_MILLIS) { awaitCancellation() }
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 1_000L
+    }
 }

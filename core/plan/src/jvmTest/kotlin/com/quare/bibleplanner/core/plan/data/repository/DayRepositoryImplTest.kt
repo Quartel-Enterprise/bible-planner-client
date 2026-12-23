@@ -11,7 +11,8 @@ import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.data.datasource.DayLocalDataSource
 import com.quare.bibleplanner.core.plan.data.mapper.DayEntityToModelMapper
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
-import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import com.quare.bibleplanner.core.provider.room.db.DatabaseConstructor
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
