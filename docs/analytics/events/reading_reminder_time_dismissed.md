@@ -6,7 +6,7 @@ Captures the user leaving the reminder's time picker without choosing a time.
 
 ## When it fires
 
-The user cancels or dismisses the reminder's time picker.
+The user cancels or dismisses the reminder's time picker. On the iPhone and iPad, the picker closes at the time it opened with.
 
 ## Trigger source
 

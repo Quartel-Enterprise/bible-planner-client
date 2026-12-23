@@ -70,6 +70,34 @@ internal class BundledStringTest {
         assertEquals("KJV ready, %2\$s next", text)
     }
 
+    @Test
+    fun `GIVEN a text with positional arguments WHEN getting it in each language THEN fills each in its place`() {
+        // Given
+        val formatted = BundledString(
+            english = "%1\$s, day %2\$d",
+            portugueseBrazil = "Dia %2\$d: %1\$s",
+            spanish = "Día %2\$d, %1\$s",
+        )
+
+        // When
+        val texts = Language.entries.associateWith { language ->
+            formatted.get(
+                language = language,
+                arguments = arrayOf<Any>("Genesis", 3),
+            )
+        }
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.ENGLISH to "Genesis, day 3",
+                Language.PORTUGUESE_BRAZIL to "Dia 3: Genesis",
+                Language.SPANISH to "Día 3, Genesis",
+            ),
+            texts,
+        )
+    }
+
     private fun createSameTextInEveryLanguage(text: String): BundledString = BundledString(
         english = text,
         portugueseBrazil = text,

@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadin
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.MarkReminderDayRead
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveActiveReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveReadingReminderSettings
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveUnreadReadingReminders
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.OpenReminderDay
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderEnabled
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderTime
@@ -15,6 +16,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.GetTodayR
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.MarkReminderDayReadUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveActiveReadingReminderUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveReadingReminderSettingsUseCase
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveUnreadReadingRemindersUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.OpenReminderDayUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderEnabledUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderTimeUseCase
@@ -32,6 +34,7 @@ val readingReminderModule = module {
     factoryOf(::SetReadingReminderEnabledUseCase).bind<SetReadingReminderEnabled>()
     factoryOf(::SetReadingReminderTimeUseCase).bind<SetReadingReminderTime>()
     factoryOf(::GetTodayReadingReminderUseCase).bind<GetTodayReadingReminder>()
+    factoryOf(::ObserveUnreadReadingRemindersUseCase).bind<ObserveUnreadReadingReminders>()
     factoryOf(::MarkReminderDayReadUseCase).bind<MarkReminderDayRead>()
     factoryOf(::OpenReminderDayUseCase).bind<OpenReminderDay>()
 }
