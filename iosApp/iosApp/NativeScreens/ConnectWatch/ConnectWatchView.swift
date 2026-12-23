@@ -239,7 +239,10 @@ private struct WatchCodeField: View {
                     onSubmit()
                     #if os(iOS)
                     // Done closes the keyboard, which a refused code needs right back.
-                    if code.count == Int(ConnectWatchUiState.companion.CODE_LENGTH) { isFocused = true }
+                    // After the submit, which only then takes the focus away.
+                    if code.count == Int(ConnectWatchUiState.companion.CODE_LENGTH) {
+                        DispatchQueue.main.async { isFocused = true }
+                    }
                     #endif
                 }
                 #if os(macOS)
@@ -260,9 +263,30 @@ private struct WatchCodeField: View {
                 // Not disabled: that would close the keyboard, which a refused code needs right back.
                 .allowsHitTesting(!isLocked)
         }
+        .overlay(alignment: .leading) {
+            // Takes the taps of the clear code's strip, which would put the caret in the middle of it.
+            Color.clear
+                .frame(width: hiddenTextInset)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if !isLocked { isFocused = true }
+                }
+                .offset(x: -hiddenTextInset)
+                .accessibilityHidden(true)
+        }
         .environment(\.layoutDirection, .leftToRight)
         .onChange(of: code) { onCodeChange() }
         .onAppear { isFocused = true }
+        #if os(macOS)
+        .onChange(of: isFocused) {
+            guard isFocused else { return }
+            // AppKit selects the whole text of a field focused from code. The selection can't be seen here, so the next
+            // letter would replace the code.
+            DispatchQueue.main.async {
+                (NSApp.keyWindow?.firstResponder as? NSTextView)?.moveToEndOfDocument(nil)
+            }
+        }
+        #endif
     }
 
     private func cell(character: String, isCurrent: Bool) -> some View {
