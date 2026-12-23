@@ -10,6 +10,7 @@ import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
+import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.startup.InitializeWearContent
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
@@ -30,6 +31,9 @@ internal val wearAppModule: Module = module {
     single<ScheduleWatchSync> { ScheduleWearSync(androidContext()) }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayViewModel { scope -> get { parametersOf(day, scope) } }
+    }
+    viewModel { (day: PlanDayLocationModel, rowIndex: Int?) ->
+        WearReaderViewModel { scope -> get { parametersOf(day, rowIndex, scope) } }
     }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayCompleteViewModel { scope -> get { parametersOf(day, scope) } }

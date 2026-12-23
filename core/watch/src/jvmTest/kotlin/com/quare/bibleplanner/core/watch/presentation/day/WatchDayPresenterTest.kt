@@ -1,5 +1,9 @@
 package com.quare.bibleplanner.core.watch.presentation.day
 
+import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
@@ -546,27 +550,35 @@ internal class WatchDayPresenterTest {
             localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
             scoringDispatcher = testDispatcher,
         )
+        val observeWatchPlan = ObserveWatchPlanUseCase(
+            planRepository = planRepository,
+            getPlansByWeek = getPlansByWeek,
+            resolvePlanStatus = ResolvePlanStatusUseCase(),
+            currentTimestampProvider = { readTimestamp },
+            localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
+        )
+        val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         presenter = WatchDayPresenter(
             day = dayLocation(dayNumber),
             coroutineScope = backgroundScope,
-            observeWatchPlan = ObserveWatchPlanUseCase(
-                planRepository = planRepository,
-                getPlansByWeek = getPlansByWeek,
-                resolvePlanStatus = ResolvePlanStatusUseCase(),
-                currentTimestampProvider = { readTimestamp },
-                localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
-            ),
+            observeWatchPlan = observeWatchPlan,
             booksRepository = database.booksRepository,
             watchSyncRepository = watchSyncRepository,
-            updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
-                dayRepository = dayRepository,
-                booksRepository = database.booksRepository,
-                updatePassageReadStatus = updatePassageReadStatus,
-                getPlansByWeek = getPlansByWeek,
-                currentTimestampProvider = { readTimestamp },
+            markDayPassage = MarkDayPassageUseCase(
+                observeWatchPlan = observeWatchPlan,
+                updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
+                    dayRepository = dayRepository,
+                    booksRepository = database.booksRepository,
+                    updatePassageReadStatus = updatePassageReadStatus,
+                    getPlansByWeek = getPlansByWeek,
+                    currentTimestampProvider = { readTimestamp },
+                    trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
+                    updateLock = ReadStatusUpdateLock(),
+                ),
+                scheduleWatchSync = { scheduledSyncs++ },
+                trackEvent = trackEvent,
             ),
-            scheduleWatchSync = { scheduledSyncs++ },
-            trackEvent = { name, params -> trackedEvents += name to params },
+            trackEvent = trackEvent,
         )
         actions = mutableListOf<WatchDayUiAction>().also { collected ->
             backgroundScope.launch { presenter.uiAction.collect(collected::add) }

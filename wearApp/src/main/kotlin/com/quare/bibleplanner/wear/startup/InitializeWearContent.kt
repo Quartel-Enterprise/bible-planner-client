@@ -1,10 +1,12 @@
 package com.quare.bibleplanner.wear.startup
 
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedVersionSync
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepUpcomingChaptersDownloaded
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +21,8 @@ internal class InitializeWearContent(
     private val keepWatchAccount: KeepWatchAccount,
     private val endRevokedWatchSession: EndRevokedWatchSession,
     private val observeDeviceRegistration: ObserveDeviceRegistration,
+    private val observeSelectedVersionSync: ObserveSelectedVersionSync,
+    private val keepUpcomingChaptersDownloaded: KeepUpcomingChaptersDownloaded,
 ) {
     operator fun invoke(coroutineScope: CoroutineScope) {
         coroutineScope.launch {
@@ -30,6 +34,8 @@ internal class InitializeWearContent(
             launch { keepWatchAccount() }
             launch { endRevokedWatchSession() }
             launch { observeDeviceRegistration() }
+            launch { observeSelectedVersionSync() }
+            launch { keepUpcomingChaptersDownloaded() }
             scheduleWatchSync()
             // Why: after the book rows exist, so what the server sends has a row to land on.
             observeSync()
