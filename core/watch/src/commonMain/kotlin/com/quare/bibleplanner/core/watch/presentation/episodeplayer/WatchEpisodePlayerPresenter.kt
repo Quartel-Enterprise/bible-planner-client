@@ -13,17 +13,18 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedO
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
+import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
@@ -32,9 +33,10 @@ import com.quare.bibleplanner.core.watch.presentation.getNextAfter
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -43,8 +45,10 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
  * Why: the shared player holds the session, so leaving this screen doesn't stop the episode, and opening it again on one
@@ -56,7 +60,8 @@ class WatchEpisodePlayerPresenter internal constructor(
     private val controller: EpisodePlaybackController,
     private val watchAudioOutput: WatchAudioOutput,
     private val observeWatchEpisodes: ObserveWatchEpisodes,
-    private val isProUser: IsProUserUseCase,
+    private val watchProStatusRepository: WatchProStatusRepository,
+    private val keepWatchAwake: KeepWatchAwake,
     private val episodePlaybackStarter: EpisodePlaybackStarter,
     private val episodeListenedActions: EpisodeListenedActions,
     private val watchEpisodePlayerUiStateMapper: WatchEpisodePlayerUiStateMapper,
@@ -67,8 +72,9 @@ class WatchEpisodePlayerPresenter internal constructor(
     val uiState: StateFlow<WatchEpisodePlayerUiState>
         field = MutableStateFlow<WatchEpisodePlayerUiState>(WatchEpisodePlayerUiState.Loading)
 
-    val uiAction: SharedFlow<WatchEpisodePlayerUiAction>
-        field = MutableSharedFlow<WatchEpisodePlayerUiAction>(extraBufferCapacity = 1)
+    // Why: the passage may cover this screen when the player stops, and closing has to wait for its return.
+    private val actionChannel = Channel<WatchEpisodePlayerUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchEpisodePlayerUiAction> = actionChannel.receiveAsFlow()
 
     private val localState = MutableStateFlow(
         WatchEpisodePlayerLocalState(
@@ -92,6 +98,9 @@ class WatchEpisodePlayerPresenter internal constructor(
     )
     private var loadJob: Job? = null
     private var startJob: Job? = null
+
+    // Why: the next episode follows in the language of the one that ended, which may not be the app's.
+    private var followedLanguage: Language? = null
 
     init {
         coroutineScope.launch { observeUiState() }
@@ -184,11 +193,17 @@ class WatchEpisodePlayerPresenter internal constructor(
             episodes
                 ?.takeIf { hasFinished }
                 ?.findSeriesOrNull(bookId)
-                ?.findNextEpisodeOrNull(localState.episodeNumber)
+                ?.series
+                ?.findEpisodeAfterOrNull(localState.episodeNumber)
                 ?.takeUnless { nextEpisode -> nextEpisode.isLocked(episodes.isPro) }
                 ?.number
         }.distinctUntilChanged().collect { nextNumber ->
-            if (nextNumber == null) countdown.cancel() else countdown.start { play(nextNumber) }
+            if (nextNumber == null) {
+                countdown.cancel()
+            } else {
+                keepWatchAwake()
+                countdown.start { play(nextNumber) }
+            }
         }
     }
 
@@ -208,6 +223,7 @@ class WatchEpisodePlayerPresenter internal constructor(
 
     private fun play(episodeNumber: Int) {
         countdown.cancel()
+        followedLanguage = findSessionOrNull()?.language
         localState.update { state ->
             state.copy(
                 episodeNumber = episodeNumber,
@@ -220,20 +236,21 @@ class WatchEpisodePlayerPresenter internal constructor(
     private fun start() {
         startJob?.cancel()
         startJob = coroutineScope.launch {
-            val loadedSession = findSessionOrNull()?.takeIf { session -> session.status in loadedStatuses }
-            if (loadedSession == null) {
+            if (findLoadedSessionOrNull() == null) {
                 setRequest(WatchEpisodeRequest.Loading)
                 setRequest(requestAndPlay(episodes.filterNotNull().first()))
             } else {
-                resume(loadedSession)
                 setRequest(WatchEpisodeRequest.Started)
+                resume()
             }
         }
     }
 
     // Why: it needs no series, so an episode already loaded goes on without a connection.
-    private fun resume(session: EpisodePlaybackSessionModel) {
-        if (session.isPlaying) return
+    private suspend fun resume() {
+        if (findLoadedSessionOrNull()?.isPlaying == true) return
+        watchAudioOutput.observeIsReady().first { isReady -> isReady }
+        val session = findLoadedSessionOrNull()?.takeUnless(EpisodePlaybackSessionModel::isPlaying) ?: return
         controller.togglePlayPause()
         trackEvent(
             name = AnalyticsEventNames.EPISODE_PLAYBACK_TOGGLED,
@@ -251,7 +268,7 @@ class WatchEpisodePlayerPresenter internal constructor(
         val episode = seriesProgress?.findEpisodeOrNull(episodeNumber)
             ?: return WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.UNAVAILABLE)
         // Why: the server is asked before an episode is refused, since the watch may still take a subscriber for free.
-        if (episode.isLocked(isPro = false) && !isProUser()) {
+        if (episode.isLocked(isPro = false) && !watchProStatusRepository.fetchIsPro()) {
             trackEvent(
                 name = AnalyticsEventNames.EPISODE_LOCKED,
                 params = createEpisodeParams(episodeNumber) + mapOf(AnalyticsParams.REASON to NOT_PRO_REASON),
@@ -265,7 +282,7 @@ class WatchEpisodePlayerPresenter internal constructor(
             seriesTitle = bookId.getBookName(),
             episode = episode,
             appLanguage = episodes.language,
-            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episodeNumber),
+            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episodeNumber) ?: followedLanguage,
             position = null,
         )
         return if (isStarted) {
@@ -274,12 +291,6 @@ class WatchEpisodePlayerPresenter internal constructor(
             WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.UNAVAILABLE)
         }
     }
-
-    // Why: an episode heard partway goes on in the language it was heard in, where its position was saved.
-    private fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Language? = progress
-        .filter { it.episode == episodeNumber && !it.isFinished && it.positionSeconds > 0 }
-        .maxByOrNull { it.updatedAtEpochMillis }
-        ?.language
 
     private fun retry() {
         if (episodes.value?.catalog is EpisodeCatalogModel.Failed) loadEpisodes()
@@ -320,25 +331,32 @@ class WatchEpisodePlayerPresenter internal constructor(
         val state = uiState.value as? WatchEpisodePlayerUiState.Player ?: return
         val language = findSessionOrNull()?.language ?: return
         coroutineScope.launch {
-            if (state.isCompleted) {
-                episodeListenedActions.markNotListened(
-                    bookId = bookId,
-                    episodeNumber = state.episodeNumber,
-                    source = SOURCE_VALUE,
-                )
-                controller.restartIfEnded(
-                    bookId = bookId,
-                    episodeNumber = state.episodeNumber,
-                )
-            } else {
-                episodeListenedActions.markListened(
-                    bookId = bookId,
-                    episodeNumber = state.episodeNumber,
-                    language = language,
-                    source = SOURCE_VALUE,
-                )
+            // Why: leaving the screen right after the tap must not lose the mark.
+            withContext(NonCancellable) {
+                if (state.isCompleted) {
+                    markNotListened(state.episodeNumber)
+                } else {
+                    episodeListenedActions.markListened(
+                        bookId = bookId,
+                        episodeNumber = state.episodeNumber,
+                        language = language,
+                        source = SOURCE_VALUE,
+                    )
+                }
             }
         }
+    }
+
+    private suspend fun markNotListened(episodeNumber: Int) {
+        controller.restartIfEnded(
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+        )
+        episodeListenedActions.markNotListened(
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+            source = SOURCE_VALUE,
+        )
     }
 
     private fun openChapter() {
@@ -380,10 +398,14 @@ class WatchEpisodePlayerPresenter internal constructor(
 
     private fun findNextEpisodeOrNull(): EpisodeModel? = episodes.value
         ?.findSeriesOrNull(bookId)
-        ?.findNextEpisodeOrNull(localState.value.episodeNumber)
+        ?.series
+        ?.findEpisodeAfterOrNull(localState.value.episodeNumber)
 
     private fun findSessionOrNull(): EpisodePlaybackSessionModel? = controller.state.value.session
         ?.takeIf { session -> session.isOf(localState.value.episodeNumber) }
+
+    private fun findLoadedSessionOrNull(): EpisodePlaybackSessionModel? = findSessionOrNull()
+        ?.takeIf { session -> session.status in loadedStatuses }
 
     private fun EpisodePlaybackSessionModel.isOf(episodeNumber: Int): Boolean =
         bookId == this@WatchEpisodePlayerPresenter.bookId && episode == episodeNumber
@@ -398,7 +420,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     }
 
     private suspend fun emit(action: WatchEpisodePlayerUiAction) {
-        uiAction.emit(action)
+        actionChannel.send(action)
     }
 
     private companion object {

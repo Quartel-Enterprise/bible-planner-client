@@ -103,7 +103,7 @@ series (which episode comes next, which one is locked, how many were completed) 
 phone's screens. The captions come from the episode's timeline, as the line spoken at the position.
 
 Only episode 0 is free. Before it refuses another one, the player asks the server whether the account is Pro
-(`IsProUserUseCase`), since the last answer the watch kept may be old. The subscription is made on the phone, so the screen
+(`WatchProStatusRepository.fetchIsPro`), since the last answer the watch kept may be old. The subscription is made on the phone, so the screen
 offers to open it there. Each request carries an App Check token, and a rejected one shows "Try again".
 
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only

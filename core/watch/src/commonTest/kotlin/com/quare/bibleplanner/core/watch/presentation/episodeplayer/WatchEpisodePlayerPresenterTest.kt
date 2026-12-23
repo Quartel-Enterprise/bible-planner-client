@@ -22,18 +22,22 @@ import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 import com.quare.bibleplanner.core.watch.fake.FakeWatchEpisodesObserver
+import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
 import com.quare.bibleplanner.core.watch.fake.failedWatchEpisodes
 import com.quare.bibleplanner.core.watch.fake.watchEpisodes
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -81,7 +85,9 @@ internal class WatchEpisodePlayerPresenterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var presenter: WatchEpisodePlayerPresenter
     private lateinit var actions: List<WatchEpisodePlayerUiAction>
-    private var proRequestCount = 0
+    private lateinit var actionsJob: Job
+    private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
+    private var awakeRequestCount = 0
 
     @Test
     fun `GIVEN the episode playing and no catalog WHEN opening it THEN leaves it alone and shows it`() = runTest {
@@ -144,6 +150,41 @@ internal class WatchEpisodePlayerPresenterTest {
             ),
             trackedEvents,
         )
+    }
+
+    @Test
+    fun `GIVEN the episode paused and no audio output WHEN opening it THEN asks for one and stays paused`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            isOutputReady = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered = true), presenter.uiState.value)
+        assertEquals(0, controller.toggleCount)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a paused episode waiting for an output WHEN one connects THEN resumes it`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            isOutputReady = false,
+        )
+        runCurrent()
+
+        // When
+        output.isReady.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(true, playerState().isPlaying)
+        assertEquals(1, controller.toggleCount)
     }
 
     @Test
@@ -322,7 +363,7 @@ internal class WatchEpisodePlayerPresenterTest {
 
         // Then
         assertEquals(listOf(0), startedEpisodes())
-        assertEquals(0, proRequestCount)
+        assertEquals(0, watchProStatusRepository.fetchCount)
     }
 
     @Test
@@ -355,7 +396,7 @@ internal class WatchEpisodePlayerPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(1, proRequestCount)
+        assertEquals(1, watchProStatusRepository.fetchCount)
         assertEquals(listOf(1), startedEpisodes())
         assertTrue(trackedEvents.isEmpty())
     }
@@ -893,7 +934,7 @@ internal class WatchEpisodePlayerPresenterTest {
         }
 
     @Test
-    fun `GIVEN a next episode locked as far as the watch knows WHEN this one ends THEN does not count down`() =
+    fun `GIVEN a next episode the account cannot play WHEN this one ends THEN shows it locked and never plays it`() =
         runTest {
             // Given
             prepareScenario(
@@ -913,18 +954,70 @@ internal class WatchEpisodePlayerPresenterTest {
             runCurrent()
 
             // Then
-            assertEquals(
-                WatchEpisodePlayerUiState.Finished(
-                    nextEpisode = WatchNextEpisodeModel(
-                        number = 1,
-                        title = "Episode 1",
-                    ),
-                    countdownSeconds = null,
-                ),
-                state,
-            )
+            assertEquals(WatchEpisodePlayerUiState.Locked, state)
             assertTrue(controller.startedRequests.isEmpty())
         }
+
+    @Test
+    fun `GIVEN the next episode shown locked WHEN the account turns Pro THEN counts down to it`() = runTest {
+        // Given
+        prepareScenario(
+            episodeNumber = 0,
+            session = genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+            episodes = genesisEpisodes(isPro = false),
+        )
+        runCurrent()
+        endEpisode()
+
+        // When
+        observer.episodes.value = genesisEpisodes(isPro = true)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            WatchEpisodePlayerUiState.Finished(
+                nextEpisode = WatchNextEpisodeModel(
+                    number = 1,
+                    title = "Episode 1",
+                ),
+                countdownSeconds = 5,
+            ),
+            presenter.uiState.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode that ended WHEN counting down THEN keeps the watch awake for the next one`() = runTest {
+        // Given
+        preparePlayingScenario()
+
+        // When
+        endEpisode()
+
+        // Then
+        assertEquals(1, awakeRequestCount)
+    }
+
+    @Test
+    fun `GIVEN an episode heard in another language WHEN the next one plays THEN goes on in that language`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+                .copy(language = Language.PORTUGUESE_BRAZIL),
+        )
+        runCurrent()
+        endEpisode()
+
+        // When
+        advanceTimeBy(countdown)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(Language.PORTUGUESE_BRAZIL), startedLanguages())
+    }
 
     @Test
     fun `GIVEN the countdown WHEN cancelling it THEN stays there and never plays the next`() = runTest {
@@ -1073,6 +1166,21 @@ internal class WatchEpisodePlayerPresenterTest {
         // Then
         assertTrue(actionsBefore.isEmpty())
         assertEquals(listOf<WatchEpisodePlayerUiAction>(WatchEpisodePlayerUiAction.Close), actions)
+    }
+
+    @Test
+    fun `GIVEN the passage over the player WHEN it stops meanwhile THEN closes when the passage leaves`() = runTest {
+        // Given
+        preparePlayingScenario()
+        actionsJob.cancel()
+
+        // When
+        player.stop()
+        runCurrent()
+        val action = presenter.uiAction.first()
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiAction.Close, action)
     }
 
     @Test
@@ -1247,7 +1355,7 @@ internal class WatchEpisodePlayerPresenterTest {
     )
 
     private fun completedEvent(isListened: Boolean): Pair<String, Map<String, Any>> = event(
-        "episode_listened_toggled",
+        AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
         "book_id" to "gen",
         "episode_number" to 1,
         "is_listened" to isListened,
@@ -1353,6 +1461,7 @@ internal class WatchEpisodePlayerPresenterTest {
         listenedMarks = mutableListOf()
         openedDestinations = mutableListOf()
         trackedEvents = mutableListOf()
+        watchProStatusRepository = FakeWatchProStatusRepository(isPro = isProOnServer)
         val languagePicker = EpisodeLanguagePicker()
         presenter = WatchEpisodePlayerPresenter(
             bookId = BookId.GEN,
@@ -1360,10 +1469,8 @@ internal class WatchEpisodePlayerPresenterTest {
             controller = player,
             watchAudioOutput = output,
             observeWatchEpisodes = observer,
-            isProUser = {
-                proRequestCount++
-                isProOnServer
-            },
+            watchProStatusRepository = watchProStatusRepository,
+            keepWatchAwake = { awakeRequestCount++ },
             episodePlaybackStarter = EpisodePlaybackStarter(
                 playbackController = player,
                 languagePicker = languagePicker,
@@ -1387,7 +1494,7 @@ internal class WatchEpisodePlayerPresenterTest {
             episodeNumber = episodeNumber,
         )
         actions = mutableListOf<WatchEpisodePlayerUiAction>().also { collected ->
-            backgroundScope.launch { presenter.uiAction.collect(collected::add) }
+            actionsJob = backgroundScope.launch { presenter.uiAction.collect(collected::add) }
         }
     }
 }

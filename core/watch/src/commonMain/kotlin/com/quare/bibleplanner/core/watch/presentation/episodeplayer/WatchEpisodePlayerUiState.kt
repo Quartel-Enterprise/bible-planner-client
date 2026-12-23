@@ -35,7 +35,7 @@ sealed interface WatchEpisodePlayerUiState {
         val chapterNumber: Int?,
     ) : WatchEpisodePlayerUiState
 
-    // Why: no countdown when it was cancelled, when the next episode is locked or when the sleep timer ended this one.
+    // Why: no countdown when it was cancelled or when the sleep timer ended this episode.
     data class Finished(
         val nextEpisode: WatchNextEpisodeModel?,
         val countdownSeconds: Int?,

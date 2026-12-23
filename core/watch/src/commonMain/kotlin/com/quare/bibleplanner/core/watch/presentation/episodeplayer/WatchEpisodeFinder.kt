@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 
 internal fun WatchEpisodesModel.findSeriesOrNull(bookId: BookId): EpisodeSeriesProgressModel? =
@@ -14,6 +15,8 @@ internal fun WatchEpisodesModel.findSeriesOrNull(bookId: BookId): EpisodeSeriesP
 internal fun EpisodeSeriesProgressModel.findEpisodeOrNull(episodeNumber: Int): EpisodeModel? =
     series.episodes.find { episode -> episode.number == episodeNumber }
 
-internal fun EpisodeSeriesProgressModel.findNextEpisodeOrNull(episodeNumber: Int): EpisodeModel? = series.episodes
-    .filter { episode -> episode.number > episodeNumber }
-    .minByOrNull(EpisodeModel::number)
+// Why: an episode heard partway goes on in the language it was heard in, where its position was saved.
+internal fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Language? = progress
+    .filter { it.episode == episodeNumber && !it.isFinished && it.positionSeconds > 0 }
+    .maxByOrNull { it.updatedAtEpochMillis }
+    ?.language

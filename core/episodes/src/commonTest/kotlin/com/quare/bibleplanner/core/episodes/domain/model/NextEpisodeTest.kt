@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.episodes.domain.model
 
 import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.episodes.testing.series
