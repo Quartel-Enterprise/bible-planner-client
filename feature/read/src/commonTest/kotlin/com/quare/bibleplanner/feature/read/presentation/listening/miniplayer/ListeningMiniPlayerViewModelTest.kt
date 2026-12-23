@@ -704,12 +704,12 @@ internal class ListeningMiniPlayerViewModelTest {
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val gate = ChapterListeningGate(
             getChapterListeningAccess = { access },
-            recordChapterListeningUnlock = { },
+            recordChapterListeningUnlock = { _, _ -> },
+            unlockFreeChapterListening = { },
             prepareRewardedUnlockOffer = { false },
             checkRewardedUnlockEnabled = { true },
             studyUnlockResultStore = StudyUnlockResultStore(),
             navigator = navigator,
-            trackEvent = trackEvent,
         )
         viewModel = ViewModelProvider.create(
             store = ViewModelStore(),

@@ -185,6 +185,29 @@ internal class ChapterListeningPlayerViewModelTest {
     }
 
     @Test
+    fun `GIVEN the player open WHEN skipping to the next chapter THEN tracks the click once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisTwo))
+
+            // When
+            viewModel.onEvent(ChapterListeningPlayerUiEvent.OnNextChapterClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf<String, Any>(
+                        "control" to "next_chapter",
+                        "surface" to "player",
+                    ),
+                ),
+                trackedEvents
+                    .filter { (name, _) -> name == "chapter_listening_control_clicked" }
+                    .map { (_, params) -> params },
+            )
+        }
+
+    @Test
     fun `GIVEN the player controls WHEN using them THEN drives the player`() = runTest(testDispatcher) {
         // Given
         prepareScenario(session = listeningSession(chapter = genesisTwo))
@@ -521,12 +544,12 @@ internal class ChapterListeningPlayerViewModelTest {
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         val gate = ChapterListeningGate(
             getChapterListeningAccess = { access },
-            recordChapterListeningUnlock = { },
+            recordChapterListeningUnlock = { _, _ -> },
+            unlockFreeChapterListening = { },
             prepareRewardedUnlockOffer = { false },
             checkRewardedUnlockEnabled = { true },
             studyUnlockResultStore = StudyUnlockResultStore(),
             navigator = navigator,
-            trackEvent = { name, params -> trackedEvents += name to params },
         )
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         viewModel = ViewModelProvider.create(

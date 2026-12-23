@@ -9,6 +9,10 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioMod
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioResultModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioVerseModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioWordModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.FakeChapterListeningUnlockRepository
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -39,13 +43,20 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -61,9 +72,19 @@ internal class ChapterAudioRepositoryImplTest {
         bookId = BookId.GEN,
         chapterNumber = 1,
     )
+    private val genesisTwo = ChapterLocationModel(
+        bookId = BookId.GEN,
+        chapterNumber = 2,
+    )
+    private val freeUnlock = ListeningUnlockModel(
+        chapter = genesisOne,
+        source = ListeningUnlockSource.FREE,
+        isKnownByAccount = false,
+    )
     private val json = Json { ignoreUnknownKeys = true }
     private lateinit var directory: Path
     private lateinit var repository: ChapterAudioRepositoryImpl
+    private lateinit var unlockRepository: FakeChapterListeningUnlockRepository
     private lateinit var requests: MutableList<RecordedRequest>
 
     @BeforeTest
@@ -86,6 +107,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -142,7 +164,10 @@ internal class ChapterAudioRepositoryImplTest {
                 result,
             )
             assertEquals(AUDIO, java.io.File(audioPath).readText())
-            assertEquals("""{"book":"GENESIS","chapter":1,"version":"A21"}""", requests.first().body)
+            assertEquals(
+                """{"book":"GENESIS","chapter":1,"version":"A21","utc_offset_minutes":-180,"unlock":"free"}""",
+                requests.first().body,
+            )
             assertEquals(
                 mapOf(
                     "/A21/cast-pt-1/1.0.0-1/GENESIS/1.json" to "Bearer access-token",
@@ -169,6 +194,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -196,6 +222,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -212,6 +239,7 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
         val requestCount = requests.size
 
@@ -219,6 +247,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -240,6 +269,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -269,6 +299,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -306,6 +337,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -324,6 +356,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -347,6 +380,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -371,6 +405,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -404,6 +439,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -426,6 +462,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -447,6 +484,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -468,10 +506,33 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
             assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.BUDGET_REACHED), result)
+        }
+
+    @Test
+    fun `GIVEN the free chapters used up from the function WHEN getting the audio THEN says the limit is reached`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondFunction(
+                    status = HttpStatusCode.PaymentRequired,
+                    body = """{"error":"limit","code":"LISTENING_LIMIT_REACHED"}""",
+                ),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED), result)
         }
 
     @Test
@@ -489,6 +550,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -510,6 +572,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -525,6 +588,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -543,6 +607,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -569,6 +634,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -601,6 +667,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
 
             // Then
@@ -632,6 +699,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -654,6 +722,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -684,6 +753,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -697,6 +767,7 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
         java.io.File(directory.toString(), "A21_cast-pt-1_1.0.0-1_GENESIS_1.json").writeText("{}")
         val requestCount = requests.size
@@ -705,6 +776,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -728,6 +800,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -745,6 +818,7 @@ internal class ChapterAudioRepositoryImplTest {
         val result = repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
@@ -759,6 +833,7 @@ internal class ChapterAudioRepositoryImplTest {
             repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
             prepareScenario(respond = respondOk(revision = "1.0.0-2"))
 
@@ -772,6 +847,7 @@ internal class ChapterAudioRepositoryImplTest {
             val result = repository.loadChapterAudio(
                 bibleVersionId = "A21",
                 chapter = genesisOne,
+                isForPlayback = true,
             )
             assertEquals(
                 Path(directory, "A21_cast-pt-1_1.0.0-2_GENESIS_1.mp3").toString(),
@@ -786,6 +862,7 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
         prepareScenario(respond = respondOk())
 
@@ -811,6 +888,7 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
         prepareScenario(respond = { throw IOException("offline") })
         repository.refresh(
@@ -836,6 +914,7 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
         val requestCount = requests.size
 
@@ -844,11 +923,509 @@ internal class ChapterAudioRepositoryImplTest {
         repository.loadChapterAudio(
             bibleVersionId = "A21",
             chapter = genesisOne,
+            isForPlayback = true,
         )
 
         // Then
         assertEquals(requestCount * 2, requests.size)
     }
+
+    @Test
+    fun `GIVEN a chapter unlocked with a video WHEN playing it THEN tells the server it was a rewarded unlock`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondOk(),
+                unlocks = listOf(freeUnlock.copy(source = ListeningUnlockSource.REWARDED)),
+            )
+
+            // When
+            repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertEquals(listOf("rewarded"), findRequestedUnlocks())
+        }
+
+    @Test
+    fun `GIVEN a chapter unlocked with a video WHEN prefetching it THEN tells the server it was a rewarded unlock`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondOk(),
+                unlocks = listOf(freeUnlock.copy(source = ListeningUnlockSource.REWARDED)),
+            )
+
+            // When
+            repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = false,
+            )
+
+            // Then
+            assertEquals(listOf("rewarded"), findRequestedUnlocks())
+        }
+
+    @Test
+    fun `GIVEN only another chapter unlocked WHEN prefetching this one THEN asks without spending an unlock`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondOk(),
+                unlocks = listOf(freeUnlock.copy(chapter = genesisTwo)),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = false,
+            )
+
+            // Then
+            assertTrue(result is ChapterAudioResultModel.Ready)
+            assertEquals(listOf<String?>(null), findRequestedUnlocks())
+            assertEquals(listOf(-180), findRequestedOffsets())
+        }
+
+    @Test
+    fun `GIVEN a cached chapter unlocked with a video WHEN refreshing it THEN tells the server how`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock.copy(source = ListeningUnlockSource.REWARDED)),
+        )
+
+        // When
+        repository.refresh(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(listOf("rewarded"), findRequestedUnlocks())
+        assertEquals(listOf(-180), findRequestedOffsets())
+    }
+
+    @Test
+    fun `GIVEN a cached chapter with no unlock WHEN refreshing it THEN asks without spending an unlock`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = emptyList(),
+        )
+
+        // When
+        repository.refresh(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(listOf<String?>(null), findRequestedUnlocks())
+    }
+
+    @Test
+    fun `GIVEN an unlock the account does not know WHEN its audio downloads THEN the account knows it`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlock the account does not know WHEN refreshing its audio THEN the account knows it`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        repository.refresh(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlock the server refuses WHEN refreshing its audio THEN drops the unlock`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondLimitReached(),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        repository.refresh(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlock the server refuses WHEN playing an uncached chapter THEN drops only that unlock`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondLimitReached(),
+            unlocks = listOf(freeUnlock, freeUnlock.copy(chapter = genesisTwo)),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED), result)
+        assertEquals(listOf(freeUnlock.copy(chapter = genesisTwo)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN no connection WHEN playing an uncached chapter unlocked here THEN keeps the unlock untold`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { throw IOException("offline") },
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NO_CONNECTION), result)
+        assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN cached audio with an untold unlock WHEN the server accepts it THEN plays and the account knows it`() =
+        runTest {
+            // Given
+            cacheGenesisOne()
+            prepareScenario(
+                respond = respondOk(),
+                unlocks = listOf(freeUnlock),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertTrue(result is ChapterAudioResultModel.Ready)
+            assertEquals(listOf("free"), findRequestedUnlocks())
+            assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN cached audio with an untold unlock WHEN the server refuses it THEN the limit is reached`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondLimitReached(),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED), result)
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN cached audio with an untold unlock WHEN playing it offline THEN plays and keeps the unlock untold`() =
+        runTest {
+            // Given
+            cacheGenesisOne()
+            prepareScenario(
+                respond = { throw IOException("offline") },
+                unlocks = listOf(freeUnlock),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertTrue(result is ChapterAudioResultModel.Ready)
+            assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN cached audio with an untold unlock WHEN the server fails THEN plays and keeps the unlock untold`() =
+        runTest {
+            // Given
+            cacheGenesisOne()
+            prepareScenario(
+                respond = respondFunction(
+                    status = HttpStatusCode.InternalServerError,
+                    body = """{"error":"down"}""",
+                ),
+                unlocks = listOf(freeUnlock),
+            )
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertTrue(result is ChapterAudioResultModel.Ready)
+            assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN cached audio with an untold unlock WHEN the server is silent THEN plays after five seconds`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { awaitCancellation() },
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(5.seconds, testScheduler.currentTime.milliseconds)
+        assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN cached audio played offline with an untold unlock WHEN playing it online THEN tells the account`() =
+        runTest {
+            // Given
+            var isOffline = true
+            cacheGenesisOne()
+            prepareScenario(
+                respond = { request ->
+                    if (isOffline) throw IOException("offline")
+                    respondOk()(request)
+                },
+                unlocks = listOf(freeUnlock),
+            )
+            repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+            isOffline = false
+            requests.clear()
+
+            // When
+            repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertEquals(listOf("free"), findRequestedUnlocks())
+            assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN cached audio with an unlock the account knows WHEN playing it THEN asks the server nothing`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { throw IOException("offline") },
+            unlocks = listOf(freeUnlock.copy(isKnownByAccount = true)),
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an unlock record that cannot be read WHEN playing an uncached chapter THEN plays it`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+            isStorageFailing = true,
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(listOf("free"), findRequestedUnlocks())
+    }
+
+    @Test
+    fun `GIVEN an unlock record that cannot be read WHEN playing cached audio THEN plays it`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { throw IOException("offline") },
+            unlocks = listOf(freeUnlock),
+            isStorageFailing = true,
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+    }
+
+    @Test
+    fun `GIVEN an unlock record that cannot be written WHEN playing an uncached chapter THEN plays it`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+            isWriteFailing = true,
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+    }
+
+    @Test
+    fun `GIVEN an unlock record that cannot be written WHEN the server accepts cached audio THEN plays it`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+            isWriteFailing = true,
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+    }
+
+    @Test
+    fun `GIVEN an unlock record that cannot be written WHEN the server refuses THEN the limit is reached`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondLimitReached(),
+            unlocks = listOf(freeUnlock),
+            isWriteFailing = true,
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED), result)
+    }
+
+    private suspend fun TestScope.cacheGenesisOne() {
+        prepareScenario(respond = respondOk())
+        repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+    }
+
+    private fun findRequestedUnlocks(): List<String?> = findFunctionBodies().map { body ->
+        body["unlock"]?.jsonPrimitive?.contentOrNull
+    }
+
+    private fun findRequestedOffsets(): List<Int?> = findFunctionBodies().map { body ->
+        body["utc_offset_minutes"]?.jsonPrimitive?.int
+    }
+
+    private fun findFunctionBodies(): List<JsonObject> = requests
+        .filter { it.path.endsWith("/get-chapter-audio") }
+        .map { request -> json.parseToJsonElement(request.body).jsonObject }
+
+    private fun respondLimitReached(): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData =
+        respondFunction(
+            status = HttpStatusCode.PaymentRequired,
+            body = """{"error":"limit","code":"LISTENING_LIMIT_REACHED"}""",
+        )
 
     private fun respondOk(
         revision: String = "1.0.0-1",
@@ -903,7 +1480,14 @@ internal class ChapterAudioRepositoryImplTest {
         respond: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
         isSignedIn: Boolean = true,
         now: Long = 0L,
+        unlocks: List<ListeningUnlockModel> = emptyList(),
+        isStorageFailing: Boolean = false,
+        isWriteFailing: Boolean = false,
     ) {
+        unlockRepository = FakeChapterListeningUnlockRepository(accountStatus = null)
+        unlockRepository.unlocks = unlocks
+        unlockRepository.isStorageFailing = isStorageFailing
+        unlockRepository.isWriteFailing = isWriteFailing
         requests = mutableListOf()
         val recorded = requests
         val engine = MockEngine(
@@ -985,6 +1569,11 @@ internal class ChapterAudioRepositoryImplTest {
             ),
             bookIdWireNameMapper = BookIdWireNameMapper(),
             chapterAudioMapper = ChapterAudioMapper(json),
+            unlockRepository = unlockRepository,
+            dateProvider = ListeningDateProvider(
+                currentTimestampProvider = { 0L },
+                localDateTimeProvider = { LocalDateTime.parse("1969-12-31T21:00") },
+            ),
             json = json,
         )
     }

@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "Your free narrated chapter of the day now belongs to your account: unlock it on one device and keep listening to it on another.",
+        "pt": "Seu capítulo narrado grátis do dia agora é da sua conta: libere em um aparelho e continue ouvindo em outro.",
+        "es": "Tu capítulo narrado gratis del día ahora es de tu cuenta: desbloquéalo en un dispositivo y sigue escuchándolo en otro."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["android", "ios"],
+      "text": {
+        "en": "Unlocking a chapter to listen with a video no longer uses up your free chapter of the day.",
+        "pt": "Liberar um capítulo para ouvir com um vídeo não gasta mais o seu capítulo grátis do dia.",
+        "es": "Desbloquear un capítulo para escuchar con un video ya no gasta tu capítulo gratis del día."
+      }
+    }
+  ]
+}

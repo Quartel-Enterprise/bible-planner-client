@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.read.presentation.listening
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -33,8 +34,8 @@ internal class ChapterListeningGateTest {
     private val resultStore = StudyUnlockResultStore()
     private lateinit var gate: ChapterListeningGate
     private lateinit var commands: MutableList<NavigationCommand>
-    private lateinit var recordedUnlocks: MutableList<ChapterLocationModel>
-    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var recordedUnlocks: MutableList<Pair<ChapterLocationModel, ListeningUnlockSource>>
+    private lateinit var freeUnlocks: MutableList<ChapterLocationModel>
     private var allowedCount = 0
 
     @Test
@@ -120,10 +121,9 @@ internal class ChapterListeningGateTest {
             )
 
             // Then
-            assertEquals(listOf(chapter), recordedUnlocks)
+            assertEquals(listOf(chapter), freeUnlocks)
             assertEquals(1, allowedCount)
             assertTrue(commands.isEmpty())
-            assertEquals("chapter_listening_free_unlocked", trackedEvents.single().first)
         }
 
     @Test
@@ -150,7 +150,8 @@ internal class ChapterListeningGateTest {
                 ),
                 commands,
             )
-            assertTrue(recordedUnlocks.isEmpty())
+            assertTrue(freeUnlocks.isEmpty())
+            assertEquals(0, allowedCount)
         }
 
     @Test
@@ -210,27 +211,6 @@ internal class ChapterListeningGateTest {
                 ),
                 commands,
             )
-        }
-
-    @Test
-    fun `GIVEN the unlock cannot be saved WHEN taking the free chapter THEN still lets the person listen`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(
-                access = { createUnlockAvailable(isFreeUnlockAvailable = true) },
-                isOfferPrepared = false,
-                isRecordFailing = true,
-            )
-
-            // When
-            gate.request(
-                scope = backgroundScope,
-                chapter = chapter,
-                onAllowed = { allowedCount++ },
-            )
-
-            // Then
-            assertEquals(1, allowedCount)
         }
 
     @Test
@@ -298,13 +278,13 @@ internal class ChapterListeningGateTest {
             resultStore.publishEarned(openedRequestKey())
 
             // Then
-            assertEquals(listOf(chapter), recordedUnlocks)
+            assertEquals(listOf(chapter to ListeningUnlockSource.REWARDED), recordedUnlocks)
             assertEquals(1, allowedCount)
-            assertTrue(trackedEvents.none { (name, _) -> name == "chapter_listening_free_unlocked" })
+            assertTrue(freeUnlocks.isEmpty())
         }
 
     @Test
-    fun `GIVEN the video offered WHEN unlocked without a video in the sheet THEN tracks the free unlock`() =
+    fun `GIVEN the video offered WHEN unlocked without a video in the sheet THEN takes the free chapter`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(access = { createUnlockAvailable(isFreeUnlockAvailable = true) })
@@ -318,8 +298,9 @@ internal class ChapterListeningGateTest {
             resultStore.publishUnlockedWithoutVideo(openedRequestKey())
 
             // Then
-            assertEquals(listOf(chapter), recordedUnlocks)
-            assertEquals("chapter_listening_free_unlocked", trackedEvents.single().first)
+            assertEquals(listOf(chapter), freeUnlocks)
+            assertTrue(recordedUnlocks.isEmpty())
+            assertEquals(1, allowedCount)
         }
 
     private fun openedRequestKey(): String =
@@ -349,24 +330,20 @@ internal class ChapterListeningGateTest {
         access: suspend () -> ChapterListeningAccessModel,
         isOfferPrepared: Boolean = true,
         isRewardedUnlockEnabled: Boolean = true,
-        isRecordFailing: Boolean = false,
     ) {
         val navigator = Navigator()
         commands = mutableListOf()
         recordedUnlocks = mutableListOf()
-        trackedEvents = mutableListOf()
+        freeUnlocks = mutableListOf()
         allowedCount = 0
         gate = ChapterListeningGate(
             getChapterListeningAccess = { access() },
-            recordChapterListeningUnlock = { unlocked ->
-                if (isRecordFailing) error("Disk full")
-                recordedUnlocks += unlocked
-            },
+            recordChapterListeningUnlock = { unlocked, source -> recordedUnlocks += unlocked to source },
+            unlockFreeChapterListening = { unlocked -> freeUnlocks += unlocked },
             prepareRewardedUnlockOffer = { isOfferPrepared },
             checkRewardedUnlockEnabled = { isRewardedUnlockEnabled },
             studyUnlockResultStore = resultStore,
             navigator = navigator,
-            trackEvent = { name, params -> trackedEvents += name to params },
         )
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
     }

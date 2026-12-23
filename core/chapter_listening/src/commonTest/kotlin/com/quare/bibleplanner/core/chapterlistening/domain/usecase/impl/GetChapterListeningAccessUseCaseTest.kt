@@ -1,27 +1,17 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
-import androidx.datastore.preferences.core.emptyPreferences
-import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningUnlockRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAllowanceModel
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemoteConfig
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class GetChapterListeningAccessUseCaseTest {
-    private val today = LocalDate(
-        year = 2026,
-        month = 10,
-        day = 4,
-    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,
@@ -30,15 +20,18 @@ internal class GetChapterListeningAccessUseCaseTest {
         bookId = BookId.GEN,
         chapterNumber = 2,
     )
+    private val genesisThree = ChapterLocationModel(
+        bookId = BookId.GEN,
+        chapterNumber = 3,
+    )
     private lateinit var useCase: GetChapterListeningAccessUseCase
-    private lateinit var unlockRepository: ChapterListeningUnlockRepositoryImpl
-    private lateinit var recordUnlock: RecordChapterListeningUnlockUseCase
+    private lateinit var unlockRepository: FakeChapterListeningUnlockRepository
 
     @Test
     fun `GIVEN a signed-out user WHEN asking for a chapter THEN asks to sign in first`() = runTest {
         // Given
         prepareScenario(
-            isPro = true,
+            isOpenOnDevice = true,
             isSignedIn = false,
         )
 
@@ -50,21 +43,9 @@ internal class GetChapterListeningAccessUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a Pro user WHEN asking for a chapter THEN it is open`() = runTest {
-        // Given
-        prepareScenario(isPro = true)
-
-        // When
-        val access = useCase(genesisOne)
-
-        // Then
-        assertEquals(ChapterListeningAccessModel.Open, access)
-    }
-
-    @Test
     fun `GIVEN a free user with the daily unlock left WHEN asking THEN offers the unlock`() = runTest {
         // Given
-        prepareScenario(isPro = false)
+        prepareScenario()
 
         // When
         val access = useCase(genesisOne)
@@ -84,71 +65,68 @@ internal class GetChapterListeningAccessUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a chapter unlocked today WHEN asking for it again THEN it is open`() = runTest {
-        // Given
-        prepareScenario(isPro = false)
-        recordUnlock(genesisOne)
+    fun `GIVEN the free chapter and the video of the day used WHEN asking for another THEN the limit is reached`() =
+        runTest {
+            // Given
+            prepareScenario()
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+            )
+            unlockRepository.addUnlock(
+                chapter = genesisThree,
+                source = ListeningUnlockSource.REWARDED,
+            )
 
-        // When
-        val access = useCase(genesisOne)
+            // When
+            val access = useCase(genesisTwo)
 
-        // Then
-        assertEquals(ChapterListeningAccessModel.Open, access)
-    }
+            // Then
+            assertEquals(
+                ChapterListeningAccessModel.LimitReached(
+                    ListeningAllowanceModel(
+                        hasRewardedUnlocks = true,
+                        hasFreeUnlocks = true,
+                    ),
+                ),
+                access,
+            )
+        }
 
     @Test
-    fun `GIVEN the daily unlock used WHEN asking for another chapter THEN the limit is reached`() = runTest {
-        // Given
-        prepareScenario(isPro = false)
-        recordUnlock(genesisOne)
+    fun `GIVEN a higher remote limit WHEN asking after one video THEN offers the other videos and the free chapter`() =
+        runTest {
+            // Given
+            prepareScenario(
+                dailyLimit = 3,
+            )
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.REWARDED,
+            )
 
-        // When
-        val access = useCase(genesisTwo)
+            // When
+            val access = useCase(genesisTwo)
 
-        // Then
-        assertEquals(
-            ChapterListeningAccessModel.LimitReached(
-                ListeningAllowanceModel(
-                    hasRewardedUnlocks = true,
-                    hasFreeUnlocks = true,
+            // Then
+            assertEquals(
+                ChapterListeningAccessModel.UnlockAvailable(
+                    rewardedRemainingToday = 2,
+                    isFreeUnlockAvailable = true,
+                    allowance = ListeningAllowanceModel(
+                        hasRewardedUnlocks = true,
+                        hasFreeUnlocks = true,
+                    ),
                 ),
-            ),
-            access,
-        )
-    }
-
-    @Test
-    fun `GIVEN a higher remote limit WHEN asking after one unlock THEN offers what is left`() = runTest {
-        // Given
-        prepareScenario(
-            isPro = false,
-            dailyLimit = 3,
-        )
-        recordUnlock(genesisOne)
-
-        // When
-        val access = useCase(genesisTwo)
-
-        // Then
-        assertEquals(
-            ChapterListeningAccessModel.UnlockAvailable(
-                rewardedRemainingToday = 2,
-                isFreeUnlockAvailable = false,
-                allowance = ListeningAllowanceModel(
-                    hasRewardedUnlocks = true,
-                    hasFreeUnlocks = true,
-                ),
-            ),
-            access,
-        )
-    }
+                access,
+            )
+        }
 
     @Test
     fun `GIVEN rewarded unlocks switched off remotely WHEN asking THEN still offers the free chapter of the day`() =
         runTest {
             // Given
             prepareScenario(
-                isPro = false,
                 dailyLimit = 0,
             )
 
@@ -173,7 +151,6 @@ internal class GetChapterListeningAccessUseCaseTest {
     fun `GIVEN both daily limits switched off remotely WHEN asking THEN the limit is reached`() = runTest {
         // Given
         prepareScenario(
-            isPro = false,
             dailyLimit = 0,
             freeDailyLimit = 0,
         )
@@ -197,10 +174,211 @@ internal class GetChapterListeningAccessUseCaseTest {
     fun `GIVEN a higher free limit WHEN asking after one unlock THEN still offers a free chapter`() = runTest {
         // Given
         prepareScenario(
-            isPro = false,
             freeDailyLimit = 2,
         )
-        recordUnlock(genesisOne)
+        unlockRepository.addUnlock(
+            chapter = genesisOne,
+            source = ListeningUnlockSource.FREE,
+        )
+
+        // When
+        val access = useCase(genesisTwo)
+
+        // Then
+        assertEquals(
+            ChapterListeningAccessModel.UnlockAvailable(
+                rewardedRemainingToday = 1,
+                isFreeUnlockAvailable = true,
+                allowance = ListeningAllowanceModel(
+                    hasRewardedUnlocks = true,
+                    hasFreeUnlocks = true,
+                ),
+            ),
+            access,
+        )
+    }
+
+    @Test
+    fun `GIVEN the access check fails WHEN asking THEN lets the person listen`() = runTest {
+        // Given
+        prepareScenario(
+            isDeviceCheckFailing = true,
+        )
+
+        // When
+        val access = useCase(genesisOne)
+
+        // Then
+        assertEquals(ChapterListeningAccessModel.Open, access)
+    }
+
+    @Test
+    fun `GIVEN a chapter open on this device WHEN asking for it THEN opens it without asking the server`() = runTest {
+        // Given
+        prepareScenario(
+            isOpenOnDevice = true,
+            accountStatus = createStatus(),
+        )
+
+        // When
+        val access = useCase(genesisOne)
+
+        // Then
+        assertEquals(ChapterListeningAccessModel.Open, access)
+        assertEquals(0, unlockRepository.statusRequestCount)
+    }
+
+    @Test
+    fun `GIVEN an account the server says is unlimited WHEN asking for a chapter THEN it is open`() = runTest {
+        // Given
+        prepareScenario(
+            accountStatus = createStatus(isUnlimited = true),
+        )
+
+        // When
+        val access = useCase(genesisOne)
+
+        // Then
+        assertEquals(ChapterListeningAccessModel.Open, access)
+    }
+
+    @Test
+    fun `GIVEN a chapter unlocked on another device WHEN asking for it with nothing left THEN it is open`() = runTest {
+        // Given
+        prepareScenario(
+            accountStatus = createStatus(unlockedChapters = setOf(genesisOne)),
+        )
+
+        // When
+        val access = useCase(genesisOne)
+
+        // Then
+        assertEquals(ChapterListeningAccessModel.Open, access)
+    }
+
+    @Test
+    fun `GIVEN the free chapter spent on another device WHEN asking for another THEN offers only the videos left`() =
+        runTest {
+            // Given
+            prepareScenario(
+                accountStatus = createStatus(
+                    rewardedRemainingToday = 2,
+                    unlockedChapters = setOf(genesisOne),
+                ),
+            )
+
+            // When
+            val access = useCase(genesisTwo)
+
+            // Then
+            assertEquals(
+                ChapterListeningAccessModel.UnlockAvailable(
+                    rewardedRemainingToday = 2,
+                    isFreeUnlockAvailable = false,
+                    allowance = ListeningAllowanceModel(
+                        hasRewardedUnlocks = true,
+                        hasFreeUnlocks = true,
+                    ),
+                ),
+                access,
+            )
+        }
+
+    @Test
+    fun `GIVEN nothing left on the server WHEN this device counts some left THEN the limit is reached`() = runTest {
+        // Given
+        prepareScenario(
+            dailyLimit = 5,
+            freeDailyLimit = 5,
+            accountStatus = createStatus(hasRewardedUnlocks = false),
+        )
+
+        // When
+        val access = useCase(genesisOne)
+
+        // Then
+        assertEquals(
+            ChapterListeningAccessModel.LimitReached(
+                ListeningAllowanceModel(
+                    hasRewardedUnlocks = false,
+                    hasFreeUnlocks = true,
+                ),
+            ),
+            access,
+        )
+    }
+
+    @Test
+    fun `GIVEN a free chapter left on the server WHEN this device counts none left THEN offers the server one`() =
+        runTest {
+            // Given
+            prepareScenario(
+                dailyLimit = 0,
+                freeDailyLimit = 1,
+                accountStatus = createStatus(
+                    freeRemainingToday = 1,
+                    hasRewardedUnlocks = false,
+                ),
+            )
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+            )
+
+            // When
+            val access = useCase(genesisTwo)
+
+            // Then
+            assertEquals(
+                ChapterListeningAccessModel.UnlockAvailable(
+                    rewardedRemainingToday = 0,
+                    isFreeUnlockAvailable = true,
+                    allowance = ListeningAllowanceModel(
+                        hasRewardedUnlocks = false,
+                        hasFreeUnlocks = true,
+                    ),
+                ),
+                access,
+            )
+        }
+
+    @Test
+    fun `GIVEN no server answer and the free chapter used here WHEN asking for another THEN still offers the video`() =
+        runTest {
+            // Given
+            prepareScenario()
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+            )
+
+            // When
+            val access = useCase(genesisTwo)
+
+            // Then
+            assertEquals(
+                ChapterListeningAccessModel.UnlockAvailable(
+                    rewardedRemainingToday = 1,
+                    isFreeUnlockAvailable = false,
+                    allowance = ListeningAllowanceModel(
+                        hasRewardedUnlocks = true,
+                        hasFreeUnlocks = true,
+                    ),
+                ),
+                access,
+            )
+        }
+
+    @Test
+    fun `GIVEN no server answer and more videos used than the limit WHEN asking THEN counts none left`() = runTest {
+        // Given
+        prepareScenario()
+        listOf(genesisOne, genesisThree).forEach { chapter ->
+            unlockRepository.addUnlock(
+                chapter = chapter,
+                source = ListeningUnlockSource.REWARDED,
+            )
+        }
 
         // When
         val access = useCase(genesisTwo)
@@ -219,37 +397,32 @@ internal class GetChapterListeningAccessUseCaseTest {
         )
     }
 
-    @Test
-    fun `GIVEN the access check fails WHEN asking THEN lets the person listen`() = runTest {
-        // Given
-        prepareScenario(
-            isPro = false,
-            isProCheckFailing = true,
-        )
-
-        // When
-        val access = useCase(genesisOne)
-
-        // Then
-        assertEquals(ChapterListeningAccessModel.Open, access)
-    }
+    private fun createStatus(
+        isUnlimited: Boolean = false,
+        rewardedRemainingToday: Int = 0,
+        freeRemainingToday: Int = 0,
+        hasRewardedUnlocks: Boolean = true,
+        unlockedChapters: Set<ChapterLocationModel> = emptySet(),
+    ): ListeningDayStatusModel = ListeningDayStatusModel(
+        isUnlimited = isUnlimited,
+        rewardedRemainingToday = rewardedRemainingToday,
+        freeRemainingToday = freeRemainingToday,
+        allowance = ListeningAllowanceModel(
+            hasRewardedUnlocks = hasRewardedUnlocks,
+            hasFreeUnlocks = true,
+        ),
+        unlockedChapters = unlockedChapters,
+    )
 
     private fun prepareScenario(
-        isPro: Boolean,
+        isOpenOnDevice: Boolean = false,
         dailyLimit: Int? = null,
         freeDailyLimit: Int? = null,
         isSignedIn: Boolean = true,
-        isProCheckFailing: Boolean = false,
+        isDeviceCheckFailing: Boolean = false,
+        accountStatus: ListeningDayStatusModel? = null,
     ) {
-        val dateProvider = ListeningDateProvider(
-            currentTimestampProvider = { 0L },
-            localDateTimeProvider = { LocalDateTime(today, LocalTime(9, 0)) },
-        )
-        unlockRepository = ChapterListeningUnlockRepositoryImpl(FakePreferencesDataStore(emptyPreferences()))
-        recordUnlock = RecordChapterListeningUnlockUseCase(
-            unlockRepository = unlockRepository,
-            dateProvider = dateProvider,
-        )
+        unlockRepository = FakeChapterListeningUnlockRepository(accountStatus)
         val remoteConfig = FakeGetIntRemoteConfig(
             mapOf(
                 "listening_rewarded_daily_limit" to dailyLimit,
@@ -258,12 +431,11 @@ internal class GetChapterListeningAccessUseCaseTest {
         )
         useCase = GetChapterListeningAccessUseCase(
             getAuthenticatedUserId = { "user-1".takeIf { isSignedIn } },
-            isProUser = {
-                if (isProCheckFailing) error("Billing unavailable")
-                isPro
+            isChapterOpenOnDevice = {
+                if (isDeviceCheckFailing) error("Billing unavailable")
+                isOpenOnDevice
             },
             unlockRepository = unlockRepository,
-            dateProvider = dateProvider,
             getIntRemoteConfig = remoteConfig,
         )
     }
