@@ -605,19 +605,17 @@ describe("the release workflow", () => {
     for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios|mac) (build|submit)/.test(text), false, name);
   });
 
-  test("deploys the website only for a public release of both apps, once both stores took the build", () => {
+  test("deploys the website only for a public release of both apps, without waiting for the stores", () => {
     const job = jobs.react;
-    assert.match(job, /needs: \[plan, android-upload, ios-submit\]/);
+    assert.match(job, /\n    needs: plan\n/);
+    assert.equal(/needs\.(android|ios|macos)-/.test(job), false);
     for (const condition of [
-      "!cancelled()",
       "inputs.android",
       "inputs.ios",
       "!inputs.prerelease",
       "inputs.track == 'production'",
       "inputs.complete_android_release",
       "inputs.submit_for_review",
-      "needs.android-upload.result == 'success'",
-      "needs.ios-submit.result == 'success'",
     ]) {
       assert.ok(job.includes(condition), condition);
     }
