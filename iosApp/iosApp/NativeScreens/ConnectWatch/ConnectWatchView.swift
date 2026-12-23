@@ -43,8 +43,9 @@ final class ConnectWatchScreenModel {
     private(set) var state: ConnectWatchUiState? = nil
     /// What the field holds. Here and not in the view, which a Mac sheet that comes back rebuilds.
     var code = ""
-    /// The sheet's own controller, which a message sent as it closes doesn't count as covering the root.
-    @ObservationIgnored weak var screenController: PlatformViewController?
+    /// The sheet's own controller, which a message sent as it closes doesn't count as covering the root. Read then, as
+    /// the Mac makes a new one when the pane beside the profile becomes a sheet.
+    @ObservationIgnored var screenController: () -> PlatformViewController? = { nil }
 
     @ObservationIgnored private let connection = ViewModelConnection<ConnectWatchViewModel> {
         try NativeViewModels.shared.createConnectWatch()
@@ -103,7 +104,7 @@ final class ConnectWatchScreenModel {
             strings.format("connected", connected.deviceName),
             isDismissible: false,
             buttonTitle: strings.text("ok"),
-            besides: screenController
+            besides: screenController()
         )
     }
 }
@@ -193,6 +194,8 @@ private struct ConnectWatchForm: View {
 /// the next character goes in has the tint's border.
 private struct WatchCodeField: View {
     private let cellCornerRadius: CGFloat = 12
+    /// Wider than the clear code itself.
+    private let hiddenTextInset: CGFloat = 110
 
     @Binding var code: String
     let label: String
@@ -213,11 +216,17 @@ private struct WatchCodeField: View {
                 )
             }
         }
+        // The field over the cells is one line tall, so a tap on the rest of a cell reaches it through here.
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if !isLocked { isFocused = true }
+        }
         .accessibilityHidden(true)
         .overlay {
             TextField(label, text: $code)
                 .textFieldStyle(.plain)
                 .labelsHidden()
+                .font(.system(size: 16))
                 .foregroundStyle(.clear)
                 .tint(.clear)
                 .autocorrectionDisabled()
@@ -226,7 +235,13 @@ private struct WatchCodeField: View {
                 .keyboardType(.asciiCapable)
                 #endif
                 .submitLabel(.done)
-                .onSubmit(onSubmit)
+                .onSubmit {
+                    onSubmit()
+                    #if os(iOS)
+                    // Done closes the keyboard, which a refused code needs right back.
+                    if code.count == Int(ConnectWatchUiState.companion.CODE_LENGTH) { isFocused = true }
+                    #endif
+                }
                 #if os(macOS)
                 // Beside the profile the close button takes Return (`SheetNavigation`), so the field answers it first.
                 // Both sending the code is fine: the ViewModel ignores a second one.
@@ -236,8 +251,9 @@ private struct WatchCodeField: View {
                 }
                 #endif
                 .focused($isFocused)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+                // The clear code sits before the first cell, so a tap on any of them lands after it: the caret can't
+                // be seen, and one left in the middle of the code would edit the wrong letter.
+                .padding(.leading, -hiddenTextInset)
                 .accessibilityLabel(label)
                 // VoiceOver reads the problem with the field, where the person is typing.
                 .accessibilityHint(problem ?? "")
@@ -272,13 +288,13 @@ enum ConnectWatchScreens {
         let model = ConnectWatchScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: ConnectWatchView(model: model),
-            style: .sheet(detents: [.medium(), .large()]),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(ConnectWatchUiEventOnDismiss.shared)
             },
             onDispose: model.clear
         )
-        model.screenController = screen.viewController
+        model.screenController = { [weak screen] in screen?.viewController }
         screen.profilePaneKind = .connectWatch
         return screen
     }
