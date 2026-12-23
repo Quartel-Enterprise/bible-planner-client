@@ -1,18 +1,18 @@
 package com.quare.bibleplanner.watch
 
-import bibleplanner.shared.generated.strings.BundledStrings
+import com.quare.bibleplanner.core.watchlink.domain.WatchConnectedNotifier
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
 
 // Why: connecting asks for no notification permission, so without it the watch alone says it is connected.
-internal class WatchConnectedNotice {
+internal class IosWatchConnectedNotifier : WatchConnectedNotifier {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
 
-    fun show(watchName: String) {
+    override fun notify(watchName: String) {
         val content = UNMutableNotificationContent().apply {
-            setTitle(BundledStrings.notification_watch_connected_title.read(watchName))
-            setBody(BundledStrings.notification_watch_connected_message.read())
+            setTitle(WatchConnectedText.readTitle(watchName))
+            setBody(WatchConnectedText.readMessage())
         }
         center.addNotificationRequest(
             request = UNNotificationRequest.requestWithIdentifier(NOTIFICATION_ID, content, trigger = null),

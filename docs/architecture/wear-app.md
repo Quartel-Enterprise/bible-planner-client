@@ -40,7 +40,7 @@ asks the paired phone to approve its code:
 1. `RequestWearPhoneApproval` looks for a phone in reach with the capability `bible_planner_phone_app`, declared in
    `androidApp/src/main/res/values/wear.xml`, and sends the code to `/watch-link/approve` with
    `MessageClient.sendRequest`.
-2. On the phone, `WatchLinkListenerService` answers with `AnswerWatchLinkRequest`, even with the app closed. It approves
+2. On the phone, `WatchLinkListenerService` answers with `AnswerPairedWatch`, even with the app closed. It approves
    the code with the phone's account and posts the notice that a watch was connected. It asks nothing: Google Play
    services only delivers a message between two apps with the same application id and signing key.
 3. The watch then polls the server and gets its own session. Tokens never go through the Data Layer.

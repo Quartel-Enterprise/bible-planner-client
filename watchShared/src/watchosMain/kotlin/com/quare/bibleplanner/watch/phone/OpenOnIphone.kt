@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watchlink.domain.model.PairedAppleWatchMessage
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchPhoneChannel
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -19,16 +18,20 @@ internal class OpenOnIphone(
 
     override suspend fun invoke(destination: PhoneDestination): Boolean {
         val url = destination.toUrlOrNull() ?: return false
-        return withTimeoutOrNull(openTimeout) {
-            pairedIphone.fetchAnswer(mapOf(PairedAppleWatchMessage.URL_KEY to url)) is PairedIphoneAnswer.Received
-        } ?: false
+        val answer = pairedIphone.fetchAnswer(
+            message = mapOf(PairedAppleWatchMessage.URL_KEY to url),
+            replyTimeout = openTimeout,
+        )
+        return answer is PairedIphoneAnswer.Received
     }
 
-    // Why: without the app there, nothing on the iPhone reads the message that would open its store page.
+    /*
+     * Why: the sign-in would wait behind a closed app, so the watch asks the person to sign in there instead. Without the
+     * app, nothing on the iPhone reads the message that would open its store page.
+     */
     private fun PhoneDestination.toUrlOrNull(): String? = when (this) {
-        PhoneDestination.LOGIN -> WatchPhoneChannel.LOGIN_URL
         PhoneDestination.PLANS -> WatchPhoneChannel.PLANS_URL
         PhoneDestination.PRO -> WatchPhoneChannel.PRO_URL
-        PhoneDestination.STORE -> null
+        PhoneDestination.LOGIN, PhoneDestination.STORE -> null
     }
 }

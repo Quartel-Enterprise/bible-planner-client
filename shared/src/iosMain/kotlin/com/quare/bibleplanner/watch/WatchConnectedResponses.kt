@@ -10,7 +10,7 @@ import platform.UserNotifications.UNNotificationResponse
 // Why: a tap on the notice only opens the app, which iOS does by itself.
 object WatchConnectedResponses {
     fun isWatchConnected(response: UNNotificationResponse): Boolean =
-        response.notification.request.identifier == WatchConnectedNotice.NOTIFICATION_ID
+        response.notification.request.identifier == IosWatchConnectedNotifier.NOTIFICATION_ID
 
     fun handle() {
         KoinPlatform.getKoinOrNull()?.get<TrackEvent>()?.invoke(

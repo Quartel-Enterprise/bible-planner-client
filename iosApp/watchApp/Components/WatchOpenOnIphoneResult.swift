@@ -32,7 +32,7 @@ private struct WatchOpenOnIphoneResultView: View {
                 .accessibilityHidden(true)
             Text(WatchText.text(title))
                 .font(.headline)
-            if let note = result.isOpened ? result.note : WatchIphoneReach.note {
+            if let note {
                 Text(WatchText.text(note))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -42,6 +42,12 @@ private struct WatchOpenOnIphoneResultView: View {
 
     private var title: String {
         if result.isOpened { return "open_on_iphone" }
-        return WatchIphoneReach.isAppMissing ? "iphone_app_missing" : "iphone_far"
+        if WatchIphoneReach.isAppMissing { return "iphone_app_missing" }
+        return WatchIphoneReach.isNear ? "connect_failed_title" : "iphone_far"
+    }
+
+    private var note: String? {
+        if result.isOpened { return result.note }
+        return WatchIphoneReach.isNear ? "connect_failed_note" : WatchIphoneReach.note
     }
 }
