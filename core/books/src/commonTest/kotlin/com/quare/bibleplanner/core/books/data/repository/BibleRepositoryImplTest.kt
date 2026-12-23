@@ -26,16 +26,20 @@ import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class BibleRepositoryImplTest {
     private val totalChapters = 1189
@@ -136,7 +140,7 @@ internal class BibleRepositoryImplTest {
         prepareScenario(appLanguage = Language.ENGLISH)
 
         // When
-        repository.setSelectedVersionId("NVI")
+        repository.updateSelectedVersionId("NVI")
 
         // Then
         assertEquals(
@@ -253,7 +257,7 @@ internal class BibleRepositoryImplTest {
             )
 
             // When
-            repository.setSelectedVersionId("KJV")
+            repository.updateSelectedVersionId("KJV")
 
             // Then
             assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
@@ -270,6 +274,23 @@ internal class BibleRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN the version of the account WHEN picking it again THEN changes nothing and queues nothing`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "WEB",
+            syncedVersionId = "WEB",
+        )
+
+        // When
+        val isChange = repository.updateSelectedVersionId("WEB")
+
+        // Then
+        assertFalse(isChange)
+        assertEquals(emptyList(), syncedPreferenceDao.getPending())
+    }
+
+    @Test
     fun `GIVEN a session still loading WHEN picking a version THEN selects it at once and queues it`() = runTest {
         // Given
         prepareScenario(
@@ -278,7 +299,7 @@ internal class BibleRepositoryImplTest {
         )
 
         // When
-        repository.setSelectedVersionId("KJV")
+        repository.updateSelectedVersionId("KJV")
         runCurrent()
 
         // Then
@@ -296,8 +317,8 @@ internal class BibleRepositoryImplTest {
             )
 
             // When
-            repository.setSelectedVersionId("WEB")
-            repository.setSelectedVersionId("KJV")
+            repository.updateSelectedVersionId("WEB")
+            repository.updateSelectedVersionId("KJV")
             runCurrent()
 
             // Then
@@ -312,7 +333,11 @@ internal class BibleRepositoryImplTest {
             appLanguage = Language.ENGLISH,
             isSignedOut = IsSignedOut { true },
         )
-        repository.setSelectedVersionId("KJV")
+        // The screen that picks it closes at once, which cancels its scope.
+        launch {
+            cancel()
+            repository.updateSelectedVersionId("KJV")
+        }
         runCurrent()
 
         // When
@@ -342,6 +367,23 @@ internal class BibleRepositoryImplTest {
         // Then
         assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
         assertEquals(rowsBefore, syncedPreferenceDao.rows.value)
+    }
+
+    @Test
+    fun `GIVEN a version picked here WHEN clearing it THEN reads in the default and has none to seed`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "KJV",
+        )
+
+        // When
+        repository.clearSelectedVersionId()
+        repository.seedSyncedVersionId()
+
+        // Then
+        assertEquals("NIV", repository.getSelectedVersionIdFlow().first())
+        assertNull(repository.observeSyncedVersionId().first())
     }
 
     @Test
@@ -384,23 +426,6 @@ internal class BibleRepositoryImplTest {
         repository.seedSyncedVersionId()
 
         // Then
-        assertNull(repository.observeSyncedVersionId().first())
-    }
-
-    @Test
-    fun `GIVEN a version picked here WHEN clearing it THEN reads in the default and has none to seed`() = runTest {
-        // Given
-        prepareScenario(
-            appLanguage = Language.ENGLISH,
-            storedVersionId = "KJV",
-        )
-
-        // When
-        repository.clearSelectedVersionId()
-        repository.seedSyncedVersionId()
-
-        // Then
-        assertEquals("NIV", repository.getSelectedVersionIdFlow().first())
         assertNull(repository.observeSyncedVersionId().first())
     }
 
@@ -448,10 +473,11 @@ internal class BibleRepositoryImplTest {
         val waitingBefore = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
 
         // When
-        repository.setSelectedVersionId("WEB")
+        val isChange = repository.updateSelectedVersionId("WEB")
         runCurrent()
 
         // Then
+        assertTrue(isChange)
         val waitingAfter = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
         assertEquals(1 to 0, waitingBefore to waitingAfter)
     }

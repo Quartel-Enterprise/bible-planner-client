@@ -22,9 +22,11 @@ class FakeBibleRepository(
 
     override fun getSelectedVersionIdFlow(): Flow<String> = selectedVersionId
 
-    override suspend fun setSelectedVersionId(id: String) {
+    override suspend fun updateSelectedVersionId(id: String): Boolean {
+        val isChange = selectedVersionId.value != id || (syncedVersionId.value ?: id) != id
         selectedVersionIds += id
         selectedVersionId.value = id
+        return isChange
     }
 
     override fun observeSyncedVersionId(): Flow<String?> = syncedVersionId

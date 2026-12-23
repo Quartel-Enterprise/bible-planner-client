@@ -35,7 +35,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -103,7 +102,6 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     isFilterMenuVisible = false,
-                    hasVersionWaitingForDownload = false,
                 ),
                 actual = state,
             )
@@ -259,8 +257,7 @@ internal class BibleVersionViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario()
-            bibleRepository.bibles.value = listOf(selectedVersion, otherVersion.copy(isWaitingForDownload = true))
-            runCurrent()
+            bibleRepository.syncedVersionId.value = OTHER_ID
 
             // When
             viewModel.onEvent(BibleVersionUiEvent.OnSelect(SELECTED_ID))
@@ -342,7 +339,6 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     isFilterMenuVisible = false,
-                    hasVersionWaitingForDownload = false,
                 ),
                 actual = watchedStates.last(),
             )
