@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.wear.audio
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -32,8 +34,8 @@ internal class WearAudioOutput(
 ) : WatchAudioOutput {
     private val audioManager = checkNotNull(context.getSystemService<AudioManager>())
     private val headphoneTypes = buildSet {
+        // Why: no TYPE_BLUETOOTH_SCO, the call profile, which ExoPlayer doesn't take as an output for media.
         add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
-        add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
         add(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
         add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
         add(AudioDeviceInfo.TYPE_USB_HEADSET)
@@ -56,13 +58,17 @@ internal class WearAudioOutput(
     }.distinctUntilChanged()
 
     override fun openHeadphoneSettings() {
-        context.startActivity(
-            Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                .putExtra(EXTRA_CONNECTION_ONLY, true)
-                .putExtra(EXTRA_CLOSE_ON_CONNECT, true)
-                .putExtra(EXTRA_FILTER_TYPE, AUDIO_FILTER_TYPE),
-        )
+        val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra(EXTRA_CONNECTION_ONLY, true)
+            .putExtra(EXTRA_CLOSE_ON_CONNECT, true)
+            .putExtra(EXTRA_FILTER_TYPE, AUDIO_FILTER_TYPE)
+        // Why: not every watch has a screen for these settings.
+        try {
+            context.startActivity(intent)
+        } catch (exception: ActivityNotFoundException) {
+            Logger.w(exception) { "This watch has no Bluetooth settings to open" }
+        }
     }
 
     override fun openSpeakerPicker() {

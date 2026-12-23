@@ -81,7 +81,8 @@ font, from a copy in `wearApp/src/main/res/font`, because the watch can't depend
 
 The player is the phone's: `ChapterListeningController` and its media service, from `:core:chapter_listening`.
 `WatchListeningPresenter` drives it. Listen on Today plays what is left of the day's reading, in order. Listen in the
-reader plays only that chapter: the watch's `GetAdjacentListeningChapter` answers `null`.
+reader plays only that chapter, or only today's verses of one the plan splits between two days: the watch's
+`GetAdjacentListeningChapter` answers `null`.
 
 **The output.** `WearAudioOutput` answers whether something suitable is connected, by the same rules ExoPlayer applies with
 `setSuppressPlaybackOnUnsuitableOutput`. Headphones always are. The watch's speaker is from Android 15 on, once the

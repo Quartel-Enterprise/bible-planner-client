@@ -19,7 +19,12 @@ import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -34,6 +39,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 internal class ChapterListeningUnlockRepositoryImplTest {
     private val today = LocalDate(
@@ -619,6 +625,108 @@ internal class ChapterListeningUnlockRepositoryImplTest {
             chapter = johnThree,
             source = ListeningUnlockSource.REWARDED,
         )
+    }
+
+    @Test
+    fun `GIVEN a question on its way WHEN another one is asked THEN both take the same answer`() = runTest {
+        // Given
+        val isAnswering = MutableStateFlow(false)
+        prepareScenario(
+            fetchStatus = {
+                isAnswering.first { it }
+                createStatus(listOf(genesisOnAccount))
+            },
+        )
+
+        // When
+        val first = async { repository.fetchAccountStatus() }
+        val second = async { repository.fetchAccountStatus() }
+        runCurrent()
+        isAnswering.value = true
+
+        // Then
+        assertEquals(setOf(genesisOne), first.await()?.unlockedChapters)
+        assertEquals(first.await(), second.await())
+        assertEquals(1, statusRequests.size)
+    }
+
+    @Test
+    fun `GIVEN a server that does not answer WHEN two questions wait THEN both give up together`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { awaitCancellation() })
+
+        // When
+        val first = async { repository.fetchAccountStatus() }
+        val second = async { repository.fetchAccountStatus() }
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        // Then
+        assertTrue(second.isCompleted)
+        assertNull(first.await())
+        assertNull(second.await())
+        assertEquals(1, statusRequests.size)
+    }
+
+    @Test
+    fun `GIVEN an answer already given WHEN asking again THEN asks the server again`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { createStatus(emptyList()) })
+        repository.fetchAccountStatus()
+
+        // When
+        repository.fetchAccountStatus()
+
+        // Then
+        assertEquals(2, statusRequests.size)
+    }
+
+    @Test
+    fun `GIVEN a question on its way WHEN another account asks THEN it gets an answer of its own`() = runTest {
+        // Given
+        val isAnswering = MutableStateFlow(false)
+        prepareScenario(
+            fetchStatus = {
+                isAnswering.first { it }
+                createStatus(listOf(genesisOnAccount))
+            },
+        )
+        val first = async { repository.fetchAccountStatus() }
+        runCurrent()
+        userId = OTHER_USER_ID
+
+        // When
+        val second = async { repository.fetchAccountStatus() }
+        runCurrent()
+        isAnswering.value = true
+
+        // Then
+        assertNull(first.await())
+        assertEquals(setOf(genesisOne), second.await()?.unlockedChapters)
+        assertEquals(2, statusRequests.size)
+    }
+
+    @Test
+    fun `GIVEN two questions WHEN the one being answered is given up THEN the other asks the server`() = runTest {
+        // Given
+        val isAnswering = MutableStateFlow(false)
+        prepareScenario(
+            fetchStatus = {
+                isAnswering.first { it }
+                createStatus(listOf(genesisOnAccount))
+            },
+        )
+        val first = async { repository.fetchAccountStatus() }
+        val second = async { repository.fetchAccountStatus() }
+        runCurrent()
+
+        // When
+        first.cancel()
+        isAnswering.value = true
+
+        // Then
+        assertEquals(setOf(genesisOne), second.await()?.unlockedChapters)
+        assertEquals(2, statusRequests.size)
     }
 
     private fun createUnlock(

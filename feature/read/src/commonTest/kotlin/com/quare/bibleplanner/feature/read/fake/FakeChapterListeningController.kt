@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -47,6 +48,11 @@ internal class FakeChapterListeningController(
     ) {
         startedChapters += chapter to shouldForceCanonOrder
     }
+
+    override fun startSegment(
+        segment: ListeningSegmentModel,
+        shouldForceCanonOrder: Boolean,
+    ): Unit = error("unused")
 
     override fun startDayReading(
         day: ListeningDayModel,

@@ -98,10 +98,9 @@ class WatchosAudioSession {
         if (isActivated) {
             hasSessionToGiveBack = true
             interruptionObserver.start()
-            hasOutput.value = true
-        } else if (hasOutput.value == null) {
-            hasOutput.value = false
         }
+        // Why: after a call the output still counts as there, and a failed activation is what tells it is gone.
+        hasOutput.value = isActivated
         releaseIfUnused()
         return isActivated
     }
