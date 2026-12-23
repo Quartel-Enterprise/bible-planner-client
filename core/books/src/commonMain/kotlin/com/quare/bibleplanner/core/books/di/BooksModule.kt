@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.books.di
 
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSourceImpl
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsRemoteDataSource
@@ -11,10 +13,12 @@ import com.quare.bibleplanner.core.books.data.mapper.BooksWithChapterMapper
 import com.quare.bibleplanner.core.books.data.mapper.CachedVersionsJsonMapper
 import com.quare.bibleplanner.core.books.data.mapper.ChapterReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.FileNameToBookIdMapper
+import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.VersionMapper
 import com.quare.bibleplanner.core.books.data.provider.BookMapsProvider
 import com.quare.bibleplanner.core.books.data.repository.BibleRepositoryImpl
+import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleVersionRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BooksRepositoryImpl
 import com.quare.bibleplanner.core.books.data.sync.ChapterReadLocalStore
@@ -24,11 +28,14 @@ import com.quare.bibleplanner.core.books.data.sync.FavoritesRemoteStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
+import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapterUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
@@ -94,6 +101,15 @@ val booksModule = module {
     }
     factoryOf(::BibleVersionsLocalDataSourceImpl).bind<BibleVersionsLocalDataSource>()
     factoryOf(::CachedVersionsJsonMapper)
+    factoryOf(::SupabaseBookAbbreviationMapper)
+    single {
+        BibleTextRemoteDataSource(
+            supabaseBookAbbreviationMapper = get(),
+            bucketApi = get(named(CONTENT_BUCKET)),
+        )
+    }
+    factoryOf(::BibleTextLocalDataSource)
+    singleOf(::BibleTextRepositoryImpl).bind<BibleTextRepository>()
     factoryOf(::VersionMapper)
     factoryOf(::BookFavoriteMapper)
     factoryOf(::FavoritesLocalStore)
@@ -154,6 +170,7 @@ val booksModule = module {
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
+    factoryOf(::DownloadChapterUseCase).bind<DownloadChapter>()
     factoryOf(::AreAllPassagesReadUseCase)
     factoryOf(::UpdateSpecificRangeChapterReadStatusUseCase)
     factoryOf(::GetBookByIdFlowUseCase)
