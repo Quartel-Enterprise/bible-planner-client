@@ -40,7 +40,6 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
             }.toTypedArray(),
         isFiltering = isFiltering,
         hasNoResults = hasNoResults,
-        hasVersionWaitingForDownload = hasVersionWaitingForDownload,
     )
 }
 
@@ -52,7 +51,6 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
     filterOptions = emptyArray(),
     isFiltering = false,
     hasNoResults = false,
-    hasVersionWaitingForDownload = false,
 )
 
 private fun BibleVersionFilterType.toJsKey(): String = when (this) {
