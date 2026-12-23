@@ -10,7 +10,7 @@ private const val APP_CHECK_DEBUG_TOKEN_KEY = "APP_CHECK_DEBUG_TOKEN"
  * registration: APP_CHECK_DEBUG_TOKEN from the environment, else from local.properties, where the Apple apps read it
  * too. Empty without it, and the debug provider then makes a token per install.
  */
-fun Project.getAppCheckDebugToken(): String = providers
+fun Project.loadAppCheckDebugToken(): String = providers
     .environmentVariable(APP_CHECK_DEBUG_TOKEN_KEY)
     // Why: an empty variable (a CI secret a fork doesn't get) falls back to local.properties, as on the Apple apps.
     .filter { token -> token.isNotBlank() }

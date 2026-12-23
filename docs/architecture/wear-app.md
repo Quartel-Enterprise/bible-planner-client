@@ -26,7 +26,7 @@ as one listing, and the Wearable Data Layer lets them talk to each other. It is 
 reads `androidApp/google-services.json`, so there is no second file to download or decode in CI.
 
 Google Play takes each version code once per application, whatever the device. The watch's is **1,000,000 + the phone's**,
-both from `version.xcconfig`:
+both from `version.xcconfig`. For example, with `versionName=2.17.0` and `versionCode=66` there:
 
 | | `versionName` | `versionCode` |
 |---|---|---|

@@ -1,8 +1,8 @@
 import com.bibleplanner.buildlogic.CheckForbiddenDependenciesTask
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
-import com.bibleplanner.buildlogic.getAppCheckDebugToken
 import com.bibleplanner.buildlogic.javaVersion
+import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesTask
 
@@ -68,10 +68,7 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            resValue("string", "app_check_debug_token", getAppCheckDebugToken())
-            configure<CrashlyticsExtension> {
-                mappingFileUploadEnabled = false
-            }
+            resValue("string", "app_check_debug_token", loadAppCheckDebugToken())
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -123,6 +120,7 @@ val checkForbiddenDependencies = tasks.register<CheckForbiddenDependenciesTask>(
             "com.revenuecat.purchases:",
             ":android:",
             ":core:provider:ads:",
+            ":core:provider:billing:",
             ":core:provider:koin:",
             ":feature:",
             ":shared:",

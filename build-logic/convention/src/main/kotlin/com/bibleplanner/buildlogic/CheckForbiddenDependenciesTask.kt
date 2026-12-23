@@ -27,7 +27,8 @@ abstract class CheckForbiddenDependenciesTask : DefaultTask() {
     @TaskAction
     fun check() {
         val pathById = findShortestPaths(rootComponent.get())
-        val forbidden = pathById.filterKeys { id -> forbiddenPrefixes.get().any { prefix -> id.startsWith(prefix) } }
+        val prefixes = forbiddenPrefixes.get()
+        val forbidden = pathById.filterKeys { id -> prefixes.any { prefix -> id.startsWith(prefix) } }
         if (forbidden.isNotEmpty()) {
             val details = forbidden.values.joinToString(separator = "\n") { path -> "  ${path.joinToString(" -> ")}" }
             throw GradleException("These must not reach this app:\n$details")
