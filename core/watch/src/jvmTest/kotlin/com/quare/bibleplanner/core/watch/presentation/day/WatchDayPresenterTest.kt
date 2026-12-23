@@ -1,21 +1,21 @@
 package com.quare.bibleplanner.core.watch.presentation.day
 
-import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
-import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage

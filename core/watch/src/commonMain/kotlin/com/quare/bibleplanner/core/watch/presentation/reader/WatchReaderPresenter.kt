@@ -39,14 +39,14 @@ class WatchReaderPresenter internal constructor(
     private val day: PlanDayLocationModel,
     private val rowIndex: Int?,
     private val coroutineScope: CoroutineScope,
-    observeWatchPlan: ObserveWatchPlan,
-    booksRepository: BooksRepository,
     private val getSelectedVersionId: GetSelectedVersionIdFlow,
     private val observeChapterVerses: ObserveChapterVerses,
     private val downloadChapter: DownloadChapter,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val markDayPassage: MarkDayPassage,
     private val trackEvent: TrackEvent,
+    observeWatchPlan: ObserveWatchPlan,
+    booksRepository: BooksRepository,
 ) {
     val uiState: StateFlow<WatchReaderUiState>
         field = MutableStateFlow<WatchReaderUiState>(WatchReaderUiState.Loading)

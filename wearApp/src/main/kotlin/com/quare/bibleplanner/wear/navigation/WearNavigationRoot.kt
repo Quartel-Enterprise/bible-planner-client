@@ -147,7 +147,9 @@ private fun ReaderRoot(
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
-                is WatchReaderUiAction.OpenReader -> backStack[backStack.lastIndex] = action.day.toReaderRoute(action.rowIndex)
+                is WatchReaderUiAction.OpenReader -> backStack[backStack.lastIndex] =
+                    action.day.toReaderRoute(action.rowIndex)
+
                 is WatchReaderUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
             }
         }
