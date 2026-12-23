@@ -15,7 +15,29 @@ on:
     # What the Apple apps are built from. The Android, JVM and web side of the modules starts a run too: on a pull
     # request the `changes` job below asks for no Mac then, and GitHub doesn't say whether a filter here would see
     # the path a file was moved from. See docs/ci.md, "What a change reaches".
-    paths: &apple-paths
+    paths:
+      - '.github/workflows/ios-app.yml'
+      - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
+      - 'scripts/ci/ios-app-*.sh'
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'watchShared/**'
+      - 'feature/**'
+      - 'core/**'
+      - 'build-logic/**'
+      - 'gradle/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      # Config.xcconfig includes it.
+      - 'version.xcconfig'
+      - '!**/*.md'
+  push:
+    branches:
+      - main
+    # The same list, without the watch app, whose job never runs here.
+    paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
       - '.github/actions/select-xcode/**'
@@ -31,11 +53,9 @@ on:
       - 'gradlew'
       # Config.xcconfig includes it.
       - 'version.xcconfig'
+      - '!iosApp/watchApp/**'
+      - '!iosApp/watchWidgets/**'
       - '!**/*.md'
-  push:
-    branches:
-      - main
-    paths: *apple-paths
 
 permissions:
   contents: read
@@ -65,10 +85,11 @@ jobs:
       pull-requests: read
 
   # On a pull request, reads what its change reaches from the paths it touches (see the script, and docs/ci.md, "What a
-  # change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether the two jobs below have
-  # anything to build, and `kotlin` and `tests` whether two Gradle steps of macos-app do. An answer other than "false"
-  # runs the job or the step, so all of it runs when this job fails, and on main, where it is skipped: a run of main
-  # also stands for the pushes it replaced in the queue (see `concurrency` above), which its own diff wouldn't list.
+  # change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether xcode-build and macos-app
+  # have anything to build, `kotlin` and `tests` whether two Gradle steps of macos-app do, and `watch` whether watch-app
+  # does. An answer other than "false" runs the job or the step, so all of it runs when this job fails, and on main,
+  # watch-app aside, where it is skipped: a run of main also stands for the pushes it replaced in the queue (see
+  # `concurrency` above), which its own diff wouldn't list.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -77,6 +98,7 @@ jobs:
       apple: ${{ steps.reach.outputs.apple }}
       kotlin: ${{ steps.reach.outputs.kotlin }}
       tests: ${{ steps.reach.outputs.tests }}
+      watch: ${{ steps.reach.outputs.watch }}
     steps:
       # Two commits: GitHub's merge of the pull request with its base, and that base, its first parent, which the
       # script compares it with.
@@ -323,3 +345,64 @@ jobs:
         with:
           path: ~/.konan
           key: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+  # The Apple Watch app and its widgets (the watchApp target of iosApp/iosApp.xcodeproj), Debug and unsigned, for the
+  # simulator. Only on a pull request that reaches it, and never on main: a third macOS job on every push would hold
+  # one of the few runners for an app no release ships yet, and build-and-test's watchos job already compiles its
+  # Kotlin on Linux. See docs/ci.md, "iOS app build".
+  watch-app:
+    needs: [review-gate, changes]
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # Never saves: main has no run of this job to restore an entry from.
+    env:
+      GRADLE_CACHE_READ_ONLY: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
+
+      # The target's "Compile Kotlin Framework" build phase runs Gradle with this job's environment, as in xcode-build.
+      - name: Setup Gradle
+        uses: ./.github/actions/gradle
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          fit-macos-runner: 'true'
+
+      - name: Read the Kotlin version
+        id: kotlin
+        run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+      # xcode-build's entry, for the toolchain: its library caches are the iPhone simulator's, so the watch's are
+      # compiled here.
+      - name: Restore the Kotlin/Native toolchain
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+
+      # xcodebuild resolves the packages of the whole project, though the watch links none.
+      - name: Restore the Swift packages
+        uses: actions/cache/restore@v6
+        with:
+          path: iosApp/build/DerivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
+
+      - name: Build the watch app and its widgets for the watchOS simulator
+        run: >-
+          xcodebuild
+          -project iosApp/iosApp.xcodeproj
+          -scheme watchApp
+          -configuration Debug
+          -destination 'generic/platform=watchOS Simulator'
+          -derivedDataPath iosApp/build/DerivedData
+          CODE_SIGNING_ALLOWED=NO
+          COMPILER_INDEX_STORE_ENABLE=NO
+          build
