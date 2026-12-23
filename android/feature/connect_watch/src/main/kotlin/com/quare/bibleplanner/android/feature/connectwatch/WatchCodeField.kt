@@ -14,9 +14,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -25,10 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -42,6 +47,13 @@ private val cellMaxWidth = 46.dp
 private val cellMinHeight = 56.dp
 private val cellBorderWidth = 1.dp
 private val highlightedCellBorderWidth = 2.dp
+
+private val hiddenTextStyle = TextStyle(color = Color.Transparent)
+private val hiddenCursorBrush = SolidColor(Color.Transparent)
+private val hiddenSelectionColors = TextSelectionColors(
+    handleColor = Color.Transparent,
+    backgroundColor = Color.Transparent,
+)
 
 /*
  * Why: one text field drawn as six cells, not six fields: a pasted code fills them all, the keyboard's delete walks
@@ -61,34 +73,45 @@ internal fun WatchCodeField(
     LaunchedEffect(focusRequester) {
         focusRequester.requestFocus()
     }
-    BasicTextField(
-        state = textFieldState,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester)
-            .semantics {
-                contentDescription = label
-                errorMessage?.let { safeErrorMessage -> error(safeErrorMessage) }
+    // Why: the cells draw the code, so the text, the cursor and the selection of the field over them are clear.
+    CompositionLocalProvider(LocalTextSelectionColors provides hiddenSelectionColors) {
+        BasicTextField(
+            state = textFieldState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .semantics {
+                    contentDescription = label
+                    errorMessage?.let { safeErrorMessage -> error(safeErrorMessage) }
+                },
+            enabled = isEnabled,
+            inputTransformation = WatchCodeInputTransformation,
+            textStyle = hiddenTextStyle,
+            cursorBrush = hiddenCursorBrush,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+            onKeyboardAction = { onConnect() },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            interactionSource = interactionSource,
+            decorator = { innerTextField ->
+                Box {
+                    CodeCellsRow(
+                        code = textFieldState.text.toString(),
+                        isFocused = isFocused,
+                        isError = errorMessage != null,
+                    )
+                    // Why: the long press menu, with its Paste, only shows where the field's own text is laid out.
+                    Box(modifier = Modifier.matchParentSize()) {
+                        innerTextField()
+                    }
+                }
             },
-        enabled = isEnabled,
-        inputTransformation = WatchCodeInputTransformation,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-        ),
-        onKeyboardAction = { onConnect() },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        interactionSource = interactionSource,
-        decorator = {
-            CodeCellsRow(
-                code = textFieldState.text.toString(),
-                isFocused = isFocused,
-                isError = errorMessage != null,
-            )
-        },
-    )
+        )
+    }
 }
 
 @Composable

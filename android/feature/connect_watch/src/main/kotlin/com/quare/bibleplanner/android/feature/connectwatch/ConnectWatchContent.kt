@@ -55,7 +55,7 @@ internal fun ConnectWatchContent(
         val isError = message != null && uiState.status != ConnectWatchStatus.OFFLINE
         WatchCodeField(
             textFieldState = codeFieldState.textFieldState,
-            isEnabled = !uiState.status.isBusy,
+            isEnabled = !uiState.isBusy,
             errorMessage = message?.takeIf { isError }?.let { safeMessage -> stringResource(safeMessage) },
             onConnect = onConnect,
         )
@@ -105,7 +105,7 @@ private fun ConnectButton(
         enabled = uiState.isConnectEnabled,
         shape = buttonShape,
     ) {
-        if (uiState.status.isBusy) {
+        if (uiState.isBusy) {
             val description = stringResource(R.string.connect_watch_connecting)
             CircularProgressIndicator(
                 modifier = Modifier
@@ -119,9 +119,6 @@ private fun ConnectButton(
         }
     }
 }
-
-private val ConnectWatchStatus.isBusy: Boolean
-    get() = this == ConnectWatchStatus.SENDING || this == ConnectWatchStatus.CONNECTED
 
 @StringRes
 private fun ConnectWatchStatus.toMessage(): Int? = when (this) {

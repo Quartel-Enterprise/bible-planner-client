@@ -105,4 +105,5 @@ upload never holds the notes back. The format is in [note-drawing-format.md](not
 which polls until the code is approved and signs the watch in with a session of its own (`verifyEmailOtp`), so it
 reaches `ObserveAuthenticatedSession` as any login does. The signed in phone, computer or browser approves the typed
 code with `ApproveWatchLink` (`feature/connect_watch`). The token is handed out once: a sign-in that fails for a
-passing reason is tried again with the same token, never by asking for another.
+passing reason is tried again with the same token, never by asking for another. The server only gives a code to a
+watch, so `GetCurrentDevice` has to report the platform as `wearos` or `watchos`.

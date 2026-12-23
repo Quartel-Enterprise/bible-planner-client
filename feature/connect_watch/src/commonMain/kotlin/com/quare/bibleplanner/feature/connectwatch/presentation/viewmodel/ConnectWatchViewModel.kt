@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.presentation.observe
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -20,8 +21,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.NetworkConnectivityObserver
@@ -46,10 +45,10 @@ class ConnectWatchViewModel internal constructor(
         field = MutableSharedFlow<ConnectWatchUiAction>()
 
     init {
-        networkConnectivityObserver
-            .observe()
-            .onEach(::updateConnectivity)
-            .launchIn(viewModelScope)
+        observe(
+            flow = networkConnectivityObserver.observe(),
+            collector = ::updateConnectivity,
+        )
     }
 
     // Why: SwiftUI can't collect a Flow; it observes the screen through these, built only when it asks for them.
@@ -132,7 +131,4 @@ class ConnectWatchViewModel internal constructor(
         WatchLinkApprovalFailure.ACCOUNT_WITHOUT_EMAIL -> ConnectWatchStatus.ACCOUNT_WITHOUT_EMAIL
         WatchLinkApprovalFailure.NO_CONNECTION, WatchLinkApprovalFailure.UNAVAILABLE -> ConnectWatchStatus.FAILED
     }
-
-    private val ConnectWatchUiState.isBusy: Boolean
-        get() = status == ConnectWatchStatus.SENDING || status == ConnectWatchStatus.CONNECTED
 }

@@ -19,6 +19,9 @@ data class ConnectWatchUiState(
             -> false
         }
 
+    val isBusy: Boolean
+        get() = status == ConnectWatchStatus.SENDING || status == ConnectWatchStatus.CONNECTED
+
     companion object {
         const val CODE_LENGTH = 6
     }
