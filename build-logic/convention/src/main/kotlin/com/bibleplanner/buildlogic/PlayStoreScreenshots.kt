@@ -2,22 +2,16 @@ package com.bibleplanner.buildlogic
 
 import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Project
-import org.gradle.api.services.BuildService
-import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
 import java.io.File
-import java.time.Duration
 
 // The Google Play art of a native Android screen: the module's unit tests draw its android/* screen under
 // Robolectric as a bare PNG per device and language (*PlayArtCaptures, from :android:screenshots:testing), which
 // scripts/store-screenshots/listing-art/compose.mjs lays out, and the README's opening image (scripts/readme-hero)
 // takes the English phone's plan from (-PreadmeHero, the phone in English alone). Nothing is framed here. See docs/store-listing-screenshots.md.
-// One module's captures fit in a 2 GB heap, since CI's build job shares its 16 GB runner with the Gradle (8 GB) and
-// Kotlin (4 GB) daemons, and a render that never goes idle fails after the timeout instead of running until the runner
-// dies.
 private const val PLAY_ART_ROOT = "outputs/play-art-captures"
 private const val PLAY_ART_OUTPUT_PROPERTY = "playArt.outputDir"
 private const val PLAY_ART_EPISODES_PROPERTY = "playArt.episodesDir"
@@ -31,14 +25,7 @@ private const val PLAY_ART_CLASS_PATTERN = "*PlayArtCaptures"
 private const val ART_LOCALES_VARIABLE = "ART_LOCALES"
 private const val LOCALES_TABLE = "scripts/store-screenshots/locales.tsv"
 private const val EPISODE_PICTURES = "scripts/store-screenshots/episodes"
-private const val TEST_HEAP = "2g"
-private const val RENDER_TIMEOUT_MINUTES = 15L
 private const val SCREENSHOT_TESTING_MODULE = ":android:screenshots:testing"
-private const val RENDER_SLOT_SERVICE = "playStoreScreenshotRenderSlot"
-
-// Why: each generator forks a Robolectric JVM. Several at once, next to the Gradle and Kotlin daemons
-// and R8 in CI's build job, ran the 16 GB runner out of memory, so they take turns.
-internal abstract class PlayStoreScreenshotRenderSlot : BuildService<BuildServiceParameters.None>
 
 /**
  * Wires the module's Play art captures. An ordinary unit test run draws them too, so a screen that stops rendering
@@ -73,18 +60,10 @@ fun Project.configurePlayStoreScreenshots() {
             providers.environmentVariable(ART_LOCALES_VARIABLE).orNull
         },
     )
-    val renderSlot = gradle.sharedServices.registerIfAbsent(
-        RENDER_SLOT_SERVICE,
-        PlayStoreScreenshotRenderSlot::class.java,
-    ) {
-        maxParallelUsages.set(1)
-    }
     val generatesPlayArtAlone = providers.gradleProperty(PLAY_ART_GRADLE_PROPERTY).isPresent || drawsReadmeHero
+    configureRobolectricTests()
     tasks.withType<Test>().configureEach {
         if (generatesPlayArtAlone) filter.includeTestsMatching(PLAY_ART_CLASS_PATTERN)
-        usesService(renderSlot)
-        maxHeapSize = TEST_HEAP
-        timeout.set(Duration.ofMinutes(RENDER_TIMEOUT_MINUTES))
         systemProperty(PLAY_ART_OUTPUT_PROPERTY, playArtDir.absolutePath)
         systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
         systemProperty(PLAY_ART_LOCALES_PROPERTY, locales.joinToString(","))

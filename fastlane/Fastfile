@@ -296,6 +296,23 @@ platform :android do
     )
   end
 
+  desc "Build the signed release AAB of the Wear OS app (no upload to Google Play)"
+  lane :build_wear do
+    # Signed with the phone's key, from the same ANDROID_KEYSTORE_* variables: the two are one
+    # application for Google Play. Without them wearApp signs with the debug key, which Play refuses
+    # only after the upload, so the lane stops first.
+    # A signed build also sends its R8 mapping to Crashlytics, as the phone's does.
+    # The AAB is written to wearApp/build/outputs/bundle/release/. Nothing uploads it yet:
+    # docs/release-process.md, "Wear OS", has the steps left to do in the Play Console.
+    UI.user_error!("ANDROID_KEYSTORE_PATH is not set, so the bundle would carry the debug key") if ENV["ANDROID_KEYSTORE_PATH"].to_s.strip.empty?
+    missing = %w[ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD].select { |name| ENV[name].to_s.empty? }
+    UI.user_error!("#{missing.join(', ')} not set, so the release key can't sign the bundle") unless missing.empty?
+
+    gradle(
+      task: ":wearApp:bundleRelease",
+    )
+  end
+
   desc "Upload an already-built AAB (from the `build` lane) to Google Play"
   desc "Options: track (production|beta|alpha|internal) — defaults to production"
   lane :upload do |options|

@@ -229,8 +229,12 @@ jobs:
       # The Wear OS app (docs/architecture/wear-app.md), with R8 for the same reason. Its release build also fails when
       # the ads, the store billing or a phone screen reach it. A step of its own, after the phone's R8: two at once
       # don't fit the runner's memory.
-      - name: Assemble the watch app's release and run its unit tests
-        run: ./gradlew :wearApp:assembleRelease :wearApp:testDebugUnitTest
+      - name: Assemble the watch app's release
+        run: ./gradlew :wearApp:assembleRelease
+
+      # Its screens are drawn by Robolectric, so they run after R8, as the phone's native screens below.
+      - name: Run the watch app's unit tests
+        run: ./gradlew :wearApp:testDebugUnitTest
 
       # Only a build with this flag compiles the store video's sample reading (docs/store-video.md), and nobody makes one
       # until the next video: a change that breaks it has to show here.
