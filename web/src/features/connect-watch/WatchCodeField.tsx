@@ -54,6 +54,12 @@ export function WatchCodeField({ label, code, isReadOnly, isInvalid, messageId, 
             field.setSelectionRange(value.length, value.length)
           }
         }}
+        // Why: the caret is held at the end, so a code pasted over a full one would be cut off and the old one kept.
+        onPaste={(event) => {
+          if (isReadOnly || code.length < CODE_LENGTH) return
+          event.preventDefault()
+          onChange(event.clipboardData.getData('text'))
+        }}
         onChange={(event) => {
           onChange(event.target.value)
         }}
