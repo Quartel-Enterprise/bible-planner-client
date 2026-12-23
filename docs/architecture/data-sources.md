@@ -64,7 +64,8 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`. Right after a
   sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
   10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
-  the account's data yet. The pulls of a session take turns, so the `CONNECTED` one still covers what changed meanwhile.
+  the account's data yet. All pulls take turns (a session's and `SyncOnce`'s), so the
+  `CONNECTED` one still covers what changed meanwhile.
   That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
   `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts
   sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note

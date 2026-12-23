@@ -8,20 +8,37 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.TimeSource
 
+/*
+ * Why: one instance for the regular sync and SyncOnce, whose pulls take turns, and wiping the previous account's data
+ * waits for a pull already writing it: cancelling one doesn't stop the write under way, which would land after the wipe.
+ */
 internal class SnapshotPuller(
     private val synchronizers: List<Synchronizer>,
     private val trackEvent: TrackEvent,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
+    private val mutex = Mutex()
 
     /*
      * Why: returns whether every dataset landed, so the first sync after a sign-in knows it is over. A fetch made
      * without the session gets empty lists instead of an error, and applying them would delete the devices and promote
      * the provisional preferences over the server's, so an untrusted fetch is dropped before anything is applied.
      */
-    suspend fun fetchAndApplyAll(isFetchTrusted: () -> Boolean = { true }): Boolean {
+    suspend fun fetchAndApplyAll(isFetchTrusted: () -> Boolean = { true }): Boolean = mutex.withLock {
+        fetchAndApplyInTurn(isFetchTrusted)
+    }
+
+    suspend fun clearLocal() {
+        mutex.withLock {
+            synchronizers.forEach { it.clearLocal() }
+        }
+    }
+
+    private suspend fun fetchAndApplyInTurn(isFetchTrusted: () -> Boolean): Boolean {
         val start = TimeSource.Monotonic.markNow()
         val fetchedSnapshots = coroutineScope {
             synchronizers
