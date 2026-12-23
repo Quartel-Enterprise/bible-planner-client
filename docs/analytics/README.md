@@ -76,7 +76,8 @@ Parameters shared across many events are defined once here; event files referenc
 | `chapter_number` | int | `5` | 1-based chapter within the book |
 | `source` | string | event-specific enum | Which surface triggered the event |
 | `reason` | string | event-specific enum | Why the event happened (errors, gates) |
-| `method` | string | `google` \| `apple` | Auth provider |
+| `method` | string | `google` \| `apple` \| `paired_phone` \| `code` | Auth provider, or how a watch was connected |
+| `destination` | string | `login` \| `plans` \| `store` | What the watch opened on the phone |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
@@ -636,6 +637,11 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [watch_connected](events/watch_connected.md) | P1 | Account |
 | [watch_connect_failed](events/watch_connect_failed.md) | P1 | Account |
 | [watch_connect_dismissed](events/watch_connect_dismissed.md) | P2 | Account |
+| [watch_link_started](events/watch_link_started.md) | P1 | Account |
+| [watch_link_finished](events/watch_link_finished.md) | P1 | Account |
+| [watch_link_dismissed](events/watch_link_dismissed.md) | P2 | Account |
+| [watch_session_ended](events/watch_session_ended.md) | P1 | Account |
+| [open_on_phone_clicked](events/open_on_phone_clicked.md) | P2 | Account |
 
 ### Settings & shell
 
