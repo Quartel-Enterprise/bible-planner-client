@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.e2e.harness
 
+import com.quare.bibleplanner.core.installattribution.domain.model.InstallCampaign
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
 
 internal class SignedOutBillingUserAccount : BillingUserAccount {
@@ -8,4 +9,6 @@ internal class SignedOutBillingUserAccount : BillingUserAccount {
     override suspend fun logOut() {}
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String?) {}
+
+    override fun setInstallCampaign(campaign: InstallCampaign) {}
 }
