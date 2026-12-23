@@ -117,7 +117,13 @@ private fun LoadedDayScreen(
             state.lastSyncTimestamp?.let { timestamp ->
                 item {
                     val syncMoment = LocalContext.current.formatSyncMoment(timestamp)
-                    SecondaryText(text = stringResource(R.string.wear_updated_at, syncMoment))
+                    // Why: "at" reads well before a time, not before a date.
+                    val textRes = if (DateUtils.isToday(timestamp)) {
+                        R.string.wear_updated_at
+                    } else {
+                        R.string.wear_updated_on
+                    }
+                    SecondaryText(text = stringResource(textRes, syncMoment))
                 }
             }
         }

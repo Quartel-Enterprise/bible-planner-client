@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.day
 
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.model.book.BookDataModel
+import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
@@ -14,12 +15,13 @@ import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,8 +40,9 @@ class WatchDayPresenter internal constructor(
     val uiState: StateFlow<WatchDayUiState>
         field = MutableStateFlow<WatchDayUiState>(WatchDayUiState.Loading)
 
-    val uiAction: SharedFlow<WatchDayUiAction>
-        field = MutableSharedFlow<WatchDayUiAction>(extraBufferCapacity = 1)
+    // Why: the plan may change while Day complete covers this screen, which then closes once it is back.
+    private val actionChannel = Channel<WatchDayUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchDayUiAction> = actionChannel.receiveAsFlow()
 
     private val updateMutex = Mutex()
 
@@ -66,7 +69,7 @@ class WatchDayPresenter internal constructor(
                 )
             }.collect { state ->
                 // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
-                if (state == null) uiAction.emit(WatchDayUiAction.Close) else uiState.value = state
+                if (state == null) actionChannel.send(WatchDayUiAction.Close) else uiState.value = state
             }
         }
     }
@@ -80,8 +83,9 @@ class WatchDayPresenter internal constructor(
         val isRead = !row.passage.isRead
         coroutineScope.launch {
             updateMutex.withLock {
-                if (findCurrentRow(row)?.passage?.isRead == isRead) return@withLock
-                val wasDayRead = isDayRead()
+                val planDay = findPlanDay()
+                if (planDay?.findRow(row)?.passage?.isRead == isRead) return@withLock
+                val wasDayRead = planDay?.isRead == true
                 updateDayPassageReadStatus(
                     weekNumber = day.weekNumber,
                     dayNumber = day.dayNumber,
@@ -95,23 +99,21 @@ class WatchDayPresenter internal constructor(
                         isRead = isRead,
                     )
                     scheduleWatchSync()
-                    if (!wasDayRead && isDayRead()) uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
+                    if (!wasDayRead && findPlanDay()?.isRead == true) {
+                        actionChannel.send(WatchDayUiAction.ShowDayComplete(day))
+                    }
                 }
             }
         }
     }
 
-    private suspend fun isDayRead(): Boolean = observeWatchPlan().first().findDay(day)?.isRead == true
+    private suspend fun findPlanDay(): DayModel? = observeWatchPlan().first().findDay(day)
 
-    private suspend fun findCurrentRow(row: WatchDayPassageModel): WatchDayPassageModel? = observeWatchPlan()
-        .first()
-        .findDay(day)
-        ?.let { planDay ->
-            watchDayPassagesMapper.map(
-                planDay = planDay,
-                books = booksRepository.getBooksFlow().first(),
-            )
-        }?.find { currentRow ->
+    private suspend fun DayModel.findRow(row: WatchDayPassageModel): WatchDayPassageModel? = watchDayPassagesMapper
+        .map(
+            planDay = this,
+            books = booksRepository.getBooksFlow().first(),
+        ).find { currentRow ->
             currentRow.passageIndex == row.passageIndex && currentRow.chapterIndex == row.chapterIndex
         }
 

@@ -1,21 +1,25 @@
 package com.quare.bibleplanner.core.watch.presentation.today
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class WatchTodayPresenter internal constructor(
@@ -29,8 +33,9 @@ class WatchTodayPresenter internal constructor(
     val uiState: StateFlow<WatchTodayUiState>
         field = MutableStateFlow<WatchTodayUiState>(WatchTodayUiState.Loading)
 
-    val uiAction: SharedFlow<WatchTodayUiAction>
-        field = MutableSharedFlow<WatchTodayUiAction>(extraBufferCapacity = 1)
+    // Why: the mark may end with the Episodes page on screen, and Today shows the day completed once it is back.
+    private val actionChannel = Channel<WatchTodayUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchTodayUiAction> = actionChannel.receiveAsFlow()
 
     private var markJob: Job? = null
 
@@ -78,23 +83,28 @@ class WatchTodayPresenter internal constructor(
                 AnalyticsParams.SOURCE to SOURCE_VALUE,
             ),
         )
-        coroutineScope.launch { uiAction.emit(WatchTodayUiAction.OpenDay(day)) }
+        coroutineScope.launch { actionChannel.send(WatchTodayUiAction.OpenDay(day)) }
     }
 
     // Why: a second tap before the plan is read again would mark the same day twice.
     private fun markAsRead() {
         val day = (uiState.value as? WatchTodayUiState.Reading)?.day ?: return
         if (markJob?.isActive == true) return
-        trackMark(day)
         markJob = coroutineScope.launch {
-            updateDayReadStatus(
-                weekNumber = day.weekNumber,
-                dayNumber = day.dayNumber,
-                isRead = true,
-                readingPlanType = day.readingPlanType,
-            )
-            scheduleWatchSync()
-            uiAction.emit(WatchTodayUiAction.ShowDayComplete(day))
+            suspendRunCatching {
+                // Why: another device may have just marked it, and the screen is about to show the next day.
+                if (observeWatchPlan().first().findDay(day)?.isRead == true) return@launch
+                updateDayReadStatus(
+                    weekNumber = day.weekNumber,
+                    dayNumber = day.dayNumber,
+                    isRead = true,
+                    readingPlanType = day.readingPlanType,
+                )
+            }.onSuccess {
+                trackMark(day)
+                scheduleWatchSync()
+                actionChannel.send(WatchTodayUiAction.ShowDayComplete(day))
+            }.onFailure { throwable -> Logger.e(throwable) { "Failed to mark the day as read" } }
         }
     }
 
