@@ -33,6 +33,18 @@ describe('ConnectWatchContent', () => {
     expect(events.handleCodeChange).toHaveBeenCalledExactlyOnceWith('K7M2QD')
   })
 
+  it('puts the caret after the code when a cell is clicked, and leaves a selection alone', () => {
+    renderContent(aState({ code: 'K7M2' }))
+
+    field().setSelectionRange(1, 1)
+    fireEvent.select(field())
+    expect(field().selectionStart).toBe(4)
+
+    field().setSelectionRange(0, 4)
+    fireEvent.select(field())
+    expect(field().selectionStart).toBe(0)
+  })
+
   it('keeps Connect off until the state allows it, Enter included', () => {
     const events = renderContent(aState({ code: 'K7M' }))
 

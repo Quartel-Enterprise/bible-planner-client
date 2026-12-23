@@ -47,6 +47,13 @@ export function WatchCodeField({ label, code, isReadOnly, isInvalid, messageId, 
         autoCorrect="off"
         spellCheck={false}
         className="absolute inset-0 w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
+        // Why: the caret can't be seen, so a click on a cell or an arrow key never leaves it in the middle of the code.
+        onSelect={({ currentTarget: field }) => {
+          const { selectionStart, selectionEnd, value } = field
+          if (selectionStart === selectionEnd && selectionEnd !== value.length) {
+            field.setSelectionRange(value.length, value.length)
+          }
+        }}
         onChange={(event) => {
           onChange(event.target.value)
         }}
