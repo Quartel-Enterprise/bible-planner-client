@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes
+package com.quare.bibleplanner.core.episodes.testing
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
@@ -7,7 +7,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal class FakeEpisodeProgressRepository : EpisodeProgressRepository {
+class FakeEpisodeProgressRepository : EpisodeProgressRepository {
     private val progressByBook = mutableMapOf<BookId, MutableStateFlow<List<EpisodeProgressModel>>>()
 
     fun progressOf(bookId: BookId): MutableStateFlow<List<EpisodeProgressModel>> =

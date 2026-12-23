@@ -1,17 +1,16 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.testing.session
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.testing.ENGLISH_DURATION_SECONDS
+import com.quare.bibleplanner.core.episodes.testing.PORTUGUESE_DURATION_SECONDS
+import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
-import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
-import com.quare.bibleplanner.feature.episodes.PORTUGUESE_DURATION_SECONDS
-import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.session
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

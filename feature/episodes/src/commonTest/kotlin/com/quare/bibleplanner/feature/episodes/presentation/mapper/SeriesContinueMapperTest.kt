@@ -2,9 +2,9 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
+import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import kotlin.test.Test
 import kotlin.test.assertEquals

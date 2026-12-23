@@ -60,6 +60,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
 
             // Shared fakes
+            implementation(projects.core.episodes.testing)
             implementation(projects.core.provider.dataStore.testing)
             implementation(projects.core.provider.room.testing)
         }

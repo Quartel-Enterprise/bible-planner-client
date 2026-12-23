@@ -3,6 +3,8 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeListenedActions
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.testing.session
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
@@ -14,6 +16,13 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressMo
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
+import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
+import com.quare.bibleplanner.core.episodes.testing.languageDetails
+import com.quare.bibleplanner.core.episodes.testing.part
+import com.quare.bibleplanner.core.episodes.testing.progress
+import com.quare.bibleplanner.core.episodes.testing.seriesProgress
+import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -25,12 +34,7 @@ import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
-import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.illustratedEpisode
-import com.quare.bibleplanner.feature.episodes.languageDetails
-import com.quare.bibleplanner.feature.episodes.part
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -52,10 +56,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
-import com.quare.bibleplanner.feature.episodes.progress
-import com.quare.bibleplanner.feature.episodes.seriesProgress
-import com.quare.bibleplanner.feature.episodes.session
-import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow

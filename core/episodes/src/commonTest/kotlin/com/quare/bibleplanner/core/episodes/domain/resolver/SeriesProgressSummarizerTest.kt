@@ -1,14 +1,13 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.episodes.domain.resolver
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.SeriesProgressSummaryModel
-import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
+import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.progress
+import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.progress
-import com.quare.bibleplanner.feature.episodes.seriesProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

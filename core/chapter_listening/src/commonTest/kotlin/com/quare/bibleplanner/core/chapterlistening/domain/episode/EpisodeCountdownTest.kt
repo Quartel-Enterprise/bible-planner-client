@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.feature.episodes.presentation.helper
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodeCountdown
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy

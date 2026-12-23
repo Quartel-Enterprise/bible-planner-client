@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes
+package com.quare.bibleplanner.core.episodes.testing
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
@@ -10,7 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
 
-internal class FakeEpisodesRepository(
+class FakeEpisodesRepository(
     private val results: Map<BookId, EpisodeSeriesResultModel>,
 ) : EpisodesRepository {
     val fetchedBookIds = mutableListOf<BookId>()

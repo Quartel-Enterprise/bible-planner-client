@@ -1,8 +1,5 @@
-package com.quare.bibleplanner.feature.episodes
+package com.quare.bibleplanner.core.episodes.testing
 
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeLanguageDetailsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -19,14 +16,12 @@ import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
-internal const val ENGLISH_DURATION_SECONDS = 600
-internal const val PORTUGUESE_DURATION_SECONDS = 1200
+const val ENGLISH_DURATION_SECONDS = 600
+const val PORTUGUESE_DURATION_SECONDS = 1200
 private const val VERSE_COUNT = 31
 
-internal fun languageDetails(
+fun languageDetails(
     title: String,
     durationSeconds: Int,
     thumbnailUrl: String? = null,
@@ -36,7 +31,7 @@ internal fun languageDetails(
     thumbnailUrl = thumbnailUrl,
 )
 
-internal fun episode(
+fun episode(
     number: Int,
     chapters: IntRange? = number..number,
     languages: Map<Language, EpisodeLanguageDetailsModel> = mapOf(
@@ -56,12 +51,12 @@ internal fun episode(
     languages = languages,
 )
 
-internal fun thumbnailUrl(
+fun thumbnailUrl(
     episode: Int,
     language: Language,
 ): String = "https://media.example.test/$episode/${language.name}/thumbnail.webp"
 
-internal fun illustratedEpisode(number: Int): EpisodeModel = episode(
+fun illustratedEpisode(number: Int): EpisodeModel = episode(
     number = number,
     languages = mapOf(
         Language.ENGLISH to languageDetails(
@@ -83,7 +78,7 @@ internal fun illustratedEpisode(number: Int): EpisodeModel = episode(
     ),
 )
 
-internal fun progress(
+fun progress(
     episode: Int,
     language: Language = Language.ENGLISH,
     positionSeconds: Double = 0.0,
@@ -97,7 +92,7 @@ internal fun progress(
     updatedAtEpochMillis = updatedAtEpochMillis,
 )
 
-internal fun part(
+fun part(
     title: String,
     firstEpisode: Int,
     lastEpisode: Int,
@@ -108,7 +103,7 @@ internal fun part(
     lastEpisode = lastEpisode,
 )
 
-internal fun series(
+fun series(
     bookId: BookId,
     episodes: List<EpisodeModel>,
     parts: List<EpisodeSeriesPartModel> = emptyList(),
@@ -121,7 +116,7 @@ internal fun series(
     coverUrl = coverUrl,
 )
 
-internal fun seriesProgress(
+fun seriesProgress(
     bookId: BookId,
     episodes: List<EpisodeModel>,
     progress: List<EpisodeProgressModel> = emptyList(),
@@ -135,30 +130,7 @@ internal fun seriesProgress(
     progress = progress,
 )
 
-internal fun session(
-    bookId: BookId,
-    episode: Int,
-    status: EpisodePlaybackStatusModel,
-    failure: EpisodeFailureModel? = null,
-    position: Duration = Duration.ZERO,
-    language: Language = Language.ENGLISH,
-    media: EpisodeMediaModel? = null,
-    hasEndedBySleepTimer: Boolean = false,
-): EpisodePlaybackSessionModel = EpisodePlaybackSessionModel(
-    bookId = bookId,
-    episode = episode,
-    language = language,
-    title = "Episode $episode",
-    seriesTitle = bookId.name,
-    media = media,
-    position = position,
-    duration = ENGLISH_DURATION_SECONDS.seconds,
-    status = status,
-    failure = failure,
-    hasEndedBySleepTimer = hasEndedBySleepTimer,
-)
-
-internal fun line(
+fun line(
     number: Int,
     speakerId: String,
     startSeconds: Double,
@@ -171,7 +143,7 @@ internal fun line(
     text = "Line $number",
 )
 
-internal fun cue(
+fun cue(
     startSeconds: Double,
     endSeconds: Double,
     speakerId: String?,
@@ -182,7 +154,7 @@ internal fun cue(
     speakerId = speakerId,
 )
 
-internal fun timeline(
+fun timeline(
     lines: List<TimelineLineModel>,
     cues: List<TimelineCueModel> = emptyList(),
     parts: List<TimelinePartModel> = emptyList(),
@@ -200,7 +172,7 @@ internal fun timeline(
     parts = parts,
 )
 
-internal fun media(timeline: EpisodeTimelineModel): EpisodeMediaModel = EpisodeMediaModel(
+fun media(timeline: EpisodeTimelineModel): EpisodeMediaModel = EpisodeMediaModel(
     timeline = timeline,
     audioUrl = "https://example.test/audio.mp3",
     audioFilePath = null,
@@ -209,7 +181,7 @@ internal fun media(timeline: EpisodeTimelineModel): EpisodeMediaModel = EpisodeM
     expiresAtEpochMillis = 0,
 )
 
-internal fun book(
+fun book(
     bookId: BookId,
     chapterCount: Int,
 ): BookDataModel = BookDataModel(

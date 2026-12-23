@@ -64,6 +64,8 @@ kotlin {
 
             // Shared fakes
             implementation(projects.core.books.testing)
+            implementation(projects.core.chapterListening.testing)
+            implementation(projects.core.episodes.testing)
             implementation(projects.core.plan.testing)
             implementation(projects.core.provider.dataStore.testing)
         }

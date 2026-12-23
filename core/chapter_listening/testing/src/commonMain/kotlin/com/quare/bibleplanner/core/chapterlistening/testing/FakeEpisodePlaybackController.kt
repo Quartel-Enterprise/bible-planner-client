@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.episodes
+package com.quare.bibleplanner.core.chapterlistening.testing
 
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlin.time.Duration
 
-internal class FakeEpisodePlaybackController : EpisodePlaybackController {
+class FakeEpisodePlaybackController : EpisodePlaybackController {
     override val isSupported: Boolean = true
     override val state: MutableStateFlow<EpisodePlaybackStateModel> = MutableStateFlow(
         EpisodePlaybackStateModel(

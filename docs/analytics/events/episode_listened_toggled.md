@@ -9,10 +9,11 @@ Captures the person marking an episode as completed, or as not completed, by han
 - On the series screen, an episode row's "Mark as completed" or "Mark as not completed" action is chosen (long-press on
   Android, the context menu on iOS and macOS, the row menu on the web).
 - In the player, "Mark as completed" on the episode on screen, or on a row of the series below it.
+- On the watch, "Mark as completed" or "Mark as not completed" under the player.
 
 ## Trigger source
 
-- `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeListenedActions.kt` — reached from `EpisodeSeriesUiEvent.OnListenedToggle` and `EpisodePlayerUiEvent.OnFinishedToggle` (through `EpisodePlayerSeriesActions.kt`), `Track.Manual` (the book comes from the route)
+- `core/chapter_listening/src/commonMain/kotlin/com/quare/bibleplanner/core/chapterlistening/domain/episode/EpisodeListenedActions.kt` — reached from `EpisodeSeriesUiEvent.OnListenedToggle` and `EpisodePlayerUiEvent.OnFinishedToggle` (through `EpisodePlayerSeriesActions.kt`) and, on the watch, `WatchEpisodePlayerUiEvent.OnCompletedToggle`, `Track.Manual` (the book comes from the route)
 
 ## Parameters
 
@@ -21,7 +22,7 @@ Captures the person marking an episode as completed, or as not completed, by han
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The episode marked |
 | `is_listened` | string | `"true"` | `"true"` marked as completed, `"false"` marked as not completed |
-| `source` | string | `episode_player` | Where it was marked: `episode_series` \| `episode_player` |
+| `source` | string | `episode_player` | Where it was marked: `episode_series` \| `episode_player` \| `watch_episode_player` |
 
 ## Notes
 
