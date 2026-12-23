@@ -20,6 +20,27 @@ to give Kotlin the real one, as the iPhone app does, or the functions that enfor
 dependencies. A definition written as a lambda behind an interface is out of its reach, and so is a binding the watch lacks and the
 JVM has, like the analytics service. Start the app after adding either.
 
+## Listening
+
+The player is the phone's, from `:core:chapter_listening`, and so are [Wear OS's rules](wear-app.md#listening) for the
+day's reading, Pro and the stored audio. What is the Apple Watch's own is the audio session:
+
+- **It is long-form audio**, the only kind that goes on playing with the wrist down, with `audio` in the watch app's
+  `UIBackgroundModes`. The system activates it asynchronously: it takes the headphones nearby or shows its own list, which
+  also has the speaker on the watches that can play on it.
+- **`WatchosAudioSession` is that session**, shared by the player and by `WatchosAudioOutput`, which answers the screens
+  whether there is something to play on. A screen that waits for the output therefore asks for the headphones when it
+  opens, and the button that connects them asks again. The session is given back once no screen and no player needs it.
+- **After a call or lost headphones** the session has to be activated again, so `requestActivation()` refuses, the player
+  stays paused, and it is told to play once the system answers.
+
+`iosAndWatchosMain` in `:core:chapter_listening` holds what the iPhone's session and this one have in common: how a call
+and lost headphones are reported, and the Now Playing picture. The Mac has no audio session.
+
+`watchModules` has the whole of `watchModule`, but nothing binds yet what takes a screen or the iPhone:
+`OpenOnPhone`, `RequestPhoneApproval`, `ScheduleWatchSync` and `ScheduleStaleWatchSync`. They come with the screens that
+need them, and leave the list of upcoming types of `WatchModulesTest` then.
+
 ## The Xcode targets
 
 Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
