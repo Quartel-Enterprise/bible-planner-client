@@ -10,7 +10,6 @@ internal class SetReadingReminderTimeUseCase(
     private val scheduler: ReadingReminderScheduler,
 ) : SetReadingReminderTime {
     override suspend fun invoke(time: LocalTime) {
-        repository.setTime(time)
-        scheduler.onSettingsChange()
+        scheduler.changeSettings { repository.setTime(time) }
     }
 }

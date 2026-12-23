@@ -37,8 +37,9 @@ class AlarmReadingReminderScheduler(
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
 
-    override suspend fun onSettingsChange() {
+    override suspend fun changeSettings(change: suspend () -> Unit) {
         mutex.withLock {
+            change()
             repository.setChangedAt(getLocalNow())
             setNextAlarm()
         }
