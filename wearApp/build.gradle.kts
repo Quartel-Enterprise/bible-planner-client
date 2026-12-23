@@ -198,11 +198,13 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
 
+    // Why: the screens' tests start its empty activity, which an application only finds in its own debug manifest.
+    debugImplementation(libs.androidx.compose.ui.testManifest)
+
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.koin.test)
     testImplementation(libs.androidx.compose.ui.testJunit4Android)
-    testImplementation(libs.androidx.compose.ui.testManifest)
     testImplementation(libs.robolectric)
     testImplementation(project.dependencies.platform(libs.firebase.bom))
     testImplementation(libs.firebase.analytics)
