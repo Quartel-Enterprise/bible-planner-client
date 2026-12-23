@@ -47,7 +47,6 @@ private val cellMaxWidth = 46.dp
 private val cellMinHeight = 56.dp
 private val cellBorderWidth = 1.dp
 private val highlightedCellBorderWidth = 2.dp
-
 private val hiddenTextStyle = TextStyle(color = Color.Transparent)
 private val hiddenCursorBrush = SolidColor(Color.Transparent)
 private val hiddenSelectionColors = TextSelectionColors(
