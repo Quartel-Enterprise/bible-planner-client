@@ -747,7 +747,6 @@ internal class WatchGlanceTimelinePresenterTest {
         )
         presenter = WatchGlanceTimelinePresenter(
             glancePresenter = glancePresenter,
-            observeWatchPlan = observeWatchPlan,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
             currentTimestampProvider = currentTimestampProvider,
             localDateTimeProvider = localDateTimeProvider,
