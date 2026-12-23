@@ -20,6 +20,7 @@ internal class ProfileOptionItemTypeAnalyticsTest {
             ProfileOptionItemType.DELETE_PROGRESS to "delete_progress",
             ProfileOptionItemType.DELETE_ACCOUNT to "delete_account",
             ProfileOptionItemType.EDIT_PLAN_START_DAY to "edit_plan_start_day",
+            ProfileOptionItemType.READING_REMINDER to "reading_reminder",
             ProfileOptionItemType.RELEASE_NOTES to "release_notes",
             ProfileOptionItemType.BIBLE_VERSION to "bible_version",
             ProfileOptionItemType.CONTACT_SUPPORT to "contact_support",

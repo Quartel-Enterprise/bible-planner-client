@@ -6,12 +6,14 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileColorScheme
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 
 internal const val SAMPLE_BIBLE_VERSION_NAME = "King James Version"
@@ -45,6 +47,16 @@ internal fun profileUiState(accountStatusModel: AccountStatusModel): ProfileUiSt
     bibleVersionName = Loadable.Loaded(SAMPLE_BIBLE_VERSION_NAME),
     bibleDownloadProgress = Loadable.Loaded(null),
     planStartDate = Loadable.Loaded(samplePlanStartDate),
+    readingReminder = Loadable.Loaded(
+        ReadingReminderSettingsModel(
+            isEnabled = false,
+            time = LocalTime(
+                hour = 7,
+                minute = 0,
+            ),
+        ),
+    ),
+    isReadingReminderRowVisible = false,
     studySuggestion = Loadable.Loaded(
         StudySuggestionSettingsModel(
             isEnabled = true,

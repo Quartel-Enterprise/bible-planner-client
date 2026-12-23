@@ -140,13 +140,17 @@ internal class RequestDownloadNotificationPermissionUseCaseTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             navigator.commands.collect { commands += it }
         }
-        useCase = RequestDownloadNotificationPermissionUseCase(
-            notificationPermissionRequester = object : NotificationPermissionRequester {
-                override suspend fun canPrompt(): Boolean = canPrompt
+        val requester = object : NotificationPermissionRequester {
+            override suspend fun canPrompt(): Boolean = canPrompt
 
-                override suspend fun request(): NotificationPermissionPromptResult = result
-            },
-            trackEvent = { name, params -> trackedEvents += name to params },
+            override suspend fun request(): NotificationPermissionPromptResult = result
+        }
+        useCase = RequestDownloadNotificationPermissionUseCase(
+            notificationPermissionRequester = requester,
+            requestNotificationPermission = RequestNotificationPermissionUseCase(
+                notificationPermissionRequester = requester,
+                trackEvent = { name, params -> trackedEvents += name to params },
+            ),
             navigator = navigator,
         )
     }

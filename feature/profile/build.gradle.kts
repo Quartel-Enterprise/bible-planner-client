@@ -40,6 +40,7 @@ kotlin {
             // Features
             implementation(projects.core.preferences.themeSelection)
             implementation(projects.core.preferences.studySuggestion)
+            implementation(projects.core.readingReminder)
             implementation(projects.core.preferences.materialYou)
             implementation(projects.core.inAppUpdate)
             implementation(projects.core.date)

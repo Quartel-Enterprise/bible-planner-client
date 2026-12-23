@@ -2,7 +2,6 @@ package com.quare.bibleplanner
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
@@ -21,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.lifecycleScope
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -28,15 +29,18 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.core.provider.supabase.SupabaseDeeplinkHandler
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.OpenReminderDay
 import com.quare.bibleplanner.core.utils.orFalse
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
+import com.quare.bibleplanner.notification.READING_REMINDER_NOTIFICATION_ID
+import com.quare.bibleplanner.notification.getReminderDayOrNull
 import com.quare.bibleplanner.watch.WatchConnectedNotice
 import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainActivityViewModel by viewModel()
@@ -47,24 +51,10 @@ class MainActivity : ComponentActivity() {
     private val nativeAppRoot: NativeAppRoot by inject()
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
     private val watchPhoneLinkOpener: WatchPhoneLinkOpener by inject()
+    private val openReminderDay: OpenReminderDay by inject()
 
     override fun attachBaseContext(newBase: Context) {
-        val localeTag = newBase
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_APP_LANGUAGE, null)
-        if (localeTag != null) {
-            val locale = Locale.forLanguageTag(localeTag)
-            Locale.setDefault(locale)
-            /*
-             * Why: only the locale is overridden. A copy of the whole configuration would pin the orientation and the
-             * screen size the activity started with, which it now keeps through a rotation and Picture-in-Picture.
-             */
-            val config = Configuration()
-            config.setLocale(locale)
-            super.attachBaseContext(newBase.createConfigurationContext(config))
-        } else {
-            super.attachBaseContext(newBase)
-        }
+        super.attachBaseContext(newBase.withAppLanguage())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,8 +62,11 @@ class MainActivity : ComponentActivity() {
         currentActivityProvider.activity = this
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
-        // Why: an activity recreated (a theme change, process restored) keeps its intent, whose link was opened already.
-        if (savedInstanceState == null) handleLink(intent)
+        // Why: an activity recreated (a theme change, process restored) keeps its intent, which was opened already.
+        if (savedInstanceState == null) {
+            handleLink(intent)
+            handleReadingReminder(intent)
+        }
 
         setContent {
             val isDynamicColorsOn by viewModel.isDynamicColorsEnabled.collectAsState()
@@ -110,6 +103,7 @@ class MainActivity : ComponentActivity() {
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
         handleLink(intent)
+        handleReadingReminder(intent)
     }
 
     /*
@@ -119,11 +113,21 @@ class MainActivity : ComponentActivity() {
      */
     private fun handleLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
-        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.isReopenedFromRecents()) return
         intent.dataString?.let { url ->
             if (!episodeShareLinkOpener.open(url)) watchPhoneLinkOpener.open(url)
         }
     }
+
+    private fun handleReadingReminder(intent: Intent?) {
+        if (intent == null || intent.isReopenedFromRecents()) return
+        intent.getReminderDayOrNull()?.let { location ->
+            NotificationManagerCompat.from(this).cancel(READING_REMINDER_NOTIFICATION_ID)
+            lifecycleScope.launch { openReminderDay(location) }
+        }
+    }
+
+    private fun Intent.isReopenedFromRecents(): Boolean = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
     private fun handleNotificationIntent(intent: Intent?) {
         if (intent?.shouldOpenBibleVersionManager().orFalse()) {
@@ -144,11 +148,6 @@ class MainActivity : ComponentActivity() {
 
     private fun Intent.shouldOpenBibleVersionManager(): Boolean =
         getBooleanExtra(AndroidBibleVersionDownloadNotifier.EXTRA_NAVIGATE_TO_BIBLE_VERSIONS, false)
-
-    companion object {
-        private const val PREFS_NAME = "app_prefs"
-        private const val KEY_APP_LANGUAGE = "app_language"
-    }
 
     @OptIn(ExperimentalComposeUiApi::class)
     private fun Modifier.exposeTestTagsToUiAutomator(): Modifier = semantics { testTagsAsResourceId = true }
