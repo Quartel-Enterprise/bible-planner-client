@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
@@ -17,11 +19,25 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 
 object WatchScreens {
     private val koin get() = KoinPlatform.getKoin()
+
+    // Why: this presenter asks nothing of its screen, so its holder has no actions.
+    @Throws(Exception::class)
+    fun createConnect(): WatchPresenterHolder<WatchConnectPresenter, WatchConnectUiState, Unit> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchConnectPresenter> { parametersOf(coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = emptyFlow(),
+            coroutineScope = coroutineScope,
+        )
+    }
 
     @Throws(Exception::class)
     fun createToday(): WatchPresenterHolder<WatchTodayPresenter, WatchTodayUiState, WatchTodayUiAction> {

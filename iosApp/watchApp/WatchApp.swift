@@ -12,7 +12,7 @@ struct WatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WatchHomeView()
+            WatchAccountView()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // A lowered wrist leaves the app inactive, still on screen, so only the background counts as leaving it.

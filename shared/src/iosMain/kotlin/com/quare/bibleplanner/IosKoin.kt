@@ -29,6 +29,9 @@ import com.quare.bibleplanner.notification.IosReadingReminderNotifications
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
+import com.quare.bibleplanner.watch.PairedAppleWatchListener
+import com.quare.bibleplanner.watch.WatchConnectedNotice
+import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
 import com.quare.bibleplanner.worker.IosBibleVersionDownloaderFacade
 import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
 import com.quare.bibleplanner.worker.IosEpisodeDownloadKeeper
@@ -72,6 +75,9 @@ fun initializeKoinForIos(
                     single { downloadLiveActivity }
                     single<AppCheckTokenProvider> { appCheckTokenProvider }
                     singleOf(::IosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
+                    singleOf(::WatchConnectedNotice)
+                    singleOf(::WatchPhoneLinkOpener)
+                    singleOf(::PairedAppleWatchListener)
                     singleOf(::IosReadingReminderNotifications).bind<PlannedReadingNotifications>()
                     single {
                         PlannedReadingReminderScheduler(
@@ -95,6 +101,7 @@ fun initializeKoinForIos(
         )
         KoinPlatform.getKoin().get<IosBibleVersionDownloaderFacade>().startResumingInterruptedDownloads()
         IosEpisodeDownloadKeeper.startResumingInterruptedDownloads(KoinPlatform.getKoin().get())
+        KoinPlatform.getKoin().get<PairedAppleWatchListener>().start()
         configureRevenueCat(isDebug = Platform.isDebugBinary)
         crashReporter.configure(isDebug = Platform.isDebugBinary)
         isInitialized = true
