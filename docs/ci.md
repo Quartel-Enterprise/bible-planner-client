@@ -143,8 +143,8 @@ ones out of the 10 GB budget, so the next pull request rebuilt the Kotlin/Native
 
 ### macOS runners
 
-Every job that builds an Apple app runs on the `xcode-27` label: `ios-app`'s `xcode-build` and
-`macos-app`, and the release's `ios-build` and `macos-build`. The release's upload jobs build nothing
+Every job that builds an Apple app runs on the `xcode-27` label: `ios-app`'s `xcode-build`,
+`macos-app` and `watch-app`, and the release's `ios-build` and `macos-build`. The release's upload jobs build nothing
 and stay on `macos-latest`, which has Xcode 26; its submit jobs only call App Store Connect's API and
 run on `ubuntu-latest`. Two things ask for Xcode 27:
 
@@ -291,6 +291,7 @@ merges without that job when all of this holds
 
 - **It is the only check that didn't pass.** With both macOS jobs missing nothing built the change
   for an Apple target, and the pull request waits.
+- **It isn't `watch-app`.** No other job compiles the watch's Swift, so a pull request always waits for it.
 - **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
   ended cancelled, without a runner's name and with GitHub's `not acquired by Runner` annotation, and
   the job has no runner now: it ended that way again or waits in a re-run. A job in its first wait is
@@ -733,12 +734,18 @@ this job's `~/.konan` entry and decodes the real plist, iOS's, from the `GOOGLE_
 instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the only build that signs the Mac
 app.
 
+Its third macOS job, `watch-app`, builds [the Apple Watch app](architecture/watchos-app.md) and its widgets (the
+`watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a pull request that reaches them
+(below), and never on `main`: a third job on every push would hold one of the few runners for an app no release ships
+yet. So nothing saves a cache for it. It restores `xcode-build`'s `~/.konan` entry for the toolchain and compiles the
+watch's library caches each time.
+
 ### What a change reaches
 
-Each run asks for two of the few macOS runners (see [The macOS queue](#the-macos-queue)), so the
+Each run asks for up to three of the few macOS runners (see [The macOS queue](#the-macos-queue)), so the
 workflow leaves out what a change can't reach, at three levels.
 
-**What starts it.** A pull request, or a push to `main`, that touches `iosApp/`, `shared/`,
+**What starts it.** A pull request, or a push to `main`, that touches `iosApp/`, `shared/`, `watchShared/`,
 `feature/`, `core/`, `build-logic/`, the Gradle files, `.github/actions/gradle/`,
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
@@ -749,8 +756,9 @@ held; `merge-when-green` waits for it when it runs.
 **What asks for a Mac.** On a pull request, the `changes` job reads the paths the change touches,
 from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
-waits for, and both macOS jobs are skipped when its `apple` answer is `false`: nothing the Apple apps
-are built from is left once Markdown and the source sets neither job compiles are taken out.
+waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
+the two apps are built from is left once Markdown, the watch app's folders
+(`iosApp/watchApp`, `iosApp/watchWidgets`) and the source sets neither job compiles are taken out.
 Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
 The script names each of them rather than a prefix, so a source set added later asks for a Mac until
@@ -761,6 +769,13 @@ someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 whether its filter sees the path a file was moved from, and a file moved from `commonMain` into
 `androidMain` takes it away from the Apple code that used it: a filter on the new path alone would
 start nothing, on the pull request and on `main`. The script reads both paths of a moved file.
+
+`watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
+`:core:watch`, whose presenters the watch's Swift calls, to the Xcode project or its settings, or to
+what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
+workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
+compiles that module for the watch on Linux. A Kotlin name the watch's Swift uses and such a change
+renames is what this misses, until the next pull request that does reach the watch app.
 
 **What `macos-app` skips.** Two of its steps follow the script's other answers:
 
@@ -774,7 +789,7 @@ start nothing, on the pull request and on `main`. The script reads both paths of
 
 A change to the workflow, to the Gradle or the Xcode action or to the script runs all of it, so it
 is seen working before it merges. So does a diff that fails or lists no file, and a `changes` job
-that fails. So does every run of `main`, where that job is skipped: a run of `main` also stands for
+that fails. So does every run of `main`, `watch-app` aside, where that job is skipped: a run of `main` also stands for
 the pushes it replaced in the queue (see [Concurrency on main](#concurrency-on-main)), which its own
 diff wouldn't list.
 

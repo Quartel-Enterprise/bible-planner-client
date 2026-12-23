@@ -1,7 +1,7 @@
 # The Apple Watch app
 
 The Apple Watch app is drawn in SwiftUI over the same `core` modules as [the Wear OS app](wear-app.md), and works like
-it: its own session, database and downloads, with the iPhone off or out of reach. This page covers its Kotlin side.
+it: its own session, database and downloads, with the iPhone off or out of reach.
 
 ## The framework
 
@@ -19,6 +19,22 @@ to give Kotlin the real one, as the iPhone app does, or the functions that enfor
 `WatchModulesTest` checks on the JVM that every class `watchModules` builds through a constructor finds its
 dependencies. A definition written as a lambda behind an interface is out of its reach, and so is a binding the watch lacks and the
 JVM has, like the analytics service. Start the app after adding either.
+
+## The Xcode targets
+
+Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
+
+| Target | Folder | Bundle id |
+|---|---|---|
+| `watchApp` | `iosApp/watchApp` | `com.quare.bibleplanner.BiblePlanner.watchkitapp` |
+| `watchWidgets`, its complications and Smart Stack | `iosApp/watchWidgets` | `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets` |
+
+A build phase of `watchApp` builds `WatchShared` with Gradle, as the iPhone app's does with `Shared`. The widgets link
+no Kotlin: an extension gets little memory, and the app hands them what they draw.
+
+**The iPhone app doesn't embed the watch app yet**, so no release ships it. Embedding needs the two bundle ids and their
+provisioning profiles in the Apple Developer account, and the release's `ios-build` signs every target it finds: without
+them it would fail. The watch app also needs the 64-bit slice first (see [The three slices](#the-three-slices)).
 
 ## Giving a module the watch targets
 
@@ -66,5 +82,16 @@ Today it fails resolving those libraries. Once they publish the target
 ./scripts/heavy-check.sh ./gradlew :watchShared:linkDebugFrameworkWatchosSimulatorArm64
 ```
 
-Only the link needs a Mac. The `watchos` job of `build-and-test` compiles the Kotlin of both slices on Linux, so a
+The whole app, unsigned, for the simulator (`'generic/platform=watchOS'` for a watch):
+
+```bash
+./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme watchApp -configuration Debug \
+  -destination 'generic/platform=watchOS Simulator' -derivedDataPath iosApp/build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+It builds without a watchOS simulator installed. Running it needs one: Xcode › Settings › Components.
+
+`ios-app`'s `watch-app` job runs that build on a pull request that reaches the watch app (see
+[CI](../ci.md#what-a-change-reaches)). For the Kotlin alone, only the link needs a Mac. The `watchos` job of `build-and-test` compiles the Kotlin of both slices on Linux, so a
 missing or broken watch actual fails the pull request without waiting for a macOS runner.

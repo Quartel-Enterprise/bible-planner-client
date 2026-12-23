@@ -35,10 +35,13 @@ const GIT_ENV = {
 };
 const SWIFT = "iosApp/iosApp/NativeScreens/Login/LoginView.swift";
 const NOT_APPLE = ["androidMain", "androidHostTest", "jvmMain", "jvmTest", "jsMain", "jsTest", "webMain", "watchosMain"];
-const EVERYTHING = { apple: "true", kotlin: "true", tests: "true" };
-const NO_CORE = { apple: "true", kotlin: "true", tests: "false" };
-const NO_KOTLIN = { apple: "true", kotlin: "false", tests: "false" };
-const NOTHING = { apple: "false", kotlin: "false", tests: "false" };
+const WATCH_SWIFT = "iosApp/watchApp/WatchApp.swift";
+const EVERYTHING = { apple: "true", kotlin: "true", tests: "true", watch: "true" };
+const NO_WATCH = { ...EVERYTHING, watch: "false" };
+const NO_CORE = { apple: "true", kotlin: "true", tests: "false", watch: "false" };
+const NO_KOTLIN = { apple: "true", kotlin: "false", tests: "false", watch: "false" };
+const NOTHING = { apple: "false", kotlin: "false", tests: "false", watch: "false" };
+const WATCH_ALONE = { ...NOTHING, watch: "true" };
 
 let folder;
 beforeEach(() => {
@@ -87,9 +90,29 @@ const reachByMoving = (from, to) => {
 };
 
 test("a change to the Swift apps alone reaches no Kotlin", () => {
-  const changed = [SWIFT, "iosApp/macosApp/MacApp.swift", "iosApp/iosApp.xcodeproj/project.pbxproj"];
+  const changed = [SWIFT, "iosApp/macosApp/MacApp.swift"];
 
   assert.deepEqual(reach(changed), NO_KOTLIN);
+});
+
+for (const path of ["iosApp/iosApp.xcodeproj/project.pbxproj", "iosApp/Configuration/Config.xcconfig"]) {
+  test(`${path} reaches every Swift app and no Kotlin`, () => {
+    assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
+  });
+}
+
+for (const path of [WATCH_SWIFT, "iosApp/watchWidgets/WatchWidgetsBundle.swift", "watchShared/src/watchosMain/kotlin/WatchKoin.kt"]) {
+  test(`${path} reaches the watch app alone`, () => {
+    assert.deepEqual(reach([path]), WATCH_ALONE);
+  });
+}
+
+test("the watch's presenters reach everything", () => {
+  assert.deepEqual(reach(["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt"]), EVERYTHING);
+});
+
+test("a change to the watch app doesn't hide one to the iPhone's", () => {
+  assert.deepEqual(reach([WATCH_SWIFT, SWIFT]), { ...NO_KOTLIN, watch: "true" });
 });
 
 test("what the Apple apps aren't built from doesn't count next to the Swift apps", () => {
@@ -126,6 +149,13 @@ for (const path of [
   "core/provider/billing/src/commonTest/kotlin/BillingTest.kt",
   "core/provider/billing/build.gradle.kts",
   "core/provider/room/schemas/AppDatabase/27.json",
+]) {
+  test(`${path} reaches everything but the watch app`, () => {
+    assert.deepEqual(reach([path]), NO_WATCH);
+  });
+}
+
+for (const path of [
   "build-logic/convention/src/main/kotlin/KotlinMultiplatformConventionPlugin.kt",
   "gradle/libs.versions.toml",
   "gradle/wrapper/gradle-wrapper.properties",
@@ -163,18 +193,18 @@ test("a change to what the Apple apps aren't built from asks for no Mac", () => 
 });
 
 test("a file moved out of a module still counts as a change to it", () => {
-  assert.deepEqual(reachByMoving("core/model/src/commonMain/kotlin/Verse.kt", "iosApp/iosApp/Verse.kt"), EVERYTHING);
+  assert.deepEqual(reachByMoving("core/model/src/commonMain/kotlin/Verse.kt", "iosApp/iosApp/Verse.kt"), NO_WATCH);
 });
 
 // What a filter on the new path alone would miss: the Apple code that used the file no longer compiles.
 test("a file moved into a source set no Apple target compiles still counts as a change to the one it left", () => {
   const moved = reachByMoving("core/model/src/commonMain/kotlin/Verse.kt", "core/model/src/androidMain/kotlin/Verse.kt");
 
-  assert.deepEqual(moved, EVERYTHING);
+  assert.deepEqual(moved, NO_WATCH);
 });
 
 test("a name with an accent is read as it is", () => {
-  assert.deepEqual(reach(["core/model/src/commonMain/kotlin/Oração.kt"]), EVERYTHING);
+  assert.deepEqual(reach(["core/model/src/commonMain/kotlin/Oração.kt"]), NO_WATCH);
 });
 
 test("a change with no file counts as a change to everything", () => {
@@ -228,6 +258,8 @@ test("main starts the workflow on the paths pull requests do", () => {
 test("the workflow starts on what the Apple apps are built from, and on nothing else", () => {
   const starting = [
     SWIFT,
+    WATCH_SWIFT,
+    "watchShared/src/watchosMain/kotlin/WatchKoin.kt",
     "shared/src/commonMain/kotlin/App.kt",
     "core/image/src/appleMain/kotlin/PhotoSize.kt",
     "core/provider/billing/src/commonTest/kotlin/BillingTest.kt",
@@ -251,13 +283,14 @@ test("the workflow starts on what the Apple apps are built from, and on nothing 
   assert.deepEqual(skipped.filter(starts), []);
 });
 
-// A path the workflow started on and the script didn't know would skip both macOS jobs without failing anything.
+// A path the workflow started on and the script didn't know would skip every macOS job without failing anything.
 for (const { pattern } of PATHS.filter(({ negative }) => !negative)) {
   test(`a change under ${pattern} starts the workflow and asks for a Mac`, () => {
     const path = pattern.replaceAll("**", "any/folder").replaceAll("*", "any");
 
     assert.ok(starts(path));
-    assert.equal(reach([path]).apple, "true");
+    const { apple, watch } = reach([path]);
+    assert.ok(apple === "true" || watch === "true");
   });
 }
 
@@ -269,6 +302,8 @@ test("the macOS jobs and macos-app's Gradle steps follow the script's answers", 
   }
   const asked = "!cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false'";
   assert.equal(WORKFLOW.split(`\n    needs: [review-gate, changes]\n    if: \${{ ${asked} }}\n`).length - 1, 2);
+  const watch = "github.event_name == 'pull_request' && !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false'";
+  assert.ok(WORKFLOW.includes(`\n  watch-app:\n    needs: [review-gate, changes]\n    if: \${{ ${watch} }}\n`));
   for (const [step, answer] of [
     ["Compile every module for macOS", "kotlin"],
     ["Run the Apple-only tests", "tests"],
