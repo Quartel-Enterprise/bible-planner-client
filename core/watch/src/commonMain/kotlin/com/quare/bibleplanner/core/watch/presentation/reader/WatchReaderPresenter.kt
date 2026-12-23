@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
+import com.quare.bibleplanner.core.watch.domain.model.toChapterNumber
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -16,10 +17,10 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -31,8 +32,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import software.quare.connectivity.NetworkConnectivityObserver
 
 /*
@@ -62,6 +63,8 @@ class WatchReaderPresenter internal constructor(
 
     // Why: what to show while the chapter's text isn't on the watch.
     private val missingTextContent = MutableStateFlow<WatchReaderContent>(WatchReaderContent.Downloading)
+
+    // Why: shared, since every flow of the screen reads the rows and each one would compute the whole plan again.
     private val dayRows: Flow<List<WatchDayPassageModel>> = combine(
         observeWatchPlan().mapNotNull { plan -> plan.findDay(day) },
         booksRepository.getBooksFlow(),
@@ -71,6 +74,11 @@ class WatchReaderPresenter internal constructor(
             books = books,
         )
     }.distinctUntilChanged()
+        .shareIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(),
+            replay = 1,
+        )
 
     init {
         closeWithoutDay()
@@ -97,10 +105,17 @@ class WatchReaderPresenter internal constructor(
     private fun openChapter() {
         coroutineScope.launch {
             val index = rowIndex ?: findFirstUnreadIndex()
+            launch { closeWithoutRow(index) }
             launch { downloadWhenOnline(index) }
             launch { downloadLostText(index) }
             observeChapter(index)
         }
+    }
+
+    // Why: a reader restored after its day lost chapters has nothing to show, and would stay loading.
+    private suspend fun closeWithoutRow(index: Int) {
+        dayRows.first { rows -> rows.getOrNull(index) == null }
+        actionChannel.send(WatchReaderUiAction.Close)
     }
 
     private suspend fun findFirstUnreadIndex(): Int = dayRows
@@ -147,17 +162,20 @@ class WatchReaderPresenter internal constructor(
     }.distinctUntilChanged()
 
     /*
-     * Why: a plan may split a long chapter over two days, and each one shows only its verses. A range the chapter has
-     * none of is a mistake of the plan, and the whole chapter is better than a text that never comes.
+     * Why: a plan may split a long chapter over two days, and each one shows only its verses. A passage over two
+     * chapters keeps only its start on the first and only its end on the last. A range the chapter has none of is a
+     * mistake of the plan, and the whole chapter is better than a text that never comes.
      */
     private fun List<WatchVerseModel>.filterPassage(row: WatchDayPassageModel): List<WatchVerseModel> {
         val chapter = row.passage.chapters.singleOrNull()
         val startVerse = chapter?.startVerse
         val endVerse = chapter?.endVerse
-        return if (startVerse == null || endVerse == null) {
+        return if (startVerse == null && endVerse == null) {
             this
         } else {
-            filter { verse -> verse.number in startVerse..endVerse }.ifEmpty { this }
+            filter { verse ->
+                verse.number >= (startVerse ?: verse.number) && verse.number <= (endVerse ?: verse.number)
+            }.ifEmpty { this }
         }
     }
 
@@ -210,17 +228,14 @@ class WatchReaderPresenter internal constructor(
     private fun toggleRead() {
         val state = uiState.value as? WatchReaderUiState.Loaded ?: return
         coroutineScope.launch {
-            // Why: swiping the reader away right after the tap must not lose the mark.
-            val isDayCompleted = withContext(NonCancellable) {
-                dayRows.first().getOrNull(state.position - 1)?.let { row ->
-                    markDayPassage(
-                        day = day,
-                        row = row,
-                        isRead = !state.passage.isRead,
-                        source = SOURCE_VALUE,
-                    )
-                } ?: false
-            }
+            // Why: the shared rows answer at once, and MarkDayPassage itself survives the reader being swiped away.
+            val row = dayRows.first().getOrNull(state.position - 1) ?: return@launch
+            val isDayCompleted = markDayPassage(
+                day = day,
+                row = row,
+                isRead = !state.passage.isRead,
+                source = SOURCE_VALUE,
+            )
             if (isDayCompleted) actionChannel.send(WatchReaderUiAction.ShowDayComplete(day))
         }
     }
@@ -233,7 +248,7 @@ class WatchReaderPresenter internal constructor(
             params = mapOf(
                 AnalyticsParams.DIRECTION to NEXT_DIRECTION,
                 AnalyticsParams.BOOK_ID to nextPassage.bookId.name.lowercase(),
-                AnalyticsParams.CHAPTER_NUMBER to (nextPassage.chapters.singleOrNull()?.number ?: 1),
+                AnalyticsParams.CHAPTER_NUMBER to nextPassage.toChapterNumber(),
                 AnalyticsParams.SOURCE to SOURCE_VALUE,
             ),
         )

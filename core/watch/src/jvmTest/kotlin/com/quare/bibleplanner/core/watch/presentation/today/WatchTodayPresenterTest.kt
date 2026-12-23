@@ -417,7 +417,7 @@ internal class WatchTodayPresenterTest {
 
             // Then
             assertEquals(listOf<WatchTodayUiAction>(WatchTodayUiAction.OpenDay(location(dayNumber = 1))), actions)
-            assertEquals(listOf(openEvent("plan_resume_reading_clicked")), trackedEvents)
+            assertEquals(listOf(resumeEvent(destination = "day")), trackedEvents)
         }
 
     @Test
@@ -448,7 +448,7 @@ internal class WatchTodayPresenterTest {
 
             // Then
             assertEquals(listOf<WatchTodayUiAction>(WatchTodayUiAction.OpenReader(location(dayNumber = 1))), actions)
-            assertEquals(listOf(openEvent("plan_resume_reading_clicked")), trackedEvents)
+            assertEquals(listOf(resumeEvent(destination = "read")), trackedEvents)
         }
 
     @Test
@@ -552,6 +552,11 @@ internal class WatchTodayPresenterTest {
         "day_number" to 1,
         "source" to "watch_today",
     )
+
+    private fun resumeEvent(destination: String): Pair<String, Map<String, Any>> {
+        val (name, params) = openEvent("plan_resume_reading_clicked")
+        return name to params + ("destination" to destination)
+    }
 
     private fun plan(
         mode: PlanMode,
