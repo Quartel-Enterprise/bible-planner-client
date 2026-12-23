@@ -97,6 +97,7 @@ kotlin {
             export(projects.feature.congrats)
             export(projects.feature.syncStatus)
             export(projects.feature.accountDetails)
+            export(projects.feature.connectWatch)
             export(projects.feature.editProfile)
             export(projects.feature.logout)
             export(projects.feature.deleteAccount)
@@ -201,6 +202,7 @@ kotlin {
             api(projects.feature.contactSupport)
             // Why: the SwiftUI account screens reach these modules' types through the Shared framework.
             api(projects.feature.accountDetails)
+            api(projects.feature.connectWatch)
             api(projects.feature.editProfile)
             api(projects.core.date)
             // Why: the SwiftUI annotations screen and verse note sheet reach their ViewModels through the framework.

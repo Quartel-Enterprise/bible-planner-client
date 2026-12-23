@@ -259,6 +259,14 @@ private struct ProfileList: View {
                 isSubtitleLoading: NativeLoadable.shared.isLoading(loadable: state.planStartDate),
                 action: { model.select(.editPlanStartDay) }
             )
+            if state.isConnectWatchRowVisible {
+                ProfileRow(
+                    title: strings.text("connect_watch_option"),
+                    systemImage: "applewatch",
+                    isSelected: sidePane.openKind == .connectWatch,
+                    action: { open(.connectWatch, as: .connectWatch) }
+                )
+            }
             ProfileRow(
                 title: strings.text("study_suggestion_option"),
                 systemImage: "sparkles",
