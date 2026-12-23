@@ -174,7 +174,7 @@ internal class BibleVersionViewModelTest {
         }
 
     @Test
-    fun `GIVEN a downloaded version WHEN updating THEN resets the version and downloads it again`() =
+    fun `GIVEN a downloaded version WHEN updating THEN marks it as downloading and downloads it again`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -184,7 +184,7 @@ internal class BibleVersionViewModelTest {
 
             // Then
             assertEquals(
-                expected = DownloadStatus.NOT_STARTED,
+                expected = DownloadStatus.IN_PROGRESS,
                 actual = bibleVersionDao.versions[OTHER_ID]?.status,
             )
             assertEquals(
@@ -251,6 +251,31 @@ internal class BibleVersionViewModelTest {
         )
         assertTrue(trackedEvents.isEmpty())
     }
+
+    @Test
+    fun `GIVEN a version waiting WHEN selecting the current one THEN keeps it for the account and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            bibleRepository.syncedVersionId.value = OTHER_ID
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnSelect(SELECTED_ID))
+
+            // Then
+            assertEquals(
+                expected = listOf(SELECTED_ID),
+                actual = bibleRepository.selectedVersionIds,
+            )
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.BIBLE_VERSION_SELECTED to mapOf<String, Any>(
+                        AnalyticsParams.VERSION_ID to SELECTED_ID,
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+        }
 
     @Test
     fun `GIVEN the version list WHEN dismissing THEN goes back`() = runTest(testDispatcher) {

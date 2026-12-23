@@ -710,6 +710,7 @@ internal class ProfileUiStateFactoryTest {
                     downloadedChapters = downloadedChapters,
                     downloadStatus = DownloadStatusModel.NotStarted,
                     isSelected = isVersionSelected,
+                    isWaitingForDownload = false,
                     hasPendingUpdate = false,
                 ),
             ),

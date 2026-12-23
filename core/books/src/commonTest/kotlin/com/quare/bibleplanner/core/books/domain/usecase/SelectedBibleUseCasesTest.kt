@@ -294,6 +294,7 @@ internal class SelectedBibleUseCasesTest {
         downloadedChapters = 0,
         downloadStatus = downloadStatus,
         isSelected = isSelected,
+        isWaitingForDownload = false,
         hasPendingUpdate = false,
     )
 
