@@ -138,6 +138,7 @@ dependencies {
     implementation(projects.core.books)
     implementation(projects.core.chapterListening)
     implementation(projects.core.date)
+    implementation(projects.core.dayStudy)
     implementation(projects.core.devices)
     implementation(projects.core.episodes)
     implementation(projects.core.model)
