@@ -69,6 +69,8 @@ Each screen draws a presenter of `:core:watch`, the one [Wear OS](wear-app.md#sc
 with a scope of its own, and `WatchPresenterView` keeps it while the screen is on the stack, mirrors its state for
 SwiftUI and ends it when the screen leaves.
 
+- **Connect** is all there is without an account: `WatchAccountView` shows `WatchConnectPresenter`'s state until someone is
+  signed in (see [The account](#the-account)).
 - **Home** is a vertical `TabView` of two pages, Today and Episodes. The crown scrolls a text too long for the page, then
   changes the page.
 - **The day** is pushed on the home's `NavigationStack`, and **Day complete** covers the whole screen for a moment.
@@ -76,6 +78,23 @@ SwiftUI and ends it when the screen leaves.
 The app's text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
 language the way Kotlin does for the books' names. `scripts/check_ios_translations.py` checks the tables
 of both apps and of the widgets.
+
+## The account
+
+The watch connects, keeps and ends its session as [the Wear OS app](wear-app.md#the-account) does, with the same presenter
+and use cases. What changes is the channel to the paired phone, WatchConnectivity:
+
+1. `RequestIphoneApproval` sends the code to the iPhone with `PairedIphone`, the watch's side of the only `WCSession` an app
+   has. The keys of the messages are in `PairedAppleWatchMessage` (`core/watch_link`), which both apps read.
+2. iOS starts the iPhone app in the background to answer. `PairedAppleWatchListener` (`:shared`) answers with
+   `AnswerPairedWatch`, as Android does: it approves the code with the iPhone's account and posts the notice that a watch
+   was connected. It asks nothing: the system only delivers a message
+   between an app and its own watch app. An iPad pairs with no watch, so it doesn't listen.
+3. The watch polls the server and gets its own session. Tokens never go through WatchConnectivity.
+
+**Opening something on the iPhone.** watchOS brings nothing to the front of the iPhone. `OpenOnIphone` sends the link Wear OS
+opens, the iPhone app goes to that screen in the background, and the watch asks the person to open the app there. The
+sign-in and the App Store page are left out of it: the watch says what to do on the iPhone and offers to try again.
 
 ## Marks and sync
 

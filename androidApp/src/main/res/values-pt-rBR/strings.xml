@@ -21,7 +21,5 @@
     <string name="sync_status_bringing_data">Trazendo seus dados\u2026</string>
     <string name="sync_status_all_set">Tudo pronto</string>
     <string name="sync_status_failed">Ainda não deu para trazer todos os seus dados. Vamos continuar tentando.</string>
-    <string name="notification_watch_connected_title">%1$s conectado à sua conta</string>
-    <string name="notification_watch_connected_message">Seu plano de leitura já aparece no relógio.</string>
     <string name="notification_watch_channel">Relógio</string>
 </resources>

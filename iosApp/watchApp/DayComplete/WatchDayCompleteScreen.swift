@@ -28,30 +28,24 @@ private struct WatchDayCompleteView: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 2) {
-                Image(systemName: "checkmark")
-                    .font(.title2.bold())
-                    .foregroundStyle(contrast == .increased ? .black : .white)
-                    .frame(width: 52, height: 52)
-                    .background(.tint, in: .circle)
-                    .padding(.bottom, 6)
-                    .accessibilityHidden(true)
-                if state.timing == .onTime {
-                    WatchKicker(text: WatchText.text("day_complete_kicker"))
-                }
-                Text(title)
-                    .font(.headline)
-                if state.streakDays > 0 {
-                    WatchStreakLabel(days: Int(state.streakDays))
-                        .padding(.top, 6)
-                }
+        WatchCenteredPage {
+            Image(systemName: "checkmark")
+                .font(.title2.bold())
+                .foregroundStyle(contrast == .increased ? .black : .white)
+                .frame(width: 52, height: 52)
+                .background(.tint, in: .circle)
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            if state.timing == .onTime {
+                WatchKicker(text: WatchText.text("day_complete_kicker"))
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
+            Text(title)
+                .font(.headline)
+            if state.streakDays > 0 {
+                WatchStreakLabel(days: Int(state.streakDays))
+                    .padding(.top, 6)
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .defaultScrollAnchor(.center)
     }
 
     private var title: String {

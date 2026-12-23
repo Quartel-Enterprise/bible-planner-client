@@ -24,6 +24,11 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             ReadingReminderResponses.shared.handle(response: response, onComplete: completionHandler)
             return
         }
+        if WatchConnectedResponses.shared.isWatchConnected(response: response) {
+            WatchConnectedResponses.shared.handle()
+            completionHandler()
+            return
+        }
         #endif
         NotificationTapRouter.shared.routeToBibleVersions(notificationId: response.notification.request.identifier)
         completionHandler()

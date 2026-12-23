@@ -16,6 +16,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.devices)
+            implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.supabase)
             implementation(projects.core.user)
             implementation(projects.core.utils)

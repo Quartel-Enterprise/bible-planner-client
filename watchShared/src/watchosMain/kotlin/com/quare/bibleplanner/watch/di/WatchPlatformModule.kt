@@ -8,8 +8,13 @@ import com.quare.bibleplanner.core.provider.language.di.appleLanguageProviderMod
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
 import com.quare.bibleplanner.watch.audio.WatchosAudioOutput
+import com.quare.bibleplanner.watch.phone.OpenOnIphone
+import com.quare.bibleplanner.watch.phone.PairedIphone
+import com.quare.bibleplanner.watch.phone.RequestIphoneApproval
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -21,6 +26,7 @@ internal val watchPlatformModule: Module = module {
     // Why: the watch app links no Firebase Analytics nor Crashlytics, so its events and reports go nowhere.
     single<AnalyticsService> { SilentAnalyticsService }
     single<CrashReporter> { SilentCrashReporter }
-    // Why: no Apple Watch screen opens anything on the iPhone yet, but Today's presenter can't be built without it.
-    single<OpenOnPhone> { OpenOnPhone { false } }
+    singleOf(::PairedIphone)
+    factoryOf(::RequestIphoneApproval).bind<RequestPhoneApproval>()
+    factoryOf(::OpenOnIphone).bind<OpenOnPhone>()
 }

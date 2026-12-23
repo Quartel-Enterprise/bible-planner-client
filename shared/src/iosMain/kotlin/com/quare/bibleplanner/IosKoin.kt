@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadi
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingReminderScheduler
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigDataSource
+import com.quare.bibleplanner.core.watchlink.di.pairedWatchModule
+import com.quare.bibleplanner.core.watchlink.domain.WatchConnectedNotifier
 import com.quare.bibleplanner.di.initializeKoin
 import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
@@ -29,6 +31,9 @@ import com.quare.bibleplanner.notification.IosReadingReminderNotifications
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
+import com.quare.bibleplanner.watch.IosWatchConnectedNotifier
+import com.quare.bibleplanner.watch.PairedAppleWatchListener
+import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
 import com.quare.bibleplanner.worker.IosBibleVersionDownloaderFacade
 import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
 import com.quare.bibleplanner.worker.IosEpisodeDownloadKeeper
@@ -72,6 +77,16 @@ fun initializeKoinForIos(
                     single { downloadLiveActivity }
                     single<AppCheckTokenProvider> { appCheckTokenProvider }
                     singleOf(::IosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
+                    includes(pairedWatchModule)
+                    singleOf(::IosWatchConnectedNotifier).bind<WatchConnectedNotifier>()
+                    singleOf(::WatchPhoneLinkOpener)
+                    single {
+                        PairedAppleWatchListener(
+                            answerPairedWatch = inject(),
+                            watchPhoneLinkOpener = inject(),
+                            applicationScope = get(),
+                        )
+                    }
                     singleOf(::IosReadingReminderNotifications).bind<PlannedReadingNotifications>()
                     single {
                         PlannedReadingReminderScheduler(
@@ -97,6 +112,8 @@ fun initializeKoinForIos(
         IosEpisodeDownloadKeeper.startResumingInterruptedDownloads(KoinPlatform.getKoin().get())
         configureRevenueCat(isDebug = Platform.isDebugBinary)
         crashReporter.configure(isDebug = Platform.isDebugBinary)
+        // Why: a message may already be waiting, and answering it can fail.
+        KoinPlatform.getKoin().get<PairedAppleWatchListener>().start()
         isInitialized = true
     } catch (e: Exception) {
         Logger.e(e) { "Error initializing Koin for iOS" }

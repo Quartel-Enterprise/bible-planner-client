@@ -7,6 +7,8 @@ struct WatchTodayScreen: View {
     let onOpenDay: (PlanDayLocationModel) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
 
+    @State private var openOnIphoneResult: WatchOpenOnIphoneResult?
+
     var body: some View {
         WatchPresenterView(
             isVisible: isVisible,
@@ -15,12 +17,15 @@ struct WatchTodayScreen: View {
         ) { uiState, presenter in
             WatchTodayView(uiState: uiState, onEvent: presenter.onEvent)
         }
+        .openOnIphoneResult($openOnIphoneResult)
     }
 
     private func handle(_ action: any WatchTodayUiAction) {
         switch action {
         case let action as WatchTodayUiActionOpenDay: onOpenDay(action.day)
         case let action as WatchTodayUiActionShowDayComplete: onDayComplete(action.day)
+        case let action as WatchTodayUiActionShowOpenOnPhoneResult:
+            openOnIphoneResult = WatchOpenOnIphoneResult(isOpened: action.isOpened, note: "plan_on_iphone")
         default: break
         }
     }
@@ -107,7 +112,11 @@ private struct WatchTodayView: View {
     }
 
     private func planDone(_ state: WatchTodayUiStatePlanDone) -> some View {
-        WatchTextPage {
+        WatchButtonPage(
+            buttonText: WatchText.text("read_on_iphone"),
+            emphasis: .secondary,
+            onButtonClick: { onEvent(WatchTodayUiEventOnOpenOnPhoneClick.shared) }
+        ) {
             offlineLabel(queuedMarks: state.queuedMarks)
             Image(systemName: "trophy")
                 .font(.title2)

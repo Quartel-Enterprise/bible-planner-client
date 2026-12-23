@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
@@ -31,6 +33,7 @@ internal class WatchModulesTest {
     private val watchPlatformTypes: List<KClass<*>> = listOf(
         LanguageProvider::class,
         OpenOnPhone::class,
+        RequestPhoneApproval::class,
         RoomDatabase.Builder::class,
         WatchAudioOutput::class,
     )
@@ -75,6 +78,7 @@ internal class WatchModulesTest {
         // Given
         val presenters = listOf(
             WatchTodayPresenter::class,
+            WatchConnectPresenter::class,
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,
             WatchGlancePresenter::class,

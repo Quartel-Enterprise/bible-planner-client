@@ -68,5 +68,21 @@
 			<string>%1$ld días restantes</string>
 		</dict>
 	</dict>
+	<key>code_valid_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Válido por %1$ld minuto</string>
+			<key>other</key>
+			<string>Válido por %1$ld minutos</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

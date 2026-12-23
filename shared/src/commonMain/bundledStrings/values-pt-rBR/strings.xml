@@ -7,4 +7,6 @@
     <string name="notification_reading_reminder_text">%1$s · Dia %2$d de %3$d</string>
     <string name="notification_reading_reminder_mark_read">Marcar como lido</string>
     <string name="notification_reading_reminder_read_now">Ler agora</string>
+    <string name="notification_watch_connected_title">%1$s conectado à sua conta</string>
+    <string name="notification_watch_connected_message">Seu plano de leitura já aparece no relógio.</string>
 </resources>

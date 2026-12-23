@@ -14,13 +14,13 @@ Platform tap-routing glue, not a ViewModel:
 
 - The reading reminder: `core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/OpenReminderDayUseCase.kt`, called on Android by `MainActivity.handleReadingReminder` and on iOS by `shared/src/iosMain/kotlin/com/quare/bibleplanner/notification/ReadingReminderResponses.kt`
 - Android: `shared/src/androidMain/kotlin/com/quare/bibleplanner/MainActivity.kt` — `handleNotificationIntent` (checks the `EXTRA_NAVIGATE_TO_BIBLE_VERSIONS` extra, sends `BibleVersionSelectorRoute` on the `Navigator`; `WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED` only opens the app)
-- iOS and macOS: `iosApp/iosApp/NotificationDelegate.swift` (shared by the iOS and macOS apps) — `didReceive` → `NotificationTapRouter.routeToBibleVersions()` (`shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/NotificationTapRouter.kt`)
+- iOS and macOS: `iosApp/iosApp/NotificationDelegate.swift` (shared by the iOS and macOS apps) — `didReceive` → `NotificationTapRouter.routeToBibleVersions()` (`shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/NotificationTapRouter.kt`). On iOS the watch notice goes to `shared/src/iosMain/kotlin/com/quare/bibleplanner/watch/WatchConnectedResponses.kt`, which only logs it
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `type` | string | `version_download_complete` | Notification type: `reading_reminder`, `version_download_complete`, or `version_download_error` for a failed download's notification on iOS and macOS (Android logs every download tap as `version_download_complete`), or `watch_connected` on Android |
+| `type` | string | `version_download_complete` | Notification type: `reading_reminder`, `version_download_complete`, or `version_download_error` for a failed download's notification on iOS and macOS (Android logs every download tap as `version_download_complete`), or `watch_connected` on Android and iOS |
 
 ## Notes
 
