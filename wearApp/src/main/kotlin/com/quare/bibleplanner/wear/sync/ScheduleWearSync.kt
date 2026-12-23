@@ -12,13 +12,6 @@ internal class ScheduleWearSync(
      * failed. A running sync cut short loses nothing: what the server didn't confirm stays pending for this one.
      */
     override fun invoke() {
-        context.enqueueWearSync(
-            workName = WORK_NAME,
-            policy = ExistingWorkPolicy.REPLACE,
-        )
-    }
-
-    private companion object {
-        const val WORK_NAME = "wear_sync"
+        context.enqueueWearSync(ExistingWorkPolicy.REPLACE)
     }
 }

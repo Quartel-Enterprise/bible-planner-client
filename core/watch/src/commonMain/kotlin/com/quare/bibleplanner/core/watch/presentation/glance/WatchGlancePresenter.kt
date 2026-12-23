@@ -54,14 +54,17 @@ class WatchGlancePresenter internal constructor(
     }
 
     /*
-     * Why: a second quick tap waits for the first, and then finds the day read. A mark that fails still lets the Tile
-     * be drawn, with the day still to read.
+     * Why: it answers what to draw too, so a session still being renewed is waited for once, not twice. A second quick
+     * tap waits for the first, and then finds the day read. A mark that fails still lets the Tile be drawn.
      */
-    suspend fun markAsRead(day: PlanDayLocationModel) {
+    suspend fun loadUiStateAfterMarking(day: PlanDayLocationModel): WatchGlanceUiState {
+        if (isKnownSignedOut()) return WatchGlanceUiState.NotConnected
         markMutex.withLock {
             suspendRunCatching { markIfStillDue(day) }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to mark the day as read from a glance" } }
         }
+        syncStaleWatchData()
+        return WatchGlanceUiState.Connected(loadToday())
     }
 
     /*
@@ -74,7 +77,7 @@ class WatchGlancePresenter internal constructor(
 
     // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
     private suspend fun markIfStillDue(day: PlanDayLocationModel) {
-        if (isKnownSignedOut() || (loadToday() as? WatchTodayUiState.Reading)?.day != day) return
+        if ((loadToday() as? WatchTodayUiState.Reading)?.day != day) return
         updateDayReadStatus(
             weekNumber = day.weekNumber,
             dayNumber = day.dayNumber,

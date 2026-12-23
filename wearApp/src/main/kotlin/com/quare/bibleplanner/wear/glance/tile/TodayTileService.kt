@@ -42,8 +42,9 @@ class TodayTileService :
     }
 
     override suspend fun MaterialScope.tileResponse(requestParams: TileRequest): Tile {
-        findNewMarkedDay(requestParams.currentState.lastClickableId)?.let { day -> presenter.markAsRead(day) }
-        val content = presenter.loadUiState().toTileContent(resources)
+        val markedDay = findNewMarkedDay(requestParams.currentState.lastClickableId)
+        val uiState = if (markedDay == null) presenter.loadUiState() else presenter.loadUiStateAfterMarking(markedDay)
+        val content = uiState.toTileContent(resources)
         val now = ZonedDateTime.now()
         return Tile
             .Builder()
