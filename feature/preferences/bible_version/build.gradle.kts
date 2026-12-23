@@ -35,9 +35,6 @@ kotlin {
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
 
-            // Serialization
-            implementation(libs.kotlinx.serialization.json)
-
             // Kermit
             implementation(libs.kermit)
 

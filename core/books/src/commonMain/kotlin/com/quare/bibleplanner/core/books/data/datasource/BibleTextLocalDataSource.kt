@@ -16,6 +16,14 @@ class BibleTextLocalDataSource(
             chapterIds = chapterIds,
         ).toSet()
 
+    suspend fun isChapterStored(
+        versionId: String,
+        chapterId: Long,
+    ): Boolean = verseDao.countVersesByChapterAndVersion(
+        chapterId = chapterId,
+        versionId = versionId,
+    ) > 0
+
     /*
      * Why: takes every chapter at hand in one write, because every write wakes every screen observing the
      * Bible tables and saving chapter by chapter made the app stutter during downloads. The verses the app

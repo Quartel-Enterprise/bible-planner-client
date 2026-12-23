@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
+import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
@@ -10,7 +11,6 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.supabase.testing.StorageServer
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryChapterDao
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryVerseDao
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,49 +138,6 @@ internal class DownloadChaptersUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a chapter that fails twice WHEN downloading the book THEN retries it`() = runTest {
-        // Given
-        prepareScenario(failuresBeforeSuccessByPath = mapOf(CHAPTER_ONE_PATH to 2))
-
-        // When
-        val result = useCase(
-            versionId = VERSION_ID,
-            bookId = BookId.GEN,
-            contentVersion = NO_CONTENT_VERSION,
-        )
-
-        // Then
-        assertTrue(result.isSuccess)
-        assertEquals(
-            expected = 3,
-            actual = server.requestedPaths.count { it == CHAPTER_ONE_PATH },
-        )
-    }
-
-    @Test
-    fun `GIVEN a rate-limited chapter WHEN downloading the book THEN retries it`() = runTest {
-        // Given
-        prepareScenario(
-            failuresBeforeSuccessByPath = mapOf(CHAPTER_ONE_PATH to 2),
-            failureStatus = HttpStatusCode.TooManyRequests,
-        )
-
-        // When
-        val result = useCase(
-            versionId = VERSION_ID,
-            bookId = BookId.GEN,
-            contentVersion = NO_CONTENT_VERSION,
-        )
-
-        // Then
-        assertTrue(result.isSuccess)
-        assertEquals(
-            expected = 3,
-            actual = server.requestedPaths.count { it == CHAPTER_ONE_PATH },
-        )
-    }
-
-    @Test
     fun `GIVEN a chapter that never downloads WHEN downloading the book THEN fails but keeps the others`() = runTest {
         // Given
         prepareScenario(failuresBeforeSuccessByPath = mapOf(CHAPTER_TWO_PATH to MAX_DOWNLOAD_ATTEMPTS))
@@ -296,50 +253,6 @@ internal class DownloadChaptersUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a missing chapter file WHEN downloading the book THEN asks for it only once`() = runTest {
-        // Given
-        prepareScenario(files = mapOf(CHAPTER_ONE_PATH to CHAPTER_ONE_JSON))
-
-        // When
-        val result = useCase(
-            versionId = VERSION_ID,
-            bookId = BookId.GEN,
-            contentVersion = NO_CONTENT_VERSION,
-        )
-
-        // Then
-        assertTrue(result.isFailure)
-        assertEquals(
-            expected = 1,
-            actual = server.requestedPaths.count { it == CHAPTER_TWO_PATH },
-        )
-    }
-
-    @Test
-    fun `GIVEN a book file that fails once WHEN downloading the book THEN retries it instead of the chapters`() =
-        runTest {
-            // Given
-            prepareScenario(
-                files = mapOf(BOOK_PATH to BOOK_JSON),
-                failuresBeforeSuccessByPath = mapOf(BOOK_PATH to 1),
-            )
-
-            // When
-            val result = useCase(
-                versionId = VERSION_ID,
-                bookId = BookId.GEN,
-                contentVersion = CONTENT_VERSION,
-            )
-
-            // Then
-            assertTrue(result.isSuccess)
-            assertEquals(
-                expected = listOf(BOOK_PATH, BOOK_PATH),
-                actual = server.requestedPaths,
-            )
-        }
-
-    @Test
     fun `GIVEN a book file missing a chapter WHEN downloading the book THEN downloads that chapter alone`() = runTest {
         // Given
         prepareScenario(
@@ -390,13 +303,11 @@ internal class DownloadChaptersUseCaseTest {
             CHAPTER_TWO_PATH to CHAPTER_TWO_JSON,
         ),
         failuresBeforeSuccessByPath: Map<String, Int> = emptyMap(),
-        failureStatus: HttpStatusCode = HttpStatusCode.InternalServerError,
         downloadedChapterIds: List<Long> = listOf(3L),
     ) {
         server = StorageServer(
             filesByPath = files,
             failuresBeforeSuccessByPath = failuresBeforeSuccessByPath,
-            failureStatus = failureStatus,
         )
         verseDao = InMemoryVerseDao(
             verses = verses,
@@ -404,10 +315,12 @@ internal class DownloadChaptersUseCaseTest {
         )
         useCase = DownloadChaptersUseCase(
             chapterDao = InMemoryChapterDao(chapters),
-            bibleTextLocalDataSource = BibleTextLocalDataSource(verseDao),
-            bibleTextRemoteDataSource = BibleTextRemoteDataSource(
-                supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
-                bucketApi = server.bucketApi,
+            bibleTextRepository = BibleTextRepositoryImpl(
+                localDataSource = BibleTextLocalDataSource(verseDao),
+                remoteDataSource = BibleTextRemoteDataSource(
+                    supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
+                    bucketApi = server.bucketApi,
+                ),
             ),
         )
     }

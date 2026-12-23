@@ -131,6 +131,29 @@ internal class BibleTextRemoteDataSourceTest {
     }
 
     @Test
+    fun `GIVEN a book file that fails once WHEN fetching the book THEN asks for it again`() = runTest {
+        // Given
+        server = StorageServer(
+            filesByPath = mapOf(BOOK_PATH to BOOK_JSON),
+            failuresBeforeSuccessByPath = mapOf(BOOK_PATH to 1),
+        )
+        prepareScenario(server.bucketApi)
+
+        // When
+        val book = fetchBook()
+
+        // Then
+        assertEquals(
+            expected = SyncBookDto(chapters = listOf(chapterText)),
+            actual = book,
+        )
+        assertEquals(
+            expected = listOf(BOOK_PATH, BOOK_PATH),
+            actual = server.requestedPaths,
+        )
+    }
+
+    @Test
     fun `GIVEN a connection that drops once WHEN fetching the chapter THEN asks again`() = runTest {
         // Given
         val bucketApi = DroppingBucketApi(failuresBeforeSuccess = 1)
@@ -213,7 +236,7 @@ internal class BibleTextRemoteDataSourceTest {
             // When
             repeat(BURST_SIZE) {
                 backgroundScope.launch {
-                    fetchChapter()
+                    fetchChapter(isWholeVersion = true)
                     completedDownloads += 1
                 }
                 backgroundScope.launch {
@@ -228,11 +251,11 @@ internal class BibleTextRemoteDataSourceTest {
 
             // Then
             assertEquals(
-                expected = MAX_CONCURRENT_DOWNLOADS,
+                expected = MAX_WHOLE_VERSION_REQUESTS,
                 actual = requestsBeforeAnyAnswer,
             )
             assertEquals(
-                expected = MAX_CONCURRENT_DOWNLOADS,
+                expected = MAX_WHOLE_VERSION_REQUESTS,
                 actual = bucketApi.maxActiveRequests,
             )
             assertEquals(
@@ -241,10 +264,33 @@ internal class BibleTextRemoteDataSourceTest {
             )
         }
 
-    private suspend fun fetchChapter(): SyncChapterDto = dataSource.fetchChapter(
+    @Test
+    fun `GIVEN a whole version taking every request it may WHEN fetching a single chapter THEN asks for it at once`() =
+        runTest {
+            // Given
+            val bucketApi = GatedBucketApi()
+            prepareScenario(bucketApi)
+            repeat(BURST_SIZE) {
+                backgroundScope.launch { fetchChapter(isWholeVersion = true) }
+            }
+            runCurrent()
+
+            // When
+            backgroundScope.launch { fetchChapter(isWholeVersion = false) }
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = MAX_WHOLE_VERSION_REQUESTS + 1,
+                actual = bucketApi.activeRequests,
+            )
+        }
+
+    private suspend fun fetchChapter(isWholeVersion: Boolean = false): SyncChapterDto = dataSource.fetchChapter(
         versionId = VERSION_ID,
         bookId = BookId.GEN,
         chapterNumber = 1,
+        isWholeVersion = isWholeVersion,
     )
 
     private suspend fun fetchBook(): SyncBookDto = dataSource.fetchBook(
@@ -278,7 +324,7 @@ internal class BibleTextRemoteDataSourceTest {
         const val CHAPTER_PATH = "bible/ACF/Gn/1.json"
         const val CONTENT_VERSION = "1.1.0"
         const val BURST_SIZE = 40
-        const val MAX_CONCURRENT_DOWNLOADS = 24
+        const val MAX_WHOLE_VERSION_REQUESTS = 20
         const val MAX_DOWNLOAD_ATTEMPTS = 3
     }
 }

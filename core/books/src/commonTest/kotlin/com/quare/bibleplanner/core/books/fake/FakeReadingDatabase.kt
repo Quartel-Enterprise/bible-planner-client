@@ -314,11 +314,22 @@ internal class FakeReadingDatabase {
                 .distinct()
         }
 
+        override suspend fun countVersesByChapterAndVersion(
+            chapterId: Long,
+            versionId: String,
+        ): Int {
+            val verseIds = verses.filter { it.chapterId == chapterId }.map { it.id }
+            return verseTexts.count { it.bibleVersionId == versionId && it.verseId in verseIds }
+        }
+
         override suspend fun upsertVerseTexts(verseTexts: List<VerseTextEntity>) {
             verseTexts.forEach { text ->
                 check(verses.any { it.id == text.verseId } && isVersionStored(text.bibleVersionId)) {
                     "FOREIGN KEY constraint failed"
                 }
+            }
+            this@FakeReadingDatabase.verseTexts.removeAll { stored ->
+                verseTexts.any { it.verseId == stored.verseId && it.bibleVersionId == stored.bibleVersionId }
             }
             this@FakeReadingDatabase.verseTexts += verseTexts
             touch()

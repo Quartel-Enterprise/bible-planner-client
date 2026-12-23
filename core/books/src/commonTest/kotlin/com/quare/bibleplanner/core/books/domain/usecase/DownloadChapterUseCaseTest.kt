@@ -3,6 +3,9 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
+import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
+import com.quare.bibleplanner.core.books.domain.model.VersionModel
+import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
 import com.quare.bibleplanner.core.books.fake.RecordingBibleVersionDao
@@ -14,10 +17,14 @@ import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.supabase.testing.StorageServer
+import com.quare.bibleplanner.core.utils.locale.Language
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.storage.DownloadOptionBuilder
 import io.ktor.client.request.HttpRequestBuilder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -30,6 +37,14 @@ internal class DownloadChapterUseCaseTest {
         bibleVersionId = ACF,
         bookId = BookId.GEN,
         chapterNumber = 1,
+    )
+    private val listedAcf = VersionModel(
+        id = ACF,
+        name = "Almeida Corrigida Fiel",
+        version = "1.0.0",
+        language = Language.PORTUGUESE_BRAZIL,
+        chapters = 1189,
+        size = null,
     )
     private lateinit var useCase: DownloadChapterUseCase
     private lateinit var database: FakeReadingDatabase
@@ -195,6 +210,56 @@ internal class DownloadChapterUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a fresh install offline WHEN downloading a chapter THEN fails with the connection error`() = runTest {
+        // Given
+        prepareScenario(
+            storedVersions = emptyList(),
+            listedVersions = Result.failure(
+                HttpRequestException(
+                    message = "offline",
+                    request = HttpRequestBuilder(),
+                ),
+            ),
+        )
+
+        // When
+        val result = useCase(genesisOne)
+
+        // Then
+        assertIs<HttpRequestException>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `GIVEN two callers after the same chapter WHEN both download it THEN asks for it once and both succeed`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            val results = List(2) { async { useCase(genesisOne) } }.awaitAll()
+
+            // Then
+            assertTrue(results.all { it.isSuccess })
+            assertEquals(
+                expected = listOf(CHAPTER_ONE_PATH),
+                actual = server.requestedPaths,
+            )
+        }
+
+    @Test
+    fun `GIVEN a file with another chapter WHEN downloading the chapter THEN fails and stores nothing`() = runTest {
+        // Given
+        prepareScenario(chapterFile = """{"chapter":2,"verses":[{"number":1,"text":"Another chapter"}]}""")
+
+        // When
+        val result = useCase(genesisOne)
+
+        // Then
+        assertTrue(result.isFailure)
+        assertTrue(database.verseTexts.isEmpty())
+    }
+
+    @Test
     fun `GIVEN no connection WHEN downloading a missing chapter THEN fails and stores nothing`() = runTest {
         // Given
         prepareScenario(
@@ -313,6 +378,7 @@ internal class DownloadChapterUseCaseTest {
                 status = DownloadStatus.NOT_STARTED,
             )
         },
+        listedVersions: Result<List<VersionModel>> = Result.success(listOf(listedAcf)),
         chapterFile: String = CHAPTER_ONE_JSON,
         failuresBeforeSuccess: Int = 0,
         downloadError: Exception? = null,
@@ -328,22 +394,19 @@ internal class DownloadChapterUseCaseTest {
         )
         useCase = DownloadChapterUseCase(
             initializeBooksIfNeeded = InitializeBooksIfNeededUseCase(SeedingBooksRepository(database)),
-            initializeBibleVersions = {
-                if (bibleVersionDao.getVersionById(ACF) == null) {
-                    bibleVersionDao.insertVersion(
-                        version(
-                            id = ACF,
-                            status = DownloadStatus.NOT_STARTED,
-                        ),
-                    )
-                }
-            },
+            syncBibleVersions = SyncBibleVersionsUseCase(
+                bibleVersionDao = bibleVersionDao,
+                verseDao = database.verseDao,
+            ),
+            bibleVersionRepository = ListedVersionsRepository(listedVersions),
             getChapterId = GetChapterIdUseCase(database.chapterDao),
             bibleVersionDao = bibleVersionDao,
-            bibleTextLocalDataSource = BibleTextLocalDataSource(database.verseDao),
-            bibleTextRemoteDataSource = BibleTextRemoteDataSource(
-                supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
-                bucketApi = downloadError?.let(::FailingBucketApi) ?: server.bucketApi,
+            bibleTextRepository = BibleTextRepositoryImpl(
+                localDataSource = BibleTextLocalDataSource(database.verseDao),
+                remoteDataSource = BibleTextRemoteDataSource(
+                    supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
+                    bucketApi = downloadError?.let(::FailingBucketApi) ?: server.bucketApi,
+                ),
             ),
         )
     }
@@ -382,4 +445,12 @@ private class FailingBucketApi(
         path: String,
         options: DownloadOptionBuilder.() -> Unit,
     ): ByteArray = throw error
+}
+
+private class ListedVersionsRepository(
+    private val versions: Result<List<VersionModel>>,
+) : BibleVersionRepository {
+    override suspend fun getVersions(forceRefresh: Boolean): Result<List<VersionModel>> = versions
+
+    override fun observeVersions(): Flow<List<VersionModel>> = error("Unexpected call")
 }

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
+import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
@@ -108,10 +109,12 @@ internal class DownloadBooksInParallelUseCaseTest {
                         ),
                     ) + otherBooksChapters,
                 ),
-                bibleTextLocalDataSource = BibleTextLocalDataSource(verseDao),
-                bibleTextRemoteDataSource = BibleTextRemoteDataSource(
-                    supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
-                    bucketApi = StorageServer(filesByPath = files).bucketApi,
+                bibleTextRepository = BibleTextRepositoryImpl(
+                    localDataSource = BibleTextLocalDataSource(verseDao),
+                    remoteDataSource = BibleTextRemoteDataSource(
+                        supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
+                        bucketApi = StorageServer(filesByPath = files).bucketApi,
+                    ),
                 ),
             ),
         )

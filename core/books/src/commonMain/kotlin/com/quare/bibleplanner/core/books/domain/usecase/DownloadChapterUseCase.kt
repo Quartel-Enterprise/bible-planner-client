@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
 import co.touchlab.kermit.Logger
-import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
-import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
+import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
+import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -13,11 +13,11 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
  */
 internal class DownloadChapterUseCase(
     private val initializeBooksIfNeeded: InitializeBooksIfNeededUseCase,
-    private val initializeBibleVersions: InitializeBibleVersionsUseCase,
+    private val syncBibleVersions: SyncBibleVersionsUseCase,
     private val getChapterId: GetChapterIdUseCase,
     private val bibleVersionDao: BibleVersionDao,
-    private val bibleTextLocalDataSource: BibleTextLocalDataSource,
-    private val bibleTextRemoteDataSource: BibleTextRemoteDataSource,
+    private val bibleVersionRepository: BibleVersionRepository,
+    private val bibleTextRepository: BibleTextRepository,
 ) : DownloadChapter {
     override suspend fun invoke(chapter: ChapterRef): Result<Unit> = suspendRunCatching {
         // Why: a text is stored against its verse's row, which a first launch may still be inserting.
@@ -28,39 +28,20 @@ internal class DownloadChapterUseCase(
                 chapterNumber = chapter.chapterNumber,
             ),
         ) { "${chapter.bookId} has no chapter ${chapter.chapterNumber}" }
-        val storedChapterIds = bibleTextLocalDataSource.getStoredChapterIds(
-            versionId = chapter.bibleVersionId,
-            chapterIds = listOf(chapterId),
-        )
-        if (chapterId !in storedChapterIds) {
-            download(
-                chapter = chapter,
-                chapterId = chapterId,
-            )
-        }
-    }.onFailure { Logger.e(it) { "Error downloading $chapter" } }
-
-    private suspend fun download(
-        chapter: ChapterRef,
-        chapterId: Long,
-    ) {
         requireVersionRow(chapter.bibleVersionId)
-        val chapterText = bibleTextRemoteDataSource.fetchChapter(
+        bibleTextRepository.downloadChapterIfMissing(
             versionId = chapter.bibleVersionId,
             bookId = chapter.bookId,
             chapterNumber = chapter.chapterNumber,
+            chapterId = chapterId,
         )
-        val storedTexts = bibleTextLocalDataSource.saveChapters(
-            versionId = chapter.bibleVersionId,
-            chaptersById = mapOf(chapterId to chapterText),
-        )
-        check(storedTexts > 0) { "$chapter came with no verse the app knows" }
-    }
+    }.onFailure { Logger.e(it) { "Error downloading $chapter" } }
 
     // Why: verse texts reference their version's row, which only exists once the version list was read.
     private suspend fun requireVersionRow(versionId: String) {
         if (bibleVersionDao.getVersionById(versionId) == null) {
-            initializeBibleVersions()
+            // Why: throws the list's own error, so a caller can tell no connection from a version that doesn't exist.
+            syncBibleVersions(bibleVersionRepository.getVersions(forceRefresh = false).getOrThrow())
             checkNotNull(bibleVersionDao.getVersionById(versionId)) { "Version $versionId not found" }
         }
     }

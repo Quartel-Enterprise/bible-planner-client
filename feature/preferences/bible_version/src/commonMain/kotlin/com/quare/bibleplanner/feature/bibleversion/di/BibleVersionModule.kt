@@ -21,7 +21,6 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpda
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
-import kotlinx.serialization.json.Json
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -29,12 +28,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val bibleVersionModule = module {
-    single {
-        Json {
-            ignoreUnknownKeys = true
-        }
-    }
-
     factoryOf(::GetBibleVersionsByLanguageUseCase)
     singleOf(::DownloadBibleUseCase)
     factoryOf(::GetNewTestamentIdsUseCase)

@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-// Why: one instance for the whole app, so its request limit covers a version download and single chapters together.
+// Why: one instance for the whole app, so its request limits cover every download running at the same time.
 class BibleTextRemoteDataSource(
     private val supabaseBookAbbreviationMapper: SupabaseBookAbbreviationMapper,
     private val bucketApi: BucketApi,
@@ -25,7 +25,10 @@ class BibleTextRemoteDataSource(
         ignoreUnknownKeys = true
         explicitNulls = false
     }
-    private val downloadSemaphore = Semaphore(permits = MAX_CONCURRENT_DOWNLOADS)
+
+    // Why: apart, so the chapter someone is waiting for doesn't queue behind the hundreds of a whole version.
+    private val wholeVersionSemaphore = Semaphore(permits = MAX_WHOLE_VERSION_REQUESTS)
+    private val singleChapterSemaphore = Semaphore(permits = MAX_SINGLE_CHAPTER_REQUESTS)
     private val retryDelay: Duration = 2.seconds
     private val clientErrorStatusCodes = 400..499
 
@@ -36,26 +39,38 @@ class BibleTextRemoteDataSource(
         contentVersion: String,
     ): SyncBookDto {
         val fileName = "${getVersionPath(versionId)}/books/$contentVersion/${getBookDirectory(bookId)}.json"
-        return json.decodeFromString(downloadBytes(fileName).decodeToString())
+        val bytes = downloadBytes(
+            fileName = fileName,
+            semaphore = wholeVersionSemaphore,
+        )
+        return json.decodeFromString(bytes.decodeToString())
     }
 
     suspend fun fetchChapter(
         versionId: String,
         bookId: BookId,
         chapterNumber: Int,
+        isWholeVersion: Boolean,
     ): SyncChapterDto {
         val fileName = "${getVersionPath(versionId)}/${getBookDirectory(bookId)}/$chapterNumber.json"
-        return json.decodeFromString(downloadBytes(fileName).decodeToString())
+        val bytes = downloadBytes(
+            fileName = fileName,
+            semaphore = if (isWholeVersion) wholeVersionSemaphore else singleChapterSemaphore,
+        )
+        return json.decodeFromString(bytes.decodeToString())
     }
 
     private fun getVersionPath(versionId: String): String = "bible/${versionId.uppercase()}"
 
     private fun getBookDirectory(bookId: BookId): String = supabaseBookAbbreviationMapper.map(bookId)
 
-    private suspend fun downloadBytes(fileName: String): ByteArray {
+    private suspend fun downloadBytes(
+        fileName: String,
+        semaphore: Semaphore,
+    ): ByteArray {
         repeat(MAX_DOWNLOAD_ATTEMPTS - 1) {
             suspendRunCatching {
-                downloadSemaphore.withPermit { bucketApi.downloadPublic(fileName) }
+                semaphore.withPermit { bucketApi.downloadPublic(fileName) }
             }.onSuccess { bytes -> return bytes }
                 .onFailure { throwable ->
                     if (!throwable.isRetryable()) throw throwable
@@ -63,7 +78,7 @@ class BibleTextRemoteDataSource(
                 }
             delay(retryDelay)
         }
-        return downloadSemaphore.withPermit { bucketApi.downloadPublic(fileName) }
+        return semaphore.withPermit { bucketApi.downloadPublic(fileName) }
     }
 
     /*
@@ -76,12 +91,13 @@ class BibleTextRemoteDataSource(
 
     private companion object {
         /*
-         * Why: kept below the HTTP client's per-host limit so other Supabase calls never queue behind a
+         * Why: 24 together, kept below the HTTP client's per-host limit so other Supabase calls never queue behind a
          * download burst. Only the chapter files feel it now: they are served with no-cache, so every
          * request reaches the Storage server, and in production this many from a few devices at once
          * exhausted its connection pool and drew 429s. Book files take one request per book instead.
          */
-        const val MAX_CONCURRENT_DOWNLOADS = 24
+        const val MAX_WHOLE_VERSION_REQUESTS = 20
+        const val MAX_SINGLE_CHAPTER_REQUESTS = 4
         const val MAX_DOWNLOAD_ATTEMPTS = 3
     }
 }
