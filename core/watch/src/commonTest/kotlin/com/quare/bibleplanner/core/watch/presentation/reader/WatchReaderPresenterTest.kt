@@ -683,6 +683,7 @@ internal class WatchReaderPresenterTest {
                 )
                 isDayCompletedByMark
             },
+            isWatchListeningActive = { _, _ -> false },
             trackEvent = { name, params -> trackedEvents += name to params },
             observeWatchPlan = { planFlow.filterNotNull() },
             booksRepository = booksRepository,

@@ -34,10 +34,11 @@ internal class WatchListeningUiStateMapper(
         is WatchListeningRequest.Blocked -> request.reason.toUiState(versionId)
 
         is WatchListeningRequest.Started -> listeningState.session?.let { session ->
+            val finishedChapter = session.finishedChapter
             when {
-                session.finishedChapter != null -> createFinished(
+                finishedChapter != null -> createFinished(
                     session = session,
-                    finishedChapter = session.finishedChapter,
+                    finishedChapter = finishedChapter,
                     listeningDay = listeningDay,
                 )
 
