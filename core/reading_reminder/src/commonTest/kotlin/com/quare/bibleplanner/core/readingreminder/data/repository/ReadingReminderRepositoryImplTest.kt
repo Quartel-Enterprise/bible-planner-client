@@ -9,12 +9,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadingReminderRepositoryImplTest {
@@ -26,7 +26,13 @@ internal class ReadingReminderRepositoryImplTest {
         hour = 21,
         minute = 45,
     )
-    private val changedAt = Instant.fromEpochMilliseconds(1_797_000_000_000)
+    private val changedAt = LocalDateTime(
+        year = 2026,
+        month = 12,
+        day = 10,
+        hour = 8,
+        minute = 5,
+    )
     private val settledDate = LocalDate(
         year = 2026,
         month = 12,
