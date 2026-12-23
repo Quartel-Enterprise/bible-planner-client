@@ -75,6 +75,10 @@ import org.koin.dsl.module
 import kotlin.time.TimeSource
 
 internal const val CACHE_MAX_BYTES = 300L * 1024 * 1024
+
+// Why: a watch has a few gigabytes for everything; this still keeps a week of readings.
+internal const val WATCH_CACHE_MAX_BYTES = 100L * 1024 * 1024
+
 internal const val CHAPTER_AUDIO_DIRECTORY = "chapter_audio"
 private const val LISTENING_SCOPE = "listeningScope"
 

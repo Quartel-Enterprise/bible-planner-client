@@ -15,9 +15,6 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-// Why: a watch has a few gigabytes for everything; this still keeps a week of readings.
-private const val WATCH_CACHE_MAX_BYTES = 100L * 1024 * 1024
-
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache(getMaxBytes = { if (isRunningOnWatch) WATCH_CACHE_MAX_BYTES else CACHE_MAX_BYTES })
     single { ChapterAudioCacheDirectory(Path(androidContext().cacheDir.path, CHAPTER_AUDIO_DIRECTORY)) }

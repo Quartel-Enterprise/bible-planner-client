@@ -11,39 +11,24 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.AVAudioSessionInterruptionNotification
-import platform.AVFAudio.AVAudioSessionInterruptionOptionKey
-import platform.AVFAudio.AVAudioSessionInterruptionOptionShouldResume
-import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
-import platform.AVFAudio.AVAudioSessionInterruptionTypeEnded
-import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionModeSpokenAudio
-import platform.AVFAudio.AVAudioSessionRouteChangeNotification
-import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
-import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
-import platform.Foundation.NSData
-import platform.Foundation.NSNotification
-import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSNumber
-import platform.Foundation.NSOperationQueue
-import platform.MediaPlayer.MPMediaItemArtwork
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskIdentifier
 import platform.UIKit.UIBackgroundTaskInvalid
-import platform.UIKit.UIImage
-import platform.darwin.NSObjectProtocol
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosListeningMediaSession : ListeningMediaSession {
-    private val nowPlayingControls = NowPlayingControls(createArtwork = ::createArtwork)
+    private val nowPlayingControls = NowPlayingControls(createArtwork = ::createNowPlayingArtwork)
     override val commands: Flow<ListeningRemoteCommand> = nowPlayingControls.commands
 
     private val interruptionChannel = Channel<AudioInterruptionModel>(Channel.UNLIMITED)
     override val interruptions: Flow<AudioInterruptionModel> = interruptionChannel.receiveAsFlow()
 
-    private val observers = mutableListOf<NSObjectProtocol>()
+    private val interruptionObserver = AudioSessionInterruptionObserver(
+        onInterruption = { interruption -> interruptionChannel.trySend(interruption) },
+    )
     private var isActive = false
 
     /*
@@ -67,7 +52,7 @@ internal class IosListeningMediaSession : ListeningMediaSession {
         }
         if (!isActive) {
             nowPlayingControls.registerCommands()
-            observeAudioSession(audioSession)
+            interruptionObserver.start()
             isActive = true
         }
         return true
@@ -84,8 +69,7 @@ internal class IosListeningMediaSession : ListeningMediaSession {
         nowPlayingControls.clear()
         if (!isActive) return
         isActive = false
-        observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
-        observers.clear()
+        interruptionObserver.stop()
         AVAudioSession.sharedInstance().setActive(
             active = false,
             withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation,
@@ -105,50 +89,6 @@ internal class IosListeningMediaSession : ListeningMediaSession {
         if (loadingTask == UIBackgroundTaskInvalid) return
         UIApplication.sharedApplication.endBackgroundTask(loadingTask)
         loadingTask = UIBackgroundTaskInvalid
-    }
-
-    private fun observeAudioSession(audioSession: AVAudioSession) {
-        observers += NSNotificationCenter.defaultCenter.addObserverForName(
-            name = AVAudioSessionInterruptionNotification,
-            `object` = audioSession,
-            queue = NSOperationQueue.mainQueue,
-            usingBlock = ::onInterruption,
-        )
-        observers += NSNotificationCenter.defaultCenter.addObserverForName(
-            name = AVAudioSessionRouteChangeNotification,
-            `object` = audioSession,
-            queue = NSOperationQueue.mainQueue,
-            usingBlock = ::onRouteChange,
-        )
-    }
-
-    private fun onInterruption(notification: NSNotification?) {
-        val userInfo = notification?.userInfo
-        val type = (userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue
-        val options = (userInfo?.get(AVAudioSessionInterruptionOptionKey) as? NSNumber)?.unsignedLongValue ?: 0u
-        val shouldResume = options and AVAudioSessionInterruptionOptionShouldResume != 0uL
-        when {
-            type == AVAudioSessionInterruptionTypeBegan -> interruptionChannel.trySend(AudioInterruptionModel.BEGAN)
-
-            type == AVAudioSessionInterruptionTypeEnded && shouldResume ->
-                interruptionChannel.trySend(AudioInterruptionModel.ENDED)
-        }
-    }
-
-    // Why: unplugging headphones or losing Bluetooth must pause instead of reading out loud.
-    private fun onRouteChange(notification: NSNotification?) {
-        val reason = (notification?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongValue
-        if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) {
-            interruptionChannel.trySend(AudioInterruptionModel.PAUSE_REQUESTED)
-        }
-    }
-
-    private fun createArtwork(data: NSData): MPMediaItemArtwork? {
-        val image = UIImage.imageWithData(data) ?: return null
-        return MPMediaItemArtwork(
-            boundsSize = image.size,
-            requestHandler = { _ -> image },
-        )
     }
 
     private companion object {
