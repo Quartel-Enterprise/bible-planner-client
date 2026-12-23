@@ -115,6 +115,7 @@ private struct SmartStackView: View {
                 .widgetAccentable()
             Text(glance.headline)
                 .font(.headline)
+                .lineLimit(2)
             HStack(spacing: 6) {
                 Text(glance.detail)
                     .foregroundStyle(.secondary)
