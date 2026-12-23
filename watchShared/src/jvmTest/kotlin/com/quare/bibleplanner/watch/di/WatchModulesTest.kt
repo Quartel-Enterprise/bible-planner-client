@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.watch.di
 
 import androidx.room3.RoomDatabase
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
@@ -11,6 +13,7 @@ import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.io.files.Path
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.module.flatten
 import org.koin.dsl.module
@@ -27,7 +30,11 @@ internal class WatchModulesTest {
         LanguageProvider::class,
         OpenOnPhone::class,
         RoomDatabase.Builder::class,
+        WatchAudioOutput::class,
     )
+
+    // The watch only streams the episodes, so nothing in it asks for the coordinator of their downloads.
+    private val phoneOnlyTypes: List<KClass<*>> = listOf(EpisodeDownloadKeeper::class)
 
     // The arguments the definitions write in line.
     private val inlineTypes: List<KClass<*>> = listOf(
@@ -37,6 +44,7 @@ internal class WatchModulesTest {
         HttpClientEngine::class,
         CoroutineDispatcher::class,
         CoroutineScope::class,
+        Path::class,
     )
 
     // The screen showing a presenter hands it the day.
@@ -49,7 +57,9 @@ internal class WatchModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = watchPlatformTypes + inlineTypes + presenterParameterTypes)
+            graph.verify(
+                extraTypes = watchPlatformTypes + phoneOnlyTypes + inlineTypes + presenterParameterTypes,
+            )
         }
 
         // Then

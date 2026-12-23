@@ -23,8 +23,8 @@ import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import kotlin.time.DurationUnit
 
 /*
- * Why: iOS's lock screen and Control Center and the Mac's Now Playing and media keys read the same system info and
- * send the same remote commands, so both listening sessions publish the chapter through this one.
+ * Why: iOS's lock screen and Control Center, the watch's Now Playing and the Mac's, with its media keys, read the same
+ * system info and send the same remote commands, so every listening session publishes the chapter through this one.
  */
 internal class NowPlayingControls(
     createArtwork: (NSData) -> MPMediaItemArtwork?,
