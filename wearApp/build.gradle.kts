@@ -177,6 +177,9 @@ dependencies {
     // DB
     implementation(libs.androidx.room.runtime)
 
+    // Logging
+    implementation(libs.kermit)
+
     // Tile and complications
     implementation(libs.androidx.wear.complications.dataSourceKtx)
     implementation(libs.androidx.wear.protolayout.material3)

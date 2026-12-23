@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.planStatus
 import com.quare.bibleplanner.core.watch.fake.week
+import com.quare.bibleplanner.core.watch.presentation.GatedDayRepository
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -41,7 +42,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The plan has two days: day 1 is Genesis 1 and 2 and Exodus 1, and day 2 is Genesis 3. The drawn day is day 1, and
@@ -64,6 +67,7 @@ internal class WatchGlancePresenterTest {
     // Each schedule holds the marks already saved by then, which are the ones its sync can send.
     private lateinit var scheduledSyncs: MutableList<List<ReadStatusUpdate>>
     private var staleSyncRequests = 0
+    private var isSaveFailing = false
     private lateinit var changes: List<Unit>
     private lateinit var presenter: WatchGlancePresenter
 
@@ -231,7 +235,7 @@ internal class WatchGlancePresenterTest {
             prepareScenario()
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertEquals(listOf(readUpdate(dayNumber = 1)), dayRepository.readStatusUpdates)
@@ -248,7 +252,7 @@ internal class WatchGlancePresenterTest {
             prepareScenario()
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertEquals(listOf(markEvent(dayNumber = 1)), trackedEvents)
@@ -261,7 +265,7 @@ internal class WatchGlancePresenterTest {
             prepareScenario()
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertEquals(listOf(listOf(readUpdate(dayNumber = 1))), scheduledSyncs)
@@ -274,7 +278,7 @@ internal class WatchGlancePresenterTest {
             prepareScenario(userId = null)
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertEquals(listOf(markEvent(dayNumber = 1)), trackedEvents)
@@ -289,10 +293,55 @@ internal class WatchGlancePresenterTest {
             isSessionLoading = true
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertMarkedOnce()
+        }
+
+    @Test
+    fun `GIVEN the drawn day still to read WHEN marking it THEN answers what comes after it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPlanReadFromDatabase = true)
+
+            // When
+            val state = presenter.loadUiStateAfterMarking(location(dayNumber = 1))
+
+            // Then
+            val today = assertIs<WatchGlanceUiState.Connected>(state).today
+            assertNotEquals(location(dayNumber = 1), (today as? WatchTodayUiState.Reading)?.day)
+        }
+
+    @Test
+    fun `GIVEN a save that fails WHEN marking the day THEN still answers what to draw and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            isSaveFailing = true
+
+            // When
+            val state = presenter.loadUiStateAfterMarking(location(dayNumber = 1))
+
+            // Then
+            assertIs<WatchGlanceUiState.Connected>(state)
+            assertTrue(trackedEvents.isEmpty())
+            assertTrue(scheduledSyncs.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a session still being renewed WHEN marking the day THEN waits for the session only once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            isSessionLoading = true
+            val start = testScheduler.currentTime
+
+            // When
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
+
+            // Then
+            assertEquals(1.seconds.inWholeMilliseconds, testScheduler.currentTime - start)
         }
 
     @Test
@@ -315,7 +364,7 @@ internal class WatchGlancePresenterTest {
         prepareScenario(plan = plan(mode = PlanMode.Behind))
 
         // When
-        presenter.markAsRead(location(dayNumber = 1))
+        presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
         // Then
         assertEquals(listOf(readUpdate(dayNumber = 1)), dayRepository.readStatusUpdates)
@@ -332,7 +381,7 @@ internal class WatchGlancePresenterTest {
         )
 
         // When
-        presenter.markAsRead(location(dayNumber = 1))
+        presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
         // Then
         assertNothingMarked()
@@ -350,7 +399,7 @@ internal class WatchGlancePresenterTest {
             )
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertNothingMarked()
@@ -365,7 +414,7 @@ internal class WatchGlancePresenterTest {
         // When
         plans.forEach { plan ->
             planFlow.value = plan
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
         }
 
         // Then
@@ -379,9 +428,10 @@ internal class WatchGlancePresenterTest {
             prepareScenario(isSignedOut = true)
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            val state = presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
+            assertEquals(WatchGlanceUiState.NotConnected, state)
             assertNothingMarked()
         }
 
@@ -390,10 +440,10 @@ internal class WatchGlancePresenterTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(isPlanReadFromDatabase = true)
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // When
-            presenter.markAsRead(location(dayNumber = 1))
+            presenter.loadUiStateAfterMarking(location(dayNumber = 1))
 
             // Then
             assertMarkedOnce()
@@ -407,7 +457,7 @@ internal class WatchGlancePresenterTest {
 
             // When
             List(2) {
-                launch { presenter.markAsRead(location(dayNumber = 1)) }
+                launch { presenter.loadUiStateAfterMarking(location(dayNumber = 1)) }
             }.joinAll()
 
             // Then
@@ -727,7 +777,11 @@ internal class WatchGlancePresenterTest {
                 ObserveWatchPlan { planFlow.filterNotNull() }
             },
             updateDayReadStatus = UpdateDayReadStatusUseCase(
-                dayRepository = dayRepository,
+                dayRepository = GatedDayRepository(
+                    dayRepository = dayRepository,
+                    isGateOpen = MutableStateFlow(true),
+                    isFailing = { isSaveFailing },
+                ),
                 updatePassageReadStatus = database.updatePassageReadStatus(
                     currentTimestampProvider = { readTimestamp },
                     trackEvent = { _, _ -> },

@@ -113,8 +113,9 @@ There is no download: an episode needs a connection. The passage an episode talk
 
 `TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
 `:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark as read" on the Tile marks
-without opening the app: the id of the button carries the day drawn on it, and the presenter ignores it when that day
-isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes.
+without opening the app: the id of the button carries the day drawn on it and the time of the drawing, the Tile handles
+each id once, and the presenter ignores it when that day isn't the one to read anymore. `RefreshWearGlances` asks for a
+new drawing when the plan or the account changes.
 
 The system also asks for both every hour, and at midnight, when today's reading changes with nothing in the app changing:
 the Tile says its drawing is good until then, and the complications are asked for by `MidnightComplicationWorker`. If the
