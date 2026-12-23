@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.testing.FakeEpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.testing.cue
 import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.episodes.testing.media
@@ -333,6 +334,22 @@ internal class WatchEpisodePlayerPresenterTest {
     }
 
     @Test
+    fun `GIVEN an episode missing from the series WHEN retrying THEN asks for them again and plays it`() = runTest {
+        // Given
+        prepareScenario(episodes = watchEpisodes(series = emptyList()))
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnRetryClick)
+        observer.episodes.value = genesisEpisodes()
+        runCurrent()
+
+        // Then
+        assertEquals(2, observer.collectionCount)
+        assertEquals(listOf(1), startedEpisodes())
+    }
+
+    @Test
     fun `GIVEN an episode that failed to play WHEN retrying THEN starts it again`() = runTest {
         // Given
         prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
@@ -400,6 +417,23 @@ internal class WatchEpisodePlayerPresenterTest {
         assertEquals(listOf(1), startedEpisodes())
         assertTrue(trackedEvents.isEmpty())
     }
+
+    @Test
+    fun `GIVEN an account the watch knows is Pro WHEN opening a Pro episode THEN plays it without asking the server`() =
+        runTest {
+            // Given
+            prepareScenario(
+                episodes = genesisEpisodes(isPro = true),
+                isProOnServer = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(1), startedEpisodes())
+            assertEquals(0, watchProStatusRepository.fetchCount)
+        }
 
     @Test
     fun `GIVEN an episode playing WHEN the server refuses it for not being Pro THEN shows it locked`() = runTest {
@@ -505,6 +539,22 @@ internal class WatchEpisodePlayerPresenterTest {
         // Then
         assertEquals(listOf(Language.ENGLISH), startedLanguages())
     }
+
+    @Test
+    fun `GIVEN an episode heard partway and completed in another WHEN opening it THEN plays in the app language`() =
+        runTest {
+            // Given
+            val episodes = genesisEpisodes(
+                progress = listOf(heardPartway(Language.PORTUGUESE_BRAZIL), completed()),
+            )
+            prepareScenario(episodes = episodes)
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(Language.ENGLISH), startedLanguages())
+        }
 
     @Test
     fun `GIVEN only another episode heard in another language WHEN opening this one THEN plays in the app language`() =
@@ -726,7 +776,7 @@ internal class WatchEpisodePlayerPresenterTest {
                 status = EpisodePlaybackStatusModel.PLAYING,
                 position = 60.seconds,
             ),
-            episodes = genesisEpisodes(progress = listOf(completed())),
+            bookProgress = listOf(completed()),
         )
         runCurrent()
 
@@ -741,6 +791,27 @@ internal class WatchEpisodePlayerPresenterTest {
     }
 
     @Test
+    fun `GIVEN a completed episode and no connection WHEN undoing it THEN shows it completed and unmarks it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                episodes = failedWatchEpisodes(EpisodeFailureModel.NO_CONNECTION),
+                bookProgress = listOf(completed()),
+            )
+            runCurrent()
+            val isCompleted = playerState().isCompleted
+
+            // When
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnCompletedToggle)
+            runCurrent()
+
+            // Then
+            assertTrue(isCompleted)
+            assertEquals(listOf<Pair<Int, Language?>>(1 to null), listenedMarks)
+        }
+
+    @Test
     fun `GIVEN a completed episode at its end WHEN undoing it THEN unmarks it and goes back to the start`() = runTest {
         // Given
         prepareScenario(
@@ -748,7 +819,7 @@ internal class WatchEpisodePlayerPresenterTest {
                 status = EpisodePlaybackStatusModel.PLAYING,
                 position = 600.seconds,
             ),
-            episodes = genesisEpisodes(progress = listOf(completed())),
+            bookProgress = listOf(completed()),
         )
         runCurrent()
 
@@ -957,6 +1028,39 @@ internal class WatchEpisodePlayerPresenterTest {
             assertEquals(WatchEpisodePlayerUiState.Locked, state)
             assertTrue(controller.startedRequests.isEmpty())
         }
+
+    @Test
+    fun `GIVEN an old answer that says not Pro WHEN the episode ends THEN asks the server about the next`() = runTest {
+        // Given
+        prepareScenario(
+            episodeNumber = 0,
+            session = genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+            episodes = genesisEpisodes(isPro = false),
+        )
+        runCurrent()
+
+        // When
+        endEpisode()
+
+        // Then
+        assertEquals(1, watchProStatusRepository.fetchCount)
+        assertEquals(1, awakeRequestCount)
+    }
+
+    @Test
+    fun `GIVEN a next episode the watch knows it can play WHEN this one ends THEN does not ask the server`() = runTest {
+        // Given
+        preparePlayingScenario()
+
+        // When
+        endEpisode()
+
+        // Then
+        assertEquals(0, watchProStatusRepository.fetchCount)
+    }
 
     @Test
     fun `GIVEN the next episode shown locked WHEN the account turns Pro THEN counts down to it`() = runTest {
@@ -1234,7 +1338,10 @@ internal class WatchEpisodePlayerPresenterTest {
     fun `GIVEN a locked episode WHEN tapping open on phone THEN opens the Pro screen there and says it did`() =
         runTest {
             // Given
-            prepareScenario(isProOnServer = false)
+            prepareScenario(
+                episodes = genesisEpisodes(isPro = false),
+                isProOnServer = false,
+            )
             runCurrent()
             trackedEvents.clear()
 
@@ -1265,6 +1372,7 @@ internal class WatchEpisodePlayerPresenterTest {
     fun `GIVEN a phone out of reach WHEN tapping open on phone THEN says it did not open`() = runTest {
         // Given
         prepareScenario(
+            episodes = genesisEpisodes(isPro = false),
             isProOnServer = false,
             isPhoneReachable = false,
         )
@@ -1441,6 +1549,7 @@ internal class WatchEpisodePlayerPresenterTest {
         episodeNumber: Int = 1,
         session: EpisodePlaybackSessionModel? = null,
         episodes: WatchEpisodesModel? = genesisEpisodes(),
+        bookProgress: List<EpisodeProgressModel> = emptyList(),
         isProOnServer: Boolean = true,
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
@@ -1470,6 +1579,9 @@ internal class WatchEpisodePlayerPresenterTest {
             watchAudioOutput = output,
             observeWatchEpisodes = observer,
             watchProStatusRepository = watchProStatusRepository,
+            episodeProgressRepository = FakeEpisodeProgressRepository().apply {
+                progressOf(BookId.GEN).value = bookProgress
+            },
             keepWatchAwake = { awakeRequestCount++ },
             episodePlaybackStarter = EpisodePlaybackStarter(
                 playbackController = player,

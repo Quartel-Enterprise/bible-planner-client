@@ -3,9 +3,7 @@ package com.quare.bibleplanner.core.episodes.domain.resolver
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
 
 /*
  * Why: the episode last heard partway (not at its very end, which starts over) goes on first; with none, the first
@@ -21,29 +19,24 @@ class ContinueEpisodeSelector {
     private fun findLatestStartedOrNull(seriesProgress: List<EpisodeSeriesProgressModel>): ContinueEpisodeModel? =
         seriesProgress
             .flatMap { bookSeries ->
-                val finishedNumbers = getFinishedNumbers(bookSeries.progress)
-                bookSeries.progress
-                    .filter { progress ->
-                        !progress.isFinished && progress.positionSeconds > 0 && progress.episode !in finishedNumbers
-                    }.mapNotNull { progress ->
-                        bookSeries.series.episodes
-                            .find { episode -> episode.number == progress.episode }
-                            ?.takeUnless { episode -> progress.isAtEndOf(episode) }
-                            ?.let { episode ->
-                                progress.updatedAtEpochMillis to ContinueEpisodeModel(
-                                    bookId = bookSeries.series.bookId,
-                                    episode = episode,
-                                    kind = ContinueEpisodeKind.CONTINUE,
-                                    language = progress.language,
-                                )
-                            }
-                    }
+                bookSeries.getStartedProgress().mapNotNull { progress ->
+                    bookSeries.series.episodes
+                        .find { episode -> episode.number == progress.episode }
+                        ?.let { episode ->
+                            progress.updatedAtEpochMillis to ContinueEpisodeModel(
+                                bookId = bookSeries.series.bookId,
+                                episode = episode,
+                                kind = ContinueEpisodeKind.CONTINUE,
+                                language = progress.language,
+                            )
+                        }
+                }
             }.maxByOrNull { (updatedAtEpochMillis, _) -> updatedAtEpochMillis }
             ?.second
 
     private fun findFirstUnfinishedOrNull(seriesProgress: List<EpisodeSeriesProgressModel>): ContinueEpisodeModel? =
         seriesProgress.firstNotNullOfOrNull { bookSeries ->
-            val finishedNumbers = getFinishedNumbers(bookSeries.progress)
+            val finishedNumbers = bookSeries.progress.getFinishedNumbers()
             getSortedEpisodes(bookSeries)
                 .firstOrNull { episode -> episode.number !in finishedNumbers }
                 ?.let { episode ->
@@ -67,11 +60,6 @@ class ContinueEpisodeSelector {
                 )
             }
         }
-
-    private fun getFinishedNumbers(progress: List<EpisodeProgressModel>): Set<Int> = progress
-        .filter(EpisodeProgressModel::isFinished)
-        .map(EpisodeProgressModel::episode)
-        .toSet()
 
     private fun getSortedEpisodes(bookSeries: EpisodeSeriesProgressModel): List<EpisodeModel> =
         bookSeries.series.episodes.sortedBy(EpisodeModel::number)

@@ -83,8 +83,9 @@ internal fun EpisodePlayerRoot(
         parametersOf(route.bookId, episodeNumber)
     }.presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState) {
-        (uiState as? WatchEpisodePlayerUiState.Player)?.let { player -> episodeNumber = player.episodeNumber }
+    val playerEpisodeNumber = (uiState as? WatchEpisodePlayerUiState.Player)?.episodeNumber
+    LaunchedEffect(playerEpisodeNumber) {
+        playerEpisodeNumber?.let { number -> episodeNumber = number }
     }
     var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(presenter) {

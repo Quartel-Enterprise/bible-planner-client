@@ -295,7 +295,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         // When
         val state = mapToPlayer(
             session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
-            episodes = genesisEpisodes(progress = listOf(progress)),
+            bookProgress = listOf(progress),
         )
 
         // Then
@@ -313,7 +313,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         // When
         val state = mapToPlayer(
             session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
-            episodes = genesisEpisodes(progress = listOf(progress)),
+            bookProgress = listOf(progress),
         )
 
         // Then
@@ -452,12 +452,14 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         session: EpisodePlaybackSessionModel,
         episodeNumber: Int = 1,
         episodes: WatchEpisodesModel? = genesisEpisodes(),
+        bookProgress: List<EpisodeProgressModel> = emptyList(),
         isCaptionShown: Boolean = true,
     ): WatchEpisodePlayerUiState.Player = assertIs<WatchEpisodePlayerUiState.Player>(
         map(
             session = session,
             episodeNumber = episodeNumber,
             episodes = episodes,
+            bookProgress = bookProgress,
             isCaptionShown = isCaptionShown,
         ),
     )
@@ -467,6 +469,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         request: WatchEpisodeRequest = WatchEpisodeRequest.Started,
         episodeNumber: Int = 1,
         episodes: WatchEpisodesModel? = genesisEpisodes(),
+        bookProgress: List<EpisodeProgressModel> = emptyList(),
         isCaptionShown: Boolean = true,
         countdownSeconds: Int? = null,
         speed: Float = 1f,
@@ -487,6 +490,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             sleepTimer = sleepTimer,
         ),
         episodes = episodes,
+        bookProgress = bookProgress,
         isOutputReady = isOutputReady,
         isSpeakerOffered = isSpeakerOffered,
     )
@@ -506,7 +510,6 @@ internal class WatchEpisodePlayerUiStateMapperTest {
     )
 
     private fun genesisEpisodes(
-        progress: List<EpisodeProgressModel> = emptyList(),
         language: Language = Language.ENGLISH,
         isPro: Boolean = false,
     ): WatchEpisodesModel = watchEpisodes(
@@ -524,7 +527,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
                     ),
                     episode(2),
                 ),
-                progress = progress,
+                progress = emptyList(),
             ),
         ),
         language = language,
