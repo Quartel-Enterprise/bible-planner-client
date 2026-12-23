@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.user.di.userModule
 import com.quare.bibleplanner.core.utils.di.utilsModule
 import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
 import com.quare.bibleplanner.core.watch.di.watchModule
+import com.quare.bibleplanner.core.watchlink.di.watchLinkModule
 import org.koin.core.module.Module
 import software.quare.connectivity.connectivityModule
 
@@ -45,6 +46,7 @@ internal val wearModules: List<Module> = listOf(
     analyticsModule,
     crashlyticsModule,
     devicesModule,
+    watchLinkModule,
     networkModule,
     appCheckModule,
     androidAppCheckModule,

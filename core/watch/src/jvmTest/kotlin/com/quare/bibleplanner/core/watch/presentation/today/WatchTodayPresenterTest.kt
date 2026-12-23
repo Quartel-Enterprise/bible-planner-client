@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
+import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.planDay
@@ -41,6 +42,8 @@ import kotlin.test.assertTrue
 internal class WatchTodayPresenterTest {
     private val testDispatcher = StandardTestDispatcher()
     private val readTimestamp = 1_700_000_000_000L
+    private val openOnPhoneEvent: Pair<String, Map<String, Any>> =
+        "open_on_phone_clicked" to mapOf("destination" to "plans")
 
     private lateinit var database: InMemoryBibleDatabase
     private lateinit var dayRepository: FakeDayRepository
@@ -48,6 +51,7 @@ internal class WatchTodayPresenterTest {
     private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
     private lateinit var queuedMarks: MutableStateFlow<Int?>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var openedDestinations: MutableList<PhoneDestination>
     private var scheduledSyncs = 0
     private lateinit var presenter: WatchTodayPresenter
     private lateinit var actions: List<WatchTodayUiAction>
@@ -431,6 +435,48 @@ internal class WatchTodayPresenterTest {
         assertTrue(trackedEvents.isEmpty())
     }
 
+    @Test
+    fun `GIVEN a finished plan WHEN opening the plans on the phone THEN says they opened and tracks the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(plan = donePlan())
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchTodayUiEvent.OnOpenOnPhoneClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(PhoneDestination.PLANS), openedDestinations)
+            assertEquals(
+                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = true)),
+                actions,
+            )
+            assertEquals(listOf(openOnPhoneEvent), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a phone out of reach WHEN opening the plans on it THEN says they did not open and tracks the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                plan = donePlan(),
+                isPhoneInReach = false,
+            )
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchTodayUiEvent.OnOpenOnPhoneClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = false)),
+                actions,
+            )
+            assertEquals(listOf(openOnPhoneEvent), trackedEvents)
+        }
+
     private fun stateOf(mode: PlanMode): WatchTodayUiState {
         planFlow.value = plan(mode)
         testDispatcher.scheduler.runCurrent()
@@ -526,6 +572,7 @@ internal class WatchTodayPresenterTest {
     private suspend fun TestScope.prepareScenario(
         plan: WatchPlanModel? = plan(mode = PlanMode.OnTrack),
         queuedMarks: Int? = null,
+        isPhoneInReach: Boolean = true,
     ) {
         database = InMemoryBibleDatabase(testDispatcher)
         database.insertBook(
@@ -540,6 +587,7 @@ internal class WatchTodayPresenterTest {
         planFlow = MutableStateFlow(plan)
         this@WatchTodayPresenterTest.queuedMarks = MutableStateFlow(queuedMarks)
         trackedEvents = mutableListOf()
+        openedDestinations = mutableListOf()
         presenter = WatchTodayPresenter(
             coroutineScope = backgroundScope,
             observeWatchPlan = { planFlow.filterNotNull() },
@@ -573,6 +621,10 @@ internal class WatchTodayPresenterTest {
                 updateLock = ReadStatusUpdateLock(),
             ),
             scheduleWatchSync = { scheduledSyncs++ },
+            openOnPhone = { destination ->
+                openedDestinations += destination
+                isPhoneInReach
+            },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         collectActions()

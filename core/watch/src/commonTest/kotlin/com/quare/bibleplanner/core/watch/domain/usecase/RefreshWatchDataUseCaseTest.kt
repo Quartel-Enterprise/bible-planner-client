@@ -2,6 +2,8 @@ package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
 import com.quare.bibleplanner.core.sync.testing.FakeSyncOnce
+import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
+import com.quare.bibleplanner.core.watch.fake.FakeWatchAccountRepository
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -57,11 +59,33 @@ internal class RefreshWatchDataUseCaseTest {
         assertEquals(1, syncOnce.callCount)
     }
 
-    private fun prepareScenario(result: SyncOnceResult) {
+    @Test
+    fun `GIVEN an account that is not connected yet WHEN refreshing THEN sends nothing of the previous one`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = SyncOnceResult.COMPLETED,
+                accountState = WatchAccountState.INTERRUPTED,
+            )
+
+            // When
+            val result = useCase()
+
+            // Then
+            assertEquals(SyncOnceResult.NOT_SIGNED_IN, result)
+            assertEquals(previousSync, watchSyncRepository.lastSyncTimestamp.value)
+            assertEquals(0, syncOnce.callCount)
+        }
+
+    private fun prepareScenario(
+        result: SyncOnceResult,
+        accountState: WatchAccountState = WatchAccountState.CONNECTED,
+    ) {
         syncOnce = FakeSyncOnce(result)
         watchSyncRepository = FakeWatchSyncRepository(previousSync)
         useCase = RefreshWatchDataUseCase(
             syncOnce = syncOnce,
+            watchAccountRepository = FakeWatchAccountRepository(accountState),
             watchSyncRepository = watchSyncRepository,
             currentTimestampProvider = { now },
         )

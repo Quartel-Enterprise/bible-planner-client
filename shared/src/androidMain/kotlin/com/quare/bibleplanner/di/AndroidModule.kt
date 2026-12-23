@@ -12,6 +12,7 @@ import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionD
 import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.AndroidEpisodeDownloadNotifier
 import com.quare.bibleplanner.notification.BibleVersionNotificationFactory
+import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
 import com.quare.bibleplanner.worker.AndroidBibleVersionDownloadRequestFactory
 import com.quare.bibleplanner.worker.AndroidBibleVersionDownloaderFacade
 import com.quare.bibleplanner.worker.AndroidEpisodeDownloadKeeper
@@ -31,6 +32,7 @@ val androidModule = module {
         )
     }.bind<NotificationBuilderProvider>()
     singleOf(::BibleVersionNotificationFactory)
+    singleOf(::WatchPhoneLinkOpener)
     single { AndroidBibleVersionDownloadNotifier(androidContext(), get()) }.bind<BibleVersionDownloadNotifier>()
     singleOf(::InProcessBibleVersionDownloader)
     singleOf(::AndroidEpisodeDownloadNotifier)

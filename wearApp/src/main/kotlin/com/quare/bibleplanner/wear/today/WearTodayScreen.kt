@@ -15,15 +15,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.quare.bibleplanner.core.books.util.getReadingLabel
 import com.quare.bibleplanner.core.model.plan.PlanMode
@@ -48,6 +45,7 @@ internal fun WearTodayScreen(
         is WatchTodayUiState.Reading -> EdgeButtonScreen(
             buttonText = stringResource(R.string.wear_mark_as_read),
             buttonColors = ButtonDefaults.buttonColors(),
+            isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnMarkAsReadClick) },
         ) {
             readingItems(
@@ -59,12 +57,20 @@ internal fun WearTodayScreen(
         is WatchTodayUiState.UpToDate -> EdgeButtonScreen(
             buttonText = stringResource(R.string.wear_read_ahead),
             buttonColors = ButtonDefaults.filledTonalButtonColors(),
+            isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnReadAheadClick) },
         ) {
             upToDateItems(uiState)
         }
 
-        is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState)
+        is WatchTodayUiState.PlanDone -> EdgeButtonScreen(
+            buttonText = stringResource(R.string.wear_open_on_phone),
+            buttonColors = ButtonDefaults.buttonColors(),
+            isCrownScrollEnabled = false,
+            onButtonClick = { onEvent(WatchTodayUiEvent.OnOpenOnPhoneClick) },
+        ) {
+            planDoneItems(uiState)
+        }
     }
 }
 
@@ -125,39 +131,24 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
     }
 }
 
-@Composable
-private fun PlanDoneScreen(state: WatchTodayUiState.PlanDone) {
-    val columnState = rememberTransformingLazyColumnState()
-    ScreenScaffold(scrollState = columnState) { contentPadding ->
-        TransformingLazyColumn(
-            state = columnState,
-            contentPadding = contentPadding,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            rotaryScrollableBehavior = null,
-        ) {
-            queuedMarksItem(state.queuedMarks)
-            item {
-                Icon(
-                    imageVector = Icons.Default.EmojiEvents,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.wear_plan_done_title),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            item {
-                SecondaryText(
-                    text = stringResource(R.string.wear_plan_done_days, state.totalDays, state.totalDays),
-                )
-            }
-            item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
-        }
+private fun TransformingLazyColumnScope.planDoneItems(state: WatchTodayUiState.PlanDone) {
+    queuedMarksItem(state.queuedMarks)
+    item {
+        Icon(
+            imageVector = Icons.Default.EmojiEvents,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
+    item {
+        Text(
+            text = stringResource(R.string.wear_plan_done_title),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+    item { SecondaryText(text = stringResource(R.string.wear_plan_done_days, state.totalDays, state.totalDays)) }
+    item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
 }
 
 private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
