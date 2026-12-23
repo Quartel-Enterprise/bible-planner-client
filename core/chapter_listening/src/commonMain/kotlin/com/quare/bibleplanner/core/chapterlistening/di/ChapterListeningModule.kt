@@ -175,11 +175,11 @@ val chapterListeningModule = module {
 internal expect val platformChapterListeningModule: Module
 
 // Why: the platforms with a file system keep the audio on disk, in the directory each one binds.
-internal fun Module.fileChapterAudioCache() {
+internal fun Module.fileChapterAudioCache(maxBytes: Long = CACHE_MAX_BYTES) {
     single<ChapterAudioCacheDataSource> {
         ChapterAudioCacheDataSourceImpl(
             directory = get(),
-            maxBytes = CACHE_MAX_BYTES,
+            maxBytes = maxBytes,
             json = get(),
             currentTimestampProvider = get(),
             dispatcher = ioDispatcher,

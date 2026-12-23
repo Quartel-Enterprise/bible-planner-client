@@ -171,6 +171,11 @@ internal class ListeningPlayer(
         }
 
         override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            // Why: on a watch whose headphones left, the chapter waits for the person instead of playing on by itself.
+            if (playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_UNSUITABLE_AUDIO_OUTPUT) {
+                events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
+                return
+            }
             val isTransient = playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
             if (isTransient == isTransientlySuppressed) return
             isTransientlySuppressed = isTransient

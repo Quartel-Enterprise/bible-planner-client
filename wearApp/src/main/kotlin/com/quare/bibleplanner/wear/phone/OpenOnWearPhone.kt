@@ -33,6 +33,7 @@ internal class OpenOnWearPhone(
     private fun PhoneDestination.toUrl(): String = when (this) {
         PhoneDestination.LOGIN -> WatchPhoneChannel.LOGIN_URL
         PhoneDestination.PLANS -> WatchPhoneChannel.PLANS_URL
+        PhoneDestination.PRO -> WatchPhoneChannel.PRO_URL
         PhoneDestination.STORE -> "market://details?id=${context.packageName}"
     }
 }

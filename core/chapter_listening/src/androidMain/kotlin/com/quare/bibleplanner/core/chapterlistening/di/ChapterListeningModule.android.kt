@@ -9,13 +9,17 @@ import com.quare.bibleplanner.core.chapterlistening.data.service.createListening
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import kotlinx.io.files.Path
+import com.quare.bibleplanner.core.utils.isRunningOnWatch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
+// Why: a watch has a few gigabytes for everything; this still keeps a week of readings.
+private const val WATCH_CACHE_MAX_BYTES = 100L * 1024 * 1024
+
 internal actual val platformChapterListeningModule: Module = module {
-    fileChapterAudioCache()
+    if (isRunningOnWatch) fileChapterAudioCache(WATCH_CACHE_MAX_BYTES) else fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(androidContext().cacheDir.path, CHAPTER_AUDIO_DIRECTORY)) }
     single { createListeningExoPlayer(androidContext()) }
     singleOf(::ListeningPlayerEvents)
