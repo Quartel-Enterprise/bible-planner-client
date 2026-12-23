@@ -59,15 +59,7 @@ final class NotificationPermissionScreenModel {
         case is NotificationPermissionUiActionRequestSystemPermission:
             requestSystemPermission()
         case is NotificationPermissionUiActionOpenNotificationSettings:
-            #if os(iOS)
-            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
-            #else
-            // The Mac's Notifications settings pane; the app has no page of its own there until it asks once.
-            guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else {
-                return
-            }
-            #endif
-            PlatformActions.open(url)
+            PlatformActions.openNotificationSettings()
         default:
             break
         }

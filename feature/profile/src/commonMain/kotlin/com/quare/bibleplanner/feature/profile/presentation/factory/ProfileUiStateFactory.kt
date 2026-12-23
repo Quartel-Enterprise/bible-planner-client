@@ -89,7 +89,7 @@ internal class ProfileUiStateFactory(
         bibleDownloadProgress = Loadable.Loading,
         planStartDate = Loadable.Loading,
         readingReminder = Loadable.Loading,
-        isReadingReminderRowVisible = platform == Platform.Android,
+        isReadingReminderRowVisible = platform.isMobile(),
         studySuggestion = Loadable.Loading,
         annotationsSummary = Loadable.Loading,
         currentDate = getCurrentDate(),

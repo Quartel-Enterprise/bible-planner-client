@@ -6,6 +6,7 @@ enum ProfilePaneKind {
     case accountDetails
     case theme
     case appLanguage
+    case readingReminder
     case studySuggestion
     case connectWatch
 }
