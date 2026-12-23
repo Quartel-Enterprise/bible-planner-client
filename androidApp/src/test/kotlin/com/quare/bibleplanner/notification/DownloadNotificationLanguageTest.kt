@@ -10,7 +10,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.di.androidAppModule
 import com.quare.bibleplanner.di.androidModule
 import com.quare.bibleplanner.feature.applanguage.presentation.utils.applyAppLanguageLocale
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
@@ -47,26 +47,27 @@ internal class DownloadNotificationLanguageTest {
     }
 
     @Test
-    fun `GIVEN an app language other than the one of the phone WHEN a Bible is downloaded THEN is told in it`() {
-        // Given
-        prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
+    fun `GIVEN an app language other than the one of the phone WHEN a Bible is downloaded THEN is told in it`() =
+        runTest {
+            // Given
+            prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
 
-        // When
-        completeBibleDownload()
+            // When
+            completeBibleDownload()
 
-        // Then
-        assertEquals(
-            expected = listOf("NVI pronta!", "Bíblia baixada com sucesso."),
-            actual = getShownTexts(),
-        )
-        assertEquals(
-            expected = listOf("Downloads de Bíblias"),
-            actual = getChannelNames(),
-        )
-    }
+            // Then
+            assertEquals(
+                expected = listOf("NVI pronta!", "Bíblia baixada com sucesso."),
+                actual = getShownTexts(),
+            )
+            assertEquals(
+                expected = listOf("Downloads de Bíblias"),
+                actual = getChannelNames(),
+            )
+        }
 
     @Test
-    fun `GIVEN a notification already shown WHEN the app language changes THEN the next one follows it`() {
+    fun `GIVEN a notification already shown WHEN the app language changes THEN the next one follows it`() = runTest {
         // Given
         prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
         completeBibleDownload()
@@ -87,20 +88,43 @@ internal class DownloadNotificationLanguageTest {
     }
 
     @Test
-    fun `GIVEN no language chosen in the app WHEN a Bible is downloaded THEN is told in the one of the phone`() {
+    fun `GIVEN no language chosen in the app WHEN a Bible is downloaded THEN is told in the one of the phone`() =
+        runTest {
+            // Given
+            prepareScenario(appLanguage = null)
+
+            // When
+            completeBibleDownload()
+
+            // Then
+            assertEquals(
+                expected = listOf("NVI ready!", "Bible downloaded successfully."),
+                actual = getShownTexts(),
+            )
+            assertEquals(
+                expected = listOf("Bible downloads"),
+                actual = getChannelNames(),
+            )
+        }
+
+    @Test
+    fun `GIVEN notifications denied WHEN a Bible is downloaded THEN only its channel is created`() = runTest {
         // Given
-        prepareScenario(appLanguage = null)
+        prepareScenario(
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+            canNotify = false,
+        )
 
         // When
         completeBibleDownload()
 
         // Then
         assertEquals(
-            expected = listOf("NVI ready!", "Bible downloaded successfully."),
-            actual = getShownTexts(),
+            expected = 0,
+            actual = getNotificationManager().activeNotifications.size,
         )
         assertEquals(
-            expected = listOf("Bible downloads"),
+            expected = listOf("Downloads de Bíblias"),
             actual = getChannelNames(),
         )
     }
@@ -109,50 +133,77 @@ internal class DownloadNotificationLanguageTest {
     fun `GIVEN an app language other than the one of the phone WHEN an episode downloads THEN is told in it`() {
         // Given
         prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
-        val stringProvider = koin.get<NotificationStringProvider>()
 
         // When
-        val texts = listOf(
-            stringProvider.getEpisodeDownloadTitle(),
-            stringProvider.getPreparingProgress(42),
-            stringProvider.getEpisodeDownloadChannelName(),
-        )
+        val notification = showEpisodeDownload()
 
         // Then
         assertEquals(
-            expected = listOf("Baixando episódio", "Baixando… 42%", "Downloads de episódios"),
-            actual = texts,
+            expected = listOf("Baixando episódio", "Baixando… 42%"),
+            actual = notification.getTexts(),
+        )
+        assertEquals(
+            expected = listOf("Downloads de episódios"),
+            actual = getChannelNames(),
         )
     }
 
-    private fun completeBibleDownload() {
-        runBlocking {
-            koin.get<BibleVersionDownloadNotifier>().showComplete(
-                versionId = "nvi",
-                versionName = "NVI",
-            )
-        }
+    @Test
+    fun `GIVEN an episode downloading WHEN the app language changes THEN its next notification follows it`() {
+        // Given
+        prepareScenario(appLanguage = Language.PORTUGUESE_BRAZIL)
+        showEpisodeDownload()
+
+        // When
+        context.applyAppLanguageLocale(Language.SPANISH)
+        val notification = showEpisodeDownload()
+
+        // Then
+        assertEquals(
+            expected = listOf("Descargando episodio", "Descargando… 42%"),
+            actual = notification.getTexts(),
+        )
+        assertEquals(
+            expected = listOf("Descargas de episodios"),
+            actual = getChannelNames(),
+        )
     }
+
+    private suspend fun completeBibleDownload() {
+        koin.get<BibleVersionDownloadNotifier>().showComplete(
+            versionId = "nvi",
+            versionName = "NVI",
+        )
+    }
+
+    private fun showEpisodeDownload(): Notification = koin
+        .get<AndroidEpisodeDownloadNotifier>()
+        .buildForegroundInfo(
+            workId = "work",
+            progress = 0.42f,
+        ).notification
 
     private fun getNotificationManager(): NotificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    private fun getShownTexts(): List<String?> {
-        val extras = getNotificationManager()
-            .activeNotifications
-            .single()
-            .notification.extras
-        return listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT).map { key ->
-            extras.getCharSequence(key)?.toString()
-        }
-    }
+    private fun getShownTexts(): List<String?> = getNotificationManager()
+        .activeNotifications
+        .single()
+        .notification
+        .getTexts()
+
+    private fun Notification.getTexts(): List<String?> =
+        listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT).map { key -> extras.getCharSequence(key)?.toString() }
 
     private fun getChannelNames(): List<String> =
         getNotificationManager().notificationChannels.map { channel -> channel.name.toString() }
 
-    private fun prepareScenario(appLanguage: Language?) {
+    private fun prepareScenario(
+        appLanguage: Language?,
+        canNotify: Boolean = true,
+    ) {
         context = RuntimeEnvironment.getApplication()
-        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        if (canNotify) shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         appLanguage?.let(context::applyAppLanguageLocale)
         koin = koinApplication {
             androidContext(context)

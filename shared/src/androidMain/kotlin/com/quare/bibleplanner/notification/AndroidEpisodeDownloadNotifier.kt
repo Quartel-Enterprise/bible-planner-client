@@ -10,7 +10,7 @@ import androidx.work.ForegroundInfo
 import kotlin.math.roundToInt
 
 // Why: the notice Android shows while an episode downloads as a foreground service, which the worker owns.
-internal class AndroidEpisodeDownloadNotifier(
+class AndroidEpisodeDownloadNotifier(
     private val context: Context,
     private val stringProvider: NotificationStringProvider,
 ) {

@@ -243,6 +243,7 @@ dependencies {
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlin.reflect)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 
     // The end-to-end flows on the native root, on a device (src/androidTest, docs/testing/end-to-end-tests.md)

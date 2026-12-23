@@ -28,8 +28,8 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionName: String,
         progress: Float,
     ) {
-        if (!canShowNotification()) return
         createChannel()
+        if (!canShowNotification()) return
         notificationManager.notify(
             getNotificationId(versionId),
             notificationFactory.createProgress(versionName, progress),
@@ -41,8 +41,8 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionId: String,
         versionName: String,
     ) {
-        if (!canShowNotification()) return
         createChannel()
+        if (!canShowNotification()) return
         notificationManager.cancel(getPausedNotificationId(versionId))
         notificationManager.notify(getResultNotificationId(versionId), notificationFactory.createComplete(versionName))
     }
@@ -52,8 +52,8 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionId: String,
         versionName: String,
     ) {
-        if (!canShowNotification()) return
         createChannel()
+        if (!canShowNotification()) return
         notificationManager.notify(getResultNotificationId(versionId), notificationFactory.createError(versionName))
     }
 
@@ -63,8 +63,8 @@ internal class AndroidBibleVersionDownloadNotifier(
         versionName: String,
         progress: Float,
     ) {
-        if (!canShowNotification()) return
         createChannel()
+        if (!canShowNotification()) return
         notificationManager.notify(
             getPausedNotificationId(versionId),
             notificationFactory.createPaused(versionName, progress),
@@ -91,6 +91,7 @@ internal class AndroidBibleVersionDownloadNotifier(
         }
     }
 
+    // Why: before the permission is checked, so the channel is in the phone's settings even while it is denied.
     private fun createChannel() {
         downloadChannel.create(stringProvider.getBibleDownloadChannelName())
     }
