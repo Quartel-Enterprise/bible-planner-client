@@ -194,10 +194,8 @@
         document.addEventListener('DOMContentLoaded', function () {
           document.documentElement.lang = language.slice(0, 2)
           document.querySelector('h1').textContent = title
-          if (hasChannel) {
-            document.getElementById('app-store').href = links.appStore
-            document.getElementById('play-store').href = links.play
-          }
+          document.getElementById('app-store').href = links.appStore
+          document.getElementById('play-store').href = links.play
         })
       })()
     </script>
