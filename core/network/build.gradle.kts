@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 kotlin {
@@ -38,6 +39,9 @@ kotlin {
             implementation(libs.ktor.client.android)
         }
         iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        watchosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
         jvmMain.dependencies {

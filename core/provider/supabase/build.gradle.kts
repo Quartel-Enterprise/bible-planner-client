@@ -1,9 +1,11 @@
 import com.bibleplanner.buildlogic.dependJsMainOnWebMain
+import com.bibleplanner.buildlogic.dependWatchosMainOn
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.buildkonfig)
 }
@@ -113,6 +115,7 @@ kotlin {
 
     // Why: the dependsOn edges above turn off the default hierarchy.
     dependJsMainOnWebMain()
+    dependWatchosMainOn(sourceSets["nonAndroidMain"], sourceSets.appleMain.get())
 }
 
 buildkonfig {
