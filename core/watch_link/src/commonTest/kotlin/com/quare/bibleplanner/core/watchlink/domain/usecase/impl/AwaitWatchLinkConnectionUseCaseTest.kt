@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -78,6 +79,27 @@ internal class AwaitWatchLinkConnectionUseCaseTest {
         // Then
         assertEquals(
             expected = List(3) { pollInterval },
+            actual = pollTimes.zipWithNext { previous, next -> (next - previous).milliseconds },
+        )
+    }
+
+    @Test
+    fun `GIVEN an interval of zero WHEN awaiting THEN still waits a second between polls`() = runTest {
+        // Given
+        val pollTimes = mutableListOf<Long>()
+        prepareScenario(
+            onPoll = { call ->
+                pollTimes += currentTime
+                if (call < 3) WatchLinkPollResult.Pending else WatchLinkPollResult.Approved(TOKEN_HASH)
+            },
+        )
+
+        // When
+        useCase(link.copy(pollInterval = Duration.ZERO))
+
+        // Then
+        assertEquals(
+            expected = List(2) { 1.seconds },
             actual = pollTimes.zipWithNext { previous, next -> (next - previous).milliseconds },
         )
     }
