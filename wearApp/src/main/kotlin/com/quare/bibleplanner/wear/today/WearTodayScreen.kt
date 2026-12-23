@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -85,25 +86,18 @@ private fun TransformingLazyColumnScope.readingItems(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val isBehind = state.mode == PlanMode.Behind
             CompactButton(
                 onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
                 colors = ButtonDefaults.childButtonColors(),
             ) {
-                Text(
-                    text = if (isBehind) {
-                        stringResource(R.string.wear_day_title, state.dayIndex)
-                    } else {
-                        stringResource(R.string.wear_day_of_total, state.dayIndex, state.totalDays)
-                    },
-                )
+                Text(text = state.toDayLabel(LocalResources.current))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
-            if (isBehind) OverdueBadge()
+            if (state.mode == PlanMode.Behind) OverdueBadge()
         }
     }
 }
@@ -119,9 +113,8 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
     }
     item { KickerText(text = stringResource(state.mode.toKickerRes())) }
     item {
-        val dayRes = if (state.mode == PlanMode.CaughtUp) R.string.wear_tomorrow_day else R.string.wear_next_day
         Text(
-            text = stringResource(dayRes, state.nextDayIndex),
+            text = stringResource(state.mode.toNextDayRes(), state.nextDayIndex),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
         )
@@ -179,12 +172,4 @@ private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
             },
         )
     }
-}
-
-private fun PlanMode.toKickerRes(): Int = when (this) {
-    PlanMode.New -> R.string.wear_kicker_new
-    PlanMode.Behind -> R.string.wear_kicker_behind
-    PlanMode.CaughtUp -> R.string.wear_kicker_caught_up
-    PlanMode.Ahead -> R.string.wear_kicker_ahead
-    PlanMode.OnTrack, PlanMode.Done -> R.string.wear_kicker_today
 }
