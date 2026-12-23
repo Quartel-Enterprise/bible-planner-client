@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.GetAppInstanceId
-import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -77,7 +76,7 @@ class SyncBillingUserIdUseCaseTest {
         userId: String?,
         appInstanceId: String? = "app-instance-id",
     ): SyncBillingUserIdUseCase = SyncBillingUserIdUseCase(
-        observeAuthenticatedUserId = ObserveAuthenticatedUserId { MutableStateFlow(userId) },
+        observeSettledUserId = { MutableStateFlow(userId) },
         getAppInstanceId = GetAppInstanceId { appInstanceId },
         billingUserAccount = billingUserAccount,
     )
