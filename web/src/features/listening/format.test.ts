@@ -10,6 +10,7 @@ describe('unavailableKey', () => {
   it('names why a chapter cannot play', () => {
     expect(unavailableKey('needs_sign_in')).toBe('needs_sign_in')
     expect(unavailableKey('narration_paused')).toBe('narration_paused')
+    expect(unavailableKey('limit_reached')).toBe('limit_reached')
   })
 
   it('is null while the chapter can play', () => {
@@ -25,6 +26,7 @@ describe('unavailableActionText', () => {
     expect(unavailableActionText('audio_unavailable', strings)).toBe('Try Again')
     expect(unavailableActionText('version_unavailable', strings)).toBeNull()
     expect(unavailableActionText('narration_paused', strings)).toBeNull()
+    expect(unavailableActionText('limit_reached', strings)).toBeNull()
   })
 })
 
