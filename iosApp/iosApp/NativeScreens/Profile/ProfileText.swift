@@ -105,6 +105,14 @@ struct ProfileText: Equatable, LocalizedStringTable {
         return format("today_date", dateText)
     }
 
+    func readingReminderSubtitle(_ state: ProfileUiState) -> String? {
+        guard let settings = NativeLoadable.shared.valueOrNull(loadable: state.readingReminder)
+            as? ReadingReminderSettingsModel
+        else { return nil }
+        guard settings.isEnabled else { return text("reading_reminder_disabled") }
+        return format("reading_reminder_enabled", ReadingReminderTime(settings.time).text(locale: locale))
+    }
+
     func studySuggestionSubtitle(_ state: ProfileUiState) -> String? {
         guard let settings = NativeLoadable.shared.valueOrNull(loadable: state.studySuggestion)
             as? StudySuggestionSettingsModel

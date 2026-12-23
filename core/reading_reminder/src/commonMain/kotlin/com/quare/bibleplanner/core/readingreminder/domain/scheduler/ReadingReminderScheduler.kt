@@ -1,8 +1,9 @@
 package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 
 /*
- * Why: how a platform wakes up at the reminder's time. Android sets an alarm and applies the rule when it goes off;
- * the web and the Mac have no reminder, so theirs does nothing.
+ * Why: how a platform wakes up at the reminder's time. Android sets an alarm and applies the rule when it goes off,
+ * iOS plans the days ahead and plans them again when the reading changes; the web and the Mac have no reminder, so
+ * theirs does nothing.
  */
 interface ReadingReminderScheduler {
     /*
@@ -11,6 +12,9 @@ interface ReadingReminderScheduler {
      */
     suspend fun changeSettings(change: suspend () -> Unit)
 
-    // Why: the app opened; a system that dropped what was scheduled (a forced stop, a restored backup) gets it again.
+    /*
+     * Why: the app opened; a system that dropped what was scheduled (a forced stop, a restored backup) gets it again.
+     * It may go on for as long as the app runs, to follow the reading.
+     */
     suspend fun onAppOpen()
 }

@@ -1,0 +1,10 @@
+/* Strings of the SwiftUI reading reminder sheet. */
+
+"title" = "Lembrete de leitura";
+"every_day" = "Lembrar todos os dias";
+"time" = "Horário";
+"description" = "Só avisa se a leitura de hoje ainda não foi marcada. No relógio pareado, o aviso chega com o botão Marcar como lido.";
+"description_ipad" = "Só avisa se a leitura de hoje ainda não foi marcada.";
+"blocked" = "As notificações estão desativadas neste %@. Ative para receber o lembrete.";
+"open_settings" = "Abrir configurações";
+"close" = "Fechar";
