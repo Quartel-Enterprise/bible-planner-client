@@ -86,8 +86,8 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
-                is WatchTodayUiAction.OpenDay -> backStack.add(action.day.toDayRoute())
-                is WatchTodayUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
+                is WatchTodayUiAction.OpenDay -> backStack.open(action.day.toDayRoute())
+                is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
                 is WatchTodayUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
             }
         }
@@ -112,7 +112,8 @@ private fun DayRoot(
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
-                is WatchDayUiAction.ShowDayComplete -> backStack.add(action.day.toDayCompleteRoute())
+                is WatchDayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+                WatchDayUiAction.Close -> backStack.remove(route)
             }
         }
     }
@@ -137,6 +138,11 @@ private fun DayCompleteRoot(
         }
     }
     WearDayCompleteScreen(uiState = uiState)
+}
+
+// Why: a second quick tap would open the same screen twice, and leaving it would take two swipes.
+private fun NavBackStack<NavKey>.open(route: WearRoute) {
+    if (route !in this) add(route)
 }
 
 private fun WearHomePage.toWatchScreen(): WatchScreen = when (this) {

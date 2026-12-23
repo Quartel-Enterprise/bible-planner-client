@@ -20,6 +20,7 @@ User taps the mark-all-chapters toggle on the book details screen, or, on the wa
 |---|---|---|---|
 | `book_id` | string | `genesis` | Book being toggled |
 | `is_read` | string | `"true"` | New status: `true` marks all chapters read, `false` clears them |
+| `source` | string | `watch_day` | Only on the watch: the screen of the tap |
 
 ## Notes
 

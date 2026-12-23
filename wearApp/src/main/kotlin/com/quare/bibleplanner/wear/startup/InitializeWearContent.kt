@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDat
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
-import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSynced
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 internal class InitializeWearContent(
     private val initializeBooksIfNeeded: InitializeBooksIfNeededUseCase,
     private val ensureDefaultPlanStartDate: EnsureDefaultPlanStartDateUseCase,
-    private val scheduleWatchSync: ScheduleWatchSync,
+    private val keepWatchSynced: KeepWatchSynced,
     private val observeSync: ObserveSync,
     private val keepWatchAccount: KeepWatchAccount,
     private val endRevokedWatchSession: EndRevokedWatchSession,
@@ -26,13 +26,12 @@ internal class InitializeWearContent(
                 launch { initializeBooksIfNeeded() },
                 launch { ensureDefaultPlanStartDate() },
             ).joinAll()
-            // Why: also after the book rows exist, which a wipe of the account's data resets.
+            // Why: all after the book rows exist: a wipe of the account resets them, and what the server sends lands on them.
             launch { keepWatchAccount() }
             launch { endRevokedWatchSession() }
             launch { observeDeviceRegistration() }
-            scheduleWatchSync()
-            // Why: after the book rows exist, so what the server sends has a row to land on.
-            observeSync()
+            launch { keepWatchSynced() }
+            launch { observeSync() }
         }
     }
 }

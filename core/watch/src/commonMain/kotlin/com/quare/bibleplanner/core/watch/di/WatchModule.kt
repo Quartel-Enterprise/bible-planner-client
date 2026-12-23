@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSessionUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccountUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSynced
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSyncedUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarksUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -19,6 +21,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
@@ -39,6 +42,8 @@ val watchModule = module {
     factoryOf(::KeepWatchAccountUseCase).bind<KeepWatchAccount>()
     factoryOf(::EndRevokedWatchSessionUseCase).bind<EndRevokedWatchSession>()
     factoryOf(::WatchConnectPresenter)
+    factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()
+    factoryOf(::WatchDayPassagesMapper)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)

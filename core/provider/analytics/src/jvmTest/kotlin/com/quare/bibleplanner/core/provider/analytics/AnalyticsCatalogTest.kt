@@ -135,11 +135,11 @@ class AnalyticsCatalogTest {
             .toSet()
     }
 
-    private fun uiEventDeclarationFiles(): List<File> = File(repoRoot, "feature")
-        .walkTopDown()
+    // Why: the watch apps' presenters, with their UiEvents, live in :core:watch.
+    private fun uiEventDeclarationFiles(): List<File> = listOf("feature", "core/watch")
+        .flatMap { directory -> File(repoRoot, directory).walkTopDown() }
         .filter { it.isFile && it.extension == "kt" && !it.isExcluded() }
         .filter { it.readText().contains("EventAnalytics.") }
-        .toList()
 
     private fun File.isExcluded(): Boolean = path.contains("${File.separator}build${File.separator}") ||
         path.contains("${File.separator}.claude${File.separator}")
