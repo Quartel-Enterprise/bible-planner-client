@@ -6,17 +6,22 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
-import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
-import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
-import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
+import kotlin.reflect.KClass
+import kotlin.reflect.full.primaryConstructor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
@@ -24,11 +29,6 @@ import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.module.flatten
 import org.koin.dsl.module
 import org.koin.test.verify.verify
-import kotlin.reflect.KClass
-import kotlin.reflect.full.primaryConstructor
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration
 
 internal class WatchModulesTest {
     // What watchPlatformModule binds and the JVM's modules don't.
