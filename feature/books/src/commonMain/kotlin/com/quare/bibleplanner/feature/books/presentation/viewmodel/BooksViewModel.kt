@@ -526,7 +526,11 @@ class BooksViewModel internal constructor(
             } else {
                 searchResult.ids.toList()
             },
-            isAllowed = { bookId -> booksById[bookId]?.let(::isAllowedByFilters) == true },
+            isAllowed = { bookId ->
+                // Why: a suggestion that carries the chapter leads to a passage, which the filters don't hide.
+                val hasPassage = searchResult.names[bookId] != namesById[bookId]
+                hasPassage || booksById[bookId]?.let(::isAllowedByFilters) == true
+            },
         )
 
         val categorizedBooks = bookCategorizationMapper

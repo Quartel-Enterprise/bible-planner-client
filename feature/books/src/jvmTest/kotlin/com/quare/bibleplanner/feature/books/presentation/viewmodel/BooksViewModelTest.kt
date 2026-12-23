@@ -2070,6 +2070,23 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN the favorites filter WHEN misspelling a reference THEN suggests a hidden book that has the chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax 1"))
+
+            // Then
+            assertEquals(
+                listOf("Jonah 1"),
+                successState().searchCorrection?.suggestions?.map { it.name },
+            )
+        }
+
+    @Test
     fun `GIVEN a reference in English WHEN the app language changes THEN titles the passage in the new language`() =
         runTest(testDispatcher) {
             // Given

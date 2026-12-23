@@ -65,6 +65,7 @@ class BookSearch(
 
         // Why: "Judas 1" names a book spelled right that the screen doesn't list, so it is no typo of "Lucas".
         val isOfUnlistedBook = nameResult.pinnedName == null &&
+            names.keys != allNames.keys &&
             findScripturePassages(
                 query = query,
                 books = books,
