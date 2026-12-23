@@ -7,14 +7,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleStaleWatchSync
 internal class ScheduleStaleWearSync(
     private val context: Context,
 ) : ScheduleStaleWatchSync {
+    // Why: a sync already waiting or running, such as the one of a mark, brings the same data.
     override fun invoke() {
-        context.enqueueWearSync(
-            workName = WORK_NAME,
-            policy = ExistingWorkPolicy.KEEP,
-        )
-    }
-
-    private companion object {
-        const val WORK_NAME = "wear_stale_sync"
+        context.enqueueWearSync(ExistingWorkPolicy.KEEP)
     }
 }

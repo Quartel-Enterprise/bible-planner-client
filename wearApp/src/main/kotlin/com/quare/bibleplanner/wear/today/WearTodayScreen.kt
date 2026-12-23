@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -94,25 +95,18 @@ private fun TransformingLazyColumnScope.readingItems(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val isBehind = state.mode == PlanMode.Behind
             CompactButton(
                 onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
                 colors = ButtonDefaults.childButtonColors(),
             ) {
-                Text(
-                    text = if (isBehind) {
-                        stringResource(R.string.wear_day_title, state.dayIndex)
-                    } else {
-                        stringResource(R.string.wear_day_of_total, state.dayIndex, state.totalDays)
-                    },
-                )
+                Text(text = state.toDayLabel(LocalResources.current))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
-            if (isBehind) OverdueBadge()
+            if (state.mode == PlanMode.Behind) OverdueBadge()
         }
     }
     item {
