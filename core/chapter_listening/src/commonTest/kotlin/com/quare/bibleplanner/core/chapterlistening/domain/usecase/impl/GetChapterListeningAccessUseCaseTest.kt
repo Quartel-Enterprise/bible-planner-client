@@ -10,6 +10,9 @@ import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemote
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 internal class GetChapterListeningAccessUseCaseTest {
     private val genesisOne = ChapterLocationModel(
@@ -314,15 +317,11 @@ internal class GetChapterListeningAccessUseCaseTest {
             // Given
             prepareScenario(
                 dailyLimit = 0,
-                freeDailyLimit = 1,
+                freeDailyLimit = 0,
                 accountStatus = createStatus(
                     freeRemainingToday = 1,
                     hasRewardedUnlocks = false,
                 ),
-            )
-            unlockRepository.addUnlock(
-                chapter = genesisOne,
-                source = ListeningUnlockSource.FREE,
             )
 
             // When
@@ -413,6 +412,53 @@ internal class GetChapterListeningAccessUseCaseTest {
         ),
         unlockedChapters = unlockedChapters,
     )
+
+    @Test
+    fun `GIVEN a free chapter the server was not told about WHEN asking for another THEN it counts as spent`() =
+        runTest {
+            // Given
+            prepareScenario(
+                accountStatus = createStatus(
+                    rewardedRemainingToday = 1,
+                    freeRemainingToday = 1,
+                ),
+            )
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+            )
+
+            // When
+            val access = useCase(genesisTwo)
+
+            // Then
+            val unlock = assertIs<ChapterListeningAccessModel.UnlockAvailable>(access)
+            assertEquals(1, unlock.rewardedRemainingToday)
+            assertFalse(unlock.isFreeUnlockAvailable)
+        }
+
+    @Test
+    fun `GIVEN a free chapter the server already counts WHEN asking for another THEN it is not counted twice`() =
+        runTest {
+            // Given
+            prepareScenario(
+                accountStatus = createStatus(
+                    rewardedRemainingToday = 0,
+                    freeRemainingToday = 1,
+                    unlockedChapters = setOf(genesisOne),
+                ),
+            )
+            unlockRepository.addUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+            )
+
+            // When
+            val access = useCase(genesisTwo)
+
+            // Then
+            assertTrue(assertIs<ChapterListeningAccessModel.UnlockAvailable>(access).isFreeUnlockAvailable)
+        }
 
     private fun prepareScenario(
         isOpenOnDevice: Boolean = false,

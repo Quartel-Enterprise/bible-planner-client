@@ -38,12 +38,15 @@ internal class ChapterListeningGate(
 ) {
     private var requestJob: Job? = null
     private var earnedJob: Job? = null
+    private var isUnlockingFreeChapter = false
 
     fun request(
         scope: CoroutineScope,
         chapter: ChapterLocationModel,
         onAllowed: () -> Unit,
     ) {
+        // Why: a tap that cut the free unlock short would spend the chapter without playing it, or count it twice.
+        if (isUnlockingFreeChapter) return
         // Why: the access may take a server call, and a second tap meanwhile must not open two sheets.
         requestJob?.cancel()
         requestJob = scope.launch {
@@ -85,13 +88,26 @@ internal class ChapterListeningGate(
                 onAllowed = onAllowed,
             )
 
-            access.isFreeUnlockAvailable -> {
-                unlockFreeChapterListening(chapter)
-                onAllowed()
-            }
+            access.isFreeUnlockAvailable -> takeFreeChapter(
+                chapter = chapter,
+                onAllowed = onAllowed,
+            )
 
             else -> openPaywallTeaser(access.allowance)
         }
+    }
+
+    private suspend fun takeFreeChapter(
+        chapter: ChapterLocationModel,
+        onAllowed: () -> Unit,
+    ) {
+        isUnlockingFreeChapter = true
+        try {
+            unlockFreeChapterListening(chapter)
+        } finally {
+            isUnlockingFreeChapter = false
+        }
+        onAllowed()
     }
 
     private fun openUnlockSheet(

@@ -1153,6 +1153,55 @@ internal class ChapterAudioRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN current cached audio the play told the server about WHEN refreshing THEN asks nothing more`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = respondOk(),
+            unlocks = listOf(freeUnlock),
+        )
+        repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = true,
+        )
+
+        // When
+        repository.refresh(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `GIVEN outdated cached audio the play told the server about WHEN refreshing THEN serves the new file`() =
+        runTest {
+            // Given
+            cacheGenesisOne()
+            prepareScenario(
+                respond = respondOk(revision = "1.0.0-2"),
+                unlocks = listOf(freeUnlock),
+            )
+            repository.loadChapterAudio(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // When
+            repository.refresh(
+                bibleVersionId = "A21",
+                chapter = genesisOne,
+            )
+
+            // Then
+            assertTrue(SystemFileSystem.exists(Path(directory, "A21_cast-pt-1_1.0.0-2_GENESIS_1.mp3")))
+        }
+
+    @Test
     fun `GIVEN cached audio with an untold unlock WHEN the server refuses it THEN the limit is reached`() = runTest {
         // Given
         cacheGenesisOne()

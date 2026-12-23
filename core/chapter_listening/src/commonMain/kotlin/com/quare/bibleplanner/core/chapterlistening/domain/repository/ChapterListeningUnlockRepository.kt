@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 interface ChapterListeningUnlockRepository {
     suspend fun loadTodayUnlocks(): List<ListeningUnlockModel>
 
+    suspend fun loadIsUnlimitedToday(): Boolean
+
     suspend fun addUnlock(
         chapter: ChapterLocationModel,
         source: ListeningUnlockSource,

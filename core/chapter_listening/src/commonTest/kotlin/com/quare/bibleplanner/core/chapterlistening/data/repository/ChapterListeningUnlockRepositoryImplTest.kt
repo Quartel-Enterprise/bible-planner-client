@@ -30,6 +30,7 @@ import kotlinx.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -204,28 +205,29 @@ internal class ChapterListeningUnlockRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN unlocks of another account WHEN unlocking a chapter THEN keeps only the one of this account`() =
-        runTest {
-            // Given
-            prepareScenario()
-            repository.addUnlock(
-                chapter = genesisOne,
-                source = ListeningUnlockSource.FREE,
-            )
+    fun `GIVEN unlocks of another account WHEN unlocking a chapter THEN keeps those of each account apart`() = runTest {
+        // Given
+        prepareScenario()
+        repository.addUnlock(
+            chapter = genesisOne,
+            source = ListeningUnlockSource.FREE,
+        )
 
-            // When
-            userId = OTHER_USER_ID
-            repository.addUnlock(
-                chapter = johnThree,
-                source = ListeningUnlockSource.FREE,
-            )
+        // When
+        userId = OTHER_USER_ID
+        repository.addUnlock(
+            chapter = johnThree,
+            source = ListeningUnlockSource.FREE,
+        )
 
-            // Then
-            assertEquals(setOf(johnThree), findUnlockedChapters())
-        }
+        // Then
+        assertEquals(setOf(johnThree), findUnlockedChapters())
+        userId = USER_ID
+        assertEquals(setOf(genesisOne), findUnlockedChapters())
+    }
 
     @Test
-    fun `GIVEN a record of an older version WHEN reading THEN it is a free unlock the account does not know`() =
+    fun `GIVEN a record of an older version WHEN reading THEN it is a video unlock the account does not know`() =
         runTest {
             // Given
             prepareScenario(
@@ -241,7 +243,7 @@ internal class ChapterListeningUnlockRepositoryImplTest {
                 listOf(
                     createUnlock(
                         chapter = johnThree,
-                        source = ListeningUnlockSource.FREE,
+                        source = ListeningUnlockSource.REWARDED,
                         isKnownByAccount = false,
                     ),
                 ),
@@ -387,33 +389,71 @@ internal class ChapterListeningUnlockRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN known and untold unlocks here WHEN asking the server THEN replaces the known and keeps the untold`() =
-        runTest {
-            // Given
-            prepareScenario(fetchStatus = { createStatus(listOf(psalmOnAccount)) })
-            prepareTwoUnlocks()
-            repository.confirmUnlock(genesisOne)
+    fun `GIVEN an unlock confirmed while the server answers WHEN asking THEN keeps it beside the others`() = runTest {
+        // Given
+        prepareScenario(
+            fetchStatus = {
+                repository.confirmUnlock(genesisOne)
+                createStatus(listOf(psalmOnAccount))
+            },
+        )
+        prepareTwoUnlocks()
 
-            // When
-            repository.fetchAccountStatus()
+        // When
+        repository.fetchAccountStatus()
 
-            // Then
-            assertEquals(
-                setOf(
-                    createUnlock(
-                        chapter = psalmOne,
-                        source = ListeningUnlockSource.FREE,
-                        isKnownByAccount = true,
-                    ),
-                    createUnlock(
-                        chapter = johnThree,
-                        source = ListeningUnlockSource.REWARDED,
-                        isKnownByAccount = false,
-                    ),
+        // Then
+        assertEquals(
+            setOf(
+                createUnlock(
+                    chapter = psalmOne,
+                    source = ListeningUnlockSource.FREE,
+                    isKnownByAccount = true,
                 ),
-                repository.loadTodayUnlocks().toSet(),
-            )
-        }
+                createUnlock(
+                    chapter = genesisOne,
+                    source = ListeningUnlockSource.FREE,
+                    isKnownByAccount = true,
+                ),
+                createUnlock(
+                    chapter = johnThree,
+                    source = ListeningUnlockSource.REWARDED,
+                    isKnownByAccount = false,
+                ),
+            ),
+            repository.loadTodayUnlocks().toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN an unlimited account WHEN asking the server THEN remembers it for that account and day`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { createStatus(emptyList()).copy(isUnlimited = true) })
+
+        // When
+        repository.fetchAccountStatus()
+
+        // Then
+        assertTrue(repository.loadIsUnlimitedToday())
+        userId = OTHER_USER_ID
+        assertFalse(repository.loadIsUnlimitedToday())
+        userId = USER_ID
+        now = tomorrow
+        assertFalse(repository.loadIsUnlimitedToday())
+    }
+
+    @Test
+    fun `GIVEN an account remembered as unlimited WHEN the server refuses a chapter THEN it no longer is`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { createStatus(emptyList()).copy(isUnlimited = true) })
+        repository.fetchAccountStatus()
+
+        // When
+        repository.removeUnlock(genesisOne)
+
+        // Then
+        assertFalse(repository.loadIsUnlimitedToday())
+    }
 
     @Test
     fun `GIVEN an untold unlock the account already has WHEN asking the server THEN keeps one entry marked known`() =

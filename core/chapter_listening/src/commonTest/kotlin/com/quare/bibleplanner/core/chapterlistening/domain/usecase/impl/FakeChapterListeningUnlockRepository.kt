@@ -12,11 +12,17 @@ internal class FakeChapterListeningUnlockRepository(
     var unlocks: List<ListeningUnlockModel> = emptyList()
     var isStorageFailing: Boolean = false
     var isWriteFailing: Boolean = false
+    var isUnlimited: Boolean = false
     var statusRequestCount: Int = 0
 
     override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> {
         checkStorage()
         return unlocks
+    }
+
+    override suspend fun loadIsUnlimitedToday(): Boolean {
+        checkStorage()
+        return isUnlimited
     }
 
     override suspend fun addUnlock(
