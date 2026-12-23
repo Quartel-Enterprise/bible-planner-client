@@ -14,6 +14,7 @@ internal class SyncConnectedAccountUseCase(
     private val watchAccountRepository: WatchAccountRepository,
     private val observeSync: ObserveSync,
     private val observeSelectedVersionSync: ObserveSelectedVersionSync,
+    private val watchDataLock: WatchDataLock,
 ) : SyncConnectedAccount {
     // Why: an account signs in before the data of the previous one is erased, and must not get what it had pending.
     override suspend fun invoke() {
@@ -21,7 +22,7 @@ internal class SyncConnectedAccountUseCase(
             .observeState()
             .map { state -> state == WatchAccountState.CONNECTED }
             .distinctUntilChanged()
-            .collectLatest { isConnected -> if (isConnected) syncAccount() }
+            .collectLatest { isConnected -> if (isConnected) watchDataLock.hold(::syncAccount) }
     }
 
     // Why: the version stops with the sync, or it would offer the erased account's version while its data is erased.

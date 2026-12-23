@@ -44843,7 +44843,7 @@ SPLcom/quare/bibleplanner/feature/verse/share/presentation/ShareVerseRootKt$shar
 Lcom/quare/bibleplanner/feature/verse/share/presentation/ShareVerseViewModel;
 Lcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier;
 SPLcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier;-><clinit>()V
-SPLcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier;-><init>(Landroid/content/Context;Lcom/quare/bibleplanner/notification/BibleVersionNotificationFactory;)V
+SPLcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier;-><init>(Landroid/content/Context;Lcom/quare/bibleplanner/notification/BibleVersionNotificationFactory;Lcom/quare/bibleplanner/notification/NotificationStringProvider;)V
 Lcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier$Companion;
 SPLcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier$Companion;-><init>()V
 SPLcom/quare/bibleplanner/notification/AndroidBibleVersionDownloadNotifier$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V

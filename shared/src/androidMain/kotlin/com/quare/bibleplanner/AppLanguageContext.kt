@@ -15,7 +15,8 @@ fun Context.withAppLanguage(): Context {
     val localeTag = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_APP_LANGUAGE, null)
         ?: return this
     val locale = Locale.forLanguageTag(localeTag)
-    Locale.setDefault(locale)
+    // Why: a download asks for this at each text, from its own thread, and other threads read the default meanwhile.
+    if (Locale.getDefault() != locale) Locale.setDefault(locale)
     /*
      * Why: only the locale is overridden. A copy of the whole configuration would pin the orientation and the
      * screen size the activity started with, which it now keeps through a rotation and Picture-in-Picture.
