@@ -91,6 +91,7 @@ internal class WatchTodayPresenterTest {
                         dayIndex = 1,
                         totalDays = 2,
                         passages = passagesOf(dayNumber = 1),
+                        streakDays = STREAK_DAYS,
                         queuedMarks = 3,
                     )
                 },

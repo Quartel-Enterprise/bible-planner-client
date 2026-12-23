@@ -40,9 +40,7 @@
     </plurals>
     <string name="wear_episodes_kicker">EPISODES</string>
     <string name="wear_episodes_on_phone">Listen to the episodes on your phone.</string>
-    <string name="wear_connect_title">Connect your account</string>
     <string name="wear_connect_message">The watch uses the Bible Planner account on your phone.</string>
-    <string name="wear_connect_button">Connect</string>
     <string name="wear_connecting">Getting the account from your phone…</string>
     <string name="wear_connected_title">Connected</string>
     <string name="wear_connected_message">Downloading your plan…</string>
@@ -80,4 +78,12 @@
     <string name="wear_reader_failed_message">Couldn\'t load this chapter.</string>
     <string name="wear_next_chapter">Next · %1$s</string>
     <string name="wear_mark_as_unread">Mark as unread</string>
+    <string name="wear_tile_label">Today\'s reading</string>
+    <string name="wear_tile_description">See today\'s reading and mark it as read.</string>
+    <string name="wear_connect_account">Connect your account</string>
+    <string name="wear_connect_account_note">To see today\'s reading.</string>
+    <string name="wear_connect">Connect</string>
+    <string name="wear_open">Open</string>
+    <string name="wear_complication_up_to_date_tomorrow">Up to date · tomorrow Day %1$d</string>
+    <string name="wear_complication_up_to_date_next">Up to date · next Day %1$d</string>
 </resources>
