@@ -7,12 +7,10 @@ import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.today.toTodayUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -23,19 +21,15 @@ import kotlinx.datetime.plus
  */
 class WatchGlanceTimelinePresenter internal constructor(
     private val glancePresenter: WatchGlancePresenter,
-    private val observeWatchPlan: ObserveWatchPlan,
     private val resolvePlanStatus: ResolvePlanStatus,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val localDateTimeProvider: LocalDateTimeProvider,
 ) {
     // Why: a new start date, or a later day read, changes the days ahead and not what today shows.
-    fun observeChanges(): Flow<Unit> = merge(
-        glancePresenter.observeChanges(),
-        observeWatchPlan()
-            .map { plan -> plan.toGlanceDays() }
-            .distinctUntilChanged()
-            .map { },
-    )
+    fun observeChanges(): Flow<Unit> = glancePresenter.observePlanOrNull()
+        .map { plan -> plan.toDays() }
+        .distinctUntilChanged()
+        .map { }
 
     suspend fun loadDays(): List<WatchGlanceDay> = glancePresenter.loadPlanOrNull().toDays()
 

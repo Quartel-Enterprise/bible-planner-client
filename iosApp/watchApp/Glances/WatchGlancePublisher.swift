@@ -28,7 +28,7 @@ enum WatchGlancePublisher {
                 readingPlanType: reading.planType
             )
         }
-        await WatchBackgroundSync.scheduleNext()
+        WatchBackgroundSync.scheduleNext()
     }
 
     /// One after the other: a load that began before a mark would otherwise end after it, and draw the reading as unread.

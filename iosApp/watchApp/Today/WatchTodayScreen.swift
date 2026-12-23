@@ -62,11 +62,7 @@ private struct WatchTodayView: View {
             onEvent(WatchTodayUiEventOnDayClick.shared)
         } label: {
             HStack(spacing: 2) {
-                Text(
-                    state.mode == .behind
-                        ? WatchText.text("day_title", Int(state.dayIndex))
-                        : WatchText.text("day_of_total", Int(state.dayIndex), Int(state.totalDays))
-                )
+                Text(WatchText.dayLabel(of: state))
                 Image(systemName: "chevron.forward")
                     .imageScale(.small)
                     .foregroundStyle(.tertiary)
@@ -96,7 +92,7 @@ private struct WatchTodayView: View {
         ) {
             offlineLabel(queuedMarks: state.queuedMarks)
             WatchKicker(text: WatchText.kicker(of: state.mode))
-            Text(WatchText.text(state.mode == .caughtup ? "tomorrow_day" : "next_day", Int(state.nextDayIndex)))
+            Text(WatchText.nextDayLabel(of: state))
                 .font(.title3.bold())
             Text(WatchScreens.shared.getReadingLabel(passages: state.nextPassages))
                 .font(.footnote)

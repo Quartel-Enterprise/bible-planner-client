@@ -78,9 +78,19 @@ class WatchGlancePresenter internal constructor(
      * Why: it also emits when it starts. The process may have ended between the last change and the new drawing, and
      * asking for one that changes nothing costs little.
      */
-    fun observeChanges(): Flow<Unit> = observeUiState()
+    fun observeChanges(): Flow<Unit> = observePlanOrNull()
+        .map { plan -> plan.toUiState() }
         .distinctUntilChanged()
         .map { }
+
+    /*
+     * Why: a session that failed to refresh has no user id, but isn't signed out, so the ids only say when to look again.
+     * The settled one tells the sign-out that comes after such a failure, when the other is already null.
+     */
+    internal fun observePlanOrNull(): Flow<WatchPlanModel?> = combine(
+        merge(observeAuthenticatedUserId(), observeSettledUserId()),
+        observeWatchPlan(),
+    ) { _, plan -> if (isKnownSignedOut()) null else plan }
 
     // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
     private suspend fun markIfStillDue(day: PlanDayLocationModel) {
@@ -112,21 +122,6 @@ class WatchGlancePresenter internal constructor(
     private fun WatchPlanModel?.toUiState(): WatchGlanceUiState =
         this?.let { plan -> WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null)) }
             ?: WatchGlanceUiState.NotConnected
-
-    /*
-     * Why: a session that failed to refresh has no user id, but isn't signed out, so the ids only say when to look again.
-     * The settled one tells the sign-out that comes after such a failure, when the other is already null.
-     */
-    private fun observeUiState(): Flow<WatchGlanceUiState> = combine(
-        merge(observeAuthenticatedUserId(), observeSettledUserId()),
-        observeWatchPlan(),
-    ) { _, plan ->
-        if (isKnownSignedOut()) {
-            WatchGlanceUiState.NotConnected
-        } else {
-            WatchGlanceUiState.Connected(plan.toTodayUiState(queuedMarks = null))
-        }
-    }
 
     private companion object {
         const val SOURCE_VALUE = "watch_glance"

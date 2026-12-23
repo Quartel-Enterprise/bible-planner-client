@@ -18,7 +18,7 @@ struct WatchApp: App {
             // A lowered wrist leaves the app inactive, still on screen, so only the background counts as leaving it.
             if phase == .background {
                 try? WatchLifecycle.shared.onBackgrounded()
-                Task { await WatchBackgroundSync.scheduleNext() }
+                WatchBackgroundSync.scheduleNext()
             } else {
                 try? WatchLifecycle.shared.onForegrounded()
             }

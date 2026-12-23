@@ -32,7 +32,8 @@ Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
 A build phase of `watchApp` builds `WatchShared` with Gradle, as the iPhone app's does with `Shared`. The widgets link
 no Kotlin: an extension gets little memory, and the app hands them what they draw.
 
-Both targets name the App Group `group.com.quare.bibleplanner.BiblePlanner.watchkitapp` in their entitlements. It has to
+Both targets name the App Group `group.com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp` in their entitlements
+and their `Info.plist`, `TEAM_ID` being empty unless `Config.xcconfig` sets it, as in the bundle ids. It has to
 exist in the Apple Developer account, and be in both provisioning profiles, before a signed build. Unsigned, there is no
 shared folder, and the widgets keep asking to connect the account.
 

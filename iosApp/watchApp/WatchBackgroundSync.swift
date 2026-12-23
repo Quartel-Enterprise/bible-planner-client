@@ -14,15 +14,19 @@ enum WatchBackgroundSync {
     /// Only while a widget is in use: without one, nobody sees what the refresh brings.
     private static let widgetDelay: TimeInterval = 60 * 60
 
+    /// The refresh for the marks is asked for before this returns: the app may be suspended soon after it leaves the
+    /// screen. Only the widgets' one waits for the system to say whether any is in use.
     @MainActor
-    static func scheduleNext() async {
+    static func scheduleNext() {
         // A sync with the app open may have sent what an earlier run still owed.
         if (try? WatchLifecycle.shared.hasSentEverything()) == true { isSyncOwed = false }
         if (try? WatchLifecycle.shared.isSyncPending()) == true {
             isSyncOwed = true
             schedule(after: firstDelay)
-        } else if await hasWidgets() {
-            schedule(after: widgetDelay)
+        } else {
+            Task {
+                if await hasWidgets() { schedule(after: widgetDelay) }
+            }
         }
     }
 
