@@ -64,7 +64,7 @@ internal class WatchosListeningMediaSession(
 
     // Why: watchOS suspends the app once nothing plays, and the next chapter may still be loading with the wrist down.
     private fun beginLoadingActivity() {
-        if (loadingActivity == null) loadingActivity = ExpiringActivity(LOADING_ACTIVITY_NAME)
+        if (loadingActivity?.hasExpired != false) loadingActivity = ExpiringActivity(LOADING_ACTIVITY_NAME)
     }
 
     private fun endLoadingActivity() {
