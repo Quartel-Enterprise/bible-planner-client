@@ -712,7 +712,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
 
-  # The website, deployed with the stores so web.bibleplanner.app tells the same version: it bakes the
+  # The website, deployed in the stores' run so web.bibleplanner.app gets the same version: it bakes the
   # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled
   # JSON files, so it is built from the commit `plan` read, bumped and with that commit's notes folded, as
   # the store builds are. Public releases of both apps only: a beta, a testing track, a draft Android

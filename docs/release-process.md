@@ -90,6 +90,12 @@ The jobs that depend on the retried one run again after it. Four of them are bui
 - `finalize` does nothing once the GitHub release is published, so a retry that comes after the
   release was tagged — a retried review submission, say — does not try to tag it a second time.
 
+`react` doesn't wait for the stores, so when a store job fails the site already tells the new version, and
+stays that way until the release is finished: re-run the failed jobs, or merge the fix and start a new run, which
+deploys the site again. To take the site back meanwhile, roll the `bible-planner-web` project back to its previous
+deployment in Cloudflare Pages. If the release is dropped, `web-site.yml` publishes `main`, which still has
+the previous version.
+
 `site-release-notes` runs again after `finalize` too, and sends nothing the site already has; it can
 also be run on its own ([The site's release notes](#the-sites-release-notes)).
 
