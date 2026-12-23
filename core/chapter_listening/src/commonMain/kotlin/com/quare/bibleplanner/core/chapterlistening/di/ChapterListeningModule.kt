@@ -72,7 +72,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.time.TimeSource
 
-private const val CACHE_MAX_BYTES = 300L * 1024 * 1024
+internal const val CACHE_MAX_BYTES = 300L * 1024 * 1024
 internal const val CHAPTER_AUDIO_DIRECTORY = "chapter_audio"
 private const val LISTENING_SCOPE = "listeningScope"
 
@@ -175,11 +175,11 @@ val chapterListeningModule = module {
 internal expect val platformChapterListeningModule: Module
 
 // Why: the platforms with a file system keep the audio on disk, in the directory each one binds.
-internal fun Module.fileChapterAudioCache(maxBytes: Long = CACHE_MAX_BYTES) {
+internal fun Module.fileChapterAudioCache(getMaxBytes: () -> Long = { CACHE_MAX_BYTES }) {
     single<ChapterAudioCacheDataSource> {
         ChapterAudioCacheDataSourceImpl(
             directory = get(),
-            maxBytes = maxBytes,
+            maxBytes = getMaxBytes(),
             json = get(),
             currentTimestampProvider = get(),
             dispatcher = ioDispatcher,
