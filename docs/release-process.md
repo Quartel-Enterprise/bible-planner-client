@@ -455,6 +455,11 @@ Store listing, with the same version and build number. So the pull request that 
 release, and **it can only be opened after the first step below**: until then Apple would refuse that release, the iPhone
 app with it.
 
+What is ready: both targets build in Release for a watch, unsigned, with the iPhone app's version and build number, and
+`iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
+[those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
+reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it.
+
 Left to do, in order:
 
 1. The 64-bit slice. Apple only takes a watch app that has it, and three libraries don't publish it yet: see
