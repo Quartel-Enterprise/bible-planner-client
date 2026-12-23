@@ -21,8 +21,11 @@ internal class SyncStaleWatchDataUseCase(
 
     override suspend fun invoke() {
         val lastSyncTimestamp = watchSyncRepository.observeLastSyncTimestamp().first()
-        val isFresh = lastSyncTimestamp != null &&
-            (currentTimestampProvider.getCurrentTimestamp() - lastSyncTimestamp).milliseconds < maxAge
+        val age = lastSyncTimestamp?.let { timestamp ->
+            (currentTimestampProvider.getCurrentTimestamp() - timestamp).milliseconds
+        }
+        // Why: a sync dated in the future (the clock moved back) says nothing about how old the data is.
+        val isFresh = age != null && !age.isNegative() && age < maxAge
         if (!isFresh) scheduleStaleWatchSync()
     }
 }

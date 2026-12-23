@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.presentation.glance
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -9,6 +10,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchData
@@ -51,9 +53,15 @@ class WatchGlancePresenter internal constructor(
         return WatchGlanceUiState.Connected(loadToday())
     }
 
-    // Why: a second quick tap waits for the first, and then finds the day read.
+    /*
+     * Why: a second quick tap waits for the first, and then finds the day read. A mark that fails still lets the Tile
+     * be drawn, with the day still to read.
+     */
     suspend fun markAsRead(day: PlanDayLocationModel) {
-        markMutex.withLock { markIfStillDue(day) }
+        markMutex.withLock {
+            suspendRunCatching { markIfStillDue(day) }
+                .onFailure { throwable -> Logger.e(throwable) { "Failed to mark the day as read from a glance" } }
+        }
     }
 
     /*
