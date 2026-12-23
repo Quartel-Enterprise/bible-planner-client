@@ -7,6 +7,8 @@ struct WatchListeningPlayerView: View {
     let state: WatchListeningUiStatePlayer
     let onEvent: (any WatchListeningUiEvent) -> Void
 
+    @State private var volumeFocusRequests = 0
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
@@ -15,6 +17,7 @@ struct WatchListeningPlayerView: View {
             }
             .padding(.horizontal, 4)
         }
+        .watchVolumeCrown(focusRequests: $volumeFocusRequests)
         .navigationTitle {
             Text(state.title)
                 .foregroundStyle(.tint)
@@ -28,7 +31,7 @@ struct WatchListeningPlayerView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                WatchVolumeControl()
+                WatchVolumeControl(focusRequests: volumeFocusRequests)
                     .frame(width: 24, height: 24)
             }
             WatchReadVerseText(
