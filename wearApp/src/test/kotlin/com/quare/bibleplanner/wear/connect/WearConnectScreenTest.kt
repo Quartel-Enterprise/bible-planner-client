@@ -26,7 +26,7 @@ class WearConnectScreenTest : WearScreenTest() {
     }
 
     @Test
-    fun `GIVEN a phone out of reach WHEN choosing the code THEN asks for one`() {
+    fun `GIVEN a phone out of reach WHEN tapping its buttons THEN asks for a code or tries again`() {
         // Given
         prepareScenario(WatchConnectUiState.PhoneOutOfReach)
 

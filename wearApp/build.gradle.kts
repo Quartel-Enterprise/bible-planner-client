@@ -53,6 +53,10 @@ android {
         sourceCompatibility = javaVersion
         targetCompatibility = javaVersion
     }
+    testOptions {
+        // Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
+        unitTests.isIncludeAndroidResources = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -92,9 +96,6 @@ android {
 }
 
 configureKotlinJvmTarget()
-
-// Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
-android.testOptions.unitTests.isIncludeAndroidResources = true
 
 tasks.withType<Test>().configureEach {
     // Why: a screen that never goes idle fails here instead of holding CI's build job, and the heap fits its runner.

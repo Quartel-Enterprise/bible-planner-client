@@ -21,6 +21,7 @@ class WearListeningScreenTest : WearScreenTest() {
 
         // Then
         compose.onNodeWithText("Connect headphones").assertExists()
+        compose.onNodeWithText("Connect").assertExists()
         compose.onNodeWithText("Use the speaker").assertDoesNotExist()
     }
 

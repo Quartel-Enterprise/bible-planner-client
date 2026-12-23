@@ -305,6 +305,8 @@ platform :android do
     # The AAB is written to wearApp/build/outputs/bundle/release/. Nothing uploads it yet:
     # docs/release-process.md, "Wear OS", has the steps left to do in the Play Console.
     UI.user_error!("ANDROID_KEYSTORE_PATH is not set, so the bundle would carry the debug key") if ENV["ANDROID_KEYSTORE_PATH"].to_s.strip.empty?
+    missing = %w[ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD].select { |name| ENV[name].to_s.empty? }
+    UI.user_error!("#{missing.join(', ')} not set, so the release key can't sign the bundle") unless missing.empty?
 
     gradle(
       task: ":wearApp:bundleRelease",

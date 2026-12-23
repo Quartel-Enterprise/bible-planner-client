@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.wear.compose.material3.AppScaffold
 import com.quare.bibleplanner.wear.theme.WearTheme
 import org.junit.Rule
@@ -22,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.test.assertTrue
 
 /*
@@ -58,13 +60,13 @@ abstract class WearScreenTest {
 
     // Why: a round screen has no corners, so a text can be inside its square and still be cut by the edge.
     protected fun assertFitsRoundScreen(text: String) {
-        val radius = compose
-            .onRoot()
-            .getBoundsInRoot()
-            .height.value / 2
+        val root = compose.onRoot().getBoundsInRoot()
+        val centerX = root.width.value / 2
+        val centerY = root.height.value / 2
+        val radius = min(centerX, centerY)
         val bounds = getBounds(text)
-        val farthestX = max(abs(bounds.left.value - radius), abs(bounds.right.value - radius))
-        val farthestY = max(abs(bounds.top.value - radius), abs(bounds.bottom.value - radius))
+        val farthestX = max(abs(bounds.left.value - centerX), abs(bounds.right.value - centerX))
+        val farthestY = max(abs(bounds.top.value - centerY), abs(bounds.bottom.value - centerY))
         assertTrue(
             actual = hypot(farthestX, farthestY) <= radius,
             message = "\"$text\" is cut by the edge of the screen: $bounds",
