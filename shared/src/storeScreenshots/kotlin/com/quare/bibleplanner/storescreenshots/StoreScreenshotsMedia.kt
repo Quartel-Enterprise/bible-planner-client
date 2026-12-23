@@ -62,6 +62,7 @@ internal class StoreScreenshotsMedia(
         override suspend fun loadChapterAudio(
             bibleVersionId: String,
             chapter: ChapterLocationModel,
+            isForPlayback: Boolean,
         ): ChapterAudioResultModel = ChapterAudioResultModel.Ready(
             ChapterAudioModel(
                 audioPath = audioPath,
