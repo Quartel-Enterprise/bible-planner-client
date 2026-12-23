@@ -7,4 +7,10 @@ data class WatchDayPassageModel(
     val passageIndex: Int,
     val chapterIndex: Int?,
     val passage: PassageModel,
-)
+) {
+    // Why: the plans only list whole books that have a single chapter.
+    val chapterNumber: Int = passage.chapters
+        .singleOrNull()
+        ?.number
+        ?: 1
+}

@@ -1,17 +1,26 @@
 package com.quare.bibleplanner.core.watch.di
 
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.watch.data.repository.WatchAccountRepositoryImpl
 import com.quare.bibleplanner.core.watch.data.repository.WatchSyncRepositoryImpl
 import com.quare.bibleplanner.core.watch.domain.repository.WatchAccountRepository
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.ClearWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.ClearWatchDataUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChapters
+import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChaptersUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSessionUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepUpcomingChaptersDownloaded
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepUpcomingChaptersDownloadedUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccountUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSynced
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSyncedUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
+import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVerses
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveChapterVersesUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarksUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
@@ -32,7 +41,9 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
+import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -50,6 +61,10 @@ val watchModule = module {
     factoryOf(::KeepWatchAccountUseCase).bind<KeepWatchAccount>()
     factoryOf(::SyncConnectedAccountUseCase).bind<SyncConnectedAccount>()
     factoryOf(::EndRevokedWatchSessionUseCase).bind<EndRevokedWatchSession>()
+    singleOf(::MarkDayPassageUseCase).bind<MarkDayPassage>()
+    factoryOf(::ObserveChapterVersesUseCase).bind<ObserveChapterVerses>()
+    factoryOf(::DownloadUpcomingChaptersUseCase).bind<DownloadUpcomingChapters>()
+    factoryOf(::KeepUpcomingChaptersDownloadedUseCase).bind<KeepUpcomingChaptersDownloaded>()
     factoryOf(::WatchConnectPresenter)
     factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()
     factoryOf(::SeedWatchContentUseCase).bind<SeedWatchContent>()
@@ -60,4 +75,21 @@ val watchModule = module {
     factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
+    // Why: written out because its rowIndex may be null, which factoryOf can't tell from a missing parameter.
+    factory { (day: PlanDayLocationModel, rowIndex: Int?, coroutineScope: CoroutineScope) ->
+        WatchReaderPresenter(
+            day = day,
+            rowIndex = rowIndex,
+            coroutineScope = coroutineScope,
+            observeWatchPlan = get(),
+            booksRepository = get(),
+            watchDayPassagesMapper = get(),
+            getSelectedVersionId = get(),
+            observeChapterVerses = get(),
+            downloadChapter = get(),
+            networkConnectivityObserver = get(),
+            markDayPassage = get(),
+            trackEvent = get(),
+        )
+    }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Two syncs run for an account: its data's and its Bible version's. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SyncConnectedAccountUseCaseTest {
     private lateinit var accountRepository: FakeWatchAccountRepository
@@ -46,22 +47,25 @@ internal class SyncConnectedAccountUseCaseTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(1, 0, 1), listOf(syncsBefore, syncsWhileInterrupted, runningSyncs))
+        assertEquals(listOf(2, 0, 2), listOf(syncsBefore, syncsWhileInterrupted, runningSyncs))
+    }
+
+    private suspend fun runSync() {
+        startedSyncs++
+        runningSyncs++
+        try {
+            awaitCancellation()
+        } finally {
+            runningSyncs--
+        }
     }
 
     private fun TestScope.prepareScenario(state: WatchAccountState) {
         accountRepository = FakeWatchAccountRepository(state)
         val useCase = SyncConnectedAccountUseCase(
             watchAccountRepository = accountRepository,
-            observeSync = {
-                startedSyncs++
-                runningSyncs++
-                try {
-                    awaitCancellation()
-                } finally {
-                    runningSyncs--
-                }
-            },
+            observeSync = ::runSync,
+            observeSelectedVersionSync = ::runSync,
         )
         backgroundScope.launch { useCase() }
         runCurrent()

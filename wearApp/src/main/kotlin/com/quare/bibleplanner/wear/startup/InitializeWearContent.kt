@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.wear.startup
 
+import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
+import com.quare.bibleplanner.core.watch.domain.usecase.KeepUpcomingChaptersDownloaded
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSynced
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccount
@@ -21,6 +23,8 @@ internal class InitializeWearContent(
     private val keepWatchAccount: KeepWatchAccount,
     private val endRevokedWatchSession: EndRevokedWatchSession,
     private val observeDeviceRegistration: ObserveDeviceRegistration,
+    private val initializeBibleVersions: InitializeBibleVersionsUseCase,
+    private val keepUpcomingChaptersDownloaded: KeepUpcomingChaptersDownloaded,
 ) {
     operator fun invoke(coroutineScope: CoroutineScope) {
         coroutineScope.launch {
@@ -32,6 +36,11 @@ internal class InitializeWearContent(
             launch { keepWatchAccount() }
             launch { endRevokedWatchSession() }
             launch { observeDeviceRegistration() }
+            launch {
+                // Why: first, since a version whose content changed drops the chapters that are already here.
+                initializeBibleVersions()
+                keepUpcomingChaptersDownloaded()
+            }
             launch { refreshWearGlances() }
             launch { keepWatchSynced() }
             launch { syncConnectedAccount() }

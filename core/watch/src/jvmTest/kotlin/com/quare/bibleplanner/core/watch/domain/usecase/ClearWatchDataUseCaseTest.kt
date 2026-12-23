@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
@@ -25,6 +26,7 @@ internal class ClearWatchDataUseCaseTest {
     private lateinit var bookDao: BookDao
     private lateinit var planRepository: FakePlanRepository
     private lateinit var watchSyncRepository: FakeWatchSyncRepository
+    private lateinit var bibleRepository: FakeBibleRepository
     private lateinit var useCase: ClearWatchDataUseCase
     private var syncedWipes = 0
 
@@ -46,6 +48,7 @@ internal class ClearWatchDataUseCaseTest {
             assertFalse(checkNotNull(bookDao.getBookById(BookId.GEN.name)).isRead)
             assertEquals(1, syncedWipes)
             assertNull(watchSyncRepository.lastSyncTimestamp.value)
+            assertEquals(DEFAULT_VERSION_ID, bibleRepository.selectedVersionId.value)
         }
 
     @Test
@@ -92,7 +95,12 @@ internal class ClearWatchDataUseCaseTest {
             selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
         )
         watchSyncRepository = FakeWatchSyncRepository(lastSyncTimestamp = 1_000L)
+        bibleRepository = FakeBibleRepository(
+            bibles = emptyList(),
+            selectedVersionId = DEFAULT_VERSION_ID,
+        ).apply { applySyncedVersionId("ACF") }
         useCase = ClearWatchDataUseCase(
+            bibleRepository = bibleRepository,
             clearLocalReadingData = ClearLocalReadingDataUseCase(bookDao),
             clearAllSyncedLocalData = {
                 syncedWipes++
@@ -104,5 +112,9 @@ internal class ClearWatchDataUseCaseTest {
             ),
             watchSyncRepository = watchSyncRepository,
         )
+    }
+
+    private companion object {
+        const val DEFAULT_VERSION_ID = "NIV"
     }
 }

@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
 import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
 import com.quare.bibleplanner.wear.day.WearDayScreen
@@ -29,6 +30,8 @@ import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodesScreen
 import com.quare.bibleplanner.wear.home.WearHomePage
 import com.quare.bibleplanner.wear.home.WearHomeScreen
+import com.quare.bibleplanner.wear.reader.WearReaderScreen
+import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.today.WearTodayScreen
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
 import org.koin.compose.koinInject
@@ -42,6 +45,7 @@ internal fun WearNavigationRoot() {
     val trackWatchScreen = koinInject<TrackWatchScreen>()
     val visibleScreen = when (backStack.lastOrNull()) {
         is WearRoute.Day -> WatchScreen.DAY
+        is WearRoute.Reader -> WatchScreen.READER
         is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
         else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
     }
@@ -68,6 +72,12 @@ internal fun WearNavigationRoot() {
                     backStack = backStack,
                 )
             }
+            entry<WearRoute.Reader> { route ->
+                ReaderRoot(
+                    route = route,
+                    backStack = backStack,
+                )
+            }
             entry<WearRoute.DayComplete> { route ->
                 DayCompleteRoot(
                     route = route,
@@ -87,6 +97,7 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
         presenter.uiAction.collect { action ->
             when (action) {
                 is WatchTodayUiAction.OpenDay -> backStack.open(action.day.toDayRoute())
+                is WatchTodayUiAction.OpenReader -> backStack.open(action.day.toReaderRoute(rowIndex = null))
                 is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
                 is WatchTodayUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
             }
@@ -112,12 +123,41 @@ private fun DayRoot(
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
+                is WatchDayUiAction.OpenReader -> backStack.open(action.day.toReaderRoute(action.rowIndex))
                 is WatchDayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
                 WatchDayUiAction.Close -> backStack.remove(route)
             }
         }
     }
     WearDayScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+    )
+}
+
+// Why: the next chapter takes this one's place, so a swipe goes back to where the reading was opened from.
+@Composable
+private fun ReaderRoot(
+    route: WearRoute.Reader,
+    backStack: NavBackStack<NavKey>,
+) {
+    val presenter = koinViewModel<WearReaderViewModel> {
+        parametersOf(route.toLocation(), route.rowIndex)
+    }.presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                is WatchReaderUiAction.OpenReader -> backStack[backStack.lastIndex] =
+                    action.day.toReaderRoute(action.rowIndex)
+
+                is WatchReaderUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+
+                WatchReaderUiAction.Close -> backStack.remove(route)
+            }
+        }
+    }
+    WearReaderScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
     )

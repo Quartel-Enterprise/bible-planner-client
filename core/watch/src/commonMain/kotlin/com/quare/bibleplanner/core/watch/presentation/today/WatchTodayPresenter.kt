@@ -50,14 +50,22 @@ class WatchTodayPresenter internal constructor(
         when (event) {
             WatchTodayUiEvent.OnMarkAsReadClick -> markAsRead()
 
-            WatchTodayUiEvent.OnDayClick -> openDay(
+            WatchTodayUiEvent.OnDayClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.Reading)?.day,
                 eventName = AnalyticsEventNames.DAY_CARD_CLICKED,
+                toAction = WatchTodayUiAction::OpenDay,
             )
 
-            WatchTodayUiEvent.OnReadAheadClick -> openDay(
+            WatchTodayUiEvent.OnReadClick -> openFromToday(
+                day = (uiState.value as? WatchTodayUiState.Reading)?.day,
+                eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+                toAction = WatchTodayUiAction::OpenReader,
+            )
+
+            WatchTodayUiEvent.OnReadAheadClick -> openFromToday(
                 day = (uiState.value as? WatchTodayUiState.UpToDate)?.nextDay,
                 eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+                toAction = WatchTodayUiAction::OpenDay,
             )
 
             WatchTodayUiEvent.OnOpenOnPhoneClick -> openPlansOnPhone()
@@ -75,9 +83,10 @@ class WatchTodayPresenter internal constructor(
         }
     }
 
-    private fun openDay(
+    private fun openFromToday(
         day: PlanDayLocationModel?,
         eventName: String,
+        toAction: (PlanDayLocationModel) -> WatchTodayUiAction,
     ) {
         if (day == null) return
         trackEvent(
@@ -88,7 +97,7 @@ class WatchTodayPresenter internal constructor(
                 AnalyticsParams.SOURCE to SOURCE_VALUE,
             ),
         )
-        coroutineScope.launch { actionChannel.send(WatchTodayUiAction.OpenDay(day)) }
+        coroutineScope.launch { actionChannel.send(toAction(day)) }
     }
 
     private fun openPlansOnPhone() {

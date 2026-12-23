@@ -135,7 +135,7 @@ and one value keeps their views comparable across window sizes. `ContactSupportN
 The watch apps have their own screens and routes: `WearNavigationRoot` on Wear OS and `WatchHomeView` on the Apple Watch
 log the page or route on screen through `TrackWatchScreen` (`:core:watch`), with `screen_class=screen` and the `screen_name` of `WatchScreen` (`watch_connect`,
 logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `watch_today`,
-`watch_episodes`, `watch_day`, `watch_day_complete`).
+`watch_episodes`, `watch_day`, `watch_day_complete`, `watch_reader`).
 
 ### NavKey → screen_name / screen_class mapping
 

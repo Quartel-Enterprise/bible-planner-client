@@ -370,6 +370,23 @@ internal class BibleRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN a version picked here WHEN clearing it THEN reads in the default and has none to seed`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "KJV",
+        )
+
+        // When
+        repository.clearSelectedVersionId()
+        repository.seedSyncedVersionId()
+
+        // Then
+        assertEquals("NIV", repository.getSelectedVersionIdFlow().first())
+        assertNull(repository.observeSyncedVersionId().first())
+    }
+
+    @Test
     fun `GIVEN a version picked before the sync existed WHEN seeding THEN offers it as provisional`() = runTest {
         // Given
         prepareScenario(
