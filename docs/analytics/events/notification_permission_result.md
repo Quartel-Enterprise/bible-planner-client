@@ -2,17 +2,17 @@
 
 **Tier:** P1 | **Domain:** Settings
 
-Captures the outcome of the system notification-permission prompt. Grant rate gates every notification-based feature (currently the Bible-version download notifications) and tells us whether the permission flow needs rework.
+Captures the outcome of the system notification-permission prompt. Grant rate gates every notification-based feature (the Bible-version download notifications and the daily reading reminder) and tells us whether the permission flow needs rework.
 
 ## When it fires
 
-The OS returns the result of a notification-permission request — either the just-in-time prompt at a user-initiated download start or the request launched from the in-app permission dialog.
+The OS returns the result of a notification-permission request — either the just-in-time prompt at a user-initiated download start or when the reading reminder is turned on, or the request launched from the in-app permission dialog.
 
 ## Trigger source
 
 Two trigger points:
 
-- `core/provider/platform/src/commonMain/kotlin/com/quare/bibleplanner/core/provider/platform/domain/usecase/RequestDownloadNotificationPermissionUseCase.kt` — tracked right after the platform requester returns; a permanently-denied result also navigates to the `notification_permission` rationale dialog
+- `core/provider/platform/src/commonMain/kotlin/com/quare/bibleplanner/core/provider/platform/domain/usecase/RequestNotificationPermissionUseCase.kt` — tracked right after the platform requester returns; for a download, a permanently-denied result also navigates to the `notification_permission` rationale dialog
 - `feature/notification_permission/src/commonMain/kotlin/com/quare/bibleplanner/feature/notificationpermission/presentation/viewmodel/NotificationPermissionViewModel.kt` — `NotificationPermissionUiEvent.OnPermissionResult(granted, canAskAgain)`
 
 ## Parameters

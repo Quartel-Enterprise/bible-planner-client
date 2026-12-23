@@ -138,6 +138,7 @@ internal class NavigationSavedStateConfigurationTest {
             page = LegalPage.PRIVACY_POLICY,
             anchor = "security",
         ),
+        ReadingReminderNavRoute,
         StudySuggestionNavRoute,
         SubscriptionDetailsNavRoute,
         ThemeNavRoute,

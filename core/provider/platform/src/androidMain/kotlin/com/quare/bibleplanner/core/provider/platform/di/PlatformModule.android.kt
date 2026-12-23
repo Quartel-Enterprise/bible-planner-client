@@ -6,7 +6,10 @@ import com.quare.bibleplanner.core.provider.platform.AndroidRequestInAppReview
 import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestInAppReview
+import com.quare.bibleplanner.core.provider.platform.notification.AndroidNotificationPermissionDecision
 import com.quare.bibleplanner.core.provider.platform.notification.AndroidNotificationPermissionRequester
+import com.quare.bibleplanner.core.provider.platform.notification.AndroidNotificationPermissionStatusReader
+import com.quare.bibleplanner.core.provider.platform.notification.GetNotificationPermissionStatus
 import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionRequester
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -23,5 +26,12 @@ internal actual val platformReviewModule: Module = module {
 }
 
 internal actual val platformNotificationPermissionModule: Module = module {
+    single { AndroidNotificationPermissionDecision(androidContext()) }
     factoryOf(::AndroidNotificationPermissionRequester).bind<NotificationPermissionRequester>()
+    single {
+        AndroidNotificationPermissionStatusReader(
+            context = androidContext(),
+            permissionDecision = get(),
+        )
+    }.bind<GetNotificationPermissionStatus>()
 }
