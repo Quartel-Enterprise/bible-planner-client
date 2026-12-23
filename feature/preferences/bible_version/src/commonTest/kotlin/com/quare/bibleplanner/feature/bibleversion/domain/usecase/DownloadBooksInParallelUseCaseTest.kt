@@ -1,12 +1,14 @@
 package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
+import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
-import com.quare.bibleplanner.feature.bibleversion.data.mapper.SupabaseBookAbbreviationMapper
+import com.quare.bibleplanner.core.provider.supabase.testing.StorageServer
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryChapterDao
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryVerseDao
-import com.quare.bibleplanner.feature.bibleversion.fake.StorageServer
 import com.quare.bibleplanner.feature.bibleversion.fake.chaptersOfOtherBooks
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -86,7 +88,6 @@ internal class DownloadBooksInParallelUseCaseTest {
                 getNewTestamentIds = GetNewTestamentIdsUseCase(),
             ),
             downloadChapters = DownloadChaptersUseCase(
-                supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
                 chapterDao = InMemoryChapterDao(
                     listOf(
                         ChapterEntity(
@@ -107,8 +108,11 @@ internal class DownloadBooksInParallelUseCaseTest {
                         ),
                     ) + otherBooksChapters,
                 ),
-                verseDao = verseDao,
-                bucketApi = StorageServer(filesByPath = files).bucketApi,
+                bibleTextLocalDataSource = BibleTextLocalDataSource(verseDao),
+                bibleTextRemoteDataSource = BibleTextRemoteDataSource(
+                    supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
+                    bucketApi = StorageServer(filesByPath = files).bucketApi,
+                ),
             ),
         )
     }

@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.di
 
-import com.quare.bibleplanner.core.provider.supabase.CONTENT_BUCKET
 import com.quare.bibleplanner.feature.bibleversion.data.BibleUpdatePromptPreferencesImpl
-import com.quare.bibleplanner.feature.bibleversion.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.feature.bibleversion.domain.BibleUpdatePromptPreferences
 import com.quare.bibleplanner.feature.bibleversion.domain.DownloadBibleUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
@@ -27,7 +25,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
-import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -39,19 +36,11 @@ val bibleVersionModule = module {
     }
 
     factoryOf(::GetBibleVersionsByLanguageUseCase)
-    factoryOf(::SupabaseBookAbbreviationMapper)
     singleOf(::DownloadBibleUseCase)
     factoryOf(::GetNewTestamentIdsUseCase)
     factoryOf(::GetPentateuchIdsUseCase)
     factoryOf(::GetPrioritizedBookIdsUseCase)
-    factory {
-        DownloadChaptersUseCase(
-            supabaseBookAbbreviationMapper = get(),
-            chapterDao = get(),
-            verseDao = get(),
-            bucketApi = get(named(CONTENT_BUCKET)),
-        )
-    }
+    factoryOf(::DownloadChaptersUseCase)
     factoryOf(::DownloadBooksInParallelUseCase)
     factoryOf(::GetRemoteContentVersionUseCase)
     factoryOf(::UpdateBibleVersionUseCase)

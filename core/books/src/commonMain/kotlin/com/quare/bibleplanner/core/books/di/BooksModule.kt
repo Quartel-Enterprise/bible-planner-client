@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.books.di
 
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSourceImpl
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsRemoteDataSource
@@ -11,6 +13,7 @@ import com.quare.bibleplanner.core.books.data.mapper.BooksWithChapterMapper
 import com.quare.bibleplanner.core.books.data.mapper.CachedVersionsJsonMapper
 import com.quare.bibleplanner.core.books.data.mapper.ChapterReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.FileNameToBookIdMapper
+import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.VersionMapper
 import com.quare.bibleplanner.core.books.data.provider.BookMapsProvider
@@ -29,6 +32,8 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
+import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapterUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
@@ -94,6 +99,14 @@ val booksModule = module {
     }
     factoryOf(::BibleVersionsLocalDataSourceImpl).bind<BibleVersionsLocalDataSource>()
     factoryOf(::CachedVersionsJsonMapper)
+    factoryOf(::SupabaseBookAbbreviationMapper)
+    single {
+        BibleTextRemoteDataSource(
+            supabaseBookAbbreviationMapper = get(),
+            bucketApi = get(named(CONTENT_BUCKET)),
+        )
+    }
+    factoryOf(::BibleTextLocalDataSource)
     factoryOf(::VersionMapper)
     factoryOf(::BookFavoriteMapper)
     factoryOf(::FavoritesLocalStore)
@@ -154,6 +167,7 @@ val booksModule = module {
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
+    factoryOf(::DownloadChapterUseCase).bind<DownloadChapter>()
     factoryOf(::AreAllPassagesReadUseCase)
     factoryOf(::UpdateSpecificRangeChapterReadStatusUseCase)
     factoryOf(::GetBookByIdFlowUseCase)

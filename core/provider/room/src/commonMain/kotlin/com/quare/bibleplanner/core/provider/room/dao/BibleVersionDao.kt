@@ -20,7 +20,8 @@ interface BibleVersionDao {
     @Query("SELECT * FROM bible_versions WHERE id = :id")
     suspend fun getVersionById(id: String): BibleVersionEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Why: replacing a row deletes it first, and its verse texts with it, when two loads insert the version at once.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVersion(version: BibleVersionEntity)
 
     @Update

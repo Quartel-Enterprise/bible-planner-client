@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.feature.bibleversion.domain
 
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
+import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
+import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
@@ -12,8 +15,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
+import com.quare.bibleplanner.core.provider.supabase.testing.StorageServer
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.bibleversion.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DownloadBooksInParallelUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DownloadChaptersUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetNewTestamentIdsUseCase
@@ -23,7 +26,6 @@ import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetRemoteConte
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryChapterDao
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryVerseDao
-import com.quare.bibleplanner.feature.bibleversion.fake.StorageServer
 import com.quare.bibleplanner.feature.bibleversion.fake.chaptersOfOtherBooks
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -285,7 +287,6 @@ internal class DownloadBibleUseCaseTest {
                     getNewTestamentIds = GetNewTestamentIdsUseCase(),
                 ),
                 downloadChapters = DownloadChaptersUseCase(
-                    supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
                     chapterDao = InMemoryChapterDao(
                         listOf(
                             ChapterEntity(
@@ -298,8 +299,11 @@ internal class DownloadBibleUseCaseTest {
                             ),
                         ) + otherBooksChapters,
                     ),
-                    verseDao = verseDao,
-                    bucketApi = server.bucketApi,
+                    bibleTextLocalDataSource = BibleTextLocalDataSource(verseDao),
+                    bibleTextRemoteDataSource = BibleTextRemoteDataSource(
+                        supabaseBookAbbreviationMapper = SupabaseBookAbbreviationMapper(),
+                        bucketApi = server.bucketApi,
+                    ),
                 ),
             ),
             trackEvent = { name, params -> trackedEvents += name to params },

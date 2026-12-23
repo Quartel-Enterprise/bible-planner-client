@@ -28,6 +28,9 @@ internal class FakeReadingDatabase {
     var writesOutsideTransaction = 0
         private set
     var failVerseInserts = false
+
+    // Why: verse_texts references its version's row, which lives in another DAO; the test that has one plugs it here.
+    var isVersionStored: suspend (String) -> Boolean = { true }
     private var isInTransaction = false
 
     private val version = MutableStateFlow(0)
@@ -296,6 +299,30 @@ internal class FakeReadingDatabase {
     private inner class FakeVerseDao : ThrowingVerseDao() {
         override suspend fun getVersesByChapterId(chapterId: Long): List<VerseEntity> =
             verses.filter { it.chapterId == chapterId }
+
+        override suspend fun getVersesByChapterIds(chapterIds: List<Long>): List<VerseEntity> =
+            verses.filter { it.chapterId in chapterIds }
+
+        override suspend fun getDownloadedChapterIds(
+            versionId: String,
+            chapterIds: List<Long>,
+        ): List<Long> {
+            val verseIds = verseTexts.filter { it.bibleVersionId == versionId }.map { it.verseId }.toSet()
+            return verses
+                .filter { it.id in verseIds && it.chapterId in chapterIds }
+                .map { it.chapterId }
+                .distinct()
+        }
+
+        override suspend fun upsertVerseTexts(verseTexts: List<VerseTextEntity>) {
+            verseTexts.forEach { text ->
+                check(verses.any { it.id == text.verseId } && isVersionStored(text.bibleVersionId)) {
+                    "FOREIGN KEY constraint failed"
+                }
+            }
+            this@FakeReadingDatabase.verseTexts += verseTexts
+            touch()
+        }
 
         override suspend fun getVersesWithTextsByChapterId(chapterId: Long): List<VerseWithTexts> =
             versesWithTexts(chapterId)
