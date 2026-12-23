@@ -622,6 +622,13 @@ describe("the release workflow", () => {
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
   });
 
+  test("submits for review on Linux, without the binary, so no macOS runner holds a submission", () => {
+    for (const name of ["ios-submit", "macos-submit"]) {
+      assert.match(jobs[name], /\n    runs-on: ubuntu-latest\n/, name);
+      assert.equal(jobs[name].includes("download-artifact"), false, name);
+    }
+  });
+
   test("refreshes the Play listing's screenshots only when a completed production rollout asks for them", () => {
     const job = jobs["android-screenshots"];
     assert.match(workflow, /\n      screenshots:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);

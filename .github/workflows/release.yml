@@ -475,11 +475,12 @@ jobs:
   # already has; the lane leaves the build unsubmitted when a locale has none at all. It waits on
   # ios-prepare-version only to come after it: !cancelled() lets it run when that failed or, on a
   # beta, never ran, and the binary having landed is the one thing it requires.
+  # On Linux: it only calls App Store Connect's API, and a macOS runner can take long to come or never do.
   ios-submit:
     name: iOS — update the listing and submit for review
     needs: [plan, ios-prepare-version, ios-upload]
     if: ${{ !cancelled() && needs.ios-upload.result == 'success' }}
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     environment: Production
     steps:
       - name: Checkout code
@@ -498,14 +499,6 @@ jobs:
 
       - name: Set up fastlane
         uses: ./.github/actions/fastlane
-
-      # Not uploaded again: the lane reads the version and the build number off it, to know which
-      # build to wait for.
-      - name: Download the IPA build artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: ios-ipa
-          path: build/ios/
 
       - name: Update the listing and submit for review
         run: fastlane ios submit
@@ -674,12 +667,12 @@ jobs:
 
   # As ios-submit, on the Mac app's own version: "What's New" from the notes' common and Mac
   # ("desktop") buckets, the description and the keywords of fastlane/metadata, then the review
-  # submission. A Mac version with no screenshots in a locale is left unsubmitted.
+  # submission. A Mac version with no screenshots in a locale is left unsubmitted. On Linux, as ios-submit.
   macos-submit:
     name: macOS — update the listing and submit for review
     needs: [plan, macos-prepare-version, macos-upload]
     if: ${{ !cancelled() && needs.macos-upload.result == 'success' }}
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     environment: Production
     steps:
       - name: Checkout code
@@ -696,13 +689,6 @@ jobs:
 
       - name: Set up fastlane
         uses: ./.github/actions/fastlane
-
-      # Not uploaded again: the lane reads the version and the build number off it.
-      - name: Download the package build artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: macos-pkg
-          path: build/macos/
 
       - name: Update the listing and submit for review
         run: fastlane mac submit

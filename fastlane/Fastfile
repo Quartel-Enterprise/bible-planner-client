@@ -558,8 +558,8 @@ platform :ios do
   end
 
   desc "Update the App Store listing and submit the uploaded build (from the `upload` lane) for review."
-  desc "Reads the version and the build number off the IPA, and waits for App Store Connect to"
-  desc "finish processing that build before selecting it."
+  desc "Takes the version and the build number from version.xcconfig, and waits for App Store Connect to"
+  desc "finish processing that build before selecting it. Needs no IPA and no Mac."
   lane :submit do
     # fastlane runs the lane from fastlane/; the repo root is its parent.
     repo_root = File.expand_path("..")
@@ -596,13 +596,18 @@ platform :ios do
       end
     end
 
-    # The `upload` lane already sent the binary, so the IPA restored into build/ios/ is only read
-    # here: it names the version and the build to wait for and select. When SUBMIT_FOR_REVIEW is
-    # true and notes are present, that build is submitted for Apple review and auto-released once
-    # approved; otherwise it stays in App Store Connect / TestFlight.
+    version, version_code = app_version(repo_root)
+    wait_for_app_store_build(version, version_code) if submit
+
+    # The `upload` lane already sent the binary. When SUBMIT_FOR_REVIEW is true and notes are
+    # present, that build is submitted for Apple review and auto-released once approved;
+    # otherwise it stays in App Store Connect / TestFlight.
     upload_to_app_store(
       api_key: api_key,
-      ipa: File.join(repo_root, "build/ios/BiblePlanner.ipa"),
+      app_identifier: APP_BUNDLE_ID,
+      platform: "ios",
+      app_version: version,
+      build_number: version_code,
       skip_binary_upload: true,
       metadata_path: File.join(repo_root, "fastlane/metadata"),
       # Uploads the whole listing, not just the notes: name, subtitle, keywords and
@@ -810,7 +815,7 @@ platform :mac do
   end
 
   desc "Put \"What's New\", the description and the keywords on the Mac App Store version and submit the uploaded build (from the `upload` lane)"
-  desc "for review. Reads the version and the build number off the package, and waits for App Store Connect to"
+  desc "for review. Takes the version and the build number from version.xcconfig, needs no package and no Mac, and waits for App Store Connect to"
   desc "finish processing that build before selecting it. The description and the keywords of"
   desc "fastlane/metadata/<locale>/ go on the version with it."
   lane :submit do
@@ -883,11 +888,15 @@ platform :mac do
         end
       end
 
+      version, version_code = app_version(repo_root)
+      wait_for_app_store_build(version, version_code, app_identifier: MAC_BUNDLE_ID, platform: connect_platform) if submit
+
       upload_to_app_store(
         api_key: api_key,
         app_identifier: MAC_BUNDLE_ID,
         platform: "osx",
-        pkg: File.join(repo_root, MAC_PKG),
+        app_version: version,
+        build_number: version_code,
         skip_binary_upload: true,
         metadata_path: metadata,
         # Why: with nothing staged, deliver's metadata step would still rewrite the version's release settings.
@@ -982,6 +991,20 @@ def ensure_screenshots_staged(glob)
   staged = Dir.glob(glob)
   UI.user_error!("No staged screenshots matching #{glob}") if staged.empty?
   UI.message("Found #{staged.size} staged screenshot(s)")
+end
+
+# Waits until App Store Connect has processed the uploaded build.
+# Why: deliver only waits by itself when it is given the IPA or the package to read the build off. Given a build number
+# it selects the build at once, and one still being processed can't be submitted.
+def wait_for_app_store_build(version, version_code, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
+  FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+    app_id: Spaceship::ConnectAPI::App.find(app_identifier).id,
+    platform: platform,
+    app_version: version,
+    build_version: version_code,
+    poll_interval: 15,
+    return_spaceship_testflight_build: false,
+  )
 end
 
 # Whether App Store Connect already holds this build of the app, in any processing state: the

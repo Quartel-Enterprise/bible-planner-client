@@ -53,11 +53,11 @@ flowchart TD
 | `ios-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the signed IPA and saves it as a build artifact |
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
-| `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
+| `ios-submit` | ubuntu | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
 | `macos-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the Mac app signed for the Mac App Store and saves the `.pkg` as a build artifact. Only when the run picked `macos` |
 | `macos-upload` | macOS | yes | Uploads the `.pkg` to the macOS platform of the iOS app's App Store Connect record — the binary only |
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
-| `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
+| `macos-submit` | ubuntu | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review). Needs only `plan`, so the site is live before the stores have the version, and a store job that is slow or fails doesn't hold it: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
