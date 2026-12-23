@@ -98,6 +98,23 @@ android {
 configureKotlinJvmTarget()
 configureRobolectricTests()
 
+// Why: ReadmeHeroWatch draws the README's watch (scripts/readme-hero), so it runs only when -PreadmeHero asks for it, and
+// alone. WearTodayScreenTest covers the same screen in every other run.
+val readmeHeroOutput = rootProject.layout.buildDirectory
+    .dir("outputs/readme-hero-wear")
+    .get()
+    .asFile
+val drawsReadmeHero = providers.gradleProperty("readmeHero").isPresent
+tasks.withType<Test>().configureEach {
+    if (drawsReadmeHero && name == "testDebugUnitTest") {
+        filter.includeTestsMatching("*.ReadmeHeroWatch")
+        systemProperty("readmeHero.outputDir", readmeHeroOutput.absolutePath)
+        outputs.dir(readmeHeroOutput)
+    } else {
+        filter.excludeTestsMatching("*.ReadmeHeroWatch")
+    }
+}
+
 /*
  * Why: the watch is the same Firebase app as the phone (same application id), so both read one file. Set per variant,
  * after the plugin registered its task: the plugin's own value, this module's folder, would win over a configureEach.

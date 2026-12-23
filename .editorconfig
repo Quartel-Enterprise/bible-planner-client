@@ -109,7 +109,7 @@ ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChanne
 ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
 
 [{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
-ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream drawImage fillRect getSubimage write
+ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream compress drawImage fillRect getSubimage write
 
 [{**/src/appleMain/**,**/src/iosMain/**,**/src/macosMain/**}]
 ktlint_quare_named_arguments_ignored_callees = CGContextScaleCTM CGContextTranslateCTM CGRectMake NSMakeRect UIGraphicsBeginImageContextWithOptions drawInRect memcpy presentViewController requestWithIdentifier
