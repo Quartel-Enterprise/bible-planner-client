@@ -16,7 +16,9 @@ are the silent ones, and remote config comes from the Supabase proxy, as on the 
 **App Check.** The functions that answer only the genuine app, the episodes' among them, need a Firebase App Check token.
 `WatchAppCheck` gives Kotlin one from DeviceCheck, as the iPhone app does, with `FirebaseCore` and `FirebaseAppCheck` alone. The
 watch is an app of its own in Firebase, by its bundle id, with its own gitignored `iosApp/watchApp/GoogleService-Info.plist`.
-Without that file, as today and on CI, Firebase stays off, no token is sent, and the episodes show "Try again".
+Without that file, as today and on CI, Firebase stays off, no token is sent, and the episodes show "Try again". A Debug build sends the fixed debug token of `local.properties`,
+as the iPhone's does, once that token is registered with the watch's Firebase app too. When that app exists, add its id to
+`scripts/setup-local-app-check.sh`, which downloads the file and registers the token.
 
 `WatchModulesTest` checks on the JVM that every class `watchModules` builds through a constructor finds its
 dependencies. A definition written as a lambda behind an interface is out of its reach, and so is a binding the watch lacks and the

@@ -19,6 +19,7 @@ maintainer for them before the first build:
 | `androidApp/google-services.json` | Firebase for Android, the watch app included — Crashlytics, Analytics and Remote Config. |
 | `iosApp/iosApp/GoogleService-Info.plist` | The same, for iOS. |
 | `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app, the iOS app's Firebase app (the Mac shares its bundle id): Crashlytics, Analytics, Remote Config and App Check. Without it the Mac app runs with the first two off, reads remote config from the Supabase proxy and sends no App Check token, so episodes don't load. `scripts/setup-local-app-check.sh` downloads it. |
+| `iosApp/watchApp/GoogleService-Info.plist` | App Check alone, for the Apple Watch app, from a Firebase app of its own that doesn't exist yet. Without it the watch sends no token, so its episodes don't load. |
 
 The keys in `local.properties` reach the code through BuildKonfig. A missing one is a warning at
 configuration time, not an error: it compiles to an empty string, and the feature that needs it
@@ -97,7 +98,7 @@ nothing needs registering again: the skills create a fresh emulator per task. It
 APP_CHECK_DEBUG_TOKEN=<a UUID v4>
 ```
 
-The Android debug build reads it at build time, and the iOS and Mac Debug builds get it from the
+The Android debug build reads it at build time, and the iOS, Mac and Apple Watch Debug builds get it from the
 "Add App Check debug token" build phase, which writes it into the built `Info.plist`. An
 `APP_CHECK_DEBUG_TOKEN` environment variable overrides it (for CI). Release builds never carry it. To
 start one, generate a UUID (`uuidgen | tr 'A-Z' 'a-z'`) and register it once per Firebase app (the

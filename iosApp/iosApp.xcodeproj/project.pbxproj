@@ -480,6 +480,7 @@
 				A3A7C0000000000000000031 /* Frameworks */,
 				A3A7C0000000000000000032 /* Resources */,
 				A3A7C0000000000000000023 /* Embed Foundation Extensions */,
+				AC0DEB0C0000000000000003 /* Add App Check debug token */,
 			);
 			buildRules = (
 			);
@@ -730,6 +731,26 @@
 			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
 		};
 		AC0DEB0C0000000000000002 /* Add App Check debug token */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
+			);
+			name = "Add App Check debug token";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
+		};		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;

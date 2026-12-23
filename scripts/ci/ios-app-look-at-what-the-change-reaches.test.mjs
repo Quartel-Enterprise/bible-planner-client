@@ -120,8 +120,12 @@ for (const sourceSet of ["jvmTest", "commonTest"]) {
   });
 }
 
-for (const path of ["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt", "core/presentation/src/commonMain/kotlin/FlowWatcher.kt"]) {
-  test(`${path}, which the watch app's Swift calls, reaches everything`, () => {
+for (const path of [
+  "core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt",
+  "core/presentation/src/commonMain/kotlin/FlowWatcher.kt",
+  "core/provider/app_check/src/commonMain/kotlin/AppCheckTokenProvider.kt",
+]) {
+  test(`${path}, which the watch app's Swift uses, reaches everything`, () => {
     assert.deepEqual(reach([path]), EVERYTHING);
   });
 }
