@@ -37,7 +37,8 @@ struct WatchListeningPlayerView: View {
             WatchReadVerseText(
                 text: state.verseText,
                 readRange: state.readRange.map { NSRange(location: Int($0.first), length: Int($0.last - $0.first) + 1) },
-                isWordHighlighted: state.settings.isWordHighlightEnabled
+                isWordHighlighted: state.settings.isWordHighlightEnabled,
+                onScrollEnd: { volumeFocusRequests += 1 }
             )
             playbackControls
             Text(WatchText.text("listening_remaining_minutes", Int(state.remainingMinutes)))

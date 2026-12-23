@@ -187,7 +187,7 @@ private fun ReaderRoot(
     )
 }
 
-// Why: the day's celebration takes the player's place, since there is nothing left to play.
+// Why: the day's celebration takes the player's place when there is nothing left to play.
 @Composable
 private fun ListeningRoot(
     route: WearRoute.Listening,
@@ -204,7 +204,7 @@ private fun ListeningRoot(
                 WatchListeningUiAction.Close -> backStack.remove(route)
 
                 is WatchListeningUiAction.ShowDayComplete -> {
-                    backStack.remove(route)
+                    if (!action.hasMoreToPlay) backStack.remove(route)
                     backStack.open(action.day.toDayCompleteRoute())
                 }
 

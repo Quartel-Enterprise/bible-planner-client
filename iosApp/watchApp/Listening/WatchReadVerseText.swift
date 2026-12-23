@@ -7,6 +7,8 @@ struct WatchReadVerseText: View {
     let text: String
     let readRange: NSRange?
     let isWordHighlighted: Bool
+    /// The finger stopped scrolling the verse, which takes the crown from the volume.
+    let onScrollEnd: () -> Void
 
     private static let visibleLines: CGFloat = 3
 
@@ -35,6 +37,7 @@ struct WatchReadVerseText: View {
                 // A verse that fits leaves the drag to the player's own scroll, which reaches the options.
                 ScrollView { verse(font: font) }
                     .scrollBounceBehavior(.basedOnSize)
+                    .onScrollEnd(onScrollEnd)
             }
         }
         .frame(height: height, alignment: .top)
