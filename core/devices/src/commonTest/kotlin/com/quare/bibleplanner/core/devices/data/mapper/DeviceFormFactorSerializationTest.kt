@@ -30,7 +30,7 @@ class DeviceFormFactorSerializationTest {
 
         // Then
         assertEquals(
-            expected = listOf("phone", "tablet", "computer", "unknown"),
+            expected = listOf("phone", "tablet", "computer", "watch", "unknown"),
             actual = raw,
         )
     }
@@ -38,7 +38,7 @@ class DeviceFormFactorSerializationTest {
     @Test
     fun `GIVEN an unrecognised raw value WHEN parsing THEN falls back to unknown`() {
         // Given
-        val raw = "watch"
+        val raw = "television"
 
         // When
         val formFactor = raw.toDeviceFormFactor()

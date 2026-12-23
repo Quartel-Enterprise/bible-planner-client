@@ -1,3 +1,9 @@
 package com.quare.bibleplanner.core.provider.supabase.functions
 
-internal actual fun getCurrentAppPlatform(): AppPlatform = AppPlatform.ANDROID
+import com.quare.bibleplanner.core.utils.isRunningOnWatch
+
+internal actual fun getCurrentAppPlatform(): AppPlatform = if (isRunningOnWatch) {
+    AppPlatform.WEAR_OS
+} else {
+    AppPlatform.ANDROID
+}
