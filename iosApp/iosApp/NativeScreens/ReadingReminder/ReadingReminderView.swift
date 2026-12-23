@@ -35,6 +35,15 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
 
     let localization: NativeLocalization
 
+    /// Only an iPhone pairs with a watch.
+    var description: String {
+        #if os(iOS)
+        text(UIDevice.current.userInterfaceIdiom == .pad ? "description_ipad" : "description")
+        #else
+        text("description")
+        #endif
+    }
+
     /// "iPhone" or "iPad", as the system names the device it runs on.
     var blockedMessage: String {
         #if os(iOS)
@@ -176,7 +185,7 @@ private struct ReadingReminderSections: View {
             }
         } footer: {
             if !content.isBlockedBySystem {
-                Text(strings.text("description"))
+                Text(strings.description)
             }
         }
         .disabled(content.isBlockedBySystem)

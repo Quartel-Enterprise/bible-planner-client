@@ -4,6 +4,7 @@
 "every_day" = "Recordar todos los días";
 "time" = "Hora";
 "description" = "Solo avisa si la lectura de hoy aún no está marcada. En el reloj vinculado, el aviso llega con el botón Marcar como leído.";
+"description_ipad" = "Solo avisa si la lectura de hoy aún no está marcada.";
 "blocked" = "Las notificaciones están desactivadas en este %@. Actívalas para recibir el recordatorio.";
 "open_settings" = "Abrir ajustes";
 "close" = "Cerrar";

@@ -4,6 +4,7 @@
 "every_day" = "Remind me every day";
 "time" = "Time";
 "description" = "It only reminds you if today's reading isn't marked yet. On a paired watch, the reminder comes with the Mark as read button.";
+"description_ipad" = "It only reminds you if today's reading isn't marked yet.";
 "blocked" = "Notifications are turned off on this %@. Turn them on to get the reminder.";
 "open_settings" = "Open settings";
 "close" = "Close";
