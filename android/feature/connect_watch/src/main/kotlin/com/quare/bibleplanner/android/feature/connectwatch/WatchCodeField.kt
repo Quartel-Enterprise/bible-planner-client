@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -74,6 +76,14 @@ internal fun WatchCodeField(
     val isFocused by interactionSource.collectIsFocusedAsState()
     LaunchedEffect(focusRequester) {
         focusRequester.requestFocus()
+    }
+    // Why: the cursor can't be seen, so a tap on a cell never leaves it in the middle of the code.
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.selection to textFieldState.text.length }.collect { (selection, codeLength) ->
+            if (selection.collapsed && selection.end != codeLength) {
+                textFieldState.edit { placeCursorAtEnd() }
+            }
+        }
     }
     // Why: the cells draw the code, so the text, the cursor and the selection of the field over them are clear.
     CompositionLocalProvider(
