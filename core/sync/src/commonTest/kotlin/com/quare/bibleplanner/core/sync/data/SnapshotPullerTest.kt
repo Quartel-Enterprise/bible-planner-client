@@ -3,9 +3,13 @@ package com.quare.bibleplanner.core.sync.data
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -15,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class SnapshotPullerTest {
     private val trackedEvents = mutableListOf<String>()
     private val appliedNames = mutableListOf<String>()
@@ -24,8 +29,8 @@ internal class SnapshotPullerTest {
     fun `GIVEN all pulls succeed WHEN pulling THEN tracks a single sync_completed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(name = "first"),
-            FakeSynchronizer(name = "second"),
+            ScriptedSynchronizer(name = "first"),
+            ScriptedSynchronizer(name = "second"),
         )
 
         // When
@@ -39,8 +44,8 @@ internal class SnapshotPullerTest {
     fun `GIVEN one fetch fails WHEN pulling THEN tracks a single sync_failed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(name = "first"),
-            FakeSynchronizer(
+            ScriptedSynchronizer(name = "first"),
+            ScriptedSynchronizer(
                 name = "second",
                 shouldFailFetch = true,
             ),
@@ -57,11 +62,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN one apply fails WHEN pulling THEN tracks a single sync_failed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "first",
                 shouldFailApply = true,
             ),
-            FakeSynchronizer(name = "second"),
+            ScriptedSynchronizer(name = "second"),
         )
 
         // When
@@ -75,11 +80,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN every fetch fails WHEN pulling THEN tracks a single sync_failed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "first",
                 shouldFailFetch = true,
             ),
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "second",
                 shouldFailFetch = true,
             ),
@@ -96,11 +101,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN an early fetch failure WHEN pulling THEN the remaining snapshots are still applied`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "failing",
                 shouldFailFetch = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -114,11 +119,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN an early apply failure WHEN pulling THEN the remaining snapshots are still applied`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "failing",
                 shouldFailApply = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -132,15 +137,15 @@ internal class SnapshotPullerTest {
     fun `GIVEN slow fetches WHEN pulling THEN they run concurrently`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "first",
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
             ),
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "second",
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
             ),
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "third",
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
             ),
@@ -159,11 +164,11 @@ internal class SnapshotPullerTest {
         runTest {
             // Given
             prepareScenario(
-                FakeSynchronizer(
+                ScriptedSynchronizer(
                     name = "chapters",
                     fetchDelayMillis = FETCH_DELAY_MILLIS * 2,
                 ),
-                FakeSynchronizer(
+                ScriptedSynchronizer(
                     name = "verses",
                     fetchDelayMillis = FETCH_DELAY_MILLIS,
                 ),
@@ -181,11 +186,11 @@ internal class SnapshotPullerTest {
         // Given
         val events = mutableListOf<String>()
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "first",
                 events = events,
             ),
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "second",
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
                 events = events,
@@ -203,8 +208,8 @@ internal class SnapshotPullerTest {
     fun `GIVEN every fetch and apply succeed WHEN pulling THEN returns true`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(name = "first"),
-            FakeSynchronizer(name = "second"),
+            ScriptedSynchronizer(name = "first"),
+            ScriptedSynchronizer(name = "second"),
         )
 
         // When
@@ -218,11 +223,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN one fetch fails WHEN pulling THEN returns false and still applies the rest`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "failing",
                 shouldFailFetch = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -237,11 +242,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN one apply fails WHEN pulling THEN returns false and still applies the rest`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "failing",
                 shouldFailApply = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -264,16 +269,34 @@ internal class SnapshotPullerTest {
         assertTrue(isComplete)
     }
 
+    @Test
+    fun `GIVEN a fetch the caller does not trust WHEN pulling THEN applies nothing and tracks a single sync_failed`() =
+        runTest {
+            // Given
+            prepareScenario(
+                ScriptedSynchronizer(name = "first"),
+                ScriptedSynchronizer(name = "second"),
+            )
+
+            // When
+            val isComplete = puller.fetchAndApplyAll(isFetchTrusted = { false })
+
+            // Then
+            assertFalse(isComplete)
+            assertEquals(emptyList(), appliedNames)
+            assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
+        }
+
     // A timeout is a cancellation, so it doesn't fail the way another error of the dataset does.
     @Test
     fun `GIVEN a fetch that times out WHEN pulling THEN applies the rest and tracks a single sync_failed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "timing-out",
                 shouldTimeOutFetch = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -289,11 +312,11 @@ internal class SnapshotPullerTest {
     fun `GIVEN an apply that times out WHEN pulling THEN applies the rest and tracks a single sync_failed`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "timing-out",
                 shouldTimeOutApply = true,
             ),
-            FakeSynchronizer(name = "succeeding"),
+            ScriptedSynchronizer(name = "succeeding"),
         )
 
         // When
@@ -309,7 +332,7 @@ internal class SnapshotPullerTest {
     fun `GIVEN the time limit of the caller WHEN it ends during a pull THEN it is not a failed dataset`() = runTest {
         // Given
         prepareScenario(
-            FakeSynchronizer(
+            ScriptedSynchronizer(
                 name = "slow",
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
             ),
@@ -323,7 +346,48 @@ internal class SnapshotPullerTest {
         assertEquals(emptyList(), trackedEvents)
     }
 
-    private fun prepareScenario(vararg synchronizers: FakeSynchronizer) {
+    @Test
+    fun `GIVEN a pull still fetching WHEN another starts THEN they take turns`() = runTest {
+        // Given
+        val events = mutableListOf<String>()
+        prepareScenario(
+            ScriptedSynchronizer(
+                name = "only",
+                fetchDelayMillis = FETCH_DELAY_MILLIS,
+                events = events,
+            ),
+        )
+
+        // When
+        List(2) { launch { puller.fetchAndApplyAll() } }.joinAll()
+
+        // Then
+        assertEquals(listOf("fetched:only", "applied:only", "fetched:only", "applied:only"), events)
+        assertEquals(FETCH_DELAY_MILLIS * 2, currentTime)
+    }
+
+    @Test
+    fun `GIVEN a pull still fetching WHEN the local data is cleared THEN nothing lands after it`() = runTest {
+        // Given
+        val events = mutableListOf<String>()
+        prepareScenario(
+            ScriptedSynchronizer(
+                name = "only",
+                fetchDelayMillis = FETCH_DELAY_MILLIS,
+                events = events,
+            ),
+        )
+        launch { puller.fetchAndApplyAll() }
+        runCurrent()
+
+        // When
+        puller.clearLocal()
+
+        // Then
+        assertEquals(listOf("fetched:only", "applied:only", "cleared:only"), events)
+    }
+
+    private fun prepareScenario(vararg synchronizers: ScriptedSynchronizer) {
         synchronizers.forEach { it.appliedNames = appliedNames }
         puller = SnapshotPuller(
             synchronizers = synchronizers.toList(),
@@ -336,7 +400,7 @@ internal class SnapshotPullerTest {
     }
 }
 
-private class FakeSynchronizer(
+private class ScriptedSynchronizer(
     private val name: String,
     private val shouldFailFetch: Boolean = false,
     private val shouldFailApply: Boolean = false,
@@ -376,7 +440,9 @@ private class FakeSynchronizer(
         }
     }
 
-    override suspend fun clearLocal() {}
+    override suspend fun clearLocal() {
+        events += "cleared:$name"
+    }
 
     private suspend fun timeOut() {
         withTimeout(TIMEOUT_MILLIS) { awaitCancellation() }

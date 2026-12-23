@@ -16,7 +16,7 @@ import org.koin.dsl.module
 
 val syncModule = module {
     single { InitialSyncStatusHolder() } bind ObserveInitialSyncStatus::class
-    factory {
+    single {
         SnapshotPuller(
             synchronizers = getAll(),
             trackEvent = get(),

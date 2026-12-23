@@ -330,9 +330,9 @@ internal class SyncOnceUseCaseTest {
             assertEquals(emptyList(), trackedEvents)
         }
 
-    // A request without the session gets an empty list, not an error, so the pull itself looks fine.
+    // A request without the session gets an empty list, not an error, and applying it would wipe local data.
     @Test
-    fun `GIVEN a pull still fetching WHEN the client drops the session THEN fails though everything landed`() =
+    fun `GIVEN a pull still fetching WHEN the client drops the session THEN fails without applying the snapshots`() =
         runTest {
             // Given
             prepareScenario()
@@ -348,7 +348,9 @@ internal class SyncOnceUseCaseTest {
             // Then
             assertEquals(SyncOnceResult.FAILED, result)
             assertPushed(first, FIRST_PENDING)
-            assertTrue(FIRST_REMOTE in first.local.value)
+            assertFalse(FIRST_REMOTE in first.local.value)
+            assertFalse(SECOND_REMOTE in second.local.value)
+            assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
         }
 
     @Test

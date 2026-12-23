@@ -9,12 +9,14 @@ import com.quare.bibleplanner.core.user.domain.BackgroundSession
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedSession
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class SyncOnceUseCase(
     private val observeAuthenticatedSession: ObserveAuthenticatedSession,
     private val isSignedOut: IsSignedOut,
@@ -46,7 +48,7 @@ internal class SyncOnceUseCase(
     // Why: the app may go to the background halfway, which drops the session and leaves the last pulls empty.
     private suspend fun syncAll(): SyncOnceResult {
         val isPushed = sendAllPending()
-        val isPulled = snapshotPuller.fetchAndApplyAll()
+        val isPulled = snapshotPuller.fetchAndApplyAll(isFetchTrusted = backgroundSession::isHeld)
         return if (isPushed && isPulled && backgroundSession.isHeld()) {
             SyncOnceResult.COMPLETED
         } else {
