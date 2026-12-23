@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration.Companion.minutes
@@ -44,16 +45,19 @@ internal class ObserveWatchPlanUseCase(
             }
         }
 
-    // Why: the interval stands still while the watch sleeps, so the date is also read when the app comes back.
+    // Why: in the background nobody sees the day change, and checking the date would wake the watch every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeToday(): Flow<LocalDate> = appForegroundStateHolder.isForeground
-        .flatMapLatest { observeDate() }
+        .flatMapLatest { isForeground -> if (isForeground) observeDate() else flowOf(getToday()) }
         .distinctUntilChanged()
 
     private fun observeDate(): Flow<LocalDate> = flow {
         while (true) {
-            emit(localDateTimeProvider.getLocalDateTime(currentTimestampProvider.getCurrentTimestamp()).date)
+            emit(getToday())
             delay(dayCheckInterval)
         }
     }
+
+    private fun getToday(): LocalDate =
+        localDateTimeProvider.getLocalDateTime(currentTimestampProvider.getCurrentTimestamp()).date
 }

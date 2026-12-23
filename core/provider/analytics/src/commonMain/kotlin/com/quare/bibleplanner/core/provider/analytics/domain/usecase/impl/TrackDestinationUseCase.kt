@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.mapper.NavRouteToDestinationMapper
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
-import com.quare.bibleplanner.core.provider.analytics.domain.model.DestinationType
+import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 
@@ -22,6 +22,4 @@ class TrackDestinationUseCase(
                 (AnalyticsParams.SCREEN_CLASS to destination.type.toAnalyticsValue()),
         )
     }
-
-    private fun DestinationType.toAnalyticsValue(): String = name.lowercase()
 }

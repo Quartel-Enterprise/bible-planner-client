@@ -12,11 +12,12 @@ import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class WatchDayPresenter internal constructor(
@@ -32,8 +33,9 @@ class WatchDayPresenter internal constructor(
     val uiState: StateFlow<WatchDayUiState>
         field = MutableStateFlow<WatchDayUiState>(WatchDayUiState.Loading)
 
-    val uiAction: SharedFlow<WatchDayUiAction>
-        field = MutableSharedFlow<WatchDayUiAction>(extraBufferCapacity = 1)
+    // Why: the plan may change while Day complete covers this screen, which then closes once it is back.
+    private val actionChannel = Channel<WatchDayUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchDayUiAction> = actionChannel.receiveAsFlow()
 
     init {
         observeDay()
@@ -59,7 +61,7 @@ class WatchDayPresenter internal constructor(
                 )
             }.collect { state ->
                 // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
-                if (state == null) uiAction.emit(WatchDayUiAction.Close) else uiState.value = state
+                if (state == null) actionChannel.send(WatchDayUiAction.Close) else uiState.value = state
             }
         }
     }
@@ -72,7 +74,7 @@ class WatchDayPresenter internal constructor(
                 isRead = !row.passage.isRead,
                 source = SOURCE_VALUE,
             )
-            if (isDayCompleted) uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
+            if (isDayCompleted) actionChannel.send(WatchDayUiAction.ShowDayComplete(day))
         }
     }
 
@@ -91,7 +93,7 @@ class WatchDayPresenter internal constructor(
             ),
         )
         coroutineScope.launch {
-            uiAction.emit(
+            actionChannel.send(
                 WatchDayUiAction.OpenReader(
                     day = day,
                     rowIndex = rowIndex,

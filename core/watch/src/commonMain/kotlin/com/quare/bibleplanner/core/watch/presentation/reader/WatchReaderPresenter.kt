@@ -17,10 +17,9 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import software.quare.connectivity.NetworkConnectivityObserver
@@ -56,8 +56,9 @@ class WatchReaderPresenter internal constructor(
     val uiState: StateFlow<WatchReaderUiState>
         field = MutableStateFlow<WatchReaderUiState>(WatchReaderUiState.Loading)
 
-    val uiAction: SharedFlow<WatchReaderUiAction>
-        field = MutableSharedFlow<WatchReaderUiAction>(extraBufferCapacity = 1)
+    // Why: the plan may change while another screen covers this one, which then closes once it is back.
+    private val actionChannel = Channel<WatchReaderUiAction>(Channel.BUFFERED)
+    val uiAction: Flow<WatchReaderUiAction> = actionChannel.receiveAsFlow()
 
     // Why: what to show while the chapter's text isn't on the watch.
     private val missingTextContent = MutableStateFlow<WatchReaderContent>(WatchReaderContent.Downloading)
@@ -89,7 +90,7 @@ class WatchReaderPresenter internal constructor(
         coroutineScope.launch {
             observeWatchPlan()
                 .filter { plan -> plan.findDay(day) == null }
-                .collect { uiAction.emit(WatchReaderUiAction.Close) }
+                .collect { actionChannel.send(WatchReaderUiAction.Close) }
         }
     }
 
@@ -220,7 +221,7 @@ class WatchReaderPresenter internal constructor(
                     )
                 } ?: false
             }
-            if (isDayCompleted) uiAction.emit(WatchReaderUiAction.ShowDayComplete(day))
+            if (isDayCompleted) actionChannel.send(WatchReaderUiAction.ShowDayComplete(day))
         }
     }
 
@@ -237,7 +238,7 @@ class WatchReaderPresenter internal constructor(
             ),
         )
         coroutineScope.launch {
-            uiAction.emit(
+            actionChannel.send(
                 WatchReaderUiAction.OpenReader(
                     day = day,
                     rowIndex = state.position,

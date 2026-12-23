@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
@@ -23,6 +24,7 @@ import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.planStatus
 import com.quare.bibleplanner.core.watch.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -54,6 +56,8 @@ internal class WatchTodayPresenterTest {
     private var scheduledSyncs = 0
     private lateinit var presenter: WatchTodayPresenter
     private lateinit var actions: List<WatchTodayUiAction>
+    private lateinit var actionsJob: Job
+    private var isSaveFailing = false
 
     @AfterTest
     fun tearDown() {
@@ -267,6 +271,61 @@ internal class WatchTodayPresenterTest {
             assertEquals(listOf(markEvent(dayNumber = 1)), trackedEvents)
             assertEquals(1, scheduledSyncs)
             assertEquals(1, actions.size)
+        }
+
+    @Test
+    fun `GIVEN a save that fails WHEN marking the day THEN tracks and schedules and shows nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+            isSaveFailing = true
+
+            // When
+            presenter.onEvent(WatchTodayUiEvent.OnMarkAsReadClick)
+            runCurrent()
+
+            // Then
+            assertTrue(trackedEvents.isEmpty())
+            assertEquals(0, scheduledSyncs)
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a day another device just marked WHEN marking it THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(plan = plan(mode = PlanMode.OnTrack).copy(weeks = weeks(readDays = setOf(1))))
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchTodayUiEvent.OnMarkAsReadClick)
+        runCurrent()
+
+        // Then
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a mark that ended with the page off screen WHEN it comes back THEN shows the day completed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+            actionsJob.cancel()
+            presenter.onEvent(WatchTodayUiEvent.OnMarkAsReadClick)
+            runCurrent()
+
+            // When
+            collectActions()
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowDayComplete(location(dayNumber = 1))),
+                actions,
+            )
         }
 
     @Test
@@ -519,17 +578,7 @@ internal class WatchTodayPresenterTest {
         nextDay: PlanDayRef?,
     ): WatchPlanModel = WatchPlanModel(
         readingPlanType = ReadingPlanType.CHRONOLOGICAL,
-        weeks = listOf(
-            week(
-                number = 1,
-                days = (1..2).map { number ->
-                    planDay(
-                        number = number,
-                        passages = passagesOf(number),
-                    )
-                },
-            ),
-        ),
+        weeks = weeks(readDays = emptySet()),
         status = planStatus(
             mode = mode,
             nextDay = nextDay,
@@ -537,6 +586,24 @@ internal class WatchTodayPresenterTest {
             shownStreakDays = STREAK_DAYS,
         ),
     )
+
+    private fun weeks(readDays: Set<Int>): List<WeekPlanModel> = listOf(
+        week(
+            number = 1,
+            days = (1..2).map { number ->
+                planDay(
+                    number = number,
+                    passages = passagesOf(number),
+                ).copy(isRead = number in readDays)
+            },
+        ),
+    )
+
+    private fun TestScope.collectActions() {
+        actions = mutableListOf<WatchTodayUiAction>().also { collected ->
+            actionsJob = backgroundScope.launch { presenter.uiAction.collect(collected::add) }
+        }
+    }
 
     private suspend fun TestScope.prepareScenario(
         plan: WatchPlanModel? = plan(mode = PlanMode.OnTrack),
@@ -565,6 +632,7 @@ internal class WatchTodayPresenterTest {
                 dayRepository = GatedDayRepository(
                     dayRepository = dayRepository,
                     isGateOpen = isSaveGateOpen,
+                    isFailing = { isSaveFailing },
                 ),
                 updatePassageReadStatus = database.updatePassageReadStatus(
                     currentTimestampProvider = { readTimestamp },
@@ -595,9 +663,7 @@ internal class WatchTodayPresenterTest {
             },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
-        actions = mutableListOf<WatchTodayUiAction>().also { collected ->
-            backgroundScope.launch { presenter.uiAction.collect(collected::add) }
-        }
+        collectActions()
     }
 
     private companion object {
@@ -605,10 +671,11 @@ internal class WatchTodayPresenterTest {
     }
 }
 
-// Holds the save of a day while the gate is closed, for what happens before it ends.
+// Holds the save of a day while the gate is closed, for what happens before it ends, or makes it fail.
 private class GatedDayRepository(
     private val dayRepository: DayRepository,
     private val isGateOpen: MutableStateFlow<Boolean>,
+    private val isFailing: () -> Boolean,
 ) : DayRepository by dayRepository {
     override suspend fun updateDayReadStatus(
         weekNumber: Int,
@@ -618,6 +685,7 @@ private class GatedDayRepository(
         readTimestamp: Long?,
     ) {
         isGateOpen.first { isOpen -> isOpen }
+        check(!isFailing()) { "The database is full" }
         dayRepository.updateDayReadStatus(
             weekNumber = weekNumber,
             dayNumber = dayNumber,

@@ -29,6 +29,7 @@
     <string name="wear_day_title">Day %1$d</string>
     <string name="wear_plan_progress">Plan progress</string>
     <string name="wear_updated_at">Updated at %1$s</string>
+    <string name="wear_updated_on">Updated %1$s</string>
     <string name="wear_read_ahead">Read ahead</string>
     <plurals name="wear_day_read_passages">
         <item quantity="one">%1$d of %2$d passage read</item>
