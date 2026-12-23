@@ -18,12 +18,14 @@ import com.quare.bibleplanner.core.watchlink.domain.usecase.AwaitWatchLinkConnec
 import com.quare.bibleplanner.core.watchlink.domain.usecase.StartWatchLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -47,6 +49,9 @@ class WatchConnectPresenter internal constructor(
 
     // Why: the plan the first download brings is worth a short wait, but the sync goes on by itself without the screen.
     private val firstDownloadWait: Duration = 20.seconds
+
+    // Why: a saved session is known at once, and only an expired one waits for a connection to be renewed.
+    private val sessionWait: Duration = 1.seconds
 
     // Why: null while nobody is connecting, when the account alone says what to show.
     private val connectionState = MutableStateFlow<WatchConnectUiState?>(null)
@@ -72,11 +77,13 @@ class WatchConnectPresenter internal constructor(
         coroutineScope.launch {
             combine(
                 observeIsSignedIn(),
+                observeIsSessionLate(),
                 watchAccountRepository.observeState(),
                 connectionState,
-            ) { isSignedIn, accountState, connectionState ->
+            ) { isSignedIn, isSessionLate, accountState, connectionState ->
                 connectionState ?: toAccountUiState(
                     isSignedIn = isSignedIn,
+                    isSessionLate = isSessionLate,
                     accountState = accountState,
                 )
             }.collect { state -> uiState.value = state }
@@ -88,16 +95,24 @@ class WatchConnectPresenter internal constructor(
         .map<String?, Boolean?> { userId -> userId != null }
         .onStart { emit(null) }
 
+    private fun observeIsSessionLate(): Flow<Boolean> = flow {
+        emit(false)
+        delay(sessionWait)
+        emit(true)
+    }
+
     /*
-     * Why: a connected watch works offline, so it opens before its session is known. Signed out but still saved as
+     * Why: a connected watch works offline, so it opens even when its session can't be known, but only after a wait: one
+     * whose session ended with the app closed would show the reading for an instant. Signed out but still saved as
      * connected means the data is being wiped, which takes a moment.
      */
     private fun toAccountUiState(
         isSignedIn: Boolean?,
+        isSessionLate: Boolean,
         accountState: WatchAccountState,
     ): WatchConnectUiState = when {
         isSignedIn == true -> WatchConnectUiState.SignedIn
-        isSignedIn == null && accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.SignedIn
+        isSignedIn == null && isSessionLate && accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.SignedIn
         isSignedIn == null || accountState == WatchAccountState.CONNECTED -> WatchConnectUiState.Loading
         accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
         else -> WatchConnectUiState.Welcome
