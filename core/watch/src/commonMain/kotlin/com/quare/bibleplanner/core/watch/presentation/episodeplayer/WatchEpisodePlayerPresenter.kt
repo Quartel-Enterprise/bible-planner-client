@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -55,6 +56,7 @@ import kotlinx.coroutines.withContext
 /*
  * Why: the shared player holds the session, so leaving this screen doesn't stop the episode, and opening it again on one
  * already loaded goes on with it. The next episode plays here too, so the screen follows its number, not the route's.
+ * The countdown to it needs this screen, as on the phone: it is where the person sees it and can cancel it.
  */
 class WatchEpisodePlayerPresenter internal constructor(
     private val bookId: BookId,
@@ -63,6 +65,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     private val watchAudioOutput: WatchAudioOutput,
     private val observeWatchEpisodes: ObserveWatchEpisodes,
     private val watchProStatusRepository: WatchProStatusRepository,
+    private val episodeProgressRepository: EpisodeProgressRepository,
     private val keepWatchAwake: KeepWatchAwake,
     private val episodePlaybackStarter: EpisodePlaybackStarter,
     private val episodeListenedActions: EpisodeListenedActions,
@@ -164,12 +167,15 @@ class WatchEpisodePlayerPresenter internal constructor(
             controller.state,
             episodes,
             isOutputReady,
-        ) { localState, playback, episodes, isOutputReady ->
+            // Why: read apart from the series, which are missing without a connection.
+            episodeProgressRepository.observeBookProgress(bookId),
+        ) { localState, playback, episodes, isOutputReady, bookProgress ->
             watchEpisodePlayerUiStateMapper.map(
                 bookId = bookId,
                 localState = localState,
                 playback = playback,
                 episodes = episodes,
+                bookProgress = bookProgress,
                 isOutputReady = isOutputReady,
                 isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
             )
@@ -206,14 +212,27 @@ class WatchEpisodePlayerPresenter internal constructor(
                 ?.findSeriesOrNull(bookId)
                 ?.series
                 ?.findEpisodeAfterOrNull(localState.episodeNumber)
-                ?.takeUnless { nextEpisode -> nextEpisode.isLocked(episodes.isPro) }
-                ?.number
-        }.distinctUntilChanged().collect { nextNumber ->
-            if (nextNumber == null) {
-                countdown.cancel()
-            } else {
-                keepWatchAwake()
-                countdown.start { play(nextNumber) }
+                ?.let { nextEpisode ->
+                    WatchFollowingEpisodeModel(
+                        number = nextEpisode.number,
+                        isLocked = nextEpisode.isLocked(episodes.isPro),
+                    )
+                }
+        }.distinctUntilChanged().collectLatest { nextEpisode ->
+            when {
+                nextEpisode == null -> countdown.cancel()
+
+                nextEpisode.isLocked -> {
+                    countdown.cancel()
+                    keepWatchAwake()
+                    // Why: the person may have subscribed meanwhile; the new answer comes back with the series.
+                    watchProStatusRepository.fetchIsPro()
+                }
+
+                else -> {
+                    keepWatchAwake()
+                    countdown.start { play(nextEpisode.number) }
+                }
             }
         }
     }
@@ -306,8 +325,10 @@ class WatchEpisodePlayerPresenter internal constructor(
         }
     }
 
+    // Why: an episode missing from the series may have been published after they were fetched.
     private fun retry() {
-        if (episodes.value?.catalog is EpisodeCatalogModel.Failed) loadEpisodes()
+        val hasFailedRequest = localState.value.request is WatchEpisodeRequest.Failed
+        if (hasFailedRequest || episodes.value?.catalog is EpisodeCatalogModel.Failed) loadEpisodes()
         start()
     }
 

@@ -75,6 +75,41 @@ internal class WatchEpisodesUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a first episode recorded in no language WHEN mapping THEN offers the next one that is`() {
+        // Given
+        val episodes = watchEpisodes(
+            series = listOf(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(
+                        episode(
+                            number = 0,
+                            languages = emptyMap(),
+                        ),
+                        episode(1),
+                    ),
+                    progress = emptyList(),
+                ),
+            ),
+        )
+
+        // When
+        val state = mapper.map(episodes)
+
+        // Then
+        assertEquals(
+            WatchEpisodesUiState.Loaded(
+                bookId = BookId.GEN,
+                episodeNumber = 1,
+                title = "Episode 1",
+                minutes = 10,
+                kind = ContinueEpisodeKind.START,
+            ),
+            state,
+        )
+    }
+
+    @Test
     fun `GIVEN nothing heard yet WHEN mapping THEN starts the first episode in the app language`() {
         // Given
         val episodes = genesisEpisodes(

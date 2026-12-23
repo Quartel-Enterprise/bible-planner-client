@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.core.watch.presentation.episodes
+package com.quare.bibleplanner.core.episodes.domain.model
 
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeLanguageDetailsModel
 import com.quare.bibleplanner.core.episodes.testing.languageDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals

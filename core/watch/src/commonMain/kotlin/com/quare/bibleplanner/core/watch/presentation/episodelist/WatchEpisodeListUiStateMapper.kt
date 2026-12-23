@@ -4,12 +4,12 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
-import com.quare.bibleplanner.core.watch.presentation.episodes.calculateMinutes
 import com.quare.bibleplanner.core.watch.presentation.episodes.toUnavailableReason
 
 internal class WatchEpisodeListUiStateMapper(
