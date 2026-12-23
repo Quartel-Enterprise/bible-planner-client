@@ -28,7 +28,7 @@ struct WatchListeningScreen: View {
     }
 }
 
-struct WatchListeningView: View {
+private struct WatchListeningView: View {
     let uiState: any WatchListeningUiState
     let onEvent: (any WatchListeningUiEvent) -> Void
 

@@ -31,7 +31,7 @@ struct WatchEpisodePlayerScreen: View {
     }
 }
 
-struct WatchEpisodePlayerStateView: View {
+private struct WatchEpisodePlayerStateView: View {
     let uiState: any WatchEpisodePlayerUiState
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 
