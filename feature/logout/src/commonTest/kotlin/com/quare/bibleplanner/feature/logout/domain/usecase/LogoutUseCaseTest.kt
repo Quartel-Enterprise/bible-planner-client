@@ -12,6 +12,7 @@ internal class LogoutUseCaseTest {
     private lateinit var useCase: LogoutUseCase
     private var pushCalls = 0
     private var endSessionCalls = 0
+    private lateinit var signOutSteps: MutableList<String>
 
     @Test
     fun `GIVEN a successful flush WHEN logging out THEN syncs ends the session and finishes with its result`() =
@@ -56,7 +57,7 @@ internal class LogoutUseCaseTest {
             val error = assertIs<LogoutFlushFailedException>(finished.result.exceptionOrNull())
             assertEquals("offline", error.cause?.message)
             assertEquals(2, progress.size)
-            assertEquals(0, endSessionCalls)
+            assertEquals(emptyList(), signOutSteps)
         }
 
     @Test
@@ -82,6 +83,21 @@ internal class LogoutUseCaseTest {
     }
 
     @Test
+    fun `GIVEN connected watches WHEN logging out THEN signs them out while this session still works`() = runTest {
+        // Given
+        prepareScenario(
+            pushResult = Result.success(Unit),
+            endSessionResult = Result.success(Unit),
+        )
+
+        // When
+        useCase(shouldFlushPending = true).toList()
+
+        // Then
+        assertEquals(listOf(WATCHES_STEP, SESSION_STEP), signOutSteps)
+    }
+
+    @Test
     fun `GIVEN a sign-out failure WHEN logging out THEN finishes with that failure`() = runTest {
         // Given
         val failure = Result.failure<Unit>(IllegalStateException("sign out failed"))
@@ -103,6 +119,7 @@ internal class LogoutUseCaseTest {
     ) {
         pushCalls = 0
         endSessionCalls = 0
+        signOutSteps = mutableListOf()
         useCase = LogoutUseCase(
             flushPendingChanges = FlushPendingChangesUseCase(
                 pushAllPending = {
@@ -111,10 +128,17 @@ internal class LogoutUseCaseTest {
                 },
                 flushTimeout = flushTimeout,
             ),
+            signOutWatches = { signOutSteps += WATCHES_STEP },
             endSession = {
                 endSessionCalls++
+                signOutSteps += SESSION_STEP
                 endSessionResult
             },
         )
+    }
+
+    private companion object {
+        const val WATCHES_STEP = "watches"
+        const val SESSION_STEP = "session"
     }
 }

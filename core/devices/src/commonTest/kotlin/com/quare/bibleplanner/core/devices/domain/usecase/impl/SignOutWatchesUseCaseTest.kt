@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.devices.domain.usecase.impl
 
+import com.quare.bibleplanner.core.devices.domain.model.CurrentDeviceModel
 import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutDevice
@@ -73,7 +74,10 @@ internal class SignOutWatchesUseCaseTest {
             id = "other-phone",
             formFactor = DeviceFormFactor.PHONE,
         )
-        prepareScenario(devices = flowOf(listOf(tablet, otherPhone, firstWatch)))
+        prepareScenario(
+            devices = flowOf(listOf(tablet, otherPhone, firstWatch)),
+            formFactor = DeviceFormFactor.TABLET,
+        )
 
         // When
         useCase()
@@ -97,7 +101,43 @@ internal class SignOutWatchesUseCaseTest {
             id = "other-phone",
             formFactor = DeviceFormFactor.PHONE,
         )
-        prepareScenario(devices = flowOf(listOf(computer, otherPhone, firstWatch)))
+        prepareScenario(
+            devices = flowOf(listOf(computer, otherPhone, firstWatch)),
+            formFactor = DeviceFormFactor.COMPUTER,
+        )
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(
+            expected = emptyList(),
+            actual = signedOutRowIds,
+        )
+    }
+
+    @Test
+    fun `GIVEN a phone missing from the list WHEN signing the watches out THEN still ends their sessions`() = runTest {
+        // Given
+        prepareScenario(devices = flowOf(listOf(firstWatch)))
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(
+            expected = listOf(firstWatch.id),
+            actual = signedOutRowIds,
+        )
+    }
+
+    @Test
+    fun `GIVEN a tablet listed as a phone WHEN signing the watches out THEN changes nothing`() = runTest {
+        // Given
+        prepareScenario(
+            devices = flowOf(listOf(phone, firstWatch)),
+            formFactor = DeviceFormFactor.TABLET,
+        )
 
         // When
         useCase()
@@ -271,11 +311,19 @@ internal class SignOutWatchesUseCaseTest {
 
     private fun prepareScenario(
         devices: Flow<List<DeviceModel>>,
+        formFactor: DeviceFormFactor = DeviceFormFactor.PHONE,
         onFetch: suspend () -> Result<List<DeviceModel>> = { Result.failure(IllegalStateException("offline")) },
         onSignOut: suspend (String) -> Result<Unit> = { Result.success(Unit) },
     ) {
         signedOutRowIds = mutableListOf()
         useCase = SignOutWatchesUseCase(
+            getCurrentDevice = {
+                CurrentDeviceModel(
+                    name = "This device",
+                    platform = "android",
+                    formFactor = formFactor,
+                )
+            },
             devicesRepository = FakeDevicesRepository(
                 observedDevices = devices,
                 onFetch = onFetch,
