@@ -13,12 +13,12 @@ name: release
 #      its own — are built and uploaded to their stores. The Mac app is the
 #      macOS platform of the iOS app's App Store Connect record (universal
 #      purchase, the same bundle id), released with the same version and build
-#      number as iOS. A full release
-#      with `screenshots` on also refreshes the Play listing's screenshots; any
-#      other leaves them alone. The App Store's and the Mac App Store's are captured on a Mac
-#      and sent before the release with app-store-screenshots.yml (see
-#      docs/store-listing-screenshots.md); without a new set,
-#      App Store Connect copies the previous version's onto the new one.
+#      number as iOS. A full release with `screenshots` on also refreshes the
+#      Play listing's screenshots; any other leaves them alone. The App Store's
+#      and the Mac App Store's are captured on a Mac and sent before the release
+#      with app-store-screenshots.yml (see docs/store-listing-screenshots.md);
+#      without a new set, App Store Connect copies the previous version's onto
+#      the new one.
 #      A stable release of both phone apps also deploys the website,
 #      web.bibleplanner.app, from the same commit, version and notes.
 #      The builds check out the commit `plan` read, so the code that ships is
@@ -96,7 +96,7 @@ on:
         type: boolean
         default: true
       screenshots:
-        description: "Make the Play listing's screenshots again and upload them (production releases only)"
+        description: "Make the Play listing's screenshots again and upload them (only on a completed production rollout of Android; ignored for any other run)"
         type: boolean
         default: false
       prerelease:

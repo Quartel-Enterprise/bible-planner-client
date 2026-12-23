@@ -178,6 +178,7 @@ macos:                    true
 track:                    production
 complete_android_release: true
 submit_for_review:        true
+screenshots:              false (true to refresh Play's listing)
 ```
 
 ### Example — safe test run (no production impact)
@@ -190,6 +191,7 @@ macos:                    true
 track:                    internal
 complete_android_release: false
 submit_for_review:        false
+screenshots:              (ignored — no completed production rollout)
 ```
 
 Android uploads to the internal testing track as a draft and iOS and macOS land in App Store
@@ -207,6 +209,7 @@ macos:                    true
 track:                    (ignored — forced to internal)
 complete_android_release: true
 submit_for_review:        (ignored — forced off)
+screenshots:              (ignored — production only)
 prerelease:               true
 ```
 
@@ -326,10 +329,10 @@ held back by a release whose notes are all for other platforms.
 
 ## Store listing screenshots
 
-A production release started with `screenshots` on also refreshes Play's listing screenshots, through the `store screenshots`
-workflow once the AAB is on the production track with a completed rollout. That job is
-non-blocking, so a failure never holds the binary. It is off by default, and the listing then keeps
-the screenshots it has.
+A production release started with `screenshots` on also refreshes Play's listing screenshots,
+through the `store screenshots` workflow once the AAB is on the production track with a completed
+rollout. That job is non-blocking, so a failure never holds the binary. It is off by default, and
+the listing then keeps the screenshots it has.
 
 The App Store's are not part of the release: they are captured from the SwiftUI app on a Mac's
 simulator, looked at, and sent by hand through the `app-store-screenshots` workflow **before** the release is
