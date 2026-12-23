@@ -18,5 +18,5 @@ internal fun passage(
         ),
     ),
     isRead = isRead,
-    chapterRanges = null,
+    chapterRanges = chapterNumber.toString(),
 )
