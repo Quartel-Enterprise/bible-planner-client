@@ -29,6 +29,40 @@ it a scope that outlives the composition.
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
 - **The day** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
+## The account
+
+Every screen belongs to an account, so without one the app is only the connect flow: `WearAccountRoot` shows
+`WatchConnectPresenter`'s state until someone is signed in, and then the navigation above.
+
+**Connecting.** The watch starts a watch link (`core/watch_link`, see [data-sources.md](data-sources.md#watch-link)) and
+asks the paired phone to approve its code:
+
+1. `RequestWearPhoneApproval` looks for a phone in reach with the capability `bible_planner_phone_app`, declared in
+   `androidApp/src/main/res/values/wear.xml`, and sends the code to `/watch-link/approve` with
+   `MessageClient.sendRequest`.
+2. On the phone, `WatchLinkListenerService` answers with `AnswerWatchLinkRequest`, even with the app closed. It approves
+   the code with the phone's account and posts the notice that a watch was connected. It asks nothing: Google Play
+   services only delivers a message between two apps with the same application id and signing key.
+3. The watch then polls the server and gets its own session. Tokens never go through the Data Layer.
+
+When the phone can't do it (out of reach, or without the app) the watch shows the code instead, to type in Profile ›
+Connect watch on any device. A phone version older than this feature has no capability, so it counts as "without the app",
+and its store page offers the update.
+
+The watch checks the code while it asks the phone, not after, since the phone's answer can get lost with the code approved.
+
+**The session ending.** `KeepWatchAccount` runs for as long as the process does. When someone signs out, it erases the
+watch's data (`ClearWatchData`), trying again until it works, and the app says so. It remembers the last state, so an end
+that came with the app closed is handled on the next start. A session that is only missing from the storage erases nothing
+(`SettledSession` tells the two apart): the data waits for its account, and another one that connects erases it first.
+`SyncConnectedAccount` and `RefreshWatchData` only sync once the account is saved as connected, so the new account never
+gets what the previous one had pending. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
+phone's own sign-out ends its watches' sessions too: `LogoutUseCase` calls `SignOutWatches` first. A phone signed out from
+another device leaves them connected.
+
+**Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`
+(only when signed out), `bibleplanner://plans` or the store page. `WatchPhoneLinkOpener` reads the first two.
+
 ## Tile and complications
 
 `TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in

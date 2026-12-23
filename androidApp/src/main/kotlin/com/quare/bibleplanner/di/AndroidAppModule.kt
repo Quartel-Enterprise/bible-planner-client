@@ -13,6 +13,7 @@ import com.quare.bibleplanner.notification.AndroidNotificationStringProvider
 import com.quare.bibleplanner.notification.NotificationStringProvider
 import com.quare.bibleplanner.reminder.AndroidReadingReminderAlarm
 import com.quare.bibleplanner.reminder.AndroidReadingReminderNotifier
+import com.quare.bibleplanner.watch.WatchConnectedNotifier
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -22,6 +23,7 @@ import kotlin.time.Clock
 // Why: what the app binds on top of :shared's graph, the native root above all; the end-to-end flows bind it too.
 internal val androidAppModule: Module = module {
     singleOf(::AndroidNotificationStringProvider).bind<NotificationStringProvider>()
+    singleOf(::WatchConnectedNotifier)
     singleOf(::AndroidReadingReminderAlarm).bind<ReadingReminderAlarm>()
     singleOf(::AndroidReadingReminderNotifier).bind<ReadingReminderNotifier>()
     single {

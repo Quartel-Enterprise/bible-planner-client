@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the watch app looks for to know this app is on the phone: WatchPhoneChannel.PHONE_APP_CAPABILITY.
+     Only Google Play services reads it, so the resource shrinker is told to keep it. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>bible_planner_phone_app</item>
+    </string-array>
+</resources>
