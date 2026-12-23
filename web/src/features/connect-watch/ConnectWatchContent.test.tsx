@@ -33,6 +33,15 @@ describe('ConnectWatchContent', () => {
     expect(events.handleCodeChange).toHaveBeenCalledExactlyOnceWith('K7M2QD')
   })
 
+  it('replaces a full code with the one pasted over it', () => {
+    const events = renderContent(aState({ code: 'K7M2QD' }))
+
+    fireEvent.paste(field(), { clipboardData: { getData: () => 'abc 123' } })
+
+    expect(field().value).toBe('ABC123')
+    expect(events.handleCodeChange).toHaveBeenCalledExactlyOnceWith('ABC123')
+  })
+
   it('puts the caret after the code when a cell is clicked, and leaves a selection alone', () => {
     renderContent(aState({ code: 'K7M2' }))
 
