@@ -62,5 +62,10 @@ kotlin {
             implementation(projects.core.sync.testing)
             implementation(projects.core.provider.dataStore.testing)
         }
+
+        jvmTest.dependencies {
+            // A Supabase client over a mock engine
+            implementation(libs.ktor.client.mock)
+        }
     }
 }
