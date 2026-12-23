@@ -3,4 +3,8 @@
     <string name="notification_complete_message">Biblia descargada correctamente.</string>
     <string name="notification_error_title">Error de descarga — %1$s</string>
     <string name="notification_error_message">Ocurrió un error. Abre la app para intentarlo de nuevo.</string>
+    <string name="notification_reading_reminder_title">Lectura de hoy</string>
+    <string name="notification_reading_reminder_text">%1$s · Día %2$d de %3$d</string>
+    <string name="notification_reading_reminder_mark_read">Marcar como leído</string>
+    <string name="notification_reading_reminder_read_now">Leer ahora</string>
 </resources>

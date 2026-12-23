@@ -81,6 +81,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningV
 import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.ListeningMiniPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
 import com.quare.bibleplanner.feature.readingplan.presentation.viewmodel.ReadingPlanViewModel
+import com.quare.bibleplanner.feature.readingreminder.presentation.viewmodel.ReadingReminderViewModel
 import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.ReleaseNotesViewModel
 import com.quare.bibleplanner.feature.studysuggestion.presentation.viewmodel.StudySuggestionViewModel
 import com.quare.bibleplanner.feature.studyunlock.presentation.viewmodel.StudyUnlockViewModel
@@ -453,6 +454,12 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createEditPlanStartDate(): ViewModelHolder<EditPlanStartDateViewModel> =
         ViewModelHolder(EditPlanStartDateViewModel::class) {
+            KoinPlatform.getKoin().get()
+        }
+
+    @Throws(Exception::class)
+    fun createReadingReminder(): ViewModelHolder<ReadingReminderViewModel> =
+        ViewModelHolder(ReadingReminderViewModel::class) {
             KoinPlatform.getKoin().get()
         }
 

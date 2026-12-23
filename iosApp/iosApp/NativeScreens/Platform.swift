@@ -271,6 +271,19 @@ enum PlatformActions {
         #endif
     }
 
+    /// The app's own page of the system's notification settings.
+    static func openNotificationSettings() {
+        #if os(iOS)
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        #else
+        // The Mac's Notifications settings pane; the app has no page of its own there until it asks once.
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else {
+            return
+        }
+        #endif
+        open(url)
+    }
+
     static func copy(_ text: String) {
         #if os(iOS)
         UIPasteboard.general.string = text

@@ -7,6 +7,9 @@
 "app_language_option" = "Idioma";
 "bible_version_option" = "Versión de la Biblia";
 "start_date" = "Fecha de inicio del plan";
+"reading_reminder_option" = "Recordatorio de lectura";
+"reading_reminder_enabled" = "Todos los días a las %@";
+"reading_reminder_disabled" = "Desactivado";
 "study_suggestion_option" = "Sugerencia de estudio";
 "study_suggestion_enabled_dialog" = "Activada · aviso destacado";
 "study_suggestion_enabled_banner" = "Activada · banner discreto";

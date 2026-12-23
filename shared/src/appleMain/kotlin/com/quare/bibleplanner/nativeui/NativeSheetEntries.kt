@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
@@ -48,6 +49,7 @@ internal class NativeSheetEntries(
         ThemeNavRoute to screenFactory::createThemeSelectionScreen,
         AppLanguageNavRoute to screenFactory::createAppLanguageScreen,
         PendingBibleUpdatesNavRoute to screenFactory::createPendingBibleUpdatesScreen,
+        ReadingReminderNavRoute to screenFactory::createReadingReminderScreen,
         StudySuggestionNavRoute to screenFactory::createStudySuggestionScreen,
         AccountDetailsNavRoute to screenFactory::createAccountDetailsScreen,
         EditProfileNavRoute to screenFactory::createEditProfileScreen,

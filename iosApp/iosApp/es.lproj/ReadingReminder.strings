@@ -1,0 +1,9 @@
+/* Strings of the SwiftUI reading reminder sheet. */
+
+"title" = "Recordatorio de lectura";
+"every_day" = "Recordar todos los días";
+"time" = "Hora";
+"description" = "Solo avisa si la lectura de hoy aún no está marcada. En el reloj vinculado, el aviso llega con el botón Marcar como leído.";
+"blocked" = "Las notificaciones están desactivadas en este %@. Actívalas para recibir el recordatorio.";
+"open_settings" = "Abrir ajustes";
+"close" = "Cerrar";

@@ -1,9 +1,8 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
-import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
-import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.toReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
 import kotlinx.coroutines.flow.first
@@ -23,17 +22,9 @@ internal class GetTodayReadingReminderUseCase(
             week.days
                 .find { day -> day.isToday && !day.isRead }
                 ?.let { day ->
-                    ReadingReminderModel(
-                        location = PlanDayLocationModel(
-                            weekNumber = week.number,
-                            dayNumber = day.number,
-                            readingPlanType = readingPlanType,
-                        ),
-                        passages = day.passages,
-                        dayIndex = getGlobalDayIndex(
-                            weekNumber = week.number,
-                            dayNumber = day.number,
-                        ),
+                    day.toReadingReminder(
+                        weekNumber = week.number,
+                        readingPlanType = readingPlanType,
                         totalDays = weeks.sumOf { planWeek -> planWeek.days.size },
                     )
                 }
