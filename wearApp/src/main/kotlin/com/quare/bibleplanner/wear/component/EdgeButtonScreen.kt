@@ -46,6 +46,8 @@ internal fun EdgeButtonScreen(
             contentPadding = contentPadding,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
+            // Why: the crown switches the home pages this screen is one of, so a long text scrolls by touch only.
+            rotaryScrollableBehavior = null,
             content = content,
         )
     }

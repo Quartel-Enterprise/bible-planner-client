@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,36 +70,35 @@ class WatchDayPresenter internal constructor(
         }
     }
 
-    // Why: two rows tapped in a row each write the day's row, and the last one must see what the first one read.
+    /*
+     * Why: rows tapped one after the other each write the day's row, so each waits for the one before. Whether the day
+     * got completed is read from the plan around each mark, since the screen may still show an earlier one as unread.
+     */
     private fun togglePassage(row: WatchDayPassageModel) {
         val isRead = !row.passage.isRead
-        val completesDay = isRead && isLastUnread(row)
         coroutineScope.launch {
-            updateMutex
-                .withLock {
-                    updateDayPassageReadStatus(
-                        weekNumber = day.weekNumber,
-                        dayNumber = day.dayNumber,
-                        passageIndex = row.passageIndex,
-                        chapterIndex = row.chapterIndex,
-                        isRead = isRead,
-                        readingPlanType = day.readingPlanType,
-                    )
-                }.onSuccess {
+            updateMutex.withLock {
+                val wasDayRead = isDayRead()
+                updateDayPassageReadStatus(
+                    weekNumber = day.weekNumber,
+                    dayNumber = day.dayNumber,
+                    passageIndex = row.passageIndex,
+                    chapterIndex = row.chapterIndex,
+                    isRead = isRead,
+                    readingPlanType = day.readingPlanType,
+                ).onSuccess {
                     trackToggle(
                         row = row,
                         isRead = isRead,
                     )
                     scheduleWatchSync()
-                    if (completesDay) uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
+                    if (!wasDayRead && isDayRead()) uiAction.emit(WatchDayUiAction.ShowDayComplete(day))
                 }
+            }
         }
     }
 
-    private fun isLastUnread(row: WatchDayPassageModel): Boolean = (uiState.value as? WatchDayUiState.Loaded)
-        ?.passages
-        ?.filterNot { other -> other.passage.isRead }
-        ?.singleOrNull() == row
+    private suspend fun isDayRead(): Boolean = observeWatchPlan().first().findDay(day)?.isRead == true
 
     private fun trackToggle(
         row: WatchDayPassageModel,

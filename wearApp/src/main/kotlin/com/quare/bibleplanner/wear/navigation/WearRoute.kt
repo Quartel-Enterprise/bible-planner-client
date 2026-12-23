@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal sealed interface WearRoute : NavKey {
     @Serializable
-    data object Today : WearRoute
+    data object Home : WearRoute
 
     @Serializable
     data class Day(

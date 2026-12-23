@@ -124,6 +124,7 @@ val checkForbiddenDependencies = tasks.register<CheckForbiddenDependenciesTask>(
             "com.revenuecat.purchases:",
             ":android:",
             ":core:provider:ads:",
+            ":core:provider:billing:",
             ":core:provider:koin:",
             ":feature:",
             ":shared:",

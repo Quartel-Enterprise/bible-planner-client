@@ -1,0 +1,10 @@
+package com.quare.bibleplanner.core.watch.domain.model
+
+enum class WatchScreen(
+    val screenName: String,
+) {
+    TODAY(screenName = "watch_today"),
+    EPISODES(screenName = "watch_episodes"),
+    DAY(screenName = "watch_day"),
+    DAY_COMPLETE(screenName = "watch_day_complete"),
+}

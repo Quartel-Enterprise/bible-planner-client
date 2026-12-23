@@ -11,7 +11,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
+import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
@@ -19,14 +22,26 @@ import com.quare.bibleplanner.wear.day.WearDayScreen
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteScreen
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
+import com.quare.bibleplanner.wear.episodes.WearEpisodesScreen
+import com.quare.bibleplanner.wear.home.WearHomePage
+import com.quare.bibleplanner.wear.home.WearHomeScreen
 import com.quare.bibleplanner.wear.today.WearTodayScreen
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
 internal fun WearNavigationRoot() {
-    val backStack = rememberNavBackStack(WearRoute.Today)
+    val backStack = rememberNavBackStack(WearRoute.Home)
+    val pagerState = rememberPagerState(pageCount = { WearHomePage.entries.size })
+    val trackWatchScreen = koinInject<TrackWatchScreen>()
+    val visibleScreen = when (backStack.lastOrNull()) {
+        is WearRoute.Day -> WatchScreen.DAY
+        is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
+        else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
+    }
+    LaunchedEffect(visibleScreen) { trackWatchScreen(visibleScreen) }
     NavDisplay(
         backStack = backStack,
         entryDecorators = listOf(
@@ -35,7 +50,14 @@ internal fun WearNavigationRoot() {
         ),
         sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
         entryProvider = entryProvider {
-            entry<WearRoute.Today> { TodayRoot(backStack) }
+            entry<WearRoute.Home> {
+                WearHomeScreen(pagerState) { page ->
+                    when (page) {
+                        WearHomePage.TODAY -> TodayRoot(backStack)
+                        WearHomePage.EPISODES -> WearEpisodesScreen()
+                    }
+                }
+            }
             entry<WearRoute.Day> { route ->
                 DayRoot(
                     route = route,
@@ -105,4 +127,9 @@ private fun DayCompleteRoot(
         }
     }
     WearDayCompleteScreen(uiState = uiState)
+}
+
+private fun WearHomePage.toWatchScreen(): WatchScreen = when (this) {
+    WearHomePage.TODAY -> WatchScreen.TODAY
+    WearHomePage.EPISODES -> WatchScreen.EPISODES
 }

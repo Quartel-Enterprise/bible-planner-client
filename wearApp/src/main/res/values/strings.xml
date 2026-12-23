@@ -38,4 +38,6 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
+    <string name="wear_episodes_kicker">EPISODES</string>
+    <string name="wear_episodes_on_phone">Listen to the episodes on your phone.</string>
 </resources>

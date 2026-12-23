@@ -19,6 +19,22 @@ every class it builds through a constructor finds its dependencies. A definition
 
 The screens live in `wearApp`, not under `android/feature`: `androidApp` includes every module of that folder.
 
+## Screens
+
+The logic of each screen is a plain presenter in `:core:watch`, which both watch apps use: `uiState`, `uiAction` and
+`onEvent`, in `commonMain`, with no Android or ViewModel type. `wearApp` wraps each one in a `ViewModel` only to give
+it a scope that outlives the composition.
+
+- **Home** is a vertical pager of two pages, Today and Episodes, switched with the crown. So the lists inside a page
+  don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
+- **The day** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
+
+## Marks and sync
+
+A mark goes to the watch's database at once, online or not, and `ScheduleWatchSync` asks for a sync. On Wear OS it is a
+unique `WorkManager` job that waits for the network, so a mark made offline goes up when it returns even with the app
+closed. "Updated at" on the day's screen is the last sync that completed (`RefreshWatchData`).
+
 ## Same application, own version code
 
 The watch app has the phone's `applicationId` (`com.quare.bibleplanner`) and signing key. Google Play then treats both

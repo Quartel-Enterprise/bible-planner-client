@@ -25,10 +25,10 @@ internal class WearModulesTest {
         CoroutineScope::class,
     )
 
-    // The screen showing a presenter hands it these as Koin parameters.
+    // The screen showing a presenter hands it the day, and its ViewModel the function that builds it.
     private val presenterParameterTypes: List<KClass<*>> = listOf(
-        CoroutineScope::class,
         PlanDayLocationModel::class,
+        Function1::class,
     )
 
     // Firebase builds these itself, through getInstance: Koin only sees constructors with obfuscated types.
@@ -45,8 +45,7 @@ internal class WearModulesTest {
         // When
         val verification = runCatching {
             graph.verify(
-                extraTypes =
-                    externalTypes + presenterParameterTypes + firebaseConstructorTypes,
+                extraTypes = externalTypes + presenterParameterTypes + firebaseConstructorTypes,
             )
         }
 
