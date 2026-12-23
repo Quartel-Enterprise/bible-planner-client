@@ -12,7 +12,7 @@ import com.quare.bibleplanner.feature.connectwatch.presentation.model.toWatchCod
 internal object WatchCodeInputTransformation : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val typed = asCharSequence().toString()
-        val code = typed.toWatchCode()
+        val code = typed.toWatchCode(previousCode = originalText.toString())
         if (code != typed) {
             replace(
                 start = 0,

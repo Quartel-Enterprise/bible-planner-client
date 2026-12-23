@@ -7,6 +7,7 @@
 "app_language_option" = "Language";
 "bible_version_option" = "Bible version";
 "start_date" = "Plan start date";
+"connect_watch_option" = "Connect watch";
 "study_suggestion_option" = "Study suggestion";
 "study_suggestion_enabled_dialog" = "Enabled · prominent notice";
 "study_suggestion_enabled_banner" = "Enabled · discreet banner";

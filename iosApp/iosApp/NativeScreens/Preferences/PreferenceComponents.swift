@@ -33,6 +33,8 @@ struct SheetCloseButton: View {
 struct SheetNavigation<Content: View>: View {
     let title: String
     let closeTitle: String
+    /// Whether Return closes it beside the profile on the Mac. Not for a screen whose own field answers Return.
+    var isClosedByReturn = true
     let onClose: () -> Void
     @ViewBuilder let content: Content
 
@@ -60,7 +62,7 @@ struct SheetNavigation<Content: View>: View {
                     // Escape reaches the pane through its controller (`SwiftUISheetScreen.setShownInPane`).
                     SheetCloseButton(label: closeTitle, action: onClose)
                         .buttonStyle(.borderless)
-                        .keyboardShortcut(.defaultAction)
+                        .keyboardShortcut(isClosedByReturn ? .defaultAction : nil)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)

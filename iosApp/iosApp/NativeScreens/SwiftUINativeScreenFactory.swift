@@ -118,6 +118,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         MobileAppScreens.mobileApp()
     }
 
+    func createConnectWatchScreen() -> any NativeSheetScreen {
+        ConnectWatchScreens.connectWatch()
+    }
+
     func createAccountDetailsScreen() -> any NativeSheetScreen {
         AccountScreens.accountDetails()
     }
