@@ -118,6 +118,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				NativeScreens/NativeLocalization.swift,
+				NativeScreens/UserClock.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
 		};

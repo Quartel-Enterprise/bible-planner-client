@@ -9,7 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -30,11 +32,12 @@ internal class WatchSyncScheduler(
     private val firstRetryDelay = 30.seconds
     private val longestRetryDelay = 15.minutes
 
-    // Why: the system gives a background refresh a few seconds, and suspends the app if it takes longer.
-    private val backgroundTimeLimit = 15.seconds
+    // Why: the system ends a background refresh at 15 seconds, and starting the app takes some of them.
+    private val backgroundTimeLimit = 10.seconds
 
     private val lastRequest = MutableStateFlow(NO_REQUEST)
     private val lastEndedRequest = MutableStateFlow(NO_REQUEST)
+    private val lastFailedRequest = MutableStateFlow(NO_REQUEST)
     val isPending: Boolean get() = lastRequest.value != lastEndedRequest.value
 
     /*
@@ -44,7 +47,7 @@ internal class WatchSyncScheduler(
     init {
         coroutineScope.launch {
             lastRequest.filter { request -> request != NO_REQUEST }.collectLatest { request ->
-                syncUntilItEnds()
+                syncUntilItEnds(request)
                 lastEndedRequest.value = request
             }
         }
@@ -54,21 +57,27 @@ internal class WatchSyncScheduler(
         request()
     }
 
-    // Why: false asks for another background refresh later.
+    // Why: gives up at the first failure, since the app is suspended long before the next try.
     suspend fun syncInBackground(): Boolean {
         val request = request()
         return withTimeoutOrNull(backgroundTimeLimit) {
-            lastEndedRequest.first { endedRequest -> endedRequest >= request }
-        } != null
+            combine(
+                lastEndedRequest,
+                lastFailedRequest,
+            ) { endedRequest, failedRequest ->
+                if (endedRequest >= request) true else false.takeIf { failedRequest >= request }
+            }.filterNotNull().first()
+        } ?: false
     }
 
     private fun request(): Int = lastRequest.updateAndGet { request -> request + 1 }
 
-    private suspend fun syncUntilItEnds() {
+    private suspend fun syncUntilItEnds(request: Int) {
         var retryDelay = firstRetryDelay
         while (true) {
             networkConnectivityObserver.observe().first { isOnline -> isOnline }
             if (sync() != SyncOnceResult.FAILED) return
+            lastFailedRequest.value = request
             delay(retryDelay)
             retryDelay = (retryDelay * 2).coerceAtMost(longestRetryDelay)
         }

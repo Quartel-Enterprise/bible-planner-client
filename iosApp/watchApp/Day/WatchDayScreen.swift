@@ -92,7 +92,7 @@ private struct WatchDayView: View {
     private var updatedText: String? {
         guard let timestamp = state.lastSyncTimestamp?.doubleValue else { return nil }
         let date = Date(timeIntervalSince1970: timestamp / 1000)
-        let time = Date.FormatStyle(locale: WatchText.locale).hour().minute()
+        let time = Date.FormatStyle(locale: UserClock.locale(WatchText.locale)).hour().minute()
         return Calendar.current.isDateInToday(date)
             ? WatchText.text("updated_at", date.formatted(time))
             : WatchText.text("updated_on", date.formatted(time.day().month(.abbreviated)))

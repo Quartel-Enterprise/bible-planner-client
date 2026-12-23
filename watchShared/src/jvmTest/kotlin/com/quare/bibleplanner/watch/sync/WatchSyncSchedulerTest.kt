@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -160,6 +161,22 @@ internal class WatchSyncSchedulerTest {
         assertFalse(hasEnded)
         assertTrue(scheduler.isPending)
     }
+
+    @Test
+    fun `GIVEN a sync that fails WHEN syncing in the background THEN gives up at once with it still pending`() =
+        runTest {
+            // Given
+            sync = { SyncOnceResult.FAILED }
+            prepareScenario()
+
+            // When
+            val hasEnded = scheduler.syncInBackground()
+
+            // Then
+            assertFalse(hasEnded)
+            assertTrue(scheduler.isPending)
+            assertEquals(0, currentTime)
+        }
 
     private fun TestScope.prepareScenario() {
         scheduler = WatchSyncScheduler(
