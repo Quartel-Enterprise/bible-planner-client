@@ -93,6 +93,13 @@ in `:core:utils`, which chapter listening shares.
 Scalar settings share one generic table (`SyncedPreferenceDao`): a new synced setting is just a new key, reusing the
 same pending flag and Last-Write-Wins mechanics, with no sync plumbing of its own.
 
+The selected Bible version is one of them, with two values on purpose: `SyncedPreferenceDao` has the account's version
+and DataStore the one this device reads in. `ObserveSelectedVersionSyncUseCase` brings the first into the second, but a
+device that has its current version downloaded waits until the new one is downloaded too, and the version picker marks
+the one it waits for (`BibleModel.isWaitingForDownload`). Only a version someone picked is synced, never the default of
+the app's language, and one picked signed out is provisional, so it never replaces the version of the account signed in
+to later.
+
 A verse note's drawing is the one synced thing that isn't a row: its strokes are a file per note, on the device and in
 the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`
 (`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't

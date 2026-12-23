@@ -212,7 +212,7 @@ class BibleVersionViewModel internal constructor(
     }
 
     private fun selectVersion(id: String) {
-        if (!isAlreadySelected(id)) {
+        if (isChangingAccountVersion(id)) {
             trackEvent(
                 name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
                 params = mapOf(AnalyticsParams.VERSION_ID to id),
@@ -223,10 +223,14 @@ class BibleVersionViewModel internal constructor(
         }
     }
 
-    private fun isAlreadySelected(id: String): Boolean = (uiState.value as? BibleVersionsUiState.Success)
-        ?.groups
-        ?.flatMap(BibleVersionGroupUiModel::versions)
-        ?.any { it.version.id == id && it.isSelected } == true
+    // Why: while the version picked on another device waits, picking the current one again keeps it for the account.
+    private fun isChangingAccountVersion(id: String): Boolean {
+        val state = uiState.value as? BibleVersionsUiState.Success ?: return true
+        val isAlreadySelected = state.groups
+            .flatMap(BibleVersionGroupUiModel::versions)
+            .any { it.version.id == id && it.isSelected }
+        return !isAlreadySelected || state.hasVersionWaitingForDownload
+    }
 
     private fun dismiss() {
         navigator.navigateBack()

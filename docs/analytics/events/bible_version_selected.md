@@ -22,4 +22,5 @@ The user taps a downloaded version in the Bible version selector, making it the 
 
 - Only downloaded versions are selectable; selecting is independent of downloading ([bible_version_download_started](bible_version_download_started.md)).
 - Selector impressions are covered by [screen_view](screen_view.md) (`screen_name=bible_version_selector`).
-- Re-selecting the already-active version still emits the UiEvent; decide during implementation whether to dedupe (recommended: log only actual changes).
+- Re-selecting the already-active version is not logged, except while a version picked on another device waits for its download: picking the current one then keeps it for the whole account.
+- A version that arrives from another device by sync is not logged; the device where it was picked logs it.

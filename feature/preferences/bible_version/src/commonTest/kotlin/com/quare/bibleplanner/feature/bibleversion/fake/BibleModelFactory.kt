@@ -24,5 +24,6 @@ internal fun bibleModel(
     downloadedChapters = 1189,
     downloadStatus = downloadStatus,
     isSelected = isSelected,
+    isWaitingForDownload = false,
     hasPendingUpdate = hasPendingUpdate,
 )

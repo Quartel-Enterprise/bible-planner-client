@@ -1216,6 +1216,7 @@ export const messages: Record<Locale, Messages> = {
       downloadingProgress: (percent) => `Downloading ${percent}%`,
       pausedProgress: (percent) => `Paused ${percent}%`,
       tapToDownload: 'Tap to download',
+      waitingForDownload: 'Chosen on another device. Used here once downloaded.',
       updateAvailable: 'Update available',
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} of ${total}`,
@@ -2822,6 +2823,7 @@ export const messages: Record<Locale, Messages> = {
       downloadingProgress: (percent) => `Baixando ${percent}%`,
       pausedProgress: (percent) => `Pausado ${percent}%`,
       tapToDownload: 'Toque para baixar',
+      waitingForDownload: 'Escolhida em outro aparelho. Será usada aqui depois de baixada.',
       updateAvailable: 'Atualização disponível',
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} de ${total}`,
@@ -4444,6 +4446,7 @@ export const messages: Record<Locale, Messages> = {
       downloadingProgress: (percent) => `Descargando ${percent}%`,
       pausedProgress: (percent) => `Pausado ${percent}%`,
       tapToDownload: 'Toca para descargar',
+      waitingForDownload: 'Elegida en otro dispositivo. Se usará aquí cuando se descargue.',
       updateAvailable: 'Actualización disponible',
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} de ${total}`,
@@ -5627,6 +5630,8 @@ export interface BibleVersionMessages {
   downloadingProgress: (percent: string) => string
   pausedProgress: (percent: string) => string
   tapToDownload: string
+  /** The row of the version picked on another device, which this one selects once it is downloaded. */
+  waitingForDownload: string
   updateAvailable: string
   statusWithSize: (status: string, size: string) => string
   sizeProgress: (done: string, total: string) => string

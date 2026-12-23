@@ -96,6 +96,7 @@ internal class ShouldShowBibleUpdatePromptUseCaseTest {
                             downloadedChapters = 1189,
                             downloadStatus = DownloadStatusModel.Downloaded,
                             isSelected = false,
+                            isWaitingForDownload = false,
                             hasPendingUpdate = hasPendingUpdate,
                         ),
                     ),

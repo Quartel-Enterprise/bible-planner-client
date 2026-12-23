@@ -9,7 +9,8 @@ sealed interface BibleVersionsUiState {
     /*
      * Why: groups holds only the versions the search and the filters keep; searchCorrection is set when a typo shows
      * the closest name's versions instead. filterOptions lists the downloaded filter, then every language there is a
-     * version of (the app's language first), as the shared filter menu draws them.
+     * version of (the app's language first), as the shared filter menu draws them. hasVersionWaitingForDownload counts
+     * the versions the search and the filters hide too.
      */
     data class Success(
         val groups: List<BibleVersionGroupUiModel>,
@@ -17,6 +18,7 @@ sealed interface BibleVersionsUiState {
         val searchCorrection: SearchCorrectionModel<String>?,
         val filterOptions: List<FilterOptionModel<BibleVersionFilterType>>,
         val isFilterMenuVisible: Boolean,
+        val hasVersionWaitingForDownload: Boolean,
     ) : BibleVersionsUiState {
         val isFiltering: Boolean = filterOptions.any(FilterOptionModel<BibleVersionFilterType>::isSelected)
 

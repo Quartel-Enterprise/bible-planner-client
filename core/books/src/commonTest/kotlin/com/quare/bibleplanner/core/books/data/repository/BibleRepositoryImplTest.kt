@@ -10,16 +10,22 @@ import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepositor
 import com.quare.bibleplanner.core.books.fake.InMemoryPreferencesDataStore
 import com.quare.bibleplanner.core.books.fake.ThrowingBibleVersionDao
 import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusMapper
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceKeys
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
+import com.quare.bibleplanner.core.provider.room.entity.SyncedPreferenceEntity
 import com.quare.bibleplanner.core.provider.room.invalidation.TableInvalidationObserver
 import com.quare.bibleplanner.core.provider.room.relation.VersionChapterCount
+import com.quare.bibleplanner.core.provider.room.testing.FakeSyncedPreferenceDao
 import com.quare.bibleplanner.core.provider.room.utils.DatabaseTables
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -29,10 +35,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class BibleRepositoryImplTest {
     private val totalChapters = 1189
     private val contentVersion = "1.0.0"
+    private val now = 1_000L
     private val webVersion = VersionModel(
         id = "WEB",
         name = "World English Bible",
@@ -54,6 +62,7 @@ internal class BibleRepositoryImplTest {
 
     private lateinit var repository: BibleRepositoryImpl
     private lateinit var bibleVersionDao: StoredBibleVersionDao
+    private lateinit var syncedPreferenceDao: FakeSyncedPreferenceDao
     private lateinit var verseDao: CountingVerseDao
 
     @Test
@@ -233,6 +242,223 @@ internal class BibleRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `GIVEN someone signed in WHEN picking a version THEN selects it here and queues it for the account`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "WEB",
+            )
+
+            // When
+            repository.setSelectedVersionId("KJV")
+
+            // Then
+            assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
+            assertEquals(
+                expected = listOf(
+                    syncedVersion(
+                        versionId = "KJV",
+                        updatedAt = now,
+                        pendingSync = true,
+                    ),
+                ),
+                actual = syncedPreferenceDao.getPending(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a session still loading WHEN picking a version THEN selects it at once and queues it`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            isSignedOut = IsSignedOut { awaitCancellation() },
+        )
+
+        // When
+        repository.setSelectedVersionId("KJV")
+        runCurrent()
+
+        // Then
+        assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
+        assertEquals(listOf("KJV"), syncedPreferenceDao.getPending().map(SyncedPreferenceEntity::value))
+    }
+
+    @Test
+    fun `GIVEN nobody signed in WHEN picking twice THEN selects the last one and keeps only it as provisional`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                isSignedOut = IsSignedOut { true },
+            )
+
+            // When
+            repository.setSelectedVersionId("WEB")
+            repository.setSelectedVersionId("KJV")
+            runCurrent()
+
+            // Then
+            assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
+            assertEquals(listOf(provisionalVersion("KJV")), storedSyncedVersions())
+        }
+
+    @Test
+    fun `GIVEN a version picked signed out WHEN the one of the account arrives THEN the account wins`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            isSignedOut = IsSignedOut { true },
+        )
+        repository.setSelectedVersionId("KJV")
+        runCurrent()
+
+        // When
+        syncedPreferenceDao.applyRemote(
+            key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+            value = "WEB",
+            remoteUpdatedAt = 1L,
+        )
+
+        // Then
+        assertEquals("WEB", repository.observeSyncedVersionId().first())
+    }
+
+    @Test
+    fun `GIVEN a version from another device WHEN applying it THEN selects it here without queueing it`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "WEB",
+            syncedVersionId = "KJV",
+        )
+        val rowsBefore = syncedPreferenceDao.rows.value
+
+        // When
+        repository.applySyncedVersionId("KJV")
+
+        // Then
+        assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
+        assertEquals(rowsBefore, syncedPreferenceDao.rows.value)
+    }
+
+    @Test
+    fun `GIVEN a version picked before the sync existed WHEN seeding THEN offers it as provisional`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "KJV",
+        )
+
+        // When
+        repository.seedSyncedVersionId()
+
+        // Then
+        assertEquals(listOf(provisionalVersion("KJV")), storedSyncedVersions())
+    }
+
+    @Test
+    fun `GIVEN an account with a version WHEN seeding THEN keeps the one of the account`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "KJV",
+            syncedVersionId = "WEB",
+        )
+
+        // When
+        repository.seedSyncedVersionId()
+
+        // Then
+        assertEquals("WEB", repository.observeSyncedVersionId().first())
+    }
+
+    @Test
+    fun `GIVEN only the default of the language WHEN seeding THEN offers nothing`() = runTest {
+        // Given
+        prepareScenario(appLanguage = Language.ENGLISH)
+
+        // When
+        repository.seedSyncedVersionId()
+
+        // Then
+        assertNull(repository.observeSyncedVersionId().first())
+    }
+
+    @Test
+    fun `GIVEN another version synced WHEN observing the bibles THEN marks it as waiting ignoring case`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "WEB",
+            syncedVersionId = "kjv",
+        )
+
+        // When
+        val bibles = repository.getBiblesFlow().first()
+
+        // Then
+        assertEquals(listOf("WEB"), bibles.filter { it.isSelected }.map { it.version.id })
+        assertEquals(listOf("KJV"), bibles.filter { it.isWaitingForDownload }.map { it.version.id })
+    }
+
+    @Test
+    fun `GIVEN the synced version already selected WHEN observing the bibles THEN none is waiting`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "KJV",
+            syncedVersionId = "kjv",
+        )
+
+        // When
+        val bibles = repository.getBiblesFlow().first()
+
+        // Then
+        assertEquals(emptyList(), bibles.filter { it.isWaitingForDownload })
+    }
+
+    @Test
+    fun `GIVEN a version waiting WHEN picking one here THEN the mark moves off`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "WEB",
+            syncedVersionId = "KJV",
+        )
+        val waitingBefore = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
+
+        // When
+        repository.setSelectedVersionId("WEB")
+        runCurrent()
+
+        // Then
+        val waitingAfter = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
+        assertEquals(1 to 0, waitingBefore to waitingAfter)
+    }
+
+    private fun storedSyncedVersions(): List<SyncedPreferenceEntity> = syncedPreferenceDao.rows.value.values
+        .toList()
+
+    private fun provisionalVersion(versionId: String): SyncedPreferenceEntity = syncedVersion(
+        versionId = versionId,
+        updatedAt = 0L,
+        pendingSync = false,
+    )
+
+    private fun syncedVersion(
+        versionId: String,
+        updatedAt: Long,
+        pendingSync: Boolean,
+    ): SyncedPreferenceEntity = SyncedPreferenceEntity(
+        key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+        value = versionId,
+        updatedAt = updatedAt,
+        pendingSync = pendingSync,
+    )
+
     private fun bible(
         version: VersionModel,
         downloadedChapters: Int,
@@ -243,13 +469,21 @@ internal class BibleRepositoryImplTest {
         downloadedChapters = downloadedChapters,
         downloadStatus = downloadStatus,
         isSelected = isSelected,
+        isWaitingForDownload = false,
         hasPendingUpdate = false,
     )
 
     private fun TestScope.prepareScenario(
         appLanguage: Language,
         storedVersionId: String? = null,
+        syncedVersionId: String? = null,
+        isSignedOut: IsSignedOut = IsSignedOut { false },
     ) {
+        syncedPreferenceDao = FakeSyncedPreferenceDao(
+            initialValues = syncedVersionId
+                ?.let { versionId -> mapOf(SyncedPreferenceKeys.SELECTED_BIBLE_VERSION to versionId) }
+                .orEmpty(),
+        )
         val preferences = storedVersionId?.let { versionId ->
             mutablePreferencesOf(stringPreferencesKey("selected_bible_version") to versionId)
         } ?: emptyPreferences()
@@ -280,6 +514,9 @@ internal class BibleRepositoryImplTest {
         )
         repository = BibleRepositoryImpl(
             bibleVersionDao = bibleVersionDao,
+            syncedPreferenceDao = syncedPreferenceDao,
+            currentTimestampProvider = CurrentTimestampProvider { now },
+            isSignedOut = isSignedOut,
             verseDao = verseDao,
             bibleVersionRepository = StubBibleVersionRepository(listOf(webVersion, kjvVersion)),
             bibleMapper = BibleMapper(DownloadStatusMapper()),

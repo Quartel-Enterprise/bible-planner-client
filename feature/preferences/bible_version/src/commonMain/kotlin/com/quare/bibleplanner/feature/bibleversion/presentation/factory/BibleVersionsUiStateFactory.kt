@@ -66,6 +66,7 @@ internal class BibleVersionsUiStateFactory(
                 )
             },
             isFilterMenuVisible = filters.isFilterMenuVisible,
+            hasVersionWaitingForDownload = data.values.flatten().any(BibleModel::isWaitingForDownload),
         )
     }
 }

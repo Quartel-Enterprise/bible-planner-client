@@ -9,6 +9,7 @@ export function aVersion(overrides: Partial<BibleVersion> = {}): BibleVersion {
     id: 'NVI',
     name: 'Nova Versão Internacional',
     isSelected: false,
+    isWaitingForDownload: false,
     hasPendingUpdate: false,
     downloadStatus: 'not_started',
     progress: 0,
@@ -41,6 +42,7 @@ export function aState(overrides: Partial<BibleVersionsState> = {}): BibleVersio
     ],
     isFiltering: false,
     hasNoResults: false,
+    hasVersionWaitingForDownload: false,
     ...overrides,
   }
 }

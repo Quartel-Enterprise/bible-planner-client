@@ -108,20 +108,37 @@ function VersionActions({ version, events }: { version: BibleVersion; events: Bi
   }
 }
 
-function VersionRow({ version, events }: { version: BibleVersion; events: BibleVersionEvents }) {
+function VersionRow({
+  version,
+  events,
+  isAnotherWaiting,
+}: {
+  version: BibleVersion
+  events: BibleVersionEvents
+  isAnotherWaiting: boolean
+}) {
   const { bibleVersion: strings } = useMessages()
   const isInProgress = version.downloadStatus === 'downloading' || version.downloadStatus === 'paused'
   const isUpdate = version.downloadStatus === 'downloaded' && version.hasPendingUpdate
   return (
     <div className={cn('flex items-center gap-2 px-3 py-2', version.isSelected && 'bg-primary/10')}>
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <RadioGroupItem value={version.id} />
+        <RadioGroupItem
+          value={version.id}
+          onClick={() => {
+            // Why: the group doesn't report its value again, and picking the current version keeps it for the account.
+            if (version.isSelected && isAnotherWaiting) events.handleSelect(version.id)
+          }}
+        />
         <VersionAbbreviation versionId={version.id} isSelected={version.isSelected} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={cn(version.isSelected && 'font-semibold')}>{version.name}</span>
           <span className={cn('text-xs', isUpdate ? 'font-semibold text-primary' : 'text-muted-foreground')}>
             {statusText(version, strings)}
           </span>
+          {version.isWaitingForDownload && (
+            <span className="text-xs font-semibold text-primary">{strings.waitingForDownload}</span>
+          )}
           {isInProgress && (
             <Progress
               aria-label={version.name}
@@ -155,7 +172,7 @@ function VersionGroups({ state, events }: { state: BibleVersionsState; events: B
           <h3 className="text-sm font-medium text-muted-foreground">{languageName(group.language, languageNames)}</h3>
           <div className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
             {group.versions.map((version) => (
-              <VersionRow key={version.id} version={version} events={events} />
+              <VersionRow key={version.id} version={version} events={events} isAnotherWaiting={state.hasVersionWaitingForDownload} />
             ))}
           </div>
         </section>
