@@ -109,6 +109,10 @@ Only episode 0 is free. Before it refuses another one, the player asks the serve
 (`WatchProStatusRepository.fetchIsPro`), since the last answer the watch kept may be old. The subscription is made on the phone, so the screen
 offers to open it there. Each request carries an App Check token, and a rejected one shows "Try again".
 
+When an episode ends, the player counts 5 seconds down and plays the next one. That needs the player's screen on the back
+stack, as on the phone: someone who swiped back to Today hears the episode to its end and nothing after it, since there
+is no screen to cancel the countdown on. If the next episode looks locked, the server is asked again first.
+
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only
 (`WatchChapterPresenter`), with no mark, since it isn't a day of the plan.
 

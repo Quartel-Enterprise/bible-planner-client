@@ -2,6 +2,8 @@ package com.quare.bibleplanner.core.watch.presentation.episodes
 
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -18,10 +20,15 @@ internal class WatchEpisodesUiStateMapper(
 
         is EpisodeCatalogModel.Loaded ->
             continueEpisodeSelector
-                .findContinueEpisodeOrNull(catalog.series)
+                .findContinueEpisodeOrNull(catalog.series.map { series -> series.toPlayableSeries() })
                 ?.toUiStateOrNull(episodes.language)
                 ?: WatchEpisodesUiState.NothingPublished
     }
+
+    // Why: an episode recorded in no language can't play, and offering it would hide the ones that can.
+    private fun EpisodeSeriesProgressModel.toPlayableSeries(): EpisodeSeriesProgressModel = copy(
+        series = series.copy(episodes = series.episodes.filter { episode -> episode.languages.isNotEmpty() }),
+    )
 
     private fun ContinueEpisodeModel.toUiStateOrNull(appLanguage: Language): WatchEpisodesUiState? {
         val playbackLanguage = languagePicker.findPlaybackLanguageOrNull(

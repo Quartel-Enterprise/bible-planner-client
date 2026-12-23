@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
@@ -24,6 +25,7 @@ internal class WatchEpisodePlayerUiStateMapper(
         localState: WatchEpisodePlayerLocalState,
         playback: EpisodePlaybackStateModel,
         episodes: WatchEpisodesModel?,
+        bookProgress: List<EpisodeProgressModel>,
         isOutputReady: Boolean,
         isSpeakerOffered: Boolean,
     ): WatchEpisodePlayerUiState = when (val request = localState.request) {
@@ -57,6 +59,7 @@ internal class WatchEpisodePlayerUiStateMapper(
                             localState = localState,
                             playback = playback,
                             episodes = episodes,
+                            bookProgress = bookProgress,
                         )
                     }
                 } ?: WatchEpisodePlayerUiState.Loading
@@ -110,6 +113,7 @@ internal class WatchEpisodePlayerUiStateMapper(
         localState: WatchEpisodePlayerLocalState,
         playback: EpisodePlaybackStateModel,
         episodes: WatchEpisodesModel?,
+        bookProgress: List<EpisodeProgressModel>,
     ): WatchEpisodePlayerUiState {
         val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
         return WatchEpisodePlayerUiState.Player(
@@ -131,7 +135,7 @@ internal class WatchEpisodePlayerUiStateMapper(
             speed = playback.speed,
             sleepTimer = playback.sleepTimer.selectedOption,
             isCaptionShown = localState.isCaptionShown,
-            isCompleted = seriesProgress?.progress.orEmpty().any { progress ->
+            isCompleted = bookProgress.any { progress ->
                 progress.episode == session.episode && progress.isFinished
             },
             chapterNumber = seriesProgress
