@@ -17,6 +17,10 @@ internal class AndroidBibleVersionDownloadNotifier(
     private val stringProvider: NotificationStringProvider,
 ) : BibleVersionDownloadNotifier {
     private val notificationManager = NotificationManagerCompat.from(context)
+    private val downloadChannel = DownloadNotificationChannel(
+        notificationManager = notificationManager,
+        channelId = BibleVersionNotificationFactory.CHANNEL_ID,
+    )
 
     @SuppressLint("MissingPermission")
     override suspend fun showProgress(
@@ -88,10 +92,7 @@ internal class AndroidBibleVersionDownloadNotifier(
     }
 
     private fun createChannel() {
-        notificationManager.createDownloadChannel(
-            channelId = BibleVersionNotificationFactory.CHANNEL_ID,
-            channelName = stringProvider.getBibleDownloadChannelName(),
-        )
+        downloadChannel.create(stringProvider.getBibleDownloadChannelName())
     }
 
     private fun canShowNotification(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

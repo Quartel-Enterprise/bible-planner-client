@@ -59,7 +59,10 @@ internal class DownloadNotificationLanguageTest {
             expected = listOf("NVI pronta!", "Bíblia baixada com sucesso."),
             actual = getShownTexts(),
         )
-        assertEquals(listOf("Downloads de Bíblias"), getChannelNames())
+        assertEquals(
+            expected = listOf("Downloads de Bíblias"),
+            actual = getChannelNames(),
+        )
     }
 
     @Test
@@ -77,7 +80,10 @@ internal class DownloadNotificationLanguageTest {
             expected = listOf("¡NVI lista!", "Biblia descargada correctamente."),
             actual = getShownTexts(),
         )
-        assertEquals(listOf("Descargas de Biblias"), getChannelNames())
+        assertEquals(
+            expected = listOf("Descargas de Biblias"),
+            actual = getChannelNames(),
+        )
     }
 
     @Test
@@ -93,7 +99,10 @@ internal class DownloadNotificationLanguageTest {
             expected = listOf("NVI ready!", "Bible downloaded successfully."),
             actual = getShownTexts(),
         )
-        assertEquals(listOf("Bible downloads"), getChannelNames())
+        assertEquals(
+            expected = listOf("Bible downloads"),
+            actual = getChannelNames(),
+        )
     }
 
     @Test

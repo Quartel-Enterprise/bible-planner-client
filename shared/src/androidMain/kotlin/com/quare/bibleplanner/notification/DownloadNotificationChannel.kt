@@ -5,17 +5,24 @@ import android.app.NotificationManager
 import androidx.core.app.NotificationManagerCompat
 
 /*
- * Why: called before each notification, since creating a channel again only updates its name, which follows the
- * language of the app.
+ * Why: asked before each notification, since creating a channel again only updates its name, which follows the
+ * language of the app. Sent to the system only when that name changed, not at every progress update of a download.
  */
-internal fun NotificationManagerCompat.createDownloadChannel(
-    channelId: String,
-    channelName: String,
+internal class DownloadNotificationChannel(
+    private val notificationManager: NotificationManagerCompat,
+    private val channelId: String,
 ) {
-    val channel = NotificationChannel(
-        channelId,
-        channelName,
-        NotificationManager.IMPORTANCE_LOW,
-    ).apply { setShowBadge(false) }
-    createNotificationChannel(channel)
+    @Volatile
+    private var createdName: String? = null
+
+    fun create(channelName: String) {
+        if (channelName == createdName) return
+        val channel = NotificationChannel(
+            channelId,
+            channelName,
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply { setShowBadge(false) }
+        notificationManager.createNotificationChannel(channel)
+        createdName = channelName
+    }
 }

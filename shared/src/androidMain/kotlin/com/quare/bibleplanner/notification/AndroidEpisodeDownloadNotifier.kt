@@ -14,16 +14,16 @@ internal class AndroidEpisodeDownloadNotifier(
     private val context: Context,
     private val stringProvider: NotificationStringProvider,
 ) {
-    private val notificationManager = NotificationManagerCompat.from(context)
+    private val downloadChannel = DownloadNotificationChannel(
+        notificationManager = NotificationManagerCompat.from(context),
+        channelId = CHANNEL_ID,
+    )
 
     fun buildForegroundInfo(
         workId: String,
         progress: Float,
     ): ForegroundInfo {
-        notificationManager.createDownloadChannel(
-            channelId = CHANNEL_ID,
-            channelName = stringProvider.getEpisodeDownloadChannelName(),
-        )
+        downloadChannel.create(stringProvider.getEpisodeDownloadChannelName())
         val percent = (progress * PERCENT).roundToInt()
         val contentText = if (percent > 0) {
             stringProvider.getPreparingProgress(percent)
