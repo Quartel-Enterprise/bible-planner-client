@@ -2,7 +2,8 @@ package com.quare.bibleplanner.core.devices.domain.usecase.impl
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
-import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDevices
+import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
+import com.quare.bibleplanner.core.devices.domain.repository.DevicesRepository
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutDevice
 import com.quare.bibleplanner.core.devices.domain.usecase.SignOutWatches
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -14,10 +15,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class SignOutWatchesUseCase(
-    private val observeDevices: ObserveDevices,
+    private val devicesRepository: DevicesRepository,
     private val signOutDevice: SignOutDevice,
 ) : SignOutWatches {
     private val signOutTimeout: Duration = 5.seconds
+    private val fetchTimeout: Duration = 2.seconds
 
     // Why: only a phone has watches of its own. Leaving the account on a tablet or a computer changes nothing for them.
     override suspend fun invoke() {
@@ -29,7 +31,7 @@ internal class SignOutWatchesUseCase(
     }
 
     private suspend fun signOutWatches() {
-        val devices = observeDevices().first()
+        val devices = getDevices()
         val isPhone = devices.any { device ->
             device.isCurrentDevice && device.formFactor == DeviceFormFactor.PHONE
         }
@@ -40,4 +42,9 @@ internal class SignOutWatchesUseCase(
                 .forEach { watch -> launch { signOutDevice(watch.id) } }
         }
     }
+
+    // Why: the watch may have connected with this app closed, and the local list only learns of it once realtime connects.
+    private suspend fun getDevices(): List<DeviceModel> =
+        withTimeoutOrNull(fetchTimeout) { devicesRepository.fetchDevices().getOrNull() }
+            ?: devicesRepository.observeDevices().first()
 }

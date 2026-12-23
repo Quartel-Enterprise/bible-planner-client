@@ -36,6 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class WatchConnectPresenterTest {
     private val linkLife = 10.minutes
     private val longWait = 1.hours
+    private val lateApprovalLimit = 6.seconds
     private val dismissedEvent: Pair<String, Map<String, Any>> = "watch_link_dismissed" to emptyMap()
 
     private lateinit var userId: MutableStateFlow<String?>
@@ -156,7 +157,10 @@ internal class WatchConnectPresenterTest {
     @Test
     fun `GIVEN a phone that has not answered yet WHEN connecting THEN sends it the code and waits`() = runTest {
         // Given
-        prepareScenario(phoneAnswer = { awaitCancellation() })
+        prepareScenario(
+            phoneAnswer = { awaitCancellation() },
+            connection = ::waitForApproval,
+        )
 
         // When
         presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
@@ -209,7 +213,7 @@ internal class WatchConnectPresenterTest {
                 connection = {
                     backgroundScope.launch {
                         delay(2.seconds)
-                        userId.value = USER_ID
+                        connectAccount()
                     }
                     WatchLinkConnectionResult.CONNECTED
                 },
@@ -318,12 +322,13 @@ internal class WatchConnectPresenterTest {
         prepareScenario(
             startResults = reasons.map { WatchLinkStartResult.Started(link(FIRST_CODE)) },
             phoneAnswer = { remainingReasons.next() },
+            connection = ::waitForApproval,
         )
 
         // When
         val shownStates = reasons.map {
             presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
-            runCurrent()
+            advanceTimeBy(lateApprovalLimit)
             presenter.uiState.value
         }
 
@@ -332,7 +337,7 @@ internal class WatchConnectPresenterTest {
             listOf(
                 WatchConnectUiState.PhoneSignedOut(isOpenedOnPhone = false),
                 WatchConnectUiState.PhoneOutOfReach,
-                WatchConnectUiState.PhoneAppMissing,
+                WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false),
                 WatchConnectUiState.AccountWithoutEmail,
                 WatchConnectUiState.Failed,
             ),
@@ -627,6 +632,7 @@ internal class WatchConnectPresenterTest {
                 WatchLinkStartResult.Started(link(SECOND_CODE)),
             ),
             phoneAnswer = { remainingAnswers.next() },
+            connection = { if (codesSentToPhone.size == 1) signIn() else waitForApproval() },
         )
         presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
         runCurrent()
@@ -657,7 +663,13 @@ internal class WatchConnectPresenterTest {
         }
 
         // Then
-        assertEquals(listOf(WatchConnectUiState.PhoneAppMissing, WatchConnectUiState.PhoneOutOfReach), shownStates)
+        assertEquals(
+            listOf(
+                WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = true),
+                WatchConnectUiState.PhoneOutOfReach,
+            ),
+            shownStates,
+        )
         assertEquals(listOf(PhoneDestination.STORE, PhoneDestination.STORE), openedDestinations)
         assertEquals(listOf(openEvent("store"), openEvent("store")), trackedEvents)
     }
@@ -712,12 +724,96 @@ internal class WatchConnectPresenterTest {
         assertEquals(1, cancelledWaits)
     }
 
+    @Test
+    fun `GIVEN a phone whose answer got lost WHEN it approved the code THEN connects anyway`() = runTest {
+        // Given
+        prepareScenario(
+            phoneAnswer = { awaitCancellation() },
+            connection = {
+                delay(2.seconds)
+                signIn()
+            },
+        )
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
+        advanceTimeBy(3.seconds)
+
+        // Then
+        assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a phone that failed to answer WHEN its approval is found a moment later THEN connects`() = runTest {
+        // Given
+        prepareScenario(
+            phoneAnswer = { PhoneApprovalResult.FAILED },
+            connection = {
+                delay(3.seconds)
+                signIn()
+            },
+        )
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
+        advanceTimeBy(4.seconds)
+
+        // Then
+        assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+        assertFalse(WatchConnectUiState.Failed in states)
+    }
+
+    @Test
+    fun `GIVEN a phone that refuses WHEN connecting THEN stops waiting for the code`() = runTest {
+        // Given
+        prepareScenario(
+            phoneAnswer = { PhoneApprovalResult.PHONE_SIGNED_OUT },
+            connection = ::waitForApproval,
+        )
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
+        runCurrent()
+
+        // Then
+        assertEquals(1, cancelledWaits)
+    }
+
+    @Test
+    fun `GIVEN a session that vanished WHEN opening the app THEN offers to connect`() = runTest {
+        // Given
+        prepareScenario(accountState = WatchAccountState.INTERRUPTED)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(WatchConnectUiState.Welcome, presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN an end whose data is being erased WHEN opening the app THEN shows it loading`() = runTest {
+        // Given
+        prepareScenario(accountState = WatchAccountState.ENDING)
+
+        // When
+        advanceTimeBy(longWait)
+
+        // Then
+        assertEquals(WatchConnectUiState.Loading, presenter.uiState.value)
+    }
+
     private fun List<WatchConnectUiState>.withoutLoading(): List<WatchConnectUiState> =
         filterNot { state -> state == WatchConnectUiState.Loading }
 
     private fun signIn(): WatchLinkConnectionResult {
-        userId.value = USER_ID
+        connectAccount()
         return WatchLinkConnectionResult.CONNECTED
+    }
+
+    private fun connectAccount() {
+        userId.value = USER_ID
+        accountRepository.state.value = WatchAccountState.CONNECTED
     }
 
     private suspend fun waitForApproval(): WatchLinkConnectionResult = try {

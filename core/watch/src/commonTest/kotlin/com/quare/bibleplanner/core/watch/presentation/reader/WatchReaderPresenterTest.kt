@@ -188,6 +188,57 @@ internal class WatchReaderPresenterTest {
     }
 
     @Test
+    fun `GIVEN a range of verses the chapter does not have WHEN opening it THEN shows the whole chapter`() = runTest {
+        // Given
+        prepareScenario(
+            passages = listOf(
+                genesisVerses(
+                    startVerse = 3,
+                    endVerse = 2,
+                ),
+            ),
+        )
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertEquals(WatchReaderContent.Verses(versesOf(genesis(1))), state.content)
+    }
+
+    @Test
+    fun `GIVEN a chapter on screen WHEN another plan is selected THEN closes the reader`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        planFlow.value = watchPlan(
+            weeks = emptyList(),
+            nextDay = null,
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchReaderUiAction>(WatchReaderUiAction.Close), actions)
+    }
+
+    @Test
+    fun `GIVEN a chapter on screen WHEN its text is dropped for a newer one THEN downloads it again`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        chapterServer.dropTexts()
+        val state = loadedState()
+
+        // Then
+        assertEquals(listOf(genesis(1), genesis(1)), chapterServer.requests)
+        assertEquals(WatchReaderContent.Verses(versesOf(genesis(1))), state.content)
+    }
+
+    @Test
     fun `GIVEN a whole book without chapters WHEN opening it THEN shows its chapter 1`() = runTest {
         // Given
         prepareScenario(rowIndex = 2)
@@ -728,6 +779,10 @@ private class FakeChapterServer(
 
     fun observeVerses(chapter: ChapterRef): Flow<List<WatchVerseModel>> = storedChapters.map { chapters ->
         if (chapter in chapters) versesOf(chapter) else emptyList()
+    }
+
+    fun dropTexts() {
+        storedChapters.value = emptySet()
     }
 
     fun store(chapter: ChapterRef) {

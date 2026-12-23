@@ -2,11 +2,13 @@ package com.quare.bibleplanner.wear.di
 
 import android.content.Context
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.io.files.Path
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -23,7 +25,11 @@ internal class WearModulesTest {
         HttpClientEngine::class,
         CoroutineDispatcher::class,
         CoroutineScope::class,
+        Path::class,
     )
+
+    // The watch only streams the episodes, so nothing in it asks for the coordinator of their downloads.
+    private val phoneOnlyTypes: List<KClass<*>> = listOf(EpisodeDownloadKeeper::class)
 
     // The screen showing a presenter hands it the day, and its ViewModel the function that builds it.
     private val presenterParameterTypes: List<KClass<*>> = listOf(
@@ -44,7 +50,9 @@ internal class WearModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = externalTypes + presenterParameterTypes + firebaseConstructorTypes)
+            graph.verify(
+                extraTypes = externalTypes + phoneOnlyTypes + presenterParameterTypes + firebaseConstructorTypes,
+            )
         }
 
         // Then
