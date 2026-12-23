@@ -22,13 +22,13 @@ internal class SnapshotPuller(
         val fetchedSnapshots = coroutineScope {
             synchronizers
                 .map { synchronizer ->
-                    async { suspendRunCatching { synchronizer.fetchSnapshot() } }
+                    async { suspendRunCatching { runFailingOnTimeout(synchronizer::fetchSnapshot) } }
                 }.awaitAll()
         }
         val fetchDuration = start.elapsedNow()
         var hasFailure = false
         fetchedSnapshots.forEach { fetchedSnapshot ->
-            suspendRunCatching { fetchedSnapshot.getOrThrow().apply() }
+            suspendRunCatching { runFailingOnTimeout(fetchedSnapshot.getOrThrow()::apply) }
                 .onFailure { error ->
                     hasFailure = true
                     logger.e(error) { "Failed to pull snapshot" }

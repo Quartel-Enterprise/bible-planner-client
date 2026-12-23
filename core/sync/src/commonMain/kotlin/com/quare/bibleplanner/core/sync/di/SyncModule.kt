@@ -9,24 +9,38 @@ import com.quare.bibleplanner.core.sync.domain.usecase.ObserveInitialSyncStatus
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.core.sync.domain.usecase.PushAllPending
 import com.quare.bibleplanner.core.sync.domain.usecase.PushAllPendingUseCase
+import com.quare.bibleplanner.core.sync.domain.usecase.SyncOnce
+import com.quare.bibleplanner.core.sync.domain.usecase.SyncOnceUseCase
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val syncModule = module {
     single { InitialSyncStatusHolder() } bind ObserveInitialSyncStatus::class
+    factory {
+        SnapshotPuller(
+            synchronizers = getAll(),
+            trackEvent = get(),
+        )
+    }
     single<ObserveSync> {
         SyncCoordinator(
             observeAuthenticatedSession = get(),
             synchronizers = getAll(),
-            snapshotPuller = SnapshotPuller(
-                synchronizers = getAll(),
-                trackEvent = get(),
-            ),
+            snapshotPuller = get(),
             realtime = get(),
             currentTimestampProvider = get(),
             appForegroundStateHolder = get(),
             initialSyncStatusHolder = get(),
             trackEvent = get(),
+        )
+    }
+    factory<SyncOnce> {
+        SyncOnceUseCase(
+            observeAuthenticatedSession = get(),
+            isSignedOut = get(),
+            backgroundSession = get(),
+            synchronizers = getAll(),
+            snapshotPuller = get(),
         )
     }
     single<PushAllPending> {
