@@ -50,6 +50,9 @@ kotlin {
         watchosMain.dependencies {
             // The database's builder
             implementation(libs.androidx.room.runtime)
+
+            // Logging
+            implementation(libs.kermit)
         }
 
         jvmTest.dependencies {

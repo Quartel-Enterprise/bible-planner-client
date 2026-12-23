@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
 }
 
 // Test-only: in-memory DAOs every module's tests share. Depend on it from a test source set.
