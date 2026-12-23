@@ -125,8 +125,8 @@ struct EpisodeStageMenu: View, Equatable {
             }
             if content.hasLinkAtPosition {
                 Button(strings.text("copy_link_at"), systemImage: "clock") {
-                    guard let link = positionLink.url else { return }
-                    copyLink(link, hasStartTime: true)
+                    // Why: the episode may have ended with the menu open, which leaves no moment to link to.
+                    copyLink(positionLink.url ?? content.shareLink, hasStartTime: positionLink.url != nil)
                 }
             }
         }
