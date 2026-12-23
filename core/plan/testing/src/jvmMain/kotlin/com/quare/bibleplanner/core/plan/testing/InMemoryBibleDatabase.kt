@@ -1,18 +1,15 @@
-package com.quare.bibleplanner.feature.day.fake
+package com.quare.bibleplanner.core.plan.testing
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.books.data.mapper.BooksWithChapterMapper
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsChapterReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsPassageReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdatePassageReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapterReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeBookReadStatusIfNeededUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeChapterReadStatusUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -24,10 +21,11 @@ import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.CoroutineContext
 
-internal class InMemoryBibleDatabase(
+class InMemoryBibleDatabase(
     queryContext: CoroutineContext,
 ) {
     val database: AppDatabase = Room
@@ -97,20 +95,6 @@ internal class InMemoryBibleDatabase(
                 currentTimestampProvider = currentTimestampProvider,
                 trackEvent = trackEvent,
             ),
-            areAllPassagesRead = AreAllPassagesReadUseCase(
-                IsPassageReadUseCase(
-                    bookDao = bookDao,
-                    chapterDao = chapterDao,
-                    isChapterRead = IsChapterReadUseCase(
-                        chapterDao = chapterDao,
-                        verseDao = verseDao,
-                        isWholeChapterRead = IsWholeChapterReadUseCase(
-                            chapterDao = chapterDao,
-                            verseDao = verseDao,
-                        ),
-                    ),
-                ),
-            ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = chapterDao,
                 verseDao = verseDao,
@@ -131,37 +115,31 @@ internal class InMemoryBibleDatabase(
     }
 }
 
+// Why: the books and their favorites are in the database; the preferences behave as in the shared fake.
 private class DaoBooksRepository(
     private val bookDao: BookDao,
-) : BooksRepository {
+) : BooksRepository by FakeBooksRepository(emptyList()) {
     private val mapper = BooksWithChapterMapper()
 
     override fun getBooksFlow(): Flow<List<BookDataModel>> = bookDao
         .getAllBooksWithChaptersFlow()
         .map(mapper::mapList)
 
-    override fun getBookByIdFlow(bookId: BookId): Flow<BookDataModel?> = error("unused")
+    override fun getBookByIdFlow(bookId: BookId): Flow<BookDataModel?> =
+        getBooksFlow().map { books -> books.find { book -> book.id == bookId } }
 
-    override suspend fun getBooks(): List<BookDataModel> = error("unused")
+    override suspend fun getBooks(): List<BookDataModel> = getBooksFlow().first()
 
-    override suspend fun isDatabaseInitialized(): Boolean = error("unused")
-
-    override suspend fun initializeDatabase() = error("unused")
+    override suspend fun isDatabaseInitialized(): Boolean = getBooks().isNotEmpty()
 
     override suspend fun updateBookFavoriteStatus(
         bookId: BookId,
         isFavorite: Boolean,
-    ) = error("unused")
-
-    override fun getBookLayoutFormatFlow(): Flow<String?> = error("unused")
-
-    override suspend fun setBookLayoutFormat(layoutFormat: String) = error("unused")
-
-    override fun getSelectedTestamentFlow(): Flow<String?> = error("unused")
-
-    override suspend fun setSelectedTestament(testament: String) = error("unused")
-
-    override fun getVoiceSearchMicrophoneIdFlow(): Flow<String?> = error("unused")
-
-    override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) = error("unused")
+    ) {
+        bookDao.updateBookFavoriteStatus(
+            bookId = bookId.name,
+            isFavorite = isFavorite,
+            updatedAt = 0L,
+        )
+    }
 }

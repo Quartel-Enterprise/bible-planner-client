@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.day.domain.usecase
+package com.quare.bibleplanner.core.plan.domain.usecase
 
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -7,13 +7,11 @@ import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
-import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
-import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
-import com.quare.bibleplanner.feature.day.domain.model.UpdateReadStatusOfPassageStrategy
-import com.quare.bibleplanner.feature.day.fake.InMemoryBibleDatabase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -25,10 +23,11 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class UpdateChapterReadStatusUseCaseTest {
+internal class UpdateDayPassageReadStatusUseCaseTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val readTimestamp = 1_700_000_000_000L
     private val planDay = DayModel(
@@ -55,9 +54,10 @@ internal class UpdateChapterReadStatusUseCaseTest {
         notes = null,
         isToday = false,
     )
-    private lateinit var useCase: UpdateChapterReadStatusUseCase
+    private lateinit var useCase: UpdateDayPassageReadStatusUseCase
     private lateinit var database: InMemoryBibleDatabase
     private lateinit var dayRepository: FakeDayRepository
+    private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
 
     @AfterTest
     fun tearDown() {
@@ -74,10 +74,8 @@ internal class UpdateChapterReadStatusUseCaseTest {
             val result = useCase(
                 weekNumber = 1,
                 dayNumber = 1,
-                strategy = UpdateReadStatusOfPassageStrategy.Chapter(
-                    passageIndex = 0,
-                    chapterIndex = 0,
-                ),
+                passageIndex = 0,
+                chapterIndex = 0,
                 isRead = true,
                 readingPlanType = ReadingPlanType.BOOKS,
             )
@@ -106,7 +104,8 @@ internal class UpdateChapterReadStatusUseCaseTest {
             val result = useCase(
                 weekNumber = 1,
                 dayNumber = 1,
-                strategy = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 1),
+                passageIndex = 1,
+                chapterIndex = null,
                 isRead = true,
                 readingPlanType = ReadingPlanType.BOOKS,
             )
@@ -123,16 +122,14 @@ internal class UpdateChapterReadStatusUseCaseTest {
             // Given
             prepareScenario()
             listOf(
-                UpdateReadStatusOfPassageStrategy.Chapter(
-                    passageIndex = 0,
-                    chapterIndex = 0,
-                ),
-                UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 1),
-            ).forEach { strategy ->
+                0 to 0,
+                1 to null,
+            ).forEach { (passageIndex, chapterIndex) ->
                 useCase(
                     weekNumber = 1,
                     dayNumber = 1,
-                    strategy = strategy,
+                    passageIndex = passageIndex,
+                    chapterIndex = chapterIndex,
                     isRead = true,
                     readingPlanType = ReadingPlanType.BOOKS,
                 )
@@ -142,10 +139,8 @@ internal class UpdateChapterReadStatusUseCaseTest {
             useCase(
                 weekNumber = 1,
                 dayNumber = 1,
-                strategy = UpdateReadStatusOfPassageStrategy.Chapter(
-                    passageIndex = 0,
-                    chapterIndex = 1,
-                ),
+                passageIndex = 0,
+                chapterIndex = 1,
                 isRead = true,
                 readingPlanType = ReadingPlanType.BOOKS,
             )
@@ -161,6 +156,154 @@ internal class UpdateChapterReadStatusUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a read chapter WHEN marking it read again THEN it stays read`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        repeat(2) {
+            useCase(
+                weekNumber = 1,
+                dayNumber = 1,
+                passageIndex = 0,
+                chapterIndex = 0,
+                isRead = true,
+                readingPlanType = ReadingPlanType.BOOKS,
+            )
+        }
+
+        // Then
+        assertEquals(listOf(true, false), book(BookId.GEN).chapters.map { it.isRead })
+    }
+
+    @Test
+    fun `GIVEN an unread chapter WHEN marking it unread again THEN it stays unread`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = markPassage(
+            passageIndex = 0,
+            chapterIndex = 0,
+            isRead = false,
+        )
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertEquals(listOf(false, false), book(BookId.GEN).chapters.map { it.isRead })
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a chapter with some verses read WHEN marking it unread THEN keeps the verses read`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            readFirstVersesOfGenesis(endVerse = 2)
+
+            // When
+            val results = listOf(0, null).map { chapterIndex ->
+                markPassage(
+                    passageIndex = 0,
+                    chapterIndex = chapterIndex,
+                    isRead = false,
+                )
+            }
+
+            // Then
+            assertTrue(results.all(Result<Unit>::isSuccess))
+            assertEquals(
+                listOf(true, true, false),
+                book(BookId.GEN)
+                    .chapters
+                    .first()
+                    .verses
+                    .map { it.isRead },
+            )
+            assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the last unread passage of the plan WHEN marking it read THEN tracks the completed week and plan`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            markPassage(
+                passageIndex = 0,
+                chapterIndex = null,
+                isRead = true,
+            )
+            val eventsBefore = trackedEvents.toList()
+
+            // When
+            markPassage(
+                passageIndex = 1,
+                chapterIndex = null,
+                isRead = true,
+            )
+
+            // Then
+            assertTrue(eventsBefore.isEmpty())
+            assertEquals(
+                listOf(
+                    "week_completed" to mapOf<String, Any>(
+                        "plan_type" to "books",
+                        "week_number" to 1,
+                    ),
+                    "plan_completed" to mapOf<String, Any>("plan_type" to "books"),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a read day WHEN marking one of its passages read again THEN keeps the date it was read on`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            markWholeDayRead()
+            dayRepository.readStatusUpdates.clear()
+
+            // When
+            val result = markPassage(
+                passageIndex = 1,
+                chapterIndex = null,
+                isRead = true,
+            )
+
+            // Then
+            assertTrue(result.isSuccess)
+            assertTrue(dayRepository.readStatusUpdates.isEmpty())
+            assertTrue(book(BookId.OBA).isRead)
+        }
+
+    @Test
+    fun `GIVEN a read day WHEN marking one of its passages unread THEN only that passage and the day are unread`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            markWholeDayRead()
+
+            // When
+            markPassage(
+                passageIndex = 1,
+                chapterIndex = null,
+                isRead = false,
+            )
+
+            // Then
+            assertFalse(book(BookId.OBA).isRead)
+            assertEquals(listOf(true, true), book(BookId.GEN).chapters.map { it.isRead })
+            assertEquals(
+                dayUpdate(
+                    isRead = false,
+                    readTimestamp = null,
+                ),
+                dayRepository.readStatusUpdates.last(),
+            )
+        }
+
+    @Test
     fun `GIVEN the chronological plan WHEN marking a chapter THEN reads the day from that plan`() =
         runTest(testDispatcher) {
             // Given
@@ -170,10 +313,8 @@ internal class UpdateChapterReadStatusUseCaseTest {
             val result = useCase(
                 weekNumber = 1,
                 dayNumber = 1,
-                strategy = UpdateReadStatusOfPassageStrategy.Chapter(
-                    passageIndex = 0,
-                    chapterIndex = 1,
-                ),
+                passageIndex = 0,
+                chapterIndex = 1,
                 isRead = true,
                 readingPlanType = ReadingPlanType.CHRONOLOGICAL,
             )
@@ -193,47 +334,42 @@ internal class UpdateChapterReadStatusUseCaseTest {
                 Triple(
                     first = 9,
                     second = 1,
-                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0),
+                    third = 0 to null,
                 ),
                 Triple(
                     first = 1,
                     second = 9,
-                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0),
+                    third = 0 to null,
                 ),
                 Triple(
                     first = 1,
                     second = 1,
-                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 5),
+                    third = 5 to null,
                 ),
                 Triple(
                     first = 1,
                     second = 1,
-                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = -1),
+                    third = -1 to null,
                 ),
                 Triple(
                     first = 1,
                     second = 1,
-                    third = UpdateReadStatusOfPassageStrategy.Chapter(
-                        passageIndex = 0,
-                        chapterIndex = 2,
-                    ),
+                    third = 0 to 2,
                 ),
                 Triple(
                     first = 1,
                     second = 1,
-                    third = UpdateReadStatusOfPassageStrategy.Chapter(
-                        passageIndex = 0,
-                        chapterIndex = -1,
-                    ),
+                    third = 0 to -1,
                 ),
             )
 
             // When
-            val results = invalidRequests.map { (weekNumber, dayNumber, strategy) ->
+            val results = invalidRequests.map { (weekNumber, dayNumber, passage) ->
                 useCase(
                     weekNumber = weekNumber,
                     dayNumber = dayNumber,
-                    strategy = strategy,
+                    passageIndex = passage.first,
+                    chapterIndex = passage.second,
                     isRead = true,
                     readingPlanType = ReadingPlanType.BOOKS,
                 )
@@ -244,6 +380,49 @@ internal class UpdateChapterReadStatusUseCaseTest {
             assertTrue(dayRepository.readStatusUpdates.isEmpty())
             assertEquals(listOf(false, false), book(BookId.GEN).chapters.map { it.isRead })
         }
+
+    private suspend fun markWholeDayRead() {
+        planDay.passages.indices.forEach { passageIndex ->
+            markPassage(
+                passageIndex = passageIndex,
+                chapterIndex = null,
+                isRead = true,
+            )
+        }
+    }
+
+    private suspend fun readFirstVersesOfGenesis(endVerse: Int) {
+        val updatePassageReadStatus = database.updatePassageReadStatus(
+            currentTimestampProvider = { readTimestamp },
+            trackEvent = { _, _ -> },
+        )
+        updatePassageReadStatus(
+            passage = planDay.passages.first().copy(
+                chapters = listOf(
+                    ChapterModel(
+                        number = 1,
+                        startVerse = 1,
+                        endVerse = endVerse,
+                        bookId = BookId.GEN,
+                    ),
+                ),
+            ),
+            isRead = true,
+        )
+    }
+
+    private suspend fun markPassage(
+        passageIndex: Int,
+        chapterIndex: Int?,
+        isRead: Boolean,
+    ): Result<Unit> = useCase(
+        weekNumber = 1,
+        dayNumber = 1,
+        passageIndex = passageIndex,
+        chapterIndex = chapterIndex,
+        isRead = isRead,
+        readingPlanType = ReadingPlanType.BOOKS,
+    )
 
     private suspend fun book(bookId: BookId): BookDataModel = database.booksRepository
         .getBooksFlow()
@@ -282,9 +461,10 @@ internal class UpdateChapterReadStatusUseCaseTest {
             day = null,
             daysWithNotesCount = 0,
         )
-        useCase = UpdateChapterReadStatusUseCase(
+        useCase = UpdateDayPassageReadStatusUseCase(
             dayRepository = dayRepository,
-            markPassagesRead = database.updatePassageReadStatus(
+            booksRepository = database.booksRepository,
+            updatePassageReadStatus = database.updatePassageReadStatus(
                 currentTimestampProvider = { readTimestamp },
                 trackEvent = { _, _ -> },
             ),
@@ -316,6 +496,10 @@ internal class UpdateChapterReadStatusUseCaseTest {
                 },
             ),
             currentTimestampProvider = { readTimestamp },
+            trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { name, params ->
+                trackedEvents += name to params
+            },
+            updateLock = ReadStatusUpdateLock(),
         )
     }
 }
