@@ -789,7 +789,7 @@ internal class ProfileUiStateFactoryTest {
             getSelectedVersionDownloadedChapters = GetSelectedVersionDownloadedChaptersFlowUseCase(getSelectedBible),
             getSelectedBible = getSelectedBible,
             getAppLanguageFlow = { flowOf(Language.ENGLISH) },
-            observeReadingReminderSettings = { flowOf(readingReminder) },
+            observeActiveReadingReminder = { flowOf(readingReminder) },
             observeStudySuggestionSettings = { flowOf(studySuggestion) },
             getSelectedVersionId = { flowOf(selectedVersion.id) },
             observeAnnotatedPassages = { versionId ->

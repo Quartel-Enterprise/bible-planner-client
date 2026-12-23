@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestNotificationPermission
 import com.quare.bibleplanner.core.provider.platform.notification.GetNotificationPermissionStatus
+import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionPromptResult
 import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionStatus
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderEnabled
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderTime
@@ -40,6 +41,12 @@ class ReadingReminderViewModel internal constructor(
 
     // Why: whoever goes to the system settings from here went to get the reminder, so coming back allowed turns it on.
     private var isWaitingForSettings = false
+
+    /*
+     * Why: Android doesn't tell a prompt it no longer shows from one closed without an answer, so only this visit takes
+     * it as blocked, and the next one asks again.
+     */
+    private var isPromptExhausted = false
 
     val uiState: StateFlow<ReadingReminderUiState> = uiStateFactory
         .create(
@@ -86,7 +93,7 @@ class ReadingReminderViewModel internal constructor(
 
     private suspend fun isNotificationAllowed(): Boolean {
         if (refreshPermissionStatus() == NotificationPermissionStatus.CAN_ASK) {
-            requestNotificationPermission()
+            isPromptExhausted = requestNotificationPermission() == NotificationPermissionPromptResult.PERMANENTLY_DENIED
             refreshPermissionStatus()
         }
         return permissionStatus.value == NotificationPermissionStatus.GRANTED
@@ -122,7 +129,12 @@ class ReadingReminderViewModel internal constructor(
     }
 
     private suspend fun refreshPermissionStatus(): NotificationPermissionStatus {
-        val status = getNotificationPermissionStatus()
+        val systemStatus = getNotificationPermissionStatus()
+        val status = if (isPromptExhausted && systemStatus == NotificationPermissionStatus.CAN_ASK) {
+            NotificationPermissionStatus.BLOCKED
+        } else {
+            systemStatus
+        }
         permissionStatus.value = status
         return status
     }

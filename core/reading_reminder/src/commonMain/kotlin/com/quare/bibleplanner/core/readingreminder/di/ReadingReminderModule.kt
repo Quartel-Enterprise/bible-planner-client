@@ -6,12 +6,14 @@ import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingRemin
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.SilentReadingReminderScheduler
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.MarkReminderDayRead
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveActiveReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveReadingReminderSettings
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.OpenReminderDay
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderEnabled
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderTime
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.GetTodayReadingReminderUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.MarkReminderDayReadUseCase
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveActiveReadingReminderUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveReadingReminderSettingsUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.OpenReminderDayUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderEnabledUseCase
@@ -26,6 +28,7 @@ val readingReminderModule = module {
     singleOf(::SilentReadingReminderScheduler).bind<ReadingReminderScheduler>()
 
     factoryOf(::ObserveReadingReminderSettingsUseCase).bind<ObserveReadingReminderSettings>()
+    factoryOf(::ObserveActiveReadingReminderUseCase).bind<ObserveActiveReadingReminder>()
     factoryOf(::SetReadingReminderEnabledUseCase).bind<SetReadingReminderEnabled>()
     factoryOf(::SetReadingReminderTimeUseCase).bind<SetReadingReminderTime>()
     factoryOf(::GetTodayReadingReminderUseCase).bind<GetTodayReadingReminder>()

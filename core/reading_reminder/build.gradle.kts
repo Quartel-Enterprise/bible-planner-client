@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.plan)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.dataStore)
+            api(projects.core.provider.platform)
             implementation(projects.core.utils)
 
             // Coroutines
