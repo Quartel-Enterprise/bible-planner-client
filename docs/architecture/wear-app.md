@@ -29,6 +29,14 @@ it a scope that outlives the composition.
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
 - **The day** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
+## Tile and complications
+
+`TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
+`:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark as read" on the Tile marks
+without opening the app: the id of the button carries the day drawn on it, and the presenter ignores it when that day
+isn't the one to read anymore. `RefreshWearGlances` asks for a new drawing when the plan or the account changes. At
+midnight nothing changes in the app, so the Tile expires then and the complications refresh every hour.
+
 ## Marks and sync
 
 A mark goes to the watch's database at once, online or not, and `ScheduleWatchSync` asks for a sync. On Wear OS it is a

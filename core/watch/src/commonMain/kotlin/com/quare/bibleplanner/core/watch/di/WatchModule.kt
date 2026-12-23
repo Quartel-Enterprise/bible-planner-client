@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -26,6 +27,7 @@ val watchModule = module {
     factoryOf(::RefreshWatchDataUseCase).bind<RefreshWatchData>()
     factoryOf(::TrackWatchScreenUseCase).bind<TrackWatchScreen>()
     factoryOf(::WatchTodayPresenter)
+    factoryOf(::WatchGlancePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
 }

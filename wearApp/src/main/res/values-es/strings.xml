@@ -40,4 +40,12 @@
     </plurals>
     <string name="wear_episodes_kicker">EPISODIOS</string>
     <string name="wear_episodes_on_phone">Escucha los episodios en el teléfono.</string>
+    <string name="wear_tile_label">Lectura de hoy</string>
+    <string name="wear_tile_description">Mira la lectura de hoy y márcala como leída.</string>
+    <string name="wear_connect_account">Conecta tu cuenta</string>
+    <string name="wear_connect_account_note">Para ver la lectura de hoy.</string>
+    <string name="wear_connect">Conectar</string>
+    <string name="wear_open">Abrir</string>
+    <string name="wear_complication_up_to_date_tomorrow">Al día · mañana Día %1$d</string>
+    <string name="wear_complication_up_to_date_next">Al día · siguiente Día %1$d</string>
 </resources>

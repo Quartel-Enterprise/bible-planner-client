@@ -1,0 +1,77 @@
+package com.quare.bibleplanner.core.watch.presentation.glance
+
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
+import com.quare.bibleplanner.core.watch.presentation.today.toTodayUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/*
+ * Why: a Tile, a complication and the Smart Stack are drawn by the system from one answer, with no screen to keep a
+ * scope or collect a flow, so this presenter answers once and tells when the answer got old.
+ */
+class WatchGlancePresenter internal constructor(
+    private val isSignedOut: IsSignedOut,
+    private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
+    private val observeWatchPlan: ObserveWatchPlan,
+    private val updateDayReadStatus: UpdateDayReadStatusUseCase,
+    private val scheduleWatchSync: ScheduleWatchSync,
+    private val trackEvent: TrackEvent,
+) {
+    suspend fun loadUiState(): WatchGlanceUiState = if (isSignedOut()) {
+        WatchGlanceUiState.NotConnected
+    } else {
+        WatchGlanceUiState.Connected(loadToday())
+    }
+
+    // Why: the day drawn may be old by the time it is tapped (another device read it), and then there is nothing to do.
+    suspend fun markAsRead(day: PlanDayLocationModel) {
+        if (isSignedOut() || (loadToday() as? WatchTodayUiState.Reading)?.day != day) return
+        updateDayReadStatus(
+            weekNumber = day.weekNumber,
+            dayNumber = day.dayNumber,
+            isRead = true,
+            readingPlanType = day.readingPlanType,
+        )
+        trackEvent(
+            name = AnalyticsEventNames.DAY_READ_TOGGLED,
+            params = mapOf(
+                AnalyticsParams.PLAN_TYPE to day.readingPlanType.toAnalyticsValue(),
+                AnalyticsParams.WEEK_NUMBER to day.weekNumber,
+                AnalyticsParams.DAY_NUMBER to day.dayNumber,
+                AnalyticsParams.IS_READ to true,
+                AnalyticsParams.SOURCE to SOURCE_VALUE,
+            ),
+        )
+        scheduleWatchSync()
+    }
+
+    /*
+     * Why: it also emits when it starts. The process may have ended between the last change and the new drawing, and
+     * asking for one that changes nothing costs little.
+     */
+    fun observeChanges(): Flow<Unit> = combine(
+        observeAuthenticatedUserId(),
+        observeWatchPlan(),
+    ) { userId, plan -> userId to plan.toTodayUiState(queuedMarks = null) }
+        .distinctUntilChanged()
+        .map { }
+
+    private suspend fun loadToday(): WatchTodayUiState = observeWatchPlan().first().toTodayUiState(queuedMarks = null)
+
+    private companion object {
+        const val SOURCE_VALUE = "watch_glance"
+    }
+}

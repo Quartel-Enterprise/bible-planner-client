@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.wear.day.WearDayViewModel
 import com.quare.bibleplanner.wear.daycomplete.WearDayCompleteViewModel
+import com.quare.bibleplanner.wear.glance.RefreshWearGlances
 import com.quare.bibleplanner.wear.startup.InitializeWearContent
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
@@ -19,6 +20,7 @@ internal val wearAppModule: Module = module {
     single { getDatabaseBuilder(androidContext()) }
     factoryOf(::InitializeWearContent)
     viewModel { WearTodayViewModel { scope -> get { parametersOf(scope) } } }
+    single { RefreshWearGlances(androidContext(), get()) }
     single<ScheduleWatchSync> { ScheduleWearSync(androidContext()) }
     viewModel { (day: PlanDayLocationModel) ->
         WearDayViewModel { scope -> get { parametersOf(day, scope) } }

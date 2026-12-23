@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.plan)
             implementation(projects.core.date)
             api(projects.core.sync)
+            implementation(projects.core.user)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)
 

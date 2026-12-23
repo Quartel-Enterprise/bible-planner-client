@@ -13,6 +13,7 @@ sealed interface WatchTodayUiState {
         val dayIndex: Int,
         val totalDays: Int,
         val passages: List<PassageModel>,
+        val streakDays: Int,
         val queuedMarks: Int?,
     ) : WatchTodayUiState
 
