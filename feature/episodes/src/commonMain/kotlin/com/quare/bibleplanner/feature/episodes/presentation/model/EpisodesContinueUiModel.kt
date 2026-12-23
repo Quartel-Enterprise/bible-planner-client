@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
 
 data class EpisodesContinueUiModel(

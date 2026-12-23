@@ -40,6 +40,8 @@ kotlin {
             // Why: ViewModelTestStore, for the ViewModel tests.
             implementation(projects.core.presentation.testing)
             implementation(projects.core.books.testing)
+            implementation(projects.core.chapterListening.testing)
+            implementation(projects.core.episodes.testing)
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }

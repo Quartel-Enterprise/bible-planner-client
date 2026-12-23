@@ -8,9 +8,13 @@ Captures the user resuming, or pausing, the episode already in the player by tap
 
 User taps the row, or the continue button, of the episode loaded in the player while it is paused or interrupted: it resumes (and, on Android, iOS and macOS, its player opens). On Android, iOS and macOS an episode playing or loading only opens its player and isn't logged; on the web, which doesn't draw the episode player yet, that tap pauses it, logged with `is_playing` `"false"`. One heard to the end or that failed to load starts over and is not logged here.
 
+On the watch, opening the player of the episode already loaded and paused, which resumes it.
+
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodePlaybackStarter.kt` — `start`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events and `EpisodePlayerUiEvent.OnNextEpisodeClick`
+`core/chapter_listening/src/commonMain/kotlin/com/quare/bibleplanner/core/chapterlistening/domain/episode/EpisodePlaybackStarter.kt` — `start`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events and `EpisodePlayerUiEvent.OnNextEpisodeClick`
+
+`core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — when the player opens
 
 ## Parameters
 

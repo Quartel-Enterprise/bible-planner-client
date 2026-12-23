@@ -1,7 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.IsEpisodePlayerScreenAvailable
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
+import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
@@ -9,8 +14,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 
 // Why: every screen that plays an episode checks its lock first, so a Pro episode opens the paywall, not the player.

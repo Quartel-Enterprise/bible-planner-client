@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.episodes.testing.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus

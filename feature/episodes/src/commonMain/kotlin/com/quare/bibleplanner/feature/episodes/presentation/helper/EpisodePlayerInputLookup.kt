@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
+import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
+import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeBeforeOrNull
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 
