@@ -1,0 +1,82 @@
+package com.quare.bibleplanner.wear.connect
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiEvent
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
+import com.quare.bibleplanner.wear.WearScreenTest
+import org.junit.Test
+import kotlin.test.assertEquals
+
+class WearConnectScreenTest : WearScreenTest() {
+    private val events = mutableListOf<WatchConnectUiEvent>()
+
+    @Test
+    fun `GIVEN a watch nobody connected WHEN tapping connect THEN asks for the account of the phone`() {
+        // Given
+        prepareScenario(WatchConnectUiState.Welcome)
+
+        // When
+        clickOn("Connect")
+
+        // Then
+        assertEquals(listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnConnectClick), events)
+    }
+
+    @Test
+    fun `GIVEN a phone out of reach WHEN choosing the code THEN asks for one`() {
+        // Given
+        prepareScenario(WatchConnectUiState.PhoneOutOfReach)
+
+        // When
+        clickOn("Use a code")
+        clickOn("Try again")
+
+        // Then
+        assertEquals(
+            listOf(
+                WatchConnectUiEvent.OnUseCodeClick,
+                WatchConnectUiEvent.OnRetryClick,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN a code WHEN it is drawn THEN shows it whole on a small watch`() {
+        // Given
+        prepareScenario(
+            WatchConnectUiState.Code(
+                code = "482 913",
+                validMinutes = 10,
+            ),
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("482 913").assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN a phone that shows its sign-in WHEN tapping the button THEN asks the phone again`() {
+        // Given
+        prepareScenario(WatchConnectUiState.PhoneSignedOut(isOpenedOnPhone = true))
+
+        // When
+        clickOn("Try again")
+
+        // Then
+        assertEquals(listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnRetryClick), events)
+    }
+
+    private fun prepareScenario(state: WatchConnectUiState) {
+        setScreen {
+            WearConnectScreen(
+                uiState = state,
+                onEvent = events::add,
+            )
+        }
+    }
+}

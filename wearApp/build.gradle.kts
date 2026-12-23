@@ -92,6 +92,9 @@ android {
 
 configureKotlinJvmTarget()
 
+// Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
+android.testOptions.unitTests.isIncludeAndroidResources = true
+
 /*
  * Why: the watch is the same Firebase app as the phone (same application id), so both read one file. Set per variant,
  * after the plugin registered its task: the plugin's own value, this module's folder, would win over a configureEach.
@@ -198,6 +201,9 @@ dependencies {
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.koin.test)
+    testImplementation(libs.androidx.compose.ui.testJunit4Android)
+    testImplementation(libs.androidx.compose.ui.testManifest)
+    testImplementation(libs.robolectric)
     testImplementation(project.dependencies.platform(libs.firebase.bom))
     testImplementation(libs.firebase.analytics)
     testImplementation(project.dependencies.platform(libs.supabase.bom))

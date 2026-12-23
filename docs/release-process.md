@@ -391,6 +391,45 @@ form, which only lists the types of bundles already on a release. To unlock it:
 A release finished in the Console instead is fine too. The re-run then finds it released, updates
 only the listing copy, and lets `finalize` run.
 
+## Wear OS
+
+The watch app (`:wearApp`, see [wear-app.md](architecture/wear-app.md)) isn't in any store yet and `release.yml` doesn't
+build it. What is ready:
+
+- `bundle exec fastlane android build_wear` builds its signed bundle, with the same `ANDROID_KEYSTORE_*` variables as the
+  phone's, into `wearApp/build/outputs/bundle/release/`.
+- Its version code is the phone's plus 1,000,000, so the two bundles never compete for one.
+
+Google Play serves the watch from a release track of its own, on the phone's own listing. Left to do by hand, in the Play
+Console, the first time:
+
+1. Try the app on a real watch paired with a phone. No screen of it was ever seen on a device: the list of what to try is
+   below.
+2. Under **Test and release › Advanced settings › Form factors**, add **Wear OS**, choose a dedicated release track for it
+   and accept its terms.
+3. Add the watch's screenshots to the listing. They are square and show the app alone, with no watch frame or added text
+   ([Wear OS app quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)).
+4. Upload the bundle to the Wear OS **internal testing** track, and declare its foreground service: the player uses
+   `mediaPlayback`, as [on the phone](#foreground-service-declarations).
+5. Check the Data safety form: the watch collects what the phone does, without ads.
+6. Send it to production. Google reviews a Wear OS app against its quality list before it shows up on watches.
+7. Write the release note with that release, for every platform: connecting a watch starts on the watch, but its code can be
+   typed in the Profile of the phone, the web and the Mac.
+
+After that a job of `release.yml` can upload it. In the Play API the watch's tracks have the `wear:` prefix, as in
+`wear:production` ([APKs and tracks](https://developers.google.com/android-publisher/tracks)).
+
+What to try on the watch before step 4:
+
+- Connecting: with the phone app open, closed, signed out, and not installed; then with a code.
+- Signing out on the phone, and from Connected devices, with the watch app open and closed.
+- Marking a reading in airplane mode, then turning the connection on with the app closed.
+- The Tile and the complications: adding them, marking from the Tile, and how they look the next day.
+- Listening to a chapter and to an episode: on headphones, on the watch's speaker (Android 15 on), with the headphones
+  taken away, with the screen off, and the volume on the crown.
+- A Pro episode with and without Pro. If it says the episode can't be opened, look at App Check first.
+- Every screen with the largest text, on the smallest and the largest round watch.
+
 ## Mac App Store
 
 The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is the macOS platform of the iOS
