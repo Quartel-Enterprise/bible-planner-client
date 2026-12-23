@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.domain.model.reference.passages
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
@@ -102,9 +103,7 @@ internal class EpisodeCatalogSearcher(
         session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
         val shownBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
-        val episodes = (reference as? ScriptureReferenceSearch.Passages)
-            ?.passages
-            .orEmpty()
+        val episodes = reference.passages
             .filter { passage -> passage.bookId in shownBookIds }
             .flatMap { passage ->
                 findEpisodes(

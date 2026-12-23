@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.domain.model.reference.passages
 import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseTexts
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
@@ -47,9 +48,8 @@ internal class BookReferenceSearcher(
         bookNames: Map<BookId, String>,
     ): BookReferenceResultModel {
         val chapterCounts = books.associate { book -> book.id to book.chapters.size }
-        val passages = (reference as? ScriptureReferenceSearch.Passages)?.passages.orEmpty()
         return BookReferenceResultModel(
-            passages = passages.map { passage ->
+            passages = reference.passages.map { passage ->
                 passage.toModel(
                     bookName = bookNames[passage.bookId] ?: passage.bookId.name,
                     chapterCount = chapterCounts[passage.bookId] ?: 0,

@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.books.presentation.search
 
-import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.domain.model.reference.passages
 import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.domain.reference.ScriptureReferenceParser
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
@@ -82,19 +82,22 @@ class BookSearch(
                 )
         }
 
-        fun findIn(bookId: BookId): ScriptureReferenceSearch? = findScripturePassages(
-            query = "${names[bookId]} ${referenceText.numbersText}",
-            books = listedBooks.filter { book -> book.id == bookId },
-            bookNames = names,
-        )
+        // Why: the closest reference and the names the correction shows read the same books, so each is searched once.
+        val referencesById = (nameResult.ids + nameResult.correction?.alternatives.orEmpty()).associateWith { bookId ->
+            findScripturePassages(
+                query = "${names[bookId]} ${referenceText.numbersText}",
+                books = listedBooks.filter { book -> book.id == bookId },
+                bookNames = names,
+            )
+        }
         return nameResult.toResult(
-            reference = nameResult.findClosestReference(::findIn),
-            names = names.mapValues { (bookId, name) ->
-                val isNamedInCorrection = nameResult.correction?.let { correction ->
-                    bookId in nameResult.ids || bookId in correction.alternatives
-                } == true
-                val passage = if (isNamedInCorrection) findIn(bookId)?.passages?.firstOrNull() else null
-                passage?.toTitle(name) ?: name
+            reference = nameResult.findClosestReference(referencesById::get),
+            names = if (nameResult.correction == null) {
+                names
+            } else {
+                names.mapValues { (bookId, name) ->
+                    referencesById[bookId]?.passages?.firstOrNull()?.toTitle(name) ?: name
+                }
             },
         )
     }
@@ -122,9 +125,6 @@ class BookSearch(
         pinnedName = pinnedName,
         searchedText = searchedText,
     )
-
-    private val ScriptureReferenceSearch.passages: List<ScripturePassage>
-        get() = (this as? ScriptureReferenceSearch.Passages)?.passages.orEmpty()
 
     private val ScriptureReferenceSearch.bookIds: Set<BookId>
         get() = when (this) {
