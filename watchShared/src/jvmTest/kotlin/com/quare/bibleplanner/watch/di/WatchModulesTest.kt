@@ -4,6 +4,7 @@ import androidx.room3.RoomDatabase
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
@@ -68,6 +69,7 @@ internal class WatchModulesTest {
         // Given
         val presenters = listOf(
             WatchTodayPresenter::class,
+            WatchReaderPresenter::class,
             WatchConnectPresenter::class,
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,
