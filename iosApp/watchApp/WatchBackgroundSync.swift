@@ -34,6 +34,8 @@ enum WatchBackgroundSync {
         let hasEnded = try? await WatchLifecycle.shared.syncInBackground().boolValue
         if hasEnded == true { isSyncOwed = false }
         await WatchGlancePublisher.publish()
+        // Here too, since the system may suspend the app before its own download ends. Last, as the refresh is short.
+        if hasEnded == true { try? await WatchLifecycle.shared.downloadUpcomingChapters() }
     }
 
     private static func hasWidgets() async -> Bool {

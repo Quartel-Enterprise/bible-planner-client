@@ -13,6 +13,9 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
@@ -57,6 +60,22 @@ object WatchScreens {
     ): WatchPresenterHolder<WatchDayPresenter, WatchDayUiState, WatchDayUiAction> {
         val coroutineScope = createScreenScope()
         val presenter = koin.get<WatchDayPresenter> { parametersOf(day, coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = presenter.uiAction,
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    // Why: with no rowIndex it opens the day's first chapter still to be read.
+    @Throws(Exception::class)
+    fun createReader(
+        day: PlanDayLocationModel,
+        rowIndex: Int?,
+    ): WatchPresenterHolder<WatchReaderPresenter, WatchReaderUiState, WatchReaderUiAction> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchReaderPresenter> { parametersOf(day, rowIndex, coroutineScope) }
         return WatchPresenterHolder(
             presenter = presenter,
             uiState = presenter.uiState,

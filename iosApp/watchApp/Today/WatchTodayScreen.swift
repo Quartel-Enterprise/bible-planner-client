@@ -3,6 +3,7 @@ import WatchShared
 
 struct WatchTodayScreen: View {
     let onOpenDay: (PlanDayLocationModel) -> Void
+    let onOpenReader: (PlanDayLocationModel) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
 
     @State private var openOnIphoneResult: WatchOpenOnIphoneResult?
@@ -17,6 +18,7 @@ struct WatchTodayScreen: View {
     private func handle(_ action: any WatchTodayUiAction) {
         switch action {
         case let action as WatchTodayUiActionOpenDay: onOpenDay(action.day)
+        case let action as WatchTodayUiActionOpenReader: onOpenReader(action.day)
         case let action as WatchTodayUiActionShowDayComplete: onDayComplete(action.day)
         case let action as WatchTodayUiActionShowOpenOnPhoneResult:
             openOnIphoneResult = WatchOpenOnIphoneResult(isOpened: action.isOpened, note: "plan_on_iphone")
@@ -52,6 +54,16 @@ private struct WatchTodayView: View {
                 dayButton(state)
                 if state.mode == .behind { overdueBadge }
             }
+            Button {
+                onEvent(WatchTodayUiEventOnReadClick.shared)
+            } label: {
+                Label(WatchText.text("read"), systemImage: "book")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
+            .padding(.top, 4)
             queuedMarksLabel(state.queuedMarks)
         }
     }

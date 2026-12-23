@@ -34,6 +34,6 @@ in four colors. Apple and its logo are trademarks of Apple Inc., and Google Play
 Google LLC, used only to link to the app's own store listings.
 
 The Wear OS app draws Scripture in [Lora](https://github.com/cyrealtype/Lora-Cyrillic) (`wearApp/src/main/res/font/lora.ttf`),
-unmodified, under the SIL Open Font License 1.1: Copyright 2011 The Lora Project Authors
+and the Apple Watch app in the iPhone app's copy of it (`iosApp/iosApp/Fonts/lora.ttf`), unmodified, under the SIL Open Font License 1.1: Copyright 2011 The Lora Project Authors
 (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora". The font file carries the copyright and a
 link to the license in its own metadata.

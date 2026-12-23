@@ -56,3 +56,10 @@
 "read_on_iphone" = "Read on iPhone";
 "open_on_iphone" = "Open Bible Planner on your iPhone";
 "plan_on_iphone" = "Your plan is already there.";
+"read" = "Read";
+"reader_position" = "%1$@ · chapter %2$ld of %3$ld";
+"downloading_chapter" = "Downloading %1$@…";
+"reader_no_connection_note" = "Connect to the internet to read this chapter.";
+"reader_failed_note" = "Couldn’t load this chapter.";
+"next_chapter" = "Next · %1$@";
+"mark_as_unread" = "Mark as unread";

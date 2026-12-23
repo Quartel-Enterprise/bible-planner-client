@@ -39,7 +39,7 @@ swift='^iosApp/'
 watch_app='^iosApp/(watchApp|watchWidgets)/'
 # What the watch app is built from beyond them: the project, its settings, the files it takes from
 # the iPhone app, and the Kotlin its Swift calls.
-watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/NativeScreens/(NativeLocalization|UserClock)\.swift$|^watchShared/|^core/(watch|presentation)/'
+watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock)\.swift|Fonts/lora\.ttf)$|^watchShared/|^core/(watch|presentation)/'
 # Markdown, the versions of the Swift packages, none of which the watch app links, and the source sets
 # it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
 not_watch='\.md$|/Package\.resolved$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
