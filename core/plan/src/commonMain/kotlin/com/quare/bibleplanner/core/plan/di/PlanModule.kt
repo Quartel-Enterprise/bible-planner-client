@@ -1,18 +1,22 @@
 package com.quare.bibleplanner.core.plan.di
 
+import com.quare.bibleplanner.core.plan.data.datasource.DayLocalDataSource
 import com.quare.bibleplanner.core.plan.data.datasource.PlanLocalDataSource
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.plan.data.mapper.DayEntityToModelMapper
 import com.quare.bibleplanner.core.plan.data.mapper.DayMetaMapper
 import com.quare.bibleplanner.core.plan.data.mapper.ReadingPlanPreferenceMapper
 import com.quare.bibleplanner.core.plan.data.mapper.ReadingPlanPreferenceMapperImpl
 import com.quare.bibleplanner.core.plan.data.mapper.UserPreferenceMapper
 import com.quare.bibleplanner.core.plan.data.mapper.WeekPlanDtoToModelMapper
+import com.quare.bibleplanner.core.plan.data.repository.DayRepositoryImpl
 import com.quare.bibleplanner.core.plan.data.repository.PlanRepositoryImpl
 import com.quare.bibleplanner.core.plan.data.sync.DayMetaLocalStore
 import com.quare.bibleplanner.core.plan.data.sync.DayMetaRemoteStore
 import com.quare.bibleplanner.core.plan.data.sync.SyncedPreferenceLocalStore
 import com.quare.bibleplanner.core.plan.data.sync.UserPreferencesRemoteStore
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
+import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.DeleteDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
@@ -30,10 +34,13 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetScheduledDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.MigratePlanPreferencesToSyncStoreUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ObserveDayCompletionCandidates
 import com.quare.bibleplanner.core.plan.domain.usecase.ObserveDayCompletionCandidatesUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
+import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.SetPlanStartTimeUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import org.koin.core.module.dsl.factoryOf
@@ -51,6 +58,10 @@ val planModule = module {
     singleOf(::ReadingPlanPreferenceMapperImpl).bind<ReadingPlanPreferenceMapper>()
 
     singleOf(::PlanRepositoryImpl).bind<PlanRepository>()
+
+    singleOf(::DayLocalDataSource)
+    factoryOf(::DayEntityToModelMapper)
+    singleOf(::DayRepositoryImpl).bind<DayRepository>()
 
     factoryOf(::SyncedPreferenceLocalStore)
     factoryOf(::UserPreferencesRemoteStore)
@@ -94,6 +105,8 @@ val planModule = module {
     factoryOf(::UpdateDayPassageReadStatusUseCase)
     factoryOf(::GetReadingStreakUseCase).bind<GetReadingStreak>()
     factoryOf(::ObserveDayCompletionCandidatesUseCase).bind<ObserveDayCompletionCandidates>()
+    factoryOf(::ResolvePlanStatusUseCase).bind<ResolvePlanStatus>()
+    factoryOf(::UpdateDayReadStatusUseCase)
     factoryOf(::SetPlanStartTimeUseCase)
     factoryOf(::MigratePlanPreferencesToSyncStoreUseCase)
     factoryOf(::EnsureDefaultPlanStartDateUseCase)

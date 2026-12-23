@@ -1,16 +1,19 @@
-package com.quare.bibleplanner.feature.day.data.repository
+package com.quare.bibleplanner.core.plan.data.repository
 
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.data.datasource.DayLocalDataSource
+import com.quare.bibleplanner.core.plan.data.mapper.DayEntityToModelMapper
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
-import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import com.quare.bibleplanner.core.provider.room.db.DatabaseConstructor
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
-import com.quare.bibleplanner.feature.day.data.datasource.DayLocalDataSource
-import com.quare.bibleplanner.feature.day.data.mapper.DayEntityToModelMapper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,14 +47,18 @@ internal class DayRepositoryImplTest {
         isToday = false,
     )
     private lateinit var repository: DayRepositoryImpl
-    private lateinit var database: InMemoryBibleDatabase
+    private lateinit var database: AppDatabase
 
     @BeforeTest
     fun setUp() {
-        database = InMemoryBibleDatabase(testDispatcher)
+        database = Room
+            .inMemoryDatabaseBuilder<AppDatabase>(DatabaseConstructor::initialize)
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(testDispatcher)
+            .build()
         repository = DayRepositoryImpl(
             dayLocalDataSource = DayLocalDataSource(
-                dayDao = database.database.dayDao(),
+                dayDao = database.dayDao(),
                 currentTimestampProvider = { now },
             ),
             planRepository = FakePlanRepository(
@@ -285,7 +292,7 @@ internal class DayRepositoryImplTest {
     fun `GIVEN a synced day of an unknown plan WHEN observing the reading dates THEN leaves it out`() =
         runTest(testDispatcher) {
             // Given
-            database.database.dayDao().insertDay(
+            database.dayDao().insertDay(
                 DayEntity(
                     id = 0,
                     weekNumber = 2,
@@ -306,7 +313,7 @@ internal class DayRepositoryImplTest {
             assertEquals(emptyMap(), readTimestamps)
         }
 
-    private suspend fun storedEntity(): DayEntity? = database.database.dayDao().getDayByWeekAndDay(
+    private suspend fun storedEntity(): DayEntity? = database.dayDao().getDayByWeekAndDay(
         weekNumber = 2,
         dayNumber = 3,
         readingPlanType = ReadingPlanType.BOOKS.name,

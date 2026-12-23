@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.feature.readingplan.domain.model
+package com.quare.bibleplanner.core.model.plan
 
-import com.quare.bibleplanner.core.model.plan.PassageModel
 import kotlinx.datetime.LocalDate
 
 data class PlanDayRef(
