@@ -1,8 +1,9 @@
-package com.quare.bibleplanner.feature.readingplan.domain.usecase.impl
+package com.quare.bibleplanner.core.plan.domain.usecase
 
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
+import com.quare.bibleplanner.core.plan.fake.day
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

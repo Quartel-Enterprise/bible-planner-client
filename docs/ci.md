@@ -143,8 +143,9 @@ ones out of the 10 GB budget, so the next pull request rebuilt the Kotlin/Native
 ### macOS runners
 
 Every job that builds an Apple app runs on the `xcode-27` label: `ios-app`'s `xcode-build` and
-`macos-app`, and the release's `ios-build` and `macos-build`. The release's upload and submit jobs
-build nothing and stay on `macos-latest`, which has Xcode 26. Two things ask for Xcode 27:
+`macos-app`, and the release's `ios-build` and `macos-build`. The release's upload jobs build nothing
+and stay on `macos-latest`, which has Xcode 26; its submit jobs only call App Store Connect's API and
+run on `ubuntu-latest`. Two things ask for Xcode 27:
 
 - **App Store Connect.** From April 2027 it refuses an iPhone or iPad app built with an older SDK than
   iOS 27's. Release 2.16.0, the last one built with Xcode 26, was taken with the warning ITMS-90725.
