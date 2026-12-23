@@ -37,9 +37,9 @@ modules='^(core|feature|shared)/|\.gradle\.kts$'
 swift='^iosApp/'
 # The watch app's folders, which neither the iPhone app nor the Mac's has in its targets.
 watch_app='^iosApp/(watchApp|watchWidgets)/'
-# What the watch app is built from beyond them: the project, its settings, and the Kotlin its Swift
-# calls.
-watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^watchShared/|^core/watch/'
+# What the watch app is built from beyond them: the project, its settings, the one file it takes from
+# the iPhone app, and the Kotlin its Swift calls.
+watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/NativeScreens/NativeLocalization\.swift$|^watchShared/|^core/(watch|presentation)/'
 # Markdown, and the source sets the watch app isn't built from: the ones above, but for its own, and
 # the tests, which its job doesn't compile.
 not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest)/'

@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchDataUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.SeedWatchContent
+import com.quare.bibleplanner.core.watch.domain.usecase.SeedWatchContentUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
@@ -29,6 +31,7 @@ val watchModule = module {
     factoryOf(::RefreshWatchDataUseCase).bind<RefreshWatchData>()
     factoryOf(::TrackWatchScreenUseCase).bind<TrackWatchScreen>()
     factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()
+    factoryOf(::SeedWatchContentUseCase).bind<SeedWatchContent>()
     factoryOf(::WatchDayPassagesMapper)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchDayPresenter)

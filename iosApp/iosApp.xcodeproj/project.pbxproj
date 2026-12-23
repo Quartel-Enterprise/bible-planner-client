@@ -114,6 +114,13 @@
 			);
 			target = CBF3A7182F8B2E75008E92ED /* BibleDownloadWidgetExtension */;
 		};
+		A3A7C0000000000000000005 /* Exceptions for "iosApp" folder in "watchApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				NativeScreens/NativeLocalization.swift,
+			);
+			target = A3A7C0000000000000000001 /* watchApp */;
+		};
 		DD3E0F000000000000000004 /* Exceptions for "iosApp" folder in "macosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -169,6 +176,7 @@
 				97E480D12186BEE098B27E6D /* Exceptions for "iosApp" folder in "iosApp" target */,
 				CBF3A7382F8B2EBB008E92ED /* Exceptions for "iosApp" folder in "BibleDownloadWidgetExtension" target */,
 				DD3E0F000000000000000004 /* Exceptions for "iosApp" folder in "macosApp" target */,
+				A3A7C0000000000000000005 /* Exceptions for "iosApp" folder in "watchApp" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
