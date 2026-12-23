@@ -165,9 +165,11 @@ internal class ListeningPlayer(
             playWhenReady: Boolean,
             reason: Int,
         ) {
-            if (!playWhenReady && reason == PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
-                events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
-            }
+            val isFocusLost = !playWhenReady && reason == PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+            // Why: with the output already gone while paused, play changes no suppression reason to hear about below.
+            val isPlayedWithoutOutput = playWhenReady &&
+                exoPlayer.playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_UNSUITABLE_AUDIO_OUTPUT
+            if (isFocusLost || isPlayedWithoutOutput) events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
         }
 
         override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {

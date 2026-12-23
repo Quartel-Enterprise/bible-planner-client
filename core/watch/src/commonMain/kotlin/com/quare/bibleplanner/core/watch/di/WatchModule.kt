@@ -74,7 +74,7 @@ val watchModule = module {
     factoryOf(::WatchDayPassagesMapper)
     singleOf(::WatchProStatusRepositoryImpl).bind<WatchProStatusRepository>()
     // Why: what the phone answers with the store billing, which the watch doesn't have.
-    factory<IsProUserUseCase> { IsProUserUseCase(get<WatchProStatusRepository>()::isPro) }
+    factory<IsProUserUseCase> { IsProUserUseCase(get<WatchProStatusRepository>()::loadIsPro) }
     factory<ObserveIsProUser> { ObserveIsProUser(get<WatchProStatusRepository>()::observeIsPro) }
     // Why: a chapter opened by itself stops at its end here; the day's reading goes on through its own chapters.
     factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _, _ -> null } }
@@ -116,6 +116,7 @@ val watchModule = module {
             openOnPhone = get(),
             trackEvent = get(),
             getSelectedVersionId = get(),
+            watchProStatusRepository = get(),
             observeWatchPlan = get(),
             booksRepository = get(),
             watchListeningDayMapper = get(),

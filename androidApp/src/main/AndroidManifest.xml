@@ -87,6 +87,7 @@
                 <data android:scheme="bibleplanner" />
                 <data android:host="login" />
                 <data android:host="plans" />
+                <data android:host="pro" />
             </intent-filter>
         </activity>
 

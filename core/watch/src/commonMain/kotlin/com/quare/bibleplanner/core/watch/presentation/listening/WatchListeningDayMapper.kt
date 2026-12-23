@@ -23,14 +23,18 @@ internal class WatchListeningDayMapper(
             books = books,
         )
         val segmentsByRow = rows.map { row -> row to row.toSegments(books) }
-        val firstUnread = segmentsByRow.firstOrNull { (row, _) -> !row.passage.isRead } ?: segmentsByRow.firstOrNull()
+        val rowsToHear = segmentsByRow.filterNot { (row, _) -> row.passage.isRead }.ifEmpty { segmentsByRow }
         return WatchListeningDay(
             rows = rows,
             listeningDay = ListeningDayModel(
                 location = location,
-                segments = segmentsByRow.flatMap { (_, segments) -> segments },
+                segments = rowsToHear.flatMap { (_, segments) -> segments },
             ),
-            firstUnreadChapter = firstUnread?.second?.firstOrNull()?.chapter,
+            firstUnreadChapter = rowsToHear
+                .firstOrNull()
+                ?.second
+                ?.firstOrNull()
+                ?.chapter,
             rowByLastChapter = segmentsByRow
                 .mapNotNull { (row, segments) -> segments.lastOrNull()?.let { segment -> segment.chapter to row } }
                 .toMap(),

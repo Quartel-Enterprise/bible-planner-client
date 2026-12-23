@@ -84,11 +84,12 @@ reader plays only that chapter: the watch's `GetAdjacentListeningChapter` answer
 `setSuppressPlaybackOnUnsuitableOutput`. Headphones always are. The watch's speaker is from Android 15 on, once the
 person picks it in the system's list, which is the only way Wear OS gives; below that the app offers only headphones.
 The player asks for the output before it asks the server to listen, so looking for the headphones never spends the free
-chapter of the day. When the headphones go away, it pauses.
+chapter of the day. When the headphones go away, it pauses, and playing without an output pauses it again.
 
 **Pro.** There is no RevenueCat on the watch. `WatchProStatusRepository` reads Pro from the listening status of the server
-and binds `IsProUserUseCase` and `ObserveIsProUser` (`:core:pro_status`), the contracts the shared player asks. A free
-account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
+and binds `IsProUserUseCase` and `ObserveIsProUser` (`:core:pro_status`), the contracts the shared player asks. The player
+only reads the stored answer, since it asks between two chapters; opening the player renews it. While RevenueCat is down the
+server lets everyone listen, so the watch may take a free account for Pro for an hour. A free account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
 
 The stored audio is limited to 100 MB, less than on the phone.
 

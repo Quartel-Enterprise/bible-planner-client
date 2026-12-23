@@ -37,14 +37,17 @@ internal class WatchProStatusRepositoryImpl(
 
     // Why: the last answer shows at once, and the server's replaces it when it arrives.
     override fun observeIsPro(): Flow<Boolean> = channelFlow {
-        launch { isPro() }
+        launch { fetchIsPro() }
         dataStore.data
             .map { preferences -> preferences.isPro() }
             .distinctUntilChanged()
             .collect(::send)
     }
 
-    override suspend fun isPro(): Boolean {
+    // Why: the player asks it between two chapters, and waiting for the server there would be heard as silence.
+    override suspend fun loadIsPro(): Boolean = dataStore.data.first().isPro()
+
+    override suspend fun fetchIsPro(): Boolean {
         val preferences = dataStore.data.first()
         if (preferences.isFresh()) return preferences.isPro()
         val isPro = unlockRepository.fetchAccountStatus()?.isUnlimited ?: return preferences.isPro()

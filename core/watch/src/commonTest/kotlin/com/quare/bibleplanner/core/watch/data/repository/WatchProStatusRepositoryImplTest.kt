@@ -36,7 +36,7 @@ internal class WatchProStatusRepositoryImplTest {
         prepareScenario(isPro = true)
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertTrue(isPro)
@@ -48,7 +48,7 @@ internal class WatchProStatusRepositoryImplTest {
         prepareScenario(isPro = false)
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertFalse(isPro)
@@ -60,7 +60,7 @@ internal class WatchProStatusRepositoryImplTest {
         prepareScenario(isPro = null)
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertFalse(isPro)
@@ -70,12 +70,12 @@ internal class WatchProStatusRepositoryImplTest {
     fun `GIVEN an account known as Pro days ago WHEN the server cannot say THEN it is still Pro`() = runTest {
         // Given
         prepareScenario(isPro = true)
-        repository.isPro()
+        repository.fetchIsPro()
         advanceClock(3.days)
         server.isPro = null
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertTrue(isPro)
@@ -86,12 +86,12 @@ internal class WatchProStatusRepositoryImplTest {
         runTest {
             // Given
             prepareScenario(isPro = true)
-            repository.isPro()
+            repository.fetchIsPro()
             advanceClock(3.days)
             server.isPro = false
 
             // When
-            val isPro = repository.isPro()
+            val isPro = repository.fetchIsPro()
 
             // Then
             assertFalse(isPro)
@@ -102,11 +102,11 @@ internal class WatchProStatusRepositoryImplTest {
         runTest {
             // Given
             prepareScenario(isPro = true)
-            repository.isPro()
+            repository.fetchIsPro()
             advanceClock(59.minutes)
 
             // When
-            val isPro = repository.isPro()
+            val isPro = repository.fetchIsPro()
 
             // Then
             assertTrue(isPro)
@@ -117,11 +117,11 @@ internal class WatchProStatusRepositoryImplTest {
     fun `GIVEN a free account asked about just now WHEN asking again THEN does not ask the server`() = runTest {
         // Given
         prepareScenario(isPro = false)
-        repository.isPro()
+        repository.fetchIsPro()
         advanceClock(59.seconds)
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertFalse(isPro)
@@ -132,12 +132,12 @@ internal class WatchProStatusRepositoryImplTest {
     fun `GIVEN someone who subscribed on the phone WHEN asking a minute later THEN it is Pro`() = runTest {
         // Given
         prepareScenario(isPro = false)
-        repository.isPro()
+        repository.fetchIsPro()
         server.isPro = true
         advanceClock(1.minutes)
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertTrue(isPro)
@@ -147,7 +147,7 @@ internal class WatchProStatusRepositoryImplTest {
     fun `GIVEN an old answer WHEN observing THEN shows it at once and then the one of the server`() = runTest {
         // Given
         prepareScenario(isPro = true)
-        repository.isPro()
+        repository.fetchIsPro()
         advanceClock(3.days)
         server.isPro = false
         server.isAnswering.value = false
@@ -168,7 +168,7 @@ internal class WatchProStatusRepositoryImplTest {
     fun `GIVEN someone with Pro WHEN observing and the server cannot say THEN stays Pro`() = runTest {
         // Given
         prepareScenario(isPro = true)
-        repository.isPro()
+        repository.fetchIsPro()
         advanceClock(3.days)
         server.isPro = null
 
@@ -194,22 +194,38 @@ internal class WatchProStatusRepositoryImplTest {
 
         // Then
         assertFalse(answers.last())
-        assertFalse(repository.isPro())
+        assertFalse(repository.fetchIsPro())
     }
 
     @Test
     fun `GIVEN a free account that signed out WHEN one with Pro signs in THEN asks the server right away`() = runTest {
         // Given
         prepareScenario(isPro = false)
-        repository.isPro()
+        repository.fetchIsPro()
         repository.clear()
         server.isPro = true
 
         // When
-        val isPro = repository.isPro()
+        val isPro = repository.fetchIsPro()
 
         // Then
         assertTrue(isPro)
+    }
+
+    @Test
+    fun `GIVEN an old answer WHEN loading it THEN answers with it without asking the server`() = runTest {
+        // Given
+        prepareScenario(isPro = true)
+        repository.fetchIsPro()
+        advanceClock(3.days)
+        server.isPro = false
+
+        // When
+        val isPro = repository.loadIsPro()
+
+        // Then
+        assertTrue(isPro)
+        assertEquals(1, server.requests)
     }
 
     private fun advanceClock(duration: Duration) {
