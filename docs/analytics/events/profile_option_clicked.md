@@ -16,7 +16,7 @@ User taps any list item on the Profile screen.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `option` | string | `release_notes` | `ProfileOptionItemType` value lowercased to snake_case: `become_pro`, `theme`, `app_language`, `instagram`, `privacy_policy`, `privacy_options`, `terms`, `donate`, `delete_progress`, `delete_account`, `edit_plan_start_day`, `release_notes`, `bible_version`, `contact_support`, `rate_app`, `check_for_update`, `annotations`, `get_mobile_app` |
+| `option` | string | `release_notes` | `ProfileOptionItemType` value lowercased to snake_case: `become_pro`, `theme`, `app_language`, `instagram`, `privacy_policy`, `privacy_options`, `terms`, `donate`, `delete_progress`, `delete_account`, `edit_plan_start_day`, `release_notes`, `bible_version`, `contact_support`, `rate_app`, `check_for_update`, `annotations`, `get_mobile_app`, `connect_watch` |
 
 ## Notes
 
@@ -26,4 +26,5 @@ User taps any list item on the Profile screen.
 - Versions before the Web App row's removal could also send `option=web_app` (the Profile Web App row, hidden by the `profile_web_app_enabled` Remote Config flag); current versions never do.
 - `rate_app` opens the platform store listing (`GetAppStoreLinkUseCase`) on Android and iOS, and the website on macOS; there this tap is the only event for that action. On the web it opens a dialog that asks which store, followed by [rate_app_store_clicked](rate_app_store_clicked.md) or [rate_app_store_dismissed](rate_app_store_dismissed.md).
 - Every tap is logged, including a repeat the ViewModel ignores: a second tap on a link row within one second, on `privacy_options` while the consent form is open, or on `delete_progress` while the progress is still being read. Count distinct opens per session rather than raw events for those options.
+- `connect_watch` is a row of signed-in users only: it opens the sheet that connects a watch, followed by [watch_connect_submitted](watch_connect_submitted.md) or [watch_connect_dismissed](watch_connect_dismissed.md).
 - `get_mobile_app` is a row of the web and the Mac only: it opens the dialog to get the phone app, followed by [mobile_app_store_clicked](mobile_app_store_clicked.md) or [mobile_app_dismissed](mobile_app_dismissed.md).

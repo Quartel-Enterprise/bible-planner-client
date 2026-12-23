@@ -14,6 +14,7 @@ import {
   ThumbsUp,
   Trash2,
   UserX,
+  Watch,
 } from 'lucide-react'
 
 import { CalendarEditIcon } from '@/components/CalendarEditIcon'
@@ -137,6 +138,13 @@ function PreferencesSection({ state, events }: SectionProps) {
         isSubtitleLoading={state.isPlanStartDateLoading}
         onClick={itemClick(events, 'EDIT_PLAN_START_DAY')}
       />
+      {state.isConnectWatchRowVisible && (
+        <ProfileRow
+          icon={<Watch />}
+          title={strings.connectWatchOption}
+          onClick={itemClick(events, 'CONNECT_WATCH')}
+        />
+      )}
       <ProfileRow
         icon={<Sparkles />}
         title={strings.studySuggestionOption}

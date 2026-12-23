@@ -21,7 +21,7 @@ class FakeBibleVersionDao(
     }
 
     override suspend fun insertVersion(version: BibleVersionEntity) {
-        versions.value = versions.value.filterNot { current -> current.id == version.id } + version
+        if (getVersionById(version.id) == null) versions.value += version
     }
 
     override suspend fun updateVersion(version: BibleVersionEntity) {

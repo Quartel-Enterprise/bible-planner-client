@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
@@ -90,6 +92,14 @@ internal fun ProfilePreferencesSection(
             isSubtitleLoading = state.planStartDate.isLoading(),
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.EDIT_PLAN_START_DAY)) },
         )
+        if (state.isConnectWatchRowVisible) {
+            ProfileMenuItem(
+                title = stringResource(R.string.profile_connect_watch_option),
+                icon = rememberVectorPainter(Icons.Default.Watch),
+                isSelected = openRoute == ConnectWatchNavRoute,
+                onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECT_WATCH)) },
+            )
+        }
         ProfileMenuItem(
             title = stringResource(R.string.profile_study_suggestion_option),
             icon = rememberVectorPainter(Icons.Default.AutoAwesome),

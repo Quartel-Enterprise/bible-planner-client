@@ -12,7 +12,7 @@ It also fires when the video is on but fails to load, and the person takes the f
 
 ## Trigger source
 
-`feature/read/.../presentation/listening/ChapterListeningGate.kt` — `trackFreeUnlock`, from `unlockForFree` or when the unlock sheet reports `StudyUnlockResultModel.UNLOCKED_WITHOUT_VIDEO`.
+`core/chapter_listening/.../domain/usecase/impl/UnlockFreeChapterListeningUseCase.kt`, from `ChapterListeningGate` in `feature/read` (no video to offer, or the unlock sheet reports `StudyUnlockResultModel.UNLOCKED_WITHOUT_VIDEO`) or from `RequestChapterListeningUseCase`, the gate of the platforms that never offer a video.
 
 ## Parameters
 
@@ -24,4 +24,4 @@ It also fires when the video is on but fails to load, and the person takes the f
 ## Notes
 
 - Free chapters count against the same daily unlocks as the rewarded ones.
-- The entry, unlock and player chapter-skip clicks declare it in their `Track.Manual` names, since their branch goes through the gate.
+- It is sent by a use case of `core/chapter_listening`, like the player's own events, so the clicks that lead to it don't declare it in their `Track.Manual` names.
