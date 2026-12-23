@@ -116,7 +116,10 @@ class WatchTodayPresenter internal constructor(
     }
 
     private fun WatchPlanModel.toUiState(queuedMarks: Int?): WatchTodayUiState {
-        val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(status.totalDays)
+        val nextDay = status.nextDay ?: return WatchTodayUiState.PlanDone(
+            totalDays = status.totalDays,
+            queuedMarks = queuedMarks,
+        )
         val location = nextDay.toLocation(readingPlanType)
         return if (status.mode == PlanMode.CaughtUp || status.mode == PlanMode.Ahead) {
             WatchTodayUiState.UpToDate(

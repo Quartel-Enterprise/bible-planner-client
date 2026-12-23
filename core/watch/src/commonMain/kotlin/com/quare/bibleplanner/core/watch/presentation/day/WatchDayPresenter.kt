@@ -1,10 +1,7 @@
 package com.quare.bibleplanner.core.watch.presentation.day
 
-import com.quare.bibleplanner.core.books.domain.isChapterRead
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.model.book.BookDataModel
-import com.quare.bibleplanner.core.model.plan.ChapterModel
-import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
@@ -33,6 +30,7 @@ class WatchDayPresenter internal constructor(
     private val observeWatchPlan: ObserveWatchPlan,
     private val booksRepository: BooksRepository,
     private val watchSyncRepository: WatchSyncRepository,
+    private val watchDayPassagesMapper: WatchDayPassagesMapper,
     private val updateDayPassageReadStatus: UpdateDayPassageReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
     private val trackEvent: TrackEvent,
@@ -66,18 +64,23 @@ class WatchDayPresenter internal constructor(
                     books = books,
                     lastSyncTimestamp = lastSyncTimestamp,
                 )
-            }.collect { state -> if (state != null) uiState.value = state }
+            }.collect { state ->
+                // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
+                if (state == null) uiAction.emit(WatchDayUiAction.Close) else uiState.value = state
+            }
         }
     }
 
     /*
      * Why: rows tapped one after the other each write the day's row, so each waits for the one before. Whether the day
-     * got completed is read from the plan around each mark, since the screen may still show an earlier one as unread.
+     * got completed is read from the plan around each mark, since the screen may still show an earlier one as unread;
+     * for the same reason, a second tap on a row that asks for what the first one already did is dropped.
      */
     private fun togglePassage(row: WatchDayPassageModel) {
         val isRead = !row.passage.isRead
         coroutineScope.launch {
             updateMutex.withLock {
+                if (findCurrentRow(row)?.passage?.isRead == isRead) return@withLock
                 val wasDayRead = isDayRead()
                 updateDayPassageReadStatus(
                     weekNumber = day.weekNumber,
@@ -100,6 +103,18 @@ class WatchDayPresenter internal constructor(
 
     private suspend fun isDayRead(): Boolean = observeWatchPlan().first().findDay(day)?.isRead == true
 
+    private suspend fun findCurrentRow(row: WatchDayPassageModel): WatchDayPassageModel? = observeWatchPlan()
+        .first()
+        .findDay(day)
+        ?.let { planDay ->
+            watchDayPassagesMapper.map(
+                planDay = planDay,
+                books = booksRepository.getBooksFlow().first(),
+            )
+        }?.find { currentRow ->
+            currentRow.passageIndex == row.passageIndex && currentRow.chapterIndex == row.chapterIndex
+        }
+
     private fun trackToggle(
         row: WatchDayPassageModel,
         isRead: Boolean,
@@ -115,6 +130,7 @@ class WatchDayPresenter internal constructor(
                 params = mapOf(
                     AnalyticsParams.BOOK_ID to bookId,
                     AnalyticsParams.IS_READ to isRead,
+                    AnalyticsParams.SOURCE to SOURCE_VALUE,
                 ),
             )
         } else {
@@ -143,47 +159,14 @@ class WatchDayPresenter internal constructor(
                 weekNumber = day.weekNumber,
                 dayNumber = day.dayNumber,
             ),
-            passages = planDay.passages.flatMapIndexed { passageIndex, passage ->
-                passage.toRows(
-                    passageIndex = passageIndex,
-                    book = books.find { book -> book.id == passage.bookId },
-                )
-            },
+            passages = watchDayPassagesMapper.map(
+                planDay = planDay,
+                books = books,
+            ),
             readDays = status.readDays,
             totalDays = status.totalDays,
             lastSyncTimestamp = lastSyncTimestamp,
         )
-    }
-
-    private fun PassageModel.toRows(
-        passageIndex: Int,
-        book: BookDataModel?,
-    ): List<WatchDayPassageModel> = if (chapters.isEmpty()) {
-        listOf(
-            WatchDayPassageModel(
-                passageIndex = passageIndex,
-                chapterIndex = null,
-                passage = this,
-            ),
-        )
-    } else {
-        chapters.mapIndexed { chapterIndex, chapter ->
-            WatchDayPassageModel(
-                passageIndex = passageIndex,
-                chapterIndex = chapterIndex,
-                passage = copy(
-                    chapters = listOf(chapter),
-                    isRead = book.isChapterRead(chapter),
-                    chapterRanges = chapter.toRangeLabel(),
-                ),
-            )
-        }
-    }
-
-    private fun ChapterModel.toRangeLabel(): String = if (startVerse != null && endVerse != null) {
-        "$number:$startVerse–$endVerse"
-    } else {
-        number.toString()
     }
 
     private companion object {

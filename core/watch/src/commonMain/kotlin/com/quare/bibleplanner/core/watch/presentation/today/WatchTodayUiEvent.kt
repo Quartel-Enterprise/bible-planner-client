@@ -1,9 +1,22 @@
 package com.quare.bibleplanner.core.watch.presentation.today
 
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+
 sealed interface WatchTodayUiEvent {
-    data object OnMarkAsReadClick : WatchTodayUiEvent
+    val analytics: EventAnalytics
 
-    data object OnDayClick : WatchTodayUiEvent
+    data object OnMarkAsReadClick : WatchTodayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.DAY_READ_TOGGLED)
+    }
 
-    data object OnReadAheadClick : WatchTodayUiEvent
+    data object OnDayClick : WatchTodayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.DAY_CARD_CLICKED)
+    }
+
+    data object OnReadAheadClick : WatchTodayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
+        )
+    }
 }

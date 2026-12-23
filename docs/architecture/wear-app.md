@@ -35,6 +35,11 @@ A mark goes to the watch's database at once, online or not, and `ScheduleWatchSy
 unique `WorkManager` job that waits for the network, so a mark made offline goes up when it returns even with the app
 closed. "Updated at" on the day's screen is the last sync that completed (`RefreshWatchData`).
 
+`WearActivity` tells `AppForegroundStateHolder` when the app is on screen, as the phone does. That opens realtime, which
+only runs in the foreground, and `KeepWatchSynced` asks for a sync, so a mark made on the phone shows when the watch
+app is opened again. Nothing schedules a sync when the process starts: `WorkManager` may have started it to run one, and
+the new request would replace it.
+
 ## Same application, own version code
 
 The watch app has the phone's `applicationId` (`com.quare.bibleplanner`) and signing key. Google Play then treats both

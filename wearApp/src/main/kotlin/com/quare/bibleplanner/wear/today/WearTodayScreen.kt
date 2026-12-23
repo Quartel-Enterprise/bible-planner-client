@@ -63,7 +63,7 @@ internal fun WearTodayScreen(
             upToDateItems(uiState)
         }
 
-        is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState.totalDays)
+        is WatchTodayUiState.PlanDone -> PlanDoneScreen(uiState)
     }
 }
 
@@ -133,7 +133,7 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
 }
 
 @Composable
-private fun PlanDoneScreen(totalDays: Int) {
+private fun PlanDoneScreen(state: WatchTodayUiState.PlanDone) {
     val columnState = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = columnState) { contentPadding ->
         TransformingLazyColumn(
@@ -142,6 +142,7 @@ private fun PlanDoneScreen(totalDays: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
             rotaryScrollableBehavior = null,
         ) {
+            queuedMarksItem(state.queuedMarks)
             item {
                 Icon(
                     imageVector = Icons.Default.EmojiEvents,
@@ -156,7 +157,11 @@ private fun PlanDoneScreen(totalDays: Int) {
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            item { SecondaryText(text = stringResource(R.string.wear_plan_done_days, totalDays, totalDays)) }
+            item {
+                SecondaryText(
+                    text = stringResource(R.string.wear_plan_done_days, state.totalDays, state.totalDays),
+                )
+            }
             item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
         }
     }

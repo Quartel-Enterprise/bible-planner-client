@@ -181,12 +181,10 @@ dependencies {
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.androidx.wear.compose.navigation3)
-    implementation(libs.androidx.wear.compose.uiTooling)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewmodelNavigation3)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
