@@ -39,9 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.core.books.util.toReadingLabel
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanDayRef
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMode
-import com.quare.bibleplanner.feature.readingplan.domain.model.PlanStatus
+import com.quare.bibleplanner.core.model.plan.PlanDayRef
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
 
 private const val MARK_BUTTON_BORDER_ALPHA = 0.5f
