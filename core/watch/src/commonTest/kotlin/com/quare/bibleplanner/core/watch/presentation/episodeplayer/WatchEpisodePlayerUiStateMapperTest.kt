@@ -1,0 +1,515 @@
+package com.quare.bibleplanner.core.watch.presentation.episodeplayer
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.testing.session
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.testing.cue
+import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.media
+import com.quare.bibleplanner.core.episodes.testing.progress
+import com.quare.bibleplanner.core.episodes.testing.seriesProgress
+import com.quare.bibleplanner.core.episodes.testing.timeline
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
+import com.quare.bibleplanner.core.watch.fake.watchEpisodes
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The screen is on episode 1 of Genesis, which has the introduction (episode 0, no chapter), episode 1 (chapters 1 to
+ * 3) and episode 2. Someone speaks from 60 to 65 seconds and nobody after it.
+ */
+internal class WatchEpisodePlayerUiStateMapperTest {
+    private val episodeMedia = media(
+        timeline(
+            lines = emptyList(),
+            cues = listOf(
+                cue(
+                    startSeconds = 60.0,
+                    endSeconds = 65.0,
+                    speakerId = "guide",
+                ),
+            ),
+        ),
+    )
+    private val mapper = WatchEpisodePlayerUiStateMapper(
+        timelineResolver = TimelineResolver(),
+        languagePicker = EpisodeLanguagePicker(),
+    )
+
+    @Test
+    fun `GIVEN an episode being asked for WHEN mapping THEN shows it loading`() {
+        // Given
+        val request = WatchEpisodeRequest.Loading
+
+        // When
+        val state = map(
+            session = null,
+            request = request,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Loading, state)
+    }
+
+    @Test
+    fun `GIVEN a watch with a speaker WHEN waiting for an output THEN offers the speaker`() {
+        // Given
+        val request = WatchEpisodeRequest.WaitingForOutput
+
+        // When
+        val state = map(
+            session = null,
+            request = request,
+            isSpeakerOffered = true,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered = true), state)
+    }
+
+    @Test
+    fun `GIVEN a watch that does not offer its speaker WHEN waiting for an output THEN does not offer it`() {
+        // Given
+        val request = WatchEpisodeRequest.WaitingForOutput
+
+        // When
+        val state = map(
+            session = null,
+            request = request,
+            isSpeakerOffered = false,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered = false), state)
+    }
+
+    @Test
+    fun `GIVEN a refused episode WHEN mapping THEN shows it locked`() {
+        // Given
+        val request = WatchEpisodeRequest.Locked
+
+        // When
+        val state = map(
+            session = null,
+            request = request,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Locked, state)
+    }
+
+    @Test
+    fun `GIVEN a request that failed WHEN mapping THEN shows its reason`() {
+        // Given
+        val request = WatchEpisodeRequest.Failed(WatchEpisodesUnavailableReason.NO_CONNECTION)
+
+        // When
+        val state = map(
+            session = null,
+            request = request,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Unavailable(WatchEpisodesUnavailableReason.NO_CONNECTION), state)
+    }
+
+    @Test
+    fun `GIVEN a started episode with no session yet WHEN mapping THEN shows it loading`() {
+        // Given
+        val session = null
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Loading, state)
+    }
+
+    @Test
+    fun `GIVEN the player still on another episode WHEN mapping THEN shows this one loading`() {
+        // Given
+        val session = genesisSession(
+            episode = 2,
+            status = EpisodePlaybackStatusModel.PLAYING,
+        )
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Loading, state)
+    }
+
+    @Test
+    fun `GIVEN the server refuses it for not being Pro WHEN mapping THEN shows it locked`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.UNAVAILABLE,
+            failure = EpisodeFailureModel.PRO_REQUIRED,
+        )
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Locked, state)
+    }
+
+    @Test
+    fun `GIVEN an episode that lost the connection WHEN mapping THEN says so`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.UNAVAILABLE,
+            failure = EpisodeFailureModel.NO_CONNECTION,
+        )
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Unavailable(WatchEpisodesUnavailableReason.NO_CONNECTION), state)
+    }
+
+    @Test
+    fun `GIVEN an episode that failed for no known reason WHEN mapping THEN shows it unavailable`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.UNAVAILABLE)
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Unavailable(WatchEpisodesUnavailableReason.UNAVAILABLE), state)
+    }
+
+    @Test
+    fun `GIVEN an episode whose files are being fetched WHEN mapping THEN shows it preparing with its title`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PREPARING).copy(media = null)
+
+        // When
+        val state = map(session)
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.Preparing("Episode 1"), state)
+    }
+
+    @Test
+    fun `GIVEN an episode playing WHEN mapping THEN shows all the player`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.PLAYING,
+            position = 61.9.seconds,
+        )
+
+        // When
+        val state = map(
+            session = session,
+            speed = 1.5f,
+            sleepTimer = ListeningSleepTimerModel.Countdown(
+                option = ListeningSleepTimerOption.FIFTEEN_MINUTES,
+                remaining = 3.minutes,
+            ),
+        )
+
+        // Then
+        assertEquals(
+            WatchEpisodePlayerUiState.Player(
+                bookId = BookId.GEN,
+                episodeNumber = 1,
+                episodeCount = 3,
+                title = "Episode 1",
+                caption = "Cue at 60.0",
+                isPlaying = true,
+                positionSeconds = 61,
+                durationSeconds = 600,
+                speed = 1.5f,
+                sleepTimer = ListeningSleepTimerOption.FIFTEEN_MINUTES,
+                isCaptionShown = true,
+                isCompleted = false,
+                chapterNumber = 1,
+            ),
+            state,
+        )
+    }
+
+    @Test
+    fun `GIVEN captions switched off WHEN someone speaks THEN shows no caption`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.PLAYING,
+            position = 61.seconds,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            isCaptionShown = false,
+        )
+
+        // Then
+        assertNull(state.caption)
+        assertEquals(false, state.isCaptionShown)
+    }
+
+    @Test
+    fun `GIVEN captions switched on WHEN nobody speaks THEN shows no caption`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.PLAYING,
+            position = 90.seconds,
+        )
+
+        // When
+        val state = mapToPlayer(session)
+
+        // Then
+        assertNull(state.caption)
+        assertEquals(true, state.isCaptionShown)
+    }
+
+    @Test
+    fun `GIVEN an episode completed in another language WHEN mapping THEN shows it completed`() {
+        // Given
+        val progress = progress(
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+            isFinished = true,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            episodes = genesisEpisodes(progress = listOf(progress)),
+        )
+
+        // Then
+        assertEquals(true, state.isCompleted)
+    }
+
+    @Test
+    fun `GIVEN only another episode completed WHEN mapping THEN this one is not`() {
+        // Given
+        val progress = progress(
+            episode = 2,
+            isFinished = true,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            episodes = genesisEpisodes(progress = listOf(progress)),
+        )
+
+        // Then
+        assertEquals(false, state.isCompleted)
+    }
+
+    @Test
+    fun `GIVEN an introduction that talks about no chapter WHEN mapping THEN there is none to read`() {
+        // Given
+        val session = genesisSession(
+            episode = 0,
+            status = EpisodePlaybackStatusModel.PLAYING,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            episodeNumber = 0,
+        )
+
+        // Then
+        assertNull(state.chapterNumber)
+    }
+
+    @Test
+    fun `GIVEN no catalog WHEN an episode plays THEN shows the player without what only the series tells`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            episodes = null,
+        )
+
+        // Then
+        assertEquals("Episode 1", state.title)
+        assertNull(state.episodeCount)
+        assertNull(state.chapterNumber)
+        assertEquals(false, state.isCompleted)
+    }
+
+    @Test
+    fun `GIVEN a paused episode with an output WHEN mapping THEN shows the player paused`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED)
+
+        // When
+        val state = mapToPlayer(session)
+
+        // Then
+        assertEquals(false, state.isPlaying)
+    }
+
+    @Test
+    fun `GIVEN a paused episode WHEN the output is gone THEN asks for one`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED)
+
+        // When
+        val state = map(
+            session = session,
+            isOutputReady = false,
+        )
+
+        // Then
+        assertEquals(WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered = true), state)
+    }
+
+    @Test
+    fun `GIVEN an episode that ended WHEN mapping THEN shows the next in the app language with the countdown`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED)
+
+        // When
+        val state = map(
+            session = session,
+            episodes = genesisEpisodes(language = Language.PORTUGUESE_BRAZIL),
+            countdownSeconds = 4,
+        )
+
+        // Then
+        assertEquals(
+            WatchEpisodePlayerUiState.Finished(
+                nextEpisode = WatchNextEpisodeModel(
+                    number = 2,
+                    title = "Episodio 2",
+                ),
+                countdownSeconds = 4,
+            ),
+            state,
+        )
+    }
+
+    @Test
+    fun `GIVEN the last episode WHEN it ended THEN there is no next`() {
+        // Given
+        val session = genesisSession(
+            episode = 2,
+            status = EpisodePlaybackStatusModel.FINISHED,
+        )
+
+        // When
+        val state = map(
+            session = session,
+            episodeNumber = 2,
+        )
+
+        // Then
+        assertEquals(
+            WatchEpisodePlayerUiState.Finished(
+                nextEpisode = null,
+                countdownSeconds = null,
+            ),
+            state,
+        )
+    }
+
+    private fun mapToPlayer(
+        session: EpisodePlaybackSessionModel,
+        episodeNumber: Int = 1,
+        episodes: WatchEpisodesModel? = genesisEpisodes(),
+        isCaptionShown: Boolean = true,
+    ): WatchEpisodePlayerUiState.Player = assertIs<WatchEpisodePlayerUiState.Player>(
+        map(
+            session = session,
+            episodeNumber = episodeNumber,
+            episodes = episodes,
+            isCaptionShown = isCaptionShown,
+        ),
+    )
+
+    private fun map(
+        session: EpisodePlaybackSessionModel?,
+        request: WatchEpisodeRequest = WatchEpisodeRequest.Started,
+        episodeNumber: Int = 1,
+        episodes: WatchEpisodesModel? = genesisEpisodes(),
+        isCaptionShown: Boolean = true,
+        countdownSeconds: Int? = null,
+        speed: Float = 1f,
+        sleepTimer: ListeningSleepTimerModel = ListeningSleepTimerModel.Off,
+        isOutputReady: Boolean = true,
+        isSpeakerOffered: Boolean = true,
+    ): WatchEpisodePlayerUiState = mapper.map(
+        bookId = BookId.GEN,
+        localState = WatchEpisodePlayerLocalState(
+            episodeNumber = episodeNumber,
+            request = request,
+            isCaptionShown = isCaptionShown,
+            countdownSeconds = countdownSeconds,
+        ),
+        playback = EpisodePlaybackStateModel(
+            session = session,
+            speed = speed,
+            sleepTimer = sleepTimer,
+        ),
+        episodes = episodes,
+        isOutputReady = isOutputReady,
+        isSpeakerOffered = isSpeakerOffered,
+    )
+
+    private fun genesisSession(
+        status: EpisodePlaybackStatusModel,
+        episode: Int = 1,
+        failure: EpisodeFailureModel? = null,
+        position: Duration = Duration.ZERO,
+    ): EpisodePlaybackSessionModel = session(
+        bookId = BookId.GEN,
+        episode = episode,
+        status = status,
+        failure = failure,
+        position = position,
+        media = episodeMedia,
+    )
+
+    private fun genesisEpisodes(
+        progress: List<EpisodeProgressModel> = emptyList(),
+        language: Language = Language.ENGLISH,
+    ): WatchEpisodesModel = watchEpisodes(
+        series = listOf(
+            seriesProgress(
+                bookId = BookId.GEN,
+                episodes = listOf(
+                    episode(
+                        number = 0,
+                        chapters = null,
+                    ),
+                    episode(
+                        number = 1,
+                        chapters = 1..3,
+                    ),
+                    episode(2),
+                ),
+                progress = progress,
+            ),
+        ),
+        language = language,
+    )
+}

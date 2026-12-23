@@ -172,25 +172,29 @@ class WatchEpisodePlayerPresenter internal constructor(
             }
     }
 
+    // Why: the series can arrive after the episode ended, when it was already loaded as the screen opened.
     private suspend fun countDownWhenFinished() {
         combine(
             localState,
             controller.state,
-        ) { localState, playback ->
-            localState.request == WatchEpisodeRequest.Started &&
+            episodes,
+        ) { localState, playback, episodes ->
+            val hasFinished = localState.request == WatchEpisodeRequest.Started &&
                 playback.session?.isFinishedByItself(localState.episodeNumber) == true
-        }.distinctUntilChanged().collect { hasFinished -> if (hasFinished) startCountdown() else countdown.cancel() }
+            episodes
+                ?.takeIf { hasFinished }
+                ?.findSeriesOrNull(bookId)
+                ?.findNextEpisodeOrNull(localState.episodeNumber)
+                ?.takeUnless { nextEpisode -> nextEpisode.isLocked(episodes.isPro) }
+                ?.number
+        }.distinctUntilChanged().collect { nextNumber ->
+            if (nextNumber == null) countdown.cancel() else countdown.start { play(nextNumber) }
+        }
     }
 
     // Why: someone asleep must not be woken by the next episode.
     private fun EpisodePlaybackSessionModel.isFinishedByItself(episodeNumber: Int): Boolean =
         isOf(episodeNumber) && status == EpisodePlaybackStatusModel.FINISHED && !hasEndedBySleepTimer
-
-    private fun startCountdown() {
-        val nextEpisode = findNextEpisodeOrNull() ?: return
-        if (isLockedAsKnown(nextEpisode)) return
-        countdown.start { play(nextEpisode.number) }
-    }
 
     private fun loadEpisodes() {
         loadJob?.cancel()

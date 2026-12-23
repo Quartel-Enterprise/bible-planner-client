@@ -371,6 +371,51 @@ internal class TimelineResolverTest {
     }
 
     @Test
+    fun `GIVEN two cues WHEN finding the cue in the middle of the second THEN it is the second`() {
+        // Given
+        val timeline = timeline(cues = cues())
+
+        // When
+        val cue = resolver.findCueAt(
+            timeline = timeline,
+            seconds = 6.5,
+        )
+
+        // Then
+        assertEquals("second", cue?.text)
+    }
+
+    @Test
+    fun `GIVEN cues WHEN finding the cue before the first one starts THEN there is none`() {
+        // Given
+        val timeline = timeline(cues = cues().drop(1))
+
+        // When
+        val cue = resolver.findCueAt(
+            timeline = timeline,
+            seconds = 4.5,
+        )
+
+        // Then
+        assertNull(cue)
+    }
+
+    @Test
+    fun `GIVEN cues WHEN finding the cue long after the last one ends THEN there is none`() {
+        // Given
+        val timeline = timeline(cues = cues())
+
+        // When
+        val cue = resolver.findCueAt(
+            timeline = timeline,
+            seconds = 60.0,
+        )
+
+        // Then
+        assertNull(cue)
+    }
+
+    @Test
     fun `GIVEN a line WHEN less than 0_3 seconds after it ends THEN its speaker is still speaking`() {
         // Given
         val timeline = timeline(lines = lines())
