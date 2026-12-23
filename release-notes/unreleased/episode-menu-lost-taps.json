@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "On an iPad, the menu that opens when you press and hold an episode's video now responds to the first tap, even while the episode plays.",
+        "pt": "No iPad, o menu que abre ao segurar o dedo no vídeo de um episódio agora responde ao primeiro toque, mesmo com o episódio tocando.",
+        "es": "En el iPad, el menú que se abre al mantener presionado el video de un episodio ahora responde al primer toque, incluso mientras el episodio se reproduce."
+      }
+    }
+  ]
+}

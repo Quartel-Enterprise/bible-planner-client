@@ -12,7 +12,7 @@ internal class NeverLoadingBibleRepository : BibleRepository {
 
     override fun getSelectedVersionIdFlow(): Flow<String> = error("Unexpected call")
 
-    override suspend fun setSelectedVersionId(id: String) = error("Unexpected call")
+    override suspend fun updateSelectedVersionId(id: String) = error("Unexpected call")
 
     override fun observeSyncedVersionId(): Flow<String?> = error("Unexpected call")
 

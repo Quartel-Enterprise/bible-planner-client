@@ -23,7 +23,6 @@ class JsBibleVersionsState internal constructor(
     val filterOptions: Array<JsFilterOption>,
     val isFiltering: Boolean,
     val hasNoResults: Boolean,
-    val hasVersionWaitingForDownload: Boolean,
 )
 
 // Why: language is the Language's locale tag ("en", "pt-BR", "es"), as the other presenters give it; the web names it.
