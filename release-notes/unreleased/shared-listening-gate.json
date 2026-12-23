@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "When today's free listening is already used, the player now says so and when it comes back, instead of showing the audio as unavailable.",
+        "pt": "Quando a escuta grátis de hoje já foi usada, o player agora avisa e diz quando ela volta, em vez de mostrar o áudio como indisponível.",
+        "es": "Cuando la escucha gratis de hoy ya se usó, el reproductor ahora lo avisa y dice cuándo vuelve, en lugar de mostrar el audio como no disponible."
+      }
+    }
+  ]
+}

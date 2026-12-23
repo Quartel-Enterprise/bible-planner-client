@@ -106,3 +106,13 @@ A verse note's drawing is the one synced thing that isn't a row: its strokes are
 the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`
 (`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't
 upload never holds the notes back. The format is in [note-drawing-format.md](note-drawing-format.md).
+
+### Watch link
+
+`core/watch_link` connects a watch to an account without a password, through the `watch-link-*` edge functions of the
+`bible-planner-api` repo. The watch calls `StartWatchLink` and shows the code it gets, then `AwaitWatchLinkConnection`,
+which polls until the code is approved and signs the watch in with a session of its own (`verifyEmailOtp`), so it
+reaches `ObserveAuthenticatedSession` as any login does. The signed in phone, computer or browser approves the typed
+code with `ApproveWatchLink` (`feature/connect_watch`). The token is handed out once: a sign-in that fails for a
+passing reason is tried again with the same token, never by asking for another. The server only gives a code to a
+watch, so `GetCurrentDevice` has to report the platform as `wearos` or `watchos`.

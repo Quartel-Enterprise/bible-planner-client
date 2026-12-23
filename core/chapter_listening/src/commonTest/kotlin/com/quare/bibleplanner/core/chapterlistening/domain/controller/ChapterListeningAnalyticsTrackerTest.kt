@@ -72,6 +72,25 @@ internal class ChapterListeningAnalyticsTrackerTest {
     }
 
     @Test
+    fun `GIVEN the daily limit reached on the server WHEN tracking the opened chapter THEN tracks limit_reached`() {
+        // Given
+        val result = ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED)
+
+        // When
+        tracker.trackOpened(
+            session = session,
+            result = result,
+            status = ListeningStatusModel.LIMIT_REACHED,
+        )
+
+        // Then
+        assertEquals(
+            listOf("chapter_listening_audio_unavailable" to chapterParams + ("reason" to "limit_reached")),
+            trackedEvents,
+        )
+    }
+
+    @Test
     fun `GIVEN an audio without the segment verses WHEN tracking the opened chapter THEN tracks it as unavailable`() {
         // Given
         val status = ListeningStatusModel.AUDIO_UNAVAILABLE
