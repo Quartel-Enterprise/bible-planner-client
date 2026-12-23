@@ -14,8 +14,8 @@ name: release
 #      macOS platform of the iOS app's App Store Connect record (universal
 #      purchase, the same bundle id), released with the same version and build
 #      number as iOS. A full release
-#      also refreshes the Play listing's screenshots; a pre-release leaves
-#      them alone. The App Store's and the Mac App Store's are captured on a Mac
+#      also refreshes the Play listing's screenshots, unless the run unchecks
+#      `android_screenshots`; a pre-release leaves them alone. The App Store's and the Mac App Store's are captured on a Mac
 #      and sent before the release with app-store-screenshots.yml (see
 #      docs/store-listing-screenshots.md); without a new set,
 #      App Store Connect copies the previous version's onto the new one.
@@ -93,6 +93,10 @@ on:
         default: true
       submit_for_review:
         description: "Submit the iOS and macOS builds for App Store review (uncheck for a test run; ignored for pre-releases — forced off)"
+        type: boolean
+        default: true
+      android_screenshots:
+        description: "Refresh the Play listing's screenshots (uncheck to keep the ones it has; a pre-release never touches them)"
         type: boolean
         default: true
       prerelease:
@@ -294,7 +298,7 @@ jobs:
     # completed production rollout advances it. A beta, a test track or a draft would put next
     # version's screenshots on this version's public listing; dispatch the store-screenshots
     # workflow by hand when one of those graduates.
-    if: ${{ !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && inputs.android }}
+    if: ${{ inputs.android_screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && inputs.android }}
     uses: ./.github/workflows/store-screenshots.yml
     with:
       validate_only: false

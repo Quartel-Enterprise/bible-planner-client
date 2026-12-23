@@ -146,6 +146,8 @@ gh workflow run release.yml -f android=false -f ios=false -f macos=true
      uploads it to the track as a draft you release manually from the Play Console.
    - **submit_for_review** — `true` (default) submits the iOS and macOS builds for App Store
      review; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
+   - **android_screenshots** — `true` (default) refreshes Play's listing screenshots in a production
+     release; `false` leaves the ones the listing has.
    - **prerelease** — `false` (default). `true` ships a beta that never reaches the public:
      the version is named `X.Y.Z-beta-N`, Android goes to the Play **internal** track, iOS (and
      macOS, when picked) to TestFlight without review, and the GitHub Release is marked as a
@@ -326,7 +328,8 @@ held back by a release whose notes are all for other platforms.
 
 A production release also refreshes Play's listing screenshots, through the `store screenshots`
 workflow once the AAB is on the production track with a completed rollout. That job is
-non-blocking, so a failure never holds the binary.
+non-blocking, so a failure never holds the binary. Start the run with `android_screenshots` off to leave
+the listing's screenshots as they are.
 
 The App Store's are not part of the release: they are captured from the SwiftUI app on a Mac's
 simulator, looked at, and sent by hand through the `app-store-screenshots` workflow **before** the release is
