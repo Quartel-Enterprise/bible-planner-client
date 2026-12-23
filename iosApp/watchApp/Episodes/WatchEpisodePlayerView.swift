@@ -7,7 +7,7 @@ struct WatchEpisodePlayerView: View {
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 
     var body: some View {
-        WatchPlayerPage(title: WatchScreens.shared.getBookName(bookId: state.bookId), status: position) {
+        WatchPlayerPage(title: WatchScreens.shared.getBookName(bookId: state.bookId), status: position) { _ in
             Text(state.title)
                 .font(.headline)
             if state.isCaptionShown {

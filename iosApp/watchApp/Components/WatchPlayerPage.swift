@@ -6,7 +6,8 @@ import WatchShared
 struct WatchPlayerPage<Player: View, Options: View>: View {
     let title: String
     let status: String
-    @ViewBuilder let player: Player
+    /// Gets what gives the crown back to the volume, for a view in it that the finger scrolls.
+    @ViewBuilder let player: (_ onScrollEnd: @escaping () -> Void) -> Player
     @ViewBuilder let options: Options
 
     @State private var volumeFocusRequests = 0
@@ -23,7 +24,7 @@ struct WatchPlayerPage<Player: View, Options: View>: View {
                         WatchVolumeControl(focusRequests: volumeFocusRequests)
                             .frame(width: 24, height: 24)
                     }
-                    player
+                    player { volumeFocusRequests += 1 }
                 }
                 VStack(spacing: 4) { options }
                     .padding(.top, 8)

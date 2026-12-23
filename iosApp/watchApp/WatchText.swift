@@ -19,8 +19,7 @@ enum WatchText {
     }
 
     static func speed(_ speed: Float) -> String {
-        let format = FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(1...2))
-        return "\(Double(speed).formatted(format))×"
+        text("listening_speed_value", listeningSpeedNumber(speed, locale: locale, minimumFractionDigits: 1))
     }
 
     /// The last option is the end of what is playing, a chapter or an episode, which each player names.
