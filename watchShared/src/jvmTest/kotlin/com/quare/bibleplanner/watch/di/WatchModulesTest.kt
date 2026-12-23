@@ -6,32 +6,44 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
+import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
+import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.module.flatten
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
+import kotlin.reflect.full.primaryConstructor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration
 
 internal class WatchModulesTest {
     // What watchPlatformModule binds and the JVM's modules don't.
     private val watchPlatformTypes: List<KClass<*>> = listOf(
         LanguageProvider::class,
-        RoomDatabase.Builder::class,
-        WatchAudioOutput::class,
         OpenOnPhone::class,
         RequestPhoneApproval::class,
+        RoomDatabase.Builder::class,
+        WatchAudioOutput::class,
     )
 
     // The watch only streams the episodes, so nothing in it asks for the coordinator of their downloads.
     private val phoneOnlyTypes: List<KClass<*>> = listOf(EpisodeDownloadKeeper::class)
 
-    // The arguments the definitions write in line, and the day a screen hands to its presenter.
+    // The arguments the definitions write in line.
     private val inlineTypes: List<KClass<*>> = listOf(
         Boolean::class,
         Functions.Config::class,
@@ -40,6 +52,11 @@ internal class WatchModulesTest {
         CoroutineDispatcher::class,
         CoroutineScope::class,
         Path::class,
+    )
+
+    // The screen showing a presenter hands it the day, and the place of the chapter in it.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(
+        Int::class,
         PlanDayLocationModel::class,
     )
 
@@ -50,10 +67,45 @@ internal class WatchModulesTest {
 
         // When
         val verification = runCatching {
-            graph.verify(extraTypes = watchPlatformTypes + phoneOnlyTypes + inlineTypes)
+            graph.verify(
+                extraTypes = watchPlatformTypes + phoneOnlyTypes + inlineTypes + presenterParameterTypes,
+            )
         }
 
         // Then
         verification.getOrThrow()
+    }
+
+    // Koin's own check skips them: it only reads public constructors, and theirs are internal.
+    @OptIn(KoinInternalApi::class)
+    @Test
+    fun `GIVEN the presenters of the watch screens WHEN reading what they ask for THEN every type has a definition`() {
+        // Given
+        val presenters = listOf(
+            WatchTodayPresenter::class,
+            WatchReaderPresenter::class,
+            WatchConnectPresenter::class,
+            WatchDayPresenter::class,
+            WatchDayCompletePresenter::class,
+            WatchListeningPresenter::class,
+            WatchGlancePresenter::class,
+            WatchGlanceTimelinePresenter::class,
+        )
+        val definedTypes = flatten(watchModules)
+            .flatMap { module -> module.mappings.values }
+            .flatMap { factory -> factory.beanDefinition.secondaryTypes + factory.beanDefinition.primaryType }
+        val knownTypes = definedTypes + watchPlatformTypes + inlineTypes + presenterParameterTypes
+
+        // When
+        val missingTypes = presenters
+            .flatMap { presenter -> requireNotNull(presenter.primaryConstructor).parameters }
+            .map { parameter -> parameter.type.classifier }
+            .filterNot { type -> type in knownTypes }
+
+        // Then
+        assertEquals(
+            expected = emptyList(),
+            actual = missingTypes,
+        )
     }
 }

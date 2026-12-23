@@ -57,7 +57,8 @@ that came with the app closed is handled on the next start. A session that is on
 (`SettledSession` tells the two apart): the data waits for its account, and another one that connects erases it first.
 `SyncConnectedAccount` and `RefreshWatchData` only sync once the account is saved as connected, so the new account never
 gets what the previous one had pending. `EndRevokedWatchSession` notices a sign-out from another device while the watch is on. The
-phone's own sign-out ends its watches' sessions too: `EndSessionUseCase` calls `SignOutWatches` first.
+phone's own sign-out ends its watches' sessions too: `LogoutUseCase` calls `SignOutWatches` first. A phone signed out from
+another device leaves them connected.
 
 **Opening something on the phone.** `OpenOnPhone` opens a link there, the only thing Wear OS allows: `bibleplanner://login`
 (only when signed out), `bibleplanner://plans`, `bibleplanner://pro` (the paywall, only for an account without Pro) or the
@@ -94,6 +95,22 @@ RevenueCat is down the server lets everyone listen, so the watch may take a free
 account has one chapter a day, shared by all its devices, and the watch offers no rewarded ad.
 
 The stored audio is limited to 100 MB, less than on the phone.
+
+## Tile and complications
+
+`TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
+`:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark as read" on the Tile marks
+without opening the app: the id of the button carries the day drawn on it and the time of the drawing, the Tile handles
+each id once, and the presenter ignores it when that day isn't the one to read anymore. `RefreshWearGlances` asks for a
+new drawing when the plan or the account changes.
+
+The system also asks for both every hour, and at midnight, when today's reading changes with nothing in the app changing:
+the Tile says its drawing is good until then, and the complications are asked for by `MidnightComplicationWorker`. If the
+last sync is over 45 minutes old by then, `SyncStaleWatchData` asks for one. That is how a reading marked on the phone
+reaches the watch face with the watch app closed.
+
+Neither waits for the session to be renewed, which may take minutes on an old one without a connection, while the system
+gives a Tile 10 seconds to answer: after a second, the account counts as connected.
 
 ## Marks and sync
 
