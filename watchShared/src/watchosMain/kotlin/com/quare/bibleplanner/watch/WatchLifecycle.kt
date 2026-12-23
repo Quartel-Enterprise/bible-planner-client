@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.watch
 
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
+import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
 import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChapters
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChapters
+import com.quare.bibleplanner.watch.startup.InitializeWatchContent
 import com.quare.bibleplanner.watch.sync.WatchSyncScheduler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -29,13 +31,14 @@ object WatchLifecycle {
     fun hasSentEverything(): Boolean = koin.get<WatchSyncScheduler>().hasSentEverything
 
     @Throws(Exception::class)
-    suspend fun syncInBackground(): Boolean = koin.get<WatchSyncScheduler>().syncInBackground()
+    suspend fun syncInBackground(): SyncOnceResult = koin.get<WatchSyncScheduler>().syncInBackground()
 
     // Why: the system may end an app that outlives its background refresh, so the rest is left for the next one.
     @Throws(Exception::class)
     suspend fun downloadUpcomingChapters(timeLimitSeconds: Double) {
-        if (!koin.get<WatchSyncScheduler>().hasSyncedAccount) return
         withTimeoutOrNull(timeLimitSeconds.seconds) {
+            // Why: a version whose content changed drops the chapters that are already here.
+            koin.get<InitializeWatchContent>().awaitBibleVersions()
             koin.get<DownloadUpcomingChapters>()(koin.get<ObserveUpcomingChapters>()().first())
         }
     }
