@@ -6,6 +6,7 @@ The project uses a multi-module Gradle setup. Every new feature gets its own mod
 shared/              # Kotlin Multiplatform library with the shared code (UI + logic)
 └── testing/         # The end-to-end harness (E2eApp and its fakes) :androidApp's flows run on (test-only dependency)
 androidApp/          # Android application module
+wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
 iosApp/              # iOS and native macOS apps (Xcode project); macosApp/ holds the Mac-only Swift files
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
@@ -48,6 +49,8 @@ feature/
   none of them depends on `:shared`. Only `:androidApp` wires them in. Neither they nor `:androidApp`
   depend on a shared Compose UI module: there is none left, and the native screens draw with
   `android/designsystem`.
+- The watch app (`:wearApp`) depends on `core` modules only, never on `:shared`, a feature or
+  `:core:provider:{ads,billing,koin}`. See [The Wear OS app](wear-app.md).
 - Domain types a screen also draws, like `Theme`, `ContrastType`, `ReaderFont` and `ShareCardFont`, live in
   `core/model`, so every native UI reads the same values.
 
