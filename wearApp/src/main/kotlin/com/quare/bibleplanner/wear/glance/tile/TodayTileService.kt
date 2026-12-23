@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.wear.glance.tile
 
 import android.content.ComponentName
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.wear.protolayout.ActionBuilders.launchAction
 import androidx.wear.protolayout.LayoutElementBuilders.Column
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
@@ -20,6 +22,7 @@ import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.Material3TileService
 import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.wear.WearActivity
 import com.quare.bibleplanner.wear.glance.toGlanceFreshnessMillis
@@ -34,20 +37,43 @@ class TodayTileService :
         defaultColorScheme = wearColorScheme.toTileColorScheme(),
     ) {
     private val presenter: WatchGlancePresenter by inject()
-
-    override suspend fun MaterialScope.tileResponse(requestParams: TileRequest): Tile {
-        requestParams.currentState.lastClickableId
-            .toMarkedDayOrNull()
-            ?.let { day -> presenter.markAsRead(day) }
-        val content = presenter.loadUiState().toTileContent(resources)
-        return Tile
-            .Builder()
-            .setFreshnessIntervalMillis(ZonedDateTime.now().toGlanceFreshnessMillis())
-            .setTileTimeline(Timeline.fromLayoutElement(createTileLayout(content)))
-            .build()
+    private val handledClicks: SharedPreferences by lazy {
+        getSharedPreferences(HANDLED_CLICKS_PREFERENCES, Context.MODE_PRIVATE)
     }
 
-    private fun MaterialScope.createTileLayout(content: TodayTileContent): LayoutElement = primaryLayout(
+    override suspend fun MaterialScope.tileResponse(requestParams: TileRequest): Tile {
+        val markedDay = findNewMarkedDay(requestParams.currentState.lastClickableId)
+        val uiState = if (markedDay == null) presenter.loadUiState() else presenter.loadUiStateAfterMarking(markedDay)
+        val content = uiState.toTileContent(resources)
+        val now = ZonedDateTime.now()
+        return Tile
+            .Builder()
+            .setFreshnessIntervalMillis(now.toGlanceFreshnessMillis())
+            .setTileTimeline(
+                Timeline.fromLayoutElement(
+                    createTileLayout(
+                        content = content,
+                        drawnAtMillis = now.toInstant().toEpochMilli(),
+                    ),
+                ),
+            ).build()
+    }
+
+    /*
+     * Why: the request after a tap may not be the last one to carry its id, and a day unmarked in the app since then
+     * would be marked again. Each drawing gives its button a new id, so a new tap never looks like an old one.
+     */
+    private fun findNewMarkedDay(clickId: String): PlanDayLocationModel? {
+        val day = clickId.toMarkedDayOrNull() ?: return null
+        if (handledClicks.getString(LAST_HANDLED_CLICK_KEY, null) == clickId) return null
+        handledClicks.edit().putString(LAST_HANDLED_CLICK_KEY, clickId).apply()
+        return day
+    }
+
+    private fun MaterialScope.createTileLayout(
+        content: TodayTileContent,
+        drawnAtMillis: Long,
+    ): LayoutElement = primaryLayout(
         titleSlot = {
             text(
                 text = content.title.layoutString,
@@ -57,7 +83,7 @@ class TodayTileService :
         mainSlot = { createMainText(content) },
         bottomSlot = {
             textEdgeButton(
-                onClick = content.toClickable(),
+                onClick = content.toClickable(drawnAtMillis),
                 colors = toButtonColors(content),
                 labelContent = { text(content.buttonText.layoutString) },
             )
@@ -85,12 +111,12 @@ class TodayTileService :
             }
         }.build()
 
-    private fun TodayTileContent.toClickable(): Clickable = if (dayToMark == null) {
+    private fun TodayTileContent.toClickable(drawnAtMillis: Long): Clickable = if (dayToMark == null) {
         createOpenAppClickable()
     } else {
         clickable(
             action = loadAction(),
-            id = dayToMark.toMarkAsReadClickId(),
+            id = dayToMark.toMarkAsReadClickId(drawnAtMillis),
         )
     }
 
@@ -102,5 +128,10 @@ class TodayTileService :
         filledButtonColors()
     } else {
         filledTonalButtonColors()
+    }
+
+    private companion object {
+        const val HANDLED_CLICKS_PREFERENCES = "wear_tile_clicks"
+        const val LAST_HANDLED_CLICK_KEY = "last_handled_click_id"
     }
 }

@@ -52,6 +52,18 @@ internal class SyncStaleWatchDataUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a last sync dated after now WHEN checking its data THEN asks for a sync`() = runTest {
+        // Given
+        prepareScenario(lastSyncAge = -1.days)
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(1, scheduledSyncs)
+    }
+
+    @Test
     fun `GIVEN a last sync just under 45 minutes old WHEN checking its data THEN asks for none`() = runTest {
         // Given
         prepareScenario(lastSyncAge = 45.minutes - 1.milliseconds)

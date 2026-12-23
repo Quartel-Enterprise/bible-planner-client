@@ -7,12 +7,11 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 
-internal fun Context.enqueueWearSync(
-    workName: String,
-    policy: ExistingWorkPolicy,
-) {
+private const val WORK_NAME = "wear_sync"
+
+internal fun Context.enqueueWearSync(policy: ExistingWorkPolicy) {
     WorkManager.getInstance(this).enqueueUniqueWork(
-        uniqueWorkName = workName,
+        uniqueWorkName = WORK_NAME,
         existingWorkPolicy = policy,
         request = OneTimeWorkRequestBuilder<WearSyncWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

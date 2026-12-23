@@ -8,7 +8,6 @@ import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
-import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.TrackReadingCompletionEventsUseCase
@@ -23,11 +22,11 @@ import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.planStatus
 import com.quare.bibleplanner.core.watch.fake.week
+import com.quare.bibleplanner.core.watch.presentation.GatedDayRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -668,30 +667,5 @@ internal class WatchTodayPresenterTest {
 
     private companion object {
         const val STREAK_DAYS = 5
-    }
-}
-
-// Holds the save of a day while the gate is closed, for what happens before it ends, or makes it fail.
-private class GatedDayRepository(
-    private val dayRepository: DayRepository,
-    private val isGateOpen: MutableStateFlow<Boolean>,
-    private val isFailing: () -> Boolean,
-) : DayRepository by dayRepository {
-    override suspend fun updateDayReadStatus(
-        weekNumber: Int,
-        dayNumber: Int,
-        readingPlanType: ReadingPlanType,
-        isRead: Boolean,
-        readTimestamp: Long?,
-    ) {
-        isGateOpen.first { isOpen -> isOpen }
-        check(!isFailing()) { "The database is full" }
-        dayRepository.updateDayReadStatus(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-            isRead = isRead,
-            readTimestamp = readTimestamp,
-        )
     }
 }
