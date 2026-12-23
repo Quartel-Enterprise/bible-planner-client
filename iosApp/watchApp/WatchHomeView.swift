@@ -30,6 +30,7 @@ struct WatchHomeView: View {
         NavigationStack(path: $routes) {
             TabView(selection: $page) {
                 WatchTodayScreen(
+                    isVisible: visibleScreen == .today,
                     onOpenDay: { open(.day($0)) },
                     onOpenReader: { open(.reader(WatchReadingRoute(day: $0, rowIndex: nil))) },
                     onOpenListening: { open(.listening(WatchReadingRoute(day: $0, rowIndex: nil))) },

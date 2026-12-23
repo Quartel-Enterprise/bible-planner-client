@@ -6,6 +6,8 @@ import WatchShared
 ///
 /// Koin only fails to build one on a wiring bug; the screen then stays on its loading state instead of crashing.
 struct WatchPresenterView<Presenter: AnyObject, UiState: AnyObject, UiAction: AnyObject, Content: View>: View {
+    /// The actions wait for the screen to be visible again, as on Wear OS.
+    var isVisible = true
     let createHolder: () throws -> WatchPresenterHolder<Presenter, UiState, UiAction>
     let onAction: (UiAction) -> Void
     @ViewBuilder let content: (UiState, Presenter) -> Content
@@ -22,8 +24,11 @@ struct WatchPresenterView<Presenter: AnyObject, UiState: AnyObject, UiAction: An
         }
         .onAppear {
             guard model == nil else { return }
-            model = WatchPresenterModel(createHolder: createHolder, onAction: onAction)
+            let model = WatchPresenterModel(createHolder: createHolder, onAction: onAction)
+            self.model = model
+            model.followActions(isVisible)
         }
+        .onChange(of: isVisible) { _, isVisible in model?.followActions(isVisible) }
     }
 }
 
@@ -32,6 +37,8 @@ private final class WatchPresenterModel<Presenter: AnyObject, UiState: AnyObject
     private(set) var uiState: UiState?
 
     @ObservationIgnored private let holder: WatchPresenterHolder<Presenter, UiState, UiAction>?
+    @ObservationIgnored private let onAction: (UiAction) -> Void
+    @ObservationIgnored private var actionWatch: (any Watch)?
 
     var presenter: Presenter? {
         holder?.presenter
@@ -42,8 +49,13 @@ private final class WatchPresenterModel<Presenter: AnyObject, UiState: AnyObject
         onAction: @escaping (UiAction) -> Void
     ) {
         holder = try? createHolder()
+        self.onAction = onAction
         _ = holder?.stateWatcher.observe { [weak self] uiState in self?.uiState = uiState }
-        _ = holder?.actionWatcher.observe(onEach: onAction)
+    }
+
+    func followActions(_ isFollowing: Bool) {
+        actionWatch?.cancel()
+        actionWatch = isFollowing ? holder?.actionWatcher.observe(onEach: onAction) : nil
     }
 
     deinit {
