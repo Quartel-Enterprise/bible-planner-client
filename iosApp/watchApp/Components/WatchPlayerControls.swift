@@ -85,7 +85,7 @@ extension View {
     }
 
     /// watchOS 10 doesn't tell when a scroll ends, so there the crown keeps scrolling until the player opens again.
-    @ViewBuilder fileprivate func onScrollEnd(_ action: @escaping () -> Void) -> some View {
+    @ViewBuilder func onScrollEnd(_ action: @escaping () -> Void) -> some View {
         if #available(watchOS 11, *) {
             onScrollPhaseChange { _, phase in
                 if phase == .idle { action() }

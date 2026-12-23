@@ -295,9 +295,22 @@ class WatchListeningPresenter internal constructor(
                 isRead = true,
                 source = SOURCE_VALUE,
             )
-            if (isDayCompleted) actionChannel.send(WatchListeningUiAction.ShowDayComplete(day))
+            if (isDayCompleted) {
+                actionChannel.send(
+                    WatchListeningUiAction.ShowDayComplete(
+                        day = day,
+                        hasMoreToPlay = hasMoreToPlay(),
+                    ),
+                )
+            }
             leaveFinishedChapter()
         }
+    }
+
+    private fun hasMoreToPlay(): Boolean {
+        val status = controller.state.value.session
+            ?.status ?: return false
+        return status != ListeningStatusModel.FINISHED && status != ListeningStatusModel.NEXT_LOCKED
     }
 
     // Why: with nothing else to play there is no player to go back to.
