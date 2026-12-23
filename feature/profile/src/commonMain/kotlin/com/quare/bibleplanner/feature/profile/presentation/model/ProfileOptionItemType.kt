@@ -21,4 +21,5 @@ enum class ProfileOptionItemType {
     CHECK_FOR_UPDATE,
     ANNOTATIONS,
     GET_MOBILE_APP,
+    CONNECT_WATCH,
 }

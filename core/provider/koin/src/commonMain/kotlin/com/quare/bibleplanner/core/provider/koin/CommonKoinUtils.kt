@@ -40,6 +40,7 @@ import com.quare.bibleplanner.core.user.di.userModule
 import com.quare.bibleplanner.core.utils.di.utilsModule
 import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
 import com.quare.bibleplanner.core.verseannotations.di.verseAnnotationsModule
+import com.quare.bibleplanner.core.watchlink.di.watchLinkModule
 import com.quare.bibleplanner.feature.accountdetails.di.accountDetailsModule
 import com.quare.bibleplanner.feature.addnotesfreewarning.di.addNotesFreeWarningModule
 import com.quare.bibleplanner.feature.applanguage.di.appLanguageModule
@@ -49,6 +50,7 @@ import com.quare.bibleplanner.feature.books.di.featureBooksModule
 import com.quare.bibleplanner.feature.chapterstudy.di.featureChapterStudyModule
 import com.quare.bibleplanner.feature.chat.di.chatModule
 import com.quare.bibleplanner.feature.congrats.di.congratsModule
+import com.quare.bibleplanner.feature.connectwatch.di.connectWatchModule
 import com.quare.bibleplanner.feature.contactsupport.di.contactSupportModule
 import com.quare.bibleplanner.feature.day.di.dayModule
 import com.quare.bibleplanner.feature.dayreadingcomplete.di.dayReadingCompleteModule
@@ -127,6 +129,7 @@ object CommonKoinUtils {
         chatModule,
         deleteProgressModule,
         deleteAccountModule,
+        connectWatchModule,
         deleteVersionModule,
         deleteNotesModule,
         addNotesFreeWarningModule,
@@ -151,6 +154,7 @@ object CommonKoinUtils {
         subscriptionDetailsModule,
         accountDetailsModule,
         devicesModule,
+        watchLinkModule,
         installAttributionModule,
         profileModule,
         editProfileModule,

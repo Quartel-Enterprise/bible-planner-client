@@ -23,6 +23,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(ChapterStudyNavRoute::class, ChapterStudyNavRoute.serializer())
             subclass(ChatNavRoute::class, ChatNavRoute.serializer())
             subclass(CongratsNavRoute::class, CongratsNavRoute.serializer())
+            subclass(ConnectWatchNavRoute::class, ConnectWatchNavRoute.serializer())
             subclass(ContactSupportNavRoute::class, ContactSupportNavRoute.serializer())
             subclass(CropPhotoNavRoute::class, CropPhotoNavRoute.serializer())
             subclass(DayNavRoute::class, DayNavRoute.serializer())

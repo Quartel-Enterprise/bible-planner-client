@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -164,6 +165,8 @@ class ProfileViewModel internal constructor(
                     ProfileOptionItemType.ANNOTATIONS -> goToRoute(AnnotationsNavRoute)
 
                     ProfileOptionItemType.GET_MOBILE_APP -> goToRoute(MobileAppNavRoute)
+
+                    ProfileOptionItemType.CONNECT_WATCH -> goToRoute(ConnectWatchNavRoute)
                 }
             }
 

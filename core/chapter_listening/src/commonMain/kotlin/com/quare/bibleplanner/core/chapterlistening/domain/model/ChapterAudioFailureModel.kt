@@ -5,5 +5,6 @@ enum class ChapterAudioFailureModel {
     NOT_SIGNED_IN,
     VERSION_NOT_ENABLED,
     BUDGET_REACHED,
+    LIMIT_REACHED,
     UNAVAILABLE,
 }

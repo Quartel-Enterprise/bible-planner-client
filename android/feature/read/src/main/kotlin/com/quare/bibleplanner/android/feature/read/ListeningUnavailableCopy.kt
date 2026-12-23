@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,6 +56,14 @@ internal fun ListeningStatusModel.toUnavailableCopy(): ListeningUnavailableCopy?
         icon = Icons.Rounded.Schedule,
         title = R.string.read_listening_narration_paused_title,
         body = R.string.read_listening_narration_paused_body,
+        action = null,
+    )
+
+    // Why: retrying can't help until the free chapter comes back, so there is no action.
+    ListeningStatusModel.LIMIT_REACHED -> ListeningUnavailableCopy(
+        icon = Icons.Rounded.Lock,
+        title = R.string.read_listening_limit_reached_title,
+        body = R.string.read_listening_limit_reached_body,
         action = null,
     )
 

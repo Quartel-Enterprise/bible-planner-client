@@ -1,7 +1,7 @@
+import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -23,24 +23,6 @@ val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
  * core/provider/ads).
  */
 val admobAppId = "ca-app-pub-9748272108340789~1160645135"
-
-/*
- * The one App Check debug token every debug build sends (docs/getting-started.md), so a new emulator needs no new
- * registration: APP_CHECK_DEBUG_TOKEN from the environment, else from local.properties, where the Apple apps read it
- * too. Empty without it, and the debug provider then makes a token per install.
- */
-val appCheckDebugTokenKey = "APP_CHECK_DEBUG_TOKEN"
-val appCheckDebugToken: String = providers
-    .environmentVariable(appCheckDebugTokenKey)
-    // Why: an empty variable (a CI secret a fork doesn't get) falls back to local.properties, as on the Apple apps.
-    .filter { token -> token.isNotBlank() }
-    .orElse(
-        providers
-            .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
-            .asText
-            .map { text -> Properties().apply { load(text.reader()) }.getProperty(appCheckDebugTokenKey).orEmpty() },
-    ).getOrElse("")
-    .trim()
 
 /*
  * The end-to-end flows on the native root (src/androidTest) are named with backticked sentences, and D8 accepts a
@@ -125,7 +107,7 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            resValue("string", "app_check_debug_token", appCheckDebugToken)
+            resValue("string", "app_check_debug_token", loadAppCheckDebugToken())
         }
         getByName("release") {
             isMinifyEnabled = true

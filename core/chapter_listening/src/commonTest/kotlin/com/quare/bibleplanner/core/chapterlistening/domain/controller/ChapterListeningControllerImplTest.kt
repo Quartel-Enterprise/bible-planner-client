@@ -242,6 +242,7 @@ internal class ChapterListeningControllerImplTest {
             ChapterAudioFailureModel.NOT_SIGNED_IN to ListeningStatusModel.NEEDS_SIGN_IN,
             ChapterAudioFailureModel.VERSION_NOT_ENABLED to ListeningStatusModel.VERSION_UNAVAILABLE,
             ChapterAudioFailureModel.BUDGET_REACHED to ListeningStatusModel.NARRATION_PAUSED,
+            ChapterAudioFailureModel.LIMIT_REACHED to ListeningStatusModel.LIMIT_REACHED,
             ChapterAudioFailureModel.UNAVAILABLE to ListeningStatusModel.AUDIO_UNAVAILABLE,
         )
         prepareScenario()
@@ -266,6 +267,25 @@ internal class ChapterListeningControllerImplTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(failure = ChapterAudioFailureModel.NO_CONNECTION)
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            audioRepository.failure = null
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(ListeningStatusModel.PLAYING, session?.status)
+            assertEquals(1, audioPlayer.plays.size)
+        }
+
+    @Test
+    fun `GIVEN a chapter the server refused for the daily limit WHEN playing again THEN loads and plays the chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(failure = ChapterAudioFailureModel.LIMIT_REACHED)
             controller.startChapter(
                 chapter = genesisOne,
                 shouldForceCanonOrder = false,

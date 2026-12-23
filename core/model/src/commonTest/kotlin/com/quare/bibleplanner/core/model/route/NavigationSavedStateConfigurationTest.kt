@@ -46,6 +46,7 @@ internal class NavigationSavedStateConfigurationTest {
             chapterNumber = 3,
         ),
         CongratsNavRoute,
+        ConnectWatchNavRoute,
         ContactSupportNavRoute,
         DayNavRoute(
             dayNumber = 1,

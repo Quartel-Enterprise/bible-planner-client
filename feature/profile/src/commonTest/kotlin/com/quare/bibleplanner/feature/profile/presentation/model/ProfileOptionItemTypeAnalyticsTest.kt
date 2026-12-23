@@ -28,6 +28,7 @@ internal class ProfileOptionItemTypeAnalyticsTest {
             ProfileOptionItemType.CHECK_FOR_UPDATE to "check_for_update",
             ProfileOptionItemType.ANNOTATIONS to "annotations",
             ProfileOptionItemType.GET_MOBILE_APP to "get_mobile_app",
+            ProfileOptionItemType.CONNECT_WATCH to "connect_watch",
         )
 
         // When

@@ -19,8 +19,9 @@ The player opens a chapter whose audio is neither cached on the device nor retur
 | `mode` | string | `chapter` | `chapter` or `day_reading`, as in [chapter_listening_started](chapter_listening_started.md) |
 | `book_id` | string | `gen` | Book of the chapter, lowercased `BookId` |
 | `chapter_number` | int | `3` | Chapter number |
-| `reason` | string | `no_connection` | `no_connection` (offline and not cached), `not_signed_in` (the session expired), `version_not_enabled` (the version is outside `listening_cloud_versions`), `budget_reached` (the chapter has no audio yet and this month's generation budget is spent), `unavailable` (the generation or the download failed), `no_verses` (the audio has none of the segment's verses), `playback_failed` (the player could not play the file) |
+| `reason` | string | `no_connection` | `no_connection` (offline and not cached), `not_signed_in` (the session expired), `version_not_enabled` (the version is outside `listening_cloud_versions`), `budget_reached` (the chapter has no audio yet and this month's generation budget is spent), `limit_reached` (the server refused a free user who already listened to every chapter it allows), `unavailable` (the generation or the download failed), `no_verses` (the audio has none of the segment's verses), `playback_failed` (the player could not play the file) |
 
 ## Notes
 
 - `budget_reached` counts the people the monthly cap (`chapter_audio_monthly_budget_usd`) turned away; a steady stream of it means the cap is too low.
+- `limit_reached` counts free users the app's own gate let through and the server refused (a second device, a reinstall). The server is more lenient than the app: it allows three days' chapters per rolling 24 hours.
