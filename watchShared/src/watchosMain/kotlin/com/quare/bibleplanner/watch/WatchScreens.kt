@@ -129,7 +129,11 @@ object WatchScreens {
     }
 
     @Throws(Exception::class)
-    fun createEpisodeList(): WatchPresenterHolder<WatchEpisodeListPresenter, WatchEpisodeListUiState, WatchEpisodeListUiAction> {
+    fun createEpisodeList(): WatchPresenterHolder<
+        WatchEpisodeListPresenter,
+        WatchEpisodeListUiState,
+        WatchEpisodeListUiAction,
+    > {
         val coroutineScope = createScreenScope()
         val presenter = koin.get<WatchEpisodeListPresenter> { parametersOf(coroutineScope) }
         return WatchPresenterHolder(
