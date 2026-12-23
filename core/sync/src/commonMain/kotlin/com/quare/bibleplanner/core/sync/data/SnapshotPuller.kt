@@ -16,8 +16,12 @@ internal class SnapshotPuller(
 ) {
     private val logger = Logger.withTag(LOG_TAG)
 
-    // Why: returns whether every dataset landed, so the first sync after a sign-in knows it is over.
-    suspend fun fetchAndApplyAll(): Boolean {
+    /*
+     * Why: returns whether every dataset landed, so the first sync after a sign-in knows it is over. A fetch made
+     * without the session gets empty lists instead of an error, and applying them would delete the devices and promote
+     * the provisional preferences over the server's, so an untrusted fetch is dropped before anything is applied.
+     */
+    suspend fun fetchAndApplyAll(isFetchTrusted: () -> Boolean = { true }): Boolean {
         val start = TimeSource.Monotonic.markNow()
         val fetchedSnapshots = coroutineScope {
             synchronizers
@@ -26,6 +30,14 @@ internal class SnapshotPuller(
                 }.awaitAll()
         }
         val fetchDuration = start.elapsedNow()
+        if (!isFetchTrusted()) {
+            logger.w { "Dropped ${synchronizers.size} snapshots fetched without the session" }
+            trackEvent(
+                name = AnalyticsEventNames.SYNC_FAILED,
+                params = emptyMap(),
+            )
+            return false
+        }
         var hasFailure = false
         fetchedSnapshots.forEach { fetchedSnapshot ->
             suspendRunCatching { runFailingOnTimeout(fetchedSnapshot.getOrThrow()::apply) }

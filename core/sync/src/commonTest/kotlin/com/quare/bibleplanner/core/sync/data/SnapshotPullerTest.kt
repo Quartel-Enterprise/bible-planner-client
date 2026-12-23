@@ -264,6 +264,24 @@ internal class SnapshotPullerTest {
         assertTrue(isComplete)
     }
 
+    @Test
+    fun `GIVEN a fetch the caller does not trust WHEN pulling THEN applies nothing and tracks a single sync_failed`() =
+        runTest {
+            // Given
+            prepareScenario(
+                FakeSynchronizer(name = "first"),
+                FakeSynchronizer(name = "second"),
+            )
+
+            // When
+            val isComplete = puller.fetchAndApplyAll(isFetchTrusted = { false })
+
+            // Then
+            assertFalse(isComplete)
+            assertEquals(emptyList(), appliedNames)
+            assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
+        }
+
     // A timeout is a cancellation, so it doesn't fail the way another error of the dataset does.
     @Test
     fun `GIVEN a fetch that times out WHEN pulling THEN applies the rest and tracks a single sync_failed`() = runTest {
