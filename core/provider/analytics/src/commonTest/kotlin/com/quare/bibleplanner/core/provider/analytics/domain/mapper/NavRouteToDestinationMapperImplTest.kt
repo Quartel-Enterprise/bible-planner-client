@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -159,6 +160,7 @@ class NavRouteToDestinationMapperImplTest {
             ReleaseNotesNavRoute to ("release_notes" to DestinationType.SCREEN),
             AnnotationsNavRoute to ("annotations" to DestinationType.SCREEN),
             SubscriptionDetailsNavRoute to ("subscription_details" to DestinationType.RESPONSIVE),
+            ConnectWatchNavRoute to ("connect_watch" to DestinationType.RESPONSIVE),
             ThemeNavRoute to ("theme_selection" to DestinationType.RESPONSIVE),
         )
 
