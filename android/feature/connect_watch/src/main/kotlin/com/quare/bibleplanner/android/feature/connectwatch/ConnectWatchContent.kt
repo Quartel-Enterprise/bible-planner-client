@@ -55,7 +55,7 @@ internal fun ConnectWatchContent(
         val isError = message != null && uiState.status != ConnectWatchStatus.OFFLINE
         WatchCodeField(
             textFieldState = codeFieldState.textFieldState,
-            isEnabled = !uiState.isBusy,
+            isReadOnly = uiState.isBusy,
             errorMessage = message?.takeIf { isError }?.let { safeMessage -> stringResource(safeMessage) },
             onConnect = onConnect,
         )

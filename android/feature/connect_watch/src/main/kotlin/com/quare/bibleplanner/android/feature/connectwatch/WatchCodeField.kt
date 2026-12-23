@@ -61,7 +61,7 @@ private val hiddenSelectionColors = TextSelectionColors(
 @Composable
 internal fun WatchCodeField(
     textFieldState: TextFieldState,
-    isEnabled: Boolean,
+    isReadOnly: Boolean,
     errorMessage: String?,
     onConnect: () -> Unit,
 ) {
@@ -83,7 +83,8 @@ internal fun WatchCodeField(
                     contentDescription = label
                     errorMessage?.let { safeErrorMessage -> error(safeErrorMessage) }
                 },
-            enabled = isEnabled,
+            // Why: not disabled, which would take the focus, and the keyboard a refused code needs right back.
+            readOnly = isReadOnly,
             inputTransformation = WatchCodeInputTransformation,
             textStyle = hiddenTextStyle,
             cursorBrush = hiddenCursorBrush,
