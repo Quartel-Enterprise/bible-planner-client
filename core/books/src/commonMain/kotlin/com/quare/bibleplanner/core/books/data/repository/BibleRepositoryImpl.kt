@@ -121,16 +121,20 @@ internal class BibleRepositoryImpl(
      * offline, so the pick doesn't wait for it: it counts as the account's until nobody turns out to be signed in.
      */
     override suspend fun setSelectedVersionId(id: String) {
-        val pickedAt = currentTimestampProvider.getCurrentTimestamp()
-        withContext(NonCancellable) {
-            // Why: two quick picks interleaving would leave one version selected and the other one synced.
+        val pickedAt = withContext(NonCancellable) {
+            /*
+             * Why: two quick picks interleaving would leave one version selected and the other one synced. The time is
+             * read under the lock too, so the pick written last is also the newest for Last-Write-Wins.
+             */
             selectionMutex.withLock {
+                val lockedPickedAt = currentTimestampProvider.getCurrentTimestamp()
                 syncedPreferenceDao.setLocal(
                     key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
                     value = id,
-                    updatedAt = pickedAt,
+                    updatedAt = lockedPickedAt,
                 )
                 writeSelectedVersionId(id)
+                lockedPickedAt
             }
         }
         applicationScope.launch {
