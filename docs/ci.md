@@ -14,8 +14,9 @@ repository's 10 GB cache budget:
   [Tests off the pull request path](#tests-off-the-pull-request-path)); on a pull request they now
   only read.
 - **`GRADLE_CACHE_READ_ONLY=true`** never writes, even on `main`. It is for jobs that barely use
-  Gradle (`module-graph`) or that aren't on the critical path (`watchos`, which compiles
-  [the Apple Watch app](architecture/watchos-app.md)'s Kotlin on Linux): their entries would take
+  Gradle (`module-graph`) or that are expected to end before the longest one (`watchos`, which
+  compiles [the Apple Watch app](architecture/watchos-app.md)'s Kotlin from scratch on Linux, on every
+  pull request; give it an entry on `main` if it becomes the job they wait for): their entries would take
   up the budget, and since setup-gradle falls back to the most recent entry of any job, another
   job could restore one of them instead of a useful one.
 

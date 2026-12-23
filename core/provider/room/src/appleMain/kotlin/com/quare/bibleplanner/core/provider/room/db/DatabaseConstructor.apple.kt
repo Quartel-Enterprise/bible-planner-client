@@ -9,7 +9,8 @@ import platform.Foundation.NSDocumentDirectory
 
 /*
  * Why: in Documents on every Apple device. The Mac app has the iOS app's bundle id, so on an Apple silicon Mac it takes
- * over the sandbox container of the iPhone and iPad app, and opens the database that app left there.
+ * over the sandbox container of the iPhone and iPad app, and opens the database that app left there. The sandbox makes
+ * Documents the container's own, not the user's.
  */
 fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> = Room
     .databaseBuilder<AppDatabase>(
