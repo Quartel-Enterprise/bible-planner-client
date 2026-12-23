@@ -30,7 +30,7 @@ import org.koin.mp.KoinPlatform
  * "login_warning", "login_sync_nudge", "paywall", "paywall_teaser", "congrats", "subscription_details",
  * "account_details", "rename_device", "edit_profile", "edit_name", "edit_photo_source", "expanded_photo",
  * "crop_photo", "logout", "delete_account", "delete_all_progress", "share_verse", "share_verse_image",
- * "listening_player", or "unsupported" for a route the web doesn't draw yet. The route's arguments come in the field
+ * "listening_player", "connect_watch", or "unsupported" for a route the web doesn't draw yet. The route's arguments come in the field
  * named after its kind, null for the other kinds.
  */
 class JsRoute internal constructor(

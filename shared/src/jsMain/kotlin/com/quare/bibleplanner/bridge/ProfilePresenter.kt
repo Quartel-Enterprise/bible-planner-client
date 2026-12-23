@@ -31,6 +31,7 @@ class JsProfileState internal constructor(
     val bibleDownloadProgress: Double?,
     val isPlanStartDateLoading: Boolean,
     val planStartDate: String?,
+    val isConnectWatchRowVisible: Boolean,
     val studySuggestion: String?,
     val annotations: JsAnnotationsSummary?,
     val currentDate: String,

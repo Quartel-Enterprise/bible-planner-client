@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -154,6 +154,17 @@ describe('ProfileContent', () => {
         fireEvent.click(row)
         expect(events.handleItemClick).toHaveBeenLastCalledWith(type)
       }
+    })
+
+    it('offers connecting a watch only where the state shows the row', () => {
+      const events = renderContent(aProfile({ isConnectWatchRowVisible: true }))
+
+      fireEvent.click(within(section('Preferences')).getByRole('button', { name: 'Connect watch' }))
+
+      expect(events.handleItemClick).toHaveBeenCalledExactlyOnceWith('CONNECT_WATCH')
+      cleanup()
+      renderContent(aProfile({ isConnectWatchRowVisible: false }))
+      expect(screen.queryByRole('button', { name: 'Connect watch' })).toBeNull()
     })
 
     it('shows placeholders, not values, while the preferences load', () => {
