@@ -21,6 +21,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InstallAttributionRepositoryImplTest {
@@ -87,6 +88,33 @@ class InstallAttributionRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `GIVEN a fresh install WHEN reading the install referrer THEN there is none`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val referrer = repository.getInstallReferrer()
+
+        // Then
+        assertNull(referrer)
+    }
+
+    @Test
+    fun `GIVEN a fresh install WHEN saving the install referrer THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.saveInstallReferrer(REFERRER)
+
+        // Then
+        assertEquals(
+            expected = REFERRER,
+            actual = repository.getInstallReferrer(),
+        )
+    }
+
     private fun prepareScenario() {
         requestedBodies = mutableListOf()
         val client = createSupabaseClient(
@@ -114,5 +142,9 @@ class InstallAttributionRepositoryImplTest {
                 json = Json,
             ),
         )
+    }
+
+    private companion object {
+        const val REFERRER = "utm_source=download_page&utm_medium=referral&utm_campaign=getsemani-folder"
     }
 }

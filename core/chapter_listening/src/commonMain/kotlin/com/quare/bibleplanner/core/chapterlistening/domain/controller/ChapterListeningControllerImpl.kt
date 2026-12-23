@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.createListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toPlaybackFailed
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toReaderSession
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toSleepTimerModel
-import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toWholeChapterSegment
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.withCurrentWord
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
@@ -19,6 +18,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -103,8 +103,8 @@ internal class ChapterListeningControllerImpl(
         }
     }
 
-    override fun startChapter(
-        chapter: ChapterLocationModel,
+    override fun startSegment(
+        segment: ListeningSegmentModel,
         shouldForceCanonOrder: Boolean,
     ) {
         claimAudioFocus()
@@ -113,7 +113,7 @@ internal class ChapterListeningControllerImpl(
                 session = createListeningSession(
                     mode = ListeningModeModel.CHAPTER,
                     day = null,
-                    segment = chapter.toWholeChapterSegment(),
+                    segment = segment,
                     bibleVersionId = getSelectedVersionIdFlow().first(),
                     shouldForceCanonOrder = shouldForceCanonOrder,
                 ),

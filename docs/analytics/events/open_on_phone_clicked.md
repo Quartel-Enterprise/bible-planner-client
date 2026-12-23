@@ -12,12 +12,13 @@ The user taps Open on phone or Install on phone on the watch.
 
 - `core/watch/.../presentation/connect/WatchConnectPresenter.kt` — `WatchConnectUiEvent.OnLogInOnPhoneClick` (`destination=login`) and `OnInstallOnPhoneClick` (`destination=store`)
 - `core/watch/.../presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnOpenOnPhoneClick` (`destination=plans`)
+- `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `WatchListeningUiEvent.OnOpenOnPhoneClick` (`destination=pro`), once the free chapter of the day is used
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `destination` | string | `plans` | `login` \| `plans` \| `store` |
+| `destination` | string | `plans` | `login` \| `plans` \| `pro` \| `store` |
 
 ## Notes
 

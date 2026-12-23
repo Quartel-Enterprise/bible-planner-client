@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.prostatus.domain.usecase.IsProUserUseCase
+import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.data.browser.SystemBrowserUrlOpener
 import com.quare.bibleplanner.core.provider.billing.data.catalog.createWebSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfigProvider
@@ -38,9 +40,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBil
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUseCaseImpl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserDesktopUseCase
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus

@@ -16,6 +16,7 @@ enum class PaywallEntrySource {
     SHARE_IMAGE,
     EPISODES,
     SUBSCRIPTION_DETAILS,
+    WATCH,
     ;
 
     val key: String

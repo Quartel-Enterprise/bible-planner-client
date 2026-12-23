@@ -141,6 +141,24 @@ Nothing has to be configured in the dashboard for it. The impression carries `pa
 and no offering, which makes the SDK attribute it to the current offering — the one
 `GetOfferingsResultMobileUseCase` always reads.
 
+## 8. Subscribers per campaign
+
+To compare how many subscribers each channel code of the download page (`?c=<code>`) brought, on Android the app
+sends the campaign of its install to RevenueCat: Google Play hands it the store link's referrer, `GetInstallCampaign`
+keeps it on the device (Google Play forgets it after 90 days), and `SyncBillingUserIdUseCase` sets it on every billing
+identity change, `utm_source` as `$mediaSource` and `utm_campaign` as `$campaign`. An organic install has no campaign
+and sends nothing. RevenueCat keeps the first campaign a customer gets.
+
+- **Android:** RevenueCat > **Charts > Conversion to Paying**, segment by **Attribution campaign** and set **Conversion
+  Timeframe** to **Unbounded** (the default, 7 days, leaves out who subscribes later). The customers themselves are
+  under **Audiences**, with the filter **Campaign**.
+- **iPhone:** the App Store never tells the app the campaign, so RevenueCat can't know it. App Store Connect does:
+  **Analytics > Metrics**, a sales or subscriptions metric, **Add Filter > Campaign**. Apple hides a metric under 5
+  in the period.
+
+The two have to be added up by hand. On Android, only people who open a version of the app that sends the campaign
+are counted: a new install, or one of up to 90 days before that updates.
+
 ## Troubleshooting
 - **Warning in Build Output**: If you see `⚠️ REVENUECAT_API_KEY not found...` or  `⚠️ REVENUECAT_PRO_KEY not found...`, ensure the key name matches exactly and the file is saved.
 - **Paywall Fails to Load**: Verify your key is correct and that you have configured **Offerings** in the RevenueCat dashboard.

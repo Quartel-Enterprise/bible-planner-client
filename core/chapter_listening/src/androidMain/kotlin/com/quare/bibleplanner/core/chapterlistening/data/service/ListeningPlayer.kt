@@ -165,12 +165,19 @@ internal class ListeningPlayer(
             playWhenReady: Boolean,
             reason: Int,
         ) {
-            if (!playWhenReady && reason == PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
-                events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
-            }
+            val isFocusLost = !playWhenReady && reason == PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+            // Why: with the output already gone while paused, play changes no suppression reason to hear about below.
+            val isPlayedWithoutOutput = playWhenReady &&
+                exoPlayer.playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_UNSUITABLE_AUDIO_OUTPUT
+            if (isFocusLost || isPlayedWithoutOutput) events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
         }
 
         override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            // Why: on a watch whose headphones left, the chapter waits for the person instead of playing on by itself.
+            if (playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_UNSUITABLE_AUDIO_OUTPUT) {
+                events.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
+                return
+            }
             val isTransient = playbackSuppressionReason == PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
             if (isTransient == isTransientlySuppressed) return
             isTransientlySuppressed = isTransient

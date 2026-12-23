@@ -305,7 +305,7 @@ merges without that job when all of this holds
   | Waited for | On a change to |
   |---|---|
   | `macos-app` | A `macosMain`, `macosTest`, `macosArm64Main` or `macosArm64Test` source set, `iosApp/macosApp/`, and what only its tests run: an `appleTest` source set and the `appleMain` of `:core:image` and `:core:provider:billing` |
-  | `xcode-build` | An `iosMain`, `iosArm64Main` or `iosSimulatorArm64Main` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
+  | `xcode-build` | An `iosMain`, `iosArm64Main`, `iosSimulatorArm64Main` or `iosAndWatchosMain` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
   | The one whose app compiles them | The lines of a Swift file under an `#if os(…)` |
   | Both | `ios-app.yml`, its actions (`.github/actions/gradle/`, `.github/actions/select-xcode/`) and its scripts, `iosApp/iosApp.xcodeproj/`, what configures the Gradle build (`build-logic/`, `gradle/`, every `*.gradle.kts`, `gradle.properties`, `gradlew`), an `expect`, and an `#if` that comes or goes in a Swift file |
 

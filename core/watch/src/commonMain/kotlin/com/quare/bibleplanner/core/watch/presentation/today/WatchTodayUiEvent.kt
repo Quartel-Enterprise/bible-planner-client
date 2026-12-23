@@ -14,6 +14,12 @@ sealed interface WatchTodayUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.DAY_CARD_CLICKED)
     }
 
+    data object OnListenClick : WatchTodayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
+        )
+    }
+
     data object OnReadAheadClick : WatchTodayUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,

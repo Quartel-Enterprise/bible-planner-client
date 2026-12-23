@@ -28,6 +28,7 @@ kotlin {
             api(libs.kotlinx.coroutines.test)
             api(libs.androidx.lifecycle.viewmodel)
             implementation(projects.core.date)
+            implementation(projects.core.installAttribution)
             implementation(projects.core.provider.dataStore)
 
             implementation(libs.ktor.client.mock)

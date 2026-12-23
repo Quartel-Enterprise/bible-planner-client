@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.installattribution.domain.model.InstallSource
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -20,13 +22,22 @@ internal class AndroidInstallSourceReader(
     private val context: Context,
 ) {
     private val referrerTimeout: Duration = 10.seconds
+    private val referrerMutex = Mutex()
+    private var cachedReferrer: String? = null
 
     suspend fun read(): InstallSource = withContext(Dispatchers.IO) {
         InstallSource(
             platform = PLATFORM_ANDROID,
-            referrer = readInstallReferrer(),
+            referrer = readReferrer(),
             advertisingId = readAdvertisingId(),
         )
+    }
+
+    // Why: the referrer never changes while the app runs, so Google Play is asked again only until it answers.
+    suspend fun readReferrer(): String? = withContext(Dispatchers.IO) {
+        referrerMutex.withLock {
+            cachedReferrer ?: readInstallReferrer().also { referrer -> cachedReferrer = referrer }
+        }
     }
 
     private suspend fun readInstallReferrer(): String? {

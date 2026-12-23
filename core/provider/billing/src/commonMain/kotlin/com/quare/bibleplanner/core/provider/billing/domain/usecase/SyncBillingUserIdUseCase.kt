@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.installattribution.domain.usecase.GetInstallCampaign
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.GetAppInstanceId
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
 import kotlinx.coroutines.flow.collectLatest
@@ -7,6 +8,7 @@ import kotlinx.coroutines.flow.collectLatest
 internal class SyncBillingUserIdUseCase(
     private val observeSettledUserId: ObserveSettledUserId,
     private val getAppInstanceId: GetAppInstanceId,
+    private val getInstallCampaign: GetInstallCampaign,
     private val billingUserAccount: BillingUserAccount,
 ) : SyncBillingUserId {
     override suspend fun invoke() {
@@ -18,6 +20,8 @@ internal class SyncBillingUserIdUseCase(
                 billingUserAccount.logOut()
             }
             billingUserAccount.setFirebaseAppInstanceId(getAppInstanceId())
+            // Why: last, since the first read asks Google Play and may take seconds.
+            getInstallCampaign()?.let(billingUserAccount::setInstallCampaign)
         }
     }
 }

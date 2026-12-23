@@ -5,5 +5,6 @@ enum class PhoneDestination(
 ) {
     LOGIN(analyticsValue = "login"),
     PLANS(analyticsValue = "plans"),
+    PRO(analyticsValue = "pro"),
     STORE(analyticsValue = "store"),
 }
