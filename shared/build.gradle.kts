@@ -136,6 +136,8 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(projects.core.notification)
+            // Why: whether the phone is signed in, for "Open on phone" on the watch.
+            implementation(projects.core.user)
             implementation(projects.core.watchLink)
             implementation(libs.androidx.activity.compose)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
