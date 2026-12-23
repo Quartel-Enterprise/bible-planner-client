@@ -47,5 +47,9 @@ kotlin {
             implementation(projects.core.plan.testing)
             implementation(projects.core.provider.dataStore.testing)
         }
+        jvmTest.dependencies {
+            // The DAOs behind UpdateDayReadStatusUseCase, which has no interface to fake
+            implementation(projects.core.provider.room)
+        }
     }
 }
