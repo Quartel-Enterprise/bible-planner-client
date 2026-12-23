@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.core.provider.platform.di
 
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestInAppReview
+import com.quare.bibleplanner.core.provider.platform.notification.GetNotificationPermissionStatus
 import com.quare.bibleplanner.core.provider.platform.notification.JvmNotificationPermissionRequester
 import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionRequester
+import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionStatus
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.bind
@@ -14,4 +16,5 @@ internal actual val platformReviewModule: Module = module {
 
 internal actual val platformNotificationPermissionModule: Module = module {
     factoryOf(::JvmNotificationPermissionRequester).bind<NotificationPermissionRequester>()
+    factory { GetNotificationPermissionStatus { NotificationPermissionStatus.BLOCKED } }
 }

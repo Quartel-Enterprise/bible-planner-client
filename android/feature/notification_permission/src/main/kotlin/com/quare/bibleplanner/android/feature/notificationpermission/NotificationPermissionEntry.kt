@@ -1,12 +1,8 @@
 package com.quare.bibleplanner.android.feature.notificationpermission
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +15,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.DialogSceneStrategy
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
+import com.quare.bibleplanner.android.designsystem.action.openNotificationSettings
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import com.quare.bibleplanner.feature.notificationpermission.presentation.model.NotificationPermissionUiAction
@@ -91,32 +88,7 @@ private fun NotificationPermissionUiActionCollector(
     ActionCollector(uiActionFlow) { uiAction ->
         when (uiAction) {
             NotificationPermissionUiAction.RequestSystemPermission -> permissionLauncher()
-            NotificationPermissionUiAction.OpenNotificationSettings -> openNotificationSettings(context)
-        }
-    }
-}
-
-private fun openNotificationSettings(context: Context) {
-    val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    }
-    val appDetails = Intent(
-        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.fromParts("package", context.packageName, null),
-    )
-    // Why: some OEM builds and work profiles have no app notification settings screen, or neither screen.
-    context.startFirstAvailableActivity(notificationSettings, appDetails)
-}
-
-private fun Context.startFirstAvailableActivity(vararg intents: Intent) {
-    for (intent in intents) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            continue
-        } catch (_: SecurityException) {
-            continue
+            NotificationPermissionUiAction.OpenNotificationSettings -> context.openNotificationSettings()
         }
     }
 }

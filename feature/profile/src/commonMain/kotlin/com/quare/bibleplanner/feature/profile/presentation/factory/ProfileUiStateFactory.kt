@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.isMobile
 import com.quare.bibleplanner.core.provider.platform.isMobileAppOffered
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveActiveReadingReminder
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveAnnotatedPassages
@@ -65,6 +66,7 @@ internal class ProfileUiStateFactory(
     private val getSelectedVersionDownloadedChapters: GetSelectedVersionDownloadedChaptersFlowUseCase,
     private val getSelectedBible: GetSelectedBibleFlowUseCase,
     private val getAppLanguageFlow: GetAppLanguageFlow,
+    private val observeActiveReadingReminder: ObserveActiveReadingReminder,
     private val observeStudySuggestionSettings: ObserveStudySuggestionSettings,
     private val getSelectedVersionId: GetSelectedVersionIdFlow,
     private val observeAnnotatedPassages: ObserveAnnotatedPassages,
@@ -86,6 +88,8 @@ internal class ProfileUiStateFactory(
         bibleVersionName = Loadable.Loading,
         bibleDownloadProgress = Loadable.Loading,
         planStartDate = Loadable.Loading,
+        readingReminder = Loadable.Loading,
+        isReadingReminderRowVisible = platform == Platform.Android,
         studySuggestion = Loadable.Loading,
         annotationsSummary = Loadable.Loading,
         currentDate = getCurrentDate(),
@@ -123,6 +127,9 @@ internal class ProfileUiStateFactory(
         },
         getPlanStartDate().map { startDate ->
             { state: ProfileUiState -> state.copy(planStartDate = startDate.toLoaded()) }
+        },
+        observeActiveReadingReminder().map { settings ->
+            { state: ProfileUiState -> state.copy(readingReminder = settings.toLoaded()) }
         },
         observeStudySuggestionSettings().map { settings ->
             { state: ProfileUiState -> state.copy(studySuggestion = settings.toLoaded()) }
