@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchDataUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccount
+import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccountUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
@@ -40,6 +42,7 @@ val watchModule = module {
     factoryOf(::TrackWatchScreenUseCase).bind<TrackWatchScreen>()
     factoryOf(::ClearWatchDataUseCase).bind<ClearWatchData>()
     factoryOf(::KeepWatchAccountUseCase).bind<KeepWatchAccount>()
+    factoryOf(::SyncConnectedAccountUseCase).bind<SyncConnectedAccount>()
     factoryOf(::EndRevokedWatchSessionUseCase).bind<EndRevokedWatchSession>()
     factoryOf(::WatchConnectPresenter)
     factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()

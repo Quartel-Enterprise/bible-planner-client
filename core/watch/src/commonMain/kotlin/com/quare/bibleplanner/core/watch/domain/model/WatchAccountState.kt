@@ -4,5 +4,11 @@ package com.quare.bibleplanner.core.watch.domain.model
 enum class WatchAccountState {
     NEVER_CONNECTED,
     CONNECTED,
+
+    // Why: the session vanished with nobody signing out. The data waits here for its account to connect again.
+    INTERRUPTED,
+
+    // Why: saved before the data is erased, so an erase that dies halfway goes on when the app starts again.
+    ENDING,
     ENDED,
 }
