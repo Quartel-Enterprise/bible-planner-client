@@ -48,6 +48,8 @@ internal class WatchosListeningMediaSession(
     }
 
     override fun update(nowPlaying: NowPlayingModel) {
+        // Why: a chapter still loading hasn't asked for the session yet, and its screen may close meanwhile.
+        if (nowPlaying.isPlaying) audioSession.hold()
         if (nowPlaying.isPlaying && !nowPlaying.isAudioLoaded) beginLoadingActivity() else endLoadingActivity()
         nowPlayingControls.update(nowPlaying)
     }
