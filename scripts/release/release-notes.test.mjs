@@ -624,6 +624,15 @@ describe("the release workflow", () => {
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
   });
 
+  test("refreshes the Play listing's screenshots only when a completed production rollout asks for them", () => {
+    const job = jobs["android-screenshots"];
+    assert.match(workflow, /\n      screenshots:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
+    assert.match(job, /needs: android-upload\n/);
+    const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(job)[1].split(" && ").sort();
+    assert.deepEqual(terms, ["!inputs.prerelease", "inputs.android", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'"]);
+    for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*android-screenshots/.test(text), false, name);
+  });
+
   test("sends a stable version's notes to the site once it is tagged, with nothing waiting on it", () => {
     const job = jobs["site-release-notes"];
     assert.match(job, /needs: \[plan, finalize\]/);
