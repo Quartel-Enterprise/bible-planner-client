@@ -23,7 +23,7 @@ struct WatchHomeView: View {
     var body: some View {
         NavigationStack(path: $openDays) {
             TabView(selection: $page) {
-                WatchTodayScreen(onOpenDay: open, onDayComplete: showCompleted)
+                WatchTodayScreen(isVisible: visibleScreen == .today, onOpenDay: open, onDayComplete: showCompleted)
                     .tag(Page.today)
                 WatchEpisodesView()
                     .tag(Page.episodes)
