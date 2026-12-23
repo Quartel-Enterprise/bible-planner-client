@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toUnloaded
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioVerseModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
@@ -321,6 +320,25 @@ internal class ListeningSegmentLoaderTest {
         }
 
     @Test
+    fun `GIVEN a play pending WHEN loading THEN asks for the audio as playback`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val session = createStoredSession(
+            segment = wholeChapter,
+            status = ListeningStatusModel.PREPARING,
+        )
+
+        // When
+        loader.load(
+            session = session,
+            leftSession = null,
+        )
+
+        // Then
+        assertEquals(listOf(genesisOne), audioRepository.playbackRequests)
+    }
+
+    @Test
     fun `GIVEN an interruption while loading WHEN loading THEN keeps it interrupted`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -604,7 +622,7 @@ internal class ListeningSegmentLoaderTest {
             scope = backgroundScope,
             chapterAudioRepository = audioRepository,
             findAdjacentSegment = FindAdjacentListeningSegmentUseCase { _, _, _ -> null },
-            getChapterListeningAccess = { ChapterListeningAccessModel.Open },
+            isChapterOpenOnDevice = { true },
         )
         playback = ListeningPlayback(
             scope = backgroundScope,

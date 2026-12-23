@@ -44,6 +44,7 @@ internal class ListeningSegmentLoader(
         val result = chapterAudioRepository.loadChapterAudio(
             bibleVersionId = session.bibleVersionId,
             chapter = session.segment.chapter,
+            isForPlayback = true,
         )
         // Why: checked only now, so a new revision of the left chapter doesn't compete with this download.
         leftSession?.let(cacheKeeper::refreshLeftChapter)
