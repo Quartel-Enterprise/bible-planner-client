@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.presentation.glance
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
@@ -37,6 +38,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
@@ -57,6 +59,7 @@ internal class WatchGlancePresenterTest {
 
     // Each schedule holds the marks already saved by then, which are the ones its sync can send.
     private lateinit var scheduledSyncs: MutableList<List<ReadStatusUpdate>>
+    private var staleSyncRequests = 0
     private lateinit var changes: List<Unit>
     private lateinit var presenter: WatchGlancePresenter
 
@@ -154,7 +157,67 @@ internal class WatchGlancePresenterTest {
         val state = presenter.loadUiState()
 
         // Then
-        assertEquals(WatchGlanceUiState.Connected(WatchTodayUiState.PlanDone(totalDays = 2)), state)
+        assertEquals(
+            WatchGlanceUiState.Connected(
+                WatchTodayUiState.PlanDone(
+                    totalDays = 2,
+                    queuedMarks = null,
+                ),
+            ),
+            state,
+        )
+    }
+
+    @Test
+    fun `GIVEN a connected account WHEN loading THEN asks once for a sync of stale data`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        presenter.loadUiState()
+
+        // Then
+        assertEquals(1, staleSyncRequests)
+    }
+
+    @Test
+    fun `GIVEN a session that could not be refreshed offline WHEN loading THEN shows the day and asks for a sync`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+
+            // When
+            val state = presenter.loadUiState()
+
+            // Then
+            val today = assertIs<WatchGlanceUiState.Connected>(state).today
+            assertEquals(location(dayNumber = 1), assertIs<WatchTodayUiState.Reading>(today).day)
+            assertEquals(1, staleSyncRequests)
+        }
+
+    @Test
+    fun `GIVEN no account WHEN loading THEN asks for no sync`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isSignedOut = true)
+
+        // When
+        presenter.loadUiState()
+
+        // Then
+        assertEquals(0, staleSyncRequests)
+    }
+
+    @Test
+    fun `GIVEN a connected account WHEN only observing changes THEN asks for no sync`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(1, changes.size)
+        assertEquals(0, staleSyncRequests)
     }
 
     @Test
@@ -606,6 +669,7 @@ internal class WatchGlancePresenterTest {
                     resolvePlanStatus = ResolvePlanStatusUseCase(),
                     currentTimestampProvider = { readTimestamp },
                     localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
+                    appForegroundStateHolder = AppForegroundStateHolder(),
                 )
             } else {
                 ObserveWatchPlan { planFlow.filterNotNull() }
@@ -622,6 +686,7 @@ internal class WatchGlancePresenterTest {
                 updateLock = ReadStatusUpdateLock(),
             ),
             scheduleWatchSync = { scheduledSyncs += dayRepository.readStatusUpdates.toList() },
+            syncStaleWatchData = { staleSyncRequests++ },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         changes = mutableListOf<Unit>().also { collected ->
