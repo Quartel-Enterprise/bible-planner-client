@@ -62,7 +62,7 @@ activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's 
 Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
 in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the
 platform can't get one), `x-app-version` (the app's `versionName`) and `x-app-platform` (`android`,
-`ios`, `macos`, `web` or `desktop`). A release build gets its token from Play Integrity (Android)
+`ios`, `macos`, `web`, `desktop`, `wearos` or `watchos`). A release build gets its token from Play Integrity (Android)
 or DeviceCheck (iOS, macOS); a debug build isn't attested by Google or Apple, so it uses App Check's
 debug provider, and Firebase accepts its token only once it is registered.
 

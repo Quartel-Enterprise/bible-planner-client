@@ -315,6 +315,7 @@ private struct DeviceRow: View {
         case .phone: "iphone"
         case .tablet: "ipad"
         case .computer: "laptopcomputer"
+        case .watch: "applewatch"
         case .unknown, nil: "laptopcomputer.and.iphone"
         }
     }

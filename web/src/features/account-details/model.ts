@@ -28,7 +28,7 @@ export interface RelativeTime {
 export interface Device {
   readonly id: string
   readonly name: string
-  /** "phone", "tablet", "computer" or "unknown". */
+  /** "phone", "tablet", "computer", "watch" or "unknown". */
   readonly formFactor: string
   readonly isCurrentDevice: boolean
   readonly locationLine: string | null | undefined

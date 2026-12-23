@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Smartphone,
   Tablet,
+  Watch,
   type LucideIcon,
 } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
@@ -38,6 +39,7 @@ const formFactorIcons: Record<string, LucideIcon> = {
   phone: Smartphone,
   tablet: Tablet,
   computer: Laptop,
+  watch: Watch,
 }
 
 /*

@@ -101,6 +101,18 @@ describe('AccountDetailsContent', () => {
     expect(events.handleToggleDevices).toHaveBeenCalledOnce()
   })
 
+  it('draws a watch for a watch, and the generic devices icon for a kind it does not know', () => {
+    renderContent(
+      aState({
+        devices: [aDevice({ formFactor: 'watch' }), aDevice({ id: 'device-2', formFactor: 'television' })],
+      }),
+    )
+
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]?.querySelector('svg.lucide-watch')).not.toBeNull()
+    expect(items[1]?.querySelector('svg.lucide-monitor-smartphone')).not.toBeNull()
+  })
+
   it('hides the devices while collapsed', () => {
     renderContent(aState({ isDevicesExpanded: false }))
 
