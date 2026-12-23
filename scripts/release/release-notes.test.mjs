@@ -623,9 +623,12 @@ describe("the release workflow", () => {
   });
 
   test("submits for review on Linux, without the binary, so no macOS runner holds a submission", () => {
-    for (const name of ["ios-submit", "macos-submit"]) {
+    for (const [name, lane] of [["ios-submit", "fastlane ios submit"], ["macos-submit", "fastlane mac submit"]]) {
       assert.match(jobs[name], /\n    runs-on: ubuntu-latest\n/, name);
       assert.equal(jobs[name].includes("download-artifact"), false, name);
+      // The lane takes the build to submit from version.xcconfig, so the run's version has to be on it first.
+      const bump = jobs[name].indexOf('./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"');
+      assert.ok(bump >= 0 && bump < jobs[name].indexOf(lane), `${name} bumps the version before the lane reads it`);
     }
   });
 

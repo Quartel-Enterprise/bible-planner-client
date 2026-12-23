@@ -103,8 +103,10 @@ A retried `android-build`, `ios-build` or `macos-build` builds the commit `plan`
 is by then: a build that failed for something in the code needs the fix merged and a new run. The
 other jobs check out `main`, so a lane fixed there (`fastlane/Fastfile`) reaches the retry.
 
-The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry has
-to happen within that window. After it, start a new run.
+The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry of a
+job that reads them has to happen within that window. After it, start a new run. `ios-submit` and
+`macos-submit` read none: they take the version and the build number from the bumped
+`version.xcconfig`, so they can be run again later too.
 
 `finalize` runs only when `android-upload` and `ios-submit` both succeeded. When the run picked
 `macos`, it waits for `macos-submit` to end but runs whether or not the Mac got through: Google Play
