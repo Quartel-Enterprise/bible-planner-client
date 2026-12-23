@@ -110,6 +110,8 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>ld</string>
+			<key>zero</key>
+			<string>%1$ld de %2$ld completados</string>
 			<key>one</key>
 			<string>%1$ld de %2$ld completado</string>
 			<key>other</key>
