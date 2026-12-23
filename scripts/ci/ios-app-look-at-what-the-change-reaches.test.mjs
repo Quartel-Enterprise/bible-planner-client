@@ -34,7 +34,7 @@ const GIT_ENV = {
   GIT_COMMITTER_EMAIL: "test@example.com",
 };
 const SWIFT = "iosApp/iosApp/NativeScreens/Login/LoginView.swift";
-const NOT_APPLE = ["androidMain", "androidHostTest", "jvmMain", "jvmTest", "jsMain", "jsTest", "webMain"];
+const NOT_APPLE = ["androidMain", "androidHostTest", "jvmMain", "jvmTest", "jsMain", "jsTest", "webMain", "watchosMain"];
 const EVERYTHING = { apple: "true", kotlin: "true", tests: "true" };
 const NO_CORE = { apple: "true", kotlin: "true", tests: "false" };
 const NO_KOTLIN = { apple: "true", kotlin: "false", tests: "false" };

@@ -1536,7 +1536,7 @@ plist. Firebase Performance Monitoring and App Distribution, which the iOS app l
 The Mac app runs in the App Sandbox, as the Mac App Store requires, so it keeps its database, DataStore and caches in
 its container (`~/Library/Containers/com.quare.bibleplanner.BiblePlanner`). That is the container the iPhone and iPad
 app has on an Apple silicon Mac, since the two share the bundle id: the Mac app replaces that install, and keeps Room
-and DataStore in the container's Documents, where iOS keeps them (`resolveSharedWithIosDataDirectory`), so it opens
+and DataStore in the container's Documents, where iOS keeps them (`getDatabaseBuilder`), so it opens
 what the iPad app left there. It doesn't take over what the JVM desktop app
 (removed since) left on the same Mac: a sandboxed app could read that only through temporary exceptions, which App
 Review questions. A desktop user who signs in gets their data back from the server; what the desktop app kept only
