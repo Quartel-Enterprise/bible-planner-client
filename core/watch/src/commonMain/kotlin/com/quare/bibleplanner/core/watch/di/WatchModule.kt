@@ -74,7 +74,7 @@ val watchModule = module {
     factory<IsProUserUseCase> { IsProUserUseCase(get<WatchProStatusRepository>()::isPro) }
     factory<ObserveIsProUser> { ObserveIsProUser(get<WatchProStatusRepository>()::observeIsPro) }
     // Why: a chapter opened by itself stops at its end here; the day's reading goes on through its own chapters.
-    factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _ -> null } }
+    factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _, _ -> null } }
     factoryOf(::IsWatchListeningActiveUseCase).bind<IsWatchListeningActive>()
     factoryOf(::WatchListeningDayMapper)
     factoryOf(::WatchListeningUiStateMapper)
