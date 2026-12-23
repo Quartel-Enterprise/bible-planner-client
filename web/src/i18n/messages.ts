@@ -272,6 +272,7 @@ export type ListeningUnavailableKey =
   | 'version_unavailable'
   | 'audio_unavailable'
   | 'narration_paused'
+  | 'limit_reached'
 
 /** The sleep timer's options, as ListeningSleepTimerOption's keys. */
 export const sleepTimerOptionKeys = ['off', 'fifteen_minutes', 'thirty_minutes', 'end_of_chapter'] as const
@@ -1040,6 +1041,10 @@ export const messages: Record<Locale, Messages> = {
         narration_paused: {
           title: () => 'Narration paused for now',
           body: 'New chapters come back next month. Chapters already narrated still play.',
+        },
+        limit_reached: {
+          title: () => 'You’ve used today’s free listening',
+          body: 'It comes back tomorrow. With Pro you can listen to as many chapters as you want.',
         },
       },
       verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,
@@ -2662,6 +2667,10 @@ export const messages: Record<Locale, Messages> = {
         narration_paused: {
           title: () => 'Narração pausada por enquanto',
           body: 'Novos capítulos voltam no mês que vem. Os já narrados continuam tocando.',
+        },
+        limit_reached: {
+          title: () => 'Você já usou a escuta grátis de hoje',
+          body: 'Ela volta amanhã. Com o Pro você ouve quantos capítulos quiser.',
         },
       },
       verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,
@@ -4300,6 +4309,10 @@ export const messages: Record<Locale, Messages> = {
         narration_paused: {
           title: () => 'Narración en pausa por ahora',
           body: 'Los capítulos nuevos vuelven el mes que viene. Los ya narrados siguen sonando.',
+        },
+        limit_reached: {
+          title: () => 'Ya usaste la escucha gratis de hoy',
+          body: 'Vuelve mañana. Con Pro escuchas todos los capítulos que quieras.',
         },
       },
       verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,

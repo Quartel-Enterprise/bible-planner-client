@@ -43,7 +43,7 @@ internal class SyncCoordinator(
                 return@collectLatest
             }
             if (previousUserId != null && previousUserId != session.userId) {
-                synchronizers.forEach { it.clearLocal() }
+                snapshotPuller.clearLocal()
             }
             previousUserId = session.userId
             coroutineScope {

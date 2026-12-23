@@ -1138,11 +1138,11 @@ internal class ReadListeningViewModelTest {
         val gate = ChapterListeningGate(
             getChapterListeningAccess = { access },
             recordChapterListeningUnlock = { },
+            unlockFreeChapterListening = { },
             prepareRewardedUnlockOffer = { false },
             checkRewardedUnlockEnabled = { true },
             studyUnlockResultStore = StudyUnlockResultStore(),
             navigator = navigator,
-            trackEvent = { name, params -> trackedEvents += name to params },
         )
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         viewModelStore = ViewModelStore()

@@ -254,6 +254,7 @@ internal class ChapterAudioRepositoryImpl(
         return when (exception.readBodyField(CODE_FIELD)) {
             VERSION_NOT_ENABLED_CODE -> ChapterAudioFailureModel.VERSION_NOT_ENABLED
             BUDGET_REACHED_CODE -> ChapterAudioFailureModel.BUDGET_REACHED
+            LIMIT_REACHED_CODE -> ChapterAudioFailureModel.LIMIT_REACHED
             else -> ChapterAudioFailureModel.UNAVAILABLE
         }
     }
@@ -270,6 +271,7 @@ internal class ChapterAudioRepositoryImpl(
         const val FILE_NAME_SEPARATOR = "_"
         const val CODE_FIELD = "code"
         const val BUDGET_REACHED_CODE = "MONTHLY_BUDGET_REACHED"
+        const val LIMIT_REACHED_CODE = "LISTENING_LIMIT_REACHED"
         const val VERSION_NOT_ENABLED_CODE = "VERSION_NOT_ENABLED"
     }
 }
