@@ -86,13 +86,13 @@ internal fun WearConnectScreen(
             onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
 
-        WatchConnectUiState.AccountWithoutEmail -> CodeFallbackScreen(
+        // Why: the phone would refuse the same account again, and a code can be typed on a device with another one.
+        WatchConnectUiState.AccountWithoutEmail -> MessageScreen(
             icon = Icons.Default.AccountCircle,
             titleRes = R.string.wear_no_email_title,
             messageRes = R.string.wear_no_email_message,
-            buttonRes = R.string.wear_try_again,
-            onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
-            onUseCodeClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
+            buttonRes = R.string.wear_use_code,
+            onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
         )
 
         WatchConnectUiState.NoConnection -> MessageScreen(
