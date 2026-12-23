@@ -2,45 +2,25 @@ import SwiftUI
 
 /// A page of the home with its main button always at the bottom of the screen, under text that scrolls when it is long.
 struct WatchButtonPage<Content: View>: View {
-    enum Emphasis {
-        case primary
-        case secondary
-    }
-
     let buttonText: String
-    let emphasis: Emphasis
+    let emphasis: WatchPageButton.Emphasis
     let onButtonClick: () -> Void
     @ViewBuilder let content: Content
 
-    @Environment(\.colorSchemeContrast) private var contrast
-
     var body: some View {
         WatchTextPage { content }
-            .safeAreaInset(edge: .bottom) {
-                button.buttonBorderShape(.capsule)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                WatchPageButton(text: buttonText, emphasis: emphasis, onClick: onButtonClick)
+                    // The system's own margin, wider on the watches whose corners would cut the button's ends.
+                    .scenePadding(.horizontal)
+                    .padding(.top, 12)
+                    .padding(.bottom, 10)
+                    .background {
+                        // A long text scrolls under the button, and would show around it.
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center)
+                    }
             }
-    }
-
-    @ViewBuilder private var button: some View {
-        switch emphasis {
-        case .primary:
-            Button(action: onButtonClick) {
-                // The accent color is lighter with the system's increased contrast, too light for white text.
-                label.foregroundStyle(contrast == .increased ? .black : .white)
-            }
-            .buttonStyle(.borderedProminent)
-        case .secondary:
-            Button(action: onButtonClick) {
-                label.foregroundStyle(.tint)
-            }
-            .buttonStyle(.bordered)
-        }
-    }
-
-    private var label: some View {
-        Text(buttonText)
-            .fontWeight(.semibold)
-            .frame(maxWidth: .infinity)
+            .ignoresSafeArea(.container, edges: .bottom)
     }
 }
 

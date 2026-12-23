@@ -117,6 +117,7 @@
 		A3A7C0000000000000000005 /* Exceptions for "iosApp" folder in "watchApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Fonts/lora.ttf,
 				NativeScreens/NativeLocalization.swift,
 				NativeScreens/UserClock.swift,
 			);

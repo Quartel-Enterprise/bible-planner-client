@@ -73,7 +73,10 @@ SwiftUI and ends it when the screen leaves.
   signed in (see [The account](#the-account)).
 - **Home** is a vertical `TabView` of two pages, Today and Episodes. The crown scrolls a text too long for the page, then
   changes the page.
-- **The day** is pushed on the home's `NavigationStack`, and **Day complete** covers the whole screen for a moment.
+- **The day** and **the reader** are pushed on the home's `NavigationStack`. The day's next chapter takes the place of the
+  one that was read, so going back leads to where the reading was opened from. The text and its downloads follow
+  [Wear OS's rules](wear-app.md#the-text-of-the-chapters), and so does the font, which here is the iPhone app's own file.
+- **Day complete** covers the whole screen for a moment.
 
 The app's text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the
 language the way Kotlin does for the books' names. `scripts/check_ios_translations.py` checks the tables

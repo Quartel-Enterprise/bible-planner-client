@@ -1,16 +1,17 @@
 import SwiftUI
 import WatchShared
 
-/// The passages of a day, each marked with a tap, and how far the plan is.
+/// The passages of a day, each opened with a tap and marked with the button beside it, and how far the plan is.
 struct WatchDayScreen: View {
     let day: PlanDayLocationModel
+    let onOpenReader: (WatchReadingRoute) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
     let onClose: () -> Void
 
     var body: some View {
         WatchPresenterView(createHolder: { try WatchScreens.shared.createDay(day: day) }, onAction: handle) { uiState, presenter in
             if let state = uiState as? WatchDayUiStateLoaded {
-                WatchDayView(state: state) { row in presenter.onEvent(event: WatchDayUiEventOnPassageReadToggle(row: row)) }
+                WatchDayView(state: state, onEvent: presenter.onEvent)
             } else {
                 ProgressView()
             }
@@ -19,6 +20,8 @@ struct WatchDayScreen: View {
 
     private func handle(_ action: any WatchDayUiAction) {
         switch action {
+        case let action as WatchDayUiActionOpenReader:
+            onOpenReader(WatchReadingRoute(day: action.day, rowIndex: Int(action.rowIndex)))
         case let action as WatchDayUiActionShowDayComplete: onDayComplete(action.day)
         case is WatchDayUiActionClose: onClose()
         default: break
@@ -28,7 +31,9 @@ struct WatchDayScreen: View {
 
 private struct WatchDayView: View {
     let state: WatchDayUiStateLoaded
-    let onToggle: (WatchDayPassageModel) -> Void
+    let onEvent: (any WatchDayUiEvent) -> Void
+
+    private static let rowHeight: CGFloat = 44
 
     var body: some View {
         List {
@@ -55,20 +60,36 @@ private struct WatchDayView: View {
 
     private func passageRow(_ row: WatchDayPassageModel) -> some View {
         let label = WatchScreens.shared.getReadingLabel(passages: [row.passage])
-        return Button {
-            onToggle(row)
-        } label: {
-            HStack {
+        return HStack(spacing: 0) {
+            Button {
+                onEvent(WatchDayUiEventOnPassageClick(row: row))
+            } label: {
                 Text(label)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            Button {
+                onEvent(WatchDayUiEventOnPassageReadToggle(row: row))
+            } label: {
                 Image(systemName: row.passage.isRead ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(row.passage.isRead ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .frame(width: 46, height: Self.rowHeight)
+                    .contentShape(.rect)
+            }
+            .accessibilityRepresentation {
+                Toggle(
+                    label,
+                    isOn: Binding(
+                        get: { row.passage.isRead },
+                        set: { _ in onEvent(WatchDayUiEventOnPassageReadToggle(row: row)) }
+                    )
+                )
             }
         }
-        .accessibilityRepresentation {
-            Toggle(label, isOn: Binding(get: { row.passage.isRead }, set: { _ in onToggle(row) }))
-        }
+        // Without a style of its own, a tap anywhere on a list's row runs both buttons.
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 0))
     }
 
     private var planProgress: some View {

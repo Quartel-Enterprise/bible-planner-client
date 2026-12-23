@@ -8,6 +8,11 @@ struct WatchHomeView: View {
         case episodes
     }
 
+    private enum Route: Hashable {
+        case day(PlanDayLocationModel)
+        case reader(WatchReadingRoute)
+    }
+
     private struct CompletedDay: Identifiable {
         let day: PlanDayLocationModel
 
@@ -16,25 +21,27 @@ struct WatchHomeView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var page = Page.today
-    @State private var openDays: [PlanDayLocationModel] = []
+    @State private var routes: [Route] = []
     @State private var completedDay: CompletedDay?
     @State private var trackedScreen: WatchScreen?
 
     var body: some View {
-        NavigationStack(path: $openDays) {
+        NavigationStack(path: $routes) {
             TabView(selection: $page) {
-                WatchTodayScreen(isVisible: visibleScreen == .today, onOpenDay: open, onDayComplete: showCompleted)
+                WatchTodayScreen(
+                    isVisible: visibleScreen == .today,
+                    onOpenDay: { open(.day($0)) },
+                    onOpenReader: { open(.reader(WatchReadingRoute(day: $0, rowIndex: nil))) },
+                    onDayComplete: showCompleted
+                )
                     .tag(Page.today)
                 WatchEpisodesView()
                     .tag(Page.episodes)
             }
             .tabViewStyle(.verticalPage)
-            .navigationDestination(for: PlanDayLocationModel.self) { day in
-                WatchDayScreen(
-                    day: day,
-                    onDayComplete: showCompleted,
-                    onClose: { openDays.removeAll { $0 == day } }
-                )
+            .navigationDestination(for: Route.self) { route in
+                // With its own identity, the next chapter gets a presenter of its own and starts from the top.
+                destination(of: route).id(route)
             }
         }
         .fullScreenCover(item: $completedDay) { completedDay in
@@ -51,17 +58,43 @@ struct WatchHomeView: View {
     private var visibleScreen: WatchScreen? {
         if scenePhase == .background { return nil }
         if completedDay != nil { return .dayComplete }
-        if !openDays.isEmpty { return .day }
-        switch page {
-        case .today: return .today
-        case .episodes: return .episodes
+        switch routes.last {
+        case .day: return .day
+        case .reader: return .reader
+        case nil: return page == .today ? .today : .episodes
         }
     }
 
-    /// A second quick tap would open the same day twice, and leaving it would take two swipes.
-    private func open(_ day: PlanDayLocationModel) {
-        guard !openDays.contains(day) else { return }
-        openDays.append(day)
+    @ViewBuilder private func destination(of route: Route) -> some View {
+        switch route {
+        case let .day(day):
+            WatchDayScreen(
+                day: day,
+                onOpenReader: { open(.reader($0)) },
+                onDayComplete: showCompleted,
+                onClose: { close(route) }
+            )
+        case let .reader(reader):
+            WatchReaderScreen(
+                route: reader,
+                onOpenNext: { next in
+                    guard let index = routes.firstIndex(of: route) else { return }
+                    routes[index] = .reader(next)
+                },
+                onDayComplete: showCompleted,
+                onClose: { close(route) }
+            )
+        }
+    }
+
+    /// A second quick tap would open the same screen twice, and leaving it would take two swipes.
+    private func open(_ route: Route) {
+        guard !routes.contains(route) else { return }
+        routes.append(route)
+    }
+
+    private func close(_ route: Route) {
+        routes.removeAll { $0 == route }
     }
 
     private func showCompleted(_ day: PlanDayLocationModel) {

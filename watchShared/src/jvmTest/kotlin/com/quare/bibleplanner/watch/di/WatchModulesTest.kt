@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
@@ -52,8 +53,11 @@ internal class WatchModulesTest {
         Path::class,
     )
 
-    // The screen showing a presenter hands it the day.
-    private val presenterParameterTypes: List<KClass<*>> = listOf(PlanDayLocationModel::class)
+    // The screen showing a presenter hands it the day, and the place of the chapter in it.
+    private val presenterParameterTypes: List<KClass<*>> = listOf(
+        Int::class,
+        PlanDayLocationModel::class,
+    )
 
     @Test
     fun `GIVEN the watch koin graph WHEN verifying it THEN every dependency has a definition`() {
@@ -78,6 +82,7 @@ internal class WatchModulesTest {
         // Given
         val presenters = listOf(
             WatchTodayPresenter::class,
+            WatchReaderPresenter::class,
             WatchConnectPresenter::class,
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,

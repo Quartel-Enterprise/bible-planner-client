@@ -56,3 +56,10 @@
 "read_on_iphone" = "Ler no iPhone";
 "open_on_iphone" = "Abra o Bible Planner no iPhone";
 "plan_on_iphone" = "Seu plano já está lá.";
+"read" = "Ler";
+"reader_position" = "%1$@ · capítulo %2$ld de %3$ld";
+"downloading_chapter" = "Baixando %1$@…";
+"reader_no_connection_note" = "Conecte-se à internet para ler este capítulo.";
+"reader_failed_note" = "Não foi possível carregar este capítulo.";
+"next_chapter" = "Próximo · %1$@";
+"mark_as_unread" = "Marcar como não lido";

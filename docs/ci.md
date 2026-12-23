@@ -774,7 +774,7 @@ start nothing, on the pull request and on `main`. The script reads both paths of
 
 `watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
 `core/watch/` and `core/presentation/`, the presenters and the bridge to them the watch's Swift calls, to
-`NativeLocalization.swift` and `UserClock.swift`, which it takes from the iPhone app, to the Xcode project (but for the Swift packages'
+`NativeLocalization.swift`, `UserClock.swift` and `lora.ttf`, which it takes from the iPhone app, to the Xcode project (but for the Swift packages'
 versions, since the watch links none) or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job

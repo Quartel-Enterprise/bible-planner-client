@@ -8,12 +8,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal val watchAppModule: Module = module {
-    factoryOf(::InitializeWatchContent)
+    singleOf(::InitializeWatchContent)
     single {
         WatchSyncScheduler(
             coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),

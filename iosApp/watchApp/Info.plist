@@ -16,5 +16,9 @@
 	<string>com.quare.bibleplanner.BiblePlanner$(TEAM_ID)</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>lora.ttf</string>
+	</array>
 </dict>
 </plist>

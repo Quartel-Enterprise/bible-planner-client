@@ -100,6 +100,7 @@ for (const path of [
   "iosApp/Configuration/Config.xcconfig",
   "iosApp/iosApp/NativeScreens/NativeLocalization.swift",
   "iosApp/iosApp/NativeScreens/UserClock.swift",
+  "iosApp/iosApp/Fonts/lora.ttf",
 ]) {
   test(`${path} reaches every Swift app and no Kotlin`, () => {
     assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
