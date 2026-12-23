@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
 import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestoredUseCase
+import com.quare.bibleplanner.core.user.domain.usecase.AwaitSignedOut
+import com.quare.bibleplanner.core.user.domain.usecase.AwaitSignedOutUseCase
 import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserIdUseCase
@@ -29,6 +31,7 @@ val userModule = module {
     factoryOf(::ObserveAuthenticatedUserIdUseCase).bind<ObserveAuthenticatedUserId>()
     factoryOf(::ObserveAuthenticatedSessionUseCase).bind<ObserveAuthenticatedSession>()
     factoryOf(::AwaitSessionRestoredUseCase).bind<AwaitSessionRestored>()
+    factoryOf(::AwaitSignedOutUseCase).bind<AwaitSignedOut>()
     factoryOf(::ObserveCurrentUserUseCase).bind<ObserveCurrentUser>()
     factoryOf(::GetAuthenticatedUserIdUseCase).bind<GetAuthenticatedUserId>()
     factoryOf(::IsSignedOutUseCase).bind<IsSignedOut>()

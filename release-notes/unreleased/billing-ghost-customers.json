@@ -1,0 +1,17 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "android",
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed a problem that could make your Pro subscription seem inactive for a while after opening the app, especially without an internet connection.",
+        "pt": "Corrigimos um problema que podia fazer sua assinatura Pro parecer inativa por um tempo ao abrir o app, principalmente sem internet.",
+        "es": "Corregimos un problema que podía hacer que tu suscripción Pro pareciera inactiva por un rato al abrir la app, sobre todo sin conexión a internet."
+      }
+    }
+  ]
+}
