@@ -43,6 +43,7 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
+import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import kotlinx.coroutines.CoroutineScope
@@ -76,6 +77,7 @@ val watchModule = module {
     factoryOf(::WatchDayPassagesMapper)
     factoryOf(::WatchTodayPresenter)
     factoryOf(::WatchGlancePresenter)
+    factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)
     factoryOf(::WatchDayCompletePresenter)
     // Why: written out because its rowIndex may be null, which factoryOf can't tell from a missing parameter.
