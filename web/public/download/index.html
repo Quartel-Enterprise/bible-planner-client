@@ -194,16 +194,21 @@
            * has this address and the answer is ignored. keepalive lets the request outlive the redirect below, which
            * never waits for it or fails with it.
            */
-          try {
-            fetch('/download/open/' + channel + '/' + store, {
-              method: 'HEAD',
-              cache: 'no-store',
-              credentials: 'omit',
-              keepalive: true,
-            }).catch(function () {})
-          } catch (error) {
-            // A browser that can't send it still goes to the store.
+          function countOpen() {
+            try {
+              fetch('/download/open/' + channel + '/' + store, {
+                method: 'HEAD',
+                cache: 'no-store',
+                credentials: 'omit',
+                keepalive: true,
+              }).catch(function () {})
+            } catch (error) {
+              // A browser that can't send it still goes to the store.
+            }
           }
+          // Why: Chrome may load the page before the person opens it, and that load would count as another open.
+          if (document.prerendering) document.addEventListener('prerenderingchange', countOpen, { once: true })
+          else countOpen()
         }
         if (store === 'android') location.replace(links.play)
         else if (store === 'ios') location.replace(links.appStore)
