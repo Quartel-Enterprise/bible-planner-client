@@ -3,8 +3,8 @@
 """
 Check that every iOS localized table exists in all supported languages with the same keys.
 
-For each `.strings` and `.stringsdict` table in `iosApp/iosApp/en.lproj`, the matching tables in
-`pt-BR.lproj` and `es.lproj` must declare exactly the same keys, and each key must use the same
+For each `.strings` and `.stringsdict` table in the `en.lproj` of the iPhone app (`iosApp/iosApp`) and of the Apple
+Watch app (`iosApp/watchApp`), the matching tables in `pt-BR.lproj` and `es.lproj` must declare exactly the same keys, and each key must use the same
 format specifiers (`%ld`, `%1$@`...) in every language, so a translation can't drop or swap an argument.
 A `.stringsdict` key is compared on every plural variant. `InfoPlist.strings` is checked too.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 BASE_LANGUAGE = 'en'
 REQUIRED_LANGUAGES = ('pt-BR', 'es')
-APP_DIR = Path('iosApp/iosApp')
+APP_DIRS = (Path('iosApp/iosApp'), Path('iosApp/watchApp'))
 
 # `%%` is a literal percent sign; everything else that starts with `%` is an argument
 FORMAT_SPECIFIER = re.compile(r'%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:ll|l|h|hh|q|z|t|j)?[@dDuUxXoOfeEgGcCsSp]')
@@ -112,8 +112,12 @@ def check_table(root, base, base_path, language):
 
 def main():
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
-    base_dir = root / APP_DIR / f'{BASE_LANGUAGE}.lproj'
-    tables = sorted(path for path in base_dir.iterdir() if path.suffix in ('.strings', '.stringsdict'))
+    tables = sorted(
+        path
+        for app_dir in APP_DIRS
+        for path in (root / app_dir / f'{BASE_LANGUAGE}.lproj').iterdir()
+        if path.suffix in ('.strings', '.stringsdict')
+    )
     problems = []
     for table in tables:
         try:
@@ -127,7 +131,8 @@ def main():
     if problems:
         print(f"❌ iOS translation check failed ({len(problems)} problems):\n")
         print('\n'.join(problems))
-        print(f"\nEvery table in {APP_DIR}/{BASE_LANGUAGE}.lproj must match in: {languages}")
+        folders = ' and '.join(f'{app_dir}/{BASE_LANGUAGE}.lproj' for app_dir in APP_DIRS)
+        print(f"\nEvery table in {folders} must match in: {languages}")
         return 1
     print(f"✅ {len(tables)} iOS tables are fully translated into: {languages}")
     return 0

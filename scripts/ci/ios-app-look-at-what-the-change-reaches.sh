@@ -13,7 +13,7 @@
 #           of sit under core/, with every module they depend on, all the way down, which this
 #           script's tests hold.
 #   watch   whether it reaches the Apple Watch app, for the watch-app job: its Swift, its framework's
-#           module or what every build reads. A change to another
+#           module, the presenters its screens draw or what every build reads. A change to another
 #           module doesn't, since build-and-test's watchos job already compiles it for the watch.
 #
 # A diff that fails or lists no file counts as a change to all of it.
@@ -37,9 +37,9 @@ modules='^(core|feature|shared)/|\.gradle\.kts$'
 swift='^iosApp/'
 # The watch app's folders, which neither the iPhone app nor the Mac's has in its targets.
 watch_app='^iosApp/(watchApp|watchWidgets)/'
-# What the watch app is built from beyond them: the project, its settings, and the Kotlin its Swift
-# calls.
-watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^watchShared/'
+# What the watch app is built from beyond them: the project, its settings, the files it takes from
+# the iPhone app, and the Kotlin its Swift calls.
+watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/NativeScreens/(NativeLocalization|UserClock)\.swift$|^watchShared/|^core/(watch|presentation)/'
 # Markdown, the versions of the Swift packages, none of which the watch app links, and the source sets
 # it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
 not_watch='\.md$|/Package\.resolved$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'

@@ -95,7 +95,12 @@ test("a change to the Swift apps alone reaches no Kotlin", () => {
   assert.deepEqual(reach(changed), NO_KOTLIN);
 });
 
-for (const path of ["iosApp/iosApp.xcodeproj/project.pbxproj", "iosApp/Configuration/Config.xcconfig"]) {
+for (const path of [
+  "iosApp/iosApp.xcodeproj/project.pbxproj",
+  "iosApp/Configuration/Config.xcconfig",
+  "iosApp/iosApp/NativeScreens/NativeLocalization.swift",
+  "iosApp/iosApp/NativeScreens/UserClock.swift",
+]) {
   test(`${path} reaches every Swift app and no Kotlin`, () => {
     assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
   });
@@ -110,6 +115,12 @@ for (const path of [WATCH_SWIFT, "iosApp/watchWidgets/WatchWidgetsBundle.swift",
 for (const sourceSet of ["jvmTest", "commonTest"]) {
   test(`the watch's ${sourceSet} alone asks for no Mac`, () => {
     assert.deepEqual(reach([`watchShared/src/${sourceSet}/kotlin/WatchModulesTest.kt`]), NOTHING);
+  });
+}
+
+for (const path of ["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt", "core/presentation/src/commonMain/kotlin/FlowWatcher.kt"]) {
+  test(`${path}, which the watch app's Swift calls, reaches everything`, () => {
+    assert.deepEqual(reach([path]), EVERYTHING);
   });
 }
 
