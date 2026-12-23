@@ -189,6 +189,7 @@ internal class ChapterListeningControllerImplTest {
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private lateinit var mediaSession: FakeListeningMediaSession
     private lateinit var settingsRepository: FakeSettingsRepository
+    private var accessCheckCount = 0
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var emittedEvents: MutableList<ChapterListeningEventModel>
 
@@ -298,6 +299,29 @@ internal class ChapterListeningControllerImplTest {
             // Then
             assertEquals(ListeningStatusModel.PLAYING, session?.status)
             assertEquals(1, audioPlayer.plays.size)
+        }
+
+    @Test
+    fun `GIVEN a chapter the server refused and no unlock left WHEN playing again THEN asks to unlock it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                failure = ChapterAudioFailureModel.LIMIT_REACHED,
+                lockedChapters = setOf(genesisOne),
+            )
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            audioRepository.failure = null
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(ListeningStatusModel.NEXT_LOCKED, session?.status)
+            assertEquals(listOf(genesisOne), audioRepository.playbackRequests)
+            assertTrue(audioPlayer.plays.isEmpty())
         }
 
     @Test
@@ -967,6 +991,25 @@ internal class ChapterListeningControllerImplTest {
             assertEquals(genesisOne, session?.segment?.chapter)
             assertEquals(ListeningStatusModel.PLAYING, session?.status)
             assertEquals("chapter_listening_locked", trackedEvents.last().first)
+        }
+
+    @Test
+    fun `GIVEN a playing chapter WHEN the notification skips to the next THEN does not wait for the access check`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            val accessCheckCountBefore = accessCheckCount
+
+            // When
+            mediaSession.commands.emit(ListeningRemoteCommand.NextChapter)
+
+            // Then
+            assertEquals(genesisTwo, session?.segment?.chapter)
+            assertEquals(accessCheckCountBefore, accessCheckCount)
         }
 
     @Test
@@ -2162,6 +2205,7 @@ internal class ChapterListeningControllerImplTest {
         )
         trackedEvents = mutableListOf()
         emittedEvents = mutableListOf()
+        accessCheckCount = 0
         val order = listOf(genesisOne, genesisTwo, genesisThree)
         controller = createChapterListeningController(
             scope = backgroundScope,
@@ -2181,6 +2225,7 @@ internal class ChapterListeningControllerImplTest {
             },
             getSelectedVersionIdFlow = { flowOf("ACF") },
             getChapterListeningAccess = { chapter ->
+                accessCheckCount++
                 accessGate?.await()
                 if (isAccessCheckFailing) error("Remote config unavailable")
                 if (chapter in lockedChapters) {
@@ -2195,6 +2240,11 @@ internal class ChapterListeningControllerImplTest {
                 } else {
                     ChapterListeningAccessModel.Open
                 }
+            },
+            isChapterOpenOnDevice = { chapter ->
+                accessGate?.await()
+                if (isAccessCheckFailing) error("Billing unavailable")
+                chapter !in lockedChapters
             },
             getAdjacentListeningChapter = { chapter, direction, _ ->
                 val step = if (direction == ChapterDirectionModel.NEXT) 1 else -1

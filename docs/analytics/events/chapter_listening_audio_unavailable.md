@@ -24,4 +24,4 @@ The player opens a chapter whose audio is neither cached on the device nor retur
 ## Notes
 
 - `budget_reached` counts the people the monthly cap (`chapter_audio_monthly_budget_usd`) turned away; a steady stream of it means the cap is too low.
-- `limit_reached` counts free users the app's own gate let through and the server refused (a second device, a reinstall). The server is more lenient than the app: it allows three days' chapters per rolling 24 hours.
+- `limit_reached` counts free users the app let through and the server refused: a chapter unlocked offline after another device spent the day's unlock, or one played while the access check failed. App versions from before the account-wide count are held to three chapters per rolling 24 hours instead.
