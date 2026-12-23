@@ -144,6 +144,7 @@ internal class RouteConversionsTest {
                 "share_image",
                 "episodes",
                 "subscription_details",
+                "watch",
                 "day_fab",
                 "day_study_questions",
                 "chapter_study",

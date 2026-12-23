@@ -519,7 +519,7 @@ internal class WatchReaderPresenterTest {
             )
             assertEquals(
                 listOf(
-                    "chapter_listening_entry_clicked" to mapOf(
+                    "chapter_listening_entry_clicked" to mapOf<String, Any>(
                         "source" to "watch_reader",
                         "is_active" to false,
                     ),
