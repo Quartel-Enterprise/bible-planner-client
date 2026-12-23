@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceUiState
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
+import com.quare.bibleplanner.wear.today.toDayLabel
 import com.quare.bibleplanner.wear.today.toKickerRes
 import com.quare.bibleplanner.wear.today.toNextDayRes
 
@@ -27,15 +28,9 @@ private fun WatchTodayUiState.toTileContent(resources: Resources): TodayTileCont
         title = resources.getString(mode.toKickerRes()),
         headline = passages.toReadingLabel(),
         details = if (mode == PlanMode.Behind) {
-            listOf(
-                "${resources.getString(
-                    R.string.wear_day_title,
-                    dayIndex,
-                )} · ${resources.getString(R.string.wear_overdue)}",
-            )
+            listOf("${toDayLabel(resources)} · ${resources.getString(R.string.wear_overdue)}")
         } else {
-            listOf(resources.getString(R.string.wear_day_of_total, dayIndex, totalDays)) +
-                resources.toStreak(streakDays)
+            listOf(toDayLabel(resources)) + resources.toStreak(streakDays)
         },
         buttonText = resources.getString(R.string.wear_mark_as_read),
         isMainAction = true,
