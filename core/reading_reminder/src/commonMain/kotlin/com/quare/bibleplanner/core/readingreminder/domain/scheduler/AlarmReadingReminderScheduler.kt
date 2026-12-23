@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
@@ -38,7 +39,7 @@ class AlarmReadingReminderScheduler(
 
     override suspend fun onSettingsChange() {
         mutex.withLock {
-            repository.setChangedAt(clock.now())
+            repository.setChangedAt(getLocalNow())
             setNextAlarm()
         }
     }
@@ -83,11 +84,9 @@ class AlarmReadingReminderScheduler(
         time: LocalTime,
     ): Boolean = !isSettled(date) && !isPastWhenChosen(date, time)
 
-    // Why: a trip west can go back to the date before the last one settled; further ahead, the clock was wrong then.
     private suspend fun isSettled(date: LocalDate): Boolean {
         val settledDate = repository.getSettledDate() ?: return false
-        val tomorrow = getToday().plus(DatePeriod(days = 1))
-        return settledDate <= tomorrow && date <= settledDate
+        return !isFromWrongClock(settledDate) && date <= settledDate
     }
 
     // Why: turning it on, or choosing an hour already past, asks for the next day's reminder and not for one right now.
@@ -96,13 +95,15 @@ class AlarmReadingReminderScheduler(
         time: LocalTime,
     ): Boolean {
         val changedAt = repository.getChangedAt() ?: return false
-        return changedAt <= clock.now() && getTriggerAt(date, time) <= changedAt
+        return !isFromWrongClock(changedAt.date) && date.atTime(time) <= changedAt
     }
 
-    private fun getToday(): LocalDate = clock
-        .now()
-        .toLocalDateTime(timeZoneProvider.getTimeZone())
-        .date
+    // Why: a trip west can go back to the date before one that was kept; further ahead, the clock was wrong then.
+    private fun isFromWrongClock(keptDate: LocalDate): Boolean = keptDate > getToday().plus(DatePeriod(days = 1))
+
+    private fun getToday(): LocalDate = getLocalNow().date
+
+    private fun getLocalNow(): LocalDateTime = clock.now().toLocalDateTime(timeZoneProvider.getTimeZone())
 
     private fun getTriggerAt(
         date: LocalDate,

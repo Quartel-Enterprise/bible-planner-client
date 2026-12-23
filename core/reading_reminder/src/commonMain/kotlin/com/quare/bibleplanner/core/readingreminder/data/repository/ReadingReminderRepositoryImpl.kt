@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.datastore.read
 import com.quare.bibleplanner.core.datastore.write
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
@@ -13,8 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlin.time.Instant
 
 /*
  * Why: kept only on this device, never synced: the hour that suits a phone isn't the one that suits a tablet, and
@@ -26,7 +27,7 @@ internal class ReadingReminderRepositoryImpl(
     private val enabledKey = booleanPreferencesKey("reading_reminder_enabled")
     private val secondOfDayKey = intPreferencesKey("reading_reminder_second_of_day")
     private val settledEpochDayKey = longPreferencesKey("reading_reminder_settled_epoch_day")
-    private val changedAtMillisKey = longPreferencesKey("reading_reminder_changed_at_millis")
+    private val changedAtKey = stringPreferencesKey("reading_reminder_changed_at")
     private val defaultTime = LocalTime(
         hour = 7,
         minute = 0,
@@ -65,14 +66,14 @@ internal class ReadingReminderRepositoryImpl(
         )
     }
 
-    override suspend fun getChangedAt(): Instant? = dataStore
-        .read(changedAtMillisKey)
-        ?.let(Instant::fromEpochMilliseconds)
+    override suspend fun getChangedAt(): LocalDateTime? = dataStore
+        .read(changedAtKey)
+        ?.let(LocalDateTime::parse)
 
-    override suspend fun setChangedAt(instant: Instant) {
+    override suspend fun setChangedAt(dateTime: LocalDateTime) {
         dataStore.write(
-            key = changedAtMillisKey,
-            value = instant.toEpochMilliseconds(),
+            key = changedAtKey,
+            value = dateTime.toString(),
         )
     }
 }

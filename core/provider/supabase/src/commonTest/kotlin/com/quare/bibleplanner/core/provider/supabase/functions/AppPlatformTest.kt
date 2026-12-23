@@ -20,6 +20,8 @@ internal class AppPlatformTest {
                 AppPlatform.MACOS to "macos",
                 AppPlatform.WEB to "web",
                 AppPlatform.DESKTOP to "desktop",
+                AppPlatform.WEAR_OS to "wearos",
+                AppPlatform.WATCH_OS to "watchos",
             ),
             actual = headerValues,
         )
