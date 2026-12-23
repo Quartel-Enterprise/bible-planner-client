@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
@@ -113,7 +114,7 @@ internal fun WearNavigationRoot() {
 private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     val presenter = koinViewModel<WearTodayViewModel>().presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
-    var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
+    var openOnPhoneResult by remember { mutableStateOf<OpenOnPhoneResult?>(null) }
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
@@ -121,7 +122,7 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
                 is WatchTodayUiAction.OpenReader -> backStack.open(action.day.toReaderRoute(rowIndex = null))
                 is WatchTodayUiAction.OpenListening -> backStack.open(action.day.toListeningRoute(rowIndex = null))
                 is WatchTodayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
-                is WatchTodayUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
+                is WatchTodayUiAction.ShowOpenOnPhoneResult -> openOnPhoneResult = action.result
             }
         }
     }
@@ -130,8 +131,8 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
         onEvent = presenter::onEvent,
     )
     OpenOnPhoneResultDialog(
-        isOpened = isOpenedOnPhone,
-        onDismiss = { isOpenedOnPhone = null },
+        result = openOnPhoneResult,
+        onDismiss = { openOnPhoneResult = null },
     )
 }
 
@@ -197,7 +198,7 @@ private fun ListeningRoot(
         parametersOf(route.toLocation(), route.rowIndex)
     }.presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
-    var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
+    var openOnPhoneResult by remember { mutableStateOf<OpenOnPhoneResult?>(null) }
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
@@ -208,7 +209,7 @@ private fun ListeningRoot(
                     backStack.open(action.day.toDayCompleteRoute())
                 }
 
-                is WatchListeningUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
+                is WatchListeningUiAction.ShowOpenOnPhoneResult -> openOnPhoneResult = action.result
             }
         }
     }
@@ -217,8 +218,8 @@ private fun ListeningRoot(
         onEvent = presenter::onEvent,
     )
     OpenOnPhoneResultDialog(
-        isOpened = isOpenedOnPhone,
-        onDismiss = { isOpenedOnPhone = null },
+        result = openOnPhoneResult,
+        onDismiss = { openOnPhoneResult = null },
     )
 }
 

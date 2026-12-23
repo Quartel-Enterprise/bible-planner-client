@@ -314,7 +314,7 @@ class WatchListeningPresenter internal constructor(
     private fun openProOnPhone() {
         coroutineScope.launch {
             actionChannel.send(
-                WatchListeningUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PRO)),
+                WatchListeningUiAction.ShowOpenOnPhoneResult(result = openOnPhone(PhoneDestination.PRO)),
             )
         }
     }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchShared
 
 extension View {
     /// Covers the screen with what came of asking the iPhone to go somewhere, while `result` has something to say.
@@ -10,11 +11,12 @@ extension View {
 }
 
 struct WatchOpenOnIphoneResult: Identifiable {
-    let isOpened: Bool
+    let result: OpenOnPhoneResult
     /// The key of what waits for the person on the iPhone.
     let note: String
 
-    var id: Bool { isOpened }
+    var id: OpenOnPhoneResult { result }
+    var isOpened: Bool { result == .opened }
 }
 
 /// watchOS brings nothing to the front of the iPhone, so the person is asked to open the app there.
@@ -41,13 +43,20 @@ private struct WatchOpenOnIphoneResultView: View {
     }
 
     private var title: String {
-        if result.isOpened { return "open_on_iphone" }
-        if WatchIphoneReach.isAppMissing { return "iphone_app_missing" }
-        return WatchIphoneReach.isNear ? "connect_failed_title" : "iphone_far"
+        switch result.result {
+        case .opened: "open_on_iphone"
+        case .appMissing: "iphone_app_missing"
+        case .phoneOutOfReach: "iphone_far"
+        default: "connect_failed_title"
+        }
     }
 
     private var note: String? {
-        if result.isOpened { return result.note }
-        return WatchIphoneReach.isNear ? "connect_failed_note" : WatchIphoneReach.note
+        switch result.result {
+        case .opened: result.note
+        case .appMissing: nil
+        case .phoneOutOfReach: WatchIphoneReach.note
+        default: "connect_failed_note"
+        }
     }
 }

@@ -29,7 +29,7 @@ struct WatchTodayScreen: View {
         case let action as WatchTodayUiActionOpenListening: onOpenListening(action.day)
         case let action as WatchTodayUiActionShowDayComplete: onDayComplete(action.day)
         case let action as WatchTodayUiActionShowOpenOnPhoneResult:
-            openOnIphoneResult = WatchOpenOnIphoneResult(isOpened: action.isOpened, note: "plan_on_iphone")
+            openOnIphoneResult = WatchOpenOnIphoneResult(result: action.result, note: "plan_on_iphone")
         default: break
         }
     }

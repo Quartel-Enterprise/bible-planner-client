@@ -425,7 +425,7 @@ class WatchEpisodePlayerPresenter internal constructor(
 
     private fun openProOnPhone() {
         coroutineScope.launch {
-            emit(WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PRO)))
+            emit(WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(result = openOnPhone(PhoneDestination.PRO)))
         }
     }
 

@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActiveUseCase
@@ -692,7 +693,7 @@ internal class WatchListeningPresenterTest {
         // Given
         prepareScenario(
             blockReason = ChapterListeningBlockReason.DAILY_LIMIT_REACHED,
-            isPhoneInReach = true,
+            openOnPhoneAnswer = OpenOnPhoneResult.OPENED,
         )
         runCurrent()
 
@@ -702,7 +703,7 @@ internal class WatchListeningPresenterTest {
 
         // Then
         assertEquals(listOf(PhoneDestination.PRO), openedDestinations)
-        assertEquals(listOf(openOnPhoneResult(isOpened = true)), actions)
+        assertEquals(listOf(openOnPhoneResult(OpenOnPhoneResult.OPENED)), actions)
         assertEquals(
             listOf<Pair<String, Map<String, Any>>>("open_on_phone_clicked" to mapOf("destination" to "pro")),
             trackedEvents,
@@ -714,7 +715,7 @@ internal class WatchListeningPresenterTest {
         // Given
         prepareScenario(
             blockReason = ChapterListeningBlockReason.PRO_ONLY,
-            isPhoneInReach = false,
+            openOnPhoneAnswer = OpenOnPhoneResult.PHONE_OUT_OF_REACH,
         )
         runCurrent()
 
@@ -723,7 +724,7 @@ internal class WatchListeningPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(openOnPhoneResult(isOpened = false)), actions)
+        assertEquals(listOf(openOnPhoneResult(OpenOnPhoneResult.PHONE_OUT_OF_REACH)), actions)
     }
 
     @Test
@@ -1036,8 +1037,8 @@ internal class WatchListeningPresenterTest {
         ).copy(chapterRanges = chapterNumber.toString()),
     )
 
-    private fun openOnPhoneResult(isOpened: Boolean): WatchListeningUiAction =
-        WatchListeningUiAction.ShowOpenOnPhoneResult(isOpened)
+    private fun openOnPhoneResult(result: OpenOnPhoneResult): WatchListeningUiAction =
+        WatchListeningUiAction.ShowOpenOnPhoneResult(result)
 
     private fun controlEvent(control: String): Pair<String, Map<String, Any>> =
         "chapter_listening_control_clicked" to mapOf(
@@ -1055,7 +1056,7 @@ internal class WatchListeningPresenterTest {
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
         blockReason: ChapterListeningBlockReason? = null,
-        isPhoneInReach: Boolean = true,
+        openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
         isDayCompletedByMark: Boolean = false,
     ) {
         planFlow = MutableStateFlow(
@@ -1121,7 +1122,7 @@ internal class WatchListeningPresenterTest {
             },
             openOnPhone = { destination ->
                 openedDestinations += destination
-                isPhoneInReach
+                openOnPhoneAnswer
             },
             trackEvent = { name, params -> trackedEvents += name to params },
             getSelectedVersionId = { flowOf(VERSION_ID) },
