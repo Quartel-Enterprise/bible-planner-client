@@ -16,4 +16,10 @@ sealed interface WatchDayUiEvent {
             ),
         )
     }
+
+    data class OnPassageClick(
+        val row: WatchDayPassageModel,
+    ) : WatchDayUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.CHAPTER_CLICKED)
+    }
 }

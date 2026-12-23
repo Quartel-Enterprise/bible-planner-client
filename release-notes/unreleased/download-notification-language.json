@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android"],
+      "text": {
+        "en": "Bible and episode download notifications now appear in the language you chose in the app, not in your phone's language.",
+        "pt": "As notificações de download de Bíblias e episódios agora aparecem no idioma que você escolheu no app, e não no idioma do celular.",
+        "es": "Las notificaciones de descarga de Biblias y episodios ahora aparecen en el idioma que elegiste en la app, y no en el idioma del teléfono."
+      }
+    }
+  ]
+}

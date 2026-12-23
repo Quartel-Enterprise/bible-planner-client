@@ -17,6 +17,15 @@ internal sealed interface WearRoute : NavKey {
         val readingPlanType: ReadingPlanType,
     ) : WearRoute
 
+    // Why: with no rowIndex it opens the first chapter of the day still to be read.
+    @Serializable
+    data class Reader(
+        val weekNumber: Int,
+        val dayNumber: Int,
+        val readingPlanType: ReadingPlanType,
+        val rowIndex: Int?,
+    ) : WearRoute
+
     @Serializable
     data class DayComplete(
         val weekNumber: Int,
@@ -44,6 +53,19 @@ internal fun WearRoute.Day.toLocation(): PlanDayLocationModel = PlanDayLocationM
 )
 
 internal fun WearRoute.DayComplete.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+)
+
+internal fun PlanDayLocationModel.toReaderRoute(rowIndex: Int?): WearRoute.Reader = WearRoute.Reader(
+    weekNumber = weekNumber,
+    dayNumber = dayNumber,
+    readingPlanType = readingPlanType,
+    rowIndex = rowIndex,
+)
+
+internal fun WearRoute.Reader.toLocation(): PlanDayLocationModel = PlanDayLocationModel(
     weekNumber = weekNumber,
     dayNumber = dayNumber,
     readingPlanType = readingPlanType,

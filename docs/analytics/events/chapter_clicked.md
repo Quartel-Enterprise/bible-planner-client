@@ -6,19 +6,20 @@ Captures the user tapping a chapter to open it on the Read screen. Because this 
 
 ## When it fires
 
-User taps a chapter row on the book-details screen, or a chapter/passage entry on the Day screen.
+User taps a chapter row on the book-details screen, or a chapter/passage entry on the Day screen, on the phone or on the watch.
 
 ## Trigger source
 
 - `feature/book_details/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookdetails/presentation/model/BookDetailsUiModels.kt` — `BookDetailsUiEvent.OnChapterClick(chapterNumber: Int)`
 - `feature/day/src/commonMain/kotlin/com/quare/bibleplanner/feature/day/presentation/model/DayUiEvent.kt` — `DayUiEvent.OnChapterClick(strategy: ChapterClickStrategy)`
+- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/day/WatchDayPresenter.kt` — `WatchDayUiEvent.OnPassageClick` (`source=watch_day`)
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `chapter_number` | int | `5` | Standard param; only available from `BookDetailsUiEvent.OnChapterClick`, which carries the raw chapter number. Not present when fired from the Day screen, since `ChapterClickStrategy` doesn't expose one. |
-| `source` | string | `book_details` \| `day_screen` | Which screen triggered the click |
+| `chapter_number` | int | `5` | Standard param; only available from `BookDetailsUiEvent.OnChapterClick`, which carries the raw chapter number, and from the watch. Not present when fired from the Day screen, since `ChapterClickStrategy` doesn't expose one. |
+| `source` | string | `book_details` \| `day_screen` \| `watch_day` | Which screen triggered the click |
 
 ## Notes
 

@@ -417,7 +417,7 @@ internal class WatchTodayPresenterTest {
 
             // Then
             assertEquals(listOf<WatchTodayUiAction>(WatchTodayUiAction.OpenDay(location(dayNumber = 1))), actions)
-            assertEquals(listOf(openEvent("plan_resume_reading_clicked")), trackedEvents)
+            assertEquals(listOf(resumeEvent(destination = "day")), trackedEvents)
         }
 
     @Test
@@ -429,6 +429,41 @@ internal class WatchTodayPresenterTest {
         // When
         presenter.onEvent(WatchTodayUiEvent.OnReadAheadClick)
         runCurrent()
+
+        // Then
+        assertTrue(actions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a day to read WHEN tapping read THEN opens the reader on that day and tracks the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchTodayUiEvent.OnReadClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<WatchTodayUiAction>(WatchTodayUiAction.OpenReader(location(dayNumber = 1))), actions)
+            assertEquals(listOf(resumeEvent(destination = "read")), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN no day to read on screen WHEN tapping read THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(plan = null)
+        val plans = listOf(null, plan(mode = PlanMode.CaughtUp), donePlan())
+
+        // When
+        plans.forEach { plan ->
+            planFlow.value = plan
+            runCurrent()
+            presenter.onEvent(WatchTodayUiEvent.OnReadClick)
+            runCurrent()
+        }
 
         // Then
         assertTrue(actions.isEmpty())
@@ -517,6 +552,11 @@ internal class WatchTodayPresenterTest {
         "day_number" to 1,
         "source" to "watch_today",
     )
+
+    private fun resumeEvent(destination: String): Pair<String, Map<String, Any>> {
+        val (name, params) = openEvent("plan_resume_reading_clicked")
+        return name to params + ("destination" to destination)
+    }
 
     private fun plan(
         mode: PlanMode,

@@ -14,10 +14,10 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.CheckboxButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SplitCheckboxButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
@@ -84,14 +84,18 @@ private fun LoadedDayScreen(
                 items = state.passages,
                 key = { row -> "${row.passageIndex}-${row.chapterIndex}" },
             ) { row ->
-                CheckboxButton(
+                val label = listOf(row.passage).getReadingLabel()
+                SplitCheckboxButton(
                     checked = row.passage.isRead,
                     onCheckedChange = { onEvent(WatchDayUiEvent.OnPassageReadToggle(row)) },
+                    toggleContentDescription = label,
+                    onContainerClick = { onEvent(WatchDayUiEvent.OnPassageClick(row)) },
+                    containerClickLabel = stringResource(R.string.wear_read),
                     modifier = Modifier
                         .fillMaxWidth()
                         .transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
-                    label = { Text(text = listOf(row.passage).getReadingLabel()) },
+                    label = { Text(text = label) },
                 )
             }
             item {

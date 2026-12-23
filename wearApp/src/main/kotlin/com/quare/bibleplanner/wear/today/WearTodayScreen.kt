@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.runtime.Composable
@@ -104,6 +105,21 @@ private fun TransformingLazyColumnScope.readingItems(
                 )
             }
             if (state.mode == PlanMode.Behind) OverdueBadge()
+        }
+    }
+    item {
+        CompactButton(
+            onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
+                )
+            },
+            colors = ButtonDefaults.filledTonalButtonColors(),
+        ) {
+            Text(text = stringResource(R.string.wear_read))
         }
     }
 }

@@ -170,10 +170,14 @@
          * Why: ?c=<code> names where a link was shared (a slide, a WhatsApp group), so each store's console counts its
          * installs apart. The app's own QR code has none, and its links stay as they are. The code is limited to
          * what both stores take as a campaign name, since anyone can write the address, and lowercased, so one written
-         * in two ways counts as one campaign.
+         * in two ways counts as one campaign. A hyphen separates words (getsemani-folder), so it only goes between them.
          */
         var channel = (new URLSearchParams(location.search).get('c') || '').toLowerCase()
-        if (/^[a-z0-9]{1,30}$/.test(channel)) {
+        var agent = navigator.userAgent
+        // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
+        var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+        var store = /Android/.test(agent) ? 'android' : isApplePhone ? 'ios' : 'other'
+        if (channel.length <= 30 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(channel)) {
           var appStore = new URL(links.appStore)
           // pt is the account's provider token, from App Store Connect's campaign links; it is public, as they are.
           appStore.searchParams.set('pt', '128230466')
@@ -183,12 +187,31 @@
           var play = new URL(links.play)
           play.searchParams.set('referrer', 'utm_source=download_page&utm_medium=referral&utm_campaign=' + channel)
           links.play = play.href
+          /*
+           * Why: the stores count installs per code, but not how many people opened the link. The address says it all,
+           * so Cloudflare's own analytics of the domain count the opens by path
+           * (docs/architecture/native-ui-migration.md) and the page needs no analytics SDK, cookie or identifier. No file
+           * has this address and the answer is ignored. keepalive lets the request outlive the redirect below, which
+           * never waits for it or fails with it.
+           */
+          function countOpen() {
+            try {
+              fetch('/download/open/' + channel + '/' + store, {
+                method: 'HEAD',
+                cache: 'no-store',
+                credentials: 'omit',
+                keepalive: true,
+              }).catch(function () {})
+            } catch (error) {
+              // A browser that can't send it still goes to the store.
+            }
+          }
+          // Why: Chrome may load the page before the person opens it, and that load would count as another open.
+          if (document.prerendering) document.addEventListener('prerenderingchange', countOpen, { once: true })
+          else countOpen()
         }
-        var agent = navigator.userAgent
-        // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
-        var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
-        if (/Android/.test(agent)) location.replace(links.play)
-        else if (isApplePhone) location.replace(links.appStore)
+        if (store === 'android') location.replace(links.play)
+        else if (store === 'ios') location.replace(links.appStore)
         var language = (navigator.language || 'en').toLowerCase()
         var title = language.startsWith('pt')
           ? 'Baixe o Planner Bíblico'

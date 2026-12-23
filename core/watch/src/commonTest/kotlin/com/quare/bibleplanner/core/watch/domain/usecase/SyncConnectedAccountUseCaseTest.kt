@@ -11,9 +11,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Two syncs run for an account: its data's and its Bible version's. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SyncConnectedAccountUseCaseTest {
     private lateinit var accountRepository: FakeWatchAccountRepository
+    private lateinit var watchDataLock: WatchDataLock
     private var startedSyncs = 0
     private var runningSyncs = 0
 
@@ -46,22 +48,46 @@ internal class SyncConnectedAccountUseCaseTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(1, 0, 1), listOf(syncsBefore, syncsWhileInterrupted, runningSyncs))
+        assertEquals(listOf(2, 0, 2), listOf(syncsBefore, syncsWhileInterrupted, runningSyncs))
+    }
+
+    @Test
+    fun `GIVEN someone waiting to erase the data WHEN the account stops syncing THEN no sync is left by then`() =
+        runTest {
+            // Given
+            prepareScenario(WatchAccountState.CONNECTED)
+            val syncsAtErase = mutableListOf<Int>()
+            backgroundScope.launch { watchDataLock.hold { syncsAtErase += runningSyncs } }
+            runCurrent()
+            val erasesWhileSyncing = syncsAtErase.size
+
+            // When
+            accountRepository.setState(WatchAccountState.ENDING)
+            runCurrent()
+
+            // Then
+            assertEquals(0, erasesWhileSyncing)
+            assertEquals(listOf(0), syncsAtErase)
+        }
+
+    private suspend fun runSync() {
+        startedSyncs++
+        runningSyncs++
+        try {
+            awaitCancellation()
+        } finally {
+            runningSyncs--
+        }
     }
 
     private fun TestScope.prepareScenario(state: WatchAccountState) {
         accountRepository = FakeWatchAccountRepository(state)
+        watchDataLock = WatchDataLock()
         val useCase = SyncConnectedAccountUseCase(
             watchAccountRepository = accountRepository,
-            observeSync = {
-                startedSyncs++
-                runningSyncs++
-                try {
-                    awaitCancellation()
-                } finally {
-                    runningSyncs--
-                }
-            },
+            observeSync = ::runSync,
+            observeSelectedVersionSync = ::runSync,
+            watchDataLock = watchDataLock,
         )
         backgroundScope.launch { useCase() }
         runCurrent()
