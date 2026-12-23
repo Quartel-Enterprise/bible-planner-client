@@ -116,6 +116,7 @@ internal class ObserveWatchPlanUseCaseTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(today = firstDayEvening)
+            appForegroundStateHolder.onForegrounded()
             runCurrent()
 
             // When
@@ -126,6 +127,22 @@ internal class ObserveWatchPlanUseCaseTest {
             // Then
             assertEquals(listOf(1, 2), plans.map { plan -> plan.status.todayDay?.dayNumber })
             assertEquals(listOf(PlanMode.New, PlanMode.Behind), plans.map { plan -> plan.status.mode })
+        }
+
+    @Test
+    fun `GIVEN the app in the background WHEN the date changes THEN emits nothing until it comes back`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(today = firstDayEvening)
+            runCurrent()
+
+            // When
+            now = secondDay
+            advanceTimeBy(10.minutes)
+            runCurrent()
+
+            // Then
+            assertEquals(1, plans.size)
         }
 
     @Test
@@ -148,6 +165,7 @@ internal class ObserveWatchPlanUseCaseTest {
     fun `GIVEN the app left open WHEN minutes pass on the same day THEN emits nothing new`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
+        appForegroundStateHolder.onForegrounded()
         runCurrent()
 
         // When

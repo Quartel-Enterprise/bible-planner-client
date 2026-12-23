@@ -44,12 +44,12 @@ kotlin {
             implementation(libs.supabase.auth)
             implementation(libs.supabase.realtime)
 
-            // Logging
-            implementation(libs.kermit)
-
             // DataStore
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
