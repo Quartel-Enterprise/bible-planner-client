@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.EndRevokedWatchSession
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchAccount
 import com.quare.bibleplanner.core.watch.domain.usecase.KeepWatchSynced
 import com.quare.bibleplanner.core.watch.domain.usecase.SyncConnectedAccount
+import com.quare.bibleplanner.wear.glance.RefreshWearGlances
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 internal class InitializeWearContent(
     private val initializeBooksIfNeeded: InitializeBooksIfNeededUseCase,
     private val ensureDefaultPlanStartDate: EnsureDefaultPlanStartDateUseCase,
+    private val refreshWearGlances: RefreshWearGlances,
     private val keepWatchSynced: KeepWatchSynced,
     private val syncConnectedAccount: SyncConnectedAccount,
     private val keepWatchAccount: KeepWatchAccount,
@@ -30,6 +32,7 @@ internal class InitializeWearContent(
             launch { keepWatchAccount() }
             launch { endRevokedWatchSession() }
             launch { observeDeviceRegistration() }
+            launch { refreshWearGlances() }
             launch { keepWatchSynced() }
             launch { syncConnectedAccount() }
         }

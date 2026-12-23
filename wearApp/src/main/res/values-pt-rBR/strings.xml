@@ -40,9 +40,7 @@
     </plurals>
     <string name="wear_episodes_kicker">EPISÓDIOS</string>
     <string name="wear_episodes_on_phone">Ouça os episódios no celular.</string>
-    <string name="wear_connect_title">Conecte sua conta</string>
     <string name="wear_connect_message">O relógio usa a conta do Bible Planner do celular.</string>
-    <string name="wear_connect_button">Conectar</string>
     <string name="wear_connecting">Pegando a conta no celular…</string>
     <string name="wear_connected_title">Conectado</string>
     <string name="wear_connected_message">Baixando seu plano…</string>
@@ -73,4 +71,12 @@
         <item quantity="one">Vale %1$d minuto</item>
         <item quantity="other">Vale %1$d minutos</item>
     </plurals>
+    <string name="wear_tile_label">Leitura de hoje</string>
+    <string name="wear_tile_description">Veja a leitura de hoje e marque como lida.</string>
+    <string name="wear_connect_account">Conecte sua conta</string>
+    <string name="wear_connect_account_note">Para ver a leitura de hoje.</string>
+    <string name="wear_connect">Conectar</string>
+    <string name="wear_open">Abrir</string>
+    <string name="wear_complication_up_to_date_tomorrow">Em dia · amanhã Dia %1$d</string>
+    <string name="wear_complication_up_to_date_next">Em dia · próxima Dia %1$d</string>
 </resources>

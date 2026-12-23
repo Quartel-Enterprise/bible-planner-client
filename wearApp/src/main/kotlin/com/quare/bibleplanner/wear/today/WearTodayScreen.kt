@@ -125,9 +125,8 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
     }
     item { KickerText(text = stringResource(state.mode.toKickerRes())) }
     item {
-        val dayRes = if (state.mode == PlanMode.CaughtUp) R.string.wear_tomorrow_day else R.string.wear_next_day
         Text(
-            text = stringResource(dayRes, state.nextDayIndex),
+            text = stringResource(state.mode.toNextDayRes(), state.nextDayIndex),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
         )
@@ -170,12 +169,4 @@ private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
             },
         )
     }
-}
-
-private fun PlanMode.toKickerRes(): Int = when (this) {
-    PlanMode.New -> R.string.wear_kicker_new
-    PlanMode.Behind -> R.string.wear_kicker_behind
-    PlanMode.CaughtUp -> R.string.wear_kicker_caught_up
-    PlanMode.Ahead -> R.string.wear_kicker_ahead
-    PlanMode.OnTrack, PlanMode.Done -> R.string.wear_kicker_today
 }
