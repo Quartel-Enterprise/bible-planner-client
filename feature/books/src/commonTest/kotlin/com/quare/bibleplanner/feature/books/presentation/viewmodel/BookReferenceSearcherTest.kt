@@ -274,7 +274,7 @@ internal class BookReferenceSearcherTest {
     @Test
     fun `GIVEN no result WHEN finding the chapters to load THEN asks for nothing`() {
         // Given
-        prepareScenario(searchResult = passages(passage(startVerse = 1)))
+        prepareScenario(searchResult = null)
 
         // When
         val chapters = searcher.findChaptersToLoad(null)
@@ -596,7 +596,7 @@ internal class BookReferenceSearcherTest {
     )
 
     private fun prepareScenario(
-        searchResult: ScriptureReferenceSearch,
+        searchResult: ScriptureReferenceSearch?,
         versionId: String? = ARA,
         verseTexts: Map<ChapterRef, Map<Int, String>> = emptyMap(),
         gates: Map<String, CompletableDeferred<Unit>> = emptyMap(),
@@ -604,7 +604,7 @@ internal class BookReferenceSearcherTest {
     ) {
         val reads = mutableListOf<ChapterRef>()
         verseTextReads = reads
-        reference = searchResult
+        searchResult?.let { reference = it }
         searcher = BookReferenceSearcher(
             getChapterVerseTexts = { chapter ->
                 reads += chapter

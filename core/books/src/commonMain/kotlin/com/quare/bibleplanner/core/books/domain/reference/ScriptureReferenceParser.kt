@@ -20,14 +20,14 @@ internal object ScriptureReferenceParser {
     fun splitOrNull(query: String): ScriptureReferenceText? {
         val normalizedQuery = ScriptureReferenceNormalizer.normalizeText(query)
         val queryWithDigit = replaceOrdinalWord(normalizedQuery)
-        if (!reference.matches(queryWithDigit)) return null
+        val parsedReference = parse(query) ?: return null
         // Why: names start with a digit ("1 João"), so an ordinal word gives way to it; other text stays as typed.
         val text = if (queryWithDigit == normalizedQuery) query.trim() else queryWithDigit
         val bookStart = text.indexOfFirst { it.isLetter() }
         val numbersStart = (bookStart until text.length).first { index -> text[index].isDigit() }
         return ScriptureReferenceText(
             bookText = text.take(numbersStart).trimEnd(' ', '.'),
-            numbersText = text.drop(numbersStart),
+            reference = parsedReference,
         )
     }
 

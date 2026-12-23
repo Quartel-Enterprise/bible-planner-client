@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferen
 import com.quare.bibleplanner.core.books.domain.model.reference.passages
 import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.domain.reference.ScriptureReferenceParser
+import com.quare.bibleplanner.core.books.domain.reference.toReferenceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -50,7 +51,8 @@ class BookSearch(
             findScripturePassages(
                 query = query,
                 books = listedBooks,
-                bookNames = names,
+                // Why: the same names as the lookup below, since the use case keeps the keys of one map only.
+                bookNames = allNames,
             )
         } else {
             null
@@ -71,7 +73,11 @@ class BookSearch(
                 books = books,
                 bookNames = allNames,
             ) != null
-        if (isOfUnlistedBook) {
+        // Why: a letter or two inside a name ("u 3" in "Lucas") is in too many books to mean any of them.
+        val isTooShort = nameResult.pinnedName == null &&
+            nameResult.correction == null &&
+            referenceText.bookText.count { it.isLetter() } < MIN_FRAGMENT_LENGTH
+        if (isOfUnlistedBook || isTooShort) {
             return nameResult
                 .copy(
                     ids = emptySet(),
@@ -83,13 +89,10 @@ class BookSearch(
         }
 
         // Why: the closest reference and the names the correction shows read the same books, so each is searched once.
-        val referencesById = (nameResult.ids + nameResult.correction?.alternatives.orEmpty()).associateWith { bookId ->
-            findScripturePassages(
-                query = "${names[bookId]} ${referenceText.numbersText}",
-                books = listedBooks.filter { book -> book.id == bookId },
-                bookNames = names,
-            )
-        }
+        val searchedIds = nameResult.ids + nameResult.correction?.alternatives.orEmpty()
+        val referencesById = listedBooks
+            .filter { book -> book.id in searchedIds }
+            .associate { book -> book.id to book.toReferenceSearch(referenceText.reference) }
         return nameResult.toResult(
             reference = nameResult.findClosestReference(referencesById::get),
             names = if (nameResult.correction == null) {
@@ -99,6 +102,7 @@ class BookSearch(
                     referencesById[bookId]?.passages?.firstOrNull()?.toTitle(name) ?: name
                 }
             },
+            idsWithPassage = referencesById.filterValues { reference -> reference.passages.isNotEmpty() }.keys,
         )
     }
 
@@ -117,11 +121,17 @@ class BookSearch(
     private fun NameSearchResult<BookId>.toResult(
         reference: ScriptureReferenceSearch?,
         names: Map<BookId, String>,
+        idsWithPassage: Set<BookId> = reference
+            ?.passages
+            .orEmpty()
+            .map { passage -> passage.bookId }
+            .toSet(),
     ): BookSearchResult = BookSearchResult(
         ids = reference?.bookIds ?: ids,
         reference = reference,
         correction = correction,
         names = names,
+        idsWithPassage = idsWithPassage,
         pinnedName = pinnedName,
         searchedText = searchedText,
     )
@@ -132,4 +142,8 @@ class BookSearch(
             is ScriptureReferenceSearch.ChapterNotFound -> setOf(bookId)
             is ScriptureReferenceSearch.VerseNotFound -> setOf(bookId)
         }
+
+    private companion object {
+        const val MIN_FRAGMENT_LENGTH = 3
+    }
 }

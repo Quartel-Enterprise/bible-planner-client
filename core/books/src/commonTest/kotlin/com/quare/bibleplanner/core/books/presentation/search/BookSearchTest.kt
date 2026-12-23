@@ -14,6 +14,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class BookSearchTest {
     private val books: List<BookDataModel> = mapOf(
@@ -65,6 +66,7 @@ internal class BookSearchTest {
                     alternatives = emptyList(),
                 ),
                 names = portugueseBookNames + (BookId.GEN to "Gênesis 2"),
+                idsWithPassage = setOf(BookId.GEN),
                 pinnedName = null,
                 searchedText = "gnesis",
             ),
@@ -555,11 +557,25 @@ internal class BookSearchTest {
                     alternatives = emptyList(),
                 ),
                 names = portugueseBookNames,
+                idsWithPassage = emptySet(),
                 pinnedName = null,
                 searchedText = "gnesis",
             ),
             result,
         )
+    }
+
+    @Test
+    fun `GIVEN one letter found inside many names WHEN searching with a verse THEN finds nothing`() {
+        // Given
+        val query = "u 3:1"
+
+        // When
+        val result = search(query)
+
+        // Then
+        assertTrue(result.ids.isEmpty())
+        assertNull(result.reference)
     }
 
     @Test
@@ -577,6 +593,7 @@ internal class BookSearchTest {
                 reference = null,
                 correction = null,
                 names = portugueseBookNames,
+                idsWithPassage = emptySet(),
                 pinnedName = null,
                 searchedText = "banana",
             ),
@@ -605,6 +622,7 @@ internal class BookSearchTest {
                     alternatives = emptyList(),
                 ),
                 names = portugueseBookNames,
+                idsWithPassage = emptySet(),
                 pinnedName = null,
                 searchedText = "gnesis",
             ),
