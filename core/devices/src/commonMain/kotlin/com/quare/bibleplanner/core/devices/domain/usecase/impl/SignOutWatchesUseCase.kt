@@ -39,7 +39,13 @@ internal class SignOutWatchesUseCase(
         coroutineScope {
             devices
                 .filter { device -> device.formFactor == DeviceFormFactor.WATCH }
-                .forEach { watch -> launch { signOutDevice(watch.id) } }
+                .forEach { watch ->
+                    launch {
+                        signOutDevice(watch.id).onFailure { throwable ->
+                            Logger.e(throwable) { "Could not sign a watch out" }
+                        }
+                    }
+                }
         }
     }
 

@@ -103,6 +103,26 @@ internal class WatchConnectPresenterTest {
     }
 
     @Test
+    fun `GIVEN another account signed in WHEN the data of the previous one is still being erased THEN waits for it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                accountState = WatchAccountState.INTERRUPTED,
+                signedInUserId = USER_ID,
+            )
+            runCurrent()
+            val stateWhileErasing = presenter.uiState.value
+
+            // When
+            accountRepository.setState(WatchAccountState.CONNECTED)
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.Loading, stateWhileErasing)
+            assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+        }
+
+    @Test
     fun `GIVEN a connected watch offline with a session to renew WHEN opening the app THEN goes to the reading`() =
         runTest {
             // Given

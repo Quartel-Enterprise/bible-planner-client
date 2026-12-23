@@ -109,22 +109,21 @@ class WatchConnectPresenter internal constructor(
     /*
      * Why: a connected watch works offline, so it opens even when its session can't be known, but only after a wait: one
      * whose session ended with the app closed would show the reading for an instant. Signed out but still saved as
-     * connected lasts until the end is saved, and then until the data is erased.
+     * connected lasts until the end is saved, and then until the data is erased. Signed in but not saved as connected
+     * yet waits too, since the data on the watch may still be the previous account's until it is erased.
      */
     private fun toAccountUiState(
         isSignedIn: Boolean?,
         isSessionLate: Boolean,
         accountState: WatchAccountState,
     ): WatchConnectUiState = when {
-        isSignedIn == true -> WatchConnectUiState.SignedIn
-
-        accountState == WatchAccountState.CONNECTED -> if (isSignedIn == null && isSessionLate) {
+        accountState == WatchAccountState.CONNECTED -> if (isSignedIn == true || (isSignedIn == null && isSessionLate)) {
             WatchConnectUiState.SignedIn
         } else {
             WatchConnectUiState.Loading
         }
 
-        isSignedIn == null || accountState == WatchAccountState.ENDING -> WatchConnectUiState.Loading
+        isSignedIn != false || accountState == WatchAccountState.ENDING -> WatchConnectUiState.Loading
 
         accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
 

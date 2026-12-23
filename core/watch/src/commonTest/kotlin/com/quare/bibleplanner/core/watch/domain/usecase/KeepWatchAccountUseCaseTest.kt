@@ -291,6 +291,30 @@ internal class KeepWatchAccountUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a connected watch WHEN another account signs in THEN stops counting as connected while erasing`() =
+        runTest {
+            // Given
+            val wipeGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                savedState = WatchAccountState.CONNECTED,
+                onWipe = wipeGate::await,
+            )
+            keepAccount()
+
+            // When
+            changeSessionTo(SettledSession.SignedIn(OTHER_USER_ID))
+            val stateWhileErasing = accountRepository.state.value
+            wipeGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(1, wipes)
+            assertEquals(WatchAccountState.INTERRUPTED, stateWhileErasing)
+            assertEquals(WatchAccountState.CONNECTED, accountRepository.state.value)
+            assertEquals(OTHER_USER_ID, accountRepository.lastUserId)
+        }
+
+    @Test
     fun `GIVEN data that cannot be erased WHEN someone connects meanwhile THEN erases it before connecting`() =
         runTest {
             // Given

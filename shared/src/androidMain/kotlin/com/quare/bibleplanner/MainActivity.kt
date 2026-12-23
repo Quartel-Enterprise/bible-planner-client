@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             handleLink(intent)
             handleReadingReminder(intent)
+            handleWatchConnectedNotice(intent)
         }
 
         setContent {
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
         handleLink(intent)
         handleReadingReminder(intent)
+        handleWatchConnectedNotice(intent)
     }
 
     /*
@@ -137,13 +139,16 @@ class MainActivity : ComponentActivity() {
             )
             viewModel.navigator.navigate(BibleVersionSelectorRoute)
         }
-        // Why: this notice only opens the app.
-        if (intent?.getBooleanExtra(WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED, false).orFalse()) {
-            trackEvent(
-                name = AnalyticsEventNames.NOTIFICATION_OPENED,
-                params = mapOf(AnalyticsParams.TYPE to NotificationAnalyticsType.WATCH_CONNECTED),
-            )
-        }
+    }
+
+    // Why: this notice only opens the app, and a recreated or reopened activity keeps the intent it was opened with.
+    private fun handleWatchConnectedNotice(intent: Intent?) {
+        if (intent == null || intent.isReopenedFromRecents()) return
+        if (!intent.getBooleanExtra(WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED, false)) return
+        trackEvent(
+            name = AnalyticsEventNames.NOTIFICATION_OPENED,
+            params = mapOf(AnalyticsParams.TYPE to NotificationAnalyticsType.WATCH_CONNECTED),
+        )
     }
 
     private fun Intent.shouldOpenBibleVersionManager(): Boolean =
