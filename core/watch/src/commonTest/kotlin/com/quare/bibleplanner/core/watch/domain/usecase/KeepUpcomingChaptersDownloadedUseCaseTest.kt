@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.watch.fake.watchPlan
 import com.quare.bibleplanner.core.watch.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -237,12 +238,17 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
         this@KeepUpcomingChaptersDownloadedUseCaseTest.isOnline = MutableStateFlow(isOnline)
         isServerAnswering = MutableStateFlow(true)
         val keepUpcomingChaptersDownloaded = KeepUpcomingChaptersDownloadedUseCase(
-            observeWatchPlan = { plan },
-            getSelectedVersionId = { selectedVersionId },
+            observeUpcomingChapters = {
+                combine(
+                    plan,
+                    selectedVersionId,
+                    WatchPlanModel::toUpcomingChapters,
+                )
+            },
             watchAccountRepository = accountRepository,
             watchSyncRepository = watchSyncRepository,
             networkConnectivityObserver = { this@KeepUpcomingChaptersDownloadedUseCaseTest.isOnline },
-            downloadUpcomingChapters = {
+            downloadUpcomingChapters = { _ ->
                 startedDownloads++
                 isServerAnswering.first { isAnswering -> isAnswering }
                 finishedDownloads++

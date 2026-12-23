@@ -77,7 +77,7 @@ Parameters shared across many events are defined once here; event files referenc
 | `source` | string | event-specific enum | Which surface triggered the event |
 | `reason` | string | event-specific enum | Why the event happened (errors, gates) |
 | `method` | string | `google` \| `apple` \| `paired_phone` \| `code` | Auth provider, or how a watch was connected |
-| `destination` | string | `login` \| `plans` \| `store` | What the watch opened on the phone |
+| `destination` | string | `login` \| `plans` \| `store` \| `read` \| `day` | What the watch opened: on the phone, or its own screen from Today |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |

@@ -2,11 +2,11 @@ package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.watch.domain.model.WHOLE_BOOK_CHAPTER_NUMBER
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 
 private const val DOWNLOADED_DAYS = 2
 
-// Why: a book the plan lists with no chapters has a single one.
 internal fun WatchPlanModel.toUpcomingChapters(bibleVersionId: String): List<ChapterRef> {
     val nextDay = status.nextDay ?: return emptyList()
     return weeks
@@ -20,7 +20,7 @@ internal fun WatchPlanModel.toUpcomingChapters(bibleVersionId: String): List<Cha
 private fun DayModel.toChapters(bibleVersionId: String): List<ChapterRef> = passages.flatMap { passage ->
     passage.chapters
         .map { chapter -> chapter.number }
-        .ifEmpty { listOf(1) }
+        .ifEmpty { listOf(WHOLE_BOOK_CHAPTER_NUMBER) }
         .map { chapterNumber ->
             ChapterRef(
                 bibleVersionId = bibleVersionId,
