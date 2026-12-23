@@ -7,14 +7,18 @@ import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMedi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class WatchosListeningMediaSession(
     private val audioSession: WatchosAudioSession,
 ) : ListeningMediaSession {
+    private val silenceBeforeAudio: Duration = 5.seconds
     private val scope = MainScope()
     private val nowPlayingControls = NowPlayingControls(createArtwork = ::createNowPlayingArtwork)
     private val delayedStartChannel = Channel<ListeningRemoteCommand>(Channel.CONFLATED)
@@ -26,6 +30,7 @@ internal class WatchosListeningMediaSession(
 
     private var delayedStartJob: Job? = null
     private var loadingActivity: ExpiringActivity? = null
+    private var endLoadingJob: Job? = null
     private var hasRegisteredCommands = false
 
     /*
@@ -50,7 +55,11 @@ internal class WatchosListeningMediaSession(
     override fun update(nowPlaying: NowPlayingModel) {
         // Why: a chapter still loading hasn't asked for the session yet, and its screen may close meanwhile.
         if (nowPlaying.isPlaying) audioSession.hold()
-        if (nowPlaying.isPlaying && !nowPlaying.isAudioLoaded) beginLoadingActivity() else endLoadingActivity()
+        when {
+            !nowPlaying.isPlaying -> endLoadingActivity()
+            nowPlaying.isAudioLoaded -> endLoadingActivityOnceHeard()
+            else -> beginLoadingActivity()
+        }
         nowPlayingControls.update(nowPlaying)
     }
 
@@ -64,10 +73,21 @@ internal class WatchosListeningMediaSession(
 
     // Why: watchOS suspends the app once nothing plays, and the next chapter may still be loading with the wrist down.
     private fun beginLoadingActivity() {
+        endLoadingJob?.cancel()
         if (loadingActivity?.hasExpired != false) loadingActivity = ExpiringActivity(LOADING_ACTIVITY_NAME)
     }
 
+    // Why: a loaded chapter still waits a moment in silence before its first verse, with nothing playing.
+    private fun endLoadingActivityOnceHeard() {
+        if (loadingActivity == null || endLoadingJob?.isActive == true) return
+        endLoadingJob = scope.launch {
+            delay(silenceBeforeAudio)
+            endLoadingActivity()
+        }
+    }
+
     private fun endLoadingActivity() {
+        endLoadingJob?.cancel()
         loadingActivity?.end()
         loadingActivity = null
     }
