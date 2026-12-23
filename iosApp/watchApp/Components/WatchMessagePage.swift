@@ -11,19 +11,29 @@ struct WatchMessagePage<Extra: View>: View {
 
     var body: some View {
         WatchButtonPage(buttonText: buttonText, emphasis: .primary, onButtonClick: onButtonClick) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 4)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.headline)
-            if let note {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            WatchMessage(symbol: symbol, title: title, note: note)
             extra
+        }
+    }
+}
+
+struct WatchMessage: View {
+    let symbol: String
+    let title: String
+    let note: String?
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.title2)
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 4)
+            .accessibilityHidden(true)
+        Text(title)
+            .font(.headline)
+        if let note {
+            Text(note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }

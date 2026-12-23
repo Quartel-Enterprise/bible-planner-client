@@ -11,6 +11,7 @@ struct WatchHomeView: View {
     private enum Route: Hashable {
         case day(PlanDayLocationModel)
         case reader(WatchReadingRoute)
+        case listening(WatchReadingRoute)
     }
 
     private struct CompletedDay: Identifiable {
@@ -31,6 +32,7 @@ struct WatchHomeView: View {
                 WatchTodayScreen(
                     onOpenDay: { open(.day($0)) },
                     onOpenReader: { open(.reader(WatchReadingRoute(day: $0, rowIndex: nil))) },
+                    onOpenListening: { open(.listening(WatchReadingRoute(day: $0, rowIndex: nil))) },
                     onDayComplete: showCompleted
                 )
                     .tag(Page.today)
@@ -60,6 +62,7 @@ struct WatchHomeView: View {
         switch routes.last {
         case .day: return .day
         case .reader: return .reader
+        case .listening: return .listening
         case nil: return page == .today ? .today : .episodes
         }
     }
@@ -80,9 +83,12 @@ struct WatchHomeView: View {
                     guard let index = routes.firstIndex(of: route) else { return }
                     routes[index] = .reader(next)
                 },
+                onOpenListening: { open(.listening($0)) },
                 onDayComplete: showCompleted,
                 onClose: { close(route) }
             )
+        case let .listening(listening):
+            WatchListeningScreen(route: listening, onDayComplete: showCompleted, onClose: { close(route) })
         }
     }
 

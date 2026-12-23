@@ -4,6 +4,7 @@ import WatchShared
 struct WatchTodayScreen: View {
     let onOpenDay: (PlanDayLocationModel) -> Void
     let onOpenReader: (PlanDayLocationModel) -> Void
+    let onOpenListening: (PlanDayLocationModel) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
 
     @State private var openOnIphoneResult: WatchOpenOnIphoneResult?
@@ -19,6 +20,7 @@ struct WatchTodayScreen: View {
         switch action {
         case let action as WatchTodayUiActionOpenDay: onOpenDay(action.day)
         case let action as WatchTodayUiActionOpenReader: onOpenReader(action.day)
+        case let action as WatchTodayUiActionOpenListening: onOpenListening(action.day)
         case let action as WatchTodayUiActionShowDayComplete: onDayComplete(action.day)
         case let action as WatchTodayUiActionShowOpenOnPhoneResult:
             openOnIphoneResult = WatchOpenOnIphoneResult(isOpened: action.isOpened, note: "plan_on_iphone")
@@ -54,11 +56,10 @@ private struct WatchTodayView: View {
                 dayButton(state)
                 if state.mode == .behind { overdueBadge }
             }
-            Button {
-                onEvent(WatchTodayUiEventOnReadClick.shared)
-            } label: {
-                Label(WatchText.text("read"), systemImage: "book")
-                    .frame(maxWidth: .infinity)
+            // Under each other when the two don't fit side by side, as with a large text.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { readingButtons }
+                VStack(alignment: .leading, spacing: 6) { readingButtons }
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
@@ -66,6 +67,11 @@ private struct WatchTodayView: View {
             .padding(.top, 4)
             queuedMarksLabel(state.queuedMarks)
         }
+    }
+
+    @ViewBuilder private var readingButtons: some View {
+        Button(WatchText.text("read"), systemImage: "book") { onEvent(WatchTodayUiEventOnReadClick.shared) }
+        Button(WatchText.text("listen"), systemImage: "headphones") { onEvent(WatchTodayUiEventOnListenClick.shared) }
     }
 
     private func dayButton(_ state: WatchTodayUiStateReading) -> some View {
