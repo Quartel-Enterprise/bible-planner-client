@@ -166,6 +166,24 @@
           appStore: 'https://apps.apple.com/app/id6756151777',
           play: 'https://play.google.com/store/apps/details?id=com.quare.bibleplanner',
         }
+        /*
+         * Why: ?c=<code> names where a link was shared (a slide, a WhatsApp group), so each store's console counts its
+         * installs apart. The app's own QR code has none, and its links stay as they are. The code is limited to
+         * what both stores take as a campaign name, since anyone can write the address, and lowercased, so one written
+         * in two ways counts as one campaign.
+         */
+        var channel = (new URLSearchParams(location.search).get('c') || '').toLowerCase()
+        if (/^[a-z0-9]{1,30}$/.test(channel)) {
+          var appStore = new URL(links.appStore)
+          // pt is the account's provider token, from App Store Connect's campaign links; it is public, as they are.
+          appStore.searchParams.set('pt', '128230466')
+          appStore.searchParams.set('ct', channel)
+          appStore.searchParams.set('mt', '8')
+          links.appStore = appStore.href
+          var play = new URL(links.play)
+          play.searchParams.set('referrer', 'utm_source=download_page&utm_medium=referral&utm_campaign=' + channel)
+          links.play = play.href
+        }
         var agent = navigator.userAgent
         // Why: an iPad asks for desktop sites as a Mac, which has no touch screen.
         var isApplePhone = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
@@ -180,6 +198,8 @@
         document.addEventListener('DOMContentLoaded', function () {
           document.documentElement.lang = language.slice(0, 2)
           document.querySelector('h1').textContent = title
+          document.getElementById('app-store').href = links.appStore
+          document.getElementById('play-store').href = links.play
         })
       })()
     </script>
