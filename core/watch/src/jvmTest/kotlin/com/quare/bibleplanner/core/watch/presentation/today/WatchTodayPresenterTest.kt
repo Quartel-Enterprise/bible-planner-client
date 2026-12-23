@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
@@ -477,6 +478,7 @@ internal class WatchTodayPresenterTest {
                 ),
                 currentTimestampProvider = { readTimestamp },
                 trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
+                updateLock = ReadStatusUpdateLock(),
             ),
             scheduleWatchSync = { scheduledSyncs++ },
             trackEvent = { name, params -> trackedEvents += name to params },
