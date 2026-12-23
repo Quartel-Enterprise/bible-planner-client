@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.bibleversion.fake
+package com.quare.bibleplanner.core.provider.supabase.testing
 
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.storage.BucketApi
@@ -10,13 +10,17 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-internal class StorageServer(
+// Why: serves the content bucket's files by path, each failing as many times as asked before it answers.
+class StorageServer(
     filesByPath: Map<String, String>,
     failuresBeforeSuccessByPath: Map<String, Int> = emptyMap(),
     failureStatus: HttpStatusCode = HttpStatusCode.InternalServerError,
 ) {
     val requestedPaths = mutableListOf<String>()
+    private val requestsMutex = Mutex()
 
     val bucketApi: BucketApi = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
@@ -27,7 +31,7 @@ internal class StorageServer(
                 dispatcher = Dispatchers.Unconfined
                 addHandler { request ->
                     val path = request.url.encodedPath.removePrefix(PUBLIC_PREFIX)
-                    val attempt = synchronized(requestedPaths) {
+                    val attempt = requestsMutex.withLock {
                         requestedPaths += path
                         requestedPaths.count { it == path }
                     }

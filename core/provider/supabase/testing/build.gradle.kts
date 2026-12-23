@@ -18,9 +18,10 @@ kotlin {
             api(libs.supabase.realtime)
             // Why: createFakeSupabaseClient installs every plugin the app's client does.
             api(libs.supabase.auth)
+            // Why: StorageServer hands its bucketApi to the tests.
+            api(libs.supabase.storage)
             implementation(libs.supabase.functions)
             implementation(libs.supabase.postgrest)
-            implementation(libs.supabase.storage)
 
             // Ktor
             api(libs.ktor.client.core)

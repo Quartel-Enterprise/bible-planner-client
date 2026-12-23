@@ -1,0 +1,15 @@
+/* Strings of the SwiftUI connect watch sheet. */
+
+"title" = "Connect watch";
+"close" = "Close";
+"ok" = "OK";
+"description" = "Enter the code shown on your watch.";
+"code_label" = "Watch code";
+"connect" = "Connect";
+"connecting" = "Connecting";
+"connected" = "%@ connected to your account";
+"invalid_code" = "Wrong or expired code. Check the code on your watch.";
+"too_many_attempts" = "Too many attempts. Wait a few minutes and try again.";
+"account_without_email" = "Your account has no email, so it can’t be connected to a watch.";
+"failed" = "Couldn’t connect your watch. Try again.";
+"offline" = "No internet. Connect to continue.";

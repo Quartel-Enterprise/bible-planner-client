@@ -35,7 +35,7 @@ submodule instead of being copied into each test source set:
 | `:core:preferences:material_you:testing` | `FakeMaterialYouRepository` |
 | `:core:provider:data_store:testing` | `FakePreferencesDataStore` |
 | `:core:provider:room:testing` | `FakeSyncedPreferenceDao`, `FakeBibleVersionDao` |
-| `:core:provider:supabase:testing` | `FakeRealtime`, `SseMockEngine` |
+| `:core:provider:supabase:testing` | `FakeRealtime`, `SseMockEngine`, `StorageServer` |
 | `:core:provider:ads:testing` | `FakeRewardedAdService`, `FakeAdsConsentService` |
 
 Depend on it from a test source set only (`commonTest.dependencies { implementation(projects.core.books.testing) }`);
