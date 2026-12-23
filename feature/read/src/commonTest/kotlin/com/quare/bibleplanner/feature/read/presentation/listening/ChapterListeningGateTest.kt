@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -124,6 +125,32 @@ internal class ChapterListeningGateTest {
             assertEquals(listOf(chapter), freeUnlocks)
             assertEquals(1, allowedCount)
             assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the free chapter being unlocked WHEN tapping again THEN unlocks it once and plays`() =
+        runTest(testDispatcher) {
+            // Given
+            val unlockSaved = CompletableDeferred<Unit>()
+            prepareScenario(
+                access = { createUnlockAvailable(isFreeUnlockAvailable = true) },
+                isOfferPrepared = false,
+                freeUnlockGate = unlockSaved,
+            )
+
+            // When
+            repeat(2) {
+                gate.request(
+                    scope = backgroundScope,
+                    chapter = chapter,
+                    onAllowed = { allowedCount++ },
+                )
+            }
+            unlockSaved.complete(Unit)
+
+            // Then
+            assertEquals(listOf(chapter), freeUnlocks)
+            assertEquals(1, allowedCount)
         }
 
     @Test
@@ -330,6 +357,7 @@ internal class ChapterListeningGateTest {
         access: suspend () -> ChapterListeningAccessModel,
         isOfferPrepared: Boolean = true,
         isRewardedUnlockEnabled: Boolean = true,
+        freeUnlockGate: CompletableDeferred<Unit>? = null,
     ) {
         val navigator = Navigator()
         commands = mutableListOf()
@@ -339,7 +367,10 @@ internal class ChapterListeningGateTest {
         gate = ChapterListeningGate(
             getChapterListeningAccess = { access() },
             recordChapterListeningUnlock = { unlocked, source -> recordedUnlocks += unlocked to source },
-            unlockFreeChapterListening = { unlocked -> freeUnlocks += unlocked },
+            unlockFreeChapterListening = { unlocked ->
+                freeUnlocks += unlocked
+                freeUnlockGate?.await()
+            },
             prepareRewardedUnlockOffer = { isOfferPrepared },
             checkRewardedUnlockEnabled = { isRewardedUnlockEnabled },
             studyUnlockResultStore = resultStore,

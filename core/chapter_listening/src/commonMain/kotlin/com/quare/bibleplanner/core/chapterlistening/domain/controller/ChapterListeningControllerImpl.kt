@@ -472,13 +472,14 @@ internal class ChapterListeningControllerImpl(
         /*
          * Why: a move the gate allowed (shouldPlay) is open already, even if the unlock couldn't be
          * saved. A skip from the notification or the headset cannot show the unlock, so it keeps a
-         * playing chapter; while paused it only looks ahead, and the unlock is asked for on play.
+         * playing chapter; while paused it only looks ahead, and the unlock is asked for on play. For
+         * the same reason it only looks at what this device knows, with no wait for the server.
          */
         if (!shouldPlay && session?.isPlaying != true) {
             showUnloaded(moved)
             return
         }
-        if (!shouldPlay && !getChapterListeningAccess.isOpen(moved.segment)) {
+        if (!shouldPlay && !isChapterOpenOnDevice(moved.segment.chapter)) {
             tracker.trackLocked(moved.segment)
             return
         }

@@ -85,6 +85,8 @@ private class RecordingUnlockRepository(
 
     override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> = error("unused")
 
+    override suspend fun loadIsUnlimitedToday(): Boolean = error("unused")
+
     override suspend fun addUnlock(
         chapter: ChapterLocationModel,
         source: ListeningUnlockSource,

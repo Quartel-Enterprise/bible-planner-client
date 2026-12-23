@@ -35,7 +35,14 @@ internal class GetChapterListeningAccessUseCase(
     private suspend fun findAccess(chapter: ChapterLocationModel): ChapterListeningAccessModel {
         if (getAuthenticatedUserId() == null) return ChapterListeningAccessModel.LoginRequired
         if (isChapterOpenOnDevice(chapter)) return ChapterListeningAccessModel.Open
-        val status = unlockRepository.fetchAccountStatus() ?: getDeviceStatus(unlockRepository.loadTodayUnlocks())
+        val accountStatus = unlockRepository.fetchAccountStatus()
+        val unlocks = unlockRepository.loadTodayUnlocks()
+        val status = accountStatus?.let { answer ->
+            createStatusWithUntoldUnlocks(
+                status = answer,
+                unlocks = unlocks,
+            )
+        } ?: getDeviceStatus(unlocks)
         val isFreeUnlockAvailable = status.freeRemainingToday > 0
         return when {
             status.isUnlimited || chapter in status.unlockedChapters -> ChapterListeningAccessModel.Open
@@ -50,6 +57,30 @@ internal class GetChapterListeningAccessUseCase(
         }
     }
 
+    // Why: an unlock the server wasn't told about yet is spent all the same, or the next chapter would take its place.
+    private fun createStatusWithUntoldUnlocks(
+        status: ListeningDayStatusModel,
+        unlocks: List<ListeningUnlockModel>,
+    ): ListeningDayStatusModel {
+        val untoldBySource = countBySource(
+            unlocks.filter { unlock -> !unlock.isKnownByAccount && unlock.chapter !in status.unlockedChapters },
+        )
+        return status.copy(
+            rewardedRemainingToday = (
+                status.rewardedRemainingToday -
+                    untoldBySource.getValue(ListeningUnlockSource.REWARDED)
+            ).coerceAtLeast(0),
+            freeRemainingToday = (
+                status.freeRemainingToday - untoldBySource.getValue(
+                    ListeningUnlockSource.FREE,
+                )
+            ).coerceAtLeast(0),
+        )
+    }
+
+    private fun countBySource(unlocks: List<ListeningUnlockModel>): Map<ListeningUnlockSource, Int> =
+        ListeningUnlockSource.entries.associateWith { source -> unlocks.count { unlock -> unlock.source == source } }
+
     private suspend fun getDeviceStatus(unlocks: List<ListeningUnlockModel>): ListeningDayStatusModel {
         val rewardedDailyLimit = getIntRemoteConfig(
             key = REWARDED_DAILY_LIMIT_KEY,
@@ -59,12 +90,15 @@ internal class GetChapterListeningAccessUseCase(
             key = FREE_DAILY_LIMIT_KEY,
             default = DEFAULT_FREE_DAILY_LIMIT,
         )
-        val usedBySource = unlocks.groupingBy { unlock -> unlock.source }.eachCount()
+        val usedBySource = countBySource(unlocks)
         return ListeningDayStatusModel(
             isUnlimited = false,
-            rewardedRemainingToday = (rewardedDailyLimit - (usedBySource[ListeningUnlockSource.REWARDED] ?: 0))
-                .coerceAtLeast(0),
-            freeRemainingToday = (freeDailyLimit - (usedBySource[ListeningUnlockSource.FREE] ?: 0)).coerceAtLeast(0),
+            rewardedRemainingToday = (
+                rewardedDailyLimit - usedBySource.getValue(
+                    ListeningUnlockSource.REWARDED,
+                )
+            ).coerceAtLeast(0),
+            freeRemainingToday = (freeDailyLimit - usedBySource.getValue(ListeningUnlockSource.FREE)).coerceAtLeast(0),
             allowance = ListeningAllowanceModel(
                 hasRewardedUnlocks = rewardedDailyLimit > 0,
                 hasFreeUnlocks = freeDailyLimit > 0,

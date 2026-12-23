@@ -46,6 +46,21 @@ internal class IsChapterOpenOnDeviceUseCaseTest {
     }
 
     @Test
+    fun `GIVEN an account the server said is unlimited WHEN checking a chapter THEN it is open without asking`() =
+        runTest {
+            // Given
+            prepareScenario()
+            unlockRepository.isUnlimited = true
+
+            // When
+            val isOpen = useCase(genesisOne)
+
+            // Then
+            assertTrue(isOpen)
+            assertEquals(0, unlockRepository.statusRequestCount)
+        }
+
+    @Test
     fun `GIVEN a free user and a chapter not unlocked here WHEN checking it THEN it is closed without asking`() =
         runTest {
             // Given

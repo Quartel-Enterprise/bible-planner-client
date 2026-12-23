@@ -74,6 +74,7 @@ internal class ChapterAudioRepositoryImpl(
         val chapterKey = toChapterKey(request)
         findCached(chapterKey)?.let { cached ->
             val isRefused = unlock?.isKnownByAccount == false && isRefusedByAccount(
+                chapterKey = chapterKey,
                 request = request,
                 unlock = unlock,
             )
@@ -176,16 +177,34 @@ internal class ChapterAudioRepositoryImpl(
      * day's chapter again. Offline or too slow, the unlock on this device is enough, and the next play tells it.
      */
     private suspend fun isRefusedByAccount(
+        chapterKey: String,
         request: ChapterAudioRequestDto,
         unlock: ListeningUnlockModel,
     ): Boolean {
         val answer = suspendRunCatching {
             withTimeoutOrNull(accountAnswerTimeout) { remoteDataSource.fetchChapterAudio(request) }
         }
-        if (answer.getOrNull() != null) confirmUnlock(unlock)
+        answer.getOrNull()?.let { response ->
+            confirmUnlock(unlock)
+            markCheckedIfCurrent(
+                chapterKey = chapterKey,
+                response = response,
+            )
+        }
         val isRefused = isLimitReached(answer.exceptionOrNull())
         if (isRefused) removeUnlock(unlock.chapter)
         return isRefused
+    }
+
+    // Why: this answer spares the refresh its own call. An older file stays unchecked, since replacing it here would delay the play.
+    private suspend fun markCheckedIfCurrent(
+        chapterKey: String,
+        response: ChapterAudioResponseDto,
+    ) {
+        val cachedFileName = suspendRunCatching { cacheDataSource.findFileName(chapterKey) }.getOrNull()
+        if (cachedFileName == toFileName(response.audioUrl)) {
+            stateMutex.withLock { checkedChapterKeys += chapterKey }
+        }
     }
 
     // Why: the record of the unlocks only helps the server decide, so one that fails never stops a chapter.

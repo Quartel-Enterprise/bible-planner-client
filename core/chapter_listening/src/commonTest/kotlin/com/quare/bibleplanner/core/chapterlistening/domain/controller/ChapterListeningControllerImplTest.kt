@@ -189,6 +189,7 @@ internal class ChapterListeningControllerImplTest {
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private lateinit var mediaSession: FakeListeningMediaSession
     private lateinit var settingsRepository: FakeSettingsRepository
+    private var accessCheckCount = 0
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var emittedEvents: MutableList<ChapterListeningEventModel>
 
@@ -990,6 +991,25 @@ internal class ChapterListeningControllerImplTest {
             assertEquals(genesisOne, session?.segment?.chapter)
             assertEquals(ListeningStatusModel.PLAYING, session?.status)
             assertEquals("chapter_listening_locked", trackedEvents.last().first)
+        }
+
+    @Test
+    fun `GIVEN a playing chapter WHEN the notification skips to the next THEN does not wait for the access check`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            val accessCheckCountBefore = accessCheckCount
+
+            // When
+            mediaSession.commands.emit(ListeningRemoteCommand.NextChapter)
+
+            // Then
+            assertEquals(genesisTwo, session?.segment?.chapter)
+            assertEquals(accessCheckCountBefore, accessCheckCount)
         }
 
     @Test
@@ -2185,6 +2205,7 @@ internal class ChapterListeningControllerImplTest {
         )
         trackedEvents = mutableListOf()
         emittedEvents = mutableListOf()
+        accessCheckCount = 0
         val order = listOf(genesisOne, genesisTwo, genesisThree)
         controller = createChapterListeningController(
             scope = backgroundScope,
@@ -2204,6 +2225,7 @@ internal class ChapterListeningControllerImplTest {
             },
             getSelectedVersionIdFlow = { flowOf("ACF") },
             getChapterListeningAccess = { chapter ->
+                accessCheckCount++
                 accessGate?.await()
                 if (isAccessCheckFailing) error("Remote config unavailable")
                 if (chapter in lockedChapters) {
