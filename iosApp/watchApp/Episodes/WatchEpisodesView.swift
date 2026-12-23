@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct WatchEpisodesView: View {
+private struct WatchEpisodesView: View {
     var body: some View {
         WatchTextPage {
             WatchKicker(text: WatchText.text("episodes_kicker"))

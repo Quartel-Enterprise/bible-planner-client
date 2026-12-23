@@ -391,6 +391,61 @@ form, which only lists the types of bundles already on a release. To unlock it:
 A release finished in the Console instead is fine too. The re-run then finds it released, updates
 only the listing copy, and lets `finalize` run.
 
+## Wear OS
+
+The watch app (`:wearApp`, see [wear-app.md](architecture/wear-app.md)) isn't in any store yet and `release.yml` doesn't
+build it. What is ready:
+
+- `fastlane android build_wear` builds its signed bundle, with the same `ANDROID_KEYSTORE_*` variables as the phone's,
+  into `wearApp/build/outputs/bundle/release/`. It uploads nothing to Google Play; like the phone's signed build, it sends
+  its R8 mapping to Crashlytics. The fastlane version is the one in `.github/actions/fastlane/action.yml`.
+- Its version code is the phone's plus 1,000,000, so the two bundles never compete for one. Google Play takes each code
+  only once: a watch bundle that needs a fix after its upload waits for the next version code of the phone.
+
+Google Play serves the watch from a release track of its own, on the phone's own listing. Left to do, the first time:
+
+1. Try the debug build on a real watch, next to the phone's debug build: the lists below. No screen of it was ever seen on
+   a device.
+2. In a pull request, before the release: mention the watch app, its Tile and its complications in
+   `fastlane/metadata/android/*/full_description.txt`, and check
+   `fastlane/metadata/android/data_safety.csv` ([Play Data safety](#play-data-safety)). The watch collects what the phone
+   does, without ads. The next release overwrites both in the console.
+3. In the Play Console, under **Test and release › Advanced settings › Form factors**, add **Wear OS**. The console asks
+   for a screenshot of the watch and a bundle on a test track, then for the dedicated release track and its terms
+   ([Distribute to Wear OS](https://support.google.com/googleplay/android-developer/answer/13295490)). The screenshots are
+   square and show the app alone, with no watch frame or added text.
+4. Declare the bundle's foreground service: the player uses `mediaPlayback`, as
+   [on the phone](#foreground-service-declarations).
+5. Under **App content › App access**, give the reviewers an account with Pro, and say that the watch is connected with it
+   from the phone. Without an account the app only shows the connect screen.
+6. Install the phone and the watch app from their internal testing tracks and go through the second list below.
+7. Send it to production. Google reviews a Wear OS app against its
+   [quality list](https://developer.android.com/docs/quality-guidelines/wear-app-quality) before it shows up on watches.
+8. Write the release note with that release, for every platform: connecting a watch starts on the watch, but its code can be
+   typed in the Profile of the phone, the web and the Mac.
+
+After that a job of `release.yml` can upload it. In the Play API the watch's tracks have the `wear:` prefix, as in
+`wear:production` ([APKs and tracks](https://developers.google.com/android-publisher/tracks)).
+
+What to try with the debug builds. Both have to carry the same signing key, or the watch doesn't find the phone, and the
+[App Check debug token](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web)
+has to be registered, or every episode is refused:
+
+- Connecting: with the phone app open, closed, signed out, and not installed; then with a code.
+- Signing out on the phone, and from Connected devices, with the watch app open and closed.
+- Marking a reading in airplane mode, then turning the connection on with the app closed.
+- The Tile and the complications: adding them, marking from the Tile, and how they look the next day.
+- Listening to a chapter and to an episode: on headphones, on the watch's speaker (Android 15 on), with the headphones
+  taken away, with the screen off, and the volume on the crown.
+- A Pro episode with and without Pro.
+- Every screen with the largest text, on the smallest and the largest round watch.
+
+What only the builds installed from Google Play can prove, since Play signs them and answers for them:
+
+- Connecting with the phone in reach.
+- An episode playing. When it says it can't be opened, look at App Check first: Firebase has to know the SHA-256 of the
+  key Google Play signs with (**Test and release › App integrity**), which it already does for the phone.
+
 ## Mac App Store
 
 The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is the macOS platform of the iOS
