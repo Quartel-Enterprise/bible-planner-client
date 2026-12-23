@@ -23,5 +23,18 @@ kotlin {
             // Date
             implementation(libs.kotlinx.datetime)
         }
+
+        jvmMain.dependencies {
+            // Core
+            api(projects.core.books)
+            api(projects.core.date)
+            api(projects.core.provider.analytics)
+            api(projects.core.provider.room)
+            implementation(projects.core.books.testing)
+
+            // Room
+            api(libs.androidx.room.runtime)
+            implementation(libs.androidx.sqlite.bundled)
+        }
     }
 }

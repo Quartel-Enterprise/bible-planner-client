@@ -27,7 +27,16 @@ class UpdateDayReadStatusUseCase(
         val week = weeks.find { it.number == weekNumber } ?: return
         val day = week.days.find { it.number == dayNumber } ?: return
 
-        updatePassageReadStatus(day.passages)
+        /*
+         * Why: a repeated mark (a watch's Tile showing an old state) keeps the date the day was read on, and an unread
+         * one would erase the verses already read of an unfinished day.
+         */
+        if (day.isRead == isRead) return
+
+        updatePassageReadStatus(
+            passages = day.passages,
+            isRead = isRead,
+        )
 
         val readTimestamp = if (isRead) {
             currentTimestampProvider.getCurrentTimestamp()

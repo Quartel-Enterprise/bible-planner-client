@@ -52,10 +52,5 @@ kotlin {
             implementation(projects.core.dayStudy.testing)
             implementation(projects.core.plan.testing)
         }
-
-        jvmTest.dependencies {
-            implementation(libs.androidx.room.runtime)
-            implementation(libs.androidx.sqlite.bundled)
-        }
     }
 }

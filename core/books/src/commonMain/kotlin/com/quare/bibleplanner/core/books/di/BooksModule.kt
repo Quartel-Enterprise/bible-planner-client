@@ -26,7 +26,6 @@ import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
@@ -49,8 +48,6 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChap
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCaseImpl
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsChapterReadUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.IsPassageReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
@@ -154,7 +151,6 @@ val booksModule = module {
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
-    factoryOf(::AreAllPassagesReadUseCase)
     factoryOf(::UpdateSpecificRangeChapterReadStatusUseCase)
     factoryOf(::GetBookByIdFlowUseCase)
     factoryOf(::GetVersesWithTextsByChapterIdFlowUseCase)
@@ -181,7 +177,5 @@ val booksModule = module {
     factoryOf(::UpdateBookReadStatusUseCase)
     factoryOf(::UpdateWholeBookReadStatusIfNeededUseCase)
     factoryOf(::UpdateWholeChapterReadStatusUseCase)
-    factoryOf(::IsChapterReadUseCase)
     factoryOf(::IsWholeChapterReadUseCase).bind<IsWholeChapterRead>()
-    factoryOf(::IsPassageReadUseCase)
 }

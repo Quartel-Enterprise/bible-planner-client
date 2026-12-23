@@ -9,10 +9,11 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.feature.day.domain.model.UpdateReadStatusOfPassageStrategy
-import com.quare.bibleplanner.feature.day.fake.InMemoryBibleDatabase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -79,6 +80,28 @@ internal class ToggleChapterReadStatusUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a day missing from the plan WHEN toggling its chapter THEN fails`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = useCase(
+            weekNumber = 1,
+            dayNumber = 9,
+            strategy = UpdateReadStatusOfPassageStrategy.Chapter(
+                passageIndex = 0,
+                chapterIndex = 0,
+            ),
+            passage = passage,
+            readingPlanType = ReadingPlanType.BOOKS,
+        )
+
+        // Then
+        assertTrue(result.isFailure)
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+    }
+
+    @Test
     fun `GIVEN an invalid chapter WHEN toggling it THEN fails without updating the day`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -112,9 +135,10 @@ internal class ToggleChapterReadStatusUseCaseTest {
         )
         useCase = ToggleChapterReadStatusUseCase(
             calculateChapterReadStatus = IsChapterReadStatusUseCase(GetBooksFlowUseCase(database.booksRepository)),
-            updateChapterReadStatus = UpdateChapterReadStatusUseCase(
+            updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(
                 dayRepository = dayRepository,
-                markPassagesRead = database.updatePassageReadStatus(
+                booksRepository = database.booksRepository,
+                updatePassageReadStatus = database.updatePassageReadStatus(
                     currentTimestampProvider = { 10L },
                     trackEvent = { _, _ -> },
                 ),
