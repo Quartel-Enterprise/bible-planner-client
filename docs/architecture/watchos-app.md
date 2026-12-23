@@ -38,8 +38,12 @@ day's reading, Pro and the stored audio. What is the Apple Watch's own is the au
 and lost headphones are reported, and the Now Playing picture. The Mac has no audio session.
 
 The screens differ from Wear OS's where the system does. The crown is the system's volume control, which takes it back
-after the finger scrolls the options (from watchOS 11, which tells when a scroll ends). The account's limit and the Pro passage have no button, since the watch can't bring the iPhone to the front:
-they say where the subscription is made. Leaving the player doesn't stop it: the system's Now Playing controls it too.
+after the finger scrolls the options (from watchOS 11, which tells when a scroll ends). The account's limit and the Pro
+passage have no button, since the watch can't bring the iPhone to the front: they say where the subscription is made.
+Leaving the player doesn't stop it: the system's Now Playing controls it too.
+
+`watchModule` also defines the presenters of screens still to come, the episodes' among them. The pull request that adds
+a screen binds what only it needs, and adds the presenter to the ones `WatchModulesTest` reads.
 
 ## The Xcode targets
 

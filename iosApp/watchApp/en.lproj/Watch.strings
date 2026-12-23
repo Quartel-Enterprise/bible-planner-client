@@ -72,6 +72,7 @@
 "listening_play" = "Play";
 "listening_pause" = "Pause";
 "listening_speed" = "Speed";
+"listening_speed_value" = "%1$@×";
 "listening_auto_next" = "Continue to the next chapter automatically";
 "listening_sleep_timer" = "Sleep timer";
 "listening_timer_off" = "Off";

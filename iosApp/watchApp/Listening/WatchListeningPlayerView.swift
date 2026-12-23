@@ -119,8 +119,10 @@ struct WatchListeningPlayerView: View {
     }
 
     private var speed: String {
-        let format = FloatingPointFormatStyle<Double>(locale: WatchText.locale).precision(.fractionLength(1...2))
-        return "\(Double(state.settings.speed).formatted(format))×"
+        WatchText.text(
+            "listening_speed_value",
+            listeningSpeedNumber(state.settings.speed, locale: WatchText.locale, minimumFractionDigits: 1)
+        )
     }
 
     private var sleepTimer: String {
