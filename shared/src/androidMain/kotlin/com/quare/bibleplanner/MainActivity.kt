@@ -32,6 +32,8 @@ import com.quare.bibleplanner.core.utils.orFalse
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
+import com.quare.bibleplanner.watch.WatchConnectedNotice
+import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.Locale
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private val keyboardShortcutsHelper: KeyboardShortcutsHelper by inject()
     private val nativeAppRoot: NativeAppRoot by inject()
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
+    private val watchPhoneLinkOpener: WatchPhoneLinkOpener by inject()
 
     override fun attachBaseContext(newBase: Context) {
         val localeTag = newBase
@@ -70,7 +73,7 @@ class MainActivity : ComponentActivity() {
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
         // Why: an activity recreated (a theme change, process restored) keeps its intent, whose link was opened already.
-        if (savedInstanceState == null) handleEpisodeShareLink(intent)
+        if (savedInstanceState == null) handleLink(intent)
 
         setContent {
             val isDynamicColorsOn by viewModel.isDynamicColorsEnabled.collectAsState()
@@ -106,17 +109,20 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
-        handleEpisodeShareLink(intent)
+        handleLink(intent)
     }
 
     /*
-     * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running.
+     * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running,
+     * and so does what the watch opens here (bibleplanner://login, bibleplanner://plans).
      * Reopened from Recents, the activity gets the link that first launched it again, which must not play it again.
      */
-    private fun handleEpisodeShareLink(intent: Intent?) {
+    private fun handleLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.dataString?.let(episodeShareLinkOpener::open)
+        intent.dataString?.let { url ->
+            if (!episodeShareLinkOpener.open(url)) watchPhoneLinkOpener.open(url)
+        }
     }
 
     private fun handleNotificationIntent(intent: Intent?) {
@@ -126,6 +132,13 @@ class MainActivity : ComponentActivity() {
                 params = mapOf(AnalyticsParams.TYPE to NotificationAnalyticsType.VERSION_DOWNLOAD_COMPLETE),
             )
             viewModel.navigator.navigate(BibleVersionSelectorRoute)
+        }
+        // Why: this notice only opens the app.
+        if (intent?.getBooleanExtra(WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED, false).orFalse()) {
+            trackEvent(
+                name = AnalyticsEventNames.NOTIFICATION_OPENED,
+                params = mapOf(AnalyticsParams.TYPE to NotificationAnalyticsType.WATCH_CONNECTED),
+            )
         }
     }
 

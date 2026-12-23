@@ -6,4 +6,6 @@ interface WatchSyncRepository {
     fun observeLastSyncTimestamp(): Flow<Long?>
 
     suspend fun setLastSyncTimestamp(timestamp: Long)
+
+    suspend fun clearLastSyncTimestamp()
 }

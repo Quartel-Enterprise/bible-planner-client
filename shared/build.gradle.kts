@@ -136,6 +136,7 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(projects.core.notification)
+            implementation(projects.core.watchLink)
             implementation(libs.androidx.activity.compose)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
             implementation(libs.androidx.compose.runtime)

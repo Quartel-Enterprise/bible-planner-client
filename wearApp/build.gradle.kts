@@ -142,6 +142,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.plan)
     implementation(projects.core.watch)
+    implementation(projects.core.watchLink)
     implementation(projects.core.provider.analytics)
     implementation(projects.core.provider.appCheck)
     implementation(projects.core.provider.crashlytics)
@@ -165,6 +166,12 @@ dependencies {
 
     // Background sync
     implementation(libs.androidx.work.runtime.ktx)
+
+    // The paired phone: the Data Layer to ask it for the account, and links to open on it
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.playServices)
+    implementation(libs.androidx.wear.remoteInteractions)
+    implementation(libs.androidx.concurrent.futuresKtx)
 
     // Koin
     implementation(project.dependencies.platform(libs.koin.bom))

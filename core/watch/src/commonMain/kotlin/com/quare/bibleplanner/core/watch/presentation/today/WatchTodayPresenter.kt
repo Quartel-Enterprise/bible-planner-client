@@ -9,9 +9,11 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,6 +30,7 @@ class WatchTodayPresenter internal constructor(
     private val observeQueuedMarks: ObserveQueuedMarks,
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
+    private val openOnPhone: OpenOnPhone,
     private val trackEvent: TrackEvent,
 ) {
     val uiState: StateFlow<WatchTodayUiState>
@@ -55,6 +58,8 @@ class WatchTodayPresenter internal constructor(
                 day = (uiState.value as? WatchTodayUiState.UpToDate)?.nextDay,
                 eventName = AnalyticsEventNames.PLAN_RESUME_READING_CLICKED,
             )
+
+            WatchTodayUiEvent.OnOpenOnPhoneClick -> openPlansOnPhone()
         }
     }
 
@@ -83,6 +88,16 @@ class WatchTodayPresenter internal constructor(
             ),
         )
         coroutineScope.launch { uiAction.emit(WatchTodayUiAction.OpenDay(day)) }
+    }
+
+    private fun openPlansOnPhone() {
+        trackEvent(
+            name = AnalyticsEventNames.OPEN_ON_PHONE_CLICKED,
+            params = mapOf(AnalyticsParams.DESTINATION to PhoneDestination.PLANS.analyticsValue),
+        )
+        coroutineScope.launch {
+            uiAction.emit(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PLANS)))
+        }
     }
 
     // Why: a second tap before the plan is read again would mark the same day twice.

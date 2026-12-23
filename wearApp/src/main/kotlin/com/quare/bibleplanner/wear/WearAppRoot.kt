@@ -2,6 +2,7 @@ package com.quare.bibleplanner.wear
 
 import androidx.compose.runtime.Composable
 import androidx.wear.compose.material3.AppScaffold
+import com.quare.bibleplanner.wear.connect.WearAccountRoot
 import com.quare.bibleplanner.wear.navigation.WearNavigationRoot
 import com.quare.bibleplanner.wear.theme.WearTheme
 
@@ -10,7 +11,9 @@ import com.quare.bibleplanner.wear.theme.WearTheme
 internal fun WearAppRoot() {
     WearTheme {
         AppScaffold {
-            WearNavigationRoot()
+            WearAccountRoot {
+                WearNavigationRoot()
+            }
         }
     }
 }

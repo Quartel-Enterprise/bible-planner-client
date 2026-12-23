@@ -18,7 +18,11 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.plan)
             implementation(projects.core.date)
+            implementation(projects.core.devices)
             api(projects.core.sync)
+            implementation(projects.core.user)
+            implementation(projects.core.utils)
+            implementation(projects.core.watchLink)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)
 
@@ -30,6 +34,14 @@ kotlin {
 
             // Date
             implementation(libs.kotlinx.datetime)
+
+            // Supabase
+            implementation(project.dependencies.platform(libs.supabase.bom))
+            implementation(libs.supabase.auth)
+            implementation(libs.supabase.realtime)
+
+            // Logging
+            implementation(libs.kermit)
 
             // DataStore
             implementation(libs.datastore)

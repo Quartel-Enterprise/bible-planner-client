@@ -196,6 +196,8 @@ dependencies {
     implementation(projects.core.provider.language)
     implementation(projects.core.provider.room)
     implementation(projects.core.utils)
+    implementation(projects.core.provider.analytics)
+    implementation(projects.core.watchLink)
     implementation(projects.core.date)
     implementation(projects.core.provider.appCheck)
     // The App Check debug provider, only in debug builds (core/provider/app_check finds it by name)
@@ -212,6 +214,10 @@ dependencies {
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)
     implementation(libs.koin.compose.viewmodel)
+
+    // Data Layer: the paired watch asks this app for the account
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.playServices)
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)

@@ -14,4 +14,8 @@ internal class FakeWatchSyncRepository(
     override suspend fun setLastSyncTimestamp(timestamp: Long) {
         lastSyncTimestamp.value = timestamp
     }
+
+    override suspend fun clearLastSyncTimestamp() {
+        lastSyncTimestamp.value = null
+    }
 }
