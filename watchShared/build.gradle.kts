@@ -11,6 +11,11 @@ kotlin {
         watchTarget.binaries.framework {
             baseName = "WatchShared"
             isStatic = true
+
+            // Why: Swift reads these modules' types by their own names, without a module prefix.
+            export(projects.core.model)
+            export(projects.core.presentation)
+            export(projects.core.watch)
         }
     }
 
@@ -23,9 +28,10 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.date)
             implementation(projects.core.devices)
-            implementation(projects.core.model)
+            api(projects.core.model)
             implementation(projects.core.network)
             implementation(projects.core.plan)
+            api(projects.core.presentation)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.crashlytics)
@@ -39,8 +45,15 @@ kotlin {
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.utils.jsonReader)
+            api(projects.core.watch)
             implementation(projects.core.watchLink)
             implementation(libs.quare.connectivity)
+
+            // Coroutines
+            implementation(libs.kotlinx.coroutines.core)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
@@ -50,19 +63,16 @@ kotlin {
         watchosMain.dependencies {
             // The database's builder
             implementation(libs.androidx.room.runtime)
-
-            // Logging
-            implementation(libs.kermit)
         }
 
         jvmTest.dependencies {
             implementation(libs.kotlin.test.junit)
             implementation(libs.koin.test)
+            implementation(libs.kotlinx.coroutines.test)
             implementation(project.dependencies.platform(libs.supabase.bom))
             implementation(libs.supabase.functions)
             implementation(libs.androidx.room.runtime)
             implementation(libs.ktor.client.core)
-            implementation(libs.kotlinx.coroutines.core)
         }
     }
 }

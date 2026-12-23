@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.sync.di.syncModule
 import com.quare.bibleplanner.core.user.di.userModule
 import com.quare.bibleplanner.core.utils.di.utilsModule
 import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
+import com.quare.bibleplanner.core.watch.di.watchModule
 import com.quare.bibleplanner.core.watchlink.di.watchLinkModule
 import org.koin.core.module.Module
 import software.quare.connectivity.connectivityModule
@@ -48,5 +49,7 @@ internal val watchModules: List<Module> = listOf(
     syncModule,
     userModule,
     utilsModule,
+    watchAppModule,
     watchLinkModule,
+    watchModule,
 )
