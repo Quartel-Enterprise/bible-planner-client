@@ -41709,7 +41709,7 @@ Lcom/quare/bibleplanner/feature/dayreadingcomplete/di/DayReadingCompleteModuleKt
 SPLcom/quare/bibleplanner/feature/dayreadingcomplete/di/DayReadingCompleteModuleKt$dayReadingCompleteModule$lambda$0$$inlined$viewModelOf$default$1;-><init>()V
 Lcom/quare/bibleplanner/feature/dayreadingcomplete/di/DayReadingCompleteModuleKt$dayReadingCompleteModule$lambda$0$$inlined$viewModelOf$default$2;
 SPLcom/quare/bibleplanner/feature/dayreadingcomplete/di/DayReadingCompleteModuleKt$dayReadingCompleteModule$lambda$0$$inlined$viewModelOf$default$2;-><init>()V
-Lcom/quare/bibleplanner/feature/dayreadingcomplete/domain/usecase/ClassifyDayTimingUseCase;
+Lcom/quare/bibleplanner/core/plan/domain/usecase/ClassifyDayTimingUseCase;
 Lcom/quare/bibleplanner/feature/dayreadingcomplete/domain/usecase/ResolveStudyCtaStateUseCase;
 Lcom/quare/bibleplanner/feature/dayreadingcomplete/presentation/ComposableSingletons$DayReadingCompleteRootKt;
 SPLcom/quare/bibleplanner/feature/dayreadingcomplete/presentation/ComposableSingletons$DayReadingCompleteRootKt;-><clinit>()V
