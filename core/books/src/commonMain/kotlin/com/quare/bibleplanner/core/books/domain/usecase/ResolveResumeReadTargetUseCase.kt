@@ -1,17 +1,16 @@
-package com.quare.bibleplanner.feature.readingplan.domain.usecase.impl
+package com.quare.bibleplanner.core.books.domain.usecase
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.isChapterRead
+import com.quare.bibleplanner.core.books.domain.model.reference.ResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.utils.suspendRunCatching
-import com.quare.bibleplanner.feature.readingplan.domain.model.ResumeReadTarget
-import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveResumeReadTarget
 import kotlinx.coroutines.flow.first
 
-internal class ResolveResumeReadTargetUseCase(
+class ResolveResumeReadTargetUseCase(
     private val booksRepository: BooksRepository,
 ) : ResolveResumeReadTarget {
     override suspend operator fun invoke(passages: List<PassageModel>): Result<ResumeReadTarget?> = suspendRunCatching {

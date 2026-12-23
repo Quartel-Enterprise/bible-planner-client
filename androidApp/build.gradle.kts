@@ -220,6 +220,7 @@ dependencies {
     debugImplementation(project.dependencies.platform(libs.firebase.bom))
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(projects.core.plan)
+    implementation(projects.core.readingReminder)
     implementation(projects.core.provider.dataStore)
     implementation(projects.core.provider.platform)
 

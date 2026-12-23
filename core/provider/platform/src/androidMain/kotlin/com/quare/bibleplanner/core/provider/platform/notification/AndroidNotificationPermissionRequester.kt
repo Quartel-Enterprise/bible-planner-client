@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 
 internal class AndroidNotificationPermissionRequester(
     private val activityProvider: CurrentActivityProvider,
+    private val permissionDecision: AndroidNotificationPermissionDecision,
 ) : NotificationPermissionRequester {
     override suspend fun canPrompt(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -41,7 +42,7 @@ internal class AndroidNotificationPermissionRequester(
         } finally {
             launcher.unregister()
         }
-        when {
+        val result = when {
             isGranted -> NotificationPermissionPromptResult.GRANTED
 
             activity.shouldShowRequestPermissionRationale(
@@ -50,6 +51,8 @@ internal class AndroidNotificationPermissionRequester(
 
             else -> NotificationPermissionPromptResult.PERMANENTLY_DENIED
         }
+        if (result != NotificationPermissionPromptResult.DENIED) permissionDecision.keep()
+        result
     }
 
     private companion object {

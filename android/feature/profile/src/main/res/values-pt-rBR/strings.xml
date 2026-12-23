@@ -54,6 +54,9 @@
     <string name="profile_delete_account_option">Excluir conta</string>
     <string name="profile_delete_account_option_subtitle">Remove permanentemente sua conta e todos os dados</string>
     <string name="profile_delete_account_requires_internet">Conecte-se à internet para excluir sua conta</string>
+    <string name="profile_reading_reminder_option">Lembrete de leitura</string>
+    <string name="profile_reading_reminder_enabled">Todos os dias às %1$s</string>
+    <string name="profile_reading_reminder_disabled">Desativado</string>
     <string name="profile_study_suggestion_option">Sugestão de estudo</string>
     <string name="profile_study_suggestion_enabled_dialog">Ativada · aviso em destaque</string>
     <string name="profile_study_suggestion_enabled_banner">Ativada · banner discreto</string>

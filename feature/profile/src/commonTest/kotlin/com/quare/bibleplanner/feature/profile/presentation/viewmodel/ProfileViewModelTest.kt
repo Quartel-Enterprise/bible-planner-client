@@ -32,6 +32,7 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
@@ -47,6 +48,7 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetInstagramUrlUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
@@ -73,6 +75,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.valueOrNull
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -113,6 +116,7 @@ internal class ProfileViewModelTest {
         val expectedRoutes = listOf(
             ProfileOptionItemType.THEME to ThemeNavRoute,
             ProfileOptionItemType.APP_LANGUAGE to AppLanguageNavRoute,
+            ProfileOptionItemType.READING_REMINDER to ReadingReminderNavRoute,
             ProfileOptionItemType.STUDY_SUGGESTION to StudySuggestionNavRoute,
             ProfileOptionItemType.BECOME_PRO to PaywallNavRoute(PaywallEntrySource.PROFILE_MENU),
             ProfileOptionItemType.EDIT_PLAN_START_DAY to EditPlanStartDateNavRoute,
@@ -1042,6 +1046,17 @@ internal class ProfileViewModelTest {
                 ),
                 getSelectedBible = getSelectedBible,
                 getAppLanguageFlow = { flowOf(appLanguage) },
+                observeReadingReminderSettings = {
+                    flowOf(
+                        ReadingReminderSettingsModel(
+                            isEnabled = true,
+                            time = LocalTime(
+                                hour = 7,
+                                minute = 0,
+                            ),
+                        ),
+                    )
+                },
                 observeStudySuggestionSettings = {
                     flowOf(
                         StudySuggestionSettingsModel(

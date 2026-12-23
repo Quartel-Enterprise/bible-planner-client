@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionSta
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
@@ -49,6 +50,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,6 +80,13 @@ internal class ProfileUiStateFactoryTest {
         hasProviderPhoto = false,
         isUsingProviderPhoto = false,
         provider = null,
+    )
+    private val readingReminder = ReadingReminderSettingsModel(
+        isEnabled = true,
+        time = LocalTime(
+            hour = 7,
+            minute = 0,
+        ),
     )
     private val studySuggestion = StudySuggestionSettingsModel(
         isEnabled = true,
@@ -347,6 +356,10 @@ internal class ProfileUiStateFactoryTest {
         assertEquals(
             expected = Loadable.Loaded(planStartDate),
             actual = state.planStartDate,
+        )
+        assertEquals(
+            expected = Loadable.Loaded(readingReminder),
+            actual = state.readingReminder,
         )
         assertEquals(
             expected = Loadable.Loaded(studySuggestion),
@@ -750,6 +763,7 @@ internal class ProfileUiStateFactoryTest {
             getSelectedVersionDownloadedChapters = GetSelectedVersionDownloadedChaptersFlowUseCase(getSelectedBible),
             getSelectedBible = getSelectedBible,
             getAppLanguageFlow = { flowOf(Language.ENGLISH) },
+            observeReadingReminderSettings = { flowOf(readingReminder) },
             observeStudySuggestionSettings = { flowOf(studySuggestion) },
             getSelectedVersionId = { flowOf(selectedVersion.id) },
             observeAnnotatedPassages = { versionId ->

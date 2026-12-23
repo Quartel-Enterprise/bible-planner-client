@@ -1,6 +1,9 @@
 package com.quare.bibleplanner.feature.readingplan.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.model.reference.ResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
+import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTargetUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -20,13 +23,10 @@ import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage
-import com.quare.bibleplanner.feature.readingplan.domain.model.ResumeReadTarget
 import com.quare.bibleplanner.feature.readingplan.domain.tracker.BibleProgressMilestoneTracker
 import com.quare.bibleplanner.feature.readingplan.domain.tracker.ReadingStreakMilestoneTracker
-import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.FindFirstWeekWithUnreadBookUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolvePlanStatusUseCase
-import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveResumeReadTargetUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.day
 import com.quare.bibleplanner.feature.readingplan.presentation.factory.ReadingPlanStateFactory
 import com.quare.bibleplanner.feature.readingplan.presentation.mapper.DeleteProgressMapper

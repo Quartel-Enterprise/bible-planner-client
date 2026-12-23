@@ -123,4 +123,5 @@ object AnalyticsParams {
     const val DURATION_SECONDS = "duration_seconds"
     const val CORNER = "corner"
     const val IS_DOCKED = "is_docked"
+    const val HOUR = "hour"
 }

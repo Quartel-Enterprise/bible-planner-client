@@ -3,6 +3,8 @@ package com.quare.bibleplanner.core.provider.platform.di
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermission
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
+import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestNotificationPermission
+import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestNotificationPermissionUseCase
 import com.quare.bibleplanner.core.provider.platform.getPlatform
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -14,6 +16,7 @@ val platformModule = module {
     includes(platformNotificationPermissionModule)
     factoryOf(::getPlatform)
     factoryOf(::GetAppStoreLinkUseCase)
+    factoryOf(::RequestNotificationPermissionUseCase).bind<RequestNotificationPermission>()
     factoryOf(::RequestDownloadNotificationPermissionUseCase).bind<RequestDownloadNotificationPermission>()
 }
 

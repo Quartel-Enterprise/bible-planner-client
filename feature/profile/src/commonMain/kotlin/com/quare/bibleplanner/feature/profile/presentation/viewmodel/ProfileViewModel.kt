@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
@@ -136,6 +137,8 @@ class ProfileViewModel internal constructor(
                     ProfileOptionItemType.INSTAGRAM -> openLink(event.type, getInstagramUrl())
 
                     ProfileOptionItemType.EDIT_PLAN_START_DAY -> goToRoute(EditPlanStartDateNavRoute)
+
+                    ProfileOptionItemType.READING_REMINDER -> goToRoute(ReadingReminderNavRoute)
 
                     ProfileOptionItemType.DELETE_PROGRESS -> deleteProgressClick()
 

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.profile.presentation.model
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import kotlinx.datetime.LocalDate
@@ -20,6 +21,8 @@ data class ProfileUiState(
     val bibleVersionName: Loadable<String?>,
     val bibleDownloadProgress: Loadable<Float?>,
     val planStartDate: Loadable<LocalDate?>,
+    val readingReminder: Loadable<ReadingReminderSettingsModel>,
+    val isReadingReminderRowVisible: Boolean,
     val studySuggestion: Loadable<StudySuggestionSettingsModel>,
     val annotationsSummary: Loadable<AnnotationsSummaryModel>,
     val currentDate: LocalDate,
