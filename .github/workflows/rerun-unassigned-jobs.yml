@@ -24,10 +24,12 @@ jobs:
     permissions:
       actions: write
       checks: read
-      pull-requests: read
+      contents: read
+      pull-requests: write
     steps:
       # Nothing of the pull request is checked out or run here: only the run's id and its jobs are read.
       - name: Re-run the jobs no runner picked up
+        id: rerun
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -78,6 +80,7 @@ jobs:
           done
           if [ "$retries" -ge 2 ]; then
             echo "::notice::No runner picked up $unassigned, after $retries re-runs for it: not re-run again."
+            echo "left=$unassigned" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -118,3 +121,22 @@ jobs:
           # the window is a second or two, and that push's run is then re-run by hand.
           echo "::notice::No runner picked up $unassigned (attempt $RUN_ATTEMPT): re-running the failed jobs."
           gh run rerun "$RUN_ID" --failed
+
+      # A pull request merge-when-green merged without one of these jobs counted on this run of main to
+      # run it (docs/ci.md, "A macOS job no runner took"). The script is main's own: a workflow_run's
+      # commit is the default branch's, and nothing of a pull request is read on a run of main.
+      - name: Tell the pull request that merged without the job
+        if: steps.rerun.outputs.left != '' && github.event.workflow_run.event == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          JOBS: ${{ steps.rerun.outputs.left }}
+        run: |
+          script="$RUNNER_TEMP/tell-the-pull-request-that-merged-without-the-job.sh"
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GH_REPO/contents/scripts/ci/rerun-unassigned-jobs-tell-the-pull-request-that-merged-without-the-job.sh?ref=$GITHUB_SHA" \
+            > "$script"
+          bash "$script"

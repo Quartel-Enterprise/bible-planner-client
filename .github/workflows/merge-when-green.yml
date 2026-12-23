@@ -13,6 +13,10 @@ name: merge-when-green
 # adding the label again is what merges it then. The checks review-gate held for those conversations
 # (see review-gate.yml) don't count as failed: once every conversation is resolved, this workflow
 # re-runs them and merges when they pass.
+#
+# A macOS job of ios-app that no runner took doesn't hold the pull request either, when it is the only
+# check missing and other jobs read what the pull request changes: see docs/ci.md, "A macOS job no
+# runner took".
 on:
   pull_request:
     types:
@@ -46,6 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      checks: read
       contents: read
       pull-requests: write
     concurrency:
@@ -108,14 +113,40 @@ jobs:
           # A gate that held its workflow's checks for ai-review's open threads is the only
           # review-gate check that fails. Its run completes failed, which starts this workflow too.
           held=$(jq '[.[] | select((.name | startswith("review-gate")) and .bucket == "fail")] | length' <<< "$others")
-          unfinished=$(jq -r '.[] | select(.bucket != "pass" and .bucket != "skipping")
-            | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)
-            | "\(.name): \(.bucket)"' <<< "$others")
-          if [ -n "$unfinished" ]; then
+          unfinished=$(jq -c '[.[] | select(.bucket != "pass" and .bucket != "skipping")
+            | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)]' <<< "$others")
+
+          # A macOS job of ios-app that no runner took doesn't hold the pull request: when one check
+          # of that workflow is all that is unfinished, the script answers with the job the pull
+          # request can merge without (docs/ci.md, "A macOS job no runner took"). No run checks the
+          # repository out for it: the two scripts are read now that they are needed, at the commit
+          # this workflow's own file comes from, main's on a workflow_run and the pull request's merge
+          # on a label. A request that fails, the script's or one of these, leaves the pull request
+          # waiting, as an unfinished check does.
+          set_aside=""
+          if [ "$(jq 'length == 1 and .[0].workflow == "ios-app"' <<< "$unfinished")" = true ]; then
+            scripts="$RUNNER_TEMP/merge-when-green"
+            mkdir -p "$scripts"
+            set_aside=$(
+              for script in set-aside-the-job-no-runner-took say-which-job-the-pull-request-merged-without; do
+                GH_TOKEN="$GITHUB_TOKEN" gh api -H "Accept: application/vnd.github.raw" \
+                  "repos/$GH_REPO/contents/scripts/ci/merge-when-green-$script.sh?ref=$GITHUB_SHA" \
+                  > "$scripts/$script.sh" || exit 1
+              done
+              GH_TOKEN="$GITHUB_TOKEN" PR_NUMBER="$pr" UNFINISHED="$unfinished" \
+                bash "$scripts/set-aside-the-job-no-runner-took.sh"
+            ) || {
+              echo "::warning::Could not tell whether #$pr waits for a job no runner took."
+              set_aside=""
+            }
+          fi
+          if [ "$unfinished" != "[]" ] && [ -z "$set_aside" ]; then
             echo "#$pr is not green yet:"
-            echo "$unfinished"
+            jq -r '.[] | "\(.name): \(.bucket)"' <<< "$unfinished"
             exit 0
           fi
+          # The run of the job set aside may be waiting for a runner again, in a re-run.
+          set_aside_run=$(jq -r '.run // 0' <<< "${set_aside:-null}")
 
           # A job waiting on another (the checks behind review-gate) has no check until it starts, so
           # for a moment after review-gate passes every check is green while its workflow still has
@@ -126,8 +157,10 @@ jobs:
           # that has not started has no check yet either.
           # The run that started this one counts as complete whatever the listing says, which can lag
           # behind the event.
-          running=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
+          running=$(GH_TOKEN="$GITHUB_TOKEN" SET_ASIDE_RUN="$set_aside_run" \
+            gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
             --jq '.workflow_runs[] | select(.status != "completed" and .id != (env.TRIGGER_RUN_ID | tonumber))
+              | select(.id != (env.SET_ASIDE_RUN | tonumber))
               | select(.path | test("^\\.github/workflows/(build-and-test|ui-tests|static-analysis|module-graph|ios-app|web)\\.yml$"))
               | .name')
           if [ -n "$running" ]; then
@@ -139,6 +172,7 @@ jobs:
           {
             echo "pr=$pr"
             echo "held=$held"
+            echo "set_aside=$set_aside"
           } >> "$GITHUB_OUTPUT"
 
       # The ruleset refuses the merge too, but checking first leaves a comment on the pull request
@@ -210,6 +244,7 @@ jobs:
       # with a token of its own instead: a fine-grained personal access token restricted to this
       # repository, with Contents and Pull requests set to Read and write.
       - name: Merge the pull request
+        id: merge
         if: steps.threads.outcome == 'success' && steps.threads.outputs.count == '0' && steps.green.outputs.held == '0'
         env:
           GH_TOKEN: ${{ secrets.MERGE_WHEN_GREEN_TOKEN }}
@@ -221,3 +256,15 @@ jobs:
 
           # The label only means "merge this once it is green", so it goes once that is done.
           gh api --method DELETE "repos/$GH_REPO/issues/$PR_NUMBER/labels/merge-when-green" > /dev/null
+
+      # Cancels the run the job may be waiting in again, so it takes no Mac for a merged pull request,
+      # and leaves a comment: the record that the job never ran on this change. See the script, which
+      # the first step read with the other one.
+      - name: Say which job the pull request merged without
+        if: steps.merge.outcome == 'success' && steps.green.outputs.set_aside != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.green.outputs.pr }}
+          SET_ASIDE: ${{ steps.green.outputs.set_aside }}
+        run: bash "$RUNNER_TEMP/merge-when-green/say-which-job-the-pull-request-merged-without.sh"
