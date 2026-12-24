@@ -269,7 +269,8 @@ STORE_SCREENSHOTS_LOCALES=pt-BR STORE_SCREENSHOTS_SCREENS=today ./scripts/heavy-
    `-StoreScreenshotsLanguage` and `-StoreScreenshotsScreen`. `WatchStoreScreenshotsRun` (`iosApp/watchApp`) starts it with
    no account and no network. Today is the real one, over a database seeded with the other devices' own code. The other
    screens are the app's own views over the states the [Wear OS captures](#wear-os-captures) draw too
-   (`core/watch/src/storeScreenshots`), since playing a chapter or an episode takes the server.
+   (`core/watch/src/storeScreenshots`), since playing a chapter or an episode takes the server. Only the episodes page has
+   a state of its own, a free episode.
 2. **The clock.** `simctl status_bar` refuses a watch, so the simulator is started in the time zone where the minute of the
    photographs is 9:41, and every screen of a language is taken within it. What didn't fit is taken in the next start.
 3. **The photograph.** The app says when its screen is up, since the launch screen is as still as a finished one, and two
@@ -429,7 +430,7 @@ per display size, so Play takes the first eight.
 | An App Store screen's theme, or a new screen | its row of `scripts/store-screenshots/screens.tsv`, and `StoreScreenshotsScreen` for a new one |
 | What a Play screen shows | the native module's `<Screen>StoreScreenshotContent` and sample data |
 | What a watch's screen shows, on both | `SampleWatchState.kt` in `core/watch/src/storeScreenshots` |
-| The Apple Watch shelf's order, or a screen in or out of it | `BARE_DEVICES` in `listing-art/compose.mjs`, with `WatchStoreScreenshotsRun.Screen` and `ALL_SCREENS` in `capture-watch.sh` for a new one |
+| The Apple Watch shelf's order, or a screen in or out of it | `BARE_DEVICES` in `listing-art/compose.mjs`, with `WatchStoreScreenshotsRun.Screen` for a new one |
 | The Wear OS shelf's order, or a screen in or out of it | `WEAR_SHELF` in `listing-art/stage-play.mjs`, with `WearPlayArtScreen` for a new one |
 | A Play device's size or density | `PlayArtDevice` in `:android:screenshots:testing`, with its canvas in `DEVICES` |
 | The README image's layout, captions or bezels | `scripts/readme-hero/hero.html`, then `READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh` |

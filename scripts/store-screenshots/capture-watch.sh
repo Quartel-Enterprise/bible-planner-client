@@ -15,7 +15,7 @@
 # minute is taken in the next start.
 #
 # The simulator is made once, named "Store screenshots watch": an Apple Watch Series 12 (46mm), whose 416x496 screen is
-# one of the sizes App Store Connect takes. Needs a Mac with Xcode, jq and a watchOS simulator runtime.
+# one of the sizes App Store Connect takes. Needs a Mac with Xcode, Node, jq and a watchOS simulator runtime.
 
 set -euo pipefail
 
@@ -23,8 +23,6 @@ ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." > /dev/null &&
 TABLES="$ROOT/scripts/store-screenshots"
 OUTPUT="${STORE_SCREENSHOTS_OUTPUT:-$ROOT/build/outputs/swiftui-screenshot-captures}/watch"
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
-# WatchStoreScreenshotsRun.Screen, Today first: it alone reads a database, which takes some 20 seconds to fill.
-ALL_SCREENS="today reader listening day_complete episodes episode_player"
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
 NAME="Store screenshots watch"
 DEVICE="Apple Watch Series 12 (46mm)"
@@ -38,9 +36,16 @@ ATTEMPTS=4
 
 wanted() { [ -z "$1" ] || [[ ",$1," == *",$2,"* ]]; }
 
+# The watch's shelf in a language, in order (BARE_DEVICES in compose.mjs, whose names are WatchStoreScreenshotsRun.Screen's).
+shelf_of() {
+    node --input-type=module -e 'const { storyOf } = await import(process.argv[2]); console.log(storyOf("apple_watch", process.argv[3]).map(({ screen }) => screen).join(" "))' \
+        shelf "$TABLES/listing-art/compose.mjs" "$1"
+}
+
+every_screen="$(shelf_of en-US)"
 for screen in ${SCREENS//,/ }; do
-    if [[ " $ALL_SCREENS " != *" $screen "* ]]; then
-        echo "❌ STORE_SCREENSHOTS_SCREENS names $screen, which is none of: $ALL_SCREENS" >&2
+    if [[ " $every_screen " != *" $screen "* ]]; then
+        echo "❌ STORE_SCREENSHOTS_SCREENS names $screen, which is none of: $every_screen" >&2
         exit 1
     fi
 done
@@ -122,7 +127,8 @@ failed=0
 while IFS=$'\t' read -r tag language locale _; do
     wanted "$LOCALES" "$tag" || continue
     left=()
-    for screen in $ALL_SCREENS; do
+    shelf="$(shelf_of "$tag")"
+    for screen in $shelf; do
         if wanted "$SCREENS" "$screen"; then
             left+=("$screen")
             rm -f "$OUTPUT/$tag/$screen.png"
