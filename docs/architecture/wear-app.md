@@ -176,4 +176,7 @@ The `build` job of `build-and-test` assembles its release and runs its unit test
 (`WearScreenTest`) are among them: they draw one screen in a given state under Robolectric, on a small round watch, and
 check what it shows and the event each tap sends.
 
+The same run draws [Google Play's screenshots of the watch](../store-listing-screenshots.md#wear-os-captures), one per screen
+and language.
+
 It isn't published yet. [Wear OS](../release-process.md#wear-os) has the steps left, and what to try on a real watch.

@@ -412,8 +412,13 @@ Google Play serves the watch from a release track of its own, on the phone's own
    does, without ads. The next release overwrites both in the console.
 3. In the Play Console, under **Test and release › Advanced settings › Form factors**, add **Wear OS**. The console asks
    for a screenshot of the watch and a bundle on a test track, then for the dedicated release track and its terms
-   ([Distribute to Wear OS](https://support.google.com/googleplay/android-developer/answer/13295490)). The screenshots are
-   square and show the app alone, with no watch frame or added text.
+   ([Distribute to Wear OS](https://support.google.com/googleplay/android-developer/answer/13295490)). For the
+   screenshots, run `./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt` and add the ones in
+   `build/outputs/play-art-captures/wear/<language>/`, in the order of
+   [Wear OS captures](store-listing-screenshots.md#wear-os-captures). Look at them first. Once the form factor is there, set
+   `PLAY_HAS_WEAR_OS = true` in `fastlane/Fastfile` in a pull request: from then on a release with `screenshots` on, and the
+   `store screenshots` workflow, send them with the phone's. Run that workflow with `validate_only` on right after, since
+   no upload of a watch's screenshots was ever tried.
 4. Declare the bundle's foreground service: the player uses `mediaPlayback`, as
    [on the phone](#foreground-service-declarations).
 5. Under **App content › App access**, give the reviewers an account with Pro, and say that the watch is connected with it
