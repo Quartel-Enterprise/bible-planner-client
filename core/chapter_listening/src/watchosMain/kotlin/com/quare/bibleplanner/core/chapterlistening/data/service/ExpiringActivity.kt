@@ -12,7 +12,7 @@ import kotlin.concurrent.Volatile
  * Why: the watch has no background task to begin and end as the iPhone does. The system keeps the app running while the
  * block it calls, on a thread of its own, hasn't returned, and calls it again with true when the time is over.
  */
-class ExpiringActivity(
+internal class ExpiringActivity(
     name: String,
 ) {
     private val finished = dispatch_semaphore_create(0)

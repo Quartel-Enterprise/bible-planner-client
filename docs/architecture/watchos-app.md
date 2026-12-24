@@ -9,7 +9,7 @@ it: its own session, database and downloads, with the iPhone off or out of reach
 every feature, AdMob and RevenueCat; this one takes only `core` modules. `assertModuleGraph` refuses `:shared`, a feature
 or `:core:provider:{ads,billing,koin}` in it.
 
-Swift starts it with `initializeKoinForWatch()`. Its Koin graph is `watchModules`, a list of its own, plus
+Swift starts it with `initializeKoinForWatch(appCheckTokenProvider:)` (see App Check below). Its Koin graph is `watchModules`, a list of its own, plus
 `watchPlatformModule`, what only the watch binds. The app links no Firebase Analytics nor Crashlytics, so both services
 are the silent ones, and remote config comes from the Supabase proxy, as on the web.
 
