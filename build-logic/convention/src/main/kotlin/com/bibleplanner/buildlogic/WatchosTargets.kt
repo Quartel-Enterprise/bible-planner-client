@@ -6,8 +6,9 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 /**
  * Whether the build includes `watchosDeviceArm64`, the 64-bit slice App Store Connect asks for. Off unless
- * `-PwatchosDeviceArm64` is passed: supabase-kt, `software.quare:connectivity` and `software.quare:loadable` don't
- * publish it yet, so a module that uses them can't resolve its dependencies for it. See
+ * `-PwatchosDeviceArm64` is passed: supabase-kt doesn't publish it yet, nor do the versions of
+ * `software.quare:connectivity` and `software.quare:loadable` pinned today (they do from 1.4.0 and 1.3.0), so a module
+ * that uses them can't resolve its dependencies for it. See
  * docs/architecture/watchos-app.md.
  */
 val Project.includesWatchosDeviceArm64: Boolean
