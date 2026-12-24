@@ -35,7 +35,8 @@ struct WatchReaderScreen: View {
     }
 }
 
-private struct WatchReaderView: View {
+/// Not private: a store screenshot draws it over the sample reading (WatchStoreScreenshotsView).
+struct WatchReaderView: View {
     let state: WatchReaderUiStateLoaded
     let onEvent: (any WatchReaderUiEvent) -> Void
 

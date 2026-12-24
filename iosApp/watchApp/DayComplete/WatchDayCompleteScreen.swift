@@ -22,7 +22,8 @@ struct WatchDayCompleteScreen: View {
     }
 }
 
-private struct WatchDayCompleteView: View {
+/// Not private: a store screenshot draws it over the sample reading (WatchStoreScreenshotsView).
+struct WatchDayCompleteView: View {
     let state: WatchDayCompleteUiStateLoaded
 
     @Environment(\.colorSchemeContrast) private var contrast

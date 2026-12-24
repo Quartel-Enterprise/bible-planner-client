@@ -53,6 +53,9 @@ android {
         sourceCompatibility = javaVersion
         targetCompatibility = javaVersion
     }
+    // Why: the store screenshots of both watches draw the same sample reading.
+    sourceSets.getByName("test").kotlin.srcDir("../core/watch/src/storeScreenshots/kotlin")
+
     testOptions {
         // Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
         unitTests.isIncludeAndroidResources = true

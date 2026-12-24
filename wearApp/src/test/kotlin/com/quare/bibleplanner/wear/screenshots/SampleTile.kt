@@ -17,6 +17,7 @@ import androidx.wear.protolayout.expression.VersionBuilders.VersionInfo
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.tiles.renderer.TileRenderer
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceUiState
+import com.quare.bibleplanner.core.watch.storescreenshots.sampleToday
 import com.quare.bibleplanner.wear.glance.tile.createTodayTileLayout
 import com.quare.bibleplanner.wear.glance.tile.toTileContent
 import com.quare.bibleplanner.wear.theme.toTileColorScheme

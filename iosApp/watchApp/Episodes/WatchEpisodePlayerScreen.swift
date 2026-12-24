@@ -34,7 +34,8 @@ struct WatchEpisodePlayerScreen: View {
     }
 }
 
-private struct WatchEpisodePlayerStateView: View {
+/// Not private: a store screenshot draws it over the sample reading (WatchStoreScreenshotsView).
+struct WatchEpisodePlayerStateView: View {
     let uiState: any WatchEpisodePlayerUiState
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 

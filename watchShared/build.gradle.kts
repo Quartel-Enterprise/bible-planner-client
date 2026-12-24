@@ -77,9 +77,13 @@ kotlin {
                 // Why: the plan, the days read and the storage are the other devices' own files, so the image shows one reading.
                 kotlin.srcDir("../shared/src/storeScreenshotsReading/kotlin")
                 kotlin.srcDir("../shared/src/appleStoreScreenshotsStorage/kotlin")
+                // Why: the other screens of the App Store's screenshots, as Google Play's show them on Wear OS.
+                kotlin.srcDir("../core/watch/src/storeScreenshots/kotlin")
                 dependencies {
                     implementation(projects.core.provider.supabase.testing)
                     implementation(libs.androidx.sqlite.bundled)
+                    implementation(libs.datastore)
+                    implementation(libs.datastore.preferences)
                 }
             } else {
                 kotlin.srcDir("src/watchosStoreScreenshotsOff/kotlin")
