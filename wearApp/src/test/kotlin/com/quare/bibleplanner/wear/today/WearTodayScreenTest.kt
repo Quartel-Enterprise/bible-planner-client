@@ -1,7 +1,23 @@
 package com.quare.bibleplanner.wear.today
 
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.MaterialTheme
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -10,6 +26,7 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.passage
 import org.junit.Test
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -20,6 +37,8 @@ class WearTodayScreenTest : WearScreenTest() {
         weekNumber = 13,
         readingPlanType = ReadingPlanType.CHRONOLOGICAL,
     )
+
+    private val manyPassages = (3..7).map { number -> passage(chapterNumber = number) }
 
     @Test
     fun `GIVEN the reading of the day WHEN it is drawn THEN shows the passage and its day`() {
@@ -41,7 +60,7 @@ class WearTodayScreenTest : WearScreenTest() {
         prepareScenario(reading(PlanMode.OnTrack))
 
         // When
-        clickOn("Mark as read")
+        clickOn("Mark read")
         clickOn("Read")
         clickOn("Listen")
 
@@ -69,7 +88,133 @@ class WearTodayScreenTest : WearScreenTest() {
 
         // Then
         assertFitsRoundScreen("Genesis 3")
-        assertTrue(getBounds("Genesis 3").bottom <= getBounds("Mark as read").top)
+        assertTrue(getBounds("Genesis 3").bottom <= getBounds("Mark read").top)
+    }
+
+    @Test
+    fun `GIVEN any reading WHEN it is drawn THEN the button at the bottom keeps its text`() {
+        // Given
+        val states = listOf(
+            reading(PlanMode.OnTrack),
+            reading(PlanMode.Behind),
+            reading(PlanMode.OnTrack).copy(queuedMarks = 2),
+            reading(PlanMode.Behind).copy(passages = manyPassages),
+            reading(PlanMode.OnTrack).copy(
+                passages = manyPassages,
+                queuedMarks = 2,
+            ),
+        )
+        val drawnState = mutableStateOf(states.first())
+        setScreen {
+            // Why: a new screen for each, as one that already scrolled keeps its button's size.
+            key(drawnState.value) {
+                WearTodayScreen(
+                    uiState = drawnState.value,
+                    onEvent = events::add,
+                )
+            }
+        }
+
+        states.forEach { state ->
+            // When
+            drawnState.value = state
+            compose.waitForIdle()
+
+            // Then
+            assertKeepsItsText("Mark read")
+        }
+    }
+
+    @Test
+    fun `GIVEN one passage with a long name WHEN it fits in one line THEN keeps the large type`() {
+        // Given
+        val passages = listOf(
+            passage(
+                chapterNumber = 5,
+                bookId = BookId.FIRST_TH,
+            ),
+        )
+        var largeSize = TextUnit.Unspecified
+        setScreen {
+            largeSize = MaterialTheme.typography.titleLarge.fontSize
+            WearTodayScreen(
+                uiState = reading(PlanMode.OnTrack).copy(passages = passages),
+                onEvent = events::add,
+            )
+        }
+
+        // When
+        val layout = getTextLayout("1 Thessalonians 5")
+
+        // Then
+        assertEquals(1, layout.lineCount)
+        assertEquals(largeSize, layout.layoutInput.style.fontSize)
+        assertKeepsItsText("Mark read")
+    }
+
+    @Test
+    fun `GIVEN the reading of the day WHEN it is drawn THEN its buttons lie over nothing`() {
+        // Given
+        prepareScenario(reading(PlanMode.OnTrack))
+
+        // When
+        val day = getButtonBounds("Day 87 of 365")
+
+        // Then
+        assertTrue(getBounds("Genesis 3").bottom <= day.top)
+        assertTrue(day.bottom <= getButtonBounds("Read").top)
+    }
+
+    @Test
+    fun `GIVEN a reading ahead of the plan WHEN offline THEN still says it is ahead`() {
+        // Given
+        prepareScenario(reading(PlanMode.Ahead).copy(queuedMarks = 0))
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("Offline").assertIsDisplayed()
+        compose.onNodeWithText("Day 87").assertIsDisplayed()
+        compose.onNodeWithText("Ahead").assertIsDisplayed()
+        assertKeepsItsText("Mark read")
+    }
+
+    @Test
+    @Config(qualifiers = "es-w192dp-h192dp-small-notlong-round-watch-xhdpi")
+    fun `GIVEN the longest badge WHEN it is drawn THEN takes one line`() {
+        // Given
+        prepareScenario(
+            reading(PlanMode.Ahead).copy(
+                dayIndex = 109,
+                queuedMarks = 0,
+            ),
+        )
+
+        // When
+        val layout = getTextLayout("Adelantado")
+
+        // Then
+        assertEquals(1, layout.lineCount)
+    }
+
+    @Test
+    fun `GIVEN rows closer than a fingertip WHEN tapping beside a small button THEN still reaches it`() {
+        // Given
+        prepareScenario(reading(PlanMode.OnTrack))
+
+        // When
+        compose.onNode(hasText("Read") and hasClickAction()).performTouchInput {
+            click(
+                Offset(
+                    x = centerX,
+                    y = bottom + 6.dp.toPx(),
+                ),
+            )
+        }
+
+        // Then
+        assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnReadClick), events)
     }
 
     @Test
@@ -94,8 +239,8 @@ class WearTodayScreenTest : WearScreenTest() {
         compose.waitForIdle()
 
         // Then
-        scrollTo("Offline · 2 marks in the queue")
-        compose.onNodeWithText("Offline · 2 marks in the queue").assertIsDisplayed()
+        scrollTo("Offline · 2 queued")
+        compose.onNodeWithText("Offline · 2 queued").assertIsDisplayed()
     }
 
     @Test
@@ -137,6 +282,18 @@ class WearTodayScreenTest : WearScreenTest() {
         compose.onNodeWithText("Plan complete!").assertExists()
         assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnOpenOnPhoneClick), events)
     }
+
+    private fun getTextLayout(text: String): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout -> getLayout(layouts) }
+        return layouts.single()
+    }
+
+    private fun getButtonBounds(text: String): DpRect = compose
+        .onNode(hasText(text) and hasClickAction())
+        .getBoundsInRoot()
 
     private fun reading(mode: PlanMode): WatchTodayUiState.Reading = WatchTodayUiState.Reading(
         mode = mode,

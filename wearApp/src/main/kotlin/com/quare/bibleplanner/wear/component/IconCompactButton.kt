@@ -1,31 +1,42 @@
 package com.quare.bibleplanner.wear.component
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
-import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
+
+// Why: the design's measures. With the library's own, two of these side by side cut their text on a small watch.
+private val iconSize = 14.dp
+private val contentPadding = PaddingValues(
+    start = 8.dp,
+    end = 10.dp,
+)
 
 @Composable
 internal fun IconCompactButton(
     icon: ImageVector,
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     CompactButton(
         onClick = onClick,
+        modifier = modifier,
         icon = {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
+                modifier = Modifier.size(iconSize),
             )
         },
         colors = ButtonDefaults.filledTonalButtonColors(),
+        contentPadding = contentPadding,
     ) {
         Text(text = text)
     }

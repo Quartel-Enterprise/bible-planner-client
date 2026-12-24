@@ -28,11 +28,12 @@ private fun WatchTodayUiState.toTileContent(resources: Resources): TodayTileCont
         title = resources.getString(mode.toKickerRes()),
         headline = passages.toReadingLabel(),
         details = if (mode == PlanMode.Behind) {
-            listOf("${toDayLabel(resources)} · ${resources.getString(R.string.wear_overdue)}")
+            listOf("${toDayLabel(resources, hasBadge = true)} · ${resources.getString(R.string.wear_overdue)}")
         } else {
-            listOf(toDayLabel(resources)) + resources.toStreak(streakDays)
+            listOf(toDayLabel(resources, hasBadge = false)) + resources.toStreak(streakDays)
         },
-        buttonText = resources.getString(R.string.wear_mark_as_read),
+        // Why: the Tile's button has one line, about 84 dp of it on a small watch.
+        buttonText = resources.getString(R.string.wear_mark_as_read_short),
         isMainAction = true,
         dayToMark = day,
     )

@@ -7,14 +7,15 @@ import com.quare.bibleplanner.core.model.plan.PassageModel
 internal fun passage(
     chapterNumber: Int,
     isRead: Boolean = false,
+    bookId: BookId = BookId.GEN,
 ): PassageModel = PassageModel(
-    bookId = BookId.GEN,
+    bookId = bookId,
     chapters = listOf(
         ChapterModel(
             number = chapterNumber,
             startVerse = null,
             endVerse = null,
-            bookId = BookId.GEN,
+            bookId = bookId,
         ),
     ),
     isRead = isRead,

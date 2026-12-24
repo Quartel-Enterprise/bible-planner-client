@@ -16,6 +16,6 @@ internal fun KickerText(
         modifier = modifier,
         color = MaterialTheme.colorScheme.primary,
         textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.bodyExtraSmall,
     )
 }
