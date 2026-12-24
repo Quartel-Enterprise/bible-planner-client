@@ -1,6 +1,5 @@
 import SwiftUI
 import FirebaseAnalytics
-import FirebaseCore
 import FirebaseRemoteConfig
 import GoogleSignIn
 import UserNotifications
@@ -13,9 +12,7 @@ struct iOSApp: App {
     @State private var localization = NativeLocalization.current()
 
     init() {
-        AppCheckConfiguration.configure()
-        FirebaseApp.configure()
-        AppCheckConfiguration.disableAutoRefresh()
+        AppCheckConfiguration.configureFirebase()
         #if DEBUG
         // An App Store capture's launch sends nothing to Firebase Analytics (docs/store-listing-screenshots.md).
         if StoreScreenshotsRun.current != nil {

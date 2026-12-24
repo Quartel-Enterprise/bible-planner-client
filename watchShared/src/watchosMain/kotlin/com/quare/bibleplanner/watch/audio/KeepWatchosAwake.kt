@@ -1,24 +1,36 @@
 package com.quare.bibleplanner.watch.audio
 
-import com.quare.bibleplanner.core.chapterlistening.data.service.ExpiringActivity
 import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.time.Duration
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.performExpiringActivityWithReason
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.dispatch_semaphore_create
+import platform.darwin.dispatch_semaphore_signal
+import platform.darwin.dispatch_semaphore_wait
+import platform.darwin.dispatch_time
 import kotlin.time.Duration.Companion.seconds
 
+/*
+ * Why: the system keeps the app running while the block it calls, on a thread of its own, hasn't returned, and calls it
+ * again with true when the time is over.
+ */
 internal class KeepWatchosAwake : KeepWatchAwake {
-    private val awakeTime: Duration = 30.seconds
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val awakeTime = 30.seconds
 
     override fun invoke() {
-        val activity = ExpiringActivity("next episode")
-        scope.launch {
-            delay(awakeTime)
-            activity.end()
+        val expiration = dispatch_semaphore_create(0)
+        NSProcessInfo.processInfo.performExpiringActivityWithReason("next episode") { isExpired ->
+            if (isExpired) {
+                dispatch_semaphore_signal(expiration)
+            } else {
+                dispatch_semaphore_wait(
+                    dsema = expiration,
+                    timeout = dispatch_time(
+                        `when` = DISPATCH_TIME_NOW,
+                        delta = awakeTime.inWholeNanoseconds,
+                    ),
+                )
+            }
         }
     }
 }
