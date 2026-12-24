@@ -24,12 +24,6 @@ import kotlin.test.assertTrue
 
 internal class BundledPlansTest {
     private val bookMapsProvider = BookMapsProvider()
-
-    // Why: the plan skips these since its first version; scheduling them is a choice about what people read.
-    private val knownUnscheduledVerses = setOf(
-        "CHRONOLOGICAL PSA 135: ${(1..21).toList()}",
-        "CHRONOLOGICAL LUK 18: ${(15..43).toList()}",
-    )
     private lateinit var planLocalDataSource: PlanLocalDataSource
     private lateinit var repository: PlanRepositoryImpl
 
@@ -145,7 +139,7 @@ internal class BundledPlansTest {
     }
 
     @Test
-    fun `GIVEN every bundled plan WHEN loading each THEN schedules every verse but the known gaps`() = runTest {
+    fun `GIVEN every bundled plan WHEN loading each THEN schedules every verse`() = runTest {
         // Given
         val verseCounts = getVerseCounts()
 
@@ -163,7 +157,7 @@ internal class BundledPlansTest {
         }
 
         // Then
-        assertEquals(knownUnscheduledVerses, unscheduledByChapter.toSet())
+        assertEquals(emptyList(), unscheduledByChapter)
     }
 
     @Test
