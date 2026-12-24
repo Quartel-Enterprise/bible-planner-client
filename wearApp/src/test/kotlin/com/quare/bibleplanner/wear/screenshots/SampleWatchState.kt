@@ -89,8 +89,11 @@ private val texts = mapOf(
     ),
 )
 
-// Why: the day comes from the app's own plan, as on the other devices, so it can't drift from theirs.
-internal fun createSampleToday(): WatchTodayUiState.Reading {
+// Why: the day comes from the app's own plan, as on the other devices, so it can't drift from theirs. Read once, since the
+// screens ask for it while they compose.
+internal val sampleToday: WatchTodayUiState.Reading by lazy(::createSampleToday)
+
+private fun createSampleToday(): WatchTodayUiState.Reading {
     val mapper = WeekPlanDtoToModelMapper(
         bookMapsProvider = BookMapsProvider(),
         chaptersRangeMapper = ChaptersRangeMapper(),
@@ -115,7 +118,7 @@ internal fun createSampleToday(): WatchTodayUiState.Reading {
 
 internal fun createSampleDayComplete(): WatchDayCompleteUiState = WatchDayCompleteUiState.Loaded(
     timing = DayTimingState.ON_TIME,
-    passages = createSampleToday().passages,
+    passages = sampleToday.passages,
     streakDays = READ_DAYS + 1,
 )
 

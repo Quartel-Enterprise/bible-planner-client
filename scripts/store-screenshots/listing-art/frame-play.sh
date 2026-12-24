@@ -4,8 +4,9 @@
 #   ./scripts/store-screenshots/listing-art/frame-play.sh
 #   ART_LOCALES=pt-BR ./scripts/store-screenshots/listing-art/frame-play.sh
 #
-# 1. Robolectric draws the native screens, the watch's among them, bare (./gradlew capturePlayArt -PplayArt) into
+# 1. Robolectric draws the native screens bare (./gradlew capturePlayArt -PplayArt) into
 #    build/outputs/play-art-captures/. SKIP_PLAY_CAPTURES=true draws the captures already there.
+#    The watch's come after, on their own: one that stops rendering leaves the phone's listing to go on without them.
 # 2. compose.mjs lays out Google Play's three devices into store_listings/listing-art/.
 # 3. search-art.mjs draws the feature graphic into store_listings/search-art/.
 # 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/, the watch's captures as they are.
@@ -21,6 +22,8 @@ if [ "${SKIP_PLAY_CAPTURES:-false}" != "true" ]; then
     # Wiped first, so a renamed or dropped screen leaves no capture behind.
     rm -rf "$ROOT/build/outputs/play-art-captures"
     "$ROOT/gradlew" -p "$ROOT" capturePlayArt -PplayArt
+    "$ROOT/gradlew" -p "$ROOT" :wearApp:testDebugUnitTest -PplayArt ||
+        echo "The watch's captures failed: stage-play.mjs leaves out the languages they lack" >&2
 fi
 ART_STORE=play node "$ART/compose.mjs"
 ART_STORE=play node "$ART/search-art.mjs"

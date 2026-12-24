@@ -105,9 +105,11 @@ internal class WearPlayArtCaptures(
         }
     }
 
+    // Why: only the middle of the screen, where every one of these has something, since the clock is drawn by the scaffold.
     private fun Bitmap.isDrawn(): Boolean {
-        val pixels = IntArray(width * height)
-        getPixels(pixels, 0, width, 0, 0, width, height)
+        val side = width / 3
+        val pixels = IntArray(side * side)
+        getPixels(pixels, 0, side, side, side, side, side)
         return pixels.any { pixel -> pixel != AndroidColor.BLACK }
     }
 

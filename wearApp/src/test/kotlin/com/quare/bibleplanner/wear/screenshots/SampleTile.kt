@@ -43,7 +43,7 @@ private fun createTileView(context: Context): View {
         defaultColorScheme = wearColorScheme.toTileColorScheme(),
     ) {
         createTodayTileLayout(
-            content = WatchGlanceUiState.Connected(createSampleToday()).toTileContent(context.resources),
+            content = WatchGlanceUiState.Connected(sampleToday).toTileContent(context.resources),
             drawnAtMillis = 0,
         )
     }

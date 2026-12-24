@@ -58,7 +58,8 @@ replaces each locale's `images/` folder whole and leaves the versioned listing w
 shelf by file name, so the `01_`… prefix is the order there too.
 
 Both staging scripts check everything first: a device and language missing an image of its shelf, or holding one no
-shelf shows, stages nothing. Nor does a watch's capture that is missing or that Google Play would refuse.
+shelf shows, stages nothing. The watch's are the exception: a language with a capture that is missing, or that Google
+Play would refuse, is staged without them, with a warning, so they never hold the phone's back.
 
 The captures build the app for real, so they need the same local files a debug build does:
 `local.properties`, and `androidApp/google-services.json` or `iosApp/iosApp/GoogleService-Info.plist`.
@@ -288,8 +289,8 @@ An ordinary unit test run draws the captures too, so a screen that stops renderi
 
 `WearPlayArtCaptures` in `:wearApp` draws the watch's screens for Google Play, over the watch's screen tests
 (`WearScreenTest`), one square PNG per language of `locales.tsv` and screen, in
-`build/outputs/play-art-captures/wear/<tag>/<file>.png`. `capturePlayArt` and `frame-play.sh` draw them with the phone's; on
-their own, which needs no Chrome:
+`build/outputs/play-art-captures/wear/<tag>/<file>.png`. `frame-play.sh` draws them after the phone's; on their own, which
+needs no Chrome:
 
 ```bash
 ./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt                 # every language
@@ -306,8 +307,7 @@ ART_LOCALES=pt-BR ./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest 
 - a screenshot of the Tile is recommended for an app that has one.
 
 So a capture is the whole screen of a 45mm Pixel Watch 3 (456 px a side), its corners black as on the watch, with no alpha
-channel. `stage-play.mjs` checks the size and the alpha channel before it stages anything, and names the files in the
-order of `WEAR_SHELF`:
+channel. `stage-play.mjs` checks both before it stages a language's, and names the files in the order of `WEAR_SHELF`:
 
 | # | Screen | Notes |
 |---|--------|-------|
