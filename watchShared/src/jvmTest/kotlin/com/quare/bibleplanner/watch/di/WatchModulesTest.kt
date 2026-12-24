@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
@@ -86,6 +87,7 @@ internal class WatchModulesTest {
             WatchConnectPresenter::class,
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,
+            WatchListeningPresenter::class,
             WatchGlancePresenter::class,
             WatchGlanceTimelinePresenter::class,
         )

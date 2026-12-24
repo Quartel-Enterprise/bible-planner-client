@@ -84,5 +84,21 @@
 			<string>Válido por %1$ld minutos</string>
 		</dict>
 	</dict>
+	<key>listening_remaining_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Queda %1$ld min</string>
+			<key>other</key>
+			<string>Quedan %1$ld min</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -6,6 +6,7 @@ struct WatchTodayScreen: View {
     let isVisible: Bool
     let onOpenDay: (PlanDayLocationModel) -> Void
     let onOpenReader: (PlanDayLocationModel) -> Void
+    let onOpenListening: (PlanDayLocationModel) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
 
     @State private var openOnIphoneResult: WatchOpenOnIphoneResult?
@@ -25,6 +26,7 @@ struct WatchTodayScreen: View {
         switch action {
         case let action as WatchTodayUiActionOpenDay: onOpenDay(action.day)
         case let action as WatchTodayUiActionOpenReader: onOpenReader(action.day)
+        case let action as WatchTodayUiActionOpenListening: onOpenListening(action.day)
         case let action as WatchTodayUiActionShowDayComplete: onDayComplete(action.day)
         case let action as WatchTodayUiActionShowOpenOnPhoneResult:
             openOnIphoneResult = WatchOpenOnIphoneResult(isOpened: action.isOpened, note: "plan_on_iphone")
@@ -59,9 +61,12 @@ private struct WatchTodayView: View {
                 dayButton(state)
                 if state.mode == .behind { overdueBadge }
             }
-            WatchSmallButton(onClick: { onEvent(WatchTodayUiEventOnReadClick.shared) }) {
-                Label(WatchText.text("read"), systemImage: "book")
-                    .frame(maxWidth: .infinity)
+            // Without the icons on a small watch, and under each other with a large text.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { readingButtons }
+                HStack(spacing: 6) { readingButtons }
+                    .labelStyle(.titleOnly)
+                VStack(alignment: .leading, spacing: 6) { readingButtons }
             }
             .padding(.top, 4)
             queuedMarksLabel(state.queuedMarks)
@@ -76,6 +81,15 @@ private struct WatchTodayView: View {
                 .lineLimit(1)
             Text(text)
                 .font(.title3.bold())
+        }
+    }
+
+    @ViewBuilder private var readingButtons: some View {
+        WatchSmallButton(onClick: { onEvent(WatchTodayUiEventOnReadClick.shared) }) {
+            Label(WatchText.text("read"), systemImage: "book").frame(maxWidth: .infinity)
+        }
+        WatchSmallButton(onClick: { onEvent(WatchTodayUiEventOnListenClick.shared) }) {
+            Label(WatchText.text("listen"), systemImage: "headphones").frame(maxWidth: .infinity)
         }
     }
 

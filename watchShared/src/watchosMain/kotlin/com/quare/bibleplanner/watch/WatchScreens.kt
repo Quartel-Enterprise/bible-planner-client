@@ -13,6 +13,9 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
@@ -76,6 +79,22 @@ object WatchScreens {
     ): WatchPresenterHolder<WatchReaderPresenter, WatchReaderUiState, WatchReaderUiAction> {
         val coroutineScope = createScreenScope()
         val presenter = koin.get<WatchReaderPresenter> { parametersOf(day, rowIndex, coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = presenter.uiState,
+            uiAction = presenter.uiAction,
+            coroutineScope = coroutineScope,
+        )
+    }
+
+    // Why: with no rowIndex it plays the day's reading from its first chapter still to be read.
+    @Throws(Exception::class)
+    fun createListening(
+        day: PlanDayLocationModel,
+        rowIndex: Int?,
+    ): WatchPresenterHolder<WatchListeningPresenter, WatchListeningUiState, WatchListeningUiAction> {
+        val coroutineScope = createScreenScope()
+        val presenter = koin.get<WatchListeningPresenter> { parametersOf(day, rowIndex, coroutineScope) }
         return WatchPresenterHolder(
             presenter = presenter,
             uiState = presenter.uiState,

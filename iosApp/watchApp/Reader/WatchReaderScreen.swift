@@ -5,6 +5,7 @@ import WatchShared
 struct WatchReaderScreen: View {
     let route: WatchReadingRoute
     let onOpenNext: (WatchReadingRoute) -> Void
+    let onOpenListening: (WatchReadingRoute) -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
     let onClose: () -> Void
 
@@ -25,6 +26,8 @@ struct WatchReaderScreen: View {
         switch action {
         case let action as WatchReaderUiActionOpenReader:
             onOpenNext(WatchReadingRoute(day: action.day, rowIndex: Int(action.rowIndex)))
+        case let action as WatchReaderUiActionOpenListening:
+            onOpenListening(WatchReadingRoute(day: action.day, rowIndex: Int(action.rowIndex)))
         case let action as WatchReaderUiActionShowDayComplete: onDayComplete(action.day)
         case is WatchReaderUiActionClose: onClose()
         default: break
@@ -68,6 +71,9 @@ private struct WatchReaderView: View {
                     WatchVerseText(verse: verse)
                 }
                 VStack(spacing: 6) {
+                    WatchPageButton(text: WatchText.text("listen_to_chapter"), emphasis: .secondary) {
+                        onEvent(WatchReaderUiEventOnListenClick.shared)
+                    }
                     if let nextPassage = state.nextPassage {
                         // The chapter's number comes last, and one line would cut it off after a long book name.
                         WatchPageButton(text: nextLabel(nextPassage), emphasis: .secondary, lineLimit: 2) {
