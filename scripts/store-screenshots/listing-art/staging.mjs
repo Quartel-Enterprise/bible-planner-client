@@ -7,19 +7,20 @@ import { storyOf } from "./compose.mjs";
 /**
  * The copies that stage the art of `devices` in `locales`, each language under every store locale `storeLocalesOf`
  * gives it, at the path `targetOf(storeLocale, device, fileName)`; `folders` are the staged folders the copies replace.
- * `extraOf(locale)` is a file outside the shelves that a language needs too: where it is, its path under each store
+ * `extrasOf(locale)` are the files outside the shelves that a language needs too: where each is, its path under each store
  * locale and the script that draws it. Refuses, naming each, a device and language whose art lacks an image of its shelf
- * or has one no shelf shows, and a language without its extra file.
+ * or has one no shelf shows, and a language without one of its extra files.
  */
-export function planStaging({ locales, devices, art, storeLocalesOf, targetOf, folderOf, extraOf }) {
+export function planStaging({ locales, devices, art, storeLocalesOf, targetOf, folderOf, extrasOf }) {
   const copies = [];
   const problems = [];
   for (const locale of locales) {
     const storeLocales = storeLocalesOf(locale);
     if (!storeLocales.length) problems.push(`locales.tsv gives ${locale.tag} no store locale`);
-    const extra = extraOf?.(locale);
-    if (extra && !existsSync(extra.from)) problems.push(`${locale.tag} lacks ${basename(extra.from)}: run ${extra.drawnBy}`);
-    if (extra) copies.push(...storeLocales.map((storeLocale) => ({ from: extra.from, to: extra.targetOf(storeLocale) })));
+    for (const { from, targetOf: extraTargetOf, drawnBy } of extrasOf?.(locale) ?? []) {
+      if (!existsSync(from)) problems.push(`${locale.tag} lacks ${basename(from)}: run ${drawnBy}`);
+      copies.push(...storeLocales.map((storeLocale) => ({ from, to: extraTargetOf(storeLocale) })));
+    }
     for (const device of devices) {
       const expected = storyOf(device, locale.tag).map((entry) => `${entry.name}.png`);
       const folder = join(art, device, locale.tag);

@@ -11,7 +11,8 @@ import java.io.File
 // The Google Play art of a native Android screen: the module's unit tests draw its android/* screen under
 // Robolectric as a bare PNG per device and language (*PlayArtCaptures, from :android:screenshots:testing), which
 // scripts/store-screenshots/listing-art/compose.mjs lays out, and the README's opening image (scripts/readme-hero)
-// takes the English phone's plan from (-PreadmeHero, the phone in English alone). Nothing is framed here. See docs/store-listing-screenshots.md.
+// takes the English phone's plan and the English watch's Today from (-PreadmeHero). Nothing is framed here. See
+// docs/store-listing-screenshots.md.
 private const val PLAY_ART_ROOT = "outputs/play-art-captures"
 private const val PLAY_ART_OUTPUT_PROPERTY = "playArt.outputDir"
 private const val PLAY_ART_EPISODES_PROPERTY = "playArt.episodesDir"
@@ -28,9 +29,8 @@ private const val EPISODE_PICTURES = "scripts/store-screenshots/episodes"
 private const val SCREENSHOT_TESTING_MODULE = ":android:screenshots:testing"
 
 /**
- * Wires the module's Play art captures. An ordinary unit test run draws them too, so a screen that stops rendering
- * fails CI's build job; `-PplayArt` runs them alone. ART_LOCALES narrows them to some listing languages, and
- * `-PreadmeHero` to the English phone that scripts/readme-hero takes.
+ * Wires a native screen module's Play art captures (*PlayArtCaptures over :android:screenshots:testing), with
+ * [configurePlayArtTests].
  */
 fun Project.configurePlayStoreScreenshots() {
     extensions.configure<LibraryExtension> {
@@ -45,11 +45,25 @@ fun Project.configurePlayStoreScreenshots() {
         add("testImplementation", project(SCREENSHOT_TESTING_MODULE))
     }
 
+    configurePlayArtTests()
+    val episodePictures = rootProject.file(EPISODE_PICTURES)
+    tasks.withType<Test>().configureEach {
+        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
+        inputs.dir(episodePictures)
+    }
+}
+
+/**
+ * Hands the unit tests what the Play art captures draw with. An ordinary unit test run draws them too, so a screen that
+ * stops rendering fails CI's build job; `-PplayArt` runs them alone. ART_LOCALES narrows them to some listing languages,
+ * and `-PreadmeHero` to the English phone and watch that scripts/readme-hero takes. :wearApp calls it on its own: its
+ * captures (WearPlayArtCaptures) have a device and a base of their own.
+ */
+fun Project.configurePlayArtTests() {
     val playArtDir = rootProject.layout.buildDirectory
         .dir(PLAY_ART_ROOT)
         .get()
         .asFile
-    val episodePictures = rootProject.file(EPISODE_PICTURES)
     val localesTable = rootProject.file(LOCALES_TABLE)
     val drawsReadmeHero = providers.gradleProperty(README_HERO_GRADLE_PROPERTY).isPresent
     val locales = readPlayArtLocales(
@@ -65,11 +79,9 @@ fun Project.configurePlayStoreScreenshots() {
     tasks.withType<Test>().configureEach {
         if (generatesPlayArtAlone) filter.includeTestsMatching(PLAY_ART_CLASS_PATTERN)
         systemProperty(PLAY_ART_OUTPUT_PROPERTY, playArtDir.absolutePath)
-        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
         systemProperty(PLAY_ART_LOCALES_PROPERTY, locales.joinToString(","))
         systemProperty(PLAY_ART_DEVICES_PROPERTY, if (drawsReadmeHero) README_HERO_DEVICE else "")
         inputs.file(localesTable)
-        inputs.dir(episodePictures)
         // Why: the captures are no declared output, since every module writes into the one folder compose.mjs reads,
         // so a run asked for them always draws them. A build cache hit would restore the test results without them,
         // so it is no more allowed than an up-to-date skip.

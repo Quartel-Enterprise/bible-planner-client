@@ -1,6 +1,6 @@
 import com.bibleplanner.buildlogic.CheckForbiddenDependenciesTask
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
-import com.bibleplanner.buildlogic.configureRobolectricTests
+import com.bibleplanner.buildlogic.configurePlayArtTests
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
 import com.bibleplanner.buildlogic.javaVersion
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
@@ -96,24 +96,7 @@ android {
 }
 
 configureKotlinJvmTarget()
-configureRobolectricTests()
-
-// Why: ReadmeHeroWatch draws the README's watch (scripts/readme-hero), so it runs only when -PreadmeHero asks for it, and
-// alone. WearTodayScreenTest covers the same screen in every other run.
-val readmeHeroOutput = rootProject.layout.buildDirectory
-    .dir("outputs/readme-hero-wear")
-    .get()
-    .asFile
-val drawsReadmeHero = providers.gradleProperty("readmeHero").isPresent
-tasks.withType<Test>().configureEach {
-    if (drawsReadmeHero && name == "testDebugUnitTest") {
-        filter.includeTestsMatching("*.ReadmeHeroWatch")
-        systemProperty("readmeHero.outputDir", readmeHeroOutput.absolutePath)
-        outputs.dir(readmeHeroOutput)
-    } else {
-        filter.excludeTestsMatching("*.ReadmeHeroWatch")
-    }
-}
+configurePlayArtTests()
 
 /*
  * Why: the watch is the same Firebase app as the phone (same application id), so both read one file. Set per variant,
@@ -228,6 +211,10 @@ dependencies {
 
     // Why: the screens' tests start its empty activity, which an application only finds in its own debug manifest.
     debugImplementation(libs.androidx.compose.ui.testManifest)
+
+    // Why: draws the Tile of the store screenshots (WearPlayArtCaptures). A library only the tests have gets no R class in
+    // an application's unit tests, and the renderer needs its own.
+    debugImplementation(libs.androidx.wear.tiles.renderer)
 
     // Unit tests
     testImplementation(libs.kotlin.test.junit)
