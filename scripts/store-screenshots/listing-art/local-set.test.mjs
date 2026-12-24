@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readLocales } from "../tables.mjs";
+import { APP_STORE_DEVICES } from "./compose.mjs";
 import { checkPlatform, checkSet, pack, parseArguments, PLATFORMS, shelfOf, uploadsOf } from "./local-set.mjs";
 
 const temporary = (name) => mkdtempSync(join(tmpdir(), name));
@@ -37,13 +38,18 @@ test("a whole set passes, with ten images per shelf in every store locale", () =
   const { files, locales, problems } = checkPlatform("ios", stagedSet("ios"));
   assert.deepEqual(problems, []);
   assert.deepEqual(locales, STORE_LOCALES);
-  assert.equal(files.length, STORE_LOCALES.length * PLATFORMS.ios.devices.length * 10);
+  assert.equal(files.length, STORE_LOCALES.flatMap((locale) => PLATFORMS.ios.devices.flatMap((device) => shelfOf(device, locale))).length);
+  assert.ok(APP_STORE_DEVICES.every((device) => shelfOf(device, "en-US").length === 10));
 });
 
 test("the open Duo's images are checked against its inner display's size", () => {
   const shelf = shelfOf("iphone_duo", "en-US");
   assert.deepEqual([shelf[0].width, shelf[0].height], [2853, 2007]);
   assert.deepEqual([shelf[3].width, shelf[3].height], [1398, 2034]);
+});
+
+test("the Apple Watch's images are checked against its screen's size", () => {
+  assert.deepEqual(shelfOf("apple_watch", "en-US")[0], { file: "01_today_apple_watch.png", width: 416, height: 496 });
 });
 
 test("every problem of a set is named at once", () => {

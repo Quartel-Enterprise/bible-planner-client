@@ -1,6 +1,16 @@
 package com.quare.bibleplanner.watch.storescreenshots
 
 import com.quare.bibleplanner.core.watch.domain.usecase.SeedWatchContent
+import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
+import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
+import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
+import com.quare.bibleplanner.core.watch.storescreenshots.createSampleDayComplete
+import com.quare.bibleplanner.core.watch.storescreenshots.createSampleEpisodePlayer
+import com.quare.bibleplanner.core.watch.storescreenshots.createSampleFreeEpisode
+import com.quare.bibleplanner.core.watch.storescreenshots.createSampleListening
+import com.quare.bibleplanner.core.watch.storescreenshots.createSampleReader
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsClock
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsReader
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsReading
@@ -17,10 +27,10 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.context.startKoin
 
 /*
- * Why: the README's image shows the Apple Watch on the sample reading of the other devices
- * (docs/store-listing-screenshots.md#the-readme-image). Swift calls this in place of initializeKoinForWatch, so nothing
- * syncs and no account is needed: a database and a DataStore of its own, made fresh, a server that refuses every call,
- * and the plan's days read. Only a Debug Xcode build compiles this folder (-Pbibleplanner.storeScreenshots=true).
+ * Why: the App Store's listing (docs/store-listing-screenshots.md#apple-watch-captures) and the README's image show the
+ * Apple Watch on the sample reading of the other devices. Swift calls start in place of initializeKoinForWatch, so
+ * nothing syncs and no account is needed: a database and a DataStore of its own, made fresh, a server that refuses every
+ * call, and the plan's days read. Only a Debug Xcode build compiles this folder (-Pbibleplanner.storeScreenshots=true).
  */
 object WatchStoreScreenshots {
     // Why: blocks the launch until the reading is there, off the main thread, so no seed step waits on it.
@@ -48,4 +58,14 @@ object WatchStoreScreenshots {
             ).seed()
         }
     }
+
+    fun createReader(languageTag: String): WatchReaderUiState.Loaded = createSampleReader(languageTag)
+
+    fun createListening(languageTag: String): WatchListeningUiState = createSampleListening(languageTag)
+
+    fun createDayComplete(): WatchDayCompleteUiState.Loaded = createSampleDayComplete()
+
+    fun createEpisodes(languageTag: String): WatchEpisodesUiState = createSampleFreeEpisode(languageTag)
+
+    fun createEpisodePlayer(languageTag: String): WatchEpisodePlayerUiState = createSampleEpisodePlayer(languageTag)
 }

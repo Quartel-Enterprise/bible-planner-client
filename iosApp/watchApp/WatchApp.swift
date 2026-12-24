@@ -7,8 +7,8 @@ struct WatchApp: App {
 
     init() {
         #if DEBUG
-        if WatchStoreScreenshotsRun.isRequested {
-            WatchStoreScreenshotsRun.start()
+        if let run = WatchStoreScreenshotsRun.current {
+            run.start()
             return
         }
         #endif
@@ -19,8 +19,8 @@ struct WatchApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if WatchStoreScreenshotsRun.isRequested {
-                WatchHomeView()
+            if let run = WatchStoreScreenshotsRun.current {
+                WatchStoreScreenshotsView(run: run)
             } else {
                 WatchAccountView()
             }

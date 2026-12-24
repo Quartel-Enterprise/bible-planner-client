@@ -19,8 +19,8 @@
 # - wear: Robolectric draws the watch's Play listing captures in English (WearPlayArtCaptures in :wearApp, -PreadmeHero),
 #   and the image takes Today, the plan's day of today. Round and dark only, as the watch is. Any machine, with
 #   androidApp/google-services.json, which :wearApp needs.
-# - watch: the Apple Watch app on the sample reading, on a watchOS simulator (capture-watch.sh). Dark only too. Needs a
-#   Mac with Xcode and a watchOS simulator runtime.
+# - watch: the store screenshots' Today of the Apple Watch app, on a watchOS simulator (capture-watch.sh). Dark only too.
+#   Needs a Mac with Xcode and a watchOS simulator runtime.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 
@@ -56,7 +56,9 @@ fi
 
 if wanted watch; then
     echo "Capturing the Apple Watch"
-    "$HERE/capture-watch.sh" "$CAPTURES"
+    STORE_SCREENSHOTS_OUTPUT="$APPLE_CAPTURES" STORE_SCREENSHOTS_LOCALES=en-US STORE_SCREENSHOTS_SCREENS=today \
+        "$ROOT/scripts/store-screenshots/capture-watch.sh"
+    cp "$APPLE_CAPTURES/watch/en-US/today.png" "$CAPTURES/watch-dark.png"
 fi
 
 # The folder each capture script writes its slot to, under the plan's module.

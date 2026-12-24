@@ -129,13 +129,32 @@ export const DEVICES = {
 // What the iPhone Duo shows open: its one shelf takes each screen from either display, and these have two panes to show.
 const OPEN_SCREENS = ["plan", "episodes", "reader", "episode_player"];
 
+/**
+ * The devices whose captures go to the listing with nothing around them, so no canvas is drawn for them here: how large the
+ * capture is and its shelf in order. draw-watch.mjs makes the Apple Watch's.
+ */
+export const BARE_DEVICES = {
+  apple_watch: { width: 416, height: 496, slot: "watch", shelf: ["today", "reader", "listening", "day_complete", "episodes", "episode_player"] },
+};
+
 /** The canvas of one screen on a device: the device's own, but for the screens the iPhone Duo shows open. */
 export function specOf(device, screen) {
-  const { open, ...spec } = DEVICES[device];
+  const { open, ...spec } = DEVICES[device] ?? BARE_DEVICES[device];
   return open && OPEN_SCREENS.includes(screen) ? { ...spec, ...open } : spec;
 }
 
 export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "apple");
+
+/**
+ * Whether the App Store build has the Apple Watch app in it (docs/release-process.md, "Apple Watch"). Until it does, the
+ * watch's screenshots stay out of the set: they are neither staged, nor asked of a set, nor looked for on App Store
+ * Connect. Turn it on in the pull request that puts the watch app in the build.
+ */
+export const SHIPS_APPLE_WATCH = false;
+
+/** The devices the App Store version has a shelf for: the ones the art is drawn for, and the watch once it ships. */
+export const appStoreShelves = (shipsAppleWatch = SHIPS_APPLE_WATCH) =>
+  shipsAppleWatch ? [...APP_STORE_DEVICES, "apple_watch"] : APP_STORE_DEVICES;
 export const PLAY_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "play");
 export const MAC_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "mac");
 
@@ -151,6 +170,11 @@ export function numbered(index, screen) {
  */
 export function storyOf(device, tag) {
   const isNarrated = !UNNARRATED.includes(tag);
+  if (BARE_DEVICES[device]) {
+    return BARE_DEVICES[device].shelf
+      .filter((screen) => screen !== "listening" || isNarrated)
+      .map((screen, index) => ({ screen, name: numbered(index, screen) }));
+  }
   const shelf = [
     "plan", "episodes", "reader", "study", "episode_player", "chat", isNarrated ? "listening" : "annotations", "books",
     isNarrated ? "annotations" : "day", "plan_light",

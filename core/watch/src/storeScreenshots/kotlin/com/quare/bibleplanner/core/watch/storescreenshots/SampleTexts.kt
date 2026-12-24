@@ -1,6 +1,6 @@
-package com.quare.bibleplanner.wear.screenshots
+package com.quare.bibleplanner.core.watch.storescreenshots
 
-/** What the captures say in one listing language, beside the app's own strings. */
+// Why: what the captures say in one listing language, beside the app's own strings.
 internal class SampleTexts(
     val versionId: String,
     val verses: List<String>,

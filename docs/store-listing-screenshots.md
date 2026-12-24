@@ -18,6 +18,8 @@ Like Blitz Split's, the art is drawn in two halves:
   - **Google Play**: the native Android screens, drawn bare under Robolectric in each native module's unit tests
     ([Play captures of a native screen](#play-captures-of-a-native-screen)), on any machine. The watch's go to the
     listing as they are ([Wear OS captures](#wear-os-captures)).
+  - **Apple Watch**: the watch app, seeded, on a watchOS simulator ([Apple Watch captures](#apple-watch-captures)). They
+    go to the App Store with the iPhone's, as they are, once the watch app ships.
 - **The art**: `scripts/store-screenshots/listing-art/compose.mjs` lays every capture out in a headless Chrome, with
   the words of `listing-art/copy.tsv` ([The listing art](#the-listing-art)), for both stores. There is no other
   drawing of the frames: the Kotlin framing both stores used before is gone.
@@ -252,6 +254,57 @@ the keyboard and mouse alone while it runs, about ten seconds a capture.
 Look at every run's captures for the window's size and title bar, a screen photographed before it loaded, and the
 two-pane layouts a 1440-point window gets.
 
+## Apple Watch captures
+
+`capture-watch.sh` photographs the Apple Watch app's screens on a watchOS simulator, one PNG per language of `locales.tsv`
+and screen, into `build/outputs/swiftui-screenshot-captures/watch/<tag>/<screen>.png`. It needs a Mac with Xcode, Node,
+`jq` and a watchOS simulator runtime, and takes about two minutes a language:
+
+```bash
+ART_DEVICES=apple_watch ./scripts/heavy-check.sh ./scripts/store-screenshots/listing-art/frame-app-store.sh   # capture and draw them
+STORE_SCREENSHOTS_LOCALES=pt-BR STORE_SCREENSHOTS_SCREENS=today ./scripts/heavy-check.sh ./scripts/store-screenshots/capture-watch.sh
+```
+
+1. **The launch.** It builds the Debug watch app, whose framework has the sample reading, and launches it with
+   `-StoreScreenshotsLanguage` and `-StoreScreenshotsScreen`. `WatchStoreScreenshotsRun` (`iosApp/watchApp`) starts it with
+   no account and no network. Today is the real one, over a database seeded with the other devices' own code. The other
+   screens are the app's own views over the states the [Wear OS captures](#wear-os-captures) draw too
+   (`core/watch/src/storeScreenshots`), since playing a chapter or an episode takes the server. Only the episodes page has
+   a state of its own, a free episode.
+2. **The clock.** `simctl status_bar` refuses a watch, so the simulator is started in the time zone where the minute of the
+   photographs is 9:41, and every screen of a language is taken within it. What didn't fit is taken in the next start.
+3. **The photograph.** The app says when its screen is up, since the launch screen is as still as a finished one, and two
+   shots in a row have to be the same.
+4. **The shelf.** `draw-watch.mjs` numbers them in the order of `BARE_DEVICES` (`compose.mjs`), checks their size and drops
+   the alpha channel, into `store_listings/listing-art/apple_watch/<tag>/`.
+
+**There is no listing art around them**, though Apple doesn't forbid it as Google Play does. What App Store Connect asks
+([screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/),
+[guideline 2.3.3](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata); read in December 2026):
+
+- one to ten screenshots, PNG or JPEG with no alpha channel, required for an app with an Apple Watch app;
+- 422x514, 410x502, 416x496, 396x484, 368x448 or 312x390 px, which are the screens themselves, and the same size in every
+  language. These are 416x496, the 46mm watch's (Series 10 and later);
+- the app in use. Text and overlays are allowed.
+
+A canvas of 416 px has no room for a title, a watch and a screen anyone could still read, so the screen takes all of it.
+
+| # | Screen | Notes |
+|---|--------|-------|
+| 1 | Today | The reading of the day, one tap from marked. Also the watch of the [README image](#the-readme-image) |
+| 2 | Reader | Genesis 1 |
+| 3 | Chapter player | Genesis 1:3. Left out in Spanish: the app narrates no Spanish version |
+| 4 | Day complete | The same reading as Today, done |
+| 5 | Episodes | The free introduction to Genesis, since a screenshot of a paid episode would have to say so |
+| 6 | Episode player | The same introduction |
+
+**They wait for the watch app.** The App Store version has none yet ([Apple Watch](release-process.md#apple-watch)), so
+`SHIPS_APPLE_WATCH` in `compose.mjs` is off: `frame-app-store.sh` neither takes nor stages them unless `ART_DEVICES` names
+`apple_watch`, and then it only draws them, to be looked at. `local-set.mjs` asks no set for them and the check after an
+upload looks for no such shelf, so nothing changes for the iPhone's. With the switch on they are staged in the same locale
+folders as the iPhone's, as `<file>_apple_watch.png`, and go wherever those go. `deliver` files them on the watch's shelf by
+their size. They can't be sent on their own: an upload replaces all of a locale's screenshots.
+
 ## Play captures of a native screen
 
 Every Play capture draws its native screen in its Android module's unit tests, with no frame and no words:
@@ -320,7 +373,7 @@ channel. `stage-play.mjs` checks both before it stages a language's, and names t
 | 7 | Tile | The same reading as Today, drawn by the renderer the system draws Tiles with (`tiles-renderer`) |
 
 The states are the ones their presenters would hold for the [sample reading](#swiftui-captures) of the other captures
-(`SampleWatchState.kt`): day 109 comes from the app's own plan, the rest is written by hand, so keep it in step with
+(`SampleWatchState.kt` in `core/watch/src/storeScreenshots`): day 109 comes from the app's own plan, the rest is written by hand, so keep it in step with
 `shared/src/storeScreenshots` and `shared/src/storeScreenshotsReading`. Every capture shows 9:41, except the Tile, which has no clock.
 
 They go up with the phone's once the Play Console has the Wear OS form factor. Until then `PLAY_HAS_WEAR_OS` in the
@@ -330,7 +383,7 @@ workflow's `store-screenshots` artifact. [Wear OS](release-process.md#wear-os) s
 
 ## What the images show
 
-The watch's screens are listed in [Wear OS captures](#wear-os-captures).
+The watches' screens are listed in [Wear OS captures](#wear-os-captures) and [Apple Watch captures](#apple-watch-captures).
 
 | # | Screen | Play | App Store and Mac | Notes |
 |---|--------|------|-------------------|-------|
@@ -376,7 +429,8 @@ per display size, so Play takes the first eight.
 | The Mac window's size | `StoreScreenshotsRun.windowSize`, with `mac` in `DEVICES` |
 | An App Store screen's theme, or a new screen | its row of `scripts/store-screenshots/screens.tsv`, and `StoreScreenshotsScreen` for a new one |
 | What a Play screen shows | the native module's `<Screen>StoreScreenshotContent` and sample data |
-| What a Wear OS screen shows | `SampleWatchState.kt` in `:wearApp`'s tests |
+| What a watch's screen shows, on both | `SampleWatchState.kt` in `core/watch/src/storeScreenshots` |
+| The Apple Watch shelf's order, or a screen in or out of it | `BARE_DEVICES` in `listing-art/compose.mjs`, with `WatchStoreScreenshotsRun.Screen` for a new one |
 | The Wear OS shelf's order, or a screen in or out of it | `WEAR_SHELF` in `listing-art/stage-play.mjs`, with `WearPlayArtScreen` for a new one |
 | A Play device's size or density | `PlayArtDevice` in `:android:screenshots:testing`, with its canvas in `DEVICES` |
 | The README image's layout, captions or bezels | `scripts/readme-hero/hero.html`, then `READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh` |
@@ -426,11 +480,10 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   English. Its day comes from the app's own plan, after the same 108 days read as in the seed (`StoreScreenshotsReader`).
   Dark only, as the watch is, into `wear-dark.png`. Any machine, with `androidApp/google-services.json`
   ([Getting started](getting-started.md)), which building the watch app takes.
-- **Apple Watch**: `capture-watch.sh` builds the watch app in Debug and opens it on a 46mm watchOS simulator with
-  `-StoreScreenshotsLanguage`. `WatchStoreScreenshots` (`:watchShared`) then starts it with no account and no network, on
-  a database of its own, and seeds the plan and the days read with the other devices' own code
-  (`shared/src/storeScreenshotsReading`). Dark only, into `watch-dark.png`. Needs a Mac with Xcode and a watchOS
-  simulator runtime. Its clock is the Mac's: a watch simulator's can't be set.
+- **Apple Watch**: the Today of the [Apple Watch captures](#apple-watch-captures), in English. `WatchStoreScreenshots`
+  (`:watchShared`) starts the app with no account and no network, on a database of its own, and seeds the plan and the
+  days read with the other devices' own code (`shared/src/storeScreenshotsReading`). Dark only, into `watch-dark.png`.
+  Needs a Mac with Xcode, Node, `jq` and a watchOS simulator runtime.
 
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
 photographs it at 1280x680, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's

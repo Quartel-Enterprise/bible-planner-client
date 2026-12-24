@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.wear.screenshots
+package com.quare.bibleplanner.core.watch.storescreenshots
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -9,7 +9,9 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayTimingState
+import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -24,16 +26,16 @@ import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUi
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderContent
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
-import com.quare.bibleplanner.wear.passage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
 /*
- * Why: the sample reading of the other captures (shared/src/storeScreenshots, which only a build made for the captures
- * has, and the phone's *SampleData): the plan after 108 days (StoreScreenshotsReader.WEEKS_IN), Genesis 1 in the reader
- * and the player (StoreScreenshotsBible), Exodus' next episode and Genesis' free introduction (StoreScreenshotsEpisodes).
- * Keep them in step.
+ * Why: both watches' store screenshots draw these states, so their listings show one reading: the Robolectric tests of
+ * :wearApp and :watchShared's build for the captures compile this folder. It is the sample reading of the other captures
+ * (shared/src/storeScreenshots, which only a build made for the captures has, and the phone's *SampleData): the plan
+ * after 108 days (StoreScreenshotsReader.WEEKS_IN), Genesis 1 in the reader and the player (StoreScreenshotsBible),
+ * Exodus' next episode and Genesis' free introduction (StoreScreenshotsEpisodes). Keep them in step.
  */
 private const val READ_DAYS = 108
 private const val GENESIS_1_VERSES = 31
@@ -89,8 +91,10 @@ private val texts = mapOf(
     ),
 )
 
-// Why: the day comes from the app's own plan, as on the other devices, so it can't drift from theirs. Read once, since the
-// screens ask for it while they compose.
+/*
+ * Why: the day comes from the app's own plan, as on the other devices, so it can't drift from theirs. Read once, since the
+ * screens ask for it while they compose.
+ */
 internal val sampleToday: WatchTodayUiState.Reading by lazy(::createSampleToday)
 
 private fun createSampleToday(): WatchTodayUiState.Reading {
@@ -116,21 +120,21 @@ private fun createSampleToday(): WatchTodayUiState.Reading {
     )
 }
 
-internal fun createSampleDayComplete(): WatchDayCompleteUiState = WatchDayCompleteUiState.Loaded(
+internal fun createSampleDayComplete(): WatchDayCompleteUiState.Loaded = WatchDayCompleteUiState.Loaded(
     timing = DayTimingState.ON_TIME,
     passages = sampleToday.passages,
     streakDays = READ_DAYS + 1,
 )
 
 // Why: the plan's first day, Genesis 1-3, as the readers of the other captures.
-internal fun createSampleReader(tag: String): WatchReaderUiState {
+internal fun createSampleReader(tag: String): WatchReaderUiState.Loaded {
     val sample = texts.getValue(tag)
     return WatchReaderUiState.Loaded(
-        passage = passage(chapterNumber = 1),
+        passage = createGenesis(chapterNumber = 1),
         versionId = sample.versionId,
         position = 1,
         totalPassages = 3,
-        nextPassage = passage(chapterNumber = 2),
+        nextPassage = createGenesis(chapterNumber = 2),
         content = WatchReaderContent.Verses(
             sample.verses.mapIndexed { index, text ->
                 WatchVerseModel(
@@ -163,12 +167,19 @@ internal fun createSampleListening(tag: String): WatchListeningUiState {
     )
 }
 
-internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = WatchEpisodesUiState.Loaded(
+internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = createStartingEpisode(
     bookId = BookId.EXO,
     episodeNumber = 9,
     title = texts.getValue(tag).nextEpisode,
     minutes = 12,
-    kind = ContinueEpisodeKind.START,
+)
+
+// Why: the App Store asks a screenshot to say when what it shows is paid for, and this episode is free.
+internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = createStartingEpisode(
+    bookId = BookId.GEN,
+    episodeNumber = 0,
+    title = texts.getValue(tag).introduction,
+    minutes = 4,
 )
 
 internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
@@ -189,3 +200,30 @@ internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
         chapterNumber = null,
     )
 }
+
+private fun createStartingEpisode(
+    bookId: BookId,
+    episodeNumber: Int,
+    title: String,
+    minutes: Int,
+): WatchEpisodesUiState = WatchEpisodesUiState.Loaded(
+    bookId = bookId,
+    episodeNumber = episodeNumber,
+    title = title,
+    minutes = minutes,
+    kind = ContinueEpisodeKind.START,
+)
+
+private fun createGenesis(chapterNumber: Int): PassageModel = PassageModel(
+    bookId = BookId.GEN,
+    chapters = listOf(
+        ChapterModel(
+            number = chapterNumber,
+            startVerse = null,
+            endVerse = null,
+            bookId = BookId.GEN,
+        ),
+    ),
+    isRead = false,
+    chapterRanges = chapterNumber.toString(),
+)

@@ -3,11 +3,6 @@ import WatchShared
 
 /// The app's two pages, switched with the crown, and the screens that open over them.
 struct WatchHomeView: View {
-    private enum Page {
-        case today
-        case episodes
-    }
-
     private enum Route: Hashable {
         case day(PlanDayLocationModel)
         case reader(WatchReadingRoute)
@@ -24,14 +19,14 @@ struct WatchHomeView: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page = Page.today
+    @State private var page = WatchHomePage.today
     @State private var routes: [Route] = []
     @State private var completedDay: CompletedDay?
     @State private var trackedScreen: WatchScreen?
 
     var body: some View {
         NavigationStack(path: $routes) {
-            TabView(selection: $page) {
+            WatchHomePages(page: $page) {
                 WatchTodayScreen(
                     isVisible: visibleScreen == .today,
                     onOpenDay: { open(.day($0)) },
@@ -39,11 +34,9 @@ struct WatchHomeView: View {
                     onOpenListening: { open(.listening(WatchReadingRoute(day: $0, rowIndex: nil))) },
                     onDayComplete: showCompleted
                 )
-                    .tag(Page.today)
+            } episodes: {
                 WatchEpisodesScreen(onOpenList: { open(.episodeList) }, onOpenPlayer: { open(.episode($0)) })
-                    .tag(Page.episodes)
             }
-            .tabViewStyle(.verticalPage)
             .navigationDestination(for: Route.self) { route in
                 // With its own identity, the next chapter gets a presenter of its own and starts from the top.
                 destination(of: route).id(route)
