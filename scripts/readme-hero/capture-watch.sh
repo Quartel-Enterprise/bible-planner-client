@@ -15,18 +15,22 @@ set -euo pipefail
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." > /dev/null && pwd)"
 OUTPUT="${1:?Usage: capture-watch.sh <output folder>}"
 NAME="Bible Planner README watch"
-DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm"
+DEVICE="Apple Watch Series 12 (46mm)"
 DERIVED_DATA="$ROOT/iosApp/build/DerivedData"
 APP="$DERIVED_DATA/Build/Products/Debug-watchsimulator/BiblePlanner.app"
 
-udid="$(xcrun simctl list devices available | grep -F "    $NAME (" | head -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' || true)"
+udid="$(xcrun simctl list devices --json | jq -r --arg name "$NAME" \
+    '[.devices[][] | select(.name == $name and .isAvailable)][0].udid // empty')"
 if [ -z "$udid" ]; then
-    runtime="$(xcrun simctl list runtimes available | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.watchOS-[0-9-]+' | tail -1 || true)"
+    # Why: the newest runtime that takes this watch, as capture-ios.sh picks the iPhone's.
+    runtime="$(xcrun simctl list runtimes available --json | jq -r --arg device "$DEVICE" '
+        [.runtimes[] | select(.platform == "watchOS") | select(any(.supportedDeviceTypes[]; .name == $device))]
+        | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty')"
     if [ -z "$runtime" ]; then
-        echo "No watchOS simulator runtime: install one in Xcode > Settings > Components" >&2
+        echo "No installed watchOS simulator runtime takes the $DEVICE: add one in Xcode > Settings > Components" >&2
         exit 1
     fi
-    udid="$(xcrun simctl create "$NAME" "$DEVICE_TYPE" "$runtime")"
+    udid="$(xcrun simctl create "$NAME" "$DEVICE" "$runtime")"
 fi
 
 # Why: a Debug build, the only one whose framework has the sample reading.
@@ -35,7 +39,10 @@ xcodebuild -project "$ROOT/iosApp/iosApp.xcodeproj" -scheme watchApp -configurat
     CODE_SIGNING_ALLOWED=NO -quiet build
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
 
-trap 'xcrun simctl shutdown "$udid" 2> /dev/null || true' EXIT
+shot="$OUTPUT/watch-dark.png"
+previous="$OUTPUT/.watch-previous.png"
+mkdir -p "$OUTPUT"
+trap 'rm -f "$previous"; xcrun simctl shutdown "$udid" 2> /dev/null || true' EXIT
 xcrun simctl bootstatus "$udid" -b > /dev/null
 xcrun simctl install "$udid" "$APP"
 xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
@@ -43,10 +50,6 @@ xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
 
 # Why: Kotlin starting and the seed take a few seconds, longer on a cold simulator, so this photographs until two shots
 # in a row are the same, never after a fixed wait. The clock's minute may turn between them, and the next pair is equal.
-mkdir -p "$OUTPUT"
-shot="$OUTPUT/watch-dark.png"
-previous="$OUTPUT/.watch-previous.png"
-trap 'rm -f "$previous"; xcrun simctl shutdown "$udid" 2> /dev/null || true' EXIT
 rm -f "$shot" "$previous"
 is_still=false
 for _ in $(seq 40); do

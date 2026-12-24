@@ -31,8 +31,9 @@ import org.koin.core.Koin
 /*
  * Why: the reading the Play plan shot shows (StoreScreenshotsReader.WEEKS_IN): the first 15 weeks and three days of the
  * 16th read, today the 16th week's fourth day (StoreScreenshotsReading). The language's Bible version is selected, and
- * what the screen shows of Genesis 1-3 comes from the fake server (StoreScreenshotsServer) through the app's own code: the reader's verses downloaded, the
- * study generated once, so it is cached and opens by itself. The chat's thread is stored (StoreScreenshotsChat).
+ * what the screen shows of Genesis 1-3 comes from the fake server (StoreScreenshotsServer) through the app's own code:
+ * the reader's verses downloaded, the study generated once, so it is cached and opens by itself. The chat's thread is
+ * stored (StoreScreenshotsChat).
  */
 internal class StoreScreenshotsSeed(
     private val koin: Koin,

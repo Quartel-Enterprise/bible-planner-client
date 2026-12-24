@@ -74,12 +74,15 @@ kotlin {
         watchosMain {
             if (includesStoreScreenshots) {
                 kotlin.srcDir("src/watchosStoreScreenshots/kotlin")
-                // Why: the plan and the days read are the other devices' own files, so the image shows one reading.
+                // Why: the plan, the days read and the storage are the other devices' own files, so the image shows one reading.
                 kotlin.srcDir("../shared/src/storeScreenshotsReading/kotlin")
+                kotlin.srcDir("../shared/src/appleStoreScreenshotsStorage/kotlin")
                 dependencies {
                     implementation(projects.core.provider.supabase.testing)
                     implementation(libs.androidx.sqlite.bundled)
                 }
+            } else {
+                kotlin.srcDir("src/watchosStoreScreenshotsOff/kotlin")
             }
         }
 

@@ -182,6 +182,7 @@ kotlin {
             if (includesStoreScreenshots) {
                 kotlin.srcDir("src/storeScreenshots/kotlin")
                 kotlin.srcDir("src/storeScreenshotsReading/kotlin")
+                kotlin.srcDir("src/appleStoreScreenshotsStorage/kotlin")
                 dependencies {
                     // Why: the seed runs on a DataStore of its own.
                     implementation(projects.core.provider.dataStore)
