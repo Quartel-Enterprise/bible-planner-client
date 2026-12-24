@@ -8,10 +8,12 @@
 //   node scripts/store-screenshots/listing-art/stage-play.mjs
 //   ART_LOCALES=en-US node scripts/store-screenshots/listing-art/stage-play.mjs
 //
-// Everything is checked before anything is replaced, and a locale's images/ folder is replaced whole, so a screen that
+// A language whose watch captures aren't all there, or that Google Play would refuse, is staged without them and says so,
+// since the phone's go up on every release and the watch's may not go up at all (PLAY_HAS_WEAR_OS in the Fastfile).
+// Everything else is checked before anything is replaced, and a locale's images/ folder is replaced whole, so a screen that
 // was renamed or dropped can't stay on the listing. The listing's words beside it are versioned and left alone.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { COLOR_RGB, COLOR_RGBA, describePng } from "../png.mjs";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
@@ -52,9 +54,25 @@ export function wearProblemOf(path) {
   return colorType === COLOR_RGBA ? "has an alpha channel" : `is color type ${colorType} at ${depth} bits, not 24-bit RGB`;
 }
 
+// The copies of a language's watch shelf, or none while one of its captures is missing or would be refused: `supply` leaves
+// alone a kind of screenshot with no file, so Google Play keeps the ones it has.
+function wearExtrasOf({ tag, captures, metadata, warn }) {
+  const extras = wearShelfOf(tag).map((screen, index) => ({
+    from: join(captures, "wear", tag, `${screen}.png`),
+    targetOf: (playLocale) => join(metadata, playLocale, "images", "wearScreenshots", `${numbered(index, screen)}.png`),
+    drawnBy: "frame-play.sh",
+  }));
+  const problems = extras.flatMap(({ from }) => {
+    const problem = existsSync(from) ? wearProblemOf(from) : "is missing";
+    return problem ? [`${basename(from)} ${problem}`] : [];
+  });
+  if (problems.length) warn(`Left the ${tag} watch screenshots out: ${problems.join(", ")}`);
+  return problems.length ? [] : extras;
+}
+
 /** The screenshots, the watch's among them, and the feature graphic beside them, where `supply` reads each. */
 export function planPlayStaging({
-  locales, art = OUTPUT, search = SEARCH_OUTPUT, captures = PLAY_CAPTURES, metadata = METADATA,
+  locales, art = OUTPUT, search = SEARCH_OUTPUT, captures = PLAY_CAPTURES, metadata = METADATA, warn = console.warn,
 }) {
   return planStaging({
     locales,
@@ -69,12 +87,7 @@ export function planPlayStaging({
         targetOf: (playLocale) => join(metadata, playLocale, "images", "featureGraphic.png"),
         drawnBy: "search-art.mjs",
       },
-      ...wearShelfOf(tag).map((screen, index) => ({
-        from: join(captures, "wear", tag, `${screen}.png`),
-        targetOf: (playLocale) => join(metadata, playLocale, "images", "wearScreenshots", `${numbered(index, screen)}.png`),
-        drawnBy: "capturePlayArt",
-        problemOf: wearProblemOf,
-      })),
+      ...wearExtrasOf({ tag, captures, metadata, warn }),
     ],
   });
 }

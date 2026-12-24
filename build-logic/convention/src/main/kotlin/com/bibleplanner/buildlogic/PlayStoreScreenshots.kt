@@ -46,6 +46,11 @@ fun Project.configurePlayStoreScreenshots() {
     }
 
     configurePlayArtTests()
+    val episodePictures = rootProject.file(EPISODE_PICTURES)
+    tasks.withType<Test>().configureEach {
+        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
+        inputs.dir(episodePictures)
+    }
 }
 
 /**
@@ -59,7 +64,6 @@ fun Project.configurePlayArtTests() {
         .dir(PLAY_ART_ROOT)
         .get()
         .asFile
-    val episodePictures = rootProject.file(EPISODE_PICTURES)
     val localesTable = rootProject.file(LOCALES_TABLE)
     val drawsReadmeHero = providers.gradleProperty(README_HERO_GRADLE_PROPERTY).isPresent
     val locales = readPlayArtLocales(
@@ -75,11 +79,9 @@ fun Project.configurePlayArtTests() {
     tasks.withType<Test>().configureEach {
         if (generatesPlayArtAlone) filter.includeTestsMatching(PLAY_ART_CLASS_PATTERN)
         systemProperty(PLAY_ART_OUTPUT_PROPERTY, playArtDir.absolutePath)
-        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
         systemProperty(PLAY_ART_LOCALES_PROPERTY, locales.joinToString(","))
         systemProperty(PLAY_ART_DEVICES_PROPERTY, if (drawsReadmeHero) README_HERO_DEVICE else "")
         inputs.file(localesTable)
-        inputs.dir(episodePictures)
         // Why: the captures are no declared output, since every module writes into the one folder compose.mjs reads,
         // so a run asked for them always draws them. A build cache hit would restore the test results without them,
         // so it is no more allowed than an up-to-date skip.
