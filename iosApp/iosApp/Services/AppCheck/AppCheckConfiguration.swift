@@ -6,7 +6,22 @@ import FirebaseCore
 /// debug provider, whose token is registered in the Firebase console: the fixed one from `local.properties` when it is
 /// set, else one made per install and printed once in the console.
 enum AppCheckConfiguration {
-    static func configure() {
+    /// Only the first call in a process counts: Firebase raises an exception when it is configured twice.
+    static func configureFirebase() {
+        guard FirebaseApp.app() == nil else { return }
+        configure()
+        FirebaseApp.configure()
+        disableAutoRefresh()
+    }
+
+    /// For the apps that also run without their `GoogleService-Info.plist`, which is gitignored: false when it isn't there.
+    static func configureFirebaseIfRegistered() -> Bool {
+        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return false }
+        configureFirebase()
+        return true
+    }
+
+    private static func configure() {
         #if DEBUG
         useFixedDebugToken()
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
@@ -17,7 +32,7 @@ enum AppCheckConfiguration {
 
     /// A token is fetched when a function call asks for one and then cached, not refreshed in the background.
     /// Called after `FirebaseApp.configure()`, which creates the App Check instance.
-    static func disableAutoRefresh() {
+    private static func disableAutoRefresh() {
         AppCheck.appCheck().isTokenAutoRefreshEnabled = false
     }
 

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Writes the one App Check debug token (docs/getting-started.md) into the built Info.plist of a Debug build of the iOS
-# or Mac app. Run by both apps' "Add App Check debug token" build phase.
+# Writes the one App Check debug token (docs/getting-started.md) into the built Info.plist of a Debug build of the iOS,
+# Mac or watch app. Run by each app's "Add App Check debug token" build phase.
 #
 # Why: the token lives in local.properties, which no xcconfig can read. Only a Debug build gets it, and a token left by
 # an earlier build is removed first. APP_CHECK_DEBUG_TOKEN in the environment, when not empty, takes the file's place.

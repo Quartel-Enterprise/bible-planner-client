@@ -100,5 +100,23 @@
 			<string>%1$ld min left</string>
 		</dict>
 	</dict>
+	<key>episodes_completed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>%1$ld of %2$ld completed</string>
+			<key>one</key>
+			<string>%1$ld of %2$ld completed</string>
+			<key>other</key>
+			<string>%1$ld of %2$ld completed</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

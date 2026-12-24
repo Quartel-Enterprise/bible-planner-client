@@ -40,111 +40,36 @@ private struct WatchReaderView: View {
     let onEvent: (any WatchReaderUiEvent) -> Void
 
     var body: some View {
-        content
-            .navigationTitle {
-                Text(title)
-                    .foregroundStyle(.tint)
+        WatchChapterTextView(
+            content: state.content,
+            title: WatchScreens.shared.getReadingLabel(passages: [state.passage]),
+            details: WatchText.text(
+                "reader_position",
+                state.versionId,
+                Int(state.position),
+                Int(state.totalPassages)
+            ),
+            onRetryClick: { onEvent(WatchReaderUiEventOnRetryClick.shared) }
+        ) {
+            WatchPageButton(text: WatchText.text("listen_to_chapter"), emphasis: .secondary) {
+                onEvent(WatchReaderUiEventOnListenClick.shared)
             }
-    }
-
-    @ViewBuilder private var content: some View {
-        switch state.content {
-        case let content as WatchReaderContentVerses: chapter(content.verses)
-        case is WatchReaderContentNoConnection:
-            missingText(symbol: "wifi.slash", title: WatchText.text("no_connection_title"), note: "reader_no_connection_note")
-        case is WatchReaderContentFailed:
-            missingText(symbol: "exclamationmark.circle", title: title, note: "reader_failed_note")
-        default: downloading
-        }
-    }
-
-    private var title: String {
-        WatchScreens.shared.getReadingLabel(passages: [state.passage])
-    }
-
-    /// The buttons come at the end of the text, where the person is once it is read.
-    private func chapter(_ verses: [WatchVerseModel]) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 6) {
-                position
-                ForEach(verses, id: \.number) { verse in
-                    WatchVerseText(verse: verse)
-                }
-                VStack(spacing: 6) {
-                    WatchPageButton(text: WatchText.text("listen_to_chapter"), emphasis: .secondary) {
-                        onEvent(WatchReaderUiEventOnListenClick.shared)
-                    }
-                    if let nextPassage = state.nextPassage {
-                        // The chapter's number comes last, and one line would cut it off after a long book name.
-                        WatchPageButton(text: nextLabel(nextPassage), emphasis: .secondary, lineLimit: 2) {
-                            onEvent(WatchReaderUiEventOnNextClick.shared)
-                        }
-                    }
-                    WatchPageButton(
-                        text: WatchText.text(state.passage.isRead ? "mark_as_unread" : "mark_as_read"),
-                        emphasis: state.passage.isRead ? .secondary : .primary
-                    ) {
-                        onEvent(WatchReaderUiEventOnReadToggle.shared)
-                    }
-                }
-                .padding(.top, 10)
-            }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private var downloading: some View {
-        WatchTextPage {
-            position
-            VStack(alignment: .leading, spacing: 9) {
-                ForEach([1, 0.92, 0.98, 0.7], id: \.self) { width in
-                    Capsule()
-                        .fill(.quaternary)
-                        .frame(height: 13)
-                        .scaleEffect(x: width, anchor: .leading)
+            if let nextPassage = state.nextPassage {
+                // The chapter's number comes last, and one line would cut it off after a long book name.
+                WatchPageButton(text: nextLabel(nextPassage), emphasis: .secondary, lineLimit: 2) {
+                    onEvent(WatchReaderUiEventOnNextClick.shared)
                 }
             }
-            .padding(.vertical, 9)
-            .accessibilityHidden(true)
-            Text(WatchText.text("downloading_chapter", title))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            WatchPageButton(
+                text: WatchText.text(state.passage.isRead ? "mark_as_unread" : "mark_as_read"),
+                emphasis: state.passage.isRead ? .secondary : .primary
+            ) {
+                onEvent(WatchReaderUiEventOnReadToggle.shared)
+            }
         }
-    }
-
-    private var position: some View {
-        Text(WatchText.text("reader_position", state.versionId, Int(state.position), Int(state.totalPassages)))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-    }
-
-    private func missingText(symbol: String, title: String, note: String) -> some View {
-        WatchMessagePage(
-            symbol: symbol,
-            title: title,
-            note: WatchText.text(note),
-            buttonText: WatchText.text("try_again"),
-            onButtonClick: { onEvent(WatchReaderUiEventOnRetryClick.shared) }
-        )
     }
 
     private func nextLabel(_ passage: PassageModel) -> String {
         WatchText.text("next_chapter", WatchScreens.shared.getReadingLabel(passages: [passage]))
-    }
-}
-
-private struct WatchVerseText: View {
-    let verse: WatchVerseModel
-
-    var body: some View {
-        Text("\(number) \(Text(verse.text).font(.custom("Lora", size: 16, relativeTo: .body)))")
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var number: Text {
-        Text(String(verse.number))
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .baselineOffset(4)
     }
 }

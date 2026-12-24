@@ -1,5 +1,4 @@
 import FirebaseAnalytics
-import FirebaseCore
 import FirebaseRemoteConfig
 import Shared
 import SwiftUI
@@ -70,10 +69,7 @@ struct MacApp: App {
     /// Firebase app has. Without it, as in a fresh checkout, the app runs with crash reporting and analytics off, and
     /// remote config read from the Supabase proxy, instead of failing in `FirebaseApp.configure()`.
     private static func configureFirebase() -> FirebaseServices? {
-        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return nil }
-        AppCheckConfiguration.configure()
-        FirebaseApp.configure()
-        AppCheckConfiguration.disableAutoRefresh()
+        guard AppCheckConfiguration.configureFirebaseIfRegistered() else { return nil }
         // So reports can tell Mac users apart from iOS ones, under the property the desktop app sends as "desktop".
         Analytics.setUserProperty("macos", forName: "platform")
         return FirebaseServices(

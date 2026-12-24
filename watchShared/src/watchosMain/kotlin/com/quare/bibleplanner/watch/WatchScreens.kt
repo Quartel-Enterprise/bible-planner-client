@@ -1,10 +1,14 @@
 package com.quare.bibleplanner.watch
 
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterUiState
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
@@ -13,6 +17,15 @@ import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiState
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiState
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiAction
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
@@ -25,6 +38,7 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
@@ -34,88 +48,101 @@ object WatchScreens {
 
     // Why: this presenter asks nothing of its screen, so its holder has no actions.
     @Throws(Exception::class)
-    fun createConnect(): WatchPresenterHolder<WatchConnectPresenter, WatchConnectUiState, Unit> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchConnectPresenter> { parametersOf(coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = emptyFlow(),
-            coroutineScope = coroutineScope,
-        )
-    }
+    fun createConnect(): WatchPresenterHolder<WatchConnectPresenter, WatchConnectUiState, Unit> = createHolder(
+        getUiState = WatchConnectPresenter::uiState,
+        getUiAction = { emptyFlow() },
+    )
 
     @Throws(Exception::class)
-    fun createToday(): WatchPresenterHolder<WatchTodayPresenter, WatchTodayUiState, WatchTodayUiAction> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchTodayPresenter> { parametersOf(coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = presenter.uiAction,
-            coroutineScope = coroutineScope,
-        )
-    }
+    fun createToday(): WatchPresenterHolder<WatchTodayPresenter, WatchTodayUiState, WatchTodayUiAction> = createHolder(
+        getUiState = WatchTodayPresenter::uiState,
+        getUiAction = WatchTodayPresenter::uiAction,
+    )
 
     @Throws(Exception::class)
     fun createDay(
         day: PlanDayLocationModel,
-    ): WatchPresenterHolder<WatchDayPresenter, WatchDayUiState, WatchDayUiAction> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchDayPresenter> { parametersOf(day, coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = presenter.uiAction,
-            coroutineScope = coroutineScope,
-        )
-    }
+    ): WatchPresenterHolder<WatchDayPresenter, WatchDayUiState, WatchDayUiAction> = createHolder(
+        day,
+        getUiState = WatchDayPresenter::uiState,
+        getUiAction = WatchDayPresenter::uiAction,
+    )
 
     // Why: with no rowIndex it opens the day's first chapter still to be read.
     @Throws(Exception::class)
     fun createReader(
         day: PlanDayLocationModel,
         rowIndex: Int?,
-    ): WatchPresenterHolder<WatchReaderPresenter, WatchReaderUiState, WatchReaderUiAction> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchReaderPresenter> { parametersOf(day, rowIndex, coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = presenter.uiAction,
-            coroutineScope = coroutineScope,
-        )
-    }
+    ): WatchPresenterHolder<WatchReaderPresenter, WatchReaderUiState, WatchReaderUiAction> = createHolder(
+        day,
+        rowIndex,
+        getUiState = WatchReaderPresenter::uiState,
+        getUiAction = WatchReaderPresenter::uiAction,
+    )
 
     // Why: with no rowIndex it plays the day's reading from its first chapter still to be read.
     @Throws(Exception::class)
     fun createListening(
         day: PlanDayLocationModel,
         rowIndex: Int?,
-    ): WatchPresenterHolder<WatchListeningPresenter, WatchListeningUiState, WatchListeningUiAction> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchListeningPresenter> { parametersOf(day, rowIndex, coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = presenter.uiAction,
-            coroutineScope = coroutineScope,
+    ): WatchPresenterHolder<WatchListeningPresenter, WatchListeningUiState, WatchListeningUiAction> = createHolder(
+        day,
+        rowIndex,
+        getUiState = WatchListeningPresenter::uiState,
+        getUiAction = WatchListeningPresenter::uiAction,
+    )
+
+    @Throws(Exception::class)
+    fun createEpisodes(): WatchPresenterHolder<WatchEpisodesPresenter, WatchEpisodesUiState, WatchEpisodesUiAction> =
+        createHolder(
+            getUiState = WatchEpisodesPresenter::uiState,
+            getUiAction = WatchEpisodesPresenter::uiAction,
         )
-    }
+
+    @Throws(Exception::class)
+    fun createEpisodeList(): WatchPresenterHolder<
+        WatchEpisodeListPresenter,
+        WatchEpisodeListUiState,
+        WatchEpisodeListUiAction,
+    > =
+        createHolder(
+            getUiState = WatchEpisodeListPresenter::uiState,
+            getUiAction = WatchEpisodeListPresenter::uiAction,
+        )
+
+    @Throws(Exception::class)
+    fun createEpisodePlayer(
+        bookId: BookId,
+        episodeNumber: Int,
+    ): WatchPresenterHolder<WatchEpisodePlayerPresenter, WatchEpisodePlayerUiState, WatchEpisodePlayerUiAction> =
+        createHolder(
+            bookId,
+            episodeNumber,
+            getUiState = WatchEpisodePlayerPresenter::uiState,
+            getUiAction = WatchEpisodePlayerPresenter::uiAction,
+        )
+
+    // Why: this presenter asks nothing of its screen, so its holder has no actions.
+    @Throws(Exception::class)
+    fun createChapter(
+        bookId: BookId,
+        chapterNumber: Int,
+    ): WatchPresenterHolder<WatchChapterPresenter, WatchChapterUiState, Unit> = createHolder(
+        bookId,
+        chapterNumber,
+        getUiState = WatchChapterPresenter::uiState,
+        getUiAction = { emptyFlow() },
+    )
 
     @Throws(Exception::class)
     fun createDayComplete(
         day: PlanDayLocationModel,
-    ): WatchPresenterHolder<WatchDayCompletePresenter, WatchDayCompleteUiState, WatchDayCompleteUiAction> {
-        val coroutineScope = createScreenScope()
-        val presenter = koin.get<WatchDayCompletePresenter> { parametersOf(day, coroutineScope) }
-        return WatchPresenterHolder(
-            presenter = presenter,
-            uiState = presenter.uiState,
-            uiAction = presenter.uiAction,
-            coroutineScope = coroutineScope,
+    ): WatchPresenterHolder<WatchDayCompletePresenter, WatchDayCompleteUiState, WatchDayCompleteUiAction> =
+        createHolder(
+            day,
+            getUiState = WatchDayCompletePresenter::uiState,
+            getUiAction = WatchDayCompletePresenter::uiAction,
         )
-    }
 
     @Throws(Exception::class)
     fun trackScreen(screen: WatchScreen) {
@@ -123,7 +150,23 @@ object WatchScreens {
     }
 
     // Why: book names are bundled strings of the shared code.
+    fun getBookName(bookId: BookId): String = bookId.getBookName()
+
     fun getReadingLabel(passages: List<PassageModel>): String = passages.getReadingLabel()
 
-    private fun createScreenScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Why: every presenter takes the scope of its screen last, after its own parameters.
+    private inline fun <reified Presenter : Any, UiState : Any, UiAction : Any> createHolder(
+        vararg parameters: Any?,
+        getUiState: (Presenter) -> Flow<UiState>,
+        getUiAction: (Presenter) -> Flow<UiAction>,
+    ): WatchPresenterHolder<Presenter, UiState, UiAction> {
+        val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val presenter = koin.get<Presenter> { parametersOf(*parameters, coroutineScope) }
+        return WatchPresenterHolder(
+            presenter = presenter,
+            uiState = getUiState(presenter),
+            uiAction = getUiAction(presenter),
+            coroutineScope = coroutineScope,
+        )
+    }
 }
