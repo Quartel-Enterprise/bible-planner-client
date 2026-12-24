@@ -25,6 +25,12 @@ RELEASE_NOTES_DIR = "feature/release_notes/src/commonMain/bundledFiles/release_n
 PLAY_DATA_SAFETY_CSV = "fastlane/metadata/android/data_safety.csv".freeze
 PLAY_API_APP_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/#{ANDROID_PACKAGE}".freeze
 
+# Whether the Play Console has the Wear OS form factor (docs/release-process.md, "Wear OS"). Until it does,
+# `android upload_screenshots` leaves the watch's staged screenshots out: supply sends a locale through one edit, so
+# Google Play refusing them would take the phone's down too. Turn it on in the pull request after the form factor is
+# added.
+PLAY_HAS_WEAR_OS = false
+
 # Per-store character limits for release notes. Google Play hard-fails the
 # upload when exceeded; App Store rejects the metadata at submit time.
 PLAY_CHANGELOG_MAX_CHARS = 500
@@ -395,7 +401,7 @@ platform :android do
     # fastlane/metadata/android/<locale>/images/ (docs/store-listing-screenshots.md).
     sh("bash", File.join(repo_root, "scripts/store-screenshots/listing-art/frame-play.sh")) unless options[:skip_render]
 
-    with_locale_only(metadata_path, options[:locale]) do |path|
+    with_play_form_factors_only(metadata_path, options[:locale]) do |path|
       ensure_screenshots_staged(File.join(path, "*", "images", "*", "*.png"))
 
       # supply sends everything through one Play edit and commits it at the end, so a failure —
@@ -1124,6 +1130,23 @@ def with_locale_only(path, locale)
   Dir.mktmpdir("screenshots-#{locale}-") do |dir|
     FileUtils.cp_r(source, File.join(dir, locale))
     yield(dir)
+  end
+end
+
+# with_locale_only, without the watch's screenshots while Google Play has no Wear OS form factor to take them
+# (PLAY_HAS_WEAR_OS): supply leaves alone a kind of screenshot with no file. The staged ones stay where they are, to be
+# looked at and added by hand.
+def with_play_form_factors_only(metadata_path, locale)
+  with_locale_only(metadata_path, locale) do |path|
+    wear_folders = Dir.glob(File.join(path, "*", "images", "wearScreenshots"))
+    next yield(path) if PLAY_HAS_WEAR_OS || wear_folders.empty?
+
+    UI.important("Leaving the Wear OS screenshots out: PLAY_HAS_WEAR_OS is off (docs/release-process.md, \"Wear OS\")")
+    Dir.mktmpdir("play-screenshots-") do |dir|
+      FileUtils.cp_r(File.join(path, "."), dir)
+      FileUtils.rm_rf(Dir.glob(File.join(dir, "*", "images", "wearScreenshots")))
+      yield(dir)
+    end
   end
 end
 

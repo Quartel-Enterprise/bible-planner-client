@@ -16,7 +16,8 @@ Like Blitz Split's, the art is drawn in two halves:
   - **Mac App Store**: the Mac app's window, launched with the same seed and photographed with `screencapture`
     ([Mac captures](#mac-captures)), on a Mac with a Retina display.
   - **Google Play**: the native Android screens, drawn bare under Robolectric in each native module's unit tests
-    ([Play captures of a native screen](#play-captures-of-a-native-screen)), on any machine.
+    ([Play captures of a native screen](#play-captures-of-a-native-screen)), on any machine. The watch's go to the
+    listing as they are ([Wear OS captures](#wear-os-captures)).
 - **The art**: `scripts/store-screenshots/listing-art/compose.mjs` lays every capture out in a headless Chrome, with
   the words of `listing-art/copy.tsv` ([The listing art](#the-listing-art)), for both stores. There is no other
   drawing of the frames: the Kotlin framing both stores used before is gone.
@@ -50,14 +51,14 @@ A quick look at a few: `ART_LOCALES=en-US` narrows the drawing and the staging t
 `frame-play.sh` does the same for Google Play: it wipes `build/outputs/play-art-captures/`, draws the
 [Play captures](#play-captures-of-a-native-screen) (`./gradlew capturePlayArt -PplayArt`; `SKIP_PLAY_CAPTURES=true`
 draws the ones already there), draws Play's three devices with `ART_STORE=play node compose.mjs` and the
-[feature graphic](#the-search-and-header-images) with `search-art.mjs`, and stages them with
-`listing-art/stage-play.mjs` in `fastlane/metadata/android/<locale>/images/{phoneScreenshots,sevenInchScreenshots,tenInchScreenshots}/<file>.png`,
+[feature graphic](#the-search-and-header-images) with `search-art.mjs`, and stages them, with the watch's captures, with
+`listing-art/stage-play.mjs` in `fastlane/metadata/android/<locale>/images/{phoneScreenshots,sevenInchScreenshots,tenInchScreenshots,wearScreenshots}/<file>.png`,
 each language under every Play locale of its row of `locales.tsv` (`es` under `es-419`, `es-ES` and `es-US`). It
 replaces each locale's `images/` folder whole and leaves the versioned listing words beside it alone. Play sorts a
 shelf by file name, so the `01_`… prefix is the order there too.
 
 Both staging scripts check everything first: a device and language missing an image of its shelf, or holding one no
-shelf shows, stages nothing.
+shelf shows, stages nothing. Nor does a watch's capture that is missing or that Google Play would refuse.
 
 The captures build the app for real, so they need the same local files a debug build does:
 `local.properties`, and `androidApp/google-services.json` or `iosApp/iosApp/GoogleService-Info.plist`.
@@ -283,7 +284,53 @@ An ordinary unit test run draws the captures too, so a screen that stops renderi
 `-PplayArt` runs them alone and always draws them again: `./gradlew capturePlayArt -PplayArt` for every module,
 `ART_LOCALES=en-US ./gradlew :android:feature:books:testDebugUnitTest -PplayArt` for one screen in one language.
 
+## Wear OS captures
+
+`WearPlayArtCaptures` in `:wearApp` draws the watch's screens for Google Play, over the watch's screen tests
+(`WearScreenTest`), one square PNG per language of `locales.tsv` and screen, in
+`build/outputs/play-art-captures/wear/<tag>/<file>.png`. `capturePlayArt` and `frame-play.sh` draw them with the phone's; on
+their own, which needs no Chrome:
+
+```bash
+./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt                 # every language
+ART_LOCALES=pt-BR ./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt
+```
+
+**There is no listing art around them.** Google Play refuses it for a watch
+([preview assets](https://support.google.com/googleplay/android-developer/answer/9866151),
+[Wear OS quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality), WO-G5; read in December 2026):
+
+- at least one screenshot of the current app, and up to eight for a device type, as for a phone;
+- square, at least 384x384 px. For any screenshot, at most 3840 px a side, as a JPEG or a 24-bit PNG;
+- the app's interface alone: no watch frame, no added text, graphics or background, and no transparent or masked corners;
+- a screenshot of the Tile is recommended for an app that has one.
+
+So a capture is the whole screen of a 45mm Pixel Watch 3 (456 px a side), its corners black as on the watch, with no alpha
+channel. `stage-play.mjs` checks the size and the alpha channel before it stages anything, and names the files in the
+order of `WEAR_SHELF`:
+
+| # | Screen | Notes |
+|---|--------|-------|
+| 1 | Today | What the app is: the reading of the day, one tap from marked. Also the watch of the [README image](#the-readme-image) |
+| 2 | Reader | Genesis 1 |
+| 3 | Chapter player | Genesis 1:3. Drawn in Spanish too but left out of its shelf: the app narrates no Spanish version (`UNNARRATED` in `compose.mjs`) |
+| 4 | Day complete | The same reading as Today, done |
+| 5 | Episodes | The second page of the home, on Exodus' next episode |
+| 6 | Episode player | The free introduction to Genesis |
+| 7 | Tile | The same reading as Today, drawn by the renderer the system draws Tiles with (`tiles-renderer`) |
+
+The states are the ones their presenters would hold for the [sample reading](#swiftui-captures) of the other captures
+(`SampleWatchState.kt`): day 109 comes from the app's own plan, the rest is written by hand, so keep it in step with
+`shared/src/storeScreenshots`. Every capture shows 9:41, except the Tile, which has no clock.
+
+They go up with the phone's once the Play Console has the Wear OS form factor. Until then `PLAY_HAS_WEAR_OS` in the
+`Fastfile` is off, and `fastlane android upload_screenshots` leaves `wearScreenshots/` out: a locale's images go in one
+edit, so Google Play refusing the watch's would take the phone's down too. They are still drawn, staged and in the
+workflow's `store-screenshots` artifact. [Wear OS](release-process.md#wear-os) says when to turn it on.
+
 ## What the images show
+
+The watch's screens are listed in [Wear OS captures](#wear-os-captures).
 
 | # | Screen | Play | App Store and Mac | Notes |
 |---|--------|------|-------------------|-------|
@@ -329,6 +376,8 @@ per display size, so Play takes the first eight.
 | The Mac window's size | `StoreScreenshotsRun.windowSize`, with `mac` in `DEVICES` |
 | An App Store screen's theme, or a new screen | its row of `scripts/store-screenshots/screens.tsv`, and `StoreScreenshotsScreen` for a new one |
 | What a Play screen shows | the native module's `<Screen>StoreScreenshotContent` and sample data |
+| What a Wear OS screen shows | `SampleWatchState.kt` in `:wearApp`'s tests |
+| The Wear OS shelf's order, or a screen in or out of it | `WEAR_SHELF` in `listing-art/stage-play.mjs`, with `WearPlayArtScreen` for a new one |
 | A Play device's size or density | `PlayArtDevice` in `:android:screenshots:testing`, with its canvas in `DEVICES` |
 | The README image's layout, captions or bezels | `scripts/readme-hero/hero.html`, then `READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh` |
 
@@ -359,7 +408,7 @@ READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh          # draw the i
 ```
 
 Each capture but the watch's is the store screenshots' `reading_plan` (dark) and `reading_plan_light` (light) in English,
-as they are, into `build/outputs/readme-hero/<platform>-{dark,light}.png`:
+and the watch's their Today, as they are, into `build/outputs/readme-hero/<platform>-{dark,light}.png`:
 
 - **Android**: the plan's [Play captures](#play-captures-of-a-native-screen) with `-PreadmeHero`, which narrows them
   to the English phone (`playArt.devices`). Any machine.
@@ -373,11 +422,10 @@ as they are, into `build/outputs/readme-hero/<platform>-{dark,light}.png`:
   starts on the seed's overrides (`createStoreScreenshotsModule`, the fake Supabase and clock the Apple captures
   use) and the seed writes the sample reading into the empty database. Every other build of the library has the
   `jsStoreScreenshotsOff` twin, which refuses, and a page without the request never calls it. Any machine with Chrome.
-- **Wear OS**: `ReadmeHeroWatch` in `:wearApp`, over the watch's screen tests (`WearScreenTest`), draws the home on Today
-  at the size of a 45mm Pixel Watch 3. Its day comes from the app's own plan, after the same 108 days read as in the seed
-  (`StoreScreenshotsReader`). `-PreadmeHero` runs it alone, and every other run leaves it out. Dark only, as the watch is,
-  into `wear-dark.png`. Any machine, with `androidApp/google-services.json` ([Getting started](getting-started.md)), which
-  building the watch app takes.
+- **Wear OS**: the watch's Today of the [Wear OS captures](#wear-os-captures), with `-PreadmeHero`, which narrows them to
+  English. Its day comes from the app's own plan, after the same 108 days read as in the seed (`StoreScreenshotsReader`).
+  Dark only, as the watch is, into `wear-dark.png`. Any machine, with `androidApp/google-services.json`
+  ([Getting started](getting-started.md)), which building the watch app takes.
 
 The Apple Watch isn't in the image yet. `hero.html` has its place beside the Wear OS watch, drawn once there is a
 `watch-dark.png` with the others: the two then share the room one has alone.

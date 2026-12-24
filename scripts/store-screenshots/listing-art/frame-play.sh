@@ -4,11 +4,11 @@
 #   ./scripts/store-screenshots/listing-art/frame-play.sh
 #   ART_LOCALES=pt-BR ./scripts/store-screenshots/listing-art/frame-play.sh
 #
-# 1. Robolectric draws the native screens bare (./gradlew capturePlayArt -PplayArt) into
+# 1. Robolectric draws the native screens, the watch's among them, bare (./gradlew capturePlayArt -PplayArt) into
 #    build/outputs/play-art-captures/. SKIP_PLAY_CAPTURES=true draws the captures already there.
 # 2. compose.mjs lays out Google Play's three devices into store_listings/listing-art/.
 # 3. search-art.mjs draws the feature graphic into store_listings/search-art/.
-# 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/.
+# 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/, the watch's captures as they are.
 #
 # Any machine: needs Node 22 and a Chrome (../chrome.mjs finds it), and the local files a debug build does.
 

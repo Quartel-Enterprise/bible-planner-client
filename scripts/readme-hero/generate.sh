@@ -16,8 +16,9 @@
 #   needs the Screen Recording permission.
 # - web: the React app over a shared library built with the seed, in a headless Chrome of its own (capture-web.mjs).
 #   Any machine with Chrome.
-# - wear: Robolectric draws the watch's Today, the plan's day of today (ReadmeHeroWatch in :wearApp, -PreadmeHero).
-#   Round and dark only, as the watch is. Any machine, with androidApp/google-services.json, which :wearApp needs.
+# - wear: Robolectric draws the watch's Play listing captures in English (WearPlayArtCaptures in :wearApp, -PreadmeHero),
+#   and the image takes Today, the plan's day of today. Round and dark only, as the watch is. Any machine, with
+#   androidApp/google-services.json, which :wearApp needs.
 # hero.html also has room for the Apple Watch, drawn once there is a watch-dark.png beside the others.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
@@ -28,8 +29,7 @@ ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." > /dev/null &&
 HERE="$ROOT/scripts/readme-hero"
 CAPTURES="$ROOT/build/outputs/readme-hero"
 APPLE_CAPTURES="$ROOT/build/outputs/readme-hero-apple"
-WEAR_CAPTURES="$ROOT/build/outputs/readme-hero-wear"
-PLAY_CAPTURES="$ROOT/build/outputs/play-art-captures/playphone/en-US"
+PLAY_CAPTURES="$ROOT/build/outputs/play-art-captures"
 WEB_DIST="$ROOT/build/readme-hero/web-dist"
 IMAGES="$ROOT/docs/images"
 WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web,wear}"
@@ -43,14 +43,14 @@ mkdir -p "$CAPTURES" "$IMAGES"
 if wanted android; then
     echo "Capturing Android"
     "$ROOT/gradlew" -p "$ROOT" :android:feature:reading_plan:testDebugUnitTest -PreadmeHero --rerun -q
-    cp "$PLAY_CAPTURES/$DARK.png" "$CAPTURES/android-dark.png"
-    cp "$PLAY_CAPTURES/$LIGHT.png" "$CAPTURES/android-light.png"
+    cp "$PLAY_CAPTURES/playphone/en-US/$DARK.png" "$CAPTURES/android-dark.png"
+    cp "$PLAY_CAPTURES/playphone/en-US/$LIGHT.png" "$CAPTURES/android-light.png"
 fi
 
 if wanted wear; then
     echo "Capturing Wear OS"
     "$ROOT/gradlew" -p "$ROOT" :wearApp:testDebugUnitTest -PreadmeHero --rerun -q
-    cp "$WEAR_CAPTURES/wear-dark.png" "$CAPTURES/"
+    cp "$PLAY_CAPTURES/wear/en-US/today.png" "$CAPTURES/wear-dark.png"
 fi
 
 # The folder each capture script writes its slot to, under the plan's module.

@@ -46,7 +46,7 @@ export const SCREENS = {
 };
 
 // The listing languages the app narrates no Bible version in, whose shelf shows no narration.
-const UNNARRATED = ["es"];
+export const UNNARRATED = ["es"];
 // What each store's shelf holds at most: Google Play eight images a device, the App Store ten.
 const PLAY_SHELF = 8;
 
@@ -139,6 +139,11 @@ export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES
 export const PLAY_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "play");
 export const MAC_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "mac");
 
+/** The name of a shelf's image at a place, counted from zero: both stores sort a shelf by file name. */
+export function numbered(index, screen) {
+  return `${String(index + 1).padStart(2, "0")}_${screen}`;
+}
+
 /**
  * The images a device's shelf shows in a language, in order: the stores sort a shelf by file name, so `name` starts with
  * the image's place. The plan is what the app is, the episodes what no other Bible app has, and most people see only
@@ -152,7 +157,7 @@ export function storyOf(device, tag) {
   ];
   return shelf
     .slice(0, DEVICES[device].store === "play" ? PLAY_SHELF : shelf.length)
-    .map((screen, index) => ({ screen, name: `${String(index + 1).padStart(2, "0")}_${screen}`, ...SCREENS[screen] }));
+    .map((screen, index) => ({ screen, name: numbered(index, screen), ...SCREENS[screen] }));
 }
 
 /**
