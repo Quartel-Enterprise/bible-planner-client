@@ -4,11 +4,14 @@ import WatchShared
 /// An episode, and the next ones it goes on to. Leaving the screen doesn't stop what is playing.
 struct WatchEpisodePlayerScreen: View {
     let route: WatchEpisodeRoute
+    /// False while the passage covers it: closing then waits for its return, or the passage would stay alone.
+    let isVisible: Bool
     let onOpenChapter: (WatchChapterRoute) -> Void
     let onClose: () -> Void
 
     var body: some View {
         WatchPresenterView(
+            isVisible: isVisible,
             createHolder: {
                 try WatchScreens.shared.createEpisodePlayer(
                     bookId: route.bookId,
