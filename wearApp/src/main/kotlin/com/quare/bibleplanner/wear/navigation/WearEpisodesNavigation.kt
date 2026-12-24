@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiAction
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiAction
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
@@ -87,7 +88,7 @@ internal fun EpisodePlayerRoot(
     LaunchedEffect(playerEpisodeNumber) {
         playerEpisodeNumber?.let { number -> episodeNumber = number }
     }
-    var isOpenedOnPhone by remember { mutableStateOf<Boolean?>(null) }
+    var openOnPhoneResult by remember { mutableStateOf<OpenOnPhoneResult?>(null) }
     LaunchedEffect(presenter) {
         presenter.uiAction.collect { action ->
             when (action) {
@@ -100,7 +101,7 @@ internal fun EpisodePlayerRoot(
                     ),
                 )
 
-                is WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult -> isOpenedOnPhone = action.isOpened
+                is WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult -> openOnPhoneResult = action.result
             }
         }
     }
@@ -109,8 +110,8 @@ internal fun EpisodePlayerRoot(
         onEvent = presenter::onEvent,
     )
     OpenOnPhoneResultDialog(
-        isOpened = isOpenedOnPhone,
-        onDismiss = { isOpenedOnPhone = null },
+        result = openOnPhoneResult,
+        onDismiss = { openOnPhoneResult = null },
     )
 }
 

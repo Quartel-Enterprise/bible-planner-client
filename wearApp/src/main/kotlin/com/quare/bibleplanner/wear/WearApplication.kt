@@ -5,11 +5,13 @@ import com.quare.bibleplanner.core.provider.appcheck.configureAppCheck
 import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.utils.isDebuggable
+import com.quare.bibleplanner.core.watch.domain.startup.InitializeWatchContent
 import com.quare.bibleplanner.wear.di.wearModules
-import com.quare.bibleplanner.wear.startup.InitializeWearContent
+import com.quare.bibleplanner.wear.glance.RefreshWearGlances
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -28,6 +30,7 @@ class WearApplication : Application() {
             modules(wearModules)
         }.koin
         koin.get<CrashReporter>().configure(isDebug = isDebug)
-        koin.get<InitializeWearContent>()(applicationScope)
+        koin.get<InitializeWatchContent>()(applicationScope)
+        applicationScope.launch { koin.get<RefreshWearGlances>()() }
     }
 }

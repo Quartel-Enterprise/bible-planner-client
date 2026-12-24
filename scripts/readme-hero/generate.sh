@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # Draws the README's opening image, docs/images/readme-hero-{dark,light}.webp: the sample reading plan of the store
-# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, the web and the Wear OS watch,
+# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, the web and the two watches,
 # each drawn by its own native UI, side by side, in the dark theme and the light one. Every capture is a real screen of
 # the app, never a mockup, so running this again after a UI change brings the image up to date.
 #
-#   ./scripts/readme-hero/generate.sh                                   # capture all five, then draw the image
+#   ./scripts/readme-hero/generate.sh                                   # capture all six, then draw the image
 #   READMEHERO_CAPTURES=android,web ./scripts/readme-hero/generate.sh   # capture again only those, keep the others
 #   READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh          # draw the image again from the captures
 #
@@ -19,7 +19,8 @@
 # - wear: Robolectric draws the watch's Play listing captures in English (WearPlayArtCaptures in :wearApp, -PreadmeHero),
 #   and the image takes Today, the plan's day of today. Round and dark only, as the watch is. Any machine, with
 #   androidApp/google-services.json, which :wearApp needs.
-# hero.html also has room for the Apple Watch, drawn once there is a watch-dark.png beside the others.
+# - watch: the Apple Watch app on the sample reading, on a watchOS simulator (capture-watch.sh). Dark only too. Needs a
+#   Mac with Xcode and a watchOS simulator runtime.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 
@@ -32,7 +33,7 @@ APPLE_CAPTURES="$ROOT/build/outputs/readme-hero-apple"
 PLAY_CAPTURES="$ROOT/build/outputs/play-art-captures"
 WEB_DIST="$ROOT/build/readme-hero/web-dist"
 IMAGES="$ROOT/docs/images"
-WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web,wear}"
+WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web,wear,watch}"
 DARK="reading_plan"
 LIGHT="reading_plan_light"
 
@@ -51,6 +52,11 @@ if wanted wear; then
     echo "Capturing Wear OS"
     "$ROOT/gradlew" -p "$ROOT" :wearApp:testDebugUnitTest -PreadmeHero --rerun -q
     cp "$PLAY_CAPTURES/wear/en-US/today.png" "$CAPTURES/wear-dark.png"
+fi
+
+if wanted watch; then
+    echo "Capturing the Apple Watch"
+    "$HERE/capture-watch.sh" "$CAPTURES"
 fi
 
 # The folder each capture script writes its slot to, under the plan's module.
@@ -104,7 +110,7 @@ if wanted web; then
     "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -q
 fi
 
-for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light wear-dark; do
+for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light wear-dark watch-dark; do
     if [ ! -s "$CAPTURES/$capture.png" ]; then
         echo "No $capture.png in $CAPTURES: capture ${capture%-*} first (READMEHERO_CAPTURES=${capture%-*})" >&2
         exit 1

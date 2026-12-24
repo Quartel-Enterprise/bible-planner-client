@@ -185,6 +185,10 @@ jobs:
             ls -d "watchShared/build/classes/kotlin/$slice/main/klib/"*
           done
 
+      # Only a Debug Xcode build compiles this one, and watch-app doesn't run for every change that can break it.
+      - name: Compile the watch's sample reading
+        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 -Pbibleplanner.storeScreenshots=true
+
   build:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}

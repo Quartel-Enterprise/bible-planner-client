@@ -6,13 +6,27 @@ struct WatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        WatchKoinKt.initializeKoinForWatch()
+        #if DEBUG
+        if WatchStoreScreenshotsRun.isRequested {
+            WatchStoreScreenshotsRun.start()
+            return
+        }
+        #endif
+        WatchKoinKt.initializeKoinForWatch(appCheckTokenProvider: WatchAppCheck.start())
         WatchGlancePublisher.start()
     }
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if WatchStoreScreenshotsRun.isRequested {
+                WatchHomeView()
+            } else {
+                WatchAccountView()
+            }
+            #else
             WatchAccountView()
+            #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // A lowered wrist leaves the app inactive, still on screen, so only the background counts as leaving it.

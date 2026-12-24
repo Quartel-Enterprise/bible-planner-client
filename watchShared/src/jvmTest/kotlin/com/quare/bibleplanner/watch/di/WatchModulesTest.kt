@@ -2,14 +2,20 @@ package com.quare.bibleplanner.watch.di
 
 import androidx.room3.RoomDatabase
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
+import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPresenter
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompletePresenter
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerPresenter
+import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
@@ -33,6 +39,7 @@ import kotlin.time.Duration
 internal class WatchModulesTest {
     // What watchPlatformModule binds and the JVM's modules don't.
     private val watchPlatformTypes: List<KClass<*>> = listOf(
+        KeepWatchAwake::class,
         LanguageProvider::class,
         OpenOnPhone::class,
         RequestPhoneApproval::class,
@@ -54,8 +61,9 @@ internal class WatchModulesTest {
         Path::class,
     )
 
-    // The screen showing a presenter hands it the day, and the place of the chapter in it.
+    // The screen showing a presenter hands it the day, the book, and the number of a chapter or an episode.
     private val presenterParameterTypes: List<KClass<*>> = listOf(
+        BookId::class,
         Int::class,
         PlanDayLocationModel::class,
     )
@@ -88,6 +96,10 @@ internal class WatchModulesTest {
             WatchDayPresenter::class,
             WatchDayCompletePresenter::class,
             WatchListeningPresenter::class,
+            WatchEpisodesPresenter::class,
+            WatchEpisodeListPresenter::class,
+            WatchEpisodePlayerPresenter::class,
+            WatchChapterPresenter::class,
             WatchGlancePresenter::class,
             WatchGlanceTimelinePresenter::class,
         )

@@ -131,7 +131,7 @@ class WatchTodayPresenter internal constructor(
             params = mapOf(AnalyticsParams.DESTINATION to PhoneDestination.PLANS.analyticsValue),
         )
         coroutineScope.launch {
-            actionChannel.send(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = openOnPhone(PhoneDestination.PLANS)))
+            actionChannel.send(WatchTodayUiAction.ShowOpenOnPhoneResult(result = openOnPhone(PhoneDestination.PLANS)))
         }
     }
 

@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		AAA1B0C00000000000000003 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = AAA1B0C00000000000000001 /* GoogleSignIn */; };
 		DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000000C /* GoogleSignIn */; };
+		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
+		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
@@ -121,6 +123,7 @@
 				NativeScreens/Listening/ListeningSpeedNumber.swift,
 				NativeScreens/NativeLocalization.swift,
 				NativeScreens/UserClock.swift,
+				Services/AppCheck/AppCheckConfiguration.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
 		};
@@ -298,6 +301,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */,
+				A3A7C0000000000000000071 /* FirebaseCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -477,6 +482,7 @@
 				A3A7C0000000000000000031 /* Frameworks */,
 				A3A7C0000000000000000032 /* Resources */,
 				A3A7C0000000000000000023 /* Embed Foundation Extensions */,
+				AC0DEB0C0000000000000003 /* Add App Check debug token */,
 			);
 			buildRules = (
 			);
@@ -488,6 +494,8 @@
 			);
 			name = watchApp;
 			packageProductDependencies = (
+				A3A7C0000000000000000070 /* FirebaseCore */,
+				A3A7C0000000000000000072 /* FirebaseAppCheck */,
 			);
 			productName = watchApp;
 			productReference = A3A7C0000000000000000002 /* BiblePlanner.app */;
@@ -745,6 +753,27 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
 		};
+		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
+			);
+			name = "Add App Check debug token";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
+		};
 		A3A7C0000000000000000024 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -762,7 +791,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :watchShared:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n# Why: the Debug framework also compiles the sample reading of the README's image (docs/store-listing-screenshots.md); a release build never has it.\nif [ \"$CONFIGURATION\" = \"Debug\" ]; then\n  ./gradlew :watchShared:embedAndSignAppleFrameworkForXcode -Pbibleplanner.storeScreenshots=true\nelse\n  ./gradlew :watchShared:embedAndSignAppleFrameworkForXcode\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -1418,6 +1447,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
+		};
+		A3A7C0000000000000000070 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		A3A7C0000000000000000072 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 		DD3E0F000000000000000010 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;

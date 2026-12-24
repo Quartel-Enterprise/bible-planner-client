@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.watch.data.repository.WatchSyncRepositoryImpl
 import com.quare.bibleplanner.core.watch.domain.repository.WatchAccountRepository
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
+import com.quare.bibleplanner.core.watch.domain.startup.InitializeWatchContent
 import com.quare.bibleplanner.core.watch.domain.usecase.ClearWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.ClearWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChapters
@@ -95,6 +96,7 @@ val watchModule = module {
     factoryOf(::WatchConnectPresenter)
     factoryOf(::KeepWatchSyncedUseCase).bind<KeepWatchSynced>()
     factoryOf(::SeedWatchContentUseCase).bind<SeedWatchContent>()
+    singleOf(::InitializeWatchContent)
     factoryOf(::SyncStaleWatchDataUseCase).bind<SyncStaleWatchData>()
     factoryOf(::WatchDayPassagesMapper)
     singleOf(::WatchProStatusRepositoryImpl).bind<WatchProStatusRepository>()

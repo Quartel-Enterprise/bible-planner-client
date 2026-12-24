@@ -99,8 +99,10 @@ for (const path of [
   "iosApp/iosApp.xcodeproj/project.pbxproj",
   "iosApp/Configuration/Config.xcconfig",
   "iosApp/iosApp/NativeScreens/NativeLocalization.swift",
+  "iosApp/iosApp/NativeScreens/Listening/ListeningSpeedNumber.swift",
   "iosApp/iosApp/NativeScreens/UserClock.swift",
   "iosApp/iosApp/Fonts/lora.ttf",
+  "iosApp/iosApp/Services/AppCheck/AppCheckConfiguration.swift",
 ]) {
   test(`${path} reaches every Swift app and no Kotlin`, () => {
     assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
@@ -119,8 +121,12 @@ for (const sourceSet of ["jvmTest", "commonTest"]) {
   });
 }
 
-for (const path of ["core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt", "core/presentation/src/commonMain/kotlin/FlowWatcher.kt"]) {
-  test(`${path}, which the watch app's Swift calls, reaches everything`, () => {
+for (const path of [
+  "core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt",
+  "core/presentation/src/commonMain/kotlin/FlowWatcher.kt",
+  "core/provider/app_check/src/commonMain/kotlin/AppCheckTokenProvider.kt",
+]) {
+  test(`${path}, which the watch app's Swift uses, reaches everything`, () => {
     assert.deepEqual(reach([path]), EVERYTHING);
   });
 }
@@ -131,8 +137,11 @@ for (const sourceSet of ["appleTest", "watchosTest"]) {
   });
 }
 
-test("a Swift package's bump doesn't reach the watch app, which links none", () => {
-  assert.deepEqual(reach(["iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"]), NO_KOTLIN);
+test("a Swift package's bump reaches the watch app, which links Firebase's App Check", () => {
+  assert.deepEqual(reach(["iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"]), {
+    ...NO_KOTLIN,
+    watch: "true",
+  });
 });
 
 test("a change to the watch app doesn't hide one to the iPhone's", () => {
@@ -163,6 +172,12 @@ for (const path of [
 ]) {
   test(`${path} reaches the Kotlin build, not the Apple-only tests`, () => {
     assert.deepEqual(reach([path]), NO_CORE);
+  });
+}
+
+for (const folder of ["storeScreenshotsReading", "appleStoreScreenshotsStorage"]) {
+  test(`shared/src/${folder}, which :watchShared compiles too, reaches the watch app`, () => {
+    assert.equal(reach([`shared/src/${folder}/kotlin/Sample.kt`]).watch, "true");
   });
 }
 

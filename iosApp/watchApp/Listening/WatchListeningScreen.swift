@@ -35,34 +35,14 @@ private struct WatchListeningView: View {
     var body: some View {
         switch uiState {
         case let state as WatchListeningUiStatePlayer: WatchListeningPlayerView(state: state, onEvent: onEvent)
-        case is WatchListeningUiStateNoOutput: noOutput
-        case let state as WatchListeningUiStatePreparing: preparing(state)
+        case is WatchListeningUiStateNoOutput:
+            WatchNoOutputPage { onEvent(WatchListeningUiEventOnConnectHeadphonesClick.shared) }
+        case let state as WatchListeningUiStatePreparing:
+            WatchPreparingPage(title: WatchText.text("listening_preparing"), name: state.title)
         case let state as WatchListeningUiStateFinished: finished(state)
         case let state as WatchListeningUiStateLimitReached: limitReached(state)
         case let state as WatchListeningUiStateUnavailable: unavailable(state)
         default: ProgressView()
-        }
-    }
-
-    private var noOutput: some View {
-        message(
-            symbol: "headphones",
-            title: WatchText.text("listening_no_output_title"),
-            note: "listening_no_output_note",
-            button: "listening_choose_headphones",
-            event: WatchListeningUiEventOnConnectHeadphonesClick.shared
-        )
-    }
-
-    private func preparing(_ state: WatchListeningUiStatePreparing) -> some View {
-        WatchCenteredPage {
-            ProgressView()
-                .padding(.bottom, 8)
-            Text(WatchText.text("listening_preparing"))
-                .font(.headline)
-            Text(state.title)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -79,19 +59,11 @@ private struct WatchListeningView: View {
                 }
             }
         ) {
-            Image(systemName: "checkmark")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.tint)
-                .padding(.bottom, 4)
-                .accessibilityHidden(true)
-            Text(WatchText.text("listening_finished", state.title))
-                .font(.title3.bold())
-            Text(
-                state.nextTitle.map { WatchText.text("listening_playing_next", $0) }
+            WatchFinishedMessage(
+                title: WatchText.text("listening_finished", state.title),
+                note: state.nextTitle.map { WatchText.text("listening_playing_next", $0) }
                     ?? WatchText.text("listening_whole_chapter_heard")
             )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
             if state.canMarkAsRead {
                 WatchSmallButton(text: WatchText.text("dismiss")) { onEvent(WatchListeningUiEventOnDismissClick.shared) }
                     .fixedSize()
@@ -122,28 +94,12 @@ private struct WatchListeningView: View {
         default:
             ("exclamationmark.circle", WatchText.text("listening_unavailable_title"), "listening_unavailable_note")
         }
-        return message(
-            symbol: symbol,
-            title: title,
-            note: note,
-            button: "try_again",
-            event: WatchListeningUiEventOnRetryClick.shared
-        )
-    }
-
-    private func message(
-        symbol: String,
-        title: String,
-        note: String,
-        button: String,
-        event: any WatchListeningUiEvent
-    ) -> some View {
-        WatchMessagePage(
+        return WatchMessagePage(
             symbol: symbol,
             title: title,
             note: WatchText.text(note),
-            buttonText: WatchText.text(button),
-            onButtonClick: { onEvent(event) }
+            buttonText: WatchText.text("try_again"),
+            onButtonClick: { onEvent(WatchListeningUiEventOnRetryClick.shared) }
         )
     }
 }

@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
@@ -513,7 +514,7 @@ internal class WatchTodayPresenterTest {
             // Then
             assertEquals(listOf(PhoneDestination.PLANS), openedDestinations)
             assertEquals(
-                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = true)),
+                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowOpenOnPhoneResult(OpenOnPhoneResult.OPENED)),
                 actions,
             )
             assertEquals(listOf(openOnPhoneEvent), trackedEvents)
@@ -525,7 +526,7 @@ internal class WatchTodayPresenterTest {
             // Given
             prepareScenario(
                 plan = donePlan(),
-                isPhoneInReach = false,
+                openOnPhoneAnswer = OpenOnPhoneResult.PHONE_OUT_OF_REACH,
             )
             runCurrent()
 
@@ -535,7 +536,9 @@ internal class WatchTodayPresenterTest {
 
             // Then
             assertEquals(
-                listOf<WatchTodayUiAction>(WatchTodayUiAction.ShowOpenOnPhoneResult(isOpened = false)),
+                listOf<WatchTodayUiAction>(
+                    WatchTodayUiAction.ShowOpenOnPhoneResult(OpenOnPhoneResult.PHONE_OUT_OF_REACH),
+                ),
                 actions,
             )
             assertEquals(listOf(openOnPhoneEvent), trackedEvents)
@@ -641,7 +644,7 @@ internal class WatchTodayPresenterTest {
     private suspend fun TestScope.prepareScenario(
         plan: WatchPlanModel? = plan(mode = PlanMode.OnTrack),
         queuedMarks: Int? = null,
-        isPhoneInReach: Boolean = true,
+        openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
     ) {
         database = InMemoryBibleDatabase(testDispatcher)
         database.insertBook(
@@ -692,7 +695,7 @@ internal class WatchTodayPresenterTest {
             scheduleWatchSync = { scheduledSyncs++ },
             openOnPhone = { destination ->
                 openedDestinations += destination
-                isPhoneInReach
+                openOnPhoneAnswer
             },
             isWatchListeningActive = { _, _ -> isListeningActive },
             trackEvent = { name, params -> trackedEvents += name to params },

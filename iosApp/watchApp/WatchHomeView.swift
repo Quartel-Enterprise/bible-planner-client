@@ -12,6 +12,9 @@ struct WatchHomeView: View {
         case day(PlanDayLocationModel)
         case reader(WatchReadingRoute)
         case listening(WatchReadingRoute)
+        case episodeList
+        case episode(WatchEpisodeRoute)
+        case chapter(WatchChapterRoute)
     }
 
     private struct CompletedDay: Identifiable {
@@ -37,7 +40,7 @@ struct WatchHomeView: View {
                     onDayComplete: showCompleted
                 )
                     .tag(Page.today)
-                WatchEpisodesView()
+                WatchEpisodesScreen(onOpenList: { open(.episodeList) }, onOpenPlayer: { open(.episode($0)) })
                     .tag(Page.episodes)
             }
             .tabViewStyle(.verticalPage)
@@ -64,6 +67,9 @@ struct WatchHomeView: View {
         case .day: return .day
         case .reader: return .reader
         case .listening: return .listening
+        case .episodeList: return .episodeList
+        case .episode: return .episodePlayer
+        case .chapter: return .chapter
         case nil: return page == .today ? .today : .episodes
         }
     }
@@ -90,6 +96,15 @@ struct WatchHomeView: View {
             )
         case let .listening(listening):
             WatchListeningScreen(route: listening, onDayComplete: showCompleted, onClose: { close(route) })
+        case .episodeList: WatchEpisodeListScreen(onOpenPlayer: { open(.episode($0)) })
+        case let .episode(episode):
+            WatchEpisodePlayerScreen(
+                route: episode,
+                isVisible: routes.last == route,
+                onOpenChapter: { open(.chapter($0)) },
+                onClose: { close(route) }
+            )
+        case let .chapter(chapter): WatchChapterScreen(route: chapter)
         }
     }
 
