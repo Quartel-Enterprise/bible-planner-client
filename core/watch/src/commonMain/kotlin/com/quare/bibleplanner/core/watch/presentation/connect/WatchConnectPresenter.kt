@@ -291,8 +291,16 @@ class WatchConnectPresenter internal constructor(
         connectionJob = coroutineScope.launch {
             connectionState.value = when (openOnPhone(destination)) {
                 OpenOnPhoneResult.OPENED -> openedState
+
                 OpenOnPhoneResult.PHONE_OUT_OF_REACH -> WatchConnectUiState.PhoneOutOfReach
-                OpenOnPhoneResult.APP_MISSING -> WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false)
+
+                // Why: the store is asked for from the screen that says the app is missing, which would look like no answer.
+                OpenOnPhoneResult.APP_MISSING -> if (destination == PhoneDestination.STORE) {
+                    WatchConnectUiState.Failed
+                } else {
+                    WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false)
+                }
+
                 OpenOnPhoneResult.FAILED -> WatchConnectUiState.Failed
             }
         }

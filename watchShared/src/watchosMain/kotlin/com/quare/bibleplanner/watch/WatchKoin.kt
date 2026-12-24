@@ -2,10 +2,10 @@ package com.quare.bibleplanner.watch
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.watch.domain.startup.InitializeWatchContent
 import com.quare.bibleplanner.watch.di.watchModules
 import com.quare.bibleplanner.watch.di.watchPlatformModule
 import com.quare.bibleplanner.watch.phone.PairedIphone
-import com.quare.bibleplanner.watch.startup.InitializeWatchContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

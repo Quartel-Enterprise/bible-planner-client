@@ -730,7 +730,7 @@ internal class WatchConnectPresenterTest {
             listOf(
                 WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = true),
                 WatchConnectUiState.PhoneOutOfReach,
-                WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false),
+                WatchConnectUiState.Failed,
                 WatchConnectUiState.Failed,
             ),
             shownStates,
