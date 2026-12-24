@@ -492,9 +492,11 @@ Left to do, in order:
    - the release note, for every platform: connecting starts on the watch, but its code can be typed in the Profile of the
      phone, the web and the Mac;
    - the watch app, its Smart Stack widget and its complications in `fastlane/metadata/*/description.txt`.
-6. In App Store Connect, add the
-   [Apple Watch screenshots](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) to
-   the version, and give the reviewers an account with Pro, saying that the watch is connected with it from the iPhone.
+6. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
+   an app with a watch app: turn `SHIPS_APPLE_WATCH` on in `scripts/store-screenshots/listing-art/compose.mjs` in the
+   pull request that puts the watch app in the build, then make the whole set and
+   [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac) before the release, which submits with the
+   screenshots of the version before when none were sent. Give the reviewers an account with Pro, saying that the watch is connected with it from the iPhone.
    Without an account the app only shows the connect screen.
 7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
    pre-release puts it there without review and releases nothing to the public
