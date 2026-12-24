@@ -4,15 +4,15 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { APP_STORE_DEVICES, storyOf } from "./compose.mjs";
+import { APP_STORE_DEVICES, appStoreShelves, storyOf } from "./compose.mjs";
 import { planAppStoreStaging } from "./stage-app-store.mjs";
 import { stage } from "./staging.mjs";
 
 const SPANISH = { tag: "es", appStoreLocales: ["es-MX", "es-ES"] };
 
-function drawnArt(tag, { leaveOut } = {}) {
+function drawnArt(tag, { leaveOut, devices = APP_STORE_DEVICES } = {}) {
   const art = mkdtempSync(join(tmpdir(), "art-"));
-  for (const device of APP_STORE_DEVICES) {
+  for (const device of devices) {
     mkdirSync(join(art, device, tag), { recursive: true });
     for (const entry of storyOf(device, tag)) {
       if (`${device}/${entry.name}` !== leaveOut) writeFileSync(join(art, device, tag, `${entry.name}.png`), device);
@@ -26,7 +26,7 @@ test("stages every device's images under each App Store locale of the language, 
   mkdirSync(join(staged, "es-MX"));
   writeFileSync(join(staged, "es-MX", "stale_iphone_6_5.png"), "");
 
-  const count = stage(planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es"), staged }));
+  const count = stage(planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es"), staged, devices: appStoreShelves(false) }));
 
   assert.equal(count, 2 * 5 * 10);
   for (const locale of SPANISH.appStoreLocales) {
@@ -46,4 +46,16 @@ test("stages nothing while a device lacks an image", () => {
     /ipad_11 es lacks 06_chat\.png/,
   );
   assert.deepEqual(readdirSync(staged), []);
+});
+
+test("the Apple Watch's images go beside the iPhone's once it ships, and stay out until then", () => {
+  const staged = mkdtempSync(join(tmpdir(), "staged-"));
+  const devices = appStoreShelves(true);
+  const art = drawnArt("es", { devices });
+
+  stage(planAppStoreStaging({ locales: [SPANISH], art, staged, devices }));
+  assert.ok(readdirSync(join(staged, "es-MX")).includes("01_today_apple_watch.png"));
+
+  stage(planAppStoreStaging({ locales: [SPANISH], art, staged, devices: appStoreShelves(false) }));
+  assert.deepEqual(readdirSync(join(staged, "es-MX")).filter((name) => name.includes("apple_watch")), []);
 });

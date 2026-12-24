@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseCopy, readLocales, readTable, TABLES } from "../tables.mjs";
-import { APP_STORE_DEVICES, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, specOf, pageOf, PLAY_DEVICES, SCREENS, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
+import { APP_STORE_DEVICES, appStoreShelves, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, specOf, pageOf, PLAY_DEVICES, SCREENS, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
 
 test("copy.tsv has a title of one or two lines for every image of every shelf, and no other", () => {
   const copy = parseCopy(readFileSync(join(import.meta.dirname, "copy.tsv"), "utf8"));
@@ -82,6 +82,16 @@ test("screens.tsv captures every screen of SCREENS, under its module and in its 
     "screens.tsv captures new, which SCREENS hasn't",
     "screens.tsv doesn't capture chat",
   ]);
+});
+
+test("the Apple Watch's captures go bare in the App Store's sets, once the watch app ships", () => {
+  const { width, height } = specOf("apple_watch", "today");
+  assert.deepEqual([width, height], [416, 496]);
+  assert.throws(() => devicesOf({ ART_STORE: "app-store", ART_DEVICES: "apple_watch" }), /ART_DEVICES names apple_watch/);
+  assert.deepEqual(appStoreShelves(false), APP_STORE_DEVICES);
+  assert.deepEqual(appStoreShelves(true), [...APP_STORE_DEVICES, "apple_watch"]);
+  assert.ok(storyOf("apple_watch", "en-US").some(({ screen }) => screen === "listening"));
+  assert.ok(!storyOf("apple_watch", "es").some(({ screen }) => screen === "listening"), "the app narrates no Spanish version");
 });
 
 test("a run draws one store's devices, some devices, or every device with captures", () => {

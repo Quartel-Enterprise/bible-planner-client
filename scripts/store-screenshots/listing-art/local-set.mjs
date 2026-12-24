@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describePng } from "../png.mjs";
 import { readLocales } from "../tables.mjs";
-import { APP_STORE_DEVICES, MAC_DEVICES, specOf, storyOf } from "./compose.mjs";
+import { appStoreShelves, MAC_DEVICES, specOf, storyOf } from "./compose.mjs";
 import { STAGED as IOS_STAGED } from "./stage-app-store.mjs";
 import { STAGED as MAC_STAGED } from "./stage-mac.mjs";
 
@@ -25,7 +25,7 @@ const WORKFLOW = "app-store-screenshots.yml";
 const CHECKSUMS = "SHA256SUMS";
 /** The App Store versions: the workflow's input for it, where its images are staged, and the devices whose shelves it has. */
 export const PLATFORMS = {
-  ios: { label: "iPhone and iPad", input: "ios", folder: IOS_STAGED, devices: APP_STORE_DEVICES },
+  ios: { label: "iPhone and iPad", input: "ios", folder: IOS_STAGED, devices: appStoreShelves() },
   mac: { label: "Mac", input: "macos", folder: MAC_STAGED, devices: MAC_DEVICES },
 };
 // A whole PNG ends with this chunk: one a copy cut short has the header and not the end.

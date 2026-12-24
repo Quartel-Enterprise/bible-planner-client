@@ -1,4 +1,5 @@
-// Stages the App Store's listing art (store_listings/listing-art/<device>/<tag>/, compose.mjs draws it) where deliver
+// Stages the App Store's listing art (store_listings/listing-art/<device>/<tag>/, compose.mjs draws it, and
+// draw-watch.mjs the Apple Watch's once it ships) where deliver
 // uploads from: fastlane/screenshots/<App Store locale>/<file>_<device>.png, flat per locale. deliver files an image on a
 // shelf by its size, so the device in the name only keeps one screen's images apart. Each language goes to every App
 // Store locale of its row of locales.tsv.
@@ -11,12 +12,12 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
-import { APP_STORE_DEVICES, OUTPUT } from "./compose.mjs";
+import { appStoreShelves, OUTPUT } from "./compose.mjs";
 import { planStaging, stage } from "./staging.mjs";
 
 export const STAGED = join(ROOT, "fastlane/screenshots");
 
-export function planAppStoreStaging({ locales, art = OUTPUT, staged = STAGED, devices = APP_STORE_DEVICES }) {
+export function planAppStoreStaging({ locales, art = OUTPUT, staged = STAGED, devices = appStoreShelves() }) {
   return planStaging({
     locales,
     devices,
