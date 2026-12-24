@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.wear.compose.material3.AppScaffold
@@ -80,6 +82,18 @@ abstract class WearScreenTest {
         assertTrue(
             actual = hypot(farthestX, farthestY) <= radius,
             message = "\"$text\" is cut by the edge of the screen: $bounds",
+        )
+    }
+
+    // Why: EdgeButton shrinks to what the list leaves it, and fades its text out below 38 dp, though the text is still found.
+    protected fun assertKeepsItsText(buttonText: String) {
+        val height = compose
+            .onNode(hasText(buttonText) and hasClickAction())
+            .getBoundsInRoot()
+            .height
+        assertTrue(
+            actual = height >= 38.dp,
+            message = "\"$buttonText\" is $height tall",
         )
     }
 

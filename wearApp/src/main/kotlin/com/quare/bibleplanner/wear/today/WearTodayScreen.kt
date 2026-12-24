@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.ButtonDefaults
@@ -38,6 +39,8 @@ import com.quare.bibleplanner.wear.component.StreakLabel
 import com.quare.bibleplanner.wear.component.compactActionHeight
 import com.quare.bibleplanner.wear.component.trimTapTarget
 
+private const val ONE_LINE_LENGTH = 16
+private const val READING_LINES = 2
 private val dayRowHeight = 24.dp
 
 @Composable
@@ -84,15 +87,13 @@ private fun TransformingLazyColumnScope.readingItems(
     state: WatchTodayUiState.Reading,
     onEvent: (WatchTodayUiEvent) -> Unit,
 ) {
-    queuedMarksItem(state.queuedMarks)
-    item { KickerText(text = stringResource(state.mode.toKickerRes())) }
-    item {
-        Text(
-            text = state.passages.getReadingLabel(),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleLarge,
-        )
+    // Why: one or the other, since on a small watch both leave the button at the bottom no room for its text.
+    if (state.queuedMarks == null) {
+        item { KickerText(text = stringResource(state.mode.toKickerRes())) }
+    } else {
+        queuedMarksItem(state.queuedMarks)
     }
+    item { ReadingText(text = state.passages.getReadingLabel()) }
     item {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -131,6 +132,22 @@ private fun TransformingLazyColumnScope.readingItems(
     }
 }
 
+// Why: a day can have five passages, and each line more is taken from the button at the bottom. The day lists them all.
+@Composable
+private fun ReadingText(text: String) {
+    Text(
+        text = text,
+        textAlign = TextAlign.Center,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = READING_LINES,
+        style = if (text.length > ONE_LINE_LENGTH) {
+            MaterialTheme.typography.titleSmall
+        } else {
+            MaterialTheme.typography.titleLarge
+        },
+    )
+}
+
 private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.UpToDate) {
     queuedMarksItem(state.queuedMarks)
     item {
@@ -148,7 +165,12 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    item { SecondaryText(text = state.nextPassages.getReadingLabel()) }
+    item {
+        SecondaryText(
+            text = state.nextPassages.getReadingLabel(),
+            maxLines = 1,
+        )
+    }
     if (state.streakDays > 0) {
         item { StreakLabel(days = state.streakDays) }
     }

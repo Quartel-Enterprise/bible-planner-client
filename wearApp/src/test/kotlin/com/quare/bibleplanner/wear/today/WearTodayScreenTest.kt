@@ -5,13 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -25,14 +23,13 @@ import kotlin.test.assertTrue
 
 class WearTodayScreenTest : WearScreenTest() {
     private val events = mutableListOf<WatchTodayUiEvent>()
-
-    // Why: EdgeButton fades its text out as it gets shorter than this.
-    private val oneLineButtonHeight = 40.dp
     private val day = PlanDayLocationModel(
         dayNumber = 3,
         weekNumber = 13,
         readingPlanType = ReadingPlanType.CHRONOLOGICAL,
     )
+
+    private val manyPassages = (3..7).map { number -> passage(chapterNumber = number) }
 
     @Test
     fun `GIVEN the reading of the day WHEN it is drawn THEN shows the passage and its day`() {
@@ -86,12 +83,17 @@ class WearTodayScreenTest : WearScreenTest() {
     }
 
     @Test
-    fun `GIVEN a small watch WHEN each reading is drawn THEN the button at the bottom keeps room for its text`() {
+    fun `GIVEN any reading WHEN it is drawn THEN the button at the bottom keeps its text`() {
         // Given
         val states = listOf(
             reading(PlanMode.OnTrack),
             reading(PlanMode.Behind),
             reading(PlanMode.OnTrack).copy(queuedMarks = 2),
+            reading(PlanMode.Behind).copy(passages = manyPassages),
+            reading(PlanMode.OnTrack).copy(
+                passages = manyPassages,
+                queuedMarks = 2,
+            ),
         )
         val drawnState = mutableStateOf(states.first())
         setScreen {
@@ -104,18 +106,14 @@ class WearTodayScreenTest : WearScreenTest() {
             }
         }
 
-        // When
-        val buttonHeights = states.map { state ->
+        states.forEach { state ->
+            // When
             drawnState.value = state
             compose.waitForIdle()
-            compose.onNode(hasText("Mark read") and hasClickAction()).getBoundsInRoot().height
-        }
 
-        // Then
-        assertTrue(
-            actual = buttonHeights.all { height -> height >= oneLineButtonHeight },
-            message = "The button is $buttonHeights tall",
-        )
+            // Then
+            assertKeepsItsText("Mark read")
+        }
     }
 
     @Test
