@@ -6,7 +6,7 @@ Captures marking a whole plan day as read (or unread). Together with [chapter_re
 
 ## When it fires
 
-User taps the read checkbox on a day row in the reading plan list, taps the day-level read toggle on the Day screen, taps "Mark as read" on the reading reminder's notification, or taps "Mark as read" on the watch's Today screen, on its Tile (Wear OS) or on its Smart Stack widget (Apple Watch).
+User taps the read checkbox on a day row in the reading plan list, taps the day-level read toggle on the Day screen, taps "Mark as read" on the reading reminder's notification, or taps "Mark as read" on the watch's Today screen, on its Tile (Wear OS) or on its Smart Stack widget (Apple Watch). On Wear OS the button of Today and of the Tile says "Mark read".
 
 ## Trigger source
 

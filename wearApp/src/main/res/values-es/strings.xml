@@ -6,10 +6,12 @@
     <string name="wear_kicker_caught_up">ESTÁS AL DÍA</string>
     <string name="wear_kicker_ahead">VAS ADELANTADO</string>
     <string name="wear_overdue">Atrasado</string>
+    <string name="wear_ahead">Adelantado</string>
     <string name="wear_day_of_total">Día %1$d de %2$d</string>
     <string name="wear_tomorrow_day">Mañana · Día %1$d</string>
     <string name="wear_next_day">Próxima · Día %1$d</string>
     <string name="wear_mark_as_read">Marcar como leído</string>
+    <string name="wear_mark_as_read_short">Ya lo leí</string>
     <string name="wear_offline">Sin conexión</string>
     <string name="wear_plan_done_title">¡Plan completado!</string>
     <string name="wear_plan_done_days">%1$d de %2$d días</string>
@@ -22,15 +24,12 @@
         <item quantity="one">%1$d día seguido</item>
         <item quantity="other">%1$d días seguidos</item>
     </plurals>
-    <plurals name="wear_queued_marks">
-        <item quantity="one">%1$d marca en la cola</item>
-        <item quantity="other">%1$d marcas en la cola</item>
-    </plurals>
+    <string name="wear_queued_marks">%1$d en cola</string>
     <string name="wear_day_title">Día %1$d</string>
     <string name="wear_plan_progress">Progreso del plan</string>
     <string name="wear_updated_at">Actualizado a las %1$s</string>
     <string name="wear_updated_on">Actualizado el %1$s</string>
-    <string name="wear_read_ahead">Leer por adelantado</string>
+    <string name="wear_read_ahead">Adelantar lectura</string>
     <plurals name="wear_day_read_passages">
         <item quantity="one">%1$d de %2$d pasaje completado</item>
         <item quantity="other">%1$d de %2$d pasajes completados</item>

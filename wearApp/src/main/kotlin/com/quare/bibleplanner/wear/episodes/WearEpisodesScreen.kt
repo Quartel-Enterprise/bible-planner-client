@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -28,6 +29,7 @@ import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.SecondaryText
+import com.quare.bibleplanner.wear.component.trimTapTarget
 
 // Why: the crown switches the home pages, so nothing here scrolls with it.
 @Composable
@@ -71,6 +73,8 @@ private fun ContinueEpisodeScreen(
             Text(
                 text = state.title,
                 textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
                 style = MaterialTheme.typography.titleLarge,
             )
         }
@@ -87,6 +91,7 @@ private fun ContinueEpisodeScreen(
         item {
             CompactButton(
                 onClick = { onEvent(WatchEpisodesUiEvent.OnAllEpisodesClick) },
+                modifier = Modifier.trimTapTarget(),
                 colors = ButtonDefaults.filledTonalButtonColors(),
             ) {
                 Text(text = stringResource(R.string.wear_all_episodes))

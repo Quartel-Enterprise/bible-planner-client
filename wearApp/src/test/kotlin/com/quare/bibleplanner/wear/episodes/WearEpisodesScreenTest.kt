@@ -40,6 +40,26 @@ class WearEpisodesScreenTest : WearScreenTest() {
         )
     }
 
+    @Test
+    fun `GIVEN a title of two lines WHEN it is drawn THEN the button at the bottom keeps its text`() {
+        // Given
+        prepareScenario(
+            WatchEpisodesUiState.Loaded(
+                bookId = BookId.EXO,
+                episodeNumber = 9,
+                title = "The Book of the Covenant",
+                minutes = 12,
+                kind = ContinueEpisodeKind.START,
+            ),
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        assertKeepsItsText("Listen")
+    }
+
     private fun prepareScenario(state: WatchEpisodesUiState) {
         setScreen {
             WearEpisodesScreen(
