@@ -15,15 +15,10 @@ struct WatchStoreScreenshotsView: View {
         switch run.screen {
         case .today: WatchHomeView()
         case .reader:
-            if let state = samples.createReader(languageTag: run.languageTag) as? WatchReaderUiStateLoaded {
-                pushed { WatchReaderView(state: state, onEvent: { _ in }) }
-            }
+            pushed { WatchReaderView(state: samples.createReader(languageTag: run.languageTag), onEvent: { _ in }) }
         case .listening:
             pushed { WatchListeningView(uiState: samples.createListening(languageTag: run.languageTag), onEvent: { _ in }) }
-        case .dayComplete:
-            if let state = samples.createDayComplete() as? WatchDayCompleteUiStateLoaded {
-                WatchDayCompleteView(state: state)
-            }
+        case .dayComplete: WatchDayCompleteView(state: samples.createDayComplete())
         case .episodes: episodes
         case .episodePlayer:
             pushed {
@@ -39,14 +34,14 @@ struct WatchStoreScreenshotsView: View {
         WatchStoreScreenshots.shared
     }
 
-    /// The home's second page, as `WatchHomeView` lays it out.
+    /// The home's second page.
     private var episodes: some View {
         NavigationStack {
-            TabView(selection: .constant(1)) {
-                Color.clear.tag(0)
-                WatchEpisodesView(uiState: samples.createEpisodes(languageTag: run.languageTag), onEvent: { _ in }).tag(1)
+            WatchHomePages(page: .constant(.episodes)) {
+                Color.clear
+            } episodes: {
+                WatchEpisodesView(uiState: samples.createEpisodes(languageTag: run.languageTag), onEvent: { _ in })
             }
-            .tabViewStyle(.verticalPage)
         }
     }
 

@@ -120,14 +120,14 @@ private fun createSampleToday(): WatchTodayUiState.Reading {
     )
 }
 
-internal fun createSampleDayComplete(): WatchDayCompleteUiState = WatchDayCompleteUiState.Loaded(
+internal fun createSampleDayComplete(): WatchDayCompleteUiState.Loaded = WatchDayCompleteUiState.Loaded(
     timing = DayTimingState.ON_TIME,
     passages = sampleToday.passages,
     streakDays = READ_DAYS + 1,
 )
 
 // Why: the plan's first day, Genesis 1-3, as the readers of the other captures.
-internal fun createSampleReader(tag: String): WatchReaderUiState {
+internal fun createSampleReader(tag: String): WatchReaderUiState.Loaded {
     val sample = texts.getValue(tag)
     return WatchReaderUiState.Loaded(
         passage = createGenesis(chapterNumber = 1),
@@ -167,21 +167,19 @@ internal fun createSampleListening(tag: String): WatchListeningUiState {
     )
 }
 
-internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = WatchEpisodesUiState.Loaded(
+internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = createStartingEpisode(
     bookId = BookId.EXO,
     episodeNumber = 9,
     title = texts.getValue(tag).nextEpisode,
     minutes = 12,
-    kind = ContinueEpisodeKind.START,
 )
 
 // Why: the App Store asks a screenshot to say when what it shows is paid for, and this episode is free.
-internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = WatchEpisodesUiState.Loaded(
+internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = createStartingEpisode(
     bookId = BookId.GEN,
     episodeNumber = 0,
     title = texts.getValue(tag).introduction,
     minutes = 4,
-    kind = ContinueEpisodeKind.START,
 )
 
 internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
@@ -202,6 +200,19 @@ internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
         chapterNumber = null,
     )
 }
+
+private fun createStartingEpisode(
+    bookId: BookId,
+    episodeNumber: Int,
+    title: String,
+    minutes: Int,
+): WatchEpisodesUiState = WatchEpisodesUiState.Loaded(
+    bookId = bookId,
+    episodeNumber = episodeNumber,
+    title = title,
+    minutes = minutes,
+    kind = ContinueEpisodeKind.START,
+)
 
 private fun createGenesis(chapterNumber: Int): PassageModel = PassageModel(
     bookId = BookId.GEN,

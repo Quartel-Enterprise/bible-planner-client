@@ -29,6 +29,7 @@ ART="$ROOT/scripts/store-screenshots/listing-art"
 slots=""
 drawn=""
 has_watch=false
+has_duo=false
 shelves="$(node --input-type=module -e 'const { appStoreShelves } = await import(process.argv[2]); console.log(appStoreShelves().join(" "))' shelves "$ART/compose.mjs")"
 ART_DEVICES="${ART_DEVICES:-${shelves// /,}}"
 for device in ${ART_DEVICES//,/ }; do
@@ -40,18 +41,24 @@ for device in ${ART_DEVICES//,/ }; do
         iphone_6_5) slot=iphone65 ;;
         iphone_6_7) slot=iphone67 ;;
         ipad_13 | ipad_11) slot=ipad13 ;;
-        iphone_duo) slot="iphoneduo iphoneduoopen" ;;
+        iphone_duo)
+            # Last, below: its open slot waits for a person to open the hinge, and the others can be taken with nobody there.
+            has_duo=true
+            slot=""
+            ;;
         *)
             echo "❌ ART_DEVICES names $device, which isn't an App Store device"
             exit 1
             ;;
     esac
     drawn="${drawn:+$drawn,}$device"
-    case " $slots " in
-        *" $slot "*) ;;
-        *) slots="${slots:+$slots }$slot" ;;
-    esac
+    if [ -n "$slot" ] && [[ " $slots " != *" $slot "* ]]; then
+        slots="${slots:+$slots }$slot"
+    fi
 done
+if [ "$has_duo" = true ]; then
+    slots="${slots:+$slots }iphoneduo iphoneduoopen"
+fi
 
 if [ "${SKIP_IOS_CAPTURES:-false}" != "true" ]; then
     if [ -n "$slots" ]; then

@@ -59,11 +59,11 @@ object WatchStoreScreenshots {
         }
     }
 
-    fun createReader(languageTag: String): WatchReaderUiState = createSampleReader(languageTag)
+    fun createReader(languageTag: String): WatchReaderUiState.Loaded = createSampleReader(languageTag)
 
     fun createListening(languageTag: String): WatchListeningUiState = createSampleListening(languageTag)
 
-    fun createDayComplete(): WatchDayCompleteUiState = createSampleDayComplete()
+    fun createDayComplete(): WatchDayCompleteUiState.Loaded = createSampleDayComplete()
 
     fun createEpisodes(languageTag: String): WatchEpisodesUiState = createSampleFreeEpisode(languageTag)
 

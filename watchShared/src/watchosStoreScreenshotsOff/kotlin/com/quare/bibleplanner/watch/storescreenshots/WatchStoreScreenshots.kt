@@ -18,12 +18,12 @@ object WatchStoreScreenshots {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    fun createReader(languageTag: String): WatchReaderUiState = refuse()
+    fun createReader(languageTag: String): WatchReaderUiState.Loaded = refuse()
 
     @Suppress("UNUSED_PARAMETER")
     fun createListening(languageTag: String): WatchListeningUiState = refuse()
 
-    fun createDayComplete(): WatchDayCompleteUiState = refuse()
+    fun createDayComplete(): WatchDayCompleteUiState.Loaded = refuse()
 
     @Suppress("UNUSED_PARAMETER")
     fun createEpisodes(languageTag: String): WatchEpisodesUiState = refuse()
