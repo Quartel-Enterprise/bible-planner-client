@@ -24,6 +24,12 @@ import kotlin.test.assertTrue
 
 internal class BundledPlansTest {
     private val bookMapsProvider = BookMapsProvider()
+
+    // Why: the plan skips these since its first version; scheduling them is a choice about what people read.
+    private val knownUnscheduledVerses = setOf(
+        "CHRONOLOGICAL PSA 135: ${(1..21).toList()}",
+        "CHRONOLOGICAL LUK 18: ${(15..43).toList()}",
+    )
     private lateinit var planLocalDataSource: PlanLocalDataSource
     private lateinit var repository: PlanRepositoryImpl
 
@@ -122,10 +128,7 @@ internal class BundledPlansTest {
     @Test
     fun `GIVEN every bundled plan WHEN loading each THEN every passage exists in its book`() = runTest {
         // Given
-        val verseCounts = BooksLocalDataSource(FileNameToBookIdMapper(bookMapsProvider))
-            .getBooks()
-            .flatMap { book -> book.chapters.map { chapter -> (book.id to chapter.number) to chapter.verses.size } }
-            .toMap()
+        val verseCounts = getVerseCounts()
 
         // When
         val unknownPassages = getLabeledPassages()
@@ -142,6 +145,28 @@ internal class BundledPlansTest {
     }
 
     @Test
+    fun `GIVEN every bundled plan WHEN loading each THEN schedules every verse but the known gaps`() = runTest {
+        // Given
+        val verseCounts = getVerseCounts()
+
+        // When
+        val unscheduledByChapter = ReadingPlanType.entries.flatMap { type ->
+            val scheduledVerses = getScheduledVerses(
+                type = type,
+                verseCounts = verseCounts,
+            )
+            verseCounts.mapNotNull { (chapter, lastVerse) ->
+                val missingVerses = (1..lastVerse).filterNot { it in scheduledVerses[chapter].orEmpty() }
+                val (bookId, number) = chapter
+                "$type $bookId $number: $missingVerses".takeIf { missingVerses.isNotEmpty() }
+            }
+        }
+
+        // Then
+        assertEquals(knownUnscheduledVerses, unscheduledByChapter.toSet())
+    }
+
+    @Test
     fun `GIVEN a plan already loaded WHEN loading it again THEN reuses the cached weeks`() = runTest {
         // Given
         val first = repository.getPlans(ReadingPlanType.CHRONOLOGICAL)
@@ -152,6 +177,33 @@ internal class BundledPlansTest {
         // Then
         assertSame(first, second)
     }
+
+    private suspend fun getVerseCounts(): Map<Pair<BookId, Int>, Int> =
+        BooksLocalDataSource(FileNameToBookIdMapper(bookMapsProvider))
+            .getBooks()
+            .flatMap { book -> book.chapters.map { chapter -> (book.id to chapter.number) to chapter.verses.size } }
+            .toMap()
+
+    private suspend fun getScheduledVerses(
+        type: ReadingPlanType,
+        verseCounts: Map<Pair<BookId, Int>, Int>,
+    ): Map<Pair<BookId, Int>, Set<Int>> = repository
+        .getPlans(type)
+        .flatMap { week -> week.days.flatMap { it.passages } }
+        .flatMap { passage ->
+            passage.chapters
+                .map { chapter ->
+                    val key = chapter.bookId to chapter.number
+                    key to ((chapter.startVerse ?: 1)..(chapter.endVerse ?: verseCounts.getValue(key)))
+                }.ifEmpty {
+                    verseCounts
+                        .filterKeys { (bookId, _) -> bookId == passage.bookId }
+                        .map { (key, lastVerse) -> key to (1..lastVerse) }
+                }
+        }.groupBy(
+            keySelector = { (key, _) -> key },
+            valueTransform = { (_, verses) -> verses },
+        ).mapValues { (_, ranges) -> ranges.flatten().toSet() }
 
     private suspend fun getLabeledPassages(): List<Pair<String, PassageModel>> = ReadingPlanType.entries
         .flatMap { type ->
