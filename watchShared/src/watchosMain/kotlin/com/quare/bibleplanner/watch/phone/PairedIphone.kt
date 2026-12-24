@@ -20,6 +20,8 @@ internal class PairedIphone {
     private val sessionDelegate = PairedIphoneSessionDelegate()
     private val session = WCSession.defaultSession
 
+    val isReachable: Boolean get() = sessionDelegate.isReachable.value
+
     fun start() {
         session.delegate = sessionDelegate
         session.activateSession()

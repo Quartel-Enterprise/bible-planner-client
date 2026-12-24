@@ -25,9 +25,17 @@ internal class OpenOnIphone(
         )
         return when (answer) {
             is PairedIphoneAnswer.Received -> OpenOnPhoneResult.OPENED
+
             PairedIphoneAnswer.OutOfReach -> OpenOnPhoneResult.PHONE_OUT_OF_REACH
+
             PairedIphoneAnswer.AppMissing -> OpenOnPhoneResult.APP_MISSING
-            PairedIphoneAnswer.Failed -> OpenOnPhoneResult.FAILED
+
+            // Why: an iPhone that left while the watch waited for its answer sends no error.
+            PairedIphoneAnswer.Failed -> if (pairedIphone.isReachable) {
+                OpenOnPhoneResult.FAILED
+            } else {
+                OpenOnPhoneResult.PHONE_OUT_OF_REACH
+            }
         }
     }
 

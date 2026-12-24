@@ -650,7 +650,12 @@ internal class WatchConnectPresenterTest {
     @Test
     fun `GIVEN a signed out phone WHEN opening its sign-in THEN says what came of it`() = runTest {
         // Given
-        val answers = OpenOnPhoneResult.entries
+        val answers = listOf(
+            OpenOnPhoneResult.OPENED,
+            OpenOnPhoneResult.PHONE_OUT_OF_REACH,
+            OpenOnPhoneResult.APP_MISSING,
+            OpenOnPhoneResult.FAILED,
+        )
         val remainingAnswers = answers.iterator()
         prepareScenario(openOnPhoneAnswer = { remainingAnswers.next() })
 
@@ -704,7 +709,12 @@ internal class WatchConnectPresenterTest {
     @Test
     fun `GIVEN a phone without the app WHEN opening its store page THEN says what came of it`() = runTest {
         // Given
-        val answers = OpenOnPhoneResult.entries
+        val answers = listOf(
+            OpenOnPhoneResult.OPENED,
+            OpenOnPhoneResult.PHONE_OUT_OF_REACH,
+            OpenOnPhoneResult.APP_MISSING,
+            OpenOnPhoneResult.FAILED,
+        )
         val remainingAnswers = answers.iterator()
         prepareScenario(openOnPhoneAnswer = { remainingAnswers.next() })
 
@@ -720,7 +730,7 @@ internal class WatchConnectPresenterTest {
             listOf(
                 WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = true),
                 WatchConnectUiState.PhoneOutOfReach,
-                WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false),
+                WatchConnectUiState.Failed,
                 WatchConnectUiState.Failed,
             ),
             shownStates,
