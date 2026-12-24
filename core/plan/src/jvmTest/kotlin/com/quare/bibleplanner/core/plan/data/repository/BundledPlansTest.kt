@@ -24,6 +24,14 @@ import kotlin.test.assertTrue
 
 internal class BundledPlansTest {
     private val bookMapsProvider = BookMapsProvider()
+
+    // Why: a new repeat usually took the place of the passage the day meant; these ones leave nothing unscheduled.
+    private val knownRepeatedChapters = setOf(
+        "CHRONOLOGICAL PSA 71",
+        "CHRONOLOGICAL SECOND_CH 29",
+        "CHRONOLOGICAL SECOND_CH 30",
+        "BOOKS FIRST_JN 1",
+    )
     private lateinit var planLocalDataSource: PlanLocalDataSource
     private lateinit var repository: PlanRepositoryImpl
 
@@ -161,6 +169,24 @@ internal class BundledPlansTest {
     }
 
     @Test
+    fun `GIVEN every bundled plan WHEN loading each THEN repeats no verse but the known chapters`() = runTest {
+        // Given
+        val verseCounts = getVerseCounts()
+
+        // When
+        val repeatedChapters = ReadingPlanType.entries.flatMap { type ->
+            getScheduledVerses(
+                type = type,
+                verseCounts = verseCounts,
+            ).filterValues { verses -> verses.size > verses.toSet().size }
+                .map { (chapter, _) -> "$type ${chapter.first} ${chapter.second}" }
+        }
+
+        // Then
+        assertEquals(knownRepeatedChapters, repeatedChapters.toSet())
+    }
+
+    @Test
     fun `GIVEN a plan already loaded WHEN loading it again THEN reuses the cached weeks`() = runTest {
         // Given
         val first = repository.getPlans(ReadingPlanType.CHRONOLOGICAL)
@@ -181,7 +207,7 @@ internal class BundledPlansTest {
     private suspend fun getScheduledVerses(
         type: ReadingPlanType,
         verseCounts: Map<Pair<BookId, Int>, Int>,
-    ): Map<Pair<BookId, Int>, Set<Int>> = repository
+    ): Map<Pair<BookId, Int>, List<Int>> = repository
         .getPlans(type)
         .flatMap { week -> week.days.flatMap { it.passages } }
         .flatMap { passage ->
@@ -197,7 +223,7 @@ internal class BundledPlansTest {
         }.groupBy(
             keySelector = { (key, _) -> key },
             valueTransform = { (_, verses) -> verses },
-        ).mapValues { (_, ranges) -> ranges.flatten().toSet() }
+        ).mapValues { (_, ranges) -> ranges.flatten() }
 
     private suspend fun getLabeledPassages(): List<Pair<String, PassageModel>> = ReadingPlanType.entries
         .flatMap { type ->
