@@ -6,6 +6,7 @@
     <string name="wear_kicker_caught_up">YOU\'RE UP TO DATE</string>
     <string name="wear_kicker_ahead">YOU\'RE AHEAD</string>
     <string name="wear_overdue">Overdue</string>
+    <string name="wear_ahead">Ahead</string>
     <string name="wear_day_of_total">Day %1$d of %2$d</string>
     <string name="wear_tomorrow_day">Tomorrow · Day %1$d</string>
     <string name="wear_next_day">Next · Day %1$d</string>

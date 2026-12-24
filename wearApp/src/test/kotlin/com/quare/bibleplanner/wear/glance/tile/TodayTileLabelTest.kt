@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 /*
  * Why: the Tile's button has one line and cuts what doesn't fit. On a 192 dp watch it is 52% of the screen wide, less 8 dp
  * on each side (EdgeButton in ProtoLayout Material 3), and a Tile doesn't tell a test that it cut a text.
+ * The user's text size doesn't count: that button draws its text with scalable = false.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

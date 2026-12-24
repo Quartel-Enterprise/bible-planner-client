@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.wear.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,7 +28,6 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.quare.bibleplanner.core.books.util.getReadingLabel
-import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
@@ -33,15 +35,14 @@ import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.IconCompactButton
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
-import com.quare.bibleplanner.wear.component.OverdueBadge
+import com.quare.bibleplanner.wear.component.PlanBadge
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
-import com.quare.bibleplanner.wear.component.compactActionHeight
 import com.quare.bibleplanner.wear.component.trimTapTarget
 
-private const val ONE_LINE_LENGTH = 16
 private const val READING_LINES = 2
-private val dayRowHeight = 24.dp
+private val dayButtonHeight = 24.dp
+private val dayButtonPadding = PaddingValues(horizontal = 6.dp)
 
 @Composable
 internal fun WearTodayScreen(
@@ -88,30 +89,36 @@ private fun TransformingLazyColumnScope.readingItems(
     onEvent: (WatchTodayUiEvent) -> Unit,
 ) {
     // Why: one or the other, since on a small watch both leave the button at the bottom no room for its text.
-    if (state.queuedMarks == null) {
-        item { KickerText(text = stringResource(state.mode.toKickerRes())) }
-    } else {
-        queuedMarksItem(state.queuedMarks)
-    }
+    state.queuedMarks
+        ?.let(this::queuedMarksItem)
+        ?: item { KickerText(text = stringResource(state.mode.toKickerRes())) }
     item { ReadingText(text = state.passages.getReadingLabel()) }
     item {
+        val badgeRes = state.toBadgeRes()
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompactButton(
                 onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
-                modifier = Modifier.trimTapTarget(dayRowHeight),
+                modifier = Modifier.trimTapTarget(dayButtonHeight),
                 colors = ButtonDefaults.childButtonColors(),
+                // Why: with the library's 12 dp on each side, a long badge beside it takes two lines.
+                contentPadding = dayButtonPadding,
             ) {
-                Text(text = state.toDayLabel(LocalResources.current))
+                Text(
+                    text = state.toDayLabel(
+                        resources = LocalResources.current,
+                        hasBadge = badgeRes != null,
+                    ),
+                )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
                 )
             }
-            if (state.mode == PlanMode.Behind) OverdueBadge()
+            badgeRes?.let { res -> PlanBadge(text = stringResource(res)) }
         }
     }
     item {
@@ -120,36 +127,49 @@ private fun TransformingLazyColumnScope.readingItems(
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 text = stringResource(R.string.wear_read),
                 onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
-                modifier = Modifier.trimTapTarget(compactActionHeight),
+                modifier = Modifier.trimTapTarget(),
             )
             IconCompactButton(
                 icon = Icons.Default.Headphones,
                 text = stringResource(R.string.wear_listen),
                 onClick = { onEvent(WatchTodayUiEvent.OnListenClick) },
-                modifier = Modifier.trimTapTarget(compactActionHeight),
+                modifier = Modifier.trimTapTarget(),
             )
         }
     }
 }
 
-// Why: a day can have five passages, and each line more is taken from the button at the bottom. The day lists them all.
+/*
+ * Why: a day can have five passages, and each line more is taken from the button at the bottom. The large type is only for
+ * what fits in one line, measured since the book's name and the text size decide it. The day lists every passage.
+ */
 @Composable
 private fun ReadingText(text: String) {
-    Text(
-        text = text,
-        textAlign = TextAlign.Center,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = READING_LINES,
-        style = if (text.length > ONE_LINE_LENGTH) {
-            MaterialTheme.typography.titleSmall
-        } else {
-            MaterialTheme.typography.titleLarge
-        },
-    )
+    val textMeasurer = rememberTextMeasurer()
+    val largeStyle = MaterialTheme.typography.titleLarge
+    BoxWithConstraints {
+        val largeText = textMeasurer.measure(
+            text = text,
+            style = largeStyle,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = text,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = READING_LINES,
+            style = if (largeText.size.width <= constraints.maxWidth) {
+                largeStyle
+            } else {
+                MaterialTheme.typography.titleSmall
+            },
+        )
+    }
 }
 
 private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.UpToDate) {
-    queuedMarksItem(state.queuedMarks)
+    state.queuedMarks?.let(this::queuedMarksItem)
     item {
         Icon(
             imageVector = Icons.Default.CheckCircle,
@@ -177,7 +197,7 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
 }
 
 private fun TransformingLazyColumnScope.planDoneItems(state: WatchTodayUiState.PlanDone) {
-    queuedMarksItem(state.queuedMarks)
+    state.queuedMarks?.let(this::queuedMarksItem)
     item {
         Icon(
             imageVector = Icons.Default.EmojiEvents,
@@ -196,8 +216,7 @@ private fun TransformingLazyColumnScope.planDoneItems(state: WatchTodayUiState.P
     item { SecondaryText(text = stringResource(R.string.wear_plan_done_note)) }
 }
 
-private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
-    if (queuedMarks == null) return
+private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int) {
     item {
         val offline = stringResource(R.string.wear_offline)
         SecondaryText(

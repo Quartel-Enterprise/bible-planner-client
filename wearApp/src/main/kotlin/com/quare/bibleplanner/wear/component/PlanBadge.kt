@@ -5,16 +5,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import com.quare.bibleplanner.wear.R
 
 @Composable
-internal fun OverdueBadge(modifier: Modifier = Modifier) {
+internal fun PlanBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
-        text = stringResource(R.string.wear_overdue),
+        text = text,
         modifier = modifier
             .border(
                 width = 1.dp,

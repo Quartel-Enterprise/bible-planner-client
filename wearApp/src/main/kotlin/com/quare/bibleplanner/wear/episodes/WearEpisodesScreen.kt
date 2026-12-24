@@ -29,7 +29,6 @@ import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.SecondaryText
-import com.quare.bibleplanner.wear.component.compactActionHeight
 import com.quare.bibleplanner.wear.component.trimTapTarget
 
 // Why: the crown switches the home pages, so nothing here scrolls with it.
@@ -92,7 +91,7 @@ private fun ContinueEpisodeScreen(
         item {
             CompactButton(
                 onClick = { onEvent(WatchEpisodesUiEvent.OnAllEpisodesClick) },
-                modifier = Modifier.trimTapTarget(compactActionHeight),
+                modifier = Modifier.trimTapTarget(),
                 colors = ButtonDefaults.filledTonalButtonColors(),
             ) {
                 Text(text = stringResource(R.string.wear_all_episodes))
