@@ -446,6 +446,68 @@ What only the builds installed from Google Play can prove, since Play signs them
 - An episode playing. When it says it can't be opened, look at App Check first: Firebase has to know the SHA-256 of the
   key Google Play signs with (**Test and release › App integrity**), which it already does for the phone.
 
+## Apple Watch
+
+The watch app (`watchApp` and `watchWidgets` in `iosApp/iosApp.xcodeproj`, see
+[watchos-app.md](architecture/watchos-app.md)) isn't in the App Store yet, and the iPhone app doesn't carry it: nothing in
+`release.yml` or in the `iosApp` target builds it. It reaches people inside the iPhone app's own build, on the same App
+Store listing, with the same version and build number. So the pull request that embeds it puts it in the next iPhone
+release, and **it can only be opened after the first step below**: until then Apple would refuse that release, the iPhone
+app with it.
+
+What is ready: both targets build in Release for a watch, unsigned, with the iPhone app's version and build number, and
+`iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
+[those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
+reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it.
+
+Left to do, in order:
+
+1. The 64-bit slice. Apple only takes a watch app that has it, and supabase-kt doesn't publish it yet: see
+   [The three slices](architecture/watchos-app.md#the-three-slices). Once it does, bump it, `software.quare:connectivity`
+   to 1.4.0 and `software.quare:loadable` to 1.3.0 (the versions pinned today don't publish the slice either), turn
+   `watchosDeviceArm64` on for every build and add `arm64` to `ARCHS[sdk=watchos*]` of both watch targets.
+2. In the Apple Developer account, by an admin of the team:
+   - the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`;
+   - the App Group `group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, which both have: the app writes there what the
+     widgets draw;
+   - their App Store profiles, with `fastlane match appstore`, after adding the two ids to `fastlane/Matchfile`.
+3. In Firebase, for App Check, without which no episode opens:
+   - an Apple app with the watch's bundle id, and its plist in `iosApp/watchApp/GoogleService-Info.plist`, as a secret of
+     its own for the release, like the iPhone's;
+   - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for,
+     as the iPhone does;
+   - the bundle id allowed on the Firebase API key, if the key is restricted;
+   - its app id in `scripts/setup-local-app-check.sh`, so debug builds get a token too.
+4. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
+   team: without a signature neither finds the other.
+5. In a pull request, embed it: a dependency of `iosApp` on `watchApp` and an **Embed Watch Content** phase, and in the
+   `ios build` lane the signing settings and the profiles of the two new ids, and in the `ios-build` job of `release.yml` the
+   step that writes `iosApp/watchApp/GoogleService-Info.plist` from its secret, next to the iPhone's. The iPhone's builds
+   then compile the watch app too, in CI and in the release. In the same pull request:
+   - the release note, for every platform: connecting starts on the watch, but its code can be typed in the Profile of the
+     phone, the web and the Mac;
+   - the watch app, its Smart Stack widget and its complications in `fastlane/metadata/*/description.txt`.
+6. In App Store Connect, add the
+   [Apple Watch screenshots](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) to
+   the version, and give the reviewers an account with Pro, saying that the watch is connected with it from the iPhone.
+   Without an account the app only shows the connect screen.
+7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
+   pre-release puts it there without review and releases nothing to the public
+   ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
+
+What to try on a real watch. Screens were seen on the simulator with sample data, and nothing below was:
+
+- Connecting: with the iPhone app open, closed, signed out and not installed, with the iPhone far away or restarted and
+  still locked; then with a code.
+- "Read on iPhone", at the end of a plan, with the iPhone app closed: its cold start has to answer within 10 seconds.
+- Signing out on the iPhone, and from Connected devices, with the watch app open and closed.
+- Marking a reading in airplane mode, then turning the connection on with the app closed.
+- The Smart Stack widget and each complication: adding them, marking from the Smart Stack, and how they look the next day.
+- Listening to a chapter and to an episode: choosing the headphones, taking them away, with the wrist down until the next
+  one starts, from Now Playing, and the volume on the crown, also after scrolling the player's options.
+- A Pro episode with and without Pro.
+- Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.
+
 ## Mac App Store
 
 The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is the macOS platform of the iOS
