@@ -88,7 +88,9 @@ bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.pl
 shots="$(mktemp -d)"
 trap 'rm -rf "$shots"; xcrun simctl shutdown "$udid" 2> /dev/null || true' EXIT
 
-# Starts the watch so that `minute` (since 1970) reads 9:41 on it.
+# Starts the watch so that `minute` (since 1970) reads 9:41 on it. The app is installed on the first start only: a
+# simulator keeps it across a restart.
+is_installed=false
 boot_for() {
     local offset sign=+
     offset=$(((SHOWN_MINUTE - $1 % 1440 + 2160) % 1440 - 720))
@@ -99,7 +101,10 @@ boot_for() {
     xcrun simctl shutdown "$udid" 2> /dev/null || true
     SIMCTL_CHILD_TZ="$(printf 'GMT%s%02d%02d' "$sign" $((offset / 60)) $((offset % 60)))" xcrun simctl boot "$udid"
     xcrun simctl bootstatus "$udid" > /dev/null
-    xcrun simctl install "$udid" "$APP"
+    if [ "$is_installed" != true ]; then
+        xcrun simctl install "$udid" "$APP"
+        is_installed=true
+    fi
 }
 
 # Opens the app on a screen and waits until it says it drew it: the launch screen is as still as a finished one.
@@ -138,7 +143,8 @@ shoot() {
 }
 
 failed=0
-while IFS=$'\t' read -r tag language locale _; do
+# Why: the table is read on its own descriptor, so no command in the loop that reads its input can eat the next languages.
+while IFS=$'\t' read -r tag language locale _ <&3; do
     wanted "$LOCALES" "$tag" || continue
     left=()
     shelf="$(shelf_of "$tag")"
@@ -148,6 +154,8 @@ while IFS=$'\t' read -r tag language locale _; do
             rm -f "$OUTPUT/$tag/$screen.png"
         fi
     done
+    # Why: a language whose shelf has none of the screens asked for (Spanish has no chapter player) needs no start.
+    [ "${#left[@]}" -gt 0 ] || continue
     mkdir -p "$OUTPUT/$tag"
     for _ in $(seq "$ATTEMPTS"); do
         minute=$((($(date +%s) + LEAD_SECONDS + 59) / 60))
@@ -164,5 +172,5 @@ while IFS=$'\t' read -r tag language locale _; do
         echo "❌ Not captured in $tag: ${left[*]}" >&2
         failed=1
     fi
-done < <(grep -v '^#' "$TABLES/locales.tsv" | grep -v '^$')
+done 3< <(grep -v '^#' "$TABLES/locales.tsv" | grep -v '^$')
 exit "$failed"

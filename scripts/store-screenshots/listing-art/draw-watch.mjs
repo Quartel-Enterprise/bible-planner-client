@@ -27,8 +27,15 @@ export function drawWatch({ tags, captures = SWIFTUI_CAPTURES, art = OUTPUT }) {
     }
     const capture = readFileSync(image.from);
     const size = describePng(capture);
-    if (size.width !== width || size.height !== height) problems.push(`${image.from} is ${size.width}x${size.height}, not ${width}x${height}`);
-    else image.png = stackedWithoutAlpha([capture]);
+    if (size.width !== width || size.height !== height) {
+      problems.push(`${image.from} is ${size.width}x${size.height}, not ${width}x${height}`);
+      continue;
+    }
+    try {
+      image.png = stackedWithoutAlpha([capture]);
+    } catch (error) {
+      problems.push(`${image.from}: ${error.message}`);
+    }
   }
   if (problems.length) throw new Error(`Nothing drawn:\n  ${problems.join("\n  ")}`);
   for (const tag of tags) {

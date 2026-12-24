@@ -6,8 +6,9 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
 
-// Why: the sample reading of the README's image (docs/store-listing-screenshots.md#the-readme-image) is compiled only into
-// the framework of an Xcode Debug build, which passes this, as :shared's seed is.
+// Why: the sample reading of the Apple Watch's App Store screenshots and the README's image
+// (docs/store-listing-screenshots.md#apple-watch-captures) is compiled only into the framework of an Xcode Debug build,
+// which passes this, as :shared's seed is.
 val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 kotlin {
