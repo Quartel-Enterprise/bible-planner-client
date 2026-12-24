@@ -98,7 +98,12 @@ struct WatchHomeView: View {
             WatchListeningScreen(route: listening, onDayComplete: showCompleted, onClose: { close(route) })
         case .episodeList: WatchEpisodeListScreen(onOpenPlayer: { open(.episode($0)) })
         case let .episode(episode):
-            WatchEpisodePlayerScreen(route: episode, onOpenChapter: { open(.chapter($0)) }, onClose: { close(route) })
+            WatchEpisodePlayerScreen(
+                route: episode,
+                isVisible: routes.last == route,
+                onOpenChapter: { open(.chapter($0)) },
+                onClose: { close(route) }
+            )
         case let .chapter(chapter): WatchChapterScreen(route: chapter)
         }
     }

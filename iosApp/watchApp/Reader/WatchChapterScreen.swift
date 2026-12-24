@@ -16,11 +16,7 @@ struct WatchChapterScreen: View {
             if let state = uiState as? WatchChapterUiStateLoaded {
                 WatchChapterTextView(
                     content: state.content,
-                    title: WatchText.text(
-                        "chapter_title",
-                        WatchScreens.shared.getBookName(bookId: state.bookId),
-                        Int(state.chapterNumber)
-                    ),
+                    title: title,
                     details: state.versionId,
                     onRetryClick: { presenter.onEvent(event: WatchChapterUiEventOnRetryClick.shared) }
                 ) {
@@ -28,7 +24,15 @@ struct WatchChapterScreen: View {
                 }
             } else {
                 ProgressView()
+                    .navigationTitle {
+                        Text(title)
+                            .foregroundStyle(.tint)
+                    }
             }
         }
+    }
+
+    private var title: String {
+        WatchText.text("chapter_title", WatchScreens.shared.getBookName(bookId: route.bookId), route.chapterNumber)
     }
 }

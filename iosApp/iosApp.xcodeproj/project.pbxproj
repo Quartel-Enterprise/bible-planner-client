@@ -752,7 +752,8 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
-		};		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
+		};
+		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;

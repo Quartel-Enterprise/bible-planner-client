@@ -7,7 +7,9 @@ struct WatchEpisodePlayerView: View {
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 
     var body: some View {
-        WatchPlayerPage(title: WatchScreens.shared.getBookName(bookId: state.bookId), status: position) { _ in
+        // Read once: the screen is drawn again on every second of the episode.
+        let bookName = WatchScreens.shared.getBookName(bookId: state.bookId)
+        WatchPlayerPage(title: bookName, status: position) { _ in
             Text(state.title)
                 .font(.headline)
             if state.isCaptionShown {
@@ -32,7 +34,7 @@ struct WatchEpisodePlayerView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
         } options: {
-            options
+            options(bookName: bookName)
         }
     }
 
@@ -43,7 +45,7 @@ struct WatchEpisodePlayerView: View {
             ?? WatchText.text("episode_number", number)
     }
 
-    @ViewBuilder private var options: some View {
+    @ViewBuilder private func options(bookName: String) -> some View {
         WatchValueButton(text: WatchText.text("listening_speed"), value: WatchText.speed(state.speed)) {
             onEvent(WatchEpisodePlayerUiEventOnSpeedClick.shared)
         }
@@ -60,13 +62,7 @@ struct WatchEpisodePlayerView: View {
         }
         .buttonBorderShape(.roundedRectangle)
         if let chapterNumber = state.chapterNumber?.intValue {
-            Button(
-                WatchText.text(
-                    "episode_read_chapter",
-                    WatchScreens.shared.getBookName(bookId: state.bookId),
-                    chapterNumber
-                )
-            ) {
+            Button(WatchText.text("episode_read_chapter", bookName, chapterNumber)) {
                 onEvent(WatchEpisodePlayerUiEventOnReadChapterClick.shared)
             }
             .buttonBorderShape(.roundedRectangle)
