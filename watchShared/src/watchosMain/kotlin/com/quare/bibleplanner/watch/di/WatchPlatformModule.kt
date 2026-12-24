@@ -6,9 +6,11 @@ import com.quare.bibleplanner.core.provider.crashlytics.SilentCrashReporter
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.appleLanguageProviderModule
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
+import com.quare.bibleplanner.watch.audio.KeepWatchosAwake
 import com.quare.bibleplanner.watch.audio.WatchosAudioOutput
 import com.quare.bibleplanner.watch.phone.OpenOnIphone
 import com.quare.bibleplanner.watch.phone.PairedIphone
@@ -23,6 +25,7 @@ internal val watchPlatformModule: Module = module {
     includes(appleLanguageProviderModule)
     single { getDatabaseBuilder() }
     singleOf(::WatchosAudioOutput).bind<WatchAudioOutput>()
+    singleOf(::KeepWatchosAwake).bind<KeepWatchAwake>()
     // Why: the watch app links no Firebase Analytics nor Crashlytics, so its events and reports go nowhere.
     single<AnalyticsService> { SilentAnalyticsService }
     single<CrashReporter> { SilentCrashReporter }

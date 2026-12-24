@@ -6,7 +6,7 @@ struct WatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        WatchKoinKt.initializeKoinForWatch()
+        WatchKoinKt.initializeKoinForWatch(appCheckTokenProvider: WatchAppCheck.start())
         WatchGlancePublisher.start()
     }
 

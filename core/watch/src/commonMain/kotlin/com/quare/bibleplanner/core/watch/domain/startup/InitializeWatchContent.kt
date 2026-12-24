@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.watch.startup
+package com.quare.bibleplanner.core.watch.domain.startup
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-internal class InitializeWatchContent(
+// Why: both watches start with it, and each app adds what only it has.
+class InitializeWatchContent(
     private val seedWatchContent: SeedWatchContent,
     private val keepWatchAccount: KeepWatchAccount,
     private val endRevokedWatchSession: EndRevokedWatchSession,

@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 import com.quare.bibleplanner.core.watch.fake.FakeWatchEpisodesObserver
@@ -1353,7 +1354,7 @@ internal class WatchEpisodePlayerPresenterTest {
             assertEquals(listOf(PhoneDestination.PRO), openedDestinations)
             assertEquals(
                 listOf<WatchEpisodePlayerUiAction>(
-                    WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(isOpened = true),
+                    WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(OpenOnPhoneResult.OPENED),
                 ),
                 actions,
             )
@@ -1374,7 +1375,7 @@ internal class WatchEpisodePlayerPresenterTest {
         prepareScenario(
             episodes = genesisEpisodes(isPro = false),
             isProOnServer = false,
-            isPhoneReachable = false,
+            openOnPhoneAnswer = OpenOnPhoneResult.PHONE_OUT_OF_REACH,
         )
         runCurrent()
 
@@ -1385,7 +1386,7 @@ internal class WatchEpisodePlayerPresenterTest {
         // Then
         assertEquals(
             listOf<WatchEpisodePlayerUiAction>(
-                WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(isOpened = false),
+                WatchEpisodePlayerUiAction.ShowOpenOnPhoneResult(OpenOnPhoneResult.PHONE_OUT_OF_REACH),
             ),
             actions,
         )
@@ -1554,7 +1555,7 @@ internal class WatchEpisodePlayerPresenterTest {
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
         isPlayerAnswering: Boolean = true,
-        isPhoneReachable: Boolean = true,
+        openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
         isDispatchedAtOnce: Boolean = false,
     ) {
         observer = FakeWatchEpisodesObserver(episodes)
@@ -1600,7 +1601,7 @@ internal class WatchEpisodePlayerPresenterTest {
             ),
             openOnPhone = { destination ->
                 openedDestinations += destination
-                isPhoneReachable
+                openOnPhoneAnswer
             },
             trackEvent = ::track,
             episodeNumber = episodeNumber,

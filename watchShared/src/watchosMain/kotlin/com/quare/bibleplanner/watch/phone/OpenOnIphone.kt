@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.watch.phone
 
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watchlink.domain.model.PairedAppleWatchMessage
@@ -16,13 +17,26 @@ internal class OpenOnIphone(
 ) : OpenOnPhone {
     private val openTimeout: Duration = 10.seconds
 
-    override suspend fun invoke(destination: PhoneDestination): Boolean {
-        val url = destination.toUrlOrNull() ?: return false
+    override suspend fun invoke(destination: PhoneDestination): OpenOnPhoneResult {
+        val url = destination.toUrlOrNull() ?: return OpenOnPhoneResult.FAILED
         val answer = pairedIphone.fetchAnswer(
             message = mapOf(PairedAppleWatchMessage.URL_KEY to url),
             replyTimeout = openTimeout,
         )
-        return answer is PairedIphoneAnswer.Received
+        return when (answer) {
+            is PairedIphoneAnswer.Received -> OpenOnPhoneResult.OPENED
+
+            PairedIphoneAnswer.OutOfReach -> OpenOnPhoneResult.PHONE_OUT_OF_REACH
+
+            PairedIphoneAnswer.AppMissing -> OpenOnPhoneResult.APP_MISSING
+
+            // Why: an iPhone that left while the watch waited for its answer sends no error.
+            PairedIphoneAnswer.Failed -> if (pairedIphone.isReachable) {
+                OpenOnPhoneResult.FAILED
+            } else {
+                OpenOnPhoneResult.PHONE_OUT_OF_REACH
+            }
+        }
     }
 
     /*

@@ -9,12 +9,16 @@ it: its own session, database and downloads, with the iPhone off or out of reach
 every feature, AdMob and RevenueCat; this one takes only `core` modules. `assertModuleGraph` refuses `:shared`, a feature
 or `:core:provider:{ads,billing,koin}` in it.
 
-Swift starts it with `initializeKoinForWatch()`. Its Koin graph is `watchModules`, a list of its own, plus
+Swift starts it with `initializeKoinForWatch(appCheckTokenProvider:)` (see App Check below). Its Koin graph is `watchModules`, a list of its own, plus
 `watchPlatformModule`, what only the watch binds. The app links no Firebase Analytics nor Crashlytics, so both services
 are the silent ones, and remote config comes from the Supabase proxy, as on the web.
 
-It sends no App Check token yet: `appCheckModule` alone binds the provider that has none. Before the app ships, Swift has
-to give Kotlin the real one, as the iPhone app does, or the functions that enforce it refuse the watch.
+**App Check.** The functions that answer only the genuine app, the episodes' among them, need a Firebase App Check token.
+`WatchAppCheck` gives Kotlin one from DeviceCheck, as the iPhone app does, with `FirebaseCore` and `FirebaseAppCheck` alone. The
+watch is an app of its own in Firebase, by its bundle id, with its own gitignored `iosApp/watchApp/GoogleService-Info.plist`.
+Without that file, as today and on CI, Firebase stays off, no token is sent, and the episodes show "Try again". A Debug build sends the fixed debug token of `local.properties`,
+as the iPhone's does, once that token is registered with the watch's Firebase app too. When that app exists, add its id to
+`scripts/setup-local-app-check.sh`, which downloads the file and registers the token.
 
 `WatchModulesTest` checks on the JVM that every class `watchModules` builds through a constructor finds its
 dependencies. A definition written as a lambda behind an interface is out of its reach, and so is a binding the watch lacks and the
@@ -42,8 +46,13 @@ after the finger scrolls the options (from watchOS 11, which tells when a scroll
 passage have no button, since the watch can't bring the iPhone to the front: they say where the subscription is made.
 Leaving the player doesn't stop it: the system's Now Playing controls it too.
 
-`watchModule` also defines the presenters of screens still to come, the episodes' among them. The pull request that adds
-a screen binds what only it needs, and adds the presenter to the ones `WatchModulesTest` reads.
+A pull request that adds a screen binds what only it needs, and adds its presenter to the ones `WatchModulesTest` reads.
+
+## Episodes
+
+The same player plays the books' episodes, with [Wear OS's rules](wear-app.md#episodes). A locked episode says where the
+subscription is made and has no button. When an episode ends with the wrist down, `KeepWatchosAwake` holds the app running for the
+countdown to the next one.
 
 ## The Xcode targets
 
@@ -81,7 +90,7 @@ SwiftUI and ends it when the screen leaves.
   one that was read, so going back leads to where the reading was opened from. The text and its downloads follow
   [Wear OS's rules](wear-app.md#the-text-of-the-chapters), and so does the font, which here is the iPhone app's own file.
 - **The player** is pushed too, from Today for the day's whole reading or from the reader for one chapter (see
-  [Listening](#listening)).
+  [Listening](#listening)). So are the episodes' list and player, and the passage an episode talks about, which is text only.
 - **Day complete** covers the whole screen for a moment.
 
 The app's text is in `iosApp/watchApp/{en,pt-BR,es}.lproj`, read through the iPhone app's `NativeLocalization`, which picks the

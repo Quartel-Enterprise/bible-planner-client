@@ -6,6 +6,7 @@ import androidx.concurrent.futures.await
 import androidx.core.net.toUri
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchPhoneChannel
@@ -21,12 +22,13 @@ internal class OpenOnWearPhone(
     // Why: each helper starts an executor of its own, so one is kept instead of one per tap.
     private val remoteActivityHelper = RemoteActivityHelper(context)
 
-    override suspend fun invoke(destination: PhoneDestination): Boolean = suspendRunCatching {
+    // Why: Wear OS reports every failure the same way, and it is nearly always a phone that isn't near.
+    override suspend fun invoke(destination: PhoneDestination): OpenOnPhoneResult = suspendRunCatching {
         withTimeoutOrNull(openTimeout) {
             remoteActivityHelper.startRemoteActivity(createIntent(destination)).await()
-            true
-        } ?: false
-    }.getOrDefault(false)
+            OpenOnPhoneResult.OPENED
+        }
+    }.getOrNull() ?: OpenOnPhoneResult.PHONE_OUT_OF_REACH
 
     private fun createIntent(destination: PhoneDestination): Intent = Intent(Intent.ACTION_VIEW)
         .addCategory(Intent.CATEGORY_BROWSABLE)

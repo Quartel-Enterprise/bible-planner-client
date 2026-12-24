@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.model.SettledSession
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledSession
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneApprovalResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
@@ -288,10 +289,19 @@ class WatchConnectPresenter internal constructor(
             params = mapOf(AnalyticsParams.DESTINATION to destination.analyticsValue),
         )
         connectionJob = coroutineScope.launch {
-            connectionState.value = if (openOnPhone(destination)) {
-                openedState
-            } else {
-                WatchConnectUiState.PhoneOutOfReach
+            connectionState.value = when (openOnPhone(destination)) {
+                OpenOnPhoneResult.OPENED -> openedState
+
+                OpenOnPhoneResult.PHONE_OUT_OF_REACH -> WatchConnectUiState.PhoneOutOfReach
+
+                // Why: the store is asked for from the screen that says the app is missing, which would look like no answer.
+                OpenOnPhoneResult.APP_MISSING -> if (destination == PhoneDestination.STORE) {
+                    WatchConnectUiState.Failed
+                } else {
+                    WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false)
+                }
+
+                OpenOnPhoneResult.FAILED -> WatchConnectUiState.Failed
             }
         }
     }
