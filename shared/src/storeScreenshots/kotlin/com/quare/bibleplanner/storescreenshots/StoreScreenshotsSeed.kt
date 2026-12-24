@@ -12,10 +12,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.theme.Theme
-import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
-import com.quare.bibleplanner.core.plan.domain.usecase.SetPlanStartTimeUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
-import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.SetThemeOption
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
@@ -30,14 +27,13 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
-import kotlin.time.Duration.Companion.days
 
 /*
  * Why: the reading the Play plan shot shows (StoreScreenshotsReader.WEEKS_IN): the first 15 weeks and three days of the
- * 16th read, today the 16th week's fourth day. Each day was read on the date after its own, the last one today, so the dates read run on without
- * a gap and the streak message counts the same days as the streak beside it. The language's Bible version is selected, and what the screen shows of Genesis 1-3
- * comes from the fake server (StoreScreenshotsServer) through the app's own code: the reader's verses downloaded, the
- * study generated once, so it is cached and opens by itself. The chat's thread is stored (StoreScreenshotsChat).
+ * 16th read, today the 16th week's fourth day (StoreScreenshotsReading). The language's Bible version is selected, and
+ * what the screen shows of Genesis 1-3 comes from the fake server (StoreScreenshotsServer) through the app's own code:
+ * the reader's verses downloaded, the study generated once, so it is cached and opens by itself. The chat's thread is
+ * stored (StoreScreenshotsChat).
  */
 internal class StoreScreenshotsSeed(
     private val koin: Koin,
@@ -75,13 +71,13 @@ internal class StoreScreenshotsSeed(
         koin.get<SetAppLanguage>()(language)
         koin.get<SetSelectedVersion>()(versionId)
         koin.get<SetThemeOption>()(if (run.isDark) Theme.DARK else Theme.LIGHT)
-        koin.get<PlanRepository>().setSelectedReadingPlan(ReadingPlanType.BOOKS)
         // Why: the Mac's and the web's shots show the app, not the sidebar's invitation to get the phone app.
         koin.get<DismissMobileAppCallout>()()
-        val today = clock.getDeviceTimestamp()
-        val planStart = today - reader.readDays.days.inWholeMilliseconds
-        koin.get<SetPlanStartTimeUseCase>()(SetPlanStartTimeUseCase.Strategy.SpecificTime(planStart))
-        markSampleDaysRead(planStart)
+        StoreScreenshotsReading(
+            koin = koin,
+            clock = clock,
+            reader = reader,
+        ).seed()
         koin.get<UpdateDayNotesUseCase>()(
             weekNumber = SAMPLE_WEEK,
             dayNumber = SAMPLE_DAY,
@@ -192,20 +188,6 @@ internal class StoreScreenshotsSeed(
             .first()
     }
 
-    private suspend fun markSampleDaysRead(planStart: Long) {
-        val updateDayReadStatus = koin.get<UpdateDayReadStatusUseCase>()
-        repeat(reader.readDays) { dayIndex ->
-            clock.pinnedTimestamp = planStart + (dayIndex + 1).days.inWholeMilliseconds
-            updateDayReadStatus(
-                weekNumber = dayIndex / DAYS_PER_WEEK + 1,
-                dayNumber = dayIndex % DAYS_PER_WEEK + 1,
-                isRead = true,
-                readingPlanType = ReadingPlanType.BOOKS,
-            )
-        }
-        clock.pinnedTimestamp = null
-    }
-
     // Why: the Play day shot's note on Genesis 1-3, so the day shows what its notes field is for.
     private fun getSampleNote(language: Language): String = when (language) {
         Language.PORTUGUESE_BRAZIL ->
@@ -222,7 +204,6 @@ internal class StoreScreenshotsSeed(
     }
 
     private companion object {
-        const val DAYS_PER_WEEK = 7
         const val NOTED_VERSE = 3
     }
 }

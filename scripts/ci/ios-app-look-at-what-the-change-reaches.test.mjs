@@ -175,6 +175,12 @@ for (const path of [
   });
 }
 
+for (const folder of ["storeScreenshotsReading", "appleStoreScreenshotsStorage"]) {
+  test(`shared/src/${folder}, which :watchShared compiles too, reaches the watch app`, () => {
+    assert.equal(reach([`shared/src/${folder}/kotlin/Sample.kt`]).watch, "true");
+  });
+}
+
 for (const path of [
   "core/image/src/appleMain/kotlin/PhotoSize.kt",
   "core/model/src/commonMain/kotlin/Verse.kt",
