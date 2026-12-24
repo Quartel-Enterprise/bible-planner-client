@@ -25,8 +25,6 @@ const favicon = pathToFileURL(resolve(import.meta.dirname, '../../shared/icons/b
 const DEVICES = { android: 'android', ios: 'iphone', mac: 'mac', web: 'web', wear: 'wear', watch: 'applewatch' }
 // The watches' screens are dark in either theme.
 const DARK_ONLY = ['wear', 'watch']
-// The Apple Watch, which generate.sh can't capture yet: leaving it out is no warning.
-const NOT_CAPTURED_YET = ['watch']
 
 async function missingDevices(theme) {
   const missing = []
@@ -35,7 +33,7 @@ async function missingDevices(theme) {
     try {
       await access(join(captures, file))
     } catch {
-      if (!NOT_CAPTURED_YET.includes(platform)) console.warn(`No ${file}: the ${platform} device is left out`)
+      console.warn(`No ${file}: the ${platform} device is left out`)
       missing.push(`.${device}`)
     }
   }

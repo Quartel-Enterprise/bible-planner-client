@@ -1,18 +1,12 @@
 package com.quare.bibleplanner.storescreenshots
 
-import androidx.room3.Room
-import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
-import com.quare.bibleplanner.core.datastore.DataStoreFactory
-import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
-import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -20,11 +14,8 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.koin.core.module.Module
-import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSData
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.create
 import platform.Foundation.writeToFile
 
@@ -37,9 +28,6 @@ import platform.Foundation.writeToFile
  * appleStoreScreenshotsOff.
  */
 object StoreScreenshots {
-    private const val DIRECTORY_NAME = "store-screenshots"
-    private const val DATABASE_FILE_NAME = "store-screenshots.db"
-
     private var run: StoreScreenshotsRun? = null
     private var directory: String? = null
     private var media: StoreScreenshotsMedia? = null
@@ -60,7 +48,7 @@ object StoreScreenshots {
             isDark = isDark,
             screen = StoreScreenshotsScreen.fromCode(screenCode),
         )
-        val freshDirectory = createFreshDirectory()
+        val freshDirectory = createFreshStoreScreenshotsDirectory()
         directory = freshDirectory
         media = StoreScreenshotsMedia(
             language = getSampleLanguage(languageTag),
@@ -111,18 +99,7 @@ object StoreScreenshots {
                 run = run,
                 clock = clock,
             ),
-            module {
-                single<RoomDatabase.Builder<AppDatabase>> {
-                    Room
-                        .databaseBuilder<AppDatabase>(name = "$directory/$DATABASE_FILE_NAME")
-                        .setDriver(BundledSQLiteDriver())
-                }
-                single<DataStoreFactory> {
-                    DataStoreFactory { name, _ ->
-                        createCommonDataStore(name) { fileName -> "$directory/$fileName" }
-                    }
-                }
-            },
+            createStoreScreenshotsStorageModule(directory),
         )
     }
 
@@ -142,23 +119,6 @@ object StoreScreenshots {
         }
         check(isWritten) { "Couldn't write $path" }
         return path
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun createFreshDirectory(): String {
-        val directory = NSTemporaryDirectory() + DIRECTORY_NAME
-        val fileManager = NSFileManager.defaultManager
-        fileManager.removeItemAtPath(
-            path = directory,
-            error = null,
-        )
-        fileManager.createDirectoryAtPath(
-            path = directory,
-            withIntermediateDirectories = true,
-            attributes = null,
-            error = null,
-        )
-        return directory
     }
 }
 
