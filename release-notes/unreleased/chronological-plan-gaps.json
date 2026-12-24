@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Added two passages that were missing from the Chronological Order plan, Psalm 135 (week 30, day 6) and Luke 18:15-43 (week 44, day 5, in place of a repeated reading), and if you had already marked those days they may appear as unread until you mark these passages.",
+        "pt": "Incluímos duas passagens que faltavam no plano em ordem cronológica, o Salmo 135 (semana 30, dia 6) e Lucas 18:15-43 (semana 44, dia 5, no lugar de uma leitura repetida) e, se você já tinha marcado esses dias, eles podem aparecer como não lidos até você marcar essas passagens.",
+        "es": "Incluimos dos pasajes que faltaban en el plan en orden cronológico, el Salmo 135 (semana 30, día 6) y Lucas 18:15-43 (semana 44, día 5, en lugar de una lectura repetida) y, si ya habías marcado esos días, pueden aparecer como no leídos hasta que marques esos pasajes."
+      }
+    }
+  ]
+}
