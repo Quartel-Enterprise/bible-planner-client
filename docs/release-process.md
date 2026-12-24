@@ -474,13 +474,14 @@ Left to do, in order:
 3. In Firebase, for App Check, without which no episode opens:
    - an Apple app with the watch's bundle id, and its plist in `iosApp/watchApp/GoogleService-Info.plist`, as a secret of
      its own for the release, like the iPhone's;
-   - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for, as the iPhone does;
+   - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for,
+     as the iPhone does;
    - the bundle id allowed on the Firebase API key, if the key is restricted;
    - its app id in `scripts/setup-local-app-check.sh`, so debug builds get a token too.
 4. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
    team: without a signature neither finds the other.
 5. In a pull request, embed it: a dependency of `iosApp` on `watchApp` and an **Embed Watch Content** phase, and in the
-   `ios build` lane the signing settings and the profiles of the two new ids, and in the `ios` job of `release.yml` the
+   `ios build` lane the signing settings and the profiles of the two new ids, and in the `ios-build` job of `release.yml` the
    step that writes `iosApp/watchApp/GoogleService-Info.plist` from its secret, next to the iPhone's. The iPhone's builds
    then compile the watch app too, in CI and in the release. In the same pull request:
    - the release note, for every platform: connecting starts on the watch, but its code can be typed in the Profile of the
@@ -490,9 +491,9 @@ Left to do, in order:
    [Apple Watch screenshots](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) to
    the version, and give the reviewers an account with Pro, saying that the watch is connected with it from the iPhone.
    Without an account the app only shows the connect screen.
-7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A run
-   with `submit_for_review: false`, or a pre-release, puts it there without review (see
-   [Triggering a release](#triggering-a-release)). Play episode 0.
+7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
+   pre-release puts it there without review and releases nothing to the public
+   ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 
 What to try on a real watch. Screens were seen on the simulator with sample data, and nothing below was:
 
