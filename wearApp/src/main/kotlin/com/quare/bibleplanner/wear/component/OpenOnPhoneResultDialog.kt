@@ -29,7 +29,13 @@ internal fun OpenOnPhoneResultDialog(
             )
         },
     )
-    val failedText = stringResource(R.string.wear_phone_far_title)
+    val failedText = stringResource(
+        when (result) {
+            OpenOnPhoneResult.APP_MISSING -> R.string.wear_phone_app_missing_title
+            OpenOnPhoneResult.FAILED -> R.string.wear_connect_failed_title
+            OpenOnPhoneResult.PHONE_OUT_OF_REACH, OpenOnPhoneResult.OPENED, null -> R.string.wear_phone_far_title
+        },
+    )
     val failedStyle = ConfirmationDialogDefaults.curvedTextStyle
     FailureConfirmationDialog(
         visible = result != null && result != OpenOnPhoneResult.OPENED,

@@ -2,9 +2,9 @@ package com.quare.bibleplanner.watch
 
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
+import com.quare.bibleplanner.core.watch.domain.startup.InitializeWatchContent
 import com.quare.bibleplanner.core.watch.domain.usecase.DownloadUpcomingChapters
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChapters
-import com.quare.bibleplanner.watch.startup.InitializeWatchContent
 import com.quare.bibleplanner.watch.sync.WatchSyncScheduler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull

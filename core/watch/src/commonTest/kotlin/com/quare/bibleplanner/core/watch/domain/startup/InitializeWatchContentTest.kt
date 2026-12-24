@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.watch.startup
+package com.quare.bibleplanner.core.watch.domain.startup
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

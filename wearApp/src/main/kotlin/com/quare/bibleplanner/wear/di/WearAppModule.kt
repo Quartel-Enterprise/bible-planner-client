@@ -23,20 +23,17 @@ import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
 import com.quare.bibleplanner.wear.reader.WearChapterViewModel
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
-import com.quare.bibleplanner.wear.startup.InitializeWearContent
 import com.quare.bibleplanner.wear.sync.ScheduleStaleWearSync
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 internal val wearAppModule: Module = module {
     single { getDatabaseBuilder(androidContext()) }
-    factoryOf(::InitializeWearContent)
     single<RequestPhoneApproval> { RequestWearPhoneApproval(androidContext()) }
     single<OpenOnPhone> { OpenOnWearPhone(androidContext()) }
     single<WatchAudioOutput> { WearAudioOutput(androidContext()) }
