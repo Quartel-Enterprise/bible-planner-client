@@ -28,9 +28,9 @@ function drawnGraphic(tag) {
   return search;
 }
 
-// A PNG's signature and header, all the staging reads of a watch's capture.
+// A PNG's signature, header and closing chunk, all the staging reads of a watch's capture.
 function pngHeader({ width = 456, height = 456, colorType = 2 } = {}) {
-  const png = Buffer.alloc(33);
+  const png = Buffer.alloc(45);
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
   png.writeUInt32BE(13, 8);
   png.write("IHDR", 12, "latin1");
@@ -38,6 +38,7 @@ function pngHeader({ width = 456, height = 456, colorType = 2 } = {}) {
   png.writeUInt32BE(height, 20);
   png[24] = 8;
   png[25] = colorType;
+  png.write("IEND", 37, "latin1");
   return png;
 }
 
@@ -115,6 +116,7 @@ test("stages nothing while a watch's capture is missing or Google Play would ref
   const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
   const captures = drawnWatch("es", { today: null, reader: { width: 400 }, tile: { width: 320, height: 320 }, episodes: { colorType: 6 } });
   writeFileSync(join(captures, "wear", "es", "day_complete.png"), "");
+  writeFileSync(join(captures, "wear", "es", "episode_player.png"), pngHeader().subarray(0, 33));
 
   assert.throws(
     () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es"), search: drawnGraphic("es"), captures, metadata }),
@@ -123,6 +125,7 @@ test("stages nothing while a watch's capture is missing or Google Play would ref
       assert.match(error.message, /es reader\.png is 400x456, not square/);
       assert.match(error.message, /es tile\.png is 320 px a side, not 384 to 3840/);
       assert.match(error.message, /es day_complete\.png is not a readable PNG/);
+      assert.match(error.message, /es episode_player\.png is cut short/);
       assert.match(error.message, /es episodes\.png has an alpha channel/);
       return true;
     },

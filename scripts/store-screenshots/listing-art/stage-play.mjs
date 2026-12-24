@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describePng } from "../png.mjs";
+import { COLOR_RGB, COLOR_RGBA, describePng } from "../png.mjs";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
 import { numbered, OUTPUT, PLAY_CAPTURES, PLAY_DEVICES, UNNARRATED } from "./compose.mjs";
 import { SEARCH_OUTPUT } from "./search-art.mjs";
@@ -26,26 +26,30 @@ export const IMAGE_TYPES = { play_phone: "phoneScreenshots", play_tablet_7: "sev
 const WEAR_SHELF = ["today", "reader", "listening", "day_complete", "episodes", "episode_player", "tile"];
 const WEAR_MIN_SIZE = 384;
 const MAX_SIZE = 3840;
-const COLOR_RGB = 2;
+const RGB_DEPTH = 8;
 
 /** The watch's screens in a language: Spanish has no narrated version to listen to. */
 export function wearShelfOf(tag) {
   return WEAR_SHELF.filter((screen) => screen !== "listening" || !UNNARRATED.includes(tag));
 }
 
-/** What Google Play would refuse in a watch's screenshot, or null: it has to be square, large enough and opaque. */
+/** What Google Play would refuse in a watch's screenshot, or null: whole, square, large enough and 24-bit RGB. */
 export function wearProblemOf(path) {
+  let png;
   let header;
   try {
-    header = describePng(readFileSync(path));
+    png = readFileSync(path);
+    header = describePng(png);
   } catch {
-    // Why: a run that died while writing leaves a file cut short, which has to be named like any other problem.
     return "is not a readable PNG";
   }
-  const { width, height, colorType } = header;
+  // Why: a run that died while writing leaves a file cut short, whose header still reads: only its last chunk tells.
+  if (png.toString("latin1", png.length - 8, png.length - 4) !== "IEND") return "is cut short";
+  const { width, height, depth, colorType } = header;
   if (width !== height) return `is ${width}x${height}, not square`;
   if (width < WEAR_MIN_SIZE || width > MAX_SIZE) return `is ${width} px a side, not ${WEAR_MIN_SIZE} to ${MAX_SIZE}`;
-  return colorType === COLOR_RGB ? null : "has an alpha channel";
+  if (colorType === COLOR_RGB && depth === RGB_DEPTH) return null;
+  return colorType === COLOR_RGBA ? "has an alpha channel" : `is color type ${colorType} at ${depth} bits, not 24-bit RGB`;
 }
 
 /** The screenshots, the watch's among them, and the feature graphic beside them, where `supply` reads each. */
