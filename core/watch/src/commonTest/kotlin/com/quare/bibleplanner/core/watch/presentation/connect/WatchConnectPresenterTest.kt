@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.connect
 
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
 import com.quare.bibleplanner.core.user.domain.model.SettledSession
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneApprovalResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
@@ -647,11 +648,16 @@ internal class WatchConnectPresenterTest {
     }
 
     @Test
-    fun `GIVEN a signed out phone WHEN opening its sign-in THEN says whether the phone got it`() = runTest {
+    fun `GIVEN a signed out phone WHEN opening its sign-in THEN says what came of it`() = runTest {
         // Given
-        val answers = listOf(true, false)
+        val answers = listOf(
+            OpenOnPhoneResult.OPENED,
+            OpenOnPhoneResult.PHONE_OUT_OF_REACH,
+            OpenOnPhoneResult.APP_MISSING,
+            OpenOnPhoneResult.FAILED,
+        )
         val remainingAnswers = answers.iterator()
-        prepareScenario(isOpenedOnPhone = { remainingAnswers.next() })
+        prepareScenario(openOnPhoneAnswer = { remainingAnswers.next() })
 
         // When
         val shownStates = answers.map {
@@ -665,11 +671,13 @@ internal class WatchConnectPresenterTest {
             listOf(
                 WatchConnectUiState.PhoneSignedOut(isOpenedOnPhone = true),
                 WatchConnectUiState.PhoneOutOfReach,
+                WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = false),
+                WatchConnectUiState.Failed,
             ),
             shownStates,
         )
-        assertEquals(listOf(PhoneDestination.LOGIN, PhoneDestination.LOGIN), openedDestinations)
-        assertEquals(listOf(openEvent("login"), openEvent("login")), trackedEvents)
+        assertEquals(answers.map { PhoneDestination.LOGIN }, openedDestinations)
+        assertEquals(answers.map { openEvent("login") }, trackedEvents)
     }
 
     @Test
@@ -699,11 +707,16 @@ internal class WatchConnectPresenterTest {
     }
 
     @Test
-    fun `GIVEN a phone without the app WHEN opening its store page THEN says whether the phone got it`() = runTest {
+    fun `GIVEN a phone without the app WHEN opening its store page THEN says what came of it`() = runTest {
         // Given
-        val answers = listOf(true, false)
+        val answers = listOf(
+            OpenOnPhoneResult.OPENED,
+            OpenOnPhoneResult.PHONE_OUT_OF_REACH,
+            OpenOnPhoneResult.APP_MISSING,
+            OpenOnPhoneResult.FAILED,
+        )
         val remainingAnswers = answers.iterator()
-        prepareScenario(isOpenedOnPhone = { remainingAnswers.next() })
+        prepareScenario(openOnPhoneAnswer = { remainingAnswers.next() })
 
         // When
         val shownStates = answers.map {
@@ -717,11 +730,13 @@ internal class WatchConnectPresenterTest {
             listOf(
                 WatchConnectUiState.PhoneAppMissing(isOpenedOnPhone = true),
                 WatchConnectUiState.PhoneOutOfReach,
+                WatchConnectUiState.Failed,
+                WatchConnectUiState.Failed,
             ),
             shownStates,
         )
-        assertEquals(listOf(PhoneDestination.STORE, PhoneDestination.STORE), openedDestinations)
-        assertEquals(listOf(openEvent("store"), openEvent("store")), trackedEvents)
+        assertEquals(answers.map { PhoneDestination.STORE }, openedDestinations)
+        assertEquals(answers.map { openEvent("store") }, trackedEvents)
     }
 
     @Test
@@ -918,7 +933,7 @@ internal class WatchConnectPresenterTest {
         phoneAnswer: suspend () -> PhoneApprovalResult = { PhoneApprovalResult.APPROVED },
         connection: suspend () -> WatchLinkConnectionResult = { signIn() },
         download: suspend () -> SyncOnceResult = { SyncOnceResult.COMPLETED },
-        isOpenedOnPhone: () -> Boolean = { true },
+        openOnPhoneAnswer: () -> OpenOnPhoneResult = { OpenOnPhoneResult.OPENED },
     ) {
         startedLinks = 0
         cancelledWaits = 0
@@ -947,7 +962,7 @@ internal class WatchConnectPresenterTest {
             },
             openOnPhone = { destination ->
                 openedDestinations += destination
-                isOpenedOnPhone()
+                openOnPhoneAnswer()
             },
             trackEvent = { name, params -> trackedEvents += name to params },
         )

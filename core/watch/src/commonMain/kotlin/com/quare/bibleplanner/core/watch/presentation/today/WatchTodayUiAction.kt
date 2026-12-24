@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.presentation.today
 
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 
 sealed interface WatchTodayUiAction {
     data class OpenDay(
@@ -16,7 +17,7 @@ sealed interface WatchTodayUiAction {
     ) : WatchTodayUiAction
 
     data class ShowOpenOnPhoneResult(
-        val isOpened: Boolean,
+        val result: OpenOnPhoneResult,
     ) : WatchTodayUiAction
 
     data class ShowDayComplete(
