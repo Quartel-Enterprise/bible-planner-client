@@ -23,14 +23,17 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 internal class BundledPlansTest {
+    private val bookMapsProvider = BookMapsProvider()
+    private lateinit var planLocalDataSource: PlanLocalDataSource
     private lateinit var repository: PlanRepositoryImpl
 
     @BeforeTest
     fun setUp() {
+        planLocalDataSource = PlanLocalDataSource(InMemoryPreferencesDataStore())
         repository = PlanRepositoryImpl(
-            planLocalDataSource = PlanLocalDataSource(InMemoryPreferencesDataStore()),
+            planLocalDataSource = planLocalDataSource,
             weekPlanDtoToModelMapper = WeekPlanDtoToModelMapper(
-                bookMapsProvider = BookMapsProvider(),
+                bookMapsProvider = bookMapsProvider,
                 chaptersRangeMapper = ChaptersRangeMapper(),
             ),
             localDateTimeProvider = LocalDateTimeProvider { error("Unexpected call") },
@@ -87,35 +90,55 @@ internal class BundledPlansTest {
     }
 
     @Test
-    fun `GIVEN every bundled plan WHEN loading each THEN no passage ends before it starts`() = runTest {
+    fun `GIVEN every bundled plan WHEN loading each THEN every book name is a known book`() = runTest {
         // When
-        val invertedPassages = getLabeledPassages().filterValues { passage ->
-            passage.hasInvertedChapters() || passage.chapters.any { it.hasInvertedVerses() }
-        }
+        val unknownBookNames = ReadingPlanType.entries
+            .flatMap { type ->
+                planLocalDataSource.getPlans(type).flatMap { week ->
+                    week.days.flatMap { day ->
+                        day.books
+                            .filter { book -> bookMapsProvider.bookMaps.none { book.name in it } }
+                            .map { book -> "$type week ${week.week} day ${day.day}: ${book.name}" }
+                    }
+                }
+            }
 
         // Then
-        assertEquals(emptySet(), invertedPassages.keys)
+        assertEquals(emptyList(), unknownBookNames)
+    }
+
+    @Test
+    fun `GIVEN every bundled plan WHEN loading each THEN no passage ends before it starts`() = runTest {
+        // When
+        val invertedPassages = getLabeledPassages()
+            .filter { (_, passage) ->
+                passage.hasInvertedChapters() || passage.chapters.any { it.hasInvertedVerses() }
+            }.map { (label, _) -> label }
+
+        // Then
+        assertEquals(emptyList(), invertedPassages)
     }
 
     @Test
     fun `GIVEN every bundled plan WHEN loading each THEN every passage exists in its book`() = runTest {
         // Given
-        val verseCounts = BooksLocalDataSource(FileNameToBookIdMapper(BookMapsProvider()))
+        val verseCounts = BooksLocalDataSource(FileNameToBookIdMapper(bookMapsProvider))
             .getBooks()
             .flatMap { book -> book.chapters.map { chapter -> (book.id to chapter.number) to chapter.verses.size } }
             .toMap()
 
         // When
-        val unknownPassages = getLabeledPassages().filterValues { passage ->
-            passage.chapters.any { chapter ->
-                val lastVerse = verseCounts[chapter.bookId to chapter.number] ?: 0
-                val verses = listOf(chapter.startVerse ?: 1, chapter.endVerse ?: lastVerse)
-                verses.any { it !in 1..lastVerse }
-            }
-        }
+        val unknownPassages = getLabeledPassages()
+            .filter { (_, passage) ->
+                passage.chapters.any { chapter ->
+                    val lastVerse = verseCounts[chapter.bookId to chapter.number] ?: 0
+                    val verses = listOf(chapter.startVerse ?: 1, chapter.endVerse ?: lastVerse)
+                    verses.any { it !in 1..lastVerse }
+                }
+            }.map { (label, _) -> label }
 
         // Then
-        assertEquals(emptySet(), unknownPassages.keys)
+        assertEquals(emptyList(), unknownPassages)
     }
 
     @Test
@@ -130,7 +153,7 @@ internal class BundledPlansTest {
         assertSame(first, second)
     }
 
-    private suspend fun getLabeledPassages(): Map<String, PassageModel> = ReadingPlanType.entries
+    private suspend fun getLabeledPassages(): List<Pair<String, PassageModel>> = ReadingPlanType.entries
         .flatMap { type ->
             repository.getPlans(type).flatMap { week ->
                 week.days.flatMap { day ->
@@ -140,7 +163,7 @@ internal class BundledPlansTest {
                     }
                 }
             }
-        }.toMap()
+        }
 
     // Why: chapters out of order map to no chapters, which only a whole book, with no ranges, should have.
     private fun PassageModel.hasInvertedChapters(): Boolean = chapters.isEmpty() && chapterRanges != null

@@ -4,7 +4,7 @@
       "kind": "fixed",
       "platforms": ["all"],
       "text": {
-        "en": "Fixed the reading for week 42, day 3 of the chronological plan: it now shows Luke 9:1-17, and if you had already marked that day it may appear as unread until you mark this passage.",
+        "en": "Fixed the reading for week 42, day 3 of the Chronological Order plan: it now shows Luke 9:1-17, and if you had already marked that day it may appear as unread until you mark this passage.",
         "pt": "Corrigimos a leitura da semana 42, dia 3, do plano em ordem cronológica: agora ela mostra Lucas 9:1-17 e, se você já tinha marcado esse dia, ele pode aparecer como não lido até você marcar essa passagem.",
         "es": "Corregimos la lectura de la semana 42, día 3, del plan en orden cronológico: ahora muestra Lucas 9:1-17 y, si ya habías marcado ese día, puede aparecer como no leído hasta que marques ese pasaje."
       }
