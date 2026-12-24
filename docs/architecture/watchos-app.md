@@ -171,16 +171,16 @@ plugins {
 | `watchosDeviceArm64` | arm64 | Series 9, Ultra 2 and later, from watchOS 26 |
 
 **The app can't go to the App Store yet.** Since April 2026 Apple only takes a watch app that includes
-[64-bit support](https://developer.apple.com/news/?id=zt8rydnt), which is `watchosDeviceArm64`. supabase-kt 3.9.0,
-`software.quare:connectivity` 1.3.0 and `software.quare:loadable` 1.2.0 don't publish it, so that target is off unless the
-build asks for it:
+[64-bit support](https://developer.apple.com/news/?id=zt8rydnt), which is `watchosDeviceArm64`. supabase-kt doesn't
+publish it yet; `software.quare:connectivity` does from 1.4.0 and `software.quare:loadable` from 1.3.0. That target is
+off unless the build asks for it:
 
 ```bash
 ./gradlew :watchShared:linkReleaseFrameworkWatchosDeviceArm64 -PwatchosDeviceArm64
 ```
 
-Today it fails resolving those libraries. Once they publish the target
-([supabase-kt's request](https://github.com/supabase/supabase-kt/issues/1471)), remove the property from
+Today it fails resolving those libraries. Once supabase-kt publishes the target
+([the request](https://github.com/supabase/supabase-kt/issues/1471)), bump the three and remove the property from
 `WatchosTargets.kt` in `build-logic`.
 
 [Apple Watch](../release-process.md#apple-watch) has every step left before the first release, and what to try on a real watch.

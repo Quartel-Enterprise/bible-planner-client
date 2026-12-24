@@ -462,8 +462,8 @@ reason there. The data the watch collects is the iPhone's, without ads, so the l
 
 Left to do, in order:
 
-1. The 64-bit slice. Apple only takes a watch app that has it, and three libraries don't publish it yet: see
-   [The three slices](architecture/watchos-app.md#the-three-slices). Once they do, turn `watchosDeviceArm64` on for
+1. The 64-bit slice. Apple only takes a watch app that has it, and supabase-kt doesn't publish it yet: see
+   [The three slices](architecture/watchos-app.md#the-three-slices). Once it does, turn `watchosDeviceArm64` on for
    every build and add `arm64` to `ARCHS[sdk=watchos*]` of both watch targets.
 2. In the Apple Developer account, by an admin of the team:
    - the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`;
