@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +35,10 @@ import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.OverdueBadge
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
+import com.quare.bibleplanner.wear.component.compactActionHeight
+import com.quare.bibleplanner.wear.component.trimTapTarget
+
+private val dayRowHeight = 24.dp
 
 @Composable
 internal fun WearTodayScreen(
@@ -46,7 +49,7 @@ internal fun WearTodayScreen(
         WatchTodayUiState.Loading -> LoadingScreen()
 
         is WatchTodayUiState.Reading -> EdgeButtonScreen(
-            buttonText = stringResource(R.string.wear_mark_as_read),
+            buttonText = stringResource(R.string.wear_mark_as_read_short),
             buttonColors = ButtonDefaults.buttonColors(),
             isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnMarkAsReadClick) },
@@ -97,6 +100,7 @@ private fun TransformingLazyColumnScope.readingItems(
         ) {
             CompactButton(
                 onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
+                modifier = Modifier.trimTapTarget(dayRowHeight),
                 colors = ButtonDefaults.childButtonColors(),
             ) {
                 Text(text = state.toDayLabel(LocalResources.current))
@@ -110,16 +114,18 @@ private fun TransformingLazyColumnScope.readingItems(
         }
     }
     item {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             IconCompactButton(
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 text = stringResource(R.string.wear_read),
                 onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
+                modifier = Modifier.trimTapTarget(compactActionHeight),
             )
             IconCompactButton(
                 icon = Icons.Default.Headphones,
                 text = stringResource(R.string.wear_listen),
                 onClick = { onEvent(WatchTodayUiEvent.OnListenClick) },
+                modifier = Modifier.trimTapTarget(compactActionHeight),
             )
         }
     }
@@ -176,8 +182,10 @@ private fun TransformingLazyColumnScope.queuedMarksItem(queuedMarks: Int?) {
             text = if (queuedMarks == 0) {
                 offline
             } else {
-                "$offline · ${pluralStringResource(R.plurals.wear_queued_marks, queuedMarks, queuedMarks)}"
+                "$offline · ${stringResource(R.string.wear_queued_marks, queuedMarks)}"
             },
+            // Why: the first line of the screen, where a round watch is at its narrowest.
+            style = MaterialTheme.typography.bodyExtraSmall,
         )
     }
 }

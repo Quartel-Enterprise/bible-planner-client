@@ -10,6 +10,7 @@
     <string name="wear_tomorrow_day">Tomorrow · Day %1$d</string>
     <string name="wear_next_day">Next · Day %1$d</string>
     <string name="wear_mark_as_read">Mark as read</string>
+    <string name="wear_mark_as_read_short">Mark read</string>
     <string name="wear_offline">Offline</string>
     <string name="wear_plan_done_title">Plan complete!</string>
     <string name="wear_plan_done_days">%1$d of %2$d days</string>
@@ -22,10 +23,7 @@
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
     </plurals>
-    <plurals name="wear_queued_marks">
-        <item quantity="one">%1$d mark in the queue</item>
-        <item quantity="other">%1$d marks in the queue</item>
-    </plurals>
+    <string name="wear_queued_marks">%1$d queued</string>
     <string name="wear_day_title">Day %1$d</string>
     <string name="wear_plan_progress">Plan progress</string>
     <string name="wear_updated_at">Updated at %1$s</string>

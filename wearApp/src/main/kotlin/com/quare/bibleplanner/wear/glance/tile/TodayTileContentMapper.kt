@@ -32,7 +32,8 @@ private fun WatchTodayUiState.toTileContent(resources: Resources): TodayTileCont
         } else {
             listOf(toDayLabel(resources)) + resources.toStreak(streakDays)
         },
-        buttonText = resources.getString(R.string.wear_mark_as_read),
+        // Why: the Tile's button has one line, about 84 dp of it on a small watch.
+        buttonText = resources.getString(R.string.wear_mark_as_read_short),
         isMainAction = true,
         dayToMark = day,
     )
