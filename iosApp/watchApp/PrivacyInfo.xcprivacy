@@ -6,7 +6,8 @@
 	<false/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- The app's own settings: whether a sync is still owed, and the session. -->
+		<!-- The app's own settings: whether a sync is still owed, and the session. The shared code also reads the
+		     languages the system lists for the app (AppleLanguages), to pick the books' language. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

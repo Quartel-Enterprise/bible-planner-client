@@ -179,7 +179,8 @@ off unless the build asks for it:
 ./gradlew :watchShared:linkReleaseFrameworkWatchosDeviceArm64 -PwatchosDeviceArm64
 ```
 
-Today it fails resolving those libraries. Once supabase-kt publishes the target
+Today it fails resolving those libraries: the versions pinned in `gradle/libs.versions.toml` predate the target. Once
+supabase-kt publishes the target
 ([the request](https://github.com/supabase/supabase-kt/issues/1471)), bump the three and remove the property from
 `WatchosTargets.kt` in `build-logic`.
 
