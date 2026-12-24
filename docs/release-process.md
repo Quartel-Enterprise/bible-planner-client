@@ -496,7 +496,8 @@ Left to do, in order:
      iPhone's.
 6. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
-   before the release, which submits with the previous version's when none were sent. In App Store Connect, give the
+   before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
+   the watch's are missing. In App Store Connect, give the
    reviewers an account with Pro, saying that the watch is connected with it from the iPhone. Without an account the app
    only shows the connect screen.
 7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A

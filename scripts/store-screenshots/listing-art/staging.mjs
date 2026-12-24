@@ -2,7 +2,7 @@
 // replacing the staged folders with it.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { storyOf } from "./compose.mjs";
+import { BARE_DEVICES, storyOf } from "./compose.mjs";
 
 /**
  * The copies that stage the art of `devices` in `locales`, each language under every store locale `storeLocalesOf`
@@ -32,7 +32,7 @@ export function planStaging({ locales, devices, art, storeLocalesOf, targetOf, f
       }
       const missing = expected.filter((name) => !found.includes(name));
       const unknown = found.filter((name) => !expected.includes(name));
-      if (missing.length) problems.push(`${device} ${locale.tag} lacks ${missing.join(", ")}: run compose.mjs`);
+      if (missing.length) problems.push(`${device} ${locale.tag} lacks ${missing.join(", ")}: run ${BARE_DEVICES[device] ? "draw-watch.mjs" : "compose.mjs"}`);
       if (unknown.length) problems.push(`${device} ${locale.tag} has ${unknown.join(", ")}, which no shelf shows`);
       for (const name of expected) {
         for (const storeLocale of storeLocales) copies.push({ from: join(folder, name), to: targetOf(storeLocale, device, name) });

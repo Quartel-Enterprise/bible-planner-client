@@ -42,6 +42,13 @@ shelf_of() {
         shelf "$TABLES/listing-art/compose.mjs" "$1"
 }
 
+every_tag="$(grep -v '^#' "$TABLES/locales.tsv" | cut -f1 | xargs)"
+for tag in ${LOCALES//,/ }; do
+    if [[ " $every_tag " != *" $tag "* ]]; then
+        echo "❌ STORE_SCREENSHOTS_LOCALES names $tag, which is none of: $every_tag" >&2
+        exit 1
+    fi
+done
 every_screen="$(shelf_of en-US)"
 for screen in ${SCREENS//,/ }; do
     if [[ " $every_screen " != *" $screen "* ]]; then
@@ -61,11 +68,15 @@ if [ -z "$udid" ]; then
         echo "❌ No installed watchOS simulator runtime takes the $DEVICE: add one in Xcode › Settings › Components" >&2
         exit 1
     fi
-    udid="$(xcrun simctl create "$NAME" "$DEVICE" "$runtime")"
+    # Why: named only once it is set up, or the next run would take one left halfway for ready.
+    udid="$(xcrun simctl create "$NAME (setting up)" "$DEVICE" "$runtime")"
+    trap 'xcrun simctl delete "$udid"' EXIT
     # Why: the system's clock follows the watch's own region, not the app's: "9:41" and not "09:41".
     xcrun simctl bootstatus "$udid" -b > /dev/null
     xcrun simctl spawn "$udid" defaults write -g AppleLocale -string en_US
     xcrun simctl shutdown "$udid"
+    xcrun simctl rename "$udid" "$NAME"
+    trap - EXIT
 fi
 
 # Why: a Debug build, the only one whose framework has the sample reading.
@@ -112,11 +123,14 @@ shoot() {
     while [ $(($(date +%s) / 60)) -lt "$minute" ]; do sleep 0.5; done
     while :; do
         sleep 1
-        xcrun simctl io "$udid" screenshot --mask=ignored "$shots/shot.png" > /dev/null 2>&1
+        if ! xcrun simctl io "$udid" screenshot --mask=ignored "$shots/shot.png" > /dev/null 2> "$shots/error.txt"; then
+            cat "$shots/error.txt" >&2
+            return 1
+        fi
         [ $(($(date +%s) / 60)) -eq "$minute" ] || return 1
         if [ -n "$previous" ] && cmp -s "$shots/shot.png" "$previous"; then
             mv "$shots/shot.png" "$file"
-            return 0
+            return
         fi
         previous="$shots/previous.png"
         mv "$shots/shot.png" "$previous"

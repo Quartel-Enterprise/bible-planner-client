@@ -257,8 +257,8 @@ two-pane layouts a 1440-point window gets.
 ## Apple Watch captures
 
 `capture-watch.sh` photographs the Apple Watch app's screens on a watchOS simulator, one PNG per language of `locales.tsv`
-and screen, into `build/outputs/swiftui-screenshot-captures/watch/<tag>/<screen>.png`. It needs a Mac with Xcode, `jq` and
-a watchOS simulator runtime, and takes about two minutes a language:
+and screen, into `build/outputs/swiftui-screenshot-captures/watch/<tag>/<screen>.png`. It needs a Mac with Xcode, Node,
+`jq` and a watchOS simulator runtime, and takes about two minutes a language:
 
 ```bash
 ART_DEVICES=apple_watch ./scripts/heavy-check.sh ./scripts/store-screenshots/listing-art/frame-app-store.sh   # capture and draw them
@@ -480,10 +480,10 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   English. Its day comes from the app's own plan, after the same 108 days read as in the seed (`StoreScreenshotsReader`).
   Dark only, as the watch is, into `wear-dark.png`. Any machine, with `androidApp/google-services.json`
   ([Getting started](getting-started.md)), which building the watch app takes.
-- **Apple Watch**: the Today of the [Apple Watch captures](#apple-watch-captures), in English. `WatchStoreScreenshots` (`:watchShared`) then starts it with no account and no network, on
-  a database of its own, and seeds the plan and the days read with the other devices' own code
-  (`shared/src/storeScreenshotsReading`). Dark only, into `watch-dark.png`. Needs a Mac with Xcode, `jq` and a
-  watchOS simulator runtime.
+- **Apple Watch**: the Today of the [Apple Watch captures](#apple-watch-captures), in English. `WatchStoreScreenshots`
+  (`:watchShared`) starts the app with no account and no network, on a database of its own, and seeds the plan and the
+  days read with the other devices' own code (`shared/src/storeScreenshotsReading`). Dark only, into `watch-dark.png`.
+  Needs a Mac with Xcode, Node, `jq` and a watchOS simulator runtime.
 
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
 photographs it at 1280x680, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
