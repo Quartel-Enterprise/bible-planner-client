@@ -211,10 +211,10 @@ internal class EpisodeDownloadFileStoreImpl(
         }
     }
 
-    // Why: a relative path from a timeline must never climb out of the downloads folder.
+    // Why: a relative path from a timeline must never climb out of the downloads folder, even through a \ on Windows.
     private fun toPath(relativePath: String): Path {
         val segments = relativePath
-            .split('/')
+            .split(URL_SEPARATOR, SystemPathSeparator)
             .filter { segment -> segment.isNotEmpty() && segment != CURRENT_DIRECTORY }
         require(PARENT_DIRECTORY !in segments) { "The episode path $relativePath leaves its folder" }
         return Path(requireRoot(), *segments.toTypedArray())
