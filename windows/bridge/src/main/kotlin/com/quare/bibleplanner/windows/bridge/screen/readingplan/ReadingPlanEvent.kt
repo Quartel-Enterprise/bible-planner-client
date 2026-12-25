@@ -35,6 +35,10 @@ internal sealed interface ReadingPlanEvent {
     data object ToggleCompleted : ReadingPlanEvent
 
     @Serializable
+    @SerialName("skipToToday")
+    data object SkipToToday : ReadingPlanEvent
+
+    @Serializable
     @SerialName("scrollToWeekCompleted")
     data object ScrollToWeekCompleted : ReadingPlanEvent
 

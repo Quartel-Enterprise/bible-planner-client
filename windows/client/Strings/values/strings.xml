@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="windows_plan_order">Plan order</string>
+    <string name="windows_bridge_stopped_title">Bible Planner stopped responding</string>
+    <string name="windows_bridge_stopped_message">Your progress is saved on this PC. Try opening it again.</string>
+    <string name="windows_try_again">Try again</string>
+    <string name="windows_loading">Loading</string>
+</resources>

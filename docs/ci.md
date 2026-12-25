@@ -117,8 +117,8 @@ was a 429 or a 5xx.
 
 ### Concurrency on main
 
-The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app` and
-`web`) each have one `concurrency` group per ref, which cancels a run in
+The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app`, `web`
+and `windows`) each have one `concurrency` group per ref, which cancels a run in
 progress only on a pull request (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`).
 `ui-tests` also runs from `schedule` and `workflow_dispatch`, so it cancels on
 any ref but `main` (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`), and group a run
@@ -547,11 +547,11 @@ time. Now the review fixes what it found, and the checks wait for it:
   under the fix commit, so they open no thread, and only the others as inline comments. Without a
   push, every finding is an inline comment, as before.
 - **The checks wait.** `build-and-test`, `static-analysis`,
-  `module-graph`, `ios-app` and `web` start with a `review-gate` job, the reusable
+  `module-graph`, `ios-app`, `web` and `windows` start with a `review-gate` job, the reusable
   `review-gate.yml`. On the commit a pull request opened with, or a draft was marked ready for review
   on (those workflows add `ready_for_review` to their `pull_request` types for it), and on the
   review's fix commit (a push by `claude[bot]`), it waits for the `ai-review` run of the reviewed
-  commit to end, checking once a minute: five workflows wait on the same review with
+  commit to end, checking once a minute: six workflows wait on the same review with
   `GITHUB_TOKEN`'s 1,000 requests an hour. On a draft marked ready, only a review run the same event created counts, since the commit
   may already have a skipped or completed one. When the pull request's head moved meanwhile (the fix
   commit), it skips the other jobs: that push started them again on the new commit, and cancels this
@@ -622,7 +622,7 @@ bypass, so this applies to admins too.
 
 The slow tests stay out of every pull request's checks, as in Blitz Split: a pull request runs the
 unit tests, the ViewModel tests, the coverage rules, lint and the builds (`build-and-test`,
-`static-analysis`, `duplication`, `module-graph`, `translations`, `ios-app` and `web`). The
+`static-analysis`, `duplication`, `module-graph`, `translations`, `ios-app`, `web` and `windows`). The
 [UI tests](#ui-tests) (with the end-to-end flows) and the screenshot tests (since removed)
 took the longest of any check, the emulator and the iOS simulator failed most often for reasons
 that had nothing to do with the change (a corrupt SDK download, a lost runner, no macOS runner at
@@ -922,6 +922,13 @@ domain's root. The app never changes the URL, so it needs no rewrite of other pa
 is named `react` like `web.yml`'s, since the Gradle cache is keyed by the job id: it restores that
 job's entry on `main`, which holds the same js targets, and reads `GRADLE_CACHE_READ_ONLY` so it
 never writes over it.
+
+## Windows app
+
+`windows.yml` runs on `windows-latest` when the Windows app, the shared code or the Android texts it reads change. It
+tests the bridge and the modules whose JVM code depends on how Windows names files, collects the bridge's jars, tests the
+C# client library and builds the app. It opens no window: a runner has no one to look at it. See
+[The Windows app](architecture/windows-app.md).
 
 ## Release notes check
 

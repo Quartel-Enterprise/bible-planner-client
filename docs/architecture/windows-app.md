@@ -1,8 +1,44 @@
 ## The Windows app
 
-A WinUI 3 app in C# (not built yet) draws the screens. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
+A WinUI 3 app in C# draws the screens: the reading plan for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
 a JVM process the app starts, `:windows:bridge`. Why this way, and the options left out, are in
 [the native UI migration](native-ui-migration.md#the-windows-app).
+
+### The projects
+
+| Folder | What it is |
+| --- | --- |
+| `windows/app` | The WinUI 3 app: windows, pages and nothing a test could check without one |
+| `windows/client` | What the app shows and says, with no UI: the bridge's client, the screens' models and the texts |
+| `windows/client.tests` | Its tests, on xUnit |
+| `windows/bridge` | The JVM process, a Gradle module |
+| `windows/contract` | The JSON the Kotlin and the C# tests both read, so the two sides can't disagree about a name |
+
+The texts are Android's `strings.xml` files, linked into `windows/client`, so each one is written and translated once. A
+screen links its feature's file in `BiblePlanner.Client.csproj`. Texts only Windows has go in `windows/client/Strings`, in
+the same format, which `scripts/check_translations.py` checks too.
+
+A model updates the rows it already has instead of making new ones, so a marked day keeps the scroll position and the
+focus. In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
+`{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
+
+### Build and run
+
+On Windows, with JDK 21 (`JAVA_HOME` set) and the .NET 11 SDK:
+
+```powershell
+.\gradlew.bat :windows:bridge:bridgeRuntime
+```
+
+```powershell
+cd windows
+dotnet run --project app/BiblePlanner.App.csproj -p:Platform=x64
+```
+
+`dotnet test --project client.tests/BiblePlanner.Client.Tests.csproj`, from `windows`, runs the client's tests. The
+app keeps its data in `%APPDATA%\com.quare.bibleplanner` and the bridge's log in
+`%LOCALAPPDATA%\com.quare.bibleplanner\Logs\bridge.log`. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
+in physical pixels) keeps the window inside that area and opens it without taking the focus.
 
 ### The bridge
 
@@ -34,7 +70,7 @@ survive it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
    and a mapper for each. Enums cross by their Kotlin name and dates in ISO format.
 2. Add a `create<Name>Screen` to `di/` that builds a `ViewModelBridgeScreen` on a `ViewModelHolder`, and register it by name
    in `Main.kt`. Behavior goes in the mappers: coverage skips `di`.
-3. Pin the JSON in a test: the C# side reads those names, and nothing else checks that both sides agree.
+3. Add the state's and the events' JSON to `windows/contract`, and a test on each side that reads it.
 
 ### Starting fast
 
@@ -55,4 +91,6 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. Navigation, sign-in and the other screens aren't in the bridge either.
+`-Dbibleplanner.debug` says. Navigation, sign-in and the other screens aren't in the bridge either, so the
+Plans screen has no button that opens the reader or a day, and no options menu. The app follows the theme but not the
+app's medium and high contrast settings; Windows' own contrast themes work.

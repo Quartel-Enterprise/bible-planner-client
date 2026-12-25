@@ -12,6 +12,7 @@ import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
+import com.quare.bibleplanner.windows.bridge.di.createAppScreen
 import com.quare.bibleplanner.windows.bridge.di.createReadingPlanScreen
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
@@ -73,6 +74,12 @@ private fun runBridge() {
         val appHolder = ViewModelHolder(AppViewModel::class) { koin.get() }
         val session = BridgeSession(
             screenFactories = mapOf(
+                "app" to {
+                    createAppScreen(
+                        koin = koin,
+                        json = json,
+                    )
+                },
                 "readingPlan" to {
                     createReadingPlanScreen(
                         koin = koin,

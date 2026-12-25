@@ -17,6 +17,8 @@ internal class ReadingPlanEventMapper {
 
         ReadingPlanEvent.ToggleCompleted -> ReadingPlanUiEvent.OnToggleCompletedExpanded
 
+        ReadingPlanEvent.SkipToToday -> ReadingPlanUiEvent.OnSkipToTodayClick
+
         ReadingPlanEvent.ScrollToWeekCompleted -> ReadingPlanUiEvent.OnScrollToWeekCompleted
 
         ReadingPlanEvent.FlashCompleted -> ReadingPlanUiEvent.OnFlashCompleted

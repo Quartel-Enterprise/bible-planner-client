@@ -1,0 +1,81 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace BiblePlanner.Client.Localization;
+
+/// <summary>The app's texts in one language, read from the Android string files linked into this assembly.</summary>
+public sealed partial class AppStrings
+{
+    private const string DefaultFolder = "values";
+    private readonly Dictionary<string, string> _texts = [];
+    private readonly Dictionary<string, Dictionary<string, string>> _plurals = [];
+
+    /// <param name="locale">"en", "pt-BR" or "es", as the shared code names the app's language.</param>
+    public AppStrings(string locale)
+    {
+        Culture = CultureInfo.GetCultureInfo(locale);
+        var folder = locale switch
+        {
+            "pt-BR" => "values-pt-rBR",
+            "es" => "values-es",
+            _ => DefaultFolder,
+        };
+        // English first, so a text left untranslated on purpose is still there.
+        Load(DefaultFolder);
+        if (folder != DefaultFolder) Load(folder);
+    }
+
+    public CultureInfo Culture { get; }
+
+    public string Get(string name, params object[] arguments) =>
+        _texts.TryGetValue(name, out var text)
+            ? Format(text, arguments)
+            : throw new KeyNotFoundException($"There is no text {name}");
+
+    public string? GetOrNull(string name) => _texts.GetValueOrDefault(name);
+
+    /// <summary>The count is also the text's first argument, as in every plural of the app.</summary>
+    public string GetPlural(string name, int count)
+    {
+        var forms = _plurals[name];
+        // The three languages have the same two forms, and Portuguese takes "one" for zero too.
+        var isOne = count == 1 || (count == 0 && Culture.TwoLetterISOLanguageName == "pt");
+        return Format(isOne ? forms["one"] : forms["other"], [count]);
+    }
+
+    private string Format(string text, object[] arguments) => arguments.Length == 0
+        ? text
+        : Placeholder().Replace(text, match => Convert.ToString(
+            arguments[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) - 1], Culture) ?? "");
+
+    private void Load(string folder)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var names = assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith("/" + folder, StringComparison.Ordinal));
+        foreach (var name in names)
+        {
+            using var stream = assembly.GetManifestResourceStream(name)!;
+            var resources = XDocument.Load(stream).Root!;
+            foreach (var text in resources.Elements("string")) _texts[NameOf(text)] = Unescape(text.Value);
+            foreach (var plural in resources.Elements("plurals"))
+            {
+                _plurals[NameOf(plural)] = plural.Elements("item").ToDictionary(
+                    item => item.Attribute("quantity")!.Value,
+                    item => Unescape(item.Value));
+            }
+        }
+    }
+
+    private static string NameOf(XElement element) => element.Attribute("name")!.Value;
+
+    private static string Unescape(string text) => text
+        .Replace("\\'", "'", StringComparison.Ordinal)
+        .Replace("\\\"", "\"", StringComparison.Ordinal)
+        .Replace("\\n", "\n", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"%(\d+)\$[ds]")]
+    private static partial Regex Placeholder();
+}

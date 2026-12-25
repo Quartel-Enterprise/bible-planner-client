@@ -11,6 +11,7 @@ internal data class DayState(
     val isToday: Boolean,
     val isOverdue: Boolean,
     val isActive: Boolean,
+    val isAccented: Boolean,
     val shouldShowYear: Boolean,
     val plannedReadDate: String?,
     val passages: List<PassageState>,

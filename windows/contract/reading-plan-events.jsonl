@@ -1,0 +1,9 @@
+{"type":"selectPlan","plan":"BOOKS"}
+{"type":"selectPlan","plan":"CHRONOLOGICAL"}
+{"type":"toggleWeek","weekNumber":3}
+{"type":"toggleDayRead","weekNumber":1,"dayNumber":2}
+{"type":"toggleUpcoming"}
+{"type":"toggleCompleted"}
+{"type":"skipToToday"}
+{"type":"scrollToWeekCompleted"}
+{"type":"flashCompleted"}

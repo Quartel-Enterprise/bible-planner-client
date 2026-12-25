@@ -1,0 +1,10 @@
+[*.cs]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_sort_system_directives_first = true
+
+[*.{xaml,csproj,props,slnx}]
+indent_style = space
+indent_size = 2

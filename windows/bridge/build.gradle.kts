@@ -27,6 +27,13 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+// Why: the JSON both sides of the bridge are tested against, the C# app's tests included.
+tasks.test {
+    val contract = layout.projectDirectory.dir("../contract")
+    inputs.dir(contract)
+    systemProperty("bridge.contract", contract.asFile.path)
+}
+
 /*
  * Why: the modules keep unique jar names here, since :core:chapter_study and :feature:chapter_study both build
  * chapter_study-jvm.jar, and only jars (never class folders) can be in the class data archive that halves the start.

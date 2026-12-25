@@ -54,6 +54,7 @@ internal class ReadingPlanStateMapper {
         isToday = dayPlan.day.isToday,
         isOverdue = dayPlan.isOverdue,
         isActive = dayPlan.isActive,
+        isAccented = dayPlan.isAccented,
         shouldShowYear = dayPlan.shouldShowYear,
         plannedReadDate = dayPlan.day.plannedReadDate?.toString(),
         passages = dayPlan.day.passages.map(::mapPassage),
@@ -78,5 +79,8 @@ internal class ReadingPlanStateMapper {
     private fun mapDayRef(day: PlanDayRef): PlanDayRefState = PlanDayRefState(
         weekNumber = day.weekNumber,
         dayNumber = day.dayNumber,
+        globalIndex = day.globalIndex,
+        passages = day.passages.map(::mapPassage),
+        plannedReadDate = day.plannedReadDate?.toString(),
     )
 }

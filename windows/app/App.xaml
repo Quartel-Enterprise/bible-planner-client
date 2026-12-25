@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="BiblePlanner.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <!--
+              The primary colors of docs/DESIGN.md in place of the accent the person picked in Windows, as on the other apps.
+              Controls take Dark1 to Dark3 on light and Light1 to Light3 on dark; high contrast uses neither.
+            -->
+            <Color x:Key="SystemAccentColor">#264DD9</Color>
+            <Color x:Key="SystemAccentColorDark1">#264DD9</Color>
+            <Color x:Key="SystemAccentColorDark2">#1F41BE</Color>
+            <Color x:Key="SystemAccentColorDark3">#18349F</Color>
+            <Color x:Key="SystemAccentColorLight1">#8D9EFF</Color>
+            <Color x:Key="SystemAccentColorLight2">#B8C3FF</Color>
+            <Color x:Key="SystemAccentColorLight3">#DDE1FF</Color>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ActiveRowBrush" Color="#264DD9" Opacity="0.06" />
+                    <SolidColorBrush x:Key="FlashRowBrush" Color="#264DD9" Opacity="0.25" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="ActiveRowBrush" Color="#B8C3FF" Opacity="0.08" />
+                    <SolidColorBrush x:Key="FlashRowBrush" Color="#B8C3FF" Opacity="0.3" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="ActiveRowBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="FlashRowBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

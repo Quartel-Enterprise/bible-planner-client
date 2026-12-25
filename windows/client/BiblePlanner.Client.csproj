@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>BiblePlanner.Client</RootNamespace>
+    <AndroidFeatures>$(MSBuildThisFileDirectory)../../android/feature</AndroidFeatures>
+  </PropertyGroup>
+
+  <!--
+    The copy is Android's, linked instead of copied, so a text is written and translated once and
+    scripts/check_translations.py covers it. Texts only Windows has go in Strings, in the same format.
+  -->
+  <ItemGroup>
+    <StringFolder Include="values;values-pt-rBR;values-es">
+      <Folder>%(Identity)</Folder>
+    </StringFolder>
+    <EmbeddedResource Include="@(StringFolder->'Strings/%(Identity)/strings.xml')">
+      <LogicalName>windows/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/main/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>main/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/reading_plan/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>reading_plan/%(Folder)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
