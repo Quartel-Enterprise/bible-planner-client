@@ -77,6 +77,7 @@ internal class ChatRepositoryImpl(
     private val getAppLanguageFlow: GetAppLanguageFlow,
     private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
     private val json: Json,
+    private val clock: Clock,
 ) : ChatRepository {
     private val cacheHandoverTimeout: Duration = 2.seconds
     private val streamingAnswer: MutableStateFlow<StreamingAnswer?> = MutableStateFlow(null)
@@ -250,7 +251,7 @@ internal class ChatRepositoryImpl(
         question: String,
         planDay: ChatPlanDayModel?,
     ): PendingAnswer {
-        val now = Clock.System.now()
+        val now = clock.now()
         if (payload.isNewConversation) {
             localDataSource.saveConversation(
                 conversationMapper.map(
@@ -309,7 +310,7 @@ internal class ChatRepositoryImpl(
                 quotes = quotes,
                 isStreaming = false,
                 isFailed = false,
-                createdAt = Clock.System.now(),
+                createdAt = clock.now(),
             ),
         )
         awaitCachedMessage(
@@ -345,7 +346,7 @@ internal class ChatRepositoryImpl(
 
     private suspend fun touchConversation(conversationId: String) {
         val conversation = findConversation(conversationId) ?: return
-        localDataSource.saveConversation(conversation.copy(updatedAt = Clock.System.now()))
+        localDataSource.saveConversation(conversation.copy(updatedAt = clock.now()))
     }
 
     private suspend fun findConversation(conversationId: String): ChatConversationModel? = localDataSource

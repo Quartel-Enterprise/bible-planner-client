@@ -44,6 +44,8 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,8 +93,7 @@ internal class ChatRepositoryImplTest {
         assertEquals(listOf("question-1", "answer-1"), thread.map { it.id })
         assertEquals("Caim matou Abel por inveja.", thread.last().content)
         assertTrue(!thread.last().isStreaming)
-        // Why: both times come from the system clock, which may read the same for two calls this close (Windows).
-        assertTrue(thread.last().createdAt >= thread.first().createdAt)
+        assertTrue(thread.last().createdAt > thread.first().createdAt)
         assertEquals(1, repository.observeQuota().first()?.usedCount)
         send.cancel()
     }
@@ -752,6 +753,7 @@ internal class ChatRepositoryImplTest {
         getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
         observeAuthenticatedUserId = { authenticatedUserId },
         json = Json { ignoreUnknownKeys = true },
+        clock = TickingClock(),
     )
 
     private fun request(): ChatSendRequestModel = ChatSendRequestModel(
@@ -866,4 +868,11 @@ internal class ChatRepositoryImplTest {
         planDay = null,
         updatedAt = Instant.parse("2026-08-14T12:00:00Z"),
     )
+}
+
+// Why: the system clock may read the same twice in a row, which left the order of two messages to chance.
+private class TickingClock : Clock {
+    private var instant = Instant.parse("2026-08-14T12:00:00Z")
+
+    override fun now(): Instant = instant.also { instant += 1.seconds }
 }

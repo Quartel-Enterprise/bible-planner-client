@@ -61,6 +61,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.Clock
 
 val chatModule = module {
     factoryOf(::ChatConversationMapper)
@@ -81,6 +82,7 @@ val chatModule = module {
     singleOf(::ChatConversationsRemoteDataSourceImpl).bind<ChatConversationsRemoteDataSource>()
     singleOf(::ChatMessagesRemoteDataSourceImpl).bind<ChatMessagesRemoteDataSource>()
     singleOf(::ChatRealtimeDataSourceImpl).bind<ChatRealtimeDataSource>()
+    single<Clock> { Clock.System }
     singleOf(::ChatRepositoryImpl).bind<ChatRepository>()
     singleOf(::ChatStreamCoordinatorImpl).bind<ChatStreamCoordinator>()
     singleOf(::ChatSyncCoordinatorImpl).bind<ChatSyncCoordinator>()

@@ -63,6 +63,22 @@ internal class DesktopEnvironmentTest {
     }
 
     @Test
+    fun `GIVEN a relative root WHEN resolving the app data directory THEN returns an absolute path`() {
+        // Given
+        System.setProperty("os.name", "Mac OS X")
+        home.deleteRecursively()
+        home = File("build/relative-home")
+        System.setProperty("user.home", home.path)
+
+        // When
+        val directory = resolveAppDataDirectory()
+
+        // Then
+        assertTrue(directory.isAbsolute)
+        assertTrue(directory.isDirectory)
+    }
+
+    @Test
     fun `GIVEN Windows WHEN resolving the app data directory THEN creates it under the roaming app data`() {
         // Given
         System.setProperty("os.name", "Windows 11")

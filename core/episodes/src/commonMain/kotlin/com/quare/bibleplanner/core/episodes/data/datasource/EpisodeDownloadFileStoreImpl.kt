@@ -25,7 +25,9 @@ internal class EpisodeDownloadFileStoreImpl(
     override val isSupported: Boolean = directory.path != null
 
     // Why: a folder's name may hold spaces (macOS's "Application Support"), which a file URL must encode.
-    private val rootUrl: String by lazy { FILE_SCHEME + requireRoot().toUrlPath().encodeURLPath() + "/" }
+    private val rootUrl: String by lazy {
+        FILE_SCHEME + requireRoot().toString().toFileUrlPath(SystemPathSeparator).encodeURLPath() + "/"
+    }
 
     override fun toFileUrl(relativePath: String): String = rootUrl + relativePath.encodeURLPath()
 
@@ -211,30 +213,17 @@ internal class EpisodeDownloadFileStoreImpl(
         }
     }
 
-    // Why: a relative path from a timeline must never climb out of the downloads folder, even through a \ on Windows.
-    private fun toPath(relativePath: String): Path {
-        val segments = relativePath
-            .split(URL_SEPARATOR, SystemPathSeparator)
-            .filter { segment -> segment.isNotEmpty() && segment != CURRENT_DIRECTORY }
-        require(PARENT_DIRECTORY !in segments) { "The episode path $relativePath leaves its folder" }
-        return Path(requireRoot(), *segments.toTypedArray())
-    }
-
-    // Why: a Windows path (C:\Users\...) has backslashes and no leading slash, so its drive would be read as the host.
-    private fun Path.toUrlPath(): String {
-        val path = toString().replace(SystemPathSeparator, URL_SEPARATOR)
-        return if (path.startsWith(URL_SEPARATOR)) path else URL_SEPARATOR + path
-    }
+    private fun toPath(relativePath: String): Path = Path(
+        requireRoot(),
+        *relativePath.toEpisodePathSegments(SystemPathSeparator).toTypedArray(),
+    )
 
     private fun requireRoot(): Path = checkNotNull(directory.path) { "Episode downloads aren't supported here" }
 
     private companion object {
         const val FILE_SCHEME = "file://"
-        const val URL_SEPARATOR = '/'
         const val PARTIAL_EXTENSION = ".part"
         const val RESUMABLE_EXTENSION = ".resume"
         const val PARTIAL_NAME_RADIX = 36
-        const val CURRENT_DIRECTORY = "."
-        const val PARENT_DIRECTORY = ".."
     }
 }

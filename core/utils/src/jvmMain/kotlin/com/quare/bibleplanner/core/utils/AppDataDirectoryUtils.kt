@@ -9,8 +9,8 @@ fun resolveAppDataDirectory(): File {
         DesktopOs.WINDOWS -> File(getWindowsAppDataRoot(userHome), DESKTOP_APP_DIRECTORY_NAME)
         DesktopOs.LINUX -> File(getLinuxDataRoot(userHome), DESKTOP_APP_DIRECTORY_NAME)
     }
-    dataDirectory.mkdirs()
-    return dataDirectory
+    // Why: XDG_DATA_HOME may be relative, and a file URL built from a relative path points somewhere else.
+    return dataDirectory.absoluteFile.apply { mkdirs() }
 }
 
 private fun getWindowsAppDataRoot(userHome: String): String = System.getenv("APPDATA")?.takeIf(String::isNotBlank)
