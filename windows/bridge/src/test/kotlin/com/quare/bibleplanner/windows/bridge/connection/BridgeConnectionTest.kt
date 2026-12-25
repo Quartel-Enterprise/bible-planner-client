@@ -89,6 +89,19 @@ internal class BridgeConnectionTest {
     }
 
     @Test
+    fun `GIVEN a byte order mark before the first line WHEN running THEN its request still arrives`() = runTest {
+        // Given
+        prepareScenario(input = "﻿{\"type\":\"close\",\"id\":1}\n")
+
+        // When
+        connection.run(requests::add)
+
+        // Then
+        assertEquals(listOf<BridgeRequest>(BridgeRequest.Close(id = 1)), requests)
+        assertEquals("", output.toString())
+    }
+
+    @Test
     fun `GIVEN lines that are not valid requests WHEN running THEN each answers a failure without an id`() = runTest {
         // Given
         val invalidLines = listOf(

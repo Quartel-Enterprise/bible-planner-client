@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
@@ -27,6 +28,18 @@ import kotlin.time.Duration.Companion.seconds
 private val lastSavesTimeout: Duration = 1.seconds
 
 fun main() {
+    // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
+    val exitCode = try {
+        runBridge()
+        0
+    } catch (error: Throwable) {
+        Logger.e(error) { "The bridge stopped after a failure" }
+        1
+    }
+    exitProcess(exitCode)
+}
+
+private fun runBridge() {
     // Why: stdout carries only the bridge's messages; the app's own logging would corrupt them.
     val output = FileOutputStream(FileDescriptor.out).bufferedWriter()
     System.setOut(System.err)
@@ -82,5 +95,4 @@ fun main() {
         session.closeAll()
         appHolder.clear()
     }
-    exitProcess(0)
 }

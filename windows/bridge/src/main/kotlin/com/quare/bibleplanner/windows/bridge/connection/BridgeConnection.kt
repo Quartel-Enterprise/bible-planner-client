@@ -41,7 +41,8 @@ internal class BridgeConnection(
         // Why: outside this coroutine, since a write to an app that stopped reading blocks for good and can't be cancelled.
         val writer = CoroutineScope(ioDispatcher).launch { writeMessages() }
         while (true) {
-            val line = withContext(ioDispatcher) { input.readLine() } ?: break
+            // Why: .NET writes a byte order mark before the first line when stdin's encoding is Encoding.UTF8.
+            val line = withContext(ioDispatcher) { input.readLine() }?.removePrefix(BYTE_ORDER_MARK) ?: break
             if (line.isNotBlank()) decodeOrNull(line)?.let(onRequest)
         }
         messages.close()
@@ -54,6 +55,8 @@ internal class BridgeConnection(
         } catch (exception: IOException) {
             // Why: the app closed its end; stdin ends with it, which is what stops the process.
             Logger.w(exception) { "The app stopped reading the bridge" }
+            // Why: nobody reads the messages any more, so emit must stop piling them up until stdin ends.
+            messages.cancel()
         }
     }
 
@@ -73,5 +76,9 @@ internal class BridgeConnection(
         output.write(json.encodeToString(BridgeMessage.serializer(), message))
         output.write("\n")
         output.flush()
+    }
+
+    private companion object {
+        const val BYTE_ORDER_MARK = "﻿"
     }
 }
