@@ -1,0 +1,99 @@
+package com.quare.bibleplanner.windows.bridge.session
+
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
+import com.quare.bibleplanner.windows.bridge.protocol.BridgeRequest
+import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
+
+// Why: called on the main thread only, as the ViewModels expect, so the screens need no lock.
+internal class BridgeSession(
+    private val screenFactories: Map<String, () -> BridgeScreen>,
+    private val onForegroundChange: (Boolean) -> Unit,
+    private val emit: (BridgeMessage) -> Unit,
+) {
+    private val screens = mutableMapOf<Int, BridgeScreen>()
+
+    // Why: one bad request answers a failure and the app goes on, instead of taking every screen down with it.
+    fun handle(request: BridgeRequest) {
+        runCatching { execute(request) }.onFailure { error ->
+            emitFailure(
+                id = request.getScreenIdOrNull(),
+                error = error,
+            )
+        }
+    }
+
+    fun closeAll() {
+        screens.values.forEach { screen ->
+            runCatching(screen::close).onFailure { error -> Logger.w(error) { "A screen failed to close" } }
+        }
+        screens.clear()
+    }
+
+    private fun execute(request: BridgeRequest) {
+        when (request) {
+            is BridgeRequest.Open -> open(request)
+
+            is BridgeRequest.Send -> requireScreen(request.id).send(request.event)
+
+            is BridgeRequest.Close -> {
+                val screen = requireScreen(request.id)
+                screens.remove(request.id)
+                screen.close()
+            }
+
+            is BridgeRequest.Foreground -> onForegroundChange(request.isForeground)
+        }
+    }
+
+    private fun open(request: BridgeRequest.Open) {
+        require(request.id !in screens) { "The screen ${request.id} is already open" }
+        val createScreen = requireNotNull(screenFactories[request.screen]) { "There is no screen ${request.screen}" }
+        val screen = createScreen()
+        screens[request.id] = screen
+        runCatching {
+            screen.observeState(
+                onChange = { state ->
+                    emit(
+                        BridgeMessage.State(
+                            id = request.id,
+                            state = state,
+                        ),
+                    )
+                },
+                onError = { error ->
+                    emitFailure(
+                        id = request.id,
+                        error = error,
+                    )
+                },
+            )
+        }.onFailure { error ->
+            // Why: the app takes the failure for a screen that never opened, so its id has to be free again.
+            screens.remove(request.id)
+            screen.close()
+            throw error
+        }
+    }
+
+    private fun emitFailure(
+        id: Int?,
+        error: Throwable,
+    ) {
+        emit(
+            BridgeMessage.Failure(
+                id = id,
+                message = error.message ?: error.toString(),
+            ),
+        )
+    }
+
+    private fun requireScreen(id: Int): BridgeScreen = requireNotNull(screens[id]) { "The screen $id is not open" }
+
+    private fun BridgeRequest.getScreenIdOrNull(): Int? = when (this) {
+        is BridgeRequest.Open -> id
+        is BridgeRequest.Send -> id
+        is BridgeRequest.Close -> id
+        is BridgeRequest.Foreground -> null
+    }
+}

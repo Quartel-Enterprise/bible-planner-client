@@ -1611,5 +1611,5 @@ A throwaway prototype showed the Plans screen, marked days as read and switched 
 of it the JVM process starting, and both processes used about 500 MB of memory: the first things to improve.
 
 The app must not ship with `agent-cli` as its bridge: it is a test tool that reads state through reflection and answers
-any program on the computer. The bridge needs explicit presenters, like the ones React uses in the `jsMain` of `:shared`,
-and a channel only the user's own app can open.
+any program on the computer. The app's own bridge, `:windows:bridge`, has a contract per screen, like the presenters React
+uses in the `jsMain` of `:shared`, and talks over the process's stdin and stdout: see [The Windows app](windows-app.md).

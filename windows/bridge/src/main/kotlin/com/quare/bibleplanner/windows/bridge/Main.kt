@@ -1,0 +1,86 @@
+package com.quare.bibleplanner.windows.bridge
+
+import com.quare.bibleplanner.AppViewModel
+import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
+import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
+import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.di.initializeInProcessKoin
+import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
+import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
+import com.quare.bibleplanner.feature.login.di.jvmLoginModule
+import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
+import com.quare.bibleplanner.windows.bridge.di.createReadingPlanScreen
+import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
+import com.quare.bibleplanner.windows.bridge.session.BridgeSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.koin.core.context.GlobalContext
+import java.io.FileDescriptor
+import java.io.FileOutputStream
+import kotlin.system.exitProcess
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+private val lastSavesTimeout: Duration = 1.seconds
+
+fun main() {
+    // Why: stdout carries only the bridge's messages; the app's own logging would corrupt them.
+    val output = FileOutputStream(FileDescriptor.out).bufferedWriter()
+    System.setOut(System.err)
+    initializeInProcessKoin(
+        platformModules = listOf(
+            jvmAppLanguageModule,
+            jvmLanguageProviderModule,
+            jvmLoginModule,
+            languageProviderModule,
+        ),
+        databaseBuilder = ::getDatabaseBuilder,
+        isDebug = System.getProperty("bibleplanner.debug").toBoolean(),
+    )
+    val koin = GlobalContext.get()
+    val json = Json
+    val connection = BridgeConnection(
+        input = System.`in`.bufferedReader(),
+        output = output,
+        json = json,
+        ioDispatcher = Dispatchers.IO,
+    )
+    runBlocking(Dispatchers.Main) {
+        initAppLocale(
+            getAppLanguageFlow = koin.get(),
+            applyLocale = koin.get(),
+        )
+        val appHolder = ViewModelHolder(AppViewModel::class) { koin.get() }
+        val session = BridgeSession(
+            screenFactories = mapOf(
+                "readingPlan" to {
+                    createReadingPlanScreen(
+                        koin = koin,
+                        json = json,
+                    )
+                },
+            ),
+            onForegroundChange = { isForeground ->
+                if (isForeground) {
+                    appHolder.viewModel.onAppForegrounded()
+                } else {
+                    appHolder.viewModel.onAppBackgrounded()
+                }
+            },
+            emit = connection::emit,
+        )
+        connection.emit(BridgeMessage.Ready)
+        connection.run(session::handle)
+        /*
+         * Why: a screen shows a change before it is saved, so a day marked right before the window closes would be lost
+         * if the process ended now. The window is already gone, so nobody waits for this.
+         */
+        delay(lastSavesTimeout)
+        session.closeAll()
+        appHolder.clear()
+    }
+    exitProcess(0)
+}

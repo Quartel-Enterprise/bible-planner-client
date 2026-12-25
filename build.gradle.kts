@@ -140,6 +140,9 @@ kover {
                 classes(
                     "com.quare.bibleplanner.tools.agentcli.MainKt",
                     "com.quare.bibleplanner.tools.agentcli.MainKt$*",
+                    // The same for the process the Windows app starts
+                    "com.quare.bibleplanner.windows.bridge.MainKt",
+                    "com.quare.bibleplanner.windows.bridge.MainKt$*",
                 )
             }
         }

@@ -112,10 +112,11 @@ Only what a JVM test can reach. Left out:
 | `:core:*:testing`, `:shared:testing` | Kover is not applied (`configureCoverage` in `build-logic`) | the fakes and the end-to-end harness tests share: test code that lives in `commonMain` only so other modules can depend on it |
 | `:shared`, `:androidApp`, `:wearApp`, `:watchShared` | they don't use the multiplatform convention plugin | app entry points and the iOS umbrella |
 | `com.quare.bibleplanner.tools.agentcli.MainKt` | class filter | the [agent CLI](agent-cli.md)'s entry point, which starts the whole app against the real backend |
+| `com.quare.bibleplanner.windows.bridge.MainKt` | class filter | the same for the [Windows app](architecture/windows-app.md)'s process |
 
 The filters and both rules live in the root `build.gradle.kts`; the modules only apply the plugin,
 through `bibleplanner.kotlin.multiplatform`. A new module is measured as soon as it uses it;
-`:tools:agent-cli`, a plain JVM module, calls `configureCoverage()` itself.
+`:tools:agent-cli` and `:windows:bridge`, plain JVM modules, call `configureCoverage()` themselves.
 Excluding more code is a change to that table and to the filters, reviewed like any other: the
 default for new code is to be measured and tested.
 
