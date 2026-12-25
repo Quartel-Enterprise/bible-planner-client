@@ -11,8 +11,10 @@ import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.weeksFor
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class UpdateDayPassageReadStatusUseCase(
     private val dayRepository: DayRepository,
@@ -25,6 +27,25 @@ class UpdateDayPassageReadStatusUseCase(
 ) {
     // Why: a passage that is a whole book lists no chapters, so without a chapterIndex the passage is marked as a whole.
     suspend operator fun invoke(
+        weekNumber: Int,
+        dayNumber: Int,
+        passageIndex: Int,
+        chapterIndex: Int?,
+        isRead: Boolean,
+        readingPlanType: ReadingPlanType,
+    ): Result<Unit> = withContext(NonCancellable) {
+        // Why: the screen may close right after the tap, which must not lose the mark or save the passage without the day.
+        updatePassage(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            passageIndex = passageIndex,
+            chapterIndex = chapterIndex,
+            isRead = isRead,
+            readingPlanType = readingPlanType,
+        )
+    }
+
+    private suspend fun updatePassage(
         weekNumber: Int,
         dayNumber: Int,
         passageIndex: Int,

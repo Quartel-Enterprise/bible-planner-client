@@ -1,0 +1,59 @@
+import com.bibleplanner.buildlogic.configureCoverage
+import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+// The process the Windows app runs the shared Kotlin in. See docs/architecture/windows-app.md.
+configureKotlinJvmTarget()
+
+configureCoverage()
+
+dependencies {
+    implementation(projects.shared)
+
+    implementation(project.dependencies.platform(libs.koin.bom))
+    implementation(libs.koin.core)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.kermit)
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
+}
+
+/*
+ * Why: the modules keep unique jar names here, since :core:chapter_study and :feature:chapter_study both build
+ * chapter_study-jvm.jar, and only jars (never class folders) can be in the class data archive that halves the start.
+ */
+tasks.register<Sync>("bridgeRuntime") {
+    group = "distribution"
+    description = "Collects the jars the Windows app starts the bridge with into build/bridge-runtime."
+    val jars = files(tasks.jar, configurations.runtimeClasspath)
+    from(jars)
+    into(layout.buildDirectory.dir("bridge-runtime"))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    val duplicatedNames = jars.elements.map { elements ->
+        elements
+            .map { element -> element.asFile }
+            .groupBy { jar -> jar.name }
+            .filterValues { sameName -> sameName.size > 1 }
+            .keys
+    }
+    inputs.property("duplicatedNames", duplicatedNames)
+    eachFile {
+        if (name in duplicatedNames.get()) name = "${file.path.hashCode().toUInt().toString(radix = 16)}-$name"
+    }
+}
+
+// CI runs every module's tests through `jvmTest`, the name Kotlin Multiplatform gives them
+tasks.register("jvmTest") {
+    group = "verification"
+    description = "Runs the bridge's tests under the name CI runs every JVM test with."
+    dependsOn(tasks.test)
+}

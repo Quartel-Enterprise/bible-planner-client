@@ -6,8 +6,10 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.weeksFor
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class UpdateDayReadStatusUseCase(
     private val dayRepository: DayRepository,
@@ -18,6 +20,23 @@ class UpdateDayReadStatusUseCase(
     private val updateLock: ReadStatusUpdateLock,
 ) {
     suspend operator fun invoke(
+        weekNumber: Int,
+        dayNumber: Int,
+        isRead: Boolean,
+        readingPlanType: ReadingPlanType,
+    ) {
+        // Why: the screen may close right after the tap, which must not lose the mark or save only its passages.
+        withContext(NonCancellable) {
+            updateDay(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+                isRead = isRead,
+                readingPlanType = readingPlanType,
+            )
+        }
+    }
+
+    private suspend fun updateDay(
         weekNumber: Int,
         dayNumber: Int,
         isRead: Boolean,

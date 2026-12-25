@@ -26,6 +26,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -217,6 +219,32 @@ internal class UpdateDayReadStatusUseCaseTest {
         )
         assertEquals(listOf(true, false), dayRepository.readStatusUpdates.map { it.isRead })
     }
+
+    @Test
+    fun `GIVEN a screen closed right after the tap WHEN marking a day THEN still saves its passages and the day`() =
+        runTest {
+            // Given
+            prepareScenario(isBookRead = false)
+            val tap = launch(start = CoroutineStart.UNDISPATCHED) {
+                useCase(
+                    weekNumber = 1,
+                    dayNumber = 1,
+                    isRead = true,
+                    readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+                )
+            }
+
+            // When
+            tap.cancelAndJoin()
+
+            // Then
+            assertTrue(
+                booksRepository.books.value
+                    .single()
+                    .isRead,
+            )
+            assertEquals(listOf(true), dayRepository.readStatusUpdates.map { it.isRead })
+        }
 
     @Test
     fun `GIVEN a day missing from the plan WHEN updating it THEN changes nothing`() = runTest {

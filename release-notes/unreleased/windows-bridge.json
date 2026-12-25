@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem that could lose a day or a passage you marked as read when you left the screen right after.",
+        "pt": "Corrigimos um problema que podia perder um dia ou uma passagem que você marcou como lidos quando você saía da tela logo em seguida.",
+        "es": "Corregimos un problema que podía perder un día o un pasaje que marcaste como leídos cuando salías de la pantalla justo después."
+      }
+    }
+  ]
+}

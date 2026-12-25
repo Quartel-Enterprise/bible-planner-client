@@ -12,8 +12,11 @@ import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -92,6 +95,27 @@ internal class UpdateDayPassageReadStatusUseCaseTest {
                 ),
                 dayRepository.readStatusUpdates,
             )
+        }
+
+    @Test
+    fun `GIVEN a screen closed right after the tap WHEN marking a passage THEN still saves it and the day`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val tap = launch(start = CoroutineStart.UNDISPATCHED) {
+                markPassage(
+                    passageIndex = 0,
+                    chapterIndex = 0,
+                    isRead = true,
+                )
+            }
+
+            // When
+            tap.cancelAndJoin()
+
+            // Then
+            assertEquals(listOf(true, false), book(BookId.GEN).chapters.map { it.isRead })
+            assertEquals(1, dayRepository.readStatusUpdates.size)
         }
 
     @Test

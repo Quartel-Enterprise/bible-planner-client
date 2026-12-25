@@ -1,0 +1,49 @@
+package com.quare.bibleplanner.windows.bridge.screen.readingplan
+
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class ReadingPlanEventMapperTest {
+    private val mapper = ReadingPlanEventMapper()
+
+    @Test
+    fun `GIVEN every event WHEN mapping THEN each becomes the one of the shared ViewModel`() {
+        // Given
+        val events = listOf(
+            ReadingPlanEvent.SelectPlan(ReadingPlanType.BOOKS),
+            ReadingPlanEvent.SelectPlan(ReadingPlanType.CHRONOLOGICAL),
+            ReadingPlanEvent.ToggleWeek(weekNumber = 3),
+            ReadingPlanEvent.ToggleDayRead(
+                weekNumber = 1,
+                dayNumber = 2,
+            ),
+            ReadingPlanEvent.ToggleUpcoming,
+            ReadingPlanEvent.ToggleCompleted,
+            ReadingPlanEvent.ScrollToWeekCompleted,
+            ReadingPlanEvent.FlashCompleted,
+        )
+
+        // When
+        val uiEvents = events.map(mapper::map)
+
+        // Then
+        assertEquals(
+            listOf(
+                ReadingPlanUiEvent.OnPlanClick(ReadingPlanType.BOOKS),
+                ReadingPlanUiEvent.OnPlanClick(ReadingPlanType.CHRONOLOGICAL),
+                ReadingPlanUiEvent.OnWeekExpandClick(weekNumber = 3),
+                ReadingPlanUiEvent.OnDayReadClick(
+                    dayNumber = 2,
+                    weekNumber = 1,
+                ),
+                ReadingPlanUiEvent.OnToggleUpcomingExpanded,
+                ReadingPlanUiEvent.OnToggleCompletedExpanded,
+                ReadingPlanUiEvent.OnScrollToWeekCompleted,
+                ReadingPlanUiEvent.OnFlashCompleted,
+            ),
+            uiEvents,
+        )
+    }
+}
