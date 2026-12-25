@@ -13,6 +13,7 @@ import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemPathSeparator
 import kotlinx.io.readString
 import kotlinx.io.writeString
 import kotlin.random.Random
@@ -24,7 +25,7 @@ internal class EpisodeDownloadFileStoreImpl(
     override val isSupported: Boolean = directory.path != null
 
     // Why: a folder's name may hold spaces (macOS's "Application Support"), which a file URL must encode.
-    private val rootUrl: String by lazy { FILE_SCHEME + requireRoot().toString().encodeURLPath() + "/" }
+    private val rootUrl: String by lazy { FILE_SCHEME + requireRoot().toUrlPath().encodeURLPath() + "/" }
 
     override fun toFileUrl(relativePath: String): String = rootUrl + relativePath.encodeURLPath()
 
@@ -219,10 +220,17 @@ internal class EpisodeDownloadFileStoreImpl(
         return Path(requireRoot(), *segments.toTypedArray())
     }
 
+    // Why: a Windows path (C:\Users\...) has backslashes and no leading slash, so its drive would be read as the host.
+    private fun Path.toUrlPath(): String {
+        val path = toString().replace(SystemPathSeparator, URL_SEPARATOR)
+        return if (path.startsWith(URL_SEPARATOR)) path else URL_SEPARATOR + path
+    }
+
     private fun requireRoot(): Path = checkNotNull(directory.path) { "Episode downloads aren't supported here" }
 
     private companion object {
         const val FILE_SCHEME = "file://"
+        const val URL_SEPARATOR = '/'
         const val PARTIAL_EXTENSION = ".part"
         const val RESUMABLE_EXTENSION = ".resume"
         const val PARTIAL_NAME_RADIX = 36

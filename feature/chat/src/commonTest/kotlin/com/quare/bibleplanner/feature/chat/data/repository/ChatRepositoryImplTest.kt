@@ -91,7 +91,8 @@ internal class ChatRepositoryImplTest {
         assertEquals(listOf("question-1", "answer-1"), thread.map { it.id })
         assertEquals("Caim matou Abel por inveja.", thread.last().content)
         assertTrue(!thread.last().isStreaming)
-        assertTrue(thread.last().createdAt > thread.first().createdAt)
+        // Why: both times come from the system clock, which may read the same for two calls this close (Windows).
+        assertTrue(thread.last().createdAt >= thread.first().createdAt)
         assertEquals(1, repository.observeQuota().first()?.usedCount)
         send.cancel()
     }
