@@ -16,18 +16,21 @@ internal class CreateDataStoreTest {
     private lateinit var sandbox: File
     private lateinit var originalUserHome: String
     private lateinit var originalUserDir: String
+    private lateinit var originalOsName: String
 
     @BeforeTest
     fun setUp() {
         sandbox = Files.createTempDirectory("datastore").toFile()
         originalUserHome = System.getProperty(USER_HOME)
         originalUserDir = System.getProperty(USER_DIR)
+        originalOsName = System.getProperty(OS_NAME)
     }
 
     @AfterTest
     fun tearDown() {
         System.setProperty(USER_HOME, originalUserHome)
         System.setProperty(USER_DIR, originalUserDir)
+        System.setProperty(OS_NAME, originalOsName)
         sandbox.deleteRecursively()
     }
 
@@ -57,6 +60,8 @@ internal class CreateDataStoreTest {
             key = themeKey,
             value = "light",
         )
+        // Why: APPDATA (Windows) and XDG_DATA_HOME (Linux) win over user.home, so the test would write to the real one.
+        System.setProperty(OS_NAME, "Mac OS X")
         System.setProperty(USER_HOME, File(sandbox, "home").absolutePath)
         System.setProperty(USER_DIR, workingDirectory.absolutePath)
 
@@ -74,6 +79,7 @@ internal class CreateDataStoreTest {
     private companion object {
         const val USER_HOME = "user.home"
         const val USER_DIR = "user.dir"
+        const val OS_NAME = "os.name"
         const val DATA_STORE_NAME = "prefs"
         const val DATA_STORE_FILE_NAME = "prefs.preferences_pb"
     }

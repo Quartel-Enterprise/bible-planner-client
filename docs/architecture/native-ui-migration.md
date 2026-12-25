@@ -9,8 +9,9 @@ Kotlin Multiplatform; only the drawing changes.
 | Android | Jetpack Compose with Material 3 Expressive, Navigation 3 |
 | iOS, iPadOS and macOS | SwiftUI, one XcodeGen project with an iOS and a macOS target |
 | Web | Vite, React, TypeScript, Tailwind and shadcn/ui over a JS library built from `:shared` |
+| Windows (planned) | WinUI 3 in C#, over the shared Kotlin running in a local JVM process |
 
-Linux and Windows have no app of their own: their users use the web app. Every UI adapts to foldables, dual screens, tablets and iPads. The visible
+Linux has no app of its own, and Windows won't until [its app](#the-windows-app) ships: their users use the web app. Every UI adapts to foldables, dual screens, tablets and iPads. The visible
 UI may change wherever it makes the app follow the platform's guidelines (Material, the Human Interface Guidelines,
 the web's conventions).
 
@@ -1591,3 +1592,24 @@ again (`PurchasePlanReplacingCurrentUseCase` does both purchases), until the sub
 `ObservePendingPlanChange` drops it. On Apple devices the subscriptions sheet waits until the confirmation sheet has
 finished going away (`AppleSubscriptionsRequest`), since SwiftUI won't present two sheets from one view at once.
 Every confirmation and outcome is tracked (see the `subscription_*` events in [analytics](../analytics/README.md)).
+
+### The Windows app
+
+Decided on 2026-12-25, not built yet: a WinUI 3 app in C# draws the screens, and the shared Kotlin (ViewModels, Room,
+DataStore, Supabase) runs in a JVM process the app starts and stops, on the same `jvm` target the unit tests use.
+
+The options left out:
+
+- The web app in a WebView2: quick, but it isn't a native UI.
+- Compose Multiplatform Desktop: a single process, but it brings back what this migration removed and doesn't look like
+  Windows.
+- WinUI 3 over a Kotlin/Native DLL (`mingwX64`): no JVM to ship, but Room 3, `androidx.sqlite` and DataStore publish no
+  `mingwX64` artifact.
+
+A throwaway prototype showed the Plans screen, marked days as read and switched the plan's order, using
+[`agent-cli`](../agent-cli.md) as the bridge. An action took about half a second. Opening took 6 to 7 seconds, nearly all
+of it the JVM process starting, and both processes used about 500 MB of memory: the first things to improve.
+
+The app must not ship with `agent-cli` as its bridge: it is a test tool that reads state through reflection and answers
+any program on the computer. The bridge needs explicit presenters, like the ones React uses in the `jsMain` of `:shared`,
+and a channel only the user's own app can open.

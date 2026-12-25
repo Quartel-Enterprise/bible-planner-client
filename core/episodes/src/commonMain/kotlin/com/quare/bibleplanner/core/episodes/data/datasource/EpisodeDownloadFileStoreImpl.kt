@@ -13,6 +13,7 @@ import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemPathSeparator
 import kotlinx.io.readString
 import kotlinx.io.writeString
 import kotlin.random.Random
@@ -24,7 +25,9 @@ internal class EpisodeDownloadFileStoreImpl(
     override val isSupported: Boolean = directory.path != null
 
     // Why: a folder's name may hold spaces (macOS's "Application Support"), which a file URL must encode.
-    private val rootUrl: String by lazy { FILE_SCHEME + requireRoot().toString().encodeURLPath() + "/" }
+    private val rootUrl: String by lazy {
+        FILE_SCHEME + requireRoot().toString().toFileUrlPath(SystemPathSeparator).encodeURLPath() + "/"
+    }
 
     override fun toFileUrl(relativePath: String): String = rootUrl + relativePath.encodeURLPath()
 
@@ -210,14 +213,10 @@ internal class EpisodeDownloadFileStoreImpl(
         }
     }
 
-    // Why: a relative path from a timeline must never climb out of the downloads folder.
-    private fun toPath(relativePath: String): Path {
-        val segments = relativePath
-            .split('/')
-            .filter { segment -> segment.isNotEmpty() && segment != CURRENT_DIRECTORY }
-        require(PARENT_DIRECTORY !in segments) { "The episode path $relativePath leaves its folder" }
-        return Path(requireRoot(), *segments.toTypedArray())
-    }
+    private fun toPath(relativePath: String): Path = Path(
+        requireRoot(),
+        *relativePath.toEpisodePathSegments(SystemPathSeparator).toTypedArray(),
+    )
 
     private fun requireRoot(): Path = checkNotNull(directory.path) { "Episode downloads aren't supported here" }
 
@@ -226,7 +225,5 @@ internal class EpisodeDownloadFileStoreImpl(
         const val PARTIAL_EXTENSION = ".part"
         const val RESUMABLE_EXTENSION = ".resume"
         const val PARTIAL_NAME_RADIX = 36
-        const val CURRENT_DIRECTORY = "."
-        const val PARENT_DIRECTORY = ".."
     }
 }
