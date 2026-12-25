@@ -18,6 +18,8 @@ internal class ReadingPlanEventTest {
             """{"type":"toggleDayRead","weekNumber":1,"dayNumber":2}""",
             """{"type":"toggleUpcoming"}""",
             """{"type":"toggleCompleted"}""",
+            """{"type":"scrollToWeekCompleted"}""",
+            """{"type":"flashCompleted"}""",
         )
 
         // When
@@ -35,6 +37,8 @@ internal class ReadingPlanEventTest {
                 ),
                 ReadingPlanEvent.ToggleUpcoming,
                 ReadingPlanEvent.ToggleCompleted,
+                ReadingPlanEvent.ScrollToWeekCompleted,
+                ReadingPlanEvent.FlashCompleted,
             ),
             events,
         )

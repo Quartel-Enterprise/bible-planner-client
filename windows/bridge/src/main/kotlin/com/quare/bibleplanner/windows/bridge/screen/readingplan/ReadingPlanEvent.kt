@@ -33,4 +33,12 @@ internal sealed interface ReadingPlanEvent {
     @Serializable
     @SerialName("toggleCompleted")
     data object ToggleCompleted : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("scrollToWeekCompleted")
+    data object ScrollToWeekCompleted : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("flashCompleted")
+    data object FlashCompleted : ReadingPlanEvent
 }

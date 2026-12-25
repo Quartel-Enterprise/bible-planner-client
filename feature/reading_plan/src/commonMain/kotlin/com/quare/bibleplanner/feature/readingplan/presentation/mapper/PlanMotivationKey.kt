@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.readingplan.presentation.content
+package com.quare.bibleplanner.feature.readingplan.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage

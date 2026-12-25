@@ -6,12 +6,12 @@ import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage
-import com.quare.bibleplanner.feature.readingplan.presentation.content.ReadingPlanListItem
-import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
-import com.quare.bibleplanner.feature.readingplan.presentation.content.getBookIdOrNull
-import com.quare.bibleplanner.feature.readingplan.presentation.content.toMotivationKey
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.getBookIdOrNull
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.toMotivationKey
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.toWeekSections
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
+import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanWeekSection
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
 
@@ -32,47 +32,16 @@ private fun ReadingPlanUiState.Loaded.toJsLoaded(): JsReadingPlanLoaded = JsRead
     totalDaysCount = totalDaysCount,
     motivation = motivationMessage.toJs(),
     status = planStatus.toJs(),
-    sections = toJsSections(),
+    sections = toWeekSections().map { it.toJs() }.toTypedArray(),
     flashTargetGlobalIndex = flashTargetGlobalIndex,
 )
 
-private fun ReadingPlanUiState.Loaded.toJsSections(): Array<JsWeekSection> {
-    val sections = mutableListOf<JsWeekSection>()
-    var group: WeekGroup? = null
-    val weeks = mutableListOf<JsWeek>()
-    var totalWeeks: Int? = null
-
-    fun closeSection() {
-        val current = group ?: return
-        sections += JsWeekSection(
-            group = current.toJsKey(),
-            weeks = weeks.toTypedArray(),
-            totalWeeks = totalWeeks,
-            isExpanded = when (current) {
-                WeekGroup.Current -> true
-                WeekGroup.Upcoming -> upcomingExpanded
-                WeekGroup.Completed -> completedExpanded
-            },
-        )
-        weeks.clear()
-        totalWeeks = null
-    }
-
-    buildReadingPlanWeekItems(this).forEach { item ->
-        when (item) {
-            is ReadingPlanListItem.SectionHeader -> {
-                closeSection()
-                group = item.group
-            }
-
-            is ReadingPlanListItem.Week -> weeks += item.week.toJs()
-
-            is ReadingPlanListItem.ShowMore -> totalWeeks = item.totalWeeks
-        }
-    }
-    closeSection()
-    return sections.toTypedArray()
-}
+private fun ReadingPlanWeekSection.toJs(): JsWeekSection = JsWeekSection(
+    group = group.toJsKey(),
+    weeks = weeks.map { it.toJs() }.toTypedArray(),
+    totalWeeks = totalWeeks,
+    isExpanded = isExpanded,
+)
 
 private fun WeekPlanPresentationModel.toJs(): JsWeek = JsWeek(
     number = weekPlan.number,

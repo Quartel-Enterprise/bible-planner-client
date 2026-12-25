@@ -21,6 +21,8 @@ internal class ReadingPlanEventMapperTest {
             ),
             ReadingPlanEvent.ToggleUpcoming,
             ReadingPlanEvent.ToggleCompleted,
+            ReadingPlanEvent.ScrollToWeekCompleted,
+            ReadingPlanEvent.FlashCompleted,
         )
 
         // When
@@ -38,6 +40,8 @@ internal class ReadingPlanEventMapperTest {
                 ),
                 ReadingPlanUiEvent.OnToggleUpcomingExpanded,
                 ReadingPlanUiEvent.OnToggleCompletedExpanded,
+                ReadingPlanUiEvent.OnScrollToWeekCompleted,
+                ReadingPlanUiEvent.OnFlashCompleted,
             ),
             uiEvents,
         )

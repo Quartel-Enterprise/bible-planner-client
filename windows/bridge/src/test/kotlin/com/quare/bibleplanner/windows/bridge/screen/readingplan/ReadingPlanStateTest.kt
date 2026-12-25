@@ -26,9 +26,11 @@ internal class ReadingPlanStateTest {
                     mode = "OnTrack",
                     nextDay = dayRef,
                     todayDay = null,
+                    totalDays = 364,
                     shownStreakDays = 1,
                     daysAhead = 0,
                     daysBehind = 0,
+                    daysSinceLastRead = null,
                 ),
                 sections = listOf(
                     WeekSectionState(
@@ -42,6 +44,7 @@ internal class ReadingPlanStateTest {
                                 days = listOf(
                                     DayState(
                                         number = 1,
+                                        globalIndex = 1,
                                         isRead = true,
                                         isToday = true,
                                         isOverdue = false,
@@ -62,7 +65,10 @@ internal class ReadingPlanStateTest {
                         isExpanded = true,
                     ),
                 ),
+                flashTargetGlobalIndex = 0,
             ),
+            scrollToWeekNumber = 2,
+            scrollToWeekIsAutomatic = true,
         )
 
         // When
@@ -72,11 +78,14 @@ internal class ReadingPlanStateTest {
         assertEquals(
             """{"plan":"BOOKS","loaded":{"progress":1.5,"readDaysCount":1,"totalDaysCount":364,""" +
                 """"motivation":{"key":"streak_1","bookId":null},"status":{"mode":"OnTrack",""" +
-                """"nextDay":{"weekNumber":1,"dayNumber":2},"todayDay":null,"shownStreakDays":1,"daysAhead":0,""" +
-                """"daysBehind":0},"sections":[{"group":"Current","weeks":[{"number":1,"readDaysCount":1,""" +
-                """"totalDays":7,"isExpanded":true,"days":[{"number":1,"isRead":true,"isToday":true,""" +
-                """"isOverdue":false,"isActive":false,"shouldShowYear":false,"plannedReadDate":"2026-12-25",""" +
-                """"passages":[{"bookId":"GEN","chapterRanges":"1-3"}]}]}],"totalWeeks":null,"isExpanded":true}]}}""",
+                """"nextDay":{"weekNumber":1,"dayNumber":2},"todayDay":null,"totalDays":364,""" +
+                """"shownStreakDays":1,"daysAhead":0,"daysBehind":0,"daysSinceLastRead":null},""" +
+                """"sections":[{"group":"Current","weeks":[{"number":1,"readDaysCount":1,"totalDays":7,""" +
+                """"isExpanded":true,"days":[{"number":1,"globalIndex":1,"isRead":true,"isToday":true,""" +
+                """"isOverdue":false,"isActive":false,"shouldShowYear":false,""" +
+                """"plannedReadDate":"2026-12-25","passages":[{"bookId":"GEN","chapterRanges":"1-3"}]}]}],""" +
+                """"totalWeeks":null,"isExpanded":true}],"flashTargetGlobalIndex":0},""" +
+                """"scrollToWeekNumber":2,"scrollToWeekIsAutomatic":true}""",
             json,
         )
     }

@@ -23,9 +23,10 @@ stderr.
 | `{"type":"state","id":1,"state":{…}}` | The screen opened, and every time its state changes |
 | `{"type":"failure","id":1,"message":"…"}` | A request failed; the other screens go on. `id` is null when the line couldn't be read |
 
-The process ends when stdin does, so it never outlives the app, crashes included. It then waits a second before it clears
-the ViewModels, since a screen shows a change before it is saved. Closing a screen doesn't wait: a save that must survive
-it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
+The process ends when stdin does, so it never outlives the app, crashes included. It then waits for
+the saves in progress before it clears the ViewModels, since a screen shows a change before it is saved: a second for any of
+them, and up to 15 more while a read mark holds `ReadStatusUpdateLock`. Closing a screen doesn't wait: a save that must
+survive it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
 
 ### Adding a screen
 

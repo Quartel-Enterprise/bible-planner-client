@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class DayState(
     val number: Int,
+    val globalIndex: Int,
     val isRead: Boolean,
     val isToday: Boolean,
     val isOverdue: Boolean,

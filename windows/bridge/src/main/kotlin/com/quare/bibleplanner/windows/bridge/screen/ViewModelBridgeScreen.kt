@@ -16,9 +16,11 @@ internal class ViewModelBridgeScreen<State : Any>(
     ) {
         stateWatcher.observe { state ->
             // Why: the watcher only logs what its callback throws and stops, so the app would wait for a state forever.
-            runCatching { encodeState(state) }
-                .onSuccess(onChange)
-                .onFailure(onError)
+            try {
+                onChange(encodeState(state))
+            } catch (exception: Exception) {
+                onError(exception)
+            }
         }
     }
 

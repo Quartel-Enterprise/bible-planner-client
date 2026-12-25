@@ -3,19 +3,20 @@ package com.quare.bibleplanner.windows.bridge.screen.readingplan
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanStatus
-import com.quare.bibleplanner.feature.readingplan.presentation.content.ReadingPlanListItem
-import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
-import com.quare.bibleplanner.feature.readingplan.presentation.content.getBookIdOrNull
-import com.quare.bibleplanner.feature.readingplan.presentation.content.toMotivationKey
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.getBookIdOrNull
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.toMotivationKey
+import com.quare.bibleplanner.feature.readingplan.presentation.mapper.toWeekSections
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
-import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
+import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanWeekSection
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
 
 internal class ReadingPlanStateMapper {
     fun map(state: ReadingPlanUiState): ReadingPlanState = ReadingPlanState(
         plan = state.selectedReadingPlan.name,
         loaded = (state as? ReadingPlanUiState.Loaded)?.let(::mapLoaded),
+        scrollToWeekNumber = state.scrollToWeekNumber,
+        scrollToWeekIsAutomatic = state.scrollToWeekIsAutomatic,
     )
 
     private fun mapLoaded(state: ReadingPlanUiState.Loaded): ReadingPlanLoadedState = ReadingPlanLoadedState(
@@ -27,31 +28,16 @@ internal class ReadingPlanStateMapper {
             bookId = state.motivationMessage.getBookIdOrNull()?.name,
         ),
         status = mapStatus(state.planStatus),
-        sections = mapSections(state),
+        sections = state.toWeekSections().map(::mapSection),
+        flashTargetGlobalIndex = state.flashTargetGlobalIndex,
     )
 
-    // Why: the shared list decides the groups and the collapsed limit, so every UI shows the same weeks.
-    private fun mapSections(state: ReadingPlanUiState.Loaded): List<WeekSectionState> {
-        val items = buildReadingPlanWeekItems(state)
-        val weeksByGroup = items
-            .filterIsInstance<ReadingPlanListItem.Week>()
-            .groupBy { item -> item.week.group }
-        val totalsByGroup = items
-            .filterIsInstance<ReadingPlanListItem.ShowMore>()
-            .associate { item -> item.group to item.totalWeeks }
-        return items.filterIsInstance<ReadingPlanListItem.SectionHeader>().map { header ->
-            WeekSectionState(
-                group = header.group.name,
-                weeks = weeksByGroup[header.group].orEmpty().map { item -> mapWeek(item.week) },
-                totalWeeks = totalsByGroup[header.group],
-                isExpanded = when (header.group) {
-                    WeekGroup.Current -> true
-                    WeekGroup.Upcoming -> state.upcomingExpanded
-                    WeekGroup.Completed -> state.completedExpanded
-                },
-            )
-        }
-    }
+    private fun mapSection(section: ReadingPlanWeekSection): WeekSectionState = WeekSectionState(
+        group = section.group.name,
+        weeks = section.weeks.map(::mapWeek),
+        totalWeeks = section.totalWeeks,
+        isExpanded = section.isExpanded,
+    )
 
     private fun mapWeek(week: WeekPlanPresentationModel): WeekState = WeekState(
         number = week.weekPlan.number,
@@ -63,6 +49,7 @@ internal class ReadingPlanStateMapper {
 
     private fun mapDay(dayPlan: DayPlanPresentationModel): DayState = DayState(
         number = dayPlan.day.number,
+        globalIndex = dayPlan.globalDayIndex,
         isRead = dayPlan.day.isRead,
         isToday = dayPlan.day.isToday,
         isOverdue = dayPlan.isOverdue,
@@ -81,9 +68,11 @@ internal class ReadingPlanStateMapper {
         mode = status.mode.name,
         nextDay = status.nextDay?.let(::mapDayRef),
         todayDay = status.todayDay?.let(::mapDayRef),
+        totalDays = status.totalDays,
         shownStreakDays = status.shownStreakDays,
         daysAhead = status.daysAhead,
         daysBehind = status.daysBehind,
+        daysSinceLastRead = status.daysSinceLastRead,
     )
 
     private fun mapDayRef(day: PlanDayRef): PlanDayRefState = PlanDayRefState(

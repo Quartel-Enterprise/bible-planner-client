@@ -46,6 +46,8 @@ internal class ReadingPlanStateMapperTest {
             ReadingPlanState(
                 plan = "CHRONOLOGICAL",
                 loaded = null,
+                scrollToWeekNumber = 0,
+                scrollToWeekIsAutomatic = false,
             ),
             mapped,
         )
@@ -263,6 +265,7 @@ internal class ReadingPlanStateMapperTest {
                 days = listOf(
                     DayState(
                         number = 1,
+                        globalIndex = 1,
                         isRead = true,
                         isToday = false,
                         isOverdue = false,
@@ -282,6 +285,7 @@ internal class ReadingPlanStateMapperTest {
                     ),
                     DayState(
                         number = 2,
+                        globalIndex = 2,
                         isRead = false,
                         isToday = false,
                         isOverdue = true,
@@ -334,6 +338,20 @@ internal class ReadingPlanStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a week to scroll to and a day to flash WHEN mapping THEN both requests cross`() {
+        // Given
+        val state = loadedState()
+
+        // When
+        val mapped = mapper.map(state)
+
+        // Then
+        assertEquals(3, mapped.scrollToWeekNumber)
+        assertEquals(true, mapped.scrollToWeekIsAutomatic)
+        assertEquals(9, mapped.loaded?.flashTargetGlobalIndex)
+    }
+
+    @Test
     fun `GIVEN a status with its days WHEN mapping THEN each value crosses`() {
         // Given
         val state = loadedState(
@@ -365,9 +383,11 @@ internal class ReadingPlanStateMapperTest {
                     weekNumber = 4,
                     dayNumber = 5,
                 ),
+                totalDays = 365,
                 shownStreakDays = 6,
                 daysAhead = 7,
                 daysBehind = 8,
+                daysSinceLastRead = 4,
             ),
             status,
         )
@@ -442,12 +462,12 @@ internal class ReadingPlanStateMapperTest {
         planStatus = planStatus,
         upcomingExpanded = upcomingExpanded,
         completedExpanded = completedExpanded,
-        flashTargetGlobalIndex = -1,
+        flashTargetGlobalIndex = 9,
         selectedReadingPlan = ReadingPlanType.BOOKS,
         isShowingMenu = false,
         isShowingOrderMenu = false,
-        scrollToWeekNumber = 0,
-        scrollToWeekIsAutomatic = false,
+        scrollToWeekNumber = 3,
+        scrollToWeekIsAutomatic = true,
         scrollToTop = false,
         isScrolledDown = false,
         isActiveRowVisible = false,
@@ -534,7 +554,7 @@ internal class ReadingPlanStateMapperTest {
         shownStreakDays = 6,
         daysAhead = 7,
         daysBehind = 8,
-        daysSinceLastRead = null,
+        daysSinceLastRead = 4,
     )
 
     private fun dayRef(

@@ -91,7 +91,7 @@ internal class BridgeConnectionTest {
     @Test
     fun `GIVEN a byte order mark before the first line WHEN running THEN its request still arrives`() = runTest {
         // Given
-        prepareScenario(input = "﻿{\"type\":\"close\",\"id\":1}\n")
+        prepareScenario(input = "\uFEFF{\"type\":\"close\",\"id\":1}\n")
 
         // When
         connection.run(requests::add)

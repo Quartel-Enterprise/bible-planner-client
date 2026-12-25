@@ -15,10 +15,12 @@ internal class BridgeSession(
 
     // Why: one bad request answers a failure and the app goes on, instead of taking every screen down with it.
     fun handle(request: BridgeRequest) {
-        runCatching { execute(request) }.onFailure { error ->
+        try {
+            execute(request)
+        } catch (exception: Exception) {
             emitFailure(
                 id = request.getScreenIdOrNull(),
-                error = error,
+                error = exception,
             )
         }
     }

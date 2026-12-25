@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.AppViewModel
+import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
@@ -17,6 +18,8 @@ import com.quare.bibleplanner.windows.bridge.session.BridgeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.koin.core.context.GlobalContext
 import java.io.FileDescriptor
@@ -25,7 +28,8 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-private val lastSavesTimeout: Duration = 1.seconds
+private val lastSavesDelay: Duration = 1.seconds
+private val readMarksTimeout: Duration = 15.seconds
 
 fun main() {
     // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
@@ -89,9 +93,11 @@ private fun runBridge() {
         connection.run(session::handle)
         /*
          * Why: a screen shows a change before it is saved, so a day marked right before the window closes would be lost
-         * if the process ended now. The window is already gone, so nobody waits for this.
+         * if the process ended now. A read mark holds the lock until it is saved, however slow the disk is; the delay
+         * covers the other, single write saves. The window is already gone, so nobody waits for this.
          */
-        delay(lastSavesTimeout)
+        delay(lastSavesDelay)
+        withTimeoutOrNull(readMarksTimeout) { koin.get<ReadStatusUpdateLock>().mutex.withLock {} }
         session.closeAll()
         appHolder.clear()
     }

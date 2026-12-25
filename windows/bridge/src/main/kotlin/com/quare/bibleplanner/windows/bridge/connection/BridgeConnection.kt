@@ -72,13 +72,26 @@ internal class BridgeConnection(
         null
     }
 
+    // Why: a message that can't be written as JSON answers a failure instead of ending the writer, which would hang the app.
+    private fun encode(message: BridgeMessage): String = try {
+        json.encodeToString(BridgeMessage.serializer(), message)
+    } catch (exception: SerializationException) {
+        json.encodeToString(
+            BridgeMessage.serializer(),
+            BridgeMessage.Failure(
+                id = (message as? BridgeMessage.State)?.id,
+                message = exception.message.orEmpty(),
+            ),
+        )
+    }
+
     private fun write(message: BridgeMessage) {
-        output.write(json.encodeToString(BridgeMessage.serializer(), message))
+        output.write(encode(message))
         output.write("\n")
         output.flush()
     }
 
     private companion object {
-        const val BYTE_ORDER_MARK = "﻿"
+        const val BYTE_ORDER_MARK = "\uFEFF"
     }
 }
