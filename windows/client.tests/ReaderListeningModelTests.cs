@@ -66,6 +66,19 @@ public sealed class ReaderListeningModelTests
     }
 
     [Fact]
+    public void Catches_up_with_the_voice_once_it_is_in_view_again()
+    {
+        _model.Update(Listening);
+        _model.Show(false);
+
+        _model.Update(Listening with { Session = Session with { VerseNumber = Second.Number } });
+        Assert.Equal(First, _model.Verse);
+
+        _model.Show(true);
+        Assert.Equal((Second, false, true), (_model.Verse, First.IsBeingRead, Second.IsBeingRead));
+    }
+
+    [Fact]
     public void Marks_only_the_verse_in_another_version_of_the_text()
     {
         _model.Update(Listening);

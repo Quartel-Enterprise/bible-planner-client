@@ -34,10 +34,13 @@ public sealed partial class MiniPlayerBar : UserControl
 
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
     {
-        if (change.PropertyName is nameof(Model.Title) or nameof(Model.Subtitle)) NameOpenButton();
+        if (change.PropertyName is nameof(Model.Title) or nameof(Model.Subtitle) or nameof(Model.CanPlay)) NameOpenButton();
     }
 
-    private void NameOpenButton() => AutomationProperties.SetName(OpenButton, $"{Model.Title}, {Model.Subtitle}");
+    // Without the time left, or a screen reader would say the name again each second. Why it doesn't play stays the same.
+    private void NameOpenButton() => AutomationProperties.SetName(
+        OpenButton,
+        Model.CanPlay ? Model.Title : $"{Model.Title}, {Model.Subtitle}");
 
     private async void OnOpenClick(object sender, RoutedEventArgs e) => await Model.OpenAsync();
 

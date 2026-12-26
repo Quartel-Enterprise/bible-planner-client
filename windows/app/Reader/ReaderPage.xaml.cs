@@ -50,8 +50,12 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (change.PropertyName == nameof(Listening.IsListening) && !Listening.IsListening) _isFollowingVoice = true;
             if (change.PropertyName == nameof(Listening.Verse)) FollowVoice();
         };
-        // Covered by another page it has no place to scroll to, and the voice went on.
-        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => DispatcherQueue.TryEnqueue(FollowVoice));
+        // Covered by another page it has nothing to draw and no place to scroll to, and the voice goes on.
+        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
+        {
+            Listening.Show(Visibility == Visibility.Visible);
+            DispatcherQueue.TryEnqueue(FollowVoice);
+        });
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {

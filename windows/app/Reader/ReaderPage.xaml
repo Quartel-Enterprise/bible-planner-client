@@ -41,6 +41,7 @@
                     <RichTextBlock
                         local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
                         local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                         local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
                         DoubleTapped="OnVerseDoubleTapped"
                         IsTextSelectionEnabled="False"

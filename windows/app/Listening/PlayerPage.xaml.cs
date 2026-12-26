@@ -17,6 +17,7 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     // Dragging tells every point it goes through, and only where it stops is worth playing from.
     private readonly DispatcherTimer _seek = new() { Interval = SeekDelay };
     private bool _isDrawing;
+    private bool _hasFocused;
     // While the slider is held, a pause in the drag is not where it stops.
     private bool _isHeld;
     private bool _isSeekPending;
@@ -34,6 +35,11 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
             {
                 case nameof(Model.Progress):
                     DrawProgress();
+                    break;
+                case nameof(Model.CanPlay) when Model.CanPlay && !_hasFocused:
+                    // Not before, since a disabled button takes no focus; and once, so it is never taken from elsewhere.
+                    _hasFocused = true;
+                    DispatcherQueue.TryEnqueue(() => PlayButton.Focus(FocusState.Programmatic));
                     break;
                 case nameof(Model.Speeds):
                 case nameof(Model.SpeedIndex):
@@ -55,7 +61,6 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         ProgressSlider.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnProgressReleased), true);
         ProgressSlider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(OnProgressReleased), true);
         _seek.Tick += OnSeek;
-        Loaded += (_, _) => PlayButton.Focus(FocusState.Programmatic);
     }
 
     public PlayerPageModel Model { get; }

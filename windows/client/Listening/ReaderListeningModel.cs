@@ -9,6 +9,7 @@ public sealed class ReaderListeningModel(ReaderPageModel reader, Func<object, Ta
     private ReaderListeningState? _state;
     private AppTexts? _texts;
     private VerseModel? _verse;
+    private bool _isShown = true;
     private bool _isAvailable;
     private bool _isListening;
     private string _listenText = "";
@@ -48,10 +49,20 @@ public sealed class ReaderListeningModel(ReaderPageModel reader, Func<object, Ta
         Refresh();
     }
 
+    /// <summary>
+    /// Whether the reader is the page in view. Under another one it draws nothing, though its screen stays open: the shared
+    /// code moves the reader on to the next chapter from there.
+    /// </summary>
+    public void Show(bool isShown)
+    {
+        _isShown = isShown;
+        Refresh();
+    }
+
     /// <summary>Again after the reader's text changed, whose verses may be others.</summary>
     public void Refresh()
     {
-        if (_state is not { } state || _texts is not { } texts) return;
+        if (!_isShown || _state is not { } state || _texts is not { } texts) return;
         var session = state.Session;
         var shown = reader.ShownChapter;
         IsAvailable = state.IsAvailable;
