@@ -3,6 +3,7 @@ using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Search;
 using Xunit;
 
 namespace BiblePlanner.Client.Tests;
@@ -16,6 +17,7 @@ public sealed class BooksModelTests
         SearchQuery: "",
         HighlightQuery: "",
         SearchCorrection: null,
+        Passages: [],
         ReferenceNotice: null,
         ShowsGroups: true,
         Groups: [new("pentateuch", [Genesis, Exodus])],
@@ -110,6 +112,30 @@ public sealed class BooksModelTests
         Show(Groups with { ReferenceNotice = new("Genesis", 1, 99, 31) });
 
         Assert.Equal("Genesis 1 goes up to verse 31. There is no verse 99.", _model.Notice);
+    }
+
+    [Theory]
+    [InlineData(PassageTextStatus.WholeChapter, null, "Chapter 1 of 50")]
+    [InlineData(PassageTextStatus.Loading, null, "Loading")]
+    [InlineData(PassageTextStatus.Unavailable, null, "Download a Bible version to see the verse text here.")]
+    [InlineData(PassageTextStatus.Hidden, null, "")]
+    [InlineData(PassageTextStatus.Loaded, "A verse", "A verse")]
+    public async Task Leads_to_the_passage_a_search_names(PassageTextStatus status, string? text, string detail)
+    {
+        Show(Groups with
+        {
+            ShowsGroups = false,
+            FilteredBooks = [],
+            Passages = [new("Genesis 1:3", 1, 50, true, status, text)],
+        });
+
+        var passage = Assert.Single(_model.Passages);
+        Assert.Equal(("Genesis 1:3", detail), (passage.Title, passage.Detail));
+        Assert.StartsWith("Genesis 1:3, ", passage.OpenName, StringComparison.Ordinal);
+        Assert.EndsWith("Chapter read", passage.OpenName, StringComparison.Ordinal);
+        Assert.False(_model.IsEmpty);
+        await _model.OpenPassageAsync(passage);
+        Assert.Equal("""{"type":"openPassage","title":"Genesis 1:3"}""", _sent[^1]);
     }
 
     [Fact]

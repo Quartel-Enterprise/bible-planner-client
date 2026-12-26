@@ -5,6 +5,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
+import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,9 +25,19 @@ internal class BooksStateTest {
                     typedQuery = "genese",
                     suggestions = listOf(
                         SearchSuggestionState(
-                            bookId = "JOB",
+                            id = "JOB",
                             name = "Job",
                         ),
+                    ),
+                ),
+                passages = listOf(
+                    BookPassageState(
+                        title = "Genesis 1:3",
+                        chapterNumber = 1,
+                        chapterCount = 50,
+                        isChapterRead = true,
+                        textStatus = PassageTextStatus.Loaded,
+                        verseText = "Let there be light",
                     ),
                 ),
                 referenceNotice = ReferenceNoticeState(

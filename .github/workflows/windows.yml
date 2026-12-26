@@ -19,6 +19,7 @@ on:
       # Its texts are the Windows app's too
       - 'android/feature/*/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/values*/strings.xml'
+      - 'android/designsystem/src/main/res/font/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'
@@ -37,6 +38,7 @@ on:
       # Its texts are the Windows app's too
       - 'android/feature/*/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/values*/strings.xml'
+      - 'android/designsystem/src/main/res/font/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'

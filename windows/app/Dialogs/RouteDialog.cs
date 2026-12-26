@@ -6,7 +6,7 @@ namespace BiblePlanner.App.Dialogs;
 /// A dialog the shared code closes: an answer is sent to it, and the dialog stays until it says so. That way what
 /// failed can ask again, and the dialog never goes while the shared code still has it.
 /// </summary>
-public abstract class RouteDialog : ContentDialog
+public abstract class RouteDialog : ContentDialog, IRouteOverlay
 {
     private bool _isDismissed;
     private bool _isAnswered;
@@ -15,6 +15,8 @@ public abstract class RouteDialog : ContentDialog
 
     /// <summary>Whether it was dismissed before its turn to show.</summary>
     public bool IsDismissed => _isDismissed;
+
+    public bool Close() => false;
 
     public void Dismiss()
     {

@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import kotlinx.serialization.Serializable
 
 /*
@@ -16,6 +17,7 @@ internal data class LoadedBooksState(
     val searchQuery: String,
     val highlightQuery: String,
     val searchCorrection: SearchCorrectionState?,
+    val passages: List<BookPassageState>,
     val referenceNotice: ReferenceNoticeState?,
     val showsGroups: Boolean,
     val groups: List<BookGroupState>,

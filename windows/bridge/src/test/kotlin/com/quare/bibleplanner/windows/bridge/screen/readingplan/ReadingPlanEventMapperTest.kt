@@ -29,6 +29,10 @@ internal class ReadingPlanEventMapperTest {
                 weekNumber = 1,
                 dayNumber = 2,
             ),
+            ReadingPlanEvent.ResumeReading(
+                weekNumber = 1,
+                dayNumber = 2,
+            ),
             ReadingPlanEvent.OpenOptions,
             ReadingPlanEvent.DismissOptions,
             ReadingPlanEvent.EditStartDate,
@@ -54,6 +58,10 @@ internal class ReadingPlanEventMapperTest {
                 ReadingPlanUiEvent.OnScrollToWeekCompleted,
                 ReadingPlanUiEvent.OnFlashCompleted,
                 ReadingPlanUiEvent.OnDayClick(
+                    dayNumber = 2,
+                    weekNumber = 1,
+                ),
+                ReadingPlanUiEvent.OnResumeReadingClick(
                     dayNumber = 2,
                     weekNumber = 1,
                 ),

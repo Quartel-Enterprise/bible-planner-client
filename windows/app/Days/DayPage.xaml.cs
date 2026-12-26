@@ -94,6 +94,11 @@ public sealed partial class DayPage : UserControl, IRoutePage
         await Model.TogglePassageAsync(passage);
     }
 
+    private async void OnPassageOpen(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: PassageModel passage }) await Model.OpenPassageAsync(passage);
+    }
+
     private async void OnToggleDayClick(object sender, RoutedEventArgs e) => await Model.ToggleDayAsync();
 
     private async void OnEditDateClick(object sender, RoutedEventArgs e) => await Model.EditDateAsync();

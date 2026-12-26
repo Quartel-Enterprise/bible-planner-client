@@ -72,5 +72,10 @@ public sealed partial class BookPage : UserControl, IRoutePage
 
     private async void OnSynopsisClick(object sender, RoutedEventArgs e) => await Model.ToggleSynopsisAsync();
 
+    private async void OnChapterClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ChapterModel chapter }) await Model.OpenChapterAsync(chapter);
+    }
+
     private async void OnToggleAllClick(object sender, RoutedEventArgs e) => await Model.ToggleAllChaptersAsync();
 }

@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.feature.day.domain.EditDaySelectableDates
+import com.quare.bibleplanner.feature.day.domain.model.ChapterClickStrategy
 import com.quare.bibleplanner.feature.day.domain.model.UpdateReadStatusOfPassageStrategy
 import com.quare.bibleplanner.feature.day.presentation.model.DatePickerUiState
 import com.quare.bibleplanner.feature.day.presentation.model.DatePresentationModel
@@ -227,14 +228,58 @@ internal class DayMapperTest {
     }
 
     @Test
-    fun `GIVEN an index without a row WHEN toggling it THEN nothing happens`() {
+    fun `GIVEN chapter rows and a whole book WHEN opening each THEN uses the strategy of that row`() {
         // Given
         val state = loaded()
 
         // When
-        val events = listOf(-1, 3).flatMap { index ->
+        val events = (0..2).flatMap { index ->
             mapper.mapEvent(
-                event = DayEvent.TogglePassageRead(index),
+                event = DayEvent.OpenPassage(index),
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf<DayUiEvent>(
+                DayUiEvent.OnChapterClick(
+                    ChapterClickStrategy.NavigateToChapter(
+                        bookId = BookId.GEN,
+                        isChapterRead = false,
+                        chapterNumber = 3,
+                    ),
+                ),
+                DayUiEvent.OnChapterClick(
+                    ChapterClickStrategy.NavigateToChapter(
+                        bookId = BookId.GEN,
+                        isChapterRead = false,
+                        chapterNumber = 4,
+                    ),
+                ),
+                DayUiEvent.OnChapterClick(
+                    ChapterClickStrategy.NavigateToFirstChapterOfTheBook(
+                        bookId = BookId.OBA,
+                        isChapterRead = true,
+                    ),
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN an index without a row WHEN toggling or opening it THEN nothing happens`() {
+        // Given
+        val state = loaded()
+        val dayEvents = listOf(-1, 3).flatMap { index ->
+            listOf(DayEvent.TogglePassageRead(index), DayEvent.OpenPassage(index))
+        }
+
+        // When
+        val events = dayEvents.flatMap { event ->
+            mapper.mapEvent(
+                event = event,
                 state = state,
             )
         }
@@ -244,9 +289,13 @@ internal class DayMapperTest {
     }
 
     @Test
-    fun `GIVEN a day that loads WHEN toggling a passage or saving a date THEN nothing happens`() {
+    fun `GIVEN a day that loads WHEN toggling or opening a passage or saving a date THEN nothing happens`() {
         // Given
-        val dayEvents = listOf(DayEvent.TogglePassageRead(index = 0), saveDate)
+        val dayEvents = listOf(
+            DayEvent.TogglePassageRead(index = 0),
+            DayEvent.OpenPassage(index = 0),
+            saveDate,
+        )
 
         // When
         val events = dayEvents.flatMap { event ->

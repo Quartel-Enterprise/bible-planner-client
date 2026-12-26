@@ -1,0 +1,12 @@
+{"type":"back"}
+{"type":"retry"}
+{"type":"toggleRead","bookId":"GEN","chapterNumber":2}
+{"type":"openPrevious"}
+{"type":"openNext"}
+{"type":"openAppearance"}
+{"type":"openVersions"}
+{"type":"download"}
+{"type":"showChapter","bookId":"GEN","chapterNumber":2}
+{"type":"reachStart"}
+{"type":"reachEnd"}
+{"type":"finishFocus"}

@@ -68,6 +68,18 @@ internal sealed interface BooksEvent {
         val bookId: BookId,
     ) : BooksEvent
 
+    // Why: by its title, since the search may have changed meanwhile and a position would open another one.
+    @Serializable
+    @SerialName("openPassage")
+    data class OpenPassage(
+        val title: String,
+    ) : BooksEvent
+
+    // Why: the Enter key opens the first passage.
+    @Serializable
+    @SerialName("submitSearch")
+    data object SubmitSearch : BooksEvent
+
     @Serializable
     @SerialName("toggleFavorite")
     data class ToggleFavorite(

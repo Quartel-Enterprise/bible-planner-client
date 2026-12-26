@@ -11,11 +11,15 @@ import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionMod
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
+import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -148,6 +152,7 @@ internal class BooksMapperTest {
             LoadedBooksState(
                 testament = BookTestamentFilter.OldTestament,
                 searchQuery = "obad",
+                passages = emptyList(),
                 highlightQuery = "Obad",
                 searchCorrection = null,
                 referenceNotice = null,
@@ -237,11 +242,11 @@ internal class BooksMapperTest {
                 typedQuery = "joeb",
                 suggestions = listOf(
                     SearchSuggestionState(
-                        bookId = "JOB",
+                        id = "JOB",
                         name = "Job",
                     ),
                     SearchSuggestionState(
-                        bookId = "JON",
+                        id = "JON",
                         name = "Jonah",
                     ),
                 ),
@@ -301,6 +306,120 @@ internal class BooksMapperTest {
             ),
             notice,
         )
+    }
+
+    @Test
+    fun `GIVEN passages with each text WHEN mapping the state THEN only a loaded one has the text of the verse`() {
+        // Given
+        val state = success(
+            referencePassages = listOf(
+                null,
+                BookPassageVerseText.Loading,
+                BookPassageVerseText.Unavailable,
+                BookPassageVerseText.Hidden,
+                BookPassageVerseText.Loaded("Let there be light"),
+            ).map { verseText -> passage(verseText = verseText) },
+        )
+
+        // When
+        val passages = mapper.mapState(state).loaded?.passages
+
+        // Then
+        assertEquals(
+            listOf(
+                PassageTextStatus.WholeChapter to null,
+                PassageTextStatus.Loading to null,
+                PassageTextStatus.Unavailable to null,
+                PassageTextStatus.Hidden to null,
+                PassageTextStatus.Loaded to "Let there be light",
+            ),
+            passages?.map { passage -> passage.textStatus to passage.verseText },
+        )
+    }
+
+    @Test
+    fun `GIVEN passages of a search WHEN mapping the state THEN gets their plain values in order`() {
+        // Given
+        val state = success(
+            referencePassages = listOf(
+                passage(
+                    title = "Genesis 2",
+                    chapterNumber = 2,
+                    isChapterRead = true,
+                ),
+                passage(
+                    title = "Genesis 1",
+                    chapterNumber = 1,
+                    isChapterRead = false,
+                ),
+            ),
+        )
+
+        // When
+        val passages = mapper.mapState(state).loaded?.passages
+
+        // Then
+        assertEquals(
+            listOf(
+                BookPassageState(
+                    title = "Genesis 2",
+                    chapterNumber = 2,
+                    chapterCount = 50,
+                    isChapterRead = true,
+                    textStatus = PassageTextStatus.WholeChapter,
+                    verseText = null,
+                ),
+                BookPassageState(
+                    title = "Genesis 1",
+                    chapterNumber = 1,
+                    chapterCount = 50,
+                    isChapterRead = false,
+                    textStatus = PassageTextStatus.WholeChapter,
+                    verseText = null,
+                ),
+            ),
+            passages,
+        )
+    }
+
+    @Test
+    fun `GIVEN some passages WHEN opening one by its title THEN sends that passage`() {
+        // Given
+        val second = passage(
+            title = "Genesis 2",
+            chapterNumber = 2,
+        )
+        val state = success(referencePassages = listOf(passage(title = "Genesis 1"), second))
+
+        // When
+        val event = mapper.mapEventOrNull(
+            event = BooksEvent.OpenPassage("Genesis 2"),
+            state = state,
+        )
+
+        // Then
+        assertEquals(BooksUiEvent.OnPassageClick(second), event)
+    }
+
+    @Test
+    fun `GIVEN states without the passage WHEN opening it THEN there is no event`() {
+        // Given
+        val states = listOf(
+            success(referencePassages = listOf(passage(title = "Genesis 1"))),
+            success(referencePassages = emptyList()),
+            BooksUiState.Loading,
+        )
+
+        // When
+        val events = states.mapNotNull { state ->
+            mapper.mapEventOrNull(
+                event = BooksEvent.OpenPassage("Genesis 2"),
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
     }
 
     @Test
@@ -384,6 +503,7 @@ internal class BooksMapperTest {
             BooksEvent.DismissSort,
             BooksEvent.SelectSortOrder(NameSortOrder.AlphabeticalAscending),
             BooksEvent.SelectLayout(BookLayoutFormat.List),
+            BooksEvent.SubmitSearch,
             BooksEvent.ToggleFavorite(BookId.GEN),
         )
 
@@ -407,6 +527,7 @@ internal class BooksMapperTest {
                 BooksUiEvent.OnDismissSortMenu,
                 BooksUiEvent.OnSortOrderSelect(NameSortOrder.AlphabeticalAscending),
                 BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.List),
+                BooksUiEvent.OnSearchSubmit,
                 BooksUiEvent.OnToggleFavorite(BookId.GEN),
             ),
             events,
@@ -444,6 +565,22 @@ internal class BooksMapperTest {
         assertEquals(emptyList(), actions)
     }
 
+    private fun passage(
+        title: String = "Genesis 1:3",
+        chapterNumber: Int = 1,
+        isChapterRead: Boolean = false,
+        verseText: BookPassageVerseText? = null,
+    ): BookPassageModel = BookPassageModel(
+        bookId = BookId.GEN,
+        title = title,
+        chapterNumber = chapterNumber,
+        chapterCount = 50,
+        startVerse = null,
+        endVerse = null,
+        isChapterRead = isChapterRead,
+        verseText = verseText,
+    )
+
     private fun success(
         books: List<BookPresentationModel> = listOf(genesis, obadiah),
         filteredBooks: List<BookPresentationModel> = books,
@@ -451,6 +588,7 @@ internal class BooksMapperTest {
         searchQuery: String = "",
         highlightQuery: String = "",
         searchCorrection: SearchCorrectionModel<BookId>? = null,
+        referencePassages: List<BookPassageModel> = emptyList(),
         referenceNotice: BookReferenceNoticeModel? = null,
         visibleGroups: List<BookGroupPresentationModel> = emptyList(),
         filterOptions: List<FilterOptionModel<BookFilterType>> = emptyList(),
@@ -464,7 +602,7 @@ internal class BooksMapperTest {
         searchQuery = searchQuery,
         highlightQuery = highlightQuery,
         searchCorrection = searchCorrection,
-        referencePassages = emptyList(),
+        referencePassages = referencePassages,
         referenceNotice = referenceNotice,
         voiceSearch = BookVoiceSearchState.Hidden,
         microphonePicker = null,

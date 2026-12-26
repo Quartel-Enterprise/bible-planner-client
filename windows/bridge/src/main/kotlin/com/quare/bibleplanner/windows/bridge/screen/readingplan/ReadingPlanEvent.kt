@@ -45,6 +45,14 @@ internal sealed interface ReadingPlanEvent {
         val dayNumber: Int,
     ) : ReadingPlanEvent
 
+    // Why: opens the reader on the first chapter of the day still unread.
+    @Serializable
+    @SerialName("resumeReading")
+    data class ResumeReading(
+        val weekNumber: Int,
+        val dayNumber: Int,
+    ) : ReadingPlanEvent
+
     @Serializable
     @SerialName("openOptions")
     data object OpenOptions : ReadingPlanEvent

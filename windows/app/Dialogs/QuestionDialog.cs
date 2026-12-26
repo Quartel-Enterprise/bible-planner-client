@@ -25,6 +25,13 @@ public sealed partial class QuestionDialog : RouteDialog
         DefaultButton = ContentDialogButton.Close;
     }
 
+    /// <summary>While the answer is being carried out; it asks again if that failed.</summary>
+    public void SetBusy(bool isBusy)
+    {
+        IsPrimaryButtonEnabled = !isBusy;
+        if (!isBusy) AskAgain();
+    }
+
     protected override Task ConfirmAsync() => _onConfirm();
 
     protected override Task CancelAsync() => _onCancel();

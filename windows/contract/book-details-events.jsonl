@@ -4,3 +4,4 @@
 {"type":"confirmUnmarkAll"}
 {"type":"dismissUnmarkAll"}
 {"type":"back"}
+{"type":"openChapter","chapterNumber":3}

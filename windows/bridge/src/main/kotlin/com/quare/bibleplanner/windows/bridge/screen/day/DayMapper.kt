@@ -31,6 +31,12 @@ internal class DayMapper {
                 },
             )
 
+            is DayEvent.OpenPassage -> listOfNotNull(
+                loaded?.passageRows?.getOrNull(event.index)?.let { row ->
+                    DayUiEvent.OnChapterClick(row.clickStrategy)
+                },
+            )
+
             DayEvent.ToggleDayRead -> listOf(DayUiEvent.OnDayReadToggle)
 
             DayEvent.EditDate -> listOf(DayUiEvent.OnEditDateClick)

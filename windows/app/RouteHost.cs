@@ -2,6 +2,8 @@ using System.Text.Json;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Reader;
+using BiblePlanner.App.Versions;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
@@ -9,20 +11,24 @@ using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
-using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.Versions;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace BiblePlanner.App;
 
 /// <summary>Draws the back stack of the shared code over the main screen: opens what joins it and closes what leaves.</summary>
-public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage, Action<string> showNotice)
+public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onPageChanged, Action<string> showNotice)
 {
+    private readonly List<OpenPage> _pages = [];
     private BridgeClient? _bridge;
     private AppTexts? _texts;
     private NavigationState? _state;
     private RouteStack _shown = RouteStack.Empty;
-    private IRoutePage? _page;
-    private Task<BridgeScreen>? _pageScreen;
-    private RouteDialog? _dialog;
+    private IRouteOverlay? _overlay;
     private Task<BridgeScreen>? _dialogScreen;
 
     /// <summary>Starts over on another process, or on none, without telling the one that is gone.</summary>
@@ -31,15 +37,16 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         _bridge = bridge;
         _state = null;
         _shown = RouteStack.Empty;
-        (_pageScreen, _dialogScreen) = (null, null);
-        LeavePage();
-        LeaveDialog();
+        _dialogScreen = null;
+        LeaveOverlay();
+        foreach (var page in _pages.ToArray()) Leave(page);
+        ShowTopPage();
     }
 
     public void ApplyTexts(AppTexts texts)
     {
         _texts = texts;
-        _page?.ApplyTexts(texts);
+        foreach (var page in _pages) page.Page.ApplyTexts(texts);
         Draw();
     }
 
@@ -49,11 +56,12 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         Draw();
     }
 
-    /// <summary>Whether there was a page over the main screen to go back from.</summary>
+    /// <summary>Whether there was a menu or a page over the main screen to go back from.</summary>
     public bool GoBack()
     {
-        if (_page is null) return false;
-        _ = _page.GoBackAsync();
+        if (_overlay?.Close() == true) return true;
+        if (_pages.Count == 0) return false;
+        _ = _pages[^1].Page.GoBackAsync();
         return true;
     }
 
@@ -66,20 +74,59 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         if (next.Dialog != previous.Dialog)
         {
             Close(ref _dialogScreen);
-            LeaveDialog();
+            LeaveOverlay();
         }
-        if (next.Page != previous.Page)
-        {
-            Close(ref _pageScreen);
-            LeavePage();
-            if (next.Page is { } page) OpenPage(bridge, page, texts);
-        }
+        DrawPages(bridge, next.Pages, texts);
         if (next.Dialog != previous.Dialog && next.Dialog is { } dialog) OpenDialog(bridge, dialog, texts.Strings);
     }
 
-    private void OpenPage(BridgeClient bridge, RouteState route, AppTexts texts)
+    // A page another one covers stays as it was, so going back finds its place and what was typed.
+    private void DrawPages(BridgeClient bridge, IReadOnlyList<RouteState> routes, AppTexts texts)
+    {
+        var top = _pages.LastOrDefault();
+        foreach (var page in _pages.Where(page => !routes.Contains(page.Route)).ToArray())
+        {
+            _ = CloseAsync(page.Screen);
+            Leave(page);
+        }
+        foreach (var route in routes)
+        {
+            if (_pages.All(page => page.Route != route)) Open(bridge, route, texts);
+        }
+        if (_pages.LastOrDefault() != top) ShowTopPage();
+    }
+
+    private void ShowTopPage()
+    {
+        var top = _pages.LastOrDefault();
+        foreach (var page in _pages)
+        {
+            var isTop = page == top;
+            if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusedIn(page.View);
+            page.View.Visibility = isTop ? Visibility.Visible : Visibility.Collapsed;
+        }
+        onPageChanged(top is not null);
+        if (top?.Focused is not { } focused) return;
+        // Back where the page over it was opened from.
+        pages.UpdateLayout();
+        focused.Focus(FocusState.Programmatic);
+        top.Focused = null;
+    }
+
+    private Control? FocusedIn(FrameworkElement view)
+    {
+        var focused = FocusManager.GetFocusedElement(pages.XamlRoot) as Control;
+        for (DependencyObject? parent = focused; parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            if (parent == view) return focused;
+        }
+        return null;
+    }
+
+    private void Open(BridgeClient bridge, RouteState route, AppTexts texts)
     {
         Task<BridgeScreen>? screen = null;
+        IRoutePage view;
         Task Send(object screenEvent) => SendAsync(screen, screenEvent);
         void Fail(string message) => OnOpenFailed(bridge, route, message);
         switch (route.Kind)
@@ -87,7 +134,7 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
             case RouteKind.BookDetails:
                 var book = new BookPage(Send, dialogs, texts);
                 screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
-                _page = book;
+                view = book;
                 break;
             case RouteKind.Day:
                 var day = new DayPage(Send, dialogs, showNotice, texts);
@@ -97,13 +144,23 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
                     day.Model.Update,
                     action => day.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
                     Fail);
-                _page = day;
+                view = day;
+                break;
+            case RouteKind.Reader:
+                var reader = new ReaderPage(Send, texts);
+                screen = bridge.OpenAsync<ReaderState>("reader", route.Id, reader.Update, _ => { }, Fail);
+                view = reader;
+                break;
+            case RouteKind.BibleVersions:
+                var versions = new VersionsPage(Send, texts);
+                screen = bridge.OpenAsync<VersionsState>("bibleVersions", route.Id, versions.Model.Update, _ => { }, Fail);
+                view = versions;
                 break;
             default:
                 throw new InvalidOperationException($"{route.Kind} has no page");
         }
-        _pageScreen = screen;
-        showPage(_page);
+        _pages.Add(new OpenPage(route, view, screen));
+        pages.Children.Add((FrameworkElement)view);
     }
 
     private void OpenDialog(BridgeClient bridge, RouteState route, AppStrings strings)
@@ -114,14 +171,43 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         void Show(RouteDialog dialog)
         {
             // A later state of the same screen has nothing new to ask.
-            if (_dialog is not null) return;
+            if (_overlay is not null) return;
             // One of an entry that left while its first state was on the way has nothing to ask anymore.
             if (_shown.Dialog != route) return;
-            _dialog = dialog;
+            _overlay = dialog;
             dialogs.Show(dialog);
         }
         switch (route.Kind)
         {
+            case RouteKind.ReaderAppearance:
+                var appearance = new AppearanceMenu(strings, Send);
+                screen = bridge.OpenAsync<AppearanceState>("readerAppearance", route.Id, appearance.Update, _ => { }, Fail);
+                _overlay = appearance;
+                appearance.ShowAt((_pages.LastOrDefault()?.Page as ReaderPage)?.AppearanceAnchor ?? pages);
+                break;
+            case RouteKind.DeleteVersion:
+                screen = bridge.OpenAsync<DeleteVersionState>("deleteVersion", route.Id, state =>
+                {
+                    // Asks again when a deletion failed.
+                    if (_overlay is QuestionDialog question) question.SetBusy(state.IsDeleting);
+                    else Show(new QuestionDialog(
+                        strings.Get("delete_version_title"),
+                        strings.Get("delete_version_message"),
+                        strings.Get("delete_version_confirm"),
+                        strings.Get("delete_version_cancel"),
+                        () => Send(DialogEvents.Confirm),
+                        () => Send(DialogEvents.Cancel)));
+                }, _ => { }, Fail);
+                break;
+            case RouteKind.PendingBibleUpdates:
+                var updates = new PendingUpdatesDialog(strings, Send);
+                screen = bridge.OpenAsync<PendingUpdatesState>("pendingBibleUpdates", route.Id, state =>
+                {
+                    updates.Update(state);
+                    // Only once there is something to offer: with nothing to update it closes itself.
+                    if (state.Versions.Count > 0) Show(updates);
+                }, _ => { }, Fail);
+                break;
             case RouteKind.EditPlanStartDate:
                 var startDate = new StartDateDialog(strings, Send);
                 screen = bridge.OpenAsync<StartDateState>("editPlanStartDate", route.Id, startDate.Update, _ => { }, Fail);
@@ -177,18 +263,17 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
     /// <summary>Asks for the entry with this id to be taken off the back stack, wherever it is by now.</summary>
     public event Action<int>? CloseRequested;
 
-    private void LeavePage()
+    private void Leave(OpenPage page)
     {
-        if (_page is null) return;
-        _page.Leave();
-        _page = null;
-        showPage(null);
+        page.Page.Leave();
+        _pages.Remove(page);
+        pages.Children.Remove(page.View);
     }
 
-    private void LeaveDialog()
+    private void LeaveOverlay()
     {
-        _dialog?.Dismiss();
-        _dialog = null;
+        _overlay?.Dismiss();
+        _overlay = null;
     }
 
     /// <summary>Sends to a screen still opening once it has opened.</summary>
@@ -204,4 +289,15 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
     }
 
     private static async Task CloseAsync(Task<BridgeScreen> screen) => await (await screen).DisposeAsync();
+
+    private sealed class OpenPage(RouteState route, IRoutePage page, Task<BridgeScreen> screen)
+    {
+        public RouteState Route { get; } = route;
+        public IRoutePage Page { get; } = page;
+        public FrameworkElement View { get; } = (FrameworkElement)page;
+        public Task<BridgeScreen> Screen { get; } = screen;
+
+        /// <summary>What had the focus when another page covered it.</summary>
+        public Control? Focused { get; set; }
+    }
 }

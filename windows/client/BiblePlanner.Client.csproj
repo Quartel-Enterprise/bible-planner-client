@@ -5,6 +5,10 @@
     <AndroidFeatures>$(MSBuildThisFileDirectory)../../android/feature</AndroidFeatures>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="BiblePlanner.Client.Tests" />
+  </ItemGroup>
+
   <!--
     The copy is Android's, linked instead of copied, so a text is written and translated once and
     scripts/check_translations.py covers it. Texts only Windows has go in Strings, in the same format.
@@ -30,6 +34,18 @@
     </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/book_details/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>book_details/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/read/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>read/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/reader_appearance/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>reader_appearance/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/bible_version/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>bible_version/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_version/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>delete_version/%(Folder)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>day/%(Folder)</LogicalName>

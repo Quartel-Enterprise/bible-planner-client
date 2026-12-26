@@ -2,16 +2,20 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
+import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,6 +31,17 @@ internal class RouteKindTest {
                 readingPlanType = "BOOKS",
             ),
             BookDetailsNavRoute(bookId = "GEN"),
+            ReadNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                isChapterRead = false,
+                isFromBookDetails = false,
+                targetVerseNumbers = emptyList(),
+            ),
+            BibleVersionSelectorRoute,
+            ReaderAppearanceNavRoute,
+            DeleteVersionNavRoute(versionId = "NVI"),
+            PendingBibleUpdatesNavRoute,
             DeleteNotesRoute(
                 readingPlanType = "BOOKS",
                 week = 1,
@@ -49,6 +64,11 @@ internal class RouteKindTest {
                 RouteKind.Main,
                 RouteKind.Day,
                 RouteKind.BookDetails,
+                RouteKind.Reader,
+                RouteKind.BibleVersions,
+                RouteKind.ReaderAppearance,
+                RouteKind.DeleteVersion,
+                RouteKind.PendingBibleUpdates,
                 RouteKind.DeleteNotes,
                 RouteKind.EditPlanStartDate,
                 RouteKind.DeleteAllProgress,
@@ -59,16 +79,9 @@ internal class RouteKindTest {
     }
 
     @Test
-    fun `GIVEN the reader and the login and the paywall WHEN getting their kind THEN there is none`() {
+    fun `GIVEN the login and the paywall WHEN getting their kind THEN there is none`() {
         // Given
         val routes = listOf(
-            ReadNavRoute(
-                bookId = "GEN",
-                chapterNumber = 1,
-                isChapterRead = false,
-                isFromBookDetails = false,
-                targetVerseNumbers = emptyList(),
-            ),
             LoginNavRoute(notifyResultViaSnackbar = false),
             PaywallNavRoute(PaywallEntrySource.DAY_STUDY),
         )

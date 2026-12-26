@@ -40,6 +40,10 @@ internal class ReadingPlanEventTest {
                 ReadingPlanEvent.DismissOptions,
                 ReadingPlanEvent.EditStartDate,
                 ReadingPlanEvent.DeleteProgress,
+                ReadingPlanEvent.ResumeReading(
+                    weekNumber = 1,
+                    dayNumber = 2,
+                ),
             ),
             events,
         )

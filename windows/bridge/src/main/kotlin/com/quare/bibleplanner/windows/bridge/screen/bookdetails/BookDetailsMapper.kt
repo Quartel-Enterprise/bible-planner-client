@@ -43,6 +43,7 @@ internal class BookDetailsMapper(
         BookDetailsEvent.ToggleAllChapters -> BookDetailsUiEvent.OnToggleAllChapters
         BookDetailsEvent.ConfirmUnmarkAll -> BookDetailsUiEvent.OnUnmarkAllConfirm
         BookDetailsEvent.DismissUnmarkAll -> BookDetailsUiEvent.OnUnmarkAllDismiss
+        is BookDetailsEvent.OpenChapter -> BookDetailsUiEvent.OnChapterClick(event.chapterNumber)
         BookDetailsEvent.Back -> BookDetailsUiEvent.OnBackClick
     }
 }

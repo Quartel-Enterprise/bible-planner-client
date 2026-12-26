@@ -141,6 +141,8 @@ public sealed partial class ReadingPlanPage : UserControl
         if (sender is HyperlinkButton { Tag: SectionModel section }) await Model.ToggleSectionAsync(section);
     }
 
+    private async void OnReadClick(object sender, RoutedEventArgs e) => await Model.ReadHeroAsync();
+
     private async void OnHeroClick(object sender, RoutedEventArgs e) => await Model.MarkHeroReadAsync();
 
     private async void OnSkipClick(object sender, RoutedEventArgs e) => await Model.SkipToTodayAsync();

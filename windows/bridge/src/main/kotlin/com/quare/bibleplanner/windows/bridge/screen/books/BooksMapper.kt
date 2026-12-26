@@ -3,18 +3,20 @@ package com.quare.bibleplanner.windows.bridge.screen.books
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.windows.bridge.screen.search.toState
 
 internal class BooksMapper {
     fun mapState(state: BooksUiState): BooksState = BooksState(
         loaded = (state as? BooksUiState.Success)?.takeIf { success -> success.books.isNotEmpty() }?.let(::mapLoaded),
     )
 
-    // Why: null for a book or a suggestion the state no longer has, since the search may have changed meanwhile.
+    // Why: null for a book, a passage or a suggestion the state no longer has, since the search may have changed meanwhile.
     fun mapEventOrNull(
         event: BooksEvent,
         state: BooksUiState,
@@ -52,6 +54,14 @@ internal class BooksMapper {
                     ?.find { book -> book.id == event.bookId }
                     ?.let(BooksUiEvent::OnBookClick)
 
+            is BooksEvent.OpenPassage ->
+                success
+                    ?.referencePassages
+                    ?.find { passage -> passage.title == event.title }
+                    ?.let(BooksUiEvent::OnPassageClick)
+
+            BooksEvent.SubmitSearch -> BooksUiEvent.OnSearchSubmit
+
             is BooksEvent.ToggleFavorite -> BooksUiEvent.OnToggleFavorite(event.bookId)
         }
     }
@@ -70,7 +80,8 @@ internal class BooksMapper {
         testament = state.selectedTestamentFilter,
         searchQuery = state.searchQuery,
         highlightQuery = state.highlightQuery,
-        searchCorrection = state.searchCorrection?.let(::mapCorrection),
+        searchCorrection = state.searchCorrection?.toState(BookId::name),
+        passages = state.referencePassages.map(::mapPassage),
         referenceNotice = state.referenceNotice?.let(::mapNotice),
         showsGroups = state.shouldShowTestamentToggle,
         groups = state.visibleGroups.map { group ->
@@ -95,15 +106,19 @@ internal class BooksMapper {
         isFavorite = book.isFavorite,
     )
 
-    private fun mapCorrection(correction: SearchCorrectionModel<BookId>): SearchCorrectionState = SearchCorrectionState(
-        shownName = correction.shownName,
-        typedQuery = correction.typedQuery,
-        suggestions = correction.suggestions.map { suggestion ->
-            SearchSuggestionState(
-                bookId = suggestion.id.name,
-                name = suggestion.name,
-            )
+    private fun mapPassage(passage: BookPassageModel): BookPassageState = BookPassageState(
+        title = passage.title,
+        chapterNumber = passage.chapterNumber,
+        chapterCount = passage.chapterCount,
+        isChapterRead = passage.isChapterRead,
+        textStatus = when (passage.verseText) {
+            null -> PassageTextStatus.WholeChapter
+            BookPassageVerseText.Loading -> PassageTextStatus.Loading
+            BookPassageVerseText.Unavailable -> PassageTextStatus.Unavailable
+            BookPassageVerseText.Hidden -> PassageTextStatus.Hidden
+            is BookPassageVerseText.Loaded -> PassageTextStatus.Loaded
         },
+        verseText = (passage.verseText as? BookPassageVerseText.Loaded)?.text,
     )
 
     private fun mapNotice(notice: BookReferenceNoticeModel): ReferenceNoticeState = when (notice) {

@@ -36,6 +36,7 @@ internal class DayEventTest {
                 DayEvent.FocusNotes,
                 DayEvent.ClearNotes,
                 DayEvent.Back,
+                DayEvent.OpenPassage(index = 1),
             ),
             events,
         )

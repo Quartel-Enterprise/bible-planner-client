@@ -1,0 +1,15 @@
+{"type":"select","id":"NVI"}
+{"type":"download","id":"NVI"}
+{"type":"pause","id":"NVI"}
+{"type":"resume","id":"NVI"}
+{"type":"update","id":"NVI"}
+{"type":"delete","id":"NVI"}
+{"type":"search","query":"nv"}
+{"type":"selectSuggestion","id":"NAA"}
+{"type":"openFilters"}
+{"type":"dismissFilters"}
+{"type":"toggleFilter","language":null}
+{"type":"toggleFilter","language":"pt-BR"}
+{"type":"clearFilters"}
+{"type":"retry"}
+{"type":"back"}

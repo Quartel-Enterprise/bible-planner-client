@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Search.CorrectionPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:search="using:BiblePlanner.Client.Search">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SuggestionTemplate" x:DataType="search:SearchSuggestionState">
+            <Button
+                Click="OnSuggestionClick"
+                Content="{x:Bind Name}"
+                Tag="{x:Bind}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Visibility="{x:Bind app:Visible.WithText(Text), Mode=OneWay}">
+        <TextBlock
+            Margin="0,0,0,12"
+            AutomationProperties.LiveSetting="Polite"
+            Text="{x:Bind Text, Mode=OneWay}"
+            TextWrapping="Wrap" />
+        <StackPanel
+            Margin="0,0,0,16"
+            Spacing="8"
+            Visibility="{x:Bind app:Visible.WithItems(Suggestions.Count), Mode=OneWay}">
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Label, Mode=OneWay}" />
+            <ItemsRepeater ItemTemplate="{StaticResource SuggestionTemplate}" ItemsSource="{x:Bind Suggestions, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" Spacing="8" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

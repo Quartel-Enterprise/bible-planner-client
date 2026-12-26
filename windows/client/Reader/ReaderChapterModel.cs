@@ -1,0 +1,45 @@
+using BiblePlanner.Client.App;
+
+namespace BiblePlanner.Client.Reader;
+
+public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle style) : Observable
+{
+    private IReadOnlyList<VerseState> _verseStates = [];
+    private IReadOnlyList<VerseModel> _verses = [];
+    private string _book = "";
+    private string _title = "";
+    private bool _isRead;
+    private string _readText = "";
+    private bool _hasReadButton;
+
+    /// <summary>Which chapter it is, whatever is drawn around it.</summary>
+    public ChapterLinkState Chapter { get; } = chapter;
+
+    public string Number { get; } = chapter.ChapterNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The book's name in capitals, over the number.</summary>
+    public string Book { get => _book; private set => Set(ref _book, value); }
+
+    public string Title { get => _title; private set => Set(ref _title, value); }
+    public bool IsRead { get => _isRead; private set => Set(ref _isRead, value); }
+    public string ReadText { get => _readText; private set => Set(ref _readText, value); }
+
+    /// <summary>While reading vertically, each chapter ends with its own.</summary>
+    public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
+
+    /// <summary>New ones only when the text itself changed, so a read mark leaves the text on screen alone.</summary>
+    public IReadOnlyList<VerseModel> Verses { get => _verses; private set => Set(ref _verses, value); }
+
+    internal void Update(ReaderChapterState state, bool isVertical, AppTexts texts)
+    {
+        var book = texts.BookName(state.BookId);
+        Book = book.ToUpper(texts.Strings.Culture);
+        Title = $"{book} {Number}";
+        IsRead = state.IsRead;
+        ReadText = texts.Strings.Get(state.IsRead ? "read_status_read" : "read_mark_as_read");
+        HasReadButton = isVertical;
+        if (_verseStates.SequenceEqual(state.Verses)) return;
+        _verseStates = state.Verses;
+        Verses = [.. state.Verses.Select(verse => new VerseModel(verse, style))];
+    }
+}

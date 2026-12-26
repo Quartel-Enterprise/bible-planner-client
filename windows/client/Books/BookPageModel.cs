@@ -8,7 +8,7 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
 {
     private LoadedBookDetailsState? _state;
     private AppTexts? _texts;
-    private bool _isLeaving;
+    private readonly LeaveOnce _leave = new(send, BookDetailsEvents.Back, TimeProvider.System);
     private bool _isLoaded;
     private bool _isFavorite;
     private bool _isSynopsisExpanded;
@@ -65,22 +65,9 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
 
     public Task DismissUnmarkAllAsync() => send(BookDetailsEvents.DismissUnmarkAll);
 
-    public async Task GoBackAsync()
-    {
-        // The page leaves once the shared code answers, and a second back meanwhile would leave the screen below too.
-        if (_isLeaving) return;
-        _isLeaving = true;
-        try
-        {
-            await send(BookDetailsEvents.Back);
-        }
-        catch
-        {
-            // A back that never reached the shared code mustn't leave the page without one.
-            _isLeaving = false;
-            throw;
-        }
-    }
+    public Task OpenChapterAsync(ChapterModel chapter) => send(BookDetailsEvents.OpenChapter(chapter.Number));
+
+    public Task GoBackAsync() => _leave.LeaveAsync();
 
     private string UnmarkQuestion() => _state is { } book && _texts is { } texts
         ? texts.Strings.GetPlural("book_details_unmark_all_message", book.Chapters.Count, texts.BookName(book.BookId))
