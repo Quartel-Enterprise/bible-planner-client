@@ -7,7 +7,7 @@ import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 
 // Why: called on the main thread only, as the ViewModels expect, so the screens need no lock.
 internal class BridgeSession(
-    private val screenFactories: Map<String, () -> BridgeScreen>,
+    private val screenFactories: Map<String, (route: Int?) -> BridgeScreen>,
     private val onForegroundChange: (Boolean) -> Unit,
     private val emit: (BridgeMessage) -> Unit,
 ) {
@@ -51,9 +51,17 @@ internal class BridgeSession(
     private fun open(request: BridgeRequest.Open) {
         require(request.id !in screens) { "The screen ${request.id} is already open" }
         val createScreen = requireNotNull(screenFactories[request.screen]) { "There is no screen ${request.screen}" }
-        val screen = createScreen()
+        val screen = createScreen(request.route)
         screens[request.id] = screen
         runCatching {
+            screen.observeActions { action ->
+                emit(
+                    BridgeMessage.Action(
+                        id = request.id,
+                        action = action,
+                    ),
+                )
+            }
             screen.observeState(
                 onChange = { state ->
                     emit(

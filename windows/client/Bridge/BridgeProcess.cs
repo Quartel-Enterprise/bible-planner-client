@@ -6,8 +6,8 @@ namespace BiblePlanner.Client.Bridge;
 /// <summary>Runs the shared code in a JVM process that ends with the app: closing its stdin is what stops it.</summary>
 public sealed class BridgeProcess : IBridgeTransport
 {
-    // Longer than the bridge itself waits for the last saves.
-    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(20);
+    // Longer than all the waits for the last saves at the end of the bridge's Main.kt together.
+    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(35);
     private readonly Process _process;
 
     private BridgeProcess(Process process) => _process = process;

@@ -37,6 +37,7 @@ internal class ViewModelBridgeScreenTest {
                 check(value != BROKEN_STATE) { "broken" }
                 JsonPrimitive(value)
             },
+            watchActions = { onAction -> onAction(JsonPrimitive("action")) },
             handleEvent = events::add,
             clear = { clearCount++ },
         )
@@ -87,6 +88,19 @@ internal class ViewModelBridgeScreenTest {
         // Then
         assertEquals(listOf<JsonElement>(event), events)
         assertEquals(1, clearCount)
+    }
+
+    @Test
+    fun `GIVEN a screen WHEN observing its actions THEN gets the ones it watches`() {
+        // Given
+        val actions = mutableListOf<JsonElement>()
+
+        // When
+        screen.observeActions(actions::add)
+
+        // Then
+        assertEquals(listOf<JsonElement>(JsonPrimitive("action")), actions)
+        assertEquals(emptyList(), changes)
     }
 
     private fun observe() {

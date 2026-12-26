@@ -22,5 +22,20 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/reading_plan/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>reading_plan/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>day/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/edit_plan_start_date/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>edit_plan_start_date/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_progress/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>delete_progress/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_notes/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>delete_notes/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/add_notes_free_warning/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>add_notes_free_warning/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

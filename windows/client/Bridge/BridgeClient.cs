@@ -9,6 +9,7 @@ namespace BiblePlanner.Client.Bridge;
 public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post) : IAsyncDisposable
 {
     private readonly Dictionary<int, Action<JsonElement>> _screens = [];
+    private readonly Dictionary<int, Action<JsonElement>> _actions = [];
     // The screens that showed nothing yet, with what to do when they never will.
     private readonly Dictionary<int, Action<string>> _opening = [];
     private readonly SemaphoreSlim _writes = new(1, 1);
@@ -31,11 +32,15 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
     }
 
     /// <param name="screen">The name the bridge has the screen under.</param>
+    /// <param name="route">The id of the back stack's entry the screen draws, null for a screen of none.</param>
     /// <param name="onState">Takes the first state and every later one.</param>
+    /// <param name="onAction">Takes what happens once, such as a notice to show.</param>
     /// <param name="onOpenFailed">Told when the screen failed before its first state, so nothing waits for it.</param>
     public async Task<BridgeScreen> OpenAsync<TState>(
         string screen,
+        int? route,
         Action<TState> onState,
+        Action<JsonElement> onAction,
         Action<string> onOpenFailed)
     {
         int id;
@@ -46,25 +51,18 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
             {
                 var state = json.Deserialize<TState>(BridgeJson.Options)
                             ?? throw new JsonException($"The state of {screen} is null");
-                post(() =>
-                {
-                    // A state already on its way when the screen closed must not reach it.
-                    if (!IsOpen(newId)) return;
-                    try
-                    {
-                        onState(state);
-                    }
-                    catch (Exception exception)
-                    {
-                        // A state the screen can't show stops the app as one it can't read does, instead of crashing it.
-                        if (!_isDisposed) Stopped?.Invoke(exception);
-                    }
-                });
+                PostToScreen(newId, () => onState(state));
+            };
+            _actions[newId] = json =>
+            {
+                // The line's document is gone by the time the UI thread reads it.
+                var action = json.Clone();
+                PostToScreen(newId, () => onAction(action));
             };
             _opening[newId] = onOpenFailed;
             id = newId;
         }
-        await WriteAsync(new { type = "open", id, screen });
+        await WriteAsync(new { type = "open", id, screen, route });
         return new BridgeScreen(id, this);
     }
 
@@ -93,10 +91,26 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
         lock (_gate)
         {
             _opening.Remove(id);
+            _actions.Remove(id);
             if (!_screens.Remove(id)) return;
         }
         await WriteAsync(new { type = "close", id });
     }
+
+    private void PostToScreen(int id, Action show) => post(() =>
+    {
+        // A message already on its way when the screen closed must not reach it.
+        if (!IsOpen(id)) return;
+        try
+        {
+            show();
+        }
+        catch (Exception exception)
+        {
+            // One the screen can't show stops the app as one it can't read does, instead of crashing it.
+            if (!_isDisposed) Stopped?.Invoke(exception);
+        }
+    });
 
     private bool IsOpen(int id)
     {
@@ -148,6 +162,9 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
             case "state":
                 HandleState(message.GetProperty("id").GetInt32(), message.GetProperty("state"));
                 break;
+            case "action":
+                HandleAction(message.GetProperty("id").GetInt32(), message.GetProperty("action"));
+                break;
             case "failure":
                 var id = message.GetProperty("id");
                 HandleFailure(
@@ -168,12 +185,23 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
         onState?.Invoke(state);
     }
 
+    private void HandleAction(int id, JsonElement action)
+    {
+        Action<JsonElement>? onAction;
+        lock (_gate) _actions.TryGetValue(id, out onAction);
+        onAction?.Invoke(action);
+    }
+
     private void HandleFailure(int? id, string text)
     {
         Action<string>? onOpenFailed = null;
         lock (_gate)
         {
-            if (id is { } screenId && _opening.Remove(screenId, out onOpenFailed)) _screens.Remove(screenId);
+            if (id is { } screenId && _opening.Remove(screenId, out onOpenFailed))
+            {
+                _screens.Remove(screenId);
+                _actions.Remove(screenId);
+            }
         }
         post(() =>
         {

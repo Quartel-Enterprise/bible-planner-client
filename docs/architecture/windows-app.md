@@ -1,6 +1,6 @@
 ## The Windows app
 
-A WinUI 3 app in C# draws the screens: the reading plan for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
+A WinUI 3 app in C# draws the screens: the reading plan and its days for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
 a JVM process the app starts, `:windows:bridge`. Why this way, and the options left out, are in
 [the native UI migration](native-ui-migration.md#the-windows-app).
 
@@ -51,7 +51,7 @@ stderr.
 
 | Request | What it does |
 | --- | --- |
-| `{"type":"open","id":1,"screen":"readingPlan"}` | Builds the screen and its ViewModel. The app picks the id |
+| `{"type":"open","id":1,"screen":"day","route":2}` | Builds the screen and its ViewModel. The app picks the id. `route` is the id of the back stack's entry it draws, null for a screen of none |
 | `{"type":"send","id":1,"event":{…}}` | Sends the screen one of its events |
 | `{"type":"close","id":1}` | Clears the ViewModel and frees the id |
 | `{"type":"foreground","isForeground":true}` | Tells whether the app is in the foreground, which sync follows |
@@ -60,20 +60,34 @@ stderr.
 | --- | --- |
 | `{"type":"ready"}` | Once, when requests can be handled |
 | `{"type":"state","id":1,"state":{…}}` | The screen opened, and every time its state changes |
+| `{"type":"action","id":1,"action":{…}}` | Something happened once, such as a notice to show |
 | `{"type":"failure","id":1,"message":"…"}` | A request failed; the other screens go on. `id` is null when the line couldn't be read |
 
 The process ends when stdin does, so it never outlives the app, crashes included. It then waits for
 the saves in progress before it clears the ViewModels, since a screen shows a change before it is saved: a second for any of
 them, and up to 15 more while a read mark holds `ReadStatusUpdateLock`. Closing a screen doesn't wait: a save that must
 survive it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
+What a screen saves as it closes, such as a note being typed, runs in the `ApplicationScope`, which the process waits for last,
+up to 15 seconds more. `BridgeProcess` gives up on it only after all of these.
+
+### Navigation
+
+The back stack is the shared `AppBackStack`, as on the web. The `navigation` screen sends its entries, each with an id and
+a kind (`RouteKind`), and `RouteHost` in the app opens the screen of what joins it and closes what leaves: a page over the
+main screen, and a `ContentDialog` over both. A dialog's answer goes to its ViewModel, and the dialog closes when its entry
+leaves the stack, never by itself.
+
+The shared code also opens routes this app doesn't draw yet, such as the login nudge after a day is marked. One of those
+leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
    and a mapper for each. Enums cross by their Kotlin name and dates in ISO format.
 2. Add a `create<Name>Screen` to `di/` that builds a `ViewModelBridgeScreen` on a `ViewModelHolder`, and register it by name
-   in `Main.kt`. Behavior goes in the mappers: coverage skips `di`.
+   in `CreateScreenFactories.kt`. Behavior goes in the mappers: coverage skips `di`.
 3. Add the state's and the events' JSON to `windows/contract`, and a test on each side that reads it.
+4. A screen of the back stack also needs its route in `RouteKind`, on both sides, and its page or dialog in `RouteHost`.
 
 ### Starting fast
 
@@ -94,6 +108,6 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. Navigation, sign-in and the other screens aren't in the bridge either, so the
-Plans screen has no button that opens the reader or a day, and no options menu. The app follows the theme but not the
+`-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so nothing
+opens the reader, a day has no study card and no chat, and the notes limit has no "See Plans". The app follows the theme but not the
 app's medium and high contrast settings; Windows' own contrast themes work.

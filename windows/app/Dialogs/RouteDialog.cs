@@ -1,0 +1,41 @@
+using Microsoft.UI.Xaml.Controls;
+
+namespace BiblePlanner.App.Dialogs;
+
+/// <summary>
+/// A dialog the shared code closes: an answer is sent to it, and the dialog stays until it says so. That way what
+/// failed can ask again, and the dialog never goes while the shared code still has it.
+/// </summary>
+public abstract class RouteDialog : ContentDialog
+{
+    private bool _isDismissed;
+    private bool _isAnswered;
+
+    protected RouteDialog() => Closing += OnClosing;
+
+    /// <summary>Whether it was dismissed before its turn to show.</summary>
+    public bool IsDismissed => _isDismissed;
+
+    public void Dismiss()
+    {
+        _isDismissed = true;
+        Hide();
+    }
+
+    protected abstract Task ConfirmAsync();
+
+    protected abstract Task CancelAsync();
+
+    /// <summary>The answer failed, so it can be given again.</summary>
+    protected void AskAgain() => _isAnswered = false;
+
+    private async void OnClosing(ContentDialog sender, ContentDialogClosingEventArgs args)
+    {
+        if (_isDismissed) return;
+        args.Cancel = true;
+        // Escape and the buttons may both answer, and a second answer would reach the screen below.
+        if (_isAnswered) return;
+        _isAnswered = true;
+        await (args.Result == ContentDialogResult.Primary ? ConfirmAsync() : CancelAsync());
+    }
+}

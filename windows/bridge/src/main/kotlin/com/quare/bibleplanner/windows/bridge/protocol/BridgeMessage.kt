@@ -17,6 +17,14 @@ internal sealed interface BridgeMessage {
         val state: JsonElement,
     ) : BridgeMessage
 
+    // Why: something that happens once (a notice, a focus to drop), which a state would show again.
+    @Serializable
+    @SerialName("action")
+    data class Action(
+        val id: Int,
+        val action: JsonElement,
+    ) : BridgeMessage
+
     // Why: id is null when the line itself couldn't be read, so no screen can be named.
     @Serializable
     @SerialName("failure")

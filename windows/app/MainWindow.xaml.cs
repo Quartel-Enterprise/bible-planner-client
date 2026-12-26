@@ -1,13 +1,20 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
+using BiblePlanner.App.Days;
+using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.ReadingPlan;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
+using Windows.System;
 
 namespace BiblePlanner.App;
 
@@ -17,9 +24,14 @@ public sealed partial class MainWindow : Window
     private static readonly SizeInt32 MinimumSize = new(480, 480);
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
+    private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
+    private readonly RouteHost _routes;
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
     private BridgeScreen? _planScreen;
+    private BridgeScreen? _navigationScreen;
+    private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
     private bool? _isForeground;
@@ -32,6 +44,10 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
         // Placed before it first shows, so it never flashes on another monitor.
         if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
+        _routes = new RouteHost(new DialogQueue(Root), ShowPage, ShowNotice);
+        _routes.BackRequested += () => _ = _navigationScreen?.SendAsync(NavigationEvents.Back);
+        _noticeTimer.Tick += (_, _) => CloseNotice();
+        AddBackKeys();
         ApplyStrings();
         Root.Loaded += OnLoaded;
         AppWindow.Changed += OnWindowChanged;
@@ -112,18 +128,21 @@ public sealed partial class MainWindow : Window
                 Loading.IsActive = false;
                 Navigation.Visibility = Visibility.Visible;
             }
-            await bridge.OpenAsync<AppState>("app", state =>
+            _routes.Connect(bridge);
+            await bridge.OpenAsync<AppState>("app", null, state =>
             {
                 ApplyAppState(state);
                 hasTexts = true;
                 ShowWhenReady();
-            }, OnOpenFailed);
-            _planScreen = await bridge.OpenAsync<ReadingPlanState>("readingPlan", state =>
+            }, _ => { }, OnOpenFailed);
+            // Before the plan, so a day opened from it has somewhere to show.
+            _navigationScreen = await bridge.OpenAsync<NavigationState>("navigation", null, _routes.Update, _ => { }, OnOpenFailed);
+            _planScreen = await bridge.OpenAsync<ReadingPlanState>("readingPlan", null, state =>
             {
                 plan.Update(state);
                 isPlanLoaded = state.Loaded is not null;
                 ShowWhenReady();
-            }, OnOpenFailed);
+            }, ShowPlanAction, OnOpenFailed);
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
@@ -134,6 +153,65 @@ public sealed partial class MainWindow : Window
     }
 
     private Task SendToPlanAsync(object screenEvent) => _planScreen?.SendAsync(screenEvent) ?? Task.CompletedTask;
+
+    private void ShowPlanAction(JsonElement json)
+    {
+        if (json.Deserialize<ReadingPlanAction>(BridgeJson.Options)?.Type == ReadingPlanAction.NoProgressToDelete)
+        {
+            ShowNotice(_strings.Get("reading_plan_no_progress_to_delete_message"));
+        }
+    }
+
+    private void ShowPage(DayPage? page)
+    {
+        if (page is not null) _focusedBeforePage ??= FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
+        PageHost.Content = page;
+        PlanPage.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        AppTitleBar.IsBackButtonVisible = page is not null;
+        if (page is not null) return;
+        // Back where the page was opened from, instead of at the top of the window.
+        PlanPage.UpdateLayout();
+        _focusedBeforePage?.Focus(FocusState.Programmatic);
+        _focusedBeforePage = null;
+    }
+
+    private void ShowNotice(string message)
+    {
+        CloseNotice();
+        Notice.Message = message;
+        Notice.IsOpen = true;
+        _noticeTimer.Start();
+    }
+
+    private void CloseNotice()
+    {
+        _noticeTimer.Stop();
+        Notice.IsOpen = false;
+    }
+
+    private void AddBackKeys()
+    {
+        KeyboardAccelerator[] keys =
+        [
+            new() { Key = VirtualKey.Left, Modifiers = VirtualKeyModifiers.Menu },
+            new() { Key = VirtualKey.GoBack },
+        ];
+        foreach (var key in keys)
+        {
+            key.Invoked += (_, args) => args.Handled = _routes.GoBack();
+            Root.KeyboardAccelerators.Add(key);
+        }
+        // Or the window would show the keys as a tooltip.
+        Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+        Root.PointerPressed += (_, args) =>
+        {
+            if (args.GetCurrentPoint(Root).Properties.IsXButton1Pressed) args.Handled = _routes.GoBack();
+        };
+    }
+
+    private void OnBackRequested(TitleBar sender, object args) => _routes.GoBack();
+
+    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) => _routes.GoBack();
 
     private void ApplyAppState(AppState state)
     {
@@ -156,7 +234,9 @@ public sealed partial class MainWindow : Window
             _strings = new AppStrings(state.Locale);
             ApplyStrings();
         }
-        PlanPage.ApplyTexts(new PlanTexts(_strings, state.BookNames));
+        var texts = new PlanTexts(_strings, state.BookNames);
+        PlanPage.ApplyTexts(texts);
+        _routes.ApplyTexts(texts);
     }
 
     private void ApplyStrings()
@@ -174,7 +254,10 @@ public sealed partial class MainWindow : Window
         if (_isClosing || bridge != _bridge) return;
         _bridge = null;
         _planScreen = null;
+        _navigationScreen = null;
         _isForeground = null;
+        _routes.Connect(null);
+        CloseNotice();
         // Not before the old process is gone: two of them would write to the same files.
         RetryButton.IsEnabled = false;
         Loading.IsActive = false;
@@ -214,7 +297,9 @@ public sealed partial class MainWindow : Window
             return;
         }
         (_isWantedAgain, _isClosing) = (false, false);
-        (_bridge, _planScreen, _isForeground) = (null, null, null);
+        (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
+        _routes.Connect(null);
+        CloseNotice();
         Navigation.Visibility = Visibility.Collapsed;
         Present();
         await StartAsync();

@@ -1,0 +1,69 @@
+package com.quare.bibleplanner.windows.bridge.di
+
+import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
+import kotlinx.serialization.json.Json
+import org.koin.core.Koin
+
+// Why: the names the C# app opens the screens by. A screen of the back stack gets its route by the id it was listed with.
+internal fun createScreenFactories(
+    koin: Koin,
+    json: Json,
+): Map<String, (route: Int?) -> BridgeScreen> {
+    val routeRegistry = RouteRegistry()
+    return mapOf(
+        "app" to {
+            createAppScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "navigation" to {
+            createNavigationScreen(
+                koin = koin,
+                json = json,
+                routeRegistry = routeRegistry,
+            )
+        },
+        "readingPlan" to {
+            createReadingPlanScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "day" to { route ->
+            createDayScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRoute(route),
+            )
+        },
+        "editPlanStartDate" to {
+            createStartDateScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "deleteAllProgress" to {
+            createDeleteProgressScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "deleteNotes" to { route ->
+            createDeleteNotesScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRoute(route),
+            )
+        },
+        "addNotesFreeWarning" to { route ->
+            createNotesLimitScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRoute(route) as AddNotesFreeWarningNavRoute,
+            )
+        },
+    )
+}

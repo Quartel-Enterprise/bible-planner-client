@@ -1,0 +1,47 @@
+package com.quare.bibleplanner.windows.bridge.di
+
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.navigation.hostJvmBackStack
+import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.navigation.NavigationEvent
+import com.quare.bibleplanner.windows.bridge.screen.navigation.NavigationState
+import com.quare.bibleplanner.windows.bridge.screen.navigation.ObserveNavigationState
+import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.Json
+import org.koin.core.Koin
+
+internal fun createNavigationScreen(
+    koin: Koin,
+    json: Json,
+    routeRegistry: RouteRegistry,
+): BridgeScreen {
+    val backStack = koin.get<AppBackStack>()
+    val scope = MainScope()
+    scope.hostJvmBackStack(
+        backStack = backStack,
+        navigator = koin.get(),
+        trackDestination = koin.get(),
+    )
+    val observeNavigationState = ObserveNavigationState(
+        backStack = backStack,
+        routeRegistry = routeRegistry,
+    )
+    return ViewModelBridgeScreen(
+        stateWatcher = FlowWatcher(
+            flow = observeNavigationState(),
+            scope = scope,
+        ),
+        encodeState = { state -> json.encodeToJsonElement(NavigationState.serializer(), state) },
+        watchActions = {},
+        handleEvent = { event ->
+            when (json.decodeFromJsonElement(NavigationEvent.serializer(), event)) {
+                NavigationEvent.Back -> backStack.navigateBack()
+            }
+        },
+        clear = scope::cancel,
+    )
+}

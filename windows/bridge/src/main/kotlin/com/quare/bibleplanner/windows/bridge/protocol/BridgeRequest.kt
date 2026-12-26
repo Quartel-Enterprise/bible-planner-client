@@ -4,7 +4,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-// Why: the app picks the id of each screen it opens, so two screens of the same name never share a ViewModel.
+/*
+ * Why: the app picks the id of each screen it opens, so two screens of the same name never share a ViewModel.
+ * route is the id the navigation screen gave the entry of the back stack the screen draws, null for a screen of none.
+ */
 @Serializable
 internal sealed interface BridgeRequest {
     @Serializable
@@ -12,6 +15,7 @@ internal sealed interface BridgeRequest {
     data class Open(
         val id: Int,
         val screen: String,
+        val route: Int?,
     ) : BridgeRequest
 
     @Serializable

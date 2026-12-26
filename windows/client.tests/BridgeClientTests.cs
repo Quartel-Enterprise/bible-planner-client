@@ -29,8 +29,8 @@ public sealed class BridgeClientTests
         var first = Channel.CreateUnbounded<int>();
         var second = Channel.CreateUnbounded<int>();
         await StartAsync();
-        await _client.OpenAsync<Counter>("counter", state => first.Writer.TryWrite(state.Value), _ => { });
-        await _client.OpenAsync<Counter>("counter", state => second.Writer.TryWrite(state.Value), _ => { });
+        await _client.OpenAsync<Counter>("counter", null, state => first.Writer.TryWrite(state.Value), _ => { }, _ => { });
+        await _client.OpenAsync<Counter>("counter", null, state => second.Writer.TryWrite(state.Value), _ => { }, _ => { });
 
         _transport.Receive("""{"type":"state","id":2,"state":{"value":20}}""");
         _transport.Receive("""{"type":"state","id":1,"state":{"value":10}}""");
@@ -38,15 +38,43 @@ public sealed class BridgeClientTests
         Assert.Equal(20, await ReadAsync(second));
         Assert.Equal(10, await ReadAsync(first));
         Assert.Equal(
-            ["""{"type":"open","id":1,"screen":"counter"}""", """{"type":"open","id":2,"screen":"counter"}"""],
+            ["""{"type":"open","id":1,"screen":"counter","route":null}""", """{"type":"open","id":2,"screen":"counter","route":null}"""],
             _transport.Sent);
+    }
+
+    [Fact]
+    public async Task Opens_the_screen_of_a_route_and_hands_it_its_actions_until_it_closes()
+    {
+        var texts = Channel.CreateUnbounded<string>();
+        await StartAsync();
+        var screen = await _client.OpenAsync<Counter>(
+            "counter",
+            7,
+            _ => { },
+            action => texts.Writer.TryWrite(action.GetProperty("text").GetString()!),
+            _ => { });
+
+        _transport.Receive("""{"type":"action","id":1,"action":{"text":"hi"}}""");
+        Assert.Equal("hi", await ReadAsync(texts));
+        await screen.DisposeAsync();
+        _transport.Receive("""{"type":"action","id":1,"action":{"text":"late"}}""");
+        var other = await _client.OpenAsync<Counter>(
+            "counter",
+            null,
+            state => texts.Writer.TryWrite($"state {state.Value}"),
+            _ => { },
+            _ => { });
+        _transport.Receive("""{"type":"state","id":2,"state":{"value":2}}""");
+
+        Assert.Equal("state 2", await ReadAsync(texts));
+        Assert.Equal("""{"type":"open","id":1,"screen":"counter","route":7}""", _transport.Sent[0]);
     }
 
     [Fact]
     public async Task Sends_events_and_closes_a_screen_once()
     {
         await StartAsync();
-        var screen = await _client.OpenAsync<Counter>("counter", _ => { }, _ => { });
+        var screen = await _client.OpenAsync<Counter>("counter", null, _ => { }, _ => { }, _ => { });
 
         await screen.SendAsync(new { type = "add", value = 2 });
         await screen.DisposeAsync();
@@ -69,7 +97,7 @@ public sealed class BridgeClientTests
         var failures = Channel.CreateUnbounded<string>();
         _client.Failed += message => failures.Writer.TryWrite(message);
         await StartAsync();
-        var screen = await _client.OpenAsync<Counter>("counter", state => states.Add(state.Value), _ => { });
+        var screen = await _client.OpenAsync<Counter>("counter", null, state => states.Add(state.Value), _ => { }, _ => { });
         await screen.DisposeAsync();
 
         _transport.Receive("""{"type":"state","id":1,"state":{"value":1}}""");
@@ -87,10 +115,12 @@ public sealed class BridgeClientTests
         var failures = Channel.CreateUnbounded<string>();
         _client.Failed += message => failures.Writer.TryWrite(message);
         await StartAsync();
-        await _client.OpenAsync<Counter>("counter", _ => { }, message => openFailures.Writer.TryWrite(message));
+        await _client.OpenAsync<Counter>("counter", null, _ => { }, _ => { }, message => openFailures.Writer.TryWrite(message));
         await _client.OpenAsync<Counter>(
             "counter",
+            null,
             state => states.Writer.TryWrite(state.Value),
+            _ => { },
             message => openFailures.Writer.TryWrite(message));
 
         _transport.Receive("""{"type":"failure","id":1,"message":"never opened"}""");
@@ -124,7 +154,7 @@ public sealed class BridgeClientTests
         var stopped = Channel.CreateUnbounded<Exception>();
         _client.Stopped += exception => stopped.Writer.TryWrite(exception);
         await StartAsync();
-        await _client.OpenAsync<Counter>("counter", _ => throw new KeyNotFoundException("no text"), _ => { });
+        await _client.OpenAsync<Counter>("counter", null, _ => throw new KeyNotFoundException("no text"), _ => { }, _ => { });
 
         _transport.Receive("""{"type":"state","id":1,"state":{"value":1}}""");
 
@@ -135,7 +165,7 @@ public sealed class BridgeClientTests
     public async Task Sends_the_last_event_before_it_closes_and_closes_once()
     {
         await StartAsync();
-        var screen = await _client.OpenAsync<Counter>("counter", _ => { }, _ => { });
+        var screen = await _client.OpenAsync<Counter>("counter", null, _ => { }, _ => { }, _ => { });
 
         var send = screen.SendAsync(new { type = "add", value = 1 });
         await _client.DisposeAsync();

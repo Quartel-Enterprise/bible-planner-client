@@ -14,6 +14,8 @@ internal class BridgeSessionTest {
     private val firstState = JsonPrimitive("first")
     private val secondState = JsonPrimitive("second")
     private val event = JsonPrimitive("event")
+    private val action = JsonPrimitive("action")
+    private val openedRoutes = mutableListOf<Int?>()
     private val createdScreens = mutableListOf<FakeBridgeScreen>()
     private val otherScreens = mutableListOf<FakeBridgeScreen>()
     private val foregroundChanges = mutableListOf<Boolean>()
@@ -464,14 +466,104 @@ internal class BridgeSessionTest {
         assertEquals(1, otherScreens.single().closeCount)
     }
 
+    @Test
+    fun `GIVEN a session WHEN opening a screen of a route and one of none THEN each is built with its route`() {
+        // Given
+        prepareScenario()
+
+        // When
+        openScreen(
+            id = 1,
+            route = 5,
+        )
+        openScreen(
+            id = 2,
+            route = null,
+        )
+
+        // Then
+        assertEquals(listOf(5, null), openedRoutes)
+        assertEquals(emptyList(), messages)
+    }
+
+    @Test
+    fun `GIVEN a route the factory refuses WHEN opening its screen THEN emits a failure and the id stays free`() {
+        // Given
+        prepareScenario(createError = IllegalArgumentException("boom"))
+
+        // When
+        openScreen(
+            id = 1,
+            route = 5,
+        )
+        openScreen(
+            id = 1,
+            name = OTHER_SCREEN,
+        )
+
+        // Then
+        assertEquals(
+            BridgeMessage.Failure(
+                id = 1,
+                message = "boom",
+            ),
+            getSingleFailure(),
+        )
+        assertEquals(1, otherScreens.size)
+    }
+
+    @Test
+    fun `GIVEN two screens WHEN one acts THEN the action is emitted with the id of that screen`() {
+        // Given
+        prepareScenario()
+        openScreen(id = 1)
+        openScreen(id = 2)
+
+        // When
+        createdScreens[1].act(action)
+
+        // Then
+        assertEquals(
+            listOf<BridgeMessage>(
+                BridgeMessage.Action(
+                    id = 2,
+                    action = action,
+                ),
+            ),
+            messages,
+        )
+    }
+
+    @Test
+    fun `GIVEN a screen that acts while it opens WHEN opening it THEN the action is emitted with its id`() {
+        // Given
+        prepareScenario(openingAction = action)
+
+        // When
+        openScreen(id = 6)
+
+        // Then
+        assertEquals(
+            listOf<BridgeMessage>(
+                BridgeMessage.Action(
+                    id = 6,
+                    action = action,
+                ),
+            ),
+            messages,
+        )
+    }
+
     private fun openScreen(
         id: Int,
         name: String = SCREEN,
+        route: Int? = null,
     ) {
         session.handle(
             BridgeRequest.Open(
                 id = id,
                 screen = name,
+                route = route,
             ),
         )
     }
@@ -488,6 +580,8 @@ internal class BridgeSessionTest {
     private fun getSingleFailure(): BridgeMessage.Failure = assertIs<BridgeMessage.Failure>(messages.single())
 
     private fun prepareScenario(
+        createError: Throwable? = null,
+        openingAction: JsonElement? = null,
         observeError: Throwable? = null,
         sendError: Throwable? = null,
         closeError: Throwable? = null,
@@ -495,8 +589,11 @@ internal class BridgeSessionTest {
     ) {
         session = BridgeSession(
             screenFactories = mapOf(
-                SCREEN to {
+                SCREEN to { route ->
+                    createError?.let { error -> throw error }
+                    openedRoutes += route
                     FakeBridgeScreen(
+                        openingAction = openingAction,
                         observeError = observeError,
                         sendError = sendError,
                         closeError = closeError,
@@ -504,6 +601,7 @@ internal class BridgeSessionTest {
                 },
                 OTHER_SCREEN to {
                     FakeBridgeScreen(
+                        openingAction = null,
                         observeError = null,
                         sendError = null,
                         closeError = null,
@@ -525,6 +623,7 @@ internal class BridgeSessionTest {
 }
 
 private class FakeBridgeScreen(
+    private val openingAction: JsonElement?,
     private val observeError: Throwable?,
     private val sendError: Throwable?,
     private val closeError: Throwable?,
@@ -534,6 +633,7 @@ private class FakeBridgeScreen(
         private set
     private var onChange: (JsonElement) -> Unit = {}
     private var onError: (Throwable) -> Unit = {}
+    private var onAction: (JsonElement) -> Unit = {}
 
     fun changeState(state: JsonElement) {
         onChange(state)
@@ -548,8 +648,18 @@ private class FakeBridgeScreen(
         onError: (Throwable) -> Unit,
     ) {
         observeError?.let { error -> throw error }
+        // Why: a ViewModel may start working, and act, as soon as something watches its state
+        openingAction?.let(onAction)
         this.onChange = onChange
         this.onError = onError
+    }
+
+    override fun observeActions(onAction: (JsonElement) -> Unit) {
+        this.onAction = onAction
+    }
+
+    fun act(action: JsonElement) {
+        onAction(action)
     }
 
     override fun send(event: JsonElement) {

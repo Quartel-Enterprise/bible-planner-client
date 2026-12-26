@@ -1,0 +1,79 @@
+package com.quare.bibleplanner.windows.bridge.screen.navigation
+
+import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
+import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class RouteKindTest {
+    @Test
+    fun `GIVEN every route the app draws WHEN getting its kind THEN each has its own`() {
+        // Given
+        val routes = listOf(
+            MainNavRoute,
+            DayNavRoute(
+                dayNumber = 2,
+                weekNumber = 1,
+                readingPlanType = "BOOKS",
+            ),
+            DeleteNotesRoute(
+                readingPlanType = "BOOKS",
+                week = 1,
+                day = 2,
+            ),
+            EditPlanStartDateNavRoute,
+            DeleteAllProgressNavRoute,
+            AddNotesFreeWarningNavRoute(
+                maxFreeNotesAmount = 3,
+                type = AddNotesFreeWarningType.DAY,
+            ),
+        )
+
+        // When
+        val kinds = routes.map { route -> route.toRouteKindOrNull() }
+
+        // Then
+        assertEquals(
+            listOf<RouteKind?>(
+                RouteKind.Main,
+                RouteKind.Day,
+                RouteKind.DeleteNotes,
+                RouteKind.EditPlanStartDate,
+                RouteKind.DeleteAllProgress,
+                RouteKind.AddNotesFreeWarning,
+            ),
+            kinds,
+        )
+    }
+
+    @Test
+    fun `GIVEN the reader and the login and the paywall WHEN getting their kind THEN there is none`() {
+        // Given
+        val routes = listOf(
+            ReadNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                isChapterRead = false,
+                isFromBookDetails = false,
+                targetVerseNumbers = emptyList(),
+            ),
+            LoginNavRoute(notifyResultViaSnackbar = false),
+            PaywallNavRoute(PaywallEntrySource.DAY_STUDY),
+        )
+
+        // When
+        val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }
+
+        // Then
+        assertEquals(emptyList(), kinds)
+    }
+}

@@ -8,10 +8,16 @@ public static class ReadingPlanEvents
     public static readonly object SkipToToday = new { type = "skipToToday" };
     public static readonly object ScrollToWeekCompleted = new { type = "scrollToWeekCompleted" };
     public static readonly object FlashCompleted = new { type = "flashCompleted" };
+    public static readonly object OpenOptions = new { type = "openOptions" };
+    public static readonly object DismissOptions = new { type = "dismissOptions" };
+    public static readonly object EditStartDate = new { type = "editStartDate" };
+    public static readonly object DeleteProgress = new { type = "deleteProgress" };
 
     public static object SelectPlan(ReadingPlanType plan) => new { type = "selectPlan", plan };
 
     public static object ToggleWeek(int weekNumber) => new { type = "toggleWeek", weekNumber };
+
+    public static object OpenDay(int weekNumber, int dayNumber) => new { type = "openDay", weekNumber, dayNumber };
 
     public static object ToggleDayRead(int weekNumber, int dayNumber) =>
         new { type = "toggleDayRead", weekNumber, dayNumber };

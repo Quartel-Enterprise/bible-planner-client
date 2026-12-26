@@ -13,6 +13,8 @@ configureCoverage()
 
 dependencies {
     implementation(projects.shared)
+    // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
+    implementation(projects.feature.deleteNotes)
 
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.core)
@@ -22,6 +24,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.navigation3.runtime)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)

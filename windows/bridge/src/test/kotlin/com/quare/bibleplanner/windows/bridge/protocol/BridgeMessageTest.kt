@@ -39,6 +39,21 @@ internal class BridgeMessageTest {
     }
 
     @Test
+    fun `GIVEN an action WHEN encoding THEN holds the id and the action`() {
+        // Given
+        val message = BridgeMessage.Action(
+            id = 1,
+            action = buildJsonObject { put("type", "clearFocus") },
+        )
+
+        // When
+        val line = encode(message)
+
+        // Then
+        assertEquals("""{"type":"action","id":1,"action":{"type":"clearFocus"}}""", line)
+    }
+
+    @Test
     fun `GIVEN a failure of a screen WHEN encoding THEN holds its id and message`() {
         // Given
         val message = BridgeMessage.Failure(
