@@ -85,7 +85,7 @@ public sealed class RouteHost(
     public bool ClosePanel()
     {
         // Closing it leaves whatever is on top of the stack, which has to be the selection.
-        if (_panel is null || _shown.Dialog is not null || _pages[^1].Page is not ReaderPage) return false;
+        if (_panel is null || _shown.Dialog is not null || _pages.LastOrDefault()?.Page is not ReaderPage) return false;
         _ = _panel.Model.CloseAsync();
         return true;
     }

@@ -40,7 +40,6 @@ public sealed class VerseSelectionModel(Func<object, Task> send) : Observable
     private string _saveText = "";
     private string _noteText = "";
     private bool _isSaved;
-    private bool _hasNote;
 
     /// <summary>The passage, like "Genesis 1:1-3".</summary>
     public string Title { get => _title; private set => Set(ref _title, value); }
@@ -54,7 +53,6 @@ public sealed class VerseSelectionModel(Func<object, Task> send) : Observable
     public ObservableCollection<HighlightItem> Colors { get; } = [];
     public bool IsSaved { get => _isSaved; private set => Set(ref _isSaved, value); }
     public string SaveText { get => _saveText; private set => Set(ref _saveText, value); }
-    public bool HasNote { get => _hasNote; private set => Set(ref _hasNote, value); }
     public string NoteText { get => _noteText; private set => Set(ref _noteText, value); }
 
     public void UpdateTexts(AppTexts texts)
@@ -92,7 +90,6 @@ public sealed class VerseSelectionModel(Func<object, Task> send) : Observable
         WholeVersesText = strings.GetPlural("verse_selection_whole_verses", state.VerseCount);
         IsSaved = state.IsSaved;
         SaveText = strings.Get(state.IsSaved ? "verse_selection_saved" : "verse_selection_save");
-        HasNote = state.HasNote;
         NoteText = strings.Get(state.HasNote ? "verse_selection_view_note" : "verse_selection_add_note");
         DrawColors(state, strings);
     }

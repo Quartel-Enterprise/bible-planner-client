@@ -73,6 +73,8 @@ public sealed partial class ReaderPage
         // The end of a drag, which already chose its phrase.
         if (_hasDragged) return;
         var block = (RichTextBlock)sender;
+        // A click on the number is no word, so a double click there never takes the word of an older click.
+        _tap = null;
         if (FindWord(block, e.GetPosition(block)) is not var (chapter, position)) return;
         _tap = new Tap(chapter, position, Stopwatch.GetTimestamp());
         await Model.ClickWordAsync(chapter, position);
