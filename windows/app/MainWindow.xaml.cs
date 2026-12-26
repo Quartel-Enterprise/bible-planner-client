@@ -6,6 +6,7 @@ using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.ReadingPlan;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -27,12 +28,14 @@ public sealed partial class MainWindow : Window
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly RouteHost _routes;
+    private readonly DialogQueue _dialogs;
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
-    // Opened the first time the tab is, so starting the app doesn't wait for it.
+    // Opened the first time their tab is, so starting the app doesn't wait for them.
     private Task<BridgeScreen>? _booksScreen;
+    private Task<BridgeScreen>? _profileScreen;
     private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
@@ -46,9 +49,10 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
         // Placed before it first shows, so it never flashes on another monitor.
         if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
+        _dialogs = new DialogQueue(Root);
         _routes = new RouteHost(
             PageHost,
-            new DialogQueue(Root),
+            _dialogs,
             WindowNative.GetWindowHandle(this),
             OnPageChanged,
             ShowNotice);
@@ -186,10 +190,26 @@ public sealed partial class MainWindow : Window
     private void ShowTab()
     {
         var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
+        var isProfile = ReferenceEquals(Navigation.SelectedItem, ProfileItem);
         var hasPage = PageHost.Children.Count > 0;
-        PlanPage.Visibility = !isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
-        BooksPage.Visibility = isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
+        PlanPage.Visibility = BiblePlanner.App.Visible.When(!isBooks && !isProfile && !hasPage);
+        BooksPage.Visibility = BiblePlanner.App.Visible.When(isBooks && !hasPage);
+        ProfilePage.Visibility = BiblePlanner.App.Visible.When(isProfile && !hasPage);
         if (isBooks) OpenBooks();
+        if (isProfile) OpenProfile();
+    }
+
+    private void OpenProfile()
+    {
+        if (_bridge is not { } bridge || _profileScreen is not null) return;
+        Task<BridgeScreen>? screen = null;
+        var profile = ProfilePage.Connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
+        _profileScreen = screen = bridge.OpenAsync<ProfileState>(
+            "profile",
+            null,
+            profile.Update,
+            action => ProfilePage.Handle(action.Deserialize<ProfileAction>(BridgeJson.Options)!),
+            message => _ = ShowStoppedAsync(bridge));
     }
 
     private void OpenBooks()
@@ -284,6 +304,8 @@ public sealed partial class MainWindow : Window
         var texts = new AppTexts(_strings, state);
         PlanPage.ApplyTexts(texts);
         BooksPage.ApplyTexts(texts);
+        ProfilePage.ApplyTexts(texts);
+        _dialogs.ApplyTheme();
         _routes.ApplyTexts(texts);
     }
 
@@ -291,6 +313,7 @@ public sealed partial class MainWindow : Window
     {
         PlansItem.Content = _strings.Get("main_plans");
         BooksItem.Content = _strings.Get("main_books");
+        ProfileItem.Content = _strings.Get("main_profile");
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
@@ -305,6 +328,7 @@ public sealed partial class MainWindow : Window
         _planScreen = null;
         _navigationScreen = null;
         _booksScreen = null;
+        _profileScreen = null;
         _isForeground = null;
         _routes.Connect(null);
         CloseNotice();
@@ -347,7 +371,8 @@ public sealed partial class MainWindow : Window
             return;
         }
         (_isWantedAgain, _isClosing) = (false, false);
-        (_bridge, _planScreen, _navigationScreen, _booksScreen, _isForeground) = (null, null, null, null, null);
+        (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
+        (_booksScreen, _profileScreen) = (null, null);
         _routes.Connect(null);
         CloseNotice();
         Navigation.Visibility = Visibility.Collapsed;

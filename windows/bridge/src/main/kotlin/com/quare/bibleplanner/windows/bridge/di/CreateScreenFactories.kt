@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
@@ -102,6 +104,50 @@ internal fun createScreenFactories(
         },
         "annotations" to {
             createAnnotationsScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "profile" to {
+            createProfileScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "theme" to {
+            createThemeScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "language" to {
+            createLanguageScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "login" to { route ->
+            createLoginScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<LoginNavRoute>(route),
+            )
+        },
+        "loginWarning" to { route ->
+            createLoginWarningScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<LoginWarningNavRoute>(route),
+            )
+        },
+        "loginNudge" to {
+            createLoginNudgeScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "logout" to {
+            createLogoutScreen(
                 koin = koin,
                 json = json,
             )

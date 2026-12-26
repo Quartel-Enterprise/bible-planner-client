@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
-import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -29,7 +29,7 @@ internal class ObserveNavigationStateTest {
         week = 1,
         day = 2,
     )
-    private val loginRoute = LoginNavRoute(notifyResultViaSnackbar = false)
+    private val donationRoute = DonationNavRoute
     private val paywallRoute = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT)
     private val states = mutableListOf<NavigationState>()
     private lateinit var backStack: AppBackStack
@@ -97,7 +97,7 @@ internal class ObserveNavigationStateTest {
             runCurrent()
 
             // When
-            navigate(loginRoute)
+            navigate(donationRoute)
             runCurrent()
 
             // Then
@@ -108,7 +108,7 @@ internal class ObserveNavigationStateTest {
     @Test
     fun `GIVEN undrawn routes piled on top WHEN observing THEN all of them leave`() = runTest {
         // Given
-        prepareScenario(routes = listOf(MainNavRoute, loginRoute, paywallRoute))
+        prepareScenario(routes = listOf(MainNavRoute, donationRoute, paywallRoute))
 
         // When
         runCurrent()
@@ -123,7 +123,7 @@ internal class ObserveNavigationStateTest {
         // Given
         prepareScenario(routes = listOf(MainNavRoute))
         runCurrent()
-        navigate(loginRoute)
+        navigate(donationRoute)
 
         // When
         navigate(dayRoute)
@@ -148,7 +148,7 @@ internal class ObserveNavigationStateTest {
     fun `GIVEN an undrawn route under a drawn one WHEN the drawn one closes THEN the undrawn one leaves too`() =
         runTest {
             // Given
-            prepareScenario(routes = listOf(MainNavRoute, loginRoute, dayRoute))
+            prepareScenario(routes = listOf(MainNavRoute, donationRoute, dayRoute))
             runCurrent()
 
             // When

@@ -1,0 +1,41 @@
+using BiblePlanner.Client.Profile;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace BiblePlanner.App.Profile;
+
+/// <summary>A row of the profile that opens something, with what it is set to under its name.</summary>
+public sealed partial class ProfileRow : UserControl
+{
+    public static readonly DependencyProperty TitleProperty =
+        DependencyProperty.Register(nameof(Title), typeof(string), typeof(ProfileRow), new PropertyMetadata(""));
+
+    public static readonly DependencyProperty SubtitleProperty =
+        DependencyProperty.Register(nameof(Subtitle), typeof(string), typeof(ProfileRow), new PropertyMetadata(""));
+
+    public static readonly DependencyProperty NoteProperty =
+        DependencyProperty.Register(nameof(Note), typeof(string), typeof(ProfileRow), new PropertyMetadata(""));
+
+    public ProfileRow() => InitializeComponent();
+
+    public event Action<ProfileItem>? Opened;
+
+    public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
+    public string Subtitle { get => (string)GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
+
+    /// <summary>A second line under the subtitle.</summary>
+    public string Note { get => (string)GetValue(NoteProperty); set => SetValue(NoteProperty, value); }
+
+    public string Glyph { get; set; } = "";
+    public ProfileItem Item { get; set; }
+
+    /// <summary>Whether it opens in the browser.</summary>
+    public bool IsLink { get; set; }
+
+    public static string FullName(string title, string subtitle, string note) =>
+        string.Join(", ", new[] { title, subtitle, note }.Where(text => text != ""));
+
+    public static string EndGlyph(bool isLink) => isLink ? "\uE8A7" : "\uE76C";
+
+    private void OnClick(object sender, RoutedEventArgs e) => Opened?.Invoke(Item);
+}

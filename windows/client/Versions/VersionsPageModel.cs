@@ -99,7 +99,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
             filter.Language,
             filter.Language is null
                 ? strings.Get("bible_version_filter_downloaded")
-                : VersionGroupModel.NameOf(filter.Language, strings),
+                : texts.LanguageName(filter.Language),
             filter.IsSelected))];
         if (!Filters.SequenceEqual(filters)) Filters = filters;
         IsFiltering = filters.Any(filter => filter.IsSelected);
@@ -107,7 +107,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
             [.. state.Groups.Select(group => group.Language)],
             group => group.Language,
             language => new VersionGroupModel(language));
-        for (var i = 0; i < state.Groups.Count; i++) Groups[i].Update(state.Groups[i], strings);
+        for (var i = 0; i < state.Groups.Count; i++) Groups[i].Update(state.Groups[i], texts);
         IsLoading = state.Status == VersionsStatus.Loading;
         IsLoaded = state.Status == VersionsStatus.Loaded;
         IsFailed = state.Status == VersionsStatus.Failed;
