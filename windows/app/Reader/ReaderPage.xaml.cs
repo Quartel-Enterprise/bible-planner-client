@@ -90,6 +90,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         DispatcherQueue.TryEnqueue(Follow);
     }
 
+    public double BannerHeight => BannerHost.ActualHeight;
+
     /// <summary>Suggests something under the text, or nothing anymore.</summary>
     public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
 

@@ -36,20 +36,19 @@ public sealed class BackgroundStudyModel(string key) : Observable
 
     internal void Update(BackgroundStudyState state, AppStrings strings)
     {
-        var phases = StudyWording.Day.Phases;
         IsReady = state.IsReady;
         Title = strings.Get(
             state.IsReady ? "day_study_background_done_title" : "day_study_background_generating_title",
             state.Reading);
         Subtitle = strings.Get(state.IsReady
             ? "day_study_background_done_subtitle"
-            : StudyWording.Day.Name(phases[Math.Clamp(state.Phase, 0, phases.Count - 1)]));
+            : StudyWording.Day.PhaseName(state.Phase));
         OpenText = strings.Get("day_study_background_open");
         DismissName = $"{strings.Get("day_study_background_dismiss")}, {Title}";
     }
 }
 
-/// <summary>Stands over every page: draws nothing, only turns the shared state into what the window binds to.</summary>
+/// <summary>Stands under every page: draws nothing, only turns the shared state into what the window binds to.</summary>
 public sealed class BackgroundStudiesModel : Observable
 {
     private Func<object, Task> _send = _ => Task.CompletedTask;

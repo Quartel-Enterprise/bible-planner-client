@@ -92,10 +92,25 @@ public sealed class RouteHost(
     {
         if (_overlay?.Close() == true) return true;
         // A dialog has its own answers, and a way back sent meanwhile would leave what is under it.
-        if (_shown.Dialog is not null) return true;
+        if (_shown.Dialog is not null)
+        {
+            CancelWaitingDialog();
+            return true;
+        }
         if (ClosePanel()) return true;
         if (_pages.Count == 0) return false;
         _ = _pages[^1].Page.GoBackAsync();
+        return true;
+    }
+
+    /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
+    public double BannerHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.BannerHeight ?? 0;
+
+    // One that still waits for its state, which may never come, has nothing on screen to answer.
+    private bool CancelWaitingDialog()
+    {
+        if (_overlay is not null || _shown.Dialog is not { } dialog) return false;
+        CloseRequested?.Invoke(dialog.Id);
         return true;
     }
 
@@ -112,7 +127,7 @@ public sealed class RouteHost(
     /// <summary>Leaves every page, and what stands beside them, for the main screen; a dialog has to be answered first.</summary>
     public void GoToMainScreen()
     {
-        if (_overlay?.Close() != true && _shown.Dialog is not null) return;
+        if (_overlay?.Close() != true && _shown.Dialog is not null && !CancelWaitingDialog()) return;
         if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
         foreach (var page in _shown.Pages.Reverse()) CloseRequested?.Invoke(page.Id);
     }

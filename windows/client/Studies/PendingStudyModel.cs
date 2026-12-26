@@ -72,9 +72,8 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     {
         Title = strings.Get(wording.GeneratingTitle);
         Phases.Match([.. Enumerable.Range(0, wording.Phases.Count)], phase => phase.Index, index => new StudyPhaseModel(index));
-        foreach (var phase in Phases) phase.Update(strings.Get(wording.Name(wording.Phases[phase.Index]), subject), current);
-        // Past the last one, the study is about to show.
-        Phase = Phases[Math.Clamp(current, 0, Phases.Count - 1)].Text;
+        foreach (var phase in Phases) phase.Update(strings.Get(wording.PhaseName(phase.Index), subject), current);
+        Phase = strings.Get(wording.PhaseName(current), subject);
         // The card has no room for it.
         Subtitle = strings.GetOrNull(wording.Name("generating_subtitle")) is null
             ? Phase

@@ -123,7 +123,7 @@ the backend), so studies are generated here too.
 
 A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
 (`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
-(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws over every page
+(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
 the studies whose own page was left, except the one of a day whose page is still under the page in view: that day's card has it,
 and the shared code leaves it out, as on the other apps.
 

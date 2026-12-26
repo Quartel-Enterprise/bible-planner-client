@@ -28,6 +28,7 @@ public sealed partial class MainWindow : Window
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
+    private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly RouteHost _routes;
     private readonly DialogQueue _dialogs;
@@ -274,6 +275,8 @@ public sealed partial class MainWindow : Window
     {
         CloseNotice();
         Notice.Message = message;
+        // Over what the page suggests at its bottom, which the notice may be about.
+        Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, NoticeMargin + _routes.BannerHeight);
         Notice.IsOpen = true;
         _noticeTimer.Start();
     }
