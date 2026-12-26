@@ -16,6 +16,7 @@ public sealed class ProfileModelTests
         DownloadProgress: null,
         new DateOnly(2026, 1, 5),
         new DateOnly(2026, 12, 26),
+        StudySuggestionSummary.Banner,
         HasInstagram: true,
         "2.17.0",
         "https://example.com/privacy",
@@ -36,6 +37,7 @@ public sealed class ProfileModelTests
         _model.Update(Loaded);
 
         Assert.Equal(("2 highlights · 1 saved · 0 notes", ""), (_model.Annotations, _model.OtherVersions));
+        Assert.Equal("Enabled · discreet banner", _model.StudySuggestion);
         Assert.Equal(("Dark", "Portuguese (Brazil)", "A version"), (_model.Theme, _model.Language, _model.BibleVersion));
         Assert.Equal(("Jan 5, 2026", "Version 2.17.0", true), (_model.StartDate, _model.Version, _model.HasInstagram));
     }

@@ -3,6 +3,7 @@ using BiblePlanner.App.Account;
 using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Chat;
+using BiblePlanner.App.Completion;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
@@ -18,6 +19,7 @@ using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
+using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
@@ -293,8 +295,34 @@ public sealed class RouteHost(
             default:
                 throw new InvalidOperationException($"{route.Kind} has no page");
         }
-        _pages.Add(new OpenPage(route, view, screen, extra));
+        var page = new OpenPage(route, view, screen, extra);
+        _pages.Add(page);
+        if (view is ReaderPage opened) FollowCompletion(bridge, page, opened);
         pages.Children.Add((FrameworkElement)view);
+    }
+
+    // The reader's banner has no entry in the back stack: its state says for which day to open it, and when not to anymore.
+    private void FollowCompletion(BridgeClient bridge, OpenPage page, ReaderPage reader) => reader.Model.PropertyChanged += (_, change) =>
+    {
+        if (change.PropertyName != nameof(reader.Model.CompletedDay) || bridge != _bridge || _texts is not { } texts) return;
+        if (page.Extra is { } open) _ = CloseAsync(open);
+        page.Extra = null;
+        reader.ShowBanner(null);
+        if (reader.Model.CompletedDay is not { } day) return;
+        Task<BridgeScreen>? screen = null;
+        var banner = new CompletionBanner(screenEvent => SendAsync(screen, screenEvent), texts);
+        page.Extra = screen = bridge.OpenAsync<CompletionState>("completionBanner", day, banner.Model.Update, action =>
+        {
+            var done = action.Deserialize<CompletionAction>(BridgeJson.Options)!;
+            if (done.Type == CompletionAction.Dismiss) _ = reader.Model.DismissCompletionAsync();
+            else ShowCompletionNotice(done);
+        }, message => AppLog.Write($"The study's banner didn't open: {message}"));
+        reader.ShowBanner(banner);
+    };
+
+    private void ShowCompletionNotice(CompletionAction action)
+    {
+        if (_texts is { } texts && action.Text(texts.Strings) is { } text) showNotice(text);
     }
 
     private void ShowPhotoNotice(JsonElement action)
@@ -586,6 +614,28 @@ public sealed class RouteHost(
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
+            case RouteKind.Completion:
+                var completion = new CompletionDialog(texts, Send);
+                screen = bridge.OpenAsync<CompletionState>("completion", route.Id, state =>
+                {
+                    completion.Update(state);
+                    if (state.Day is not null) Show(completion);
+                }, action =>
+                {
+                    var notice = action.Deserialize<CompletionAction>(BridgeJson.Options)!;
+                    if (notice.Message == CompletionMessage.OFFLINE) completion.Retry();
+                    ShowCompletionNotice(notice);
+                }, Fail);
+                break;
+            case RouteKind.StudySuggestion:
+                var suggestion = new StudySuggestionDialog(strings, Send);
+                screen = bridge.OpenAsync<StudySuggestionState>("studySuggestion", route.Id, state =>
+                {
+                    if (state.IsEnabled is null) return;
+                    suggestion.Update(state);
+                    Show(suggestion);
+                }, _ => { }, Fail);
+                break;
             case RouteKind.StudyLimit:
                 // No way to subscribe until the paywall is here.
                 screen = bridge.OpenAsync<EmptyState>("studyLimit", route.Id, _ => Show(new QuestionDialog(
@@ -659,7 +709,7 @@ public sealed class RouteHost(
         public Task<BridgeScreen> Screen { get; } = screen;
 
         /// <summary>What a part of the page follows on its own.</summary>
-        public Task<BridgeScreen>? Extra { get; } = extra;
+        public Task<BridgeScreen>? Extra { get; set; } = extra;
 
         /// <summary>What had the focus when another page covered it.</summary>
         public Control? Focused { get; set; }

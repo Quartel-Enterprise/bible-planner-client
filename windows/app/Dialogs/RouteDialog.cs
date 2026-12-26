@@ -31,6 +31,14 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
     /// <summary>The dialog's second button. One that gives it no meaning is left by it, never stuck.</summary>
     protected virtual Task ChooseOtherAsync() => CancelAsync();
 
+    /// <summary>For an answer given inside the dialog, which counts as one of its buttons does: only the first one.</summary>
+    protected async Task AnswerAsync(Func<Task> answer)
+    {
+        if (_isAnswered) return;
+        _isAnswered = true;
+        await answer();
+    }
+
     /// <summary>The answer failed, so it can be given again.</summary>
     protected void AskAgain() => _isAnswered = false;
 

@@ -67,6 +67,8 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.ChapterStudy, false)]
     [InlineData(RouteKind.Chat, false)]
     [InlineData(RouteKind.StudyLimit, true)]
+    [InlineData(RouteKind.Completion, true)]
+    [InlineData(RouteKind.StudySuggestion, true)]
     [InlineData(RouteKind.RenameDevice, true)]
     [InlineData(RouteKind.DeleteAccount, true)]
     [InlineData(RouteKind.EditProfile, true)]

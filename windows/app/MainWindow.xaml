@@ -6,6 +6,7 @@
     xmlns:books="using:BiblePlanner.App.Books"
     xmlns:plan="using:BiblePlanner.App.ReadingPlan"
     xmlns:profile="using:BiblePlanner.App.Profile"
+    xmlns:studies="using:BiblePlanner.App.Studies"
     Title="Bible Planner">
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -66,6 +67,11 @@
                     Notified="ShowNotice"
                     Visibility="Collapsed" />
                 <Grid x:Name="PageHost" />
+                <studies:BackgroundStudiesView
+                    x:Name="BackgroundStudies"
+                    Margin="24"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom" />
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"

@@ -10,10 +10,14 @@ import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.chapterstudy.presentation.viewmodel.ChapterStudyViewModel
+import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyBackgroundGenerationViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyRouteViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.study.BackgroundStudiesEvent
+import com.quare.bibleplanner.windows.bridge.screen.study.BackgroundStudiesMapper
+import com.quare.bibleplanner.windows.bridge.screen.study.BackgroundStudiesState
 import com.quare.bibleplanner.windows.bridge.screen.study.ChapterStudyEvent
 import com.quare.bibleplanner.windows.bridge.screen.study.ChapterStudyState
 import com.quare.bibleplanner.windows.bridge.screen.study.DayStudyCardEvent
@@ -117,6 +121,37 @@ internal fun createChapterStudyScreen(
             mapper
                 .mapChapterStudyEventOrNull(
                     event = event,
+                    state = viewModel.uiState.value,
+                )?.let(viewModel::onEvent)
+        },
+        clear = holder::clear,
+    )
+}
+
+// Why: open while the app is, whatever screen is in view, since a study goes on after its page closes.
+internal fun createBackgroundStudiesScreen(
+    koin: Koin,
+    json: Json,
+): BridgeScreen {
+    val holder = ViewModelHolder(DayStudyBackgroundGenerationViewModel::class) { koin.get() }
+    val viewModel = holder.viewModel
+    val backgroundMapper = BackgroundStudiesMapper()
+    return ViewModelBridgeScreen(
+        stateWatcher = viewModel.stateWatcher,
+        encodeState = { state ->
+            json.encodeToJsonElement(
+                serializer = BackgroundStudiesState.serializer(),
+                value = backgroundMapper.mapState(state),
+            )
+        },
+        watchActions = {},
+        handleEvent = { payload ->
+            backgroundMapper
+                .mapEventOrNull(
+                    event = json.decodeFromJsonElement(
+                        deserializer = BackgroundStudiesEvent.serializer(),
+                        element = payload,
+                    ),
                     state = viewModel.uiState.value,
                 )?.let(viewModel::onEvent)
         },

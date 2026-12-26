@@ -13,7 +13,7 @@ internal class AppearanceStateTest {
     @Test
     fun `GIVEN the appearance WHEN encoding it THEN writes the names the app reads`() {
         // Given
-        val state = ReaderMapper().mapAppearance(
+        val state = ReaderMapper(getDayId = { 0 }).mapAppearance(
             ReaderAppearanceUiState(
                 settings = ReaderSettingsModel(
                     fontSizeSp = 17.5f,

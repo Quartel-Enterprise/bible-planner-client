@@ -2,12 +2,17 @@ package com.quare.bibleplanner.windows.bridge.screen.preferences
 
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiEvent
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiState
+import com.quare.bibleplanner.feature.studysuggestion.presentation.model.StudySuggestionUiEvent
+import com.quare.bibleplanner.feature.studysuggestion.presentation.model.StudySuggestionUiState
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionModel
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiEvent
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiState
+import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,6 +26,15 @@ internal class PreferencesMapperTest {
         true to false,
         false to true,
         false to false,
+    )
+    private val suggestionEvents = listOf(
+        StudySuggestionEvent.SetEnabled(isOn = true),
+        StudySuggestionEvent.SetEnabled(isOn = false),
+        StudySuggestionEvent.Select(StudySuggestionMode.DIALOG),
+        StudySuggestionEvent.Select(StudySuggestionMode.BANNER),
+        StudySuggestionEvent.SetSync(isOn = true),
+        StudySuggestionEvent.SetSync(isOn = false),
+        StudySuggestionEvent.Dismiss,
     )
 
     @Test
@@ -275,6 +289,140 @@ internal class PreferencesMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a suggestion that loads WHEN mapping it THEN its values are null and the sync is off`() {
+        // Given
+        val state = suggestionState(
+            settings = Loadable.Loading,
+            isLoggedIn = false,
+            isSyncEnabled = false,
+        )
+
+        // When
+        val mapped = mapper.mapStudySuggestion(state)
+
+        // Then
+        assertEquals(
+            StudySuggestionState(
+                isEnabled = null,
+                mode = null,
+                isSyncOn = false,
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN the suggestion on as a banner and off as a dialog WHEN mapping it THEN has both values`() {
+        // Given
+        val states = listOf(
+            true to StudySuggestionMode.BANNER,
+            false to StudySuggestionMode.DIALOG,
+        ).map { (isEnabled, mode) ->
+            suggestionState(
+                settings = Loadable.Loaded(
+                    StudySuggestionSettingsModel(
+                        isEnabled = isEnabled,
+                        mode = mode,
+                    ),
+                ),
+            )
+        }
+
+        // When
+        val mapped = states.map(mapper::mapStudySuggestion)
+
+        // Then
+        assertEquals(
+            listOf(
+                StudySuggestionState(
+                    isEnabled = true,
+                    mode = StudySuggestionMode.BANNER,
+                    isSyncOn = true,
+                ),
+                StudySuggestionState(
+                    isEnabled = false,
+                    mode = StudySuggestionMode.DIALOG,
+                    isSyncOn = true,
+                ),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN the sync saved on and off WHEN mapping the suggestion THEN it is on only while logged in`() {
+        // Given
+        val states = syncCases.map { (isLoggedIn, isSyncEnabled) ->
+            suggestionState(
+                isLoggedIn = isLoggedIn,
+                isSyncEnabled = isSyncEnabled,
+            )
+        }
+
+        // When
+        val syncs = states.map { state -> mapper.mapStudySuggestion(state).isSyncOn }
+
+        // Then
+        assertEquals(listOf(true, false, false, false), syncs)
+    }
+
+    @Test
+    fun `GIVEN someone logged in WHEN mapping the suggestion events THEN each becomes its own`() {
+        // Given
+        val state = suggestionState(isLoggedIn = true)
+
+        // When
+        val mapped = suggestionEvents.map { event ->
+            mapper.mapStudySuggestionEvent(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf(
+                StudySuggestionUiEvent.OnToggleClick(isNewValueOn = true),
+                StudySuggestionUiEvent.OnToggleClick(isNewValueOn = false),
+                StudySuggestionUiEvent.OnModeClick(StudySuggestionMode.DIALOG),
+                StudySuggestionUiEvent.OnModeClick(StudySuggestionMode.BANNER),
+                StudySuggestionUiEvent.SyncToggleClicked(isNewValueOn = true),
+                StudySuggestionUiEvent.SyncToggleClicked(isNewValueOn = false),
+                StudySuggestionUiEvent.OnDismiss,
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN nobody logged in WHEN mapping the suggestion events THEN only the sync asks to log in`() {
+        // Given
+        val state = suggestionState(isLoggedIn = false)
+
+        // When
+        val mapped = suggestionEvents.map { event ->
+            mapper.mapStudySuggestionEvent(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf(
+                StudySuggestionUiEvent.OnToggleClick(isNewValueOn = true),
+                StudySuggestionUiEvent.OnToggleClick(isNewValueOn = false),
+                StudySuggestionUiEvent.OnModeClick(StudySuggestionMode.DIALOG),
+                StudySuggestionUiEvent.OnModeClick(StudySuggestionMode.BANNER),
+                StudySuggestionUiEvent.SyncToggleBlockedClicked,
+                StudySuggestionUiEvent.SyncToggleBlockedClicked,
+                StudySuggestionUiEvent.OnDismiss,
+            ),
+            mapped,
+        )
+    }
+
     private fun themeState(
         options: List<ThemeSelectionModel> = Theme.entries.map { theme ->
             ThemeSelectionModel(
@@ -298,6 +446,21 @@ internal class PreferencesMapperTest {
     ): AppLanguageUiState = AppLanguageUiState(
         selectedLanguage = Language.PORTUGUESE_BRAZIL,
         languages = Language.entries,
+        isSyncEnabled = isSyncEnabled,
+        isLoggedIn = isLoggedIn,
+    )
+
+    private fun suggestionState(
+        settings: Loadable<StudySuggestionSettingsModel> = Loadable.Loaded(
+            StudySuggestionSettingsModel(
+                isEnabled = true,
+                mode = StudySuggestionMode.DIALOG,
+            ),
+        ),
+        isLoggedIn: Boolean = true,
+        isSyncEnabled: Boolean = true,
+    ): StudySuggestionUiState = StudySuggestionUiState(
+        settings = settings,
         isSyncEnabled = isSyncEnabled,
         isLoggedIn = isLoggedIn,
     )

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reader
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
@@ -20,7 +21,9 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.windows.bridge.screen.verses.toState
 import com.quare.bibleplanner.windows.bridge.screen.versions.toState
 
-internal class ReaderMapper {
+internal class ReaderMapper(
+    private val getDayId: (PlanDayLocationModel) -> Int,
+) {
     fun mapState(state: ReadUiState): ReaderState {
         val header = state.header
         val content = state.content
@@ -50,6 +53,7 @@ internal class ReaderMapper {
                     verseNumbers = focus.verseNumbers,
                 )
             },
+            completedDay = state.dayCompletionBanner?.let(getDayId),
         )
     }
 
@@ -142,6 +146,8 @@ internal class ReaderMapper {
             ReaderEvent.ReachEnd -> ReadUiEvent.OnReachedEnd
 
             ReaderEvent.FinishFocus -> ReadUiEvent.OnVerseFocusShown
+
+            ReaderEvent.DismissCompletion -> ReadUiEvent.OnDayCompletionBannerDismissed
         }
     }
 

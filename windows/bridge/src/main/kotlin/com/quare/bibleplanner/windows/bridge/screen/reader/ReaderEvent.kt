@@ -62,6 +62,10 @@ internal sealed interface ReaderEvent {
     data object ReachEnd : ReaderEvent
 
     @Serializable
+    @SerialName("dismissCompletion")
+    data object DismissCompletion : ReaderEvent
+
+    @Serializable
     @SerialName("finishFocus")
     data object FinishFocus : ReaderEvent
 

@@ -9,6 +9,7 @@ using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Studies;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -39,6 +40,7 @@ public sealed partial class MainWindow : Window
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
     private Task<BridgeScreen>? _booksScreen;
     private Task<BridgeScreen>? _profileScreen;
+    private Task<BridgeScreen>? _studiesScreen;
     private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
@@ -166,6 +168,13 @@ public sealed partial class MainWindow : Window
             ShowTab();
             // Its tab has the account's photo in the menu, whichever is open.
             OpenProfile();
+            BackgroundStudies.Model.Connect(screenEvent => RouteHost.SendAsync(_studiesScreen, screenEvent));
+            _studiesScreen = bridge.OpenAsync<BackgroundStudiesState>(
+                "backgroundStudies",
+                null,
+                BackgroundStudies.Model.Update,
+                _ => { },
+                message => AppLog.Write($"The studies' notice didn't open: {message}"));
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
@@ -349,6 +358,7 @@ public sealed partial class MainWindow : Window
         PlansItem.Content = _strings.Get("main_plans");
         BooksItem.Content = _strings.Get("main_books");
         ProfileItem.Content = _strings.Get("main_profile");
+        BackgroundStudies.Model.UpdateTexts(_strings);
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
@@ -409,7 +419,7 @@ public sealed partial class MainWindow : Window
     private void ForgetBridge()
     {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
-        (_booksScreen, _profileScreen) = (null, null);
+        (_booksScreen, _profileScreen, _studiesScreen) = (null, null, null);
         _routes.Connect(null);
         CloseNotice();
     }

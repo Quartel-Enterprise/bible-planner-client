@@ -15,12 +15,11 @@ import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 import org.koin.core.parameter.parametersOf
 
-private val mapper = ReaderMapper()
-
 internal fun createReaderScreen(
     koin: Koin,
     json: Json,
     route: ReadNavRoute,
+    mapper: ReaderMapper,
 ): BridgeScreen {
     val holder = ViewModelHolder(ReadViewModel::class) { koin.get { parametersOf(route) } }
     val viewModel = holder.viewModel
@@ -42,6 +41,7 @@ internal fun createReaderScreen(
 internal fun createReaderAppearanceScreen(
     koin: Koin,
     json: Json,
+    mapper: ReaderMapper,
 ): BridgeScreen {
     val holder = ViewModelHolder(ReaderAppearanceViewModel::class) { koin.get() }
     return ViewModelBridgeScreen(

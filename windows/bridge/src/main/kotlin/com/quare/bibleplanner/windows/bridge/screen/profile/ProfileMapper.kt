@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
 import com.quare.bibleplanner.core.model.legal.LegalUrl
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
@@ -22,6 +24,7 @@ internal class ProfileMapper {
         downloadProgress = state.bibleDownloadProgress.valueOrNull(),
         startDate = state.planStartDate.valueOrNull(),
         today = state.currentDate,
+        studySuggestion = state.studySuggestion.valueOrNull()?.let(::mapStudySuggestion),
         hasInstagram = state.isInstagramLinkVisible.valueOrNull() == true,
         appVersion = state.appVersion,
         privacyUrl = LegalUrl.PRIVACY_POLICY,
@@ -71,12 +74,19 @@ internal class ProfileMapper {
         },
     )
 
+    private fun mapStudySuggestion(settings: StudySuggestionSettingsModel): StudySuggestionSummary = when {
+        !settings.isEnabled -> StudySuggestionSummary.Off
+        settings.mode == StudySuggestionMode.BANNER -> StudySuggestionSummary.Banner
+        else -> StudySuggestionSummary.Dialog
+    }
+
     private fun ProfileItem.toOption(): ProfileOptionItemType = when (this) {
         ProfileItem.Annotations -> ProfileOptionItemType.ANNOTATIONS
         ProfileItem.Theme -> ProfileOptionItemType.THEME
         ProfileItem.Language -> ProfileOptionItemType.APP_LANGUAGE
         ProfileItem.BibleVersion -> ProfileOptionItemType.BIBLE_VERSION
         ProfileItem.StartDate -> ProfileOptionItemType.EDIT_PLAN_START_DAY
+        ProfileItem.StudySuggestion -> ProfileOptionItemType.STUDY_SUGGESTION
         ProfileItem.DeleteProgress -> ProfileOptionItemType.DELETE_PROGRESS
         ProfileItem.DeleteAccount -> ProfileOptionItemType.DELETE_ACCOUNT
         ProfileItem.Instagram -> ProfileOptionItemType.INSTAGRAM

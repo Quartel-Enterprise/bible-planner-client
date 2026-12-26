@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
 import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
+import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -42,6 +44,7 @@ internal class ProfileMapperTest {
                 downloadProgress = null,
                 startDate = null,
                 today = today,
+                studySuggestion = null,
                 hasInstagram = false,
                 appVersion = "2.17.0",
                 privacyUrl = "https://www.bibleplanner.app/privacy",
@@ -73,6 +76,12 @@ internal class ProfileMapperTest {
             bibleVersionName = Loadable.Loaded("A version"),
             bibleDownloadProgress = Loadable.Loaded(0.5f),
             planStartDate = Loadable.Loaded(startDate),
+            studySuggestion = Loadable.Loaded(
+                StudySuggestionSettingsModel(
+                    isEnabled = true,
+                    mode = StudySuggestionMode.DIALOG,
+                ),
+            ),
             isInstagramLinkVisible = Loadable.Loaded(true),
         )
 
@@ -100,6 +109,7 @@ internal class ProfileMapperTest {
                 downloadProgress = 0.5f,
                 startDate = startDate,
                 today = today,
+                studySuggestion = StudySuggestionSummary.Dialog,
                 hasInstagram = true,
                 appVersion = "2.17.0",
                 privacyUrl = "https://www.bibleplanner.app/privacy",
@@ -131,6 +141,40 @@ internal class ProfileMapperTest {
 
         // Then
         assertEquals(false, hasInstagram)
+    }
+
+    @Test
+    fun `GIVEN the suggestion on and off in each mode WHEN mapping the state THEN it is off whatever its mode`() {
+        // Given
+        val states = listOf(
+            true to StudySuggestionMode.DIALOG,
+            true to StudySuggestionMode.BANNER,
+            false to StudySuggestionMode.DIALOG,
+            false to StudySuggestionMode.BANNER,
+        ).map { (isEnabled, mode) ->
+            state().copy(
+                studySuggestion = Loadable.Loaded(
+                    StudySuggestionSettingsModel(
+                        isEnabled = isEnabled,
+                        mode = mode,
+                    ),
+                ),
+            )
+        }
+
+        // When
+        val suggestions = states.map { state -> mapper.mapState(state).studySuggestion }
+
+        // Then
+        assertEquals(
+            listOf<StudySuggestionSummary?>(
+                StudySuggestionSummary.Dialog,
+                StudySuggestionSummary.Banner,
+                StudySuggestionSummary.Off,
+                StudySuggestionSummary.Off,
+            ),
+            suggestions,
+        )
     }
 
     @Test
@@ -219,6 +263,7 @@ internal class ProfileMapperTest {
                 ProfileItem.Language to ProfileUiEvent.OnItemClick(ProfileOptionItemType.APP_LANGUAGE),
                 ProfileItem.BibleVersion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BIBLE_VERSION),
                 ProfileItem.StartDate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.EDIT_PLAN_START_DAY),
+                ProfileItem.StudySuggestion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.STUDY_SUGGESTION),
                 ProfileItem.DeleteProgress to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_PROGRESS),
                 ProfileItem.DeleteAccount to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_ACCOUNT),
                 ProfileItem.Instagram to ProfileUiEvent.OnItemClick(ProfileOptionItemType.INSTAGRAM),

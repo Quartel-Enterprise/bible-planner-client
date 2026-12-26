@@ -1,0 +1,4 @@
+{"type":"setEnabled","isOn":false}
+{"type":"select","mode":"DIALOG"}
+{"type":"setSync","isOn":true}
+{"type":"dismiss"}

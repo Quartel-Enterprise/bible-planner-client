@@ -322,6 +322,14 @@
             IsActive="{x:Bind Model.IsLoadingPrevious, Mode=OneWay}"
             Visibility="{x:Bind app:Visible.When(Model.IsLoadingPrevious), Mode=OneWay}" />
 
+        <!-- What is suggested once a day was read, over the end of the text. -->
+        <ContentControl
+            x:Name="BannerHost"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            IsTabStop="False" />
+
         <!-- What stands beside the text, or under it in a narrow window. -->
         <Border x:Name="PanelHost" Visibility="Collapsed" />
     </Grid>

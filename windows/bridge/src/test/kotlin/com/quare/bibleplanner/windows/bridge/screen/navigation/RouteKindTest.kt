@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -37,6 +38,7 @@ import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -136,6 +138,12 @@ internal class RouteKindTest {
                 bookId = null,
                 chapterNumber = null,
             ),
+            DayReadingCompleteNavRoute(
+                dayNumber = 2,
+                weekNumber = 1,
+                readingPlanType = "BOOKS",
+            ),
+            StudySuggestionNavRoute,
         )
 
         // When
@@ -178,6 +186,8 @@ internal class RouteKindTest {
                 RouteKind.ChapterStudy,
                 RouteKind.StudyLimit,
                 RouteKind.Chat,
+                RouteKind.Completion,
+                RouteKind.StudySuggestion,
             ),
             kinds,
         )

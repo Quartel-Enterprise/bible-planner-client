@@ -8,6 +8,7 @@ namespace BiblePlanner.Client.Reader;
 /// <param name="Chapters">One, or several while reading vertically.</param>
 /// <param name="MissingChapter">Set when the chapter isn't on this device.</param>
 /// <param name="Focus">The verses to scroll to once.</param>
+/// <param name="CompletedDay">The day whose study a banner suggests, by the number its screen opens with.</param>
 public sealed record ReaderState(
     string BookId,
     int ChapterNumber,
@@ -22,7 +23,8 @@ public sealed record ReaderState(
     bool IsLoadingPreviousChapter,
     bool IsLoadingNextChapter,
     bool IsOpeningStudy,
-    VerseFocusState? Focus);
+    VerseFocusState? Focus,
+    int? CompletedDay);
 
 public enum ReaderContent
 {

@@ -1,4 +1,5 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.App.Completion;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -67,6 +68,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         PreviousLabel.Text = strings.Get("read_previous_chapter");
         NextLabel.Text = strings.Get("read_next_chapter");
         Model.UpdateTexts(texts);
+        (BannerHost.Content as CompletionBanner)?.ApplyTexts(texts);
         AutomationProperties.SetName(PreviousButton, $"{PreviousLabel.Text}, {Model.Previous}");
         AutomationProperties.SetName(NextButton, $"{NextLabel.Text}, {Model.Next}");
     }
@@ -84,6 +86,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         // A short text has its ends in view with no scroll to say so.
         DispatcherQueue.TryEnqueue(Follow);
     }
+
+    /// <summary>Suggests something under the text, or nothing anymore.</summary>
+    public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
 
     public void Leave() => EndFlash();
 

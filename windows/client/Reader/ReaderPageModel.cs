@@ -32,6 +32,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     private double _downloadProgress;
     private bool _isMissing;
     private bool _isOpeningStudy;
+    private int? _completedDay;
 
     public ReaderStyle Style { get; } = new();
     public ObservableCollection<ReaderChapterModel> Chapters { get; } = [];
@@ -82,6 +83,9 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     /// <summary>Whether a study was asked for and is still on its way.</summary>
     public bool IsOpeningStudy { get => _isOpeningStudy; private set => Set(ref _isOpeningStudy, value); }
+
+    /// <summary>The day whose study to suggest under the text, null for none.</summary>
+    public int? CompletedDay { get => _completedDay; private set => Set(ref _completedDay, value); }
 
     /// <summary>The verses to scroll to; <see cref="FinishFocusAsync"/> once they were shown.</summary>
     public VerseFocusState? Focus => IsLoaded ? _state?.Focus : null;
@@ -169,6 +173,8 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     public Task FinishFocusAsync() => send(ReaderEvents.FinishFocus);
 
+    public Task DismissCompletionAsync() => send(ReaderEvents.DismissCompletion);
+
     public Task GoBackAsync() => _leave.LeaveAsync();
 
     /// <summary>Marks the verses a link led to for a moment.</summary>
@@ -205,6 +211,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         IsLoadingPrevious = state.IsLoadingPreviousChapter;
         IsLoadingNext = state.IsLoadingNextChapter;
         IsOpeningStudy = state.IsOpeningStudy;
+        CompletedDay = state.CompletedDay;
         DrawChapters(state, texts);
         DrawError(state, texts);
         IsLoading = state.Content == ReaderContent.Loading;

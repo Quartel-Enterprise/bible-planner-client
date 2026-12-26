@@ -21,7 +21,8 @@ public sealed class ReaderPageModelTests
         IsLoadingPreviousChapter: false,
         IsLoadingNextChapter: false,
         IsOpeningStudy: false,
-        Focus: null);
+        Focus: null,
+        CompletedDay: null);
 
     private static readonly ReaderState Vertical = Loaded with
     {

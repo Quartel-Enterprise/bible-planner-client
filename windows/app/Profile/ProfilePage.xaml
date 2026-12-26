@@ -112,6 +112,12 @@
                         Item="StartDate"
                         Opened="OnOpened"
                         Subtitle="{x:Bind Model.StartDate, Mode=OneWay}" />
+                    <local:ProfileRow
+                        x:Name="StudySuggestionRow"
+                        Glyph="&#xE945;"
+                        Item="StudySuggestion"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.StudySuggestion, Mode=OneWay}" />
                     <TextBlock
                         x:Name="DataTitle"
                         Margin="0,16,0,0"

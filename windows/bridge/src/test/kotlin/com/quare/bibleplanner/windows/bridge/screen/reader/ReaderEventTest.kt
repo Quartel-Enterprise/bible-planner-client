@@ -81,6 +81,7 @@ internal class ReaderEventTest {
                     chapterNumber = 2,
                     source = ChapterStudyEntrySource.CHAPTER_END,
                 ),
+                ReaderEvent.DismissCompletion,
             ),
             events,
         )
