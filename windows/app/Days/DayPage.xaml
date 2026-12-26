@@ -69,7 +69,6 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -102,68 +101,71 @@
                         </Button>
                     </Grid>
 
-                    <Border Grid.Row="1" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock
-                                x:Name="PassagesTitle"
-                                AutomationProperties.HeadingLevel="Level2"
-                                Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <ItemsControl
-                                IsTabStop="False"
-                                ItemTemplate="{StaticResource PassageTemplate}"
-                                ItemsSource="{x:Bind Model.Passages}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Loads apart from the rest of the day, and stays out until it has. -->
-                    <Border
-                        Grid.Row="2"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind app:Visible.When(Study.IsLoaded), Mode=OneWay}">
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon
-                                FontSize="20"
-                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                Glyph="{x:Bind studies:PendingStudyView.OfferGlyph(Study.Study.IsLocked), Mode=OneWay}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <!-- One row, so the card leaves no gap while it isn't there. -->
+                    <StackPanel Grid.Row="1" Spacing="16">
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="8">
                                 <TextBlock
+                                    x:Name="PassagesTitle"
                                     AutomationProperties.HeadingLevel="Level2"
-                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                    Text="{x:Bind Study.Study.Title, Mode=OneWay}" />
-                                <TextBlock
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind Study.Study.Badge, Mode=OneWay}"
-                                    Visibility="{x:Bind app:Visible.WithText(Study.Study.Badge), Mode=OneWay}" />
-                                <TextBlock
-                                    Style="{StaticResource SecondaryTextStyle}"
-                                    Text="{x:Bind Study.Study.Subtitle, Mode=OneWay}"
-                                    TextWrapping="Wrap" />
-                                <ProgressBar
-                                    Margin="0,6,0,0"
-                                    IsIndeterminate="{x:Bind Study.Study.IsGenerating, Mode=OneWay}"
-                                    Visibility="{x:Bind app:Visible.When(Study.Study.IsGenerating), Mode=OneWay}" />
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <ItemsControl
+                                    IsTabStop="False"
+                                    ItemTemplate="{StaticResource PassageTemplate}"
+                                    ItemsSource="{x:Bind Model.Passages}" />
                             </StackPanel>
-                            <Button
-                                x:Name="StudyButton"
-                                Grid.Column="2"
-                                VerticalAlignment="Center"
-                                Click="OnStudyClick"
-                                Content="{x:Bind Study.Button, Mode=OneWay}"
-                                IsEnabled="{x:Bind app:Visible.Not(Study.Study.IsBusy), Mode=OneWay}"
-                                Style="{StaticResource AccentButtonStyle}"
-                                Visibility="{x:Bind app:Visible.WithText(Study.Button), Mode=OneWay}" />
-                        </Grid>
-                    </Border>
+                        </Border>
+
+                        <!-- Loads apart from the rest of the day, and stays out until it has. -->
+                        <Border
+                            Style="{StaticResource CardStyle}"
+                            Visibility="{x:Bind app:Visible.When(Study.IsLoaded), Mode=OneWay}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    FontSize="20"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Glyph="{x:Bind studies:PendingStudyView.OfferGlyph(Study.Study.IsLocked), Mode=OneWay}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock
+                                        AutomationProperties.HeadingLevel="Level2"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Text="{x:Bind Study.Study.Title, Mode=OneWay}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind Study.Study.Badge, Mode=OneWay}"
+                                        Visibility="{x:Bind app:Visible.WithText(Study.Study.Badge), Mode=OneWay}" />
+                                    <TextBlock
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{x:Bind Study.Study.Subtitle, Mode=OneWay}"
+                                        TextWrapping="Wrap" />
+                                    <ProgressBar
+                                        Margin="0,6,0,0"
+                                        IsIndeterminate="{x:Bind Study.Study.IsGenerating, Mode=OneWay}"
+                                        Visibility="{x:Bind app:Visible.When(Study.Study.IsGenerating), Mode=OneWay}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="StudyButton"
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Click="OnStudyClick"
+                                    Content="{x:Bind Study.Button, Mode=OneWay}"
+                                    IsEnabled="{x:Bind app:Visible.Not(Study.Study.IsBusy), Mode=OneWay}"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Visibility="{x:Bind app:Visible.WithText(Study.Button), Mode=OneWay}" />
+                            </Grid>
+                        </Border>
+
+                    </StackPanel>
 
                     <StackPanel
                         x:Name="Dates"
-                        Grid.Row="3"
+                        Grid.Row="2"
                         VerticalAlignment="Top"
                         Spacing="16">
                         <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.WithText(Model.PlannedDate), Mode=OneWay}">
@@ -197,7 +199,7 @@
                         </Border>
                     </StackPanel>
 
-                    <Border x:Name="NotesCard" Grid.Row="4" Style="{StaticResource CardStyle}">
+                    <Border x:Name="NotesCard" Grid.Row="3" Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="8">
                             <Grid>
                                 <TextBlock

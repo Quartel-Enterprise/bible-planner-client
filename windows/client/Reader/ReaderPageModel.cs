@@ -220,7 +220,10 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
             [.. state.Chapters.Select(chapter => new ChapterLinkState(chapter.BookId, chapter.ChapterNumber))],
             chapter => chapter.Chapter,
             chapter => new ReaderChapterModel(chapter, Style));
-        for (var i = 0; i < state.Chapters.Count; i++) Chapters[i].Update(state.Chapters[i], state.Settings, texts);
+        for (var i = 0; i < state.Chapters.Count; i++)
+        {
+            Chapters[i].Update(state.Chapters[i], state.Settings, state.IsOpeningStudy, texts);
+        }
     }
 
     private void DrawError(ReaderState state, AppTexts texts)

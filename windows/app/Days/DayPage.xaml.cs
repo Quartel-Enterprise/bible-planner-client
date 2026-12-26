@@ -72,8 +72,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
 
     public void Handle(StudyNotice notice)
     {
-        // The study's page over this one follows the same generation, and says it itself.
-        if (Visibility == Visibility.Visible && notice.Text(_texts.Strings) is { } text) _showNotice(text);
+        if (notice.Text(_texts.Strings) is { } text) _showNotice(text);
     }
 
     public void Leave() => ShowDatePicker(null);
@@ -94,9 +93,9 @@ public sealed partial class DayPage : UserControl, IRoutePage
         DatesColumn.Width = new GridLength(hasTwoColumns ? DatesWidth : 0);
         Layout.ColumnSpacing = hasTwoColumns ? 24 : 0;
         Grid.SetColumn(Dates, hasTwoColumns ? 1 : 0);
-        Grid.SetRow(Dates, hasTwoColumns ? 1 : 3);
-        Grid.SetRowSpan(Dates, hasTwoColumns ? 4 : 1);
-        Grid.SetRow(NotesCard, hasTwoColumns ? 3 : 4);
+        Grid.SetRow(Dates, hasTwoColumns ? 1 : 2);
+        Grid.SetRowSpan(Dates, hasTwoColumns ? 3 : 1);
+        Grid.SetRow(NotesCard, hasTwoColumns ? 2 : 3);
         // One gap less, since the row the dates leave empty would keep its own.
         Grid.SetRowSpan(NotesCard, hasTwoColumns ? 2 : 1);
     }

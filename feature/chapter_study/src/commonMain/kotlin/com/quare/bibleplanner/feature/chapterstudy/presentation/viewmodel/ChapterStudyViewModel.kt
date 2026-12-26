@@ -373,6 +373,9 @@ class ChapterStudyViewModel internal constructor(
     }
 
     private fun onRetryClick() {
+        // Why: a second click before the first one starts would generate, and track, the study twice.
+        if (uiState.value.content !is ChapterStudyContentUiState.Failed) return
+        showContent(ChapterStudyContentUiState.Generating(currentPhaseIndex = 0))
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_STUDY_RETRY_CLICKED,
             params = targetParams,

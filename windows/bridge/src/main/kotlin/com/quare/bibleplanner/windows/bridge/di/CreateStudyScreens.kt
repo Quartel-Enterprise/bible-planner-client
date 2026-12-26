@@ -8,14 +8,10 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
-import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.chapterstudy.presentation.viewmodel.ChapterStudyViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyRouteViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyViewModel
-import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
-import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.study.ChapterStudyEvent
@@ -28,11 +24,9 @@ import com.quare.bibleplanner.windows.bridge.screen.study.StudyMapper
 import com.quare.bibleplanner.windows.bridge.screen.study.StudyNotice
 import com.quare.bibleplanner.windows.bridge.screen.study.follow
 import com.quare.bibleplanner.windows.bridge.screen.study.toDayStudyStarts
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import org.koin.core.Koin
 import org.koin.core.parameter.parametersOf
 
@@ -126,25 +120,6 @@ internal fun createChapterStudyScreen(
                     state = viewModel.uiState.value,
                 )?.let(viewModel::onEvent)
         },
-        clear = holder::clear,
-    )
-}
-
-// Why: the free chapter studies ran out. A dialog whose ViewModel has no state still says it opened, with an empty one.
-internal fun createStudyLimitScreen(
-    koin: Koin,
-    route: PaywallTeaserNavRoute,
-): BridgeScreen {
-    val holder = ViewModelHolder(PaywallTeaserViewModel::class) { koin.get { parametersOf(route) } }
-    return ViewModelBridgeScreen(
-        stateWatcher = FlowWatcher(
-            flow = flowOf(Unit),
-            scope = holder.viewModel.viewModelScope,
-        ),
-        encodeState = { JsonObject(emptyMap()) },
-        watchActions = {},
-        // Why: it only closes until the paywall is here, so any answer dismisses it.
-        handleEvent = { holder.viewModel.onEvent(PaywallTeaserUiEvent.OnDismiss) },
         clear = holder::clear,
     )
 }

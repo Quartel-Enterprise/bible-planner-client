@@ -65,7 +65,7 @@ public sealed class ReaderPageModelTests
                 """{"type":"openStudy","bookId":"GEN","chapterNumber":2,"source":"CHAPTER_END"}""",
             ],
             _shared.Sent);
-        Assert.Equal("Study this chapter", _model.Chapters[0].StudyText);
+        Assert.Equal(("Study this chapter", true), (_model.Chapters[0].StudyText, _model.Chapters[0].IsOpeningStudy));
     }
 
     [Fact]

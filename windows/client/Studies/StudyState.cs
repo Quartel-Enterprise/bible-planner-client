@@ -2,6 +2,8 @@ namespace BiblePlanner.Client.Studies;
 
 public enum StudyOfferKind
 {
+    /// <summary>It can be generated, but not what that takes from the free ones.</summary>
+    Unknown,
     Generate,
     View,
     Locked,

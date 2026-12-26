@@ -110,11 +110,11 @@ internal class StudyMapper {
         }
     }
 
-    // Why: a card whose mode isn't known still generates when clicked, as the ViewModel does.
     private fun mapOffer(card: DayStudyCardUiModel): StudyOfferState {
         val quota = card.quota.valueOrNull()
         val kind = when (card.mode) {
-            null, DayStudyCardMode.GENERATE -> StudyOfferKind.Generate
+            null -> StudyOfferKind.Unknown
+            DayStudyCardMode.GENERATE -> StudyOfferKind.Generate
             DayStudyCardMode.VIEW -> StudyOfferKind.View
             DayStudyCardMode.LOCKED -> StudyOfferKind.Locked
         }

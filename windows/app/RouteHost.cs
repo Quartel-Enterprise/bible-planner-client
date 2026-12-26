@@ -203,7 +203,12 @@ public sealed class RouteHost(
                     "dayStudyCard",
                     route.Id,
                     day.Study.Update,
-                    action => day.Handle(action.Deserialize<StudyNotice>(BridgeJson.Options)!),
+                    action =>
+                    {
+                        // The study's page follows the same generation, and says it itself.
+                        if (_pages.LastOrDefault()?.Page is DayStudyPage) return;
+                        day.Handle(action.Deserialize<StudyNotice>(BridgeJson.Options)!);
+                    },
                     message => AppLog.Write($"The day's study card didn't open: {message}"));
                 screen = bridge.OpenAsync<DayScreenState>(
                     "day",

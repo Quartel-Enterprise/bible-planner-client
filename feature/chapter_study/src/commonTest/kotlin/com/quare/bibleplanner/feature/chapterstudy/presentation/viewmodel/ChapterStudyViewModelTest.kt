@@ -768,6 +768,30 @@ internal class ChapterStudyViewModelTest {
     }
 
     @Test
+    fun `GIVEN a failed generation WHEN retrying twice at once THEN starts and tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isConnected = false)
+            settle()
+            trackedEvents.clear()
+            isConnected = true
+
+            // When
+            repeat(2) { viewModel.onEvent(ChapterStudyUiEvent.OnRetryClick) }
+            settle()
+
+            // Then
+            assertEquals(
+                expected = listOf(target),
+                actual = coordinator.startedTargets,
+            )
+            assertEquals(
+                expected = listOf("chapter_study_retry_clicked", "chapter_study_generation_started"),
+                actual = trackedEvents.map { (name) -> name },
+            )
+        }
+
+    @Test
     fun `GIVEN a study WHEN clicking an outline section THEN asks the reader below to show those verses`() =
         runTest(testDispatcher) {
             // Given

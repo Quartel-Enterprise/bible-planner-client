@@ -195,7 +195,7 @@ internal class StudyMapperTest {
     }
 
     @Test
-    fun `GIVEN a card whose mode is not known WHEN mapping it THEN it generates without a count`() {
+    fun `GIVEN a card whose mode is not known WHEN mapping it THEN the offer says so without a count`() {
         // Given
         val state = cardState(card = Loadable.Loaded(card(mode = null)))
 
@@ -203,7 +203,7 @@ internal class StudyMapperTest {
         val offer = mapper.mapCard(state).offer
 
         // Then
-        assertEquals(StudyOfferKind.Generate, offer?.kind)
+        assertEquals(StudyOfferKind.Unknown, offer?.kind)
         assertNull(offer?.remainingFree)
     }
 

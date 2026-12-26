@@ -142,6 +142,8 @@ class DayStudyRouteViewModel internal constructor(
     }
 
     private fun onRetryClick() {
+        // Why: a second click before the first one starts would generate the study twice.
+        if (uiState.value.generationError == null) return
         uiState.update { it.copy(generationError = null) }
         viewModelScope.launch {
             withOpeningIndicator {

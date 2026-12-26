@@ -10,6 +10,7 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     private bool _isRead;
     private string _readText = "";
     private string _studyText = "";
+    private bool _isOpeningStudy;
     private bool _hasReadButton;
 
     /// <summary>Which chapter it is, whatever is drawn around it.</summary>
@@ -27,14 +28,18 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     /// <summary>What opens the chapter's study.</summary>
     public string StudyText { get => _studyText; private set => Set(ref _studyText, value); }
 
+    /// <summary>Whether a study, of any chapter, was asked for and is still on its way.</summary>
+    public bool IsOpeningStudy { get => _isOpeningStudy; private set => Set(ref _isOpeningStudy, value); }
+
     /// <summary>While reading vertically, each chapter ends with its own.</summary>
     public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
 
     /// <summary>New ones only when the text itself changed, so a read mark or a highlight leaves the text where it is.</summary>
     public IReadOnlyList<VerseModel> Verses { get => _verses; private set => Set(ref _verses, value); }
 
-    internal void Update(ReaderChapterState state, ReaderSettingsState settings, AppTexts texts)
+    internal void Update(ReaderChapterState state, ReaderSettingsState settings, bool isOpeningStudy, AppTexts texts)
     {
+        IsOpeningStudy = isOpeningStudy;
         var book = texts.BookName(state.BookId);
         Book = book.ToUpper(texts.Strings.Culture);
         Title = $"{book} {Number}";

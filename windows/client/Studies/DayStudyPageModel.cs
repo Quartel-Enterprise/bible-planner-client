@@ -9,6 +9,7 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
     private DayStudyState? _state;
     private AppTexts? _texts;
     private bool _hasOpened;
+    private bool _isAboutToOpen;
     private bool _isLoading = true;
     private string _passages = "";
     private DayStudyContentState? _study;
@@ -32,14 +33,12 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
     {
         _state = state;
         // One that exists opens by itself, once: if it fails, the offer to view it stays instead of trying forever.
-        var isOpening = !_hasOpened
-                        && state is { Offer.Kind: StudyOfferKind.View, Phase: null, Error: null, Study: null, IsOpening: false };
+        _isAboutToOpen = !_hasOpened
+                         && state is { Offer.Kind: StudyOfferKind.View, Phase: null, Error: null, Study: null, IsOpening: false };
         if (state.Offer is { Kind: not StudyOfferKind.View }) _hasOpened = false;
-        else if (isOpening) _hasOpened = true;
+        else if (_isAboutToOpen) _hasOpened = true;
         Draw();
-        if (!isOpening) return;
-        IsLoading = true;
-        await send(StudyEvents.Open);
+        if (_isAboutToOpen) await send(StudyEvents.Open);
     }
 
     public Task OpenAsync() => Pending.IsBusy ? Task.CompletedTask : send(StudyEvents.Open);
@@ -58,6 +57,6 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
         if (study?.Overview != Study?.Overview || study?.Context != Study?.Context) Study = study;
         IsLoading = study is null
                     && state is { Phase: null, Error: null }
-                    && (state.Offer is null || state is { Offer.Kind: StudyOfferKind.View, IsOpening: true });
+                    && (state.Offer is null || _isAboutToOpen || state is { Offer.Kind: StudyOfferKind.View, IsOpening: true });
     }
 }

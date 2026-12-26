@@ -58,6 +58,9 @@ public sealed class StudyModelTests
         _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
         Assert.Equal(("PRO", "Generate"), (_card.Study.Badge, _card.Button));
         Assert.Equal("Generate an overview of this day's passages", _card.Study.Subtitle);
+
+        _card.Update(new DayStudyCardState(new StudyOfferState(StudyOfferKind.Unknown, true, null, null), null, false));
+        Assert.Equal(("", "Generate"), (_card.Study.Badge, _card.Button));
     }
 
     [Fact]
@@ -90,6 +93,21 @@ public sealed class StudyModelTests
 
         Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
         Assert.Equal((false, true, "View"), (_day.IsLoading, _day.Pending.IsOffered, _day.Pending.Button));
+    }
+
+    [Fact]
+    public async Task Never_offers_a_study_about_to_open_by_itself()
+    {
+        var loading = new List<bool>();
+        _day.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(_day.IsLoading)) loading.Add(_day.IsLoading);
+        };
+
+        await _day.UpdateAsync(Day with { Offer = Existing });
+
+        Assert.Empty(loading);
+        Assert.True(_day.IsLoading);
     }
 
     [Fact]
