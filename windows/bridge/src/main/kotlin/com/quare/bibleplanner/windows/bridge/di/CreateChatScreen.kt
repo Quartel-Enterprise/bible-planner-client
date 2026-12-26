@@ -25,16 +25,33 @@ internal fun createChatScreen(
     val mapper = ChatMapper()
     return ViewModelBridgeScreen(
         stateWatcher = viewModel.stateWatcher,
-        encodeState = { state -> json.encodeToJsonElement(ChatState.serializer(), mapper.mapState(state)) },
+        encodeState = { state ->
+            json.encodeToJsonElement(
+                serializer = ChatState.serializer(),
+                value = mapper.mapState(state),
+            )
+        },
         watchActions = { onAction ->
             viewModel.actionWatcher.observe { action ->
-                onAction(json.encodeToJsonElement(ChatAction.serializer(), mapper.mapAction(action)))
+                onAction(
+                    json.encodeToJsonElement(
+                        serializer = ChatAction.serializer(),
+                        value = mapper.mapAction(action),
+                    ),
+                )
             }
         },
         handleEvent = { payload ->
-            val event = json.decodeFromJsonElement(ChatEvent.serializer(), payload)
+            val event = json.decodeFromJsonElement(
+                deserializer = ChatEvent.serializer(),
+                element = payload,
+            )
             if (event == ChatEvent.Back) navigator.navigateBackFrom(route)
-            mapper.mapEvent(event).forEach(viewModel::onEvent)
+            mapper
+                .mapEvent(
+                    event = event,
+                    state = viewModel.uiState.value,
+                ).forEach(viewModel::onEvent)
         },
         clear = holder::clear,
     )

@@ -102,8 +102,9 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     public void Update(ChatState state)
     {
         _state = state;
-        // The draft goes at once, and the state that repeated it may never have come.
-        if (_sent is not null && state is { IsAnswering: true, Input: "" })
+        // The draft goes at once, and the state that repeated it may never have come. One from before it was typed has no
+        // draft either, and the next one brings it back.
+        if (_sent is not null && state.Input == "")
         {
             if (_echoedInput.Text == _sent) _echoedInput.Reset();
             _sent = null;

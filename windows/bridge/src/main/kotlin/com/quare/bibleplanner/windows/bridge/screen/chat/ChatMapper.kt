@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.chat
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationBucket
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationGroupUiModel
+import com.quare.bibleplanner.feature.chat.presentation.model.ChatInputMode
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiAction
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiEvent
@@ -33,14 +34,24 @@ internal class ChatMapper {
         conversationGroups = state.history.groups.map(::mapGroup),
     )
 
-    // Why: empty for going back, which the ViewModel leaves to its UI.
-    fun mapEvent(event: ChatEvent): List<ChatUiEvent> = when (event) {
+    /*
+     * Why: empty for going back, which the ViewModel leaves to its UI, and for a question it wouldn't take, such as the
+     * second of a double click: setting its text would bring back as a draft what was just sent.
+     */
+    fun mapEvent(
+        event: ChatEvent,
+        state: ChatUiState,
+    ): List<ChatUiEvent> = when (event) {
         is ChatEvent.ChangeInput -> listOf(ChatUiEvent.OnInputChanged(event.text))
 
-        is ChatEvent.Send -> listOf(
-            ChatUiEvent.OnInputChanged(event.text),
-            ChatUiEvent.OnSendClick,
-        )
+        is ChatEvent.Send -> if (state.isAnswering || state.inputMode != ChatInputMode.ENABLED) {
+            emptyList()
+        } else {
+            listOf(
+                ChatUiEvent.OnInputChanged(event.text),
+                ChatUiEvent.OnSendClick,
+            )
+        }
 
         is ChatEvent.AskSuggestion -> listOf(ChatUiEvent.OnSuggestionClick(event.text))
 

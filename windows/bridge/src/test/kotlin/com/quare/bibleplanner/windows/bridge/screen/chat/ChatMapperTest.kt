@@ -401,7 +401,12 @@ internal class ChatMapperTest {
         )
 
         // When
-        val uiEvents = events.map(mapper::mapEvent)
+        val uiEvents = events.map { event ->
+            mapper.mapEvent(
+                event = event,
+                state = uiState(),
+            )
+        }
 
         // Then
         assertEquals(
@@ -418,12 +423,37 @@ internal class ChatMapperTest {
     }
 
     @Test
+    fun `GIVEN a question the chat would not take WHEN sending it THEN leaves the draft alone`() {
+        // Given
+        val event = ChatEvent.Send(text = QUESTION)
+        val states = listOf(
+            uiState().copy(isAnswering = true),
+            uiState().copy(inputMode = ChatInputMode.COOLDOWN),
+            uiState().copy(inputMode = ChatInputMode.LOCKED),
+        )
+
+        // When
+        val uiEvents = states.flatMap { state ->
+            mapper.mapEvent(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(emptyList(), uiEvents)
+    }
+
+    @Test
     fun `GIVEN a question WHEN sending it THEN sets the input and then sends it`() {
         // Given
         val event = ChatEvent.Send(text = QUESTION)
 
         // When
-        val uiEvents = mapper.mapEvent(event)
+        val uiEvents = mapper.mapEvent(
+            event = event,
+            state = uiState(),
+        )
 
         // Then
         assertEquals(
@@ -441,7 +471,10 @@ internal class ChatMapperTest {
         val event = ChatEvent.OpenHistory
 
         // When
-        val uiEvents = mapper.mapEvent(event)
+        val uiEvents = mapper.mapEvent(
+            event = event,
+            state = uiState(),
+        )
 
         // Then
         assertEquals(
@@ -462,7 +495,10 @@ internal class ChatMapperTest {
         )
 
         // When
-        val uiEvents = mapper.mapEvent(event)
+        val uiEvents = mapper.mapEvent(
+            event = event,
+            state = uiState(),
+        )
 
         // Then
         assertEquals(
@@ -481,7 +517,10 @@ internal class ChatMapperTest {
         val event = ChatEvent.DeleteConversation(id = "c1")
 
         // When
-        val uiEvents = mapper.mapEvent(event)
+        val uiEvents = mapper.mapEvent(
+            event = event,
+            state = uiState(),
+        )
 
         // Then
         assertEquals(
@@ -499,7 +538,10 @@ internal class ChatMapperTest {
         val event = ChatEvent.Back
 
         // When
-        val uiEvents = mapper.mapEvent(event)
+        val uiEvents = mapper.mapEvent(
+            event = event,
+            state = uiState(),
+        )
 
         // Then
         assertEquals(emptyList(), uiEvents)

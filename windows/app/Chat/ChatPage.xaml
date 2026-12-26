@@ -199,6 +199,7 @@
                             CornerRadius="8">
                             <TextBlock Text="{x:Bind Model.Welcome, Mode=OneWay}" TextWrapping="Wrap" />
                         </Border>
+                        <!-- Draws every message: one that only draws those in view guesses the height of the others, and loses the end. -->
                         <ItemsControl
                             IsTabStop="False"
                             ItemTemplate="{StaticResource MessageTemplate}"

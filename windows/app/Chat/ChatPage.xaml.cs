@@ -137,13 +137,11 @@ public sealed partial class ChatPage : UserControl, IRoutePage
 
     private void OnViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
-        // The thread growing isn't the person moving.
-        if (Math.Abs(Scroller.ScrollableHeight - _knownHeight) > 0.5)
-        {
-            _knownHeight = Scroller.ScrollableHeight;
-            return;
-        }
-        _isFollowing = Scroller.ScrollableHeight - Scroller.VerticalOffset < EndMargin;
+        var isAtEnd = Scroller.ScrollableHeight - Scroller.VerticalOffset < EndMargin;
+        // The thread growing isn't the person leaving the end, though they may have come back to it.
+        var hasGrown = Math.Abs(Scroller.ScrollableHeight - _knownHeight) > 0.5;
+        _knownHeight = Scroller.ScrollableHeight;
+        if (isAtEnd || !hasGrown) _isFollowing = isAtEnd;
     }
 
     private void OnThreadSizeChanged(object sender, SizeChangedEventArgs e)

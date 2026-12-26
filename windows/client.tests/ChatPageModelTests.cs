@@ -84,6 +84,27 @@ public sealed class ChatPageModelTests
     }
 
     [Fact]
+    public async Task Clears_what_was_sent_even_when_it_failed_at_once()
+    {
+        await _model.ChangeInputAsync("Who?");
+        await _model.SendAsync();
+        _model.Update(Empty with { Failure = ChatFailure.Offline });
+
+        Assert.Equal(("", true), (_model.Input, _model.CanRetry));
+    }
+
+    [Fact]
+    public async Task Brings_back_a_draft_an_older_state_cleared()
+    {
+        await _model.ChangeInputAsync("Who?");
+        await _model.SendAsync();
+        _model.Update(Empty with { RemainingFree = 2 });
+        _model.Update(Empty with { Input = "Who?" });
+
+        Assert.Equal("Who?", _model.Input);
+    }
+
+    [Fact]
     public async Task Keeps_what_was_sent_until_someone_logs_in()
     {
         await _model.ChangeInputAsync("Who?");
