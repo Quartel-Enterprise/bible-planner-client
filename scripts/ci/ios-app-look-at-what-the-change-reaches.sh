@@ -32,7 +32,8 @@ own='^\.github/workflows/ios-app\.yml$|^\.github/actions/(gradle|select-xcode)/|
 # the root's scripts and properties, and the app version the root script hands to every module.
 build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew$|^version\.xcconfig$'
 # The Kotlin modules, and the script of any module: one that fails to configure fails every build.
-# The Windows bridge's is the exception, which not_apple takes out.
+# The Windows bridge's is the exception, which not_apple takes out. A Mac configures it too, so one that fails
+# there alone, or that reaches into another project, first shows up on main: a risk taken to spare the Macs.
 modules='^(core|feature|shared)/|\.gradle\.kts$'
 # The Swift apps, their Xcode project and the Swift package between them and the framework.
 swift='^iosApp/'

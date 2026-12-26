@@ -768,6 +768,9 @@ The script names each of them rather than a prefix, so a source set added later 
 someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 `:core:provider:billing` compile theirs for the Mac.
 
+Leaving the bridge's build script out takes a small risk: Gradle configures it on a Mac too, so one that
+fails there alone, or that reaches into another project, first shows up on `main`'s run.
+
 `paths` could leave those source sets out before a run even starts, and doesn't. GitHub doesn't say
 whether its filter sees the path a file was moved from, and a file moved from `commonMain` into
 `androidMain` takes it away from the Apple code that used it: a filter on the new path alone would
