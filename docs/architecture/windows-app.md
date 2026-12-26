@@ -135,6 +135,20 @@ that would repeat it may never come: the model remembers what it sent to empty t
 and asks for a new name or a confirmation, by itself, and tells the ViewModel the answer as the steps it knows. The page keeps the
 end in view until the person scrolls up.
 
+### Listening to a chapter
+
+The JVM process plays the audio (`DesktopChapterAudioPlayer`), and the app only draws it, from three screens over the same
+session. `miniPlayer` is open while the app is and is the bar under every page, the reader included: no reader tells the shared
+code it shows (`OnShownChange`), or the bar would step aside for a player the other apps draw in the reader. `player` is a page
+of the back stack, which leaves it when the audio stops. `readerListening` opens with each reader and its route, and says the
+verse and the word being read, which `ReaderListeningModel` marks on the reader's own verses.
+
+The text goes along with the voice while its verse is in view. A scroll that leaves the verse out stops that, whatever made it
+(wheel, touch, keyboard), and a button goes back.
+
+A run of the app plays real sound and spends the account's free chapter: to look at the screens, put a made-up session in place
+of the bridge's.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -166,8 +180,10 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
-reader has no audio or reading ruler, and its study opens over the text, never beside it. What needs Pro waits for the paywall: a
-study or a question past the free limit only says so, the colors a free user can't pick are left
+reader has no reading ruler, and its study and its player open over the text, never beside it. While the voice reads a chapter's
+title or a verse's heading, no word is marked. The keyboard's media keys and
+Windows' own media controls don't reach the audio (`DesktopListeningMediaSession` does nothing). What needs Pro waits for the
+paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
 profile has only the rows whose screens are here, its photo doesn't open enlarged, the legal texts open on the site, and a
 note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the

@@ -118,6 +118,7 @@ internal class ReaderMapperTest {
                 ReaderChapterState(
                     bookId = "LEV",
                     chapterNumber = 1,
+                    versionId = "NVI",
                     isRead = true,
                     verses = listOf(
                         VerseState(
@@ -145,6 +146,7 @@ internal class ReaderMapperTest {
                 ReaderChapterState(
                     bookId = "LEV",
                     chapterNumber = 2,
+                    versionId = "NVI",
                     isRead = false,
                     verses = emptyList(),
                 ),
@@ -595,6 +597,30 @@ internal class ReaderMapperTest {
                 ),
             ),
             events,
+        )
+    }
+
+    @Test
+    fun `GIVEN a chapter heard to its end WHEN marking it THEN it is marked and never toggled`() {
+        // Given
+        val event = ReaderEvent.MarkHeard(
+            bookId = BookId.LEV,
+            chapterNumber = 2,
+        )
+
+        // When
+        val mapped = mapper.mapEventOrNull(
+            event = event,
+            state = state(content = loadedContent),
+        )
+
+        // Then
+        assertEquals(
+            ReadUiEvent.OnListeningMarkReadClick(
+                bookId = BookId.LEV,
+                chapterNumber = 2,
+            ),
+            mapped,
         )
     }
 

@@ -16,6 +16,9 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     /// <summary>Which chapter it is, whatever is drawn around it.</summary>
     public ChapterLinkState Chapter { get; } = chapter;
 
+    /// <summary>The Bible version of its text.</summary>
+    public string VersionId { get; private set; } = "";
+
     public string Number { get; } = chapter.ChapterNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The book's name in capitals, over the number.</summary>
@@ -40,6 +43,7 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     internal void Update(ReaderChapterState state, ReaderSettingsState settings, bool isOpeningStudy, AppTexts texts)
     {
         IsOpeningStudy = isOpeningStudy;
+        VersionId = state.VersionId;
         var book = texts.BookName(state.BookId);
         Book = book.ToUpper(texts.Strings.Culture);
         Title = $"{book} {Number}";

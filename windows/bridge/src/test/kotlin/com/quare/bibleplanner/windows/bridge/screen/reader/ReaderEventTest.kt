@@ -25,6 +25,10 @@ internal class ReaderEventTest {
                     bookId = BookId.GEN,
                     chapterNumber = 2,
                 ),
+                ReaderEvent.MarkHeard(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                ),
                 ReaderEvent.OpenPrevious,
                 ReaderEvent.OpenNext,
                 ReaderEvent.OpenAppearance,

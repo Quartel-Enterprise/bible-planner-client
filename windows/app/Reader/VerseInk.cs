@@ -76,7 +76,7 @@ public sealed class VerseInk
         if (GetMarks(block) is not VerseMarks marks || GetTextBrush(block) is not { } textBrush) return;
         if (TextOf(block) is not { } text) return;
         text.TextDecorations = marks.IsSelected ? TextDecorations.Underline : TextDecorations.None;
-        if (marks.Ranges.Count == 0 && marks.Phrase is null) return;
+        if (marks.Ranges.Count == 0 && marks.Phrase is null && marks.SpokenWord is null) return;
         // The highlighters count from the block's start, which has the verse's number and a space before its text.
         var start = ((Paragraph)block.Blocks[0]).Inlines.Where(inline => inline != text).Sum(LengthOf);
         void Paint(int from, int to, Brush background) => block.TextHighlighters.Add(new TextHighlighter
@@ -86,8 +86,10 @@ public sealed class VerseInk
             Ranges = { new TextRange { StartIndex = start + from, Length = to - from } },
         });
         foreach (var range in marks.Ranges) Paint(range.Start, range.End, BrushOf(range.Color, range.Color.Opacity));
-        if (marks.Phrase is { } phrase && GetPhraseBrush(block) is SolidColorBrush phraseBrush)
+        if (GetPhraseBrush(block) is not SolidColorBrush phraseBrush) return;
+        foreach (var phrase in (PhraseSpanState?[])[marks.Phrase, marks.SpokenWord])
         {
+            if (phrase is null) continue;
             var color = phraseBrush.Color;
             color.A = AlphaOf(PhraseOpacity);
             Paint(phrase.Start, phrase.End, new SolidColorBrush(color));

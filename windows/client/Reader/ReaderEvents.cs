@@ -29,6 +29,10 @@ public static class ReaderEvents
     public static object ToggleRead(string bookId, int chapterNumber) =>
         new { type = "toggleRead", bookId, chapterNumber };
 
+    /// <summary>Marks a chapter heard to its end, and never the other way around.</summary>
+    public static object MarkHeard(string bookId, int chapterNumber) =>
+        new { type = "markHeard", bookId, chapterNumber };
+
     public static object ShowChapter(string bookId, int chapterNumber) =>
         new { type = "showChapter", bookId, chapterNumber };
 

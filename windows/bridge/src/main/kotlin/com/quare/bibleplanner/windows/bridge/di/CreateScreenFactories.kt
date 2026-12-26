@@ -110,9 +110,10 @@ internal fun createScreenFactories(
                 route = routeRegistry.requireRouteOf<ChatNavRoute>(route),
             )
         },
-        "studyLimit" to { route ->
-            createStudyLimitScreen(
+        "proLimit" to { route ->
+            createProLimitScreen(
                 koin = koin,
+                json = json,
                 route = routeRegistry.requireRouteOf<PaywallTeaserNavRoute>(route),
             )
         },
@@ -122,6 +123,25 @@ internal fun createScreenFactories(
                 json = json,
                 route = routeRegistry.requireRouteOf<ReadNavRoute>(route),
                 mapper = readerMapper,
+            )
+        },
+        "readerListening" to { route ->
+            createReaderListeningScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ReadNavRoute>(route),
+            )
+        },
+        "miniPlayer" to {
+            createMiniPlayerScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "player" to {
+            createPlayerScreen(
+                koin = koin,
+                json = json,
             )
         },
         "readerAppearance" to {

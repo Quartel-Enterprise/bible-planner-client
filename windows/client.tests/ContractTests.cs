@@ -9,6 +9,7 @@ using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
+using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Profile;
@@ -217,6 +218,7 @@ public sealed class ContractTests
         Assert.Equal(("GEN", 2, true, "NVI"), (reader.BookId, reader.ChapterNumber, reader.IsChapterRead, reader.VersionAbbreviation));
         Assert.Equal((new ChapterLinkState("GEN", 1), new ChapterLinkState("GEN", 3)), (reader.Previous, reader.Next));
         var chapter = Assert.Single(reader.Chapters);
+        Assert.Equal("NVI", chapter.VersionId);
         var yellow = new HighlightColorState("yellow", null, null, null);
         var custom = new HighlightColorState("c:200:60", 200, 80, 60);
         var (first, second) = (chapter.Verses[0], chapter.Verses[1]);
@@ -273,6 +275,7 @@ public sealed class ContractTests
             ReaderEvents.Back,
             ReaderEvents.Retry,
             ReaderEvents.ToggleRead("GEN", 2),
+            ReaderEvents.MarkHeard("GEN", 2),
             ReaderEvents.OpenPrevious,
             ReaderEvents.OpenNext,
             ReaderEvents.OpenAppearance,
@@ -731,6 +734,72 @@ public sealed class ContractTests
             ChatEvents.RenameConversation("c1", "A title"),
             ChatEvents.DeleteConversation("c1"),
             ChatEvents.Back);
+    }
+
+    [Fact]
+    public void Reads_the_audio_the_bridge_writes()
+    {
+        var session = Read<MiniPlayerState>("mini-player-state.json").Session!;
+
+        Assert.Equal(("GEN", 3, 4, "A verse"), (session.BookId, session.ChapterNumber, session.VerseNumber, session.VerseText));
+        Assert.Equal(new ListeningWordState(ListeningWordTarget.VERSE, 2, 7), session.Word);
+        Assert.Equal((3, 24, ListeningStatus.PLAYING, 0.5), (session.VerseIndex, session.VerseCount, session.Status, session.Progress));
+        Assert.Equal(("1:05", "2:10", "3:15", "NVI"), (session.Elapsed, session.Remaining, session.Total, session.Version));
+        Assert.Equal("nvi-id", session.VersionId);
+        Assert.Equal((new ListeningDayState(2, 3), new ChapterLinkState("GEN", 4)), (session.Day, session.LockedChapter));
+        Assert.Equal([new MiniPlayerAction(MiniPlayerAction.SleepTimerEnded)], ReadLines<MiniPlayerAction>("mini-player-actions.jsonl"));
+
+        var player = Read<PlayerState>("player-state.json");
+        Assert.Equal((session, new ChapterLinkState("GEN", 2), session.LockedChapter), (player.Session, player.Previous, player.Next));
+        Assert.Equal((1.25, true, false), (player.Speed, player.IsAutoNextOn, player.IsWordHighlightOn));
+        Assert.Equal([0.75, 1.25], player.Speeds);
+        Assert.Equal(new SleepTimerState(SleepTimerOption.FIFTEEN_MINUTES, "14:59"), player.SleepTimer);
+
+        Assert.Equal(
+            new ReaderListeningState(true, session, new ChapterLinkState("GEN", 2), new ChapterLinkState("GEN", 3)),
+            Read<ReaderListeningState>("reader-listening-state.json"));
+    }
+
+    [Fact]
+    public void Writes_the_audio_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "mini-player-events.jsonl",
+            ListeningEvents.Open,
+            ListeningEvents.PlayPause,
+            ListeningEvents.NextVerse,
+            ListeningEvents.Solve,
+            ListeningEvents.Unlock,
+            ListeningEvents.Close);
+        AssertWrites(
+            "player-events.jsonl",
+            ListeningEvents.PlayPause,
+            ListeningEvents.PreviousVerse,
+            ListeningEvents.NextVerse,
+            ListeningEvents.PreviousChapter,
+            ListeningEvents.NextChapter,
+            ListeningEvents.Seek(0.5),
+            ListeningEvents.SetSpeed(1.25),
+            ListeningEvents.SetSleepTimer(SleepTimerOption.END_OF_CHAPTER),
+            ListeningEvents.SetAutoNext(true),
+            ListeningEvents.SetWordHighlight(false),
+            ListeningEvents.Solve,
+            ListeningEvents.Unlock,
+            ListeningEvents.Back);
+        AssertWrites("reader-listening-events.jsonl", ListeningEvents.Listen("GEN", 3), ListeningEvents.DismissFinished);
+    }
+
+    [Fact]
+    public void Reads_what_was_past_what_is_free()
+    {
+        var limit = Read<ProLimitState>("pro-limit-state.json");
+
+        Assert.Equal(ProLimitReason.CHAPTER_LISTENING_FREE_LIMIT, limit.Reason);
+        var strings = Recorder.Texts().Strings;
+        // Each has its own words, which exist.
+        var bodies = Enum.GetValues<ProLimitReason>().Select(reason => strings.Get(new ProLimitState(reason).TextNames.Body)).ToArray();
+        Assert.Equal(bodies.Length, bodies.Distinct().Count());
+        Assert.StartsWith("Free listening comes back tomorrow.", strings.Get(limit.TextNames.Body), StringComparison.Ordinal);
     }
 
     [Fact]

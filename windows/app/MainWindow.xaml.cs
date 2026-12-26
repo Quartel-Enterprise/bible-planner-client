@@ -5,6 +5,7 @@ using BiblePlanner.App.Profile;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Profile;
@@ -42,6 +43,7 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _booksScreen;
     private Task<BridgeScreen>? _profileScreen;
     private Task<BridgeScreen>? _studiesScreen;
+    private Task<BridgeScreen>? _miniPlayerScreen;
     private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
@@ -176,6 +178,13 @@ public sealed partial class MainWindow : Window
                 BackgroundStudies.Model.Update,
                 _ => { },
                 message => AppLog.Write($"The studies' notice didn't open: {message}"));
+            MiniPlayer.Model.Connect(screenEvent => RouteHost.SendAsync(_miniPlayerScreen, screenEvent));
+            _miniPlayerScreen = bridge.OpenAsync<MiniPlayerState>(
+                "miniPlayer",
+                null,
+                MiniPlayer.Model.Update,
+                ShowMiniPlayerAction,
+                message => AppLog.Write($"The player's bar didn't open: {message}"));
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
@@ -195,8 +204,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void ShowMiniPlayerAction(JsonElement json)
+    {
+        if (json.Deserialize<MiniPlayerAction>(BridgeJson.Options)?.Type == MiniPlayerAction.SleepTimerEnded)
+        {
+            ShowNotice(_strings.Get("read_listening_sleep_timer_ended"));
+        }
+    }
+
     private void OnPageChanged(bool hasPage)
     {
+        MiniPlayer.Model.Cover(_routes.IsPlayerInView);
         if (hasPage) _focusedBeforePage ??= FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
         ShowTab();
         AppTitleBar.IsBackButtonVisible = hasPage;
@@ -352,6 +370,7 @@ public sealed partial class MainWindow : Window
         PlanPage.ApplyTexts(texts);
         BooksPage.ApplyTexts(texts);
         ProfilePage.ApplyTexts(texts);
+        MiniPlayer.ApplyTexts(texts);
         _dialogs.ApplyTheme();
         _routes.ApplyTexts(texts);
     }
@@ -422,7 +441,9 @@ public sealed partial class MainWindow : Window
     private void ForgetBridge()
     {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
-        (_booksScreen, _profileScreen, _studiesScreen) = (null, null, null);
+        (_booksScreen, _profileScreen, _studiesScreen, _miniPlayerScreen) = (null, null, null, null);
+        // Nothing plays without the process.
+        MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);
         CloseNotice();
     }

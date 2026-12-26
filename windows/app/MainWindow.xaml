@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:books="using:BiblePlanner.App.Books"
+    xmlns:listening="using:BiblePlanner.App.Listening"
     xmlns:plan="using:BiblePlanner.App.ReadingPlan"
     xmlns:profile="using:BiblePlanner.App.Profile"
     xmlns:studies="using:BiblePlanner.App.Studies"
@@ -62,6 +63,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- They stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
@@ -76,6 +78,7 @@
                     x:Name="BackgroundStudies"
                     Grid.Row="1"
                     HorizontalAlignment="Right" />
+                <listening:MiniPlayerBar x:Name="MiniPlayer" Grid.Row="2" />
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"

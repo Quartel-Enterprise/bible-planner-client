@@ -31,6 +31,7 @@ internal class ReaderStateTest {
                 ReaderChapterState(
                     bookId = "GEN",
                     chapterNumber = 2,
+                    versionId = "NVI",
                     isRead = true,
                     verses = listOf(
                         VerseState(

@@ -23,3 +23,32 @@ public enum NotesLimitType
 
 /// <summary>A dialog that only asks says it opened with a state of nothing.</summary>
 public sealed record EmptyState;
+
+/// <summary>What was past what is free.</summary>
+public enum ProLimitReason
+{
+    CHAPTER_STUDY_LIMIT,
+    CHAPTER_LISTENING_LIMIT,
+    CHAPTER_LISTENING_FREE_LIMIT,
+    CHAPTER_LISTENING_PRO_ONLY,
+}
+
+public sealed record ProLimitState(ProLimitReason Reason)
+{
+    /// <summary>The names of the title and of the message.</summary>
+    public (string Title, string Body) TextNames => Reason switch
+    {
+        ProLimitReason.CHAPTER_STUDY_LIMIT => (
+            "paywall_teaser_chapter_study_limit_title",
+            "paywall_teaser_chapter_study_limit_body"),
+        ProLimitReason.CHAPTER_LISTENING_LIMIT => (
+            "paywall_teaser_chapter_listening_limit_title",
+            "paywall_teaser_chapter_listening_limit_body"),
+        ProLimitReason.CHAPTER_LISTENING_FREE_LIMIT => (
+            "paywall_teaser_chapter_listening_limit_title",
+            "paywall_teaser_chapter_listening_limit_body_free"),
+        _ => (
+            "paywall_teaser_chapter_listening_pro_only_title",
+            "paywall_teaser_chapter_listening_pro_only_body"),
+    };
+}

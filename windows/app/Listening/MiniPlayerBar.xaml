@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Listening.MiniPlayerBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:local="using:BiblePlanner.App.Listening">
+    <Grid
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="0,1,0,0"
+        Visibility="{x:Bind app:Visible.When(Model.IsShown), Mode=OneWay}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!-- The line under it says the same in words. -->
+        <ProgressBar
+            AutomationProperties.AccessibilityView="Raw"
+            Value="{x:Bind Model.Progress, Mode=OneWay}" />
+        <Grid
+            Grid.Row="1"
+            Padding="12,8,24,8"
+            ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="OpenButton"
+                Padding="12,4"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Click="OnOpenClick"
+                Style="{StaticResource RowButtonStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Model.Title, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Model.Subtitle, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                </StackPanel>
+            </Button>
+            <Button
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Click="OnActionClick"
+                Content="{x:Bind Model.Action, Mode=OneWay}"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{x:Bind app:Visible.WithText(Model.Action), Mode=OneWay}" />
+            <Button
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
+                Click="OnPlayClick"
+                Style="{StaticResource AccentButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Model.PlayText, Mode=OneWay}"
+                Visibility="{x:Bind app:Visible.When(Model.CanPlay), Mode=OneWay}">
+                <FontIcon FontSize="16" Glyph="{x:Bind local:MiniPlayerBar.PlayGlyph(Model.IsPlaying), Mode=OneWay}" />
+            </Button>
+            <Button
+                x:Name="NextButton"
+                Grid.Column="3"
+                VerticalAlignment="Center"
+                Click="OnNextClick"
+                Style="{StaticResource RowButtonStyle}"
+                Visibility="{x:Bind app:Visible.When(Model.CanPlay), Mode=OneWay}">
+                <FontIcon FontSize="16" Glyph="&#xEB9D;" />
+            </Button>
+            <Button
+                x:Name="CloseButton"
+                Grid.Column="4"
+                VerticalAlignment="Center"
+                Click="OnCloseClick"
+                Style="{StaticResource RowButtonStyle}">
+                <FontIcon FontSize="12" Glyph="&#xE711;" />
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

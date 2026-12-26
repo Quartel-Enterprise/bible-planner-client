@@ -74,6 +74,11 @@ internal class ReaderMapper(
                 chapterNumber = event.chapterNumber,
             )
 
+            is ReaderEvent.MarkHeard -> ReadUiEvent.OnListeningMarkReadClick(
+                bookId = event.bookId,
+                chapterNumber = event.chapterNumber,
+            )
+
             ReaderEvent.OpenPrevious -> suggestions.previous?.let(ReadUiEvent::OnNavigationSuggestionClick)
 
             ReaderEvent.OpenNext -> suggestions.next?.let(ReadUiEvent::OnNavigationSuggestionClick)
@@ -223,6 +228,7 @@ internal class ReaderMapper(
     private fun mapChapter(chapter: ReadChapterUiModel): ReaderChapterState = ReaderChapterState(
         bookId = chapter.chapter.bookId.name,
         chapterNumber = chapter.chapter.chapterNumber,
+        versionId = chapter.chapter.bibleVersionId,
         isRead = chapter.isRead,
         verses = chapter.verses.map(::mapVerse),
     )

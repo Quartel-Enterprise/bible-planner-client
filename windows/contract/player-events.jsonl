@@ -1,0 +1,13 @@
+{"type":"playPause"}
+{"type":"previousVerse"}
+{"type":"nextVerse"}
+{"type":"previousChapter"}
+{"type":"nextChapter"}
+{"type":"seek","fraction":0.5}
+{"type":"setSpeed","speed":1.25}
+{"type":"setSleepTimer","option":"END_OF_CHAPTER"}
+{"type":"setAutoNext","isOn":true}
+{"type":"setWordHighlight","isOn":false}
+{"type":"solve"}
+{"type":"unlock"}
+{"type":"back"}

@@ -26,7 +26,8 @@ public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Pan
         or RouteKind.CropPhoto
         or RouteKind.DayStudy
         or RouteKind.ChapterStudy
-        or RouteKind.Chat;
+        or RouteKind.Chat
+        or RouteKind.Player;
 
     private static bool IsDialog(RouteKind kind) =>
         !IsPage(kind) && kind is not (RouteKind.Main or RouteKind.VerseSelection);

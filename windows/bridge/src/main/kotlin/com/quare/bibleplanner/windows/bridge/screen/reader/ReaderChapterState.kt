@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 internal data class ReaderChapterState(
     val bookId: String,
     val chapterNumber: Int,
+    val versionId: String,
     val isRead: Boolean,
     val verses: List<VerseState>,
 )

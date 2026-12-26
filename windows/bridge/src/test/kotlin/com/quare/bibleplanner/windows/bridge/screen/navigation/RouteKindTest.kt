@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
@@ -144,6 +145,7 @@ internal class RouteKindTest {
                 readingPlanType = "BOOKS",
             ),
             StudySuggestionNavRoute,
+            ChapterListeningPlayerNavRoute,
         )
 
         // When
@@ -184,10 +186,11 @@ internal class RouteKindTest {
                 RouteKind.CropPhoto,
                 RouteKind.DayStudy,
                 RouteKind.ChapterStudy,
-                RouteKind.StudyLimit,
+                RouteKind.ProLimit,
                 RouteKind.Chat,
                 RouteKind.Completion,
                 RouteKind.StudySuggestion,
+                RouteKind.Player,
             ),
             kinds,
         )
@@ -209,10 +212,29 @@ internal class RouteKindTest {
     }
 
     @Test
-    fun `GIVEN the teasers of anything but the chapter studies WHEN getting their kind THEN there is none`() {
+    fun `GIVEN the teasers of the studies and of listening WHEN getting their kind THEN each is the Pro limit`() {
         // Given
-        val routes = (PaywallTeaserReason.entries - PaywallTeaserReason.CHAPTER_STUDY_LIMIT)
-            .map(::PaywallTeaserNavRoute)
+        val routes = listOf(
+            PaywallTeaserReason.CHAPTER_STUDY_LIMIT,
+            PaywallTeaserReason.CHAPTER_LISTENING_LIMIT,
+            PaywallTeaserReason.CHAPTER_LISTENING_FREE_LIMIT,
+            PaywallTeaserReason.CHAPTER_LISTENING_PRO_ONLY,
+        ).map(::PaywallTeaserNavRoute)
+
+        // When
+        val kinds = routes.map { route -> route.toRouteKindOrNull() }
+
+        // Then
+        assertEquals(List<RouteKind?>(routes.size) { RouteKind.ProLimit }, kinds)
+    }
+
+    @Test
+    fun `GIVEN the teasers of the custom color and the image style WHEN getting their kind THEN there is none`() {
+        // Given
+        val routes = listOf(
+            PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR,
+            PaywallTeaserReason.SHARE_IMAGE_STYLE,
+        ).map(::PaywallTeaserNavRoute)
 
         // When
         val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }
