@@ -49,7 +49,16 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
                 post(() =>
                 {
                     // A state already on its way when the screen closed must not reach it.
-                    if (IsOpen(newId)) onState(state);
+                    if (!IsOpen(newId)) return;
+                    try
+                    {
+                        onState(state);
+                    }
+                    catch (Exception exception)
+                    {
+                        // A state the screen can't show stops the app as one it can't read does, instead of crashing it.
+                        if (!_isDisposed) Stopped?.Invoke(exception);
+                    }
                 });
             };
             _opening[newId] = onOpenFailed;
@@ -63,7 +72,17 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
 
     public async ValueTask DisposeAsync()
     {
-        _isDisposed = true;
+        // After the write in progress, so the last event (a day marked right before closing) is whole and still sent.
+        await _writes.WaitAsync();
+        try
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+        }
+        finally
+        {
+            _writes.Release();
+        }
         await transport.DisposeAsync();
     }
 

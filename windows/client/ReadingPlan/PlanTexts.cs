@@ -14,7 +14,7 @@ public sealed class PlanTexts(AppStrings strings, IReadOnlyDictionary<string, st
     /// <summary>The Bible's read share, given from 0 to 100, with up to two decimals.</summary>
     public string Percent(double progress)
     {
-        var number = Math.Round(progress, 2).ToString("0.##", Strings.Culture);
+        var number = progress.ToString("0.##", Strings.Culture);
         // Spanish writes a space before the sign, as the web does.
         return Strings.Culture.TwoLetterISOLanguageName == "es" ? $"{number}\u00A0%" : $"{number}%";
     }

@@ -42,7 +42,8 @@ public sealed partial class AppStrings
         var forms = _plurals[name];
         // The three languages have the same two forms, and Portuguese takes "one" for zero too.
         var isOne = count == 1 || (count == 0 && Culture.TwoLetterISOLanguageName == "pt");
-        return Format(isOne ? forms["one"] : forms["other"], [count]);
+        // Android takes a plural with "other" alone, which a translation may leave it at.
+        return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], [count]);
     }
 
     private string Format(string text, object[] arguments) => arguments.Length == 0

@@ -119,6 +119,33 @@ public sealed class BridgeClientTests
     }
 
     [Fact]
+    public async Task Tells_when_a_screen_cannot_show_a_state()
+    {
+        var stopped = Channel.CreateUnbounded<Exception>();
+        _client.Stopped += exception => stopped.Writer.TryWrite(exception);
+        await StartAsync();
+        await _client.OpenAsync<Counter>("counter", _ => throw new KeyNotFoundException("no text"), _ => { });
+
+        _transport.Receive("""{"type":"state","id":1,"state":{"value":1}}""");
+
+        Assert.IsType<KeyNotFoundException>(await ReadAsync(stopped));
+    }
+
+    [Fact]
+    public async Task Sends_the_last_event_before_it_closes_and_closes_once()
+    {
+        await StartAsync();
+        var screen = await _client.OpenAsync<Counter>("counter", _ => { }, _ => { });
+
+        var send = screen.SendAsync(new { type = "add", value = 1 });
+        await _client.DisposeAsync();
+        await send;
+        await _client.DisposeAsync();
+
+        Assert.Equal("""{"type":"send","id":1,"event":{"type":"add","value":1}}""", _transport.Sent.Last());
+    }
+
+    [Fact]
     public async Task Fails_to_start_when_the_process_ends_first()
     {
         var start = _client.StartAsync();

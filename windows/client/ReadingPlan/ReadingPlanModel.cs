@@ -11,6 +11,7 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
     private ProgressModel? _progress;
     private ReadingPlanState? _state;
     private PlanTexts? _texts;
+    private bool _isHeroMarkSent;
 
     /// <summary>The week the page has to bring into view.</summary>
     public event Action<int>? ScrollRequested;
@@ -34,6 +35,7 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
     {
         var previousFlash = _state?.Loaded?.FlashTargetGlobalIndex ?? 0;
         _state = state;
+        _isHeroMarkSent = false;
         Draw();
         if (state.Loaded is not { } loaded) return;
         if (loaded.FlashTargetGlobalIndex != 0 && loaded.FlashTargetGlobalIndex != previousFlash) FlashStarted?.Invoke();
@@ -50,9 +52,13 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
 
     public Task ToggleDayReadAsync(DayModel day) => send(ReadingPlanEvents.ToggleDayRead(day.WeekNumber, day.Number));
 
-    public Task MarkHeroReadAsync() => Hero?.Day is { } day
-        ? send(ReadingPlanEvents.ToggleDayRead(day.WeekNumber, day.DayNumber))
-        : Task.CompletedTask;
+    public Task MarkHeroReadAsync()
+    {
+        // The hero's day is a toggle: a second click before the state moves on would mark the day unread again.
+        if (_isHeroMarkSent || Hero?.Day is not { } day) return Task.CompletedTask;
+        _isHeroMarkSent = true;
+        return send(ReadingPlanEvents.ToggleDayRead(day.WeekNumber, day.DayNumber));
+    }
 
     public Task ToggleSectionAsync(SectionModel section) => send(section.Group == WeekGroup.Completed
         ? ReadingPlanEvents.ToggleCompleted

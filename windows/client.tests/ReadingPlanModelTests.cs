@@ -124,8 +124,22 @@ public sealed class ReadingPlanModelTests
         Assert.Equal([ReadingPlanEvents.ToggleDayRead(1, 2), ReadingPlanEvents.ToggleDayRead(1, 1)], _sent);
     }
 
+    [Fact]
+    public async Task Marks_the_day_of_the_hero_once_until_the_state_moves_on()
+    {
+        _model.Update(State());
+
+        await _model.MarkHeroReadAsync();
+        await _model.MarkHeroReadAsync();
+        Assert.Equal([ReadingPlanEvents.ToggleDayRead(1, 2)], _sent);
+
+        _model.Update(State());
+        await _model.MarkHeroReadAsync();
+        Assert.Equal([ReadingPlanEvents.ToggleDayRead(1, 2), ReadingPlanEvents.ToggleDayRead(1, 2)], _sent);
+    }
+
     [Theory]
-    [InlineData(PlanMode.New, "YOUR FIRST READING", "Dec 26", "Day 2 of 364", "Welcome! One chapter at a time — you can do this.")]
+    [InlineData(PlanMode.New,"YOUR FIRST READING", "Dec 26", "Day 2 of 364", "Welcome! One chapter at a time — you can do this.")]
     [InlineData(PlanMode.OnTrack, "TODAY'S READING", "Dec 26", "Day 2 of 364", "")]
     [InlineData(PlanMode.CaughtUp, "YOU'RE UP TO DATE", "", "Tomorrow · Day 2", "All caught up! You have already read everything planned for today.")]
     [InlineData(PlanMode.Ahead, "YOU'RE AHEAD", "", "Next · Day 2", "You're 1 day ahead of plan. Keep your pace.")]

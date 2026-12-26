@@ -79,14 +79,25 @@ public sealed partial class MainWindow : Window
             // Without either of its two screens there is nothing to show.
             void OnOpenFailed(string message) => _ = ShowStoppedAsync(bridge);
             var plan = PlanPage.Connect(SendToPlanAsync);
-            await bridge.OpenAsync<AppState>("app", ApplyAppState, OnOpenFailed);
+            var (hasTexts, isPlanLoaded) = (false, false);
+            // The shared code ignores a tap on a plan it is still loading, and the page draws nothing without its texts.
+            void ShowWhenReady()
+            {
+                if (!hasTexts || !isPlanLoaded) return;
+                Loading.IsActive = false;
+                Navigation.Visibility = Visibility.Visible;
+            }
+            await bridge.OpenAsync<AppState>("app", state =>
+            {
+                ApplyAppState(state);
+                hasTexts = true;
+                ShowWhenReady();
+            }, OnOpenFailed);
             _planScreen = await bridge.OpenAsync<ReadingPlanState>("readingPlan", state =>
             {
                 plan.Update(state);
-                // The shared code ignores a tap on a plan it is still loading, so until then there is nothing to tap.
-                if (state.Loaded is null) return;
-                Loading.IsActive = false;
-                Navigation.Visibility = Visibility.Visible;
+                isPlanLoaded = state.Loaded is not null;
+                ShowWhenReady();
             }, OnOpenFailed);
             await UpdateForegroundAsync();
         }
@@ -106,6 +117,13 @@ public sealed partial class MainWindow : Window
             AppTheme.LIGHT => ElementTheme.Light,
             AppTheme.DARK => ElementTheme.Dark,
             _ => ElementTheme.Default,
+        };
+        // The caption buttons are the system's, which follow Windows' theme unless told the app's.
+        AppWindow.TitleBar.PreferredTheme = state.Theme switch
+        {
+            AppTheme.LIGHT => TitleBarTheme.Light,
+            AppTheme.DARK => TitleBarTheme.Dark,
+            _ => TitleBarTheme.UseDefaultAppMode,
         };
         _strings = new AppStrings(state.Locale);
         ApplyStrings();
