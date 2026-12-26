@@ -18,8 +18,6 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     private readonly Button _provider;
     private readonly Button _remove;
     private readonly StackPanel _options;
-    // The crop page deletes it, unless the shared code never gets that far with it.
-    private string? _photo;
 
     public PhotoSourceDialog(AppStrings strings, nint window, Func<object, Task> send)
     {
@@ -45,8 +43,7 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     /// <summary>A photo the shared code refused, which leaves the dialog open for another one.</summary>
     public void ShowError(EditProfileMessage message)
     {
-        if (_photo is { } photo) PhotoFile.Delete(photo);
-        _photo = null;
+        PhotoFile.DeletePrepared();
         _error.Message = PhotoAction.TextOf(message, _strings);
         _error.IsOpen = true;
         SetEnabled(true);
@@ -78,10 +75,10 @@ public sealed partial class PhotoSourceDialog : RouteDialog
             foreach (var extension in PhotoFile.Extensions) picker.FileTypeFilter.Add(extension);
             if (await picker.PickSingleFileAsync() is { } picked)
             {
-                _photo = await PhotoFile.PrepareAsync(picked.Path);
-                // Closed meanwhile, with no one left to frame it.
-                if (IsDismissed) PhotoFile.Delete(_photo);
-                else await _send(PhotoSourceEvents.Pick(_photo));
+                var photo = await PhotoFile.PrepareAsync(picked.Path);
+                // Closed meanwhile, with no one left to frame it. The crop page deletes the others.
+                if (IsDismissed) PhotoFile.DeletePrepared();
+                else await _send(PhotoSourceEvents.Pick(photo));
                 return;
             }
         }
@@ -89,6 +86,7 @@ public sealed partial class PhotoSourceDialog : RouteDialog
         {
             AppLog.Write($"The photo wasn't read: {exception}");
             ShowError(EditProfileMessage.PHOTO_UNREADABLE);
+            return;
         }
         SetEnabled(true);
     }

@@ -53,8 +53,9 @@ public sealed record AccountInfoState(
     TimeOnly? LastLoginTime,
     DateOnly? CreatedOn);
 
-/// <summary>The profile, the info and the devices are null while they load.</summary>
+/// <summary>What is still loading, or gone with the account, is null.</summary>
 public sealed record AccountDetailsState(
+    bool IsLoading,
     string? Name,
     string? Email,
     string? PhotoUrl,

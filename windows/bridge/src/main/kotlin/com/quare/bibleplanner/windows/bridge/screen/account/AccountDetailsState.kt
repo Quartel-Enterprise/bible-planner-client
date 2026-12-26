@@ -2,9 +2,10 @@ package com.quare.bibleplanner.windows.bridge.screen.account
 
 import kotlinx.serialization.Serializable
 
-// Why: name, email and photoUrl are null while the profile loads, as info and devices are while they do.
+// Why: isLoading tells an account still loading from one that is gone, since neither has anything else to show.
 @Serializable
 internal data class AccountDetailsState(
+    val isLoading: Boolean,
     val name: String?,
     val email: String?,
     val photoUrl: String?,

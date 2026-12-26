@@ -14,6 +14,7 @@ internal class AccountDetailsStateTest {
     fun `GIVEN a loaded account with its devices WHEN encoding it THEN writes the names the app reads`() {
         // Given
         val state = AccountDetailsState(
+            isLoading = false,
             name = "Ana",
             email = "ana@example.com",
             photoUrl = "https://example.com/ana.png",

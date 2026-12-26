@@ -21,6 +21,8 @@ public sealed class AccountDetailsModel(Func<object, Task> send) : Observable
     private bool _hasInfo;
     private bool _isLoading = true;
     private bool _isDevicesExpanded;
+    private bool _isExpansionWanted;
+    private bool _isExpansionPending;
 
     public ObservableCollection<DeviceModel> Devices { get; } = [];
 
@@ -52,8 +54,14 @@ public sealed class AccountDetailsModel(Func<object, Task> send) : Observable
         Draw();
     }
 
-    public Task SetDevicesExpandedAsync(bool isExpanded) =>
-        isExpanded == IsDevicesExpanded ? Task.CompletedTask : send(AccountDetailsEvents.ToggleDevices);
+    /// <summary>Tells what the person asked for, once: the state that answers may come after they changed their mind.</summary>
+    public Task SetDevicesExpandedAsync(bool isExpanded)
+    {
+        if (isExpanded == _isExpansionWanted) return Task.CompletedTask;
+        _isExpansionWanted = isExpanded;
+        _isExpansionPending = true;
+        return send(AccountDetailsEvents.ToggleDevices);
+    }
 
     public Task RenameAsync(DeviceModel device) => send(AccountDetailsEvents.RenameDevice(device.Id));
 
@@ -75,17 +83,22 @@ public sealed class AccountDetailsModel(Func<object, Task> send) : Observable
         Email = state.Name is null ? "" : state.Email ?? "";
         PhotoUrl = state.PhotoUrl;
         HasInfo = state.Info is not null;
-        IsLoading = state.Info is null && state.Email is null;
+        IsLoading = state.IsLoading;
         if (state.Info is { } info)
         {
             var unknown = strings.Get("account_details_value_unknown");
             LoginMethod = strings.Get($"account_details_login_{info.LoginMethod.ToString().ToLowerInvariant()}");
             LastLogin = info is { LastLoginDay: { } day, LastLoginTime: { } time }
-                ? $"{RelativeTimeTexts.Of(day, texts)}, {time.ToString("HH:mm", strings.Culture)}"
+                ? $"{RelativeTimeTexts.Of(day, texts)}, {time.ToString("t", strings.Culture)}"
                 : unknown;
             CreatedOn = info.CreatedOn is { } createdOn ? texts.DateWithYear(createdOn) : unknown;
         }
-        IsDevicesExpanded = state.IsDevicesExpanded;
+        // An answer to an earlier toggle must not undo the last one.
+        if (!_isExpansionPending || state.IsDevicesExpanded == _isExpansionWanted)
+        {
+            _isExpansionPending = false;
+            IsDevicesExpanded = _isExpansionWanted = state.IsDevicesExpanded;
+        }
         DeviceCount = state.Devices is { } known ? strings.GetPlural("account_details_devices_active", known.Count) : "";
         var devices = state.Devices ?? [];
         Devices.Match([.. devices.Select(device => device.Id)], device => device.Id, id => new DeviceModel(id));

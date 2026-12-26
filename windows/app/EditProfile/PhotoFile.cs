@@ -14,6 +14,9 @@ internal static class PhotoFile
     private static readonly TimeSpan KeptTime = TimeSpan.FromDays(1);
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "BiblePlanner", "photos");
 
+    // The last one made, which is the only one that can still be needed.
+    private static string? _prepared;
+
     /// <summary>The kinds the picker offers.</summary>
     public static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
 
@@ -45,14 +48,21 @@ internal static class PhotoFile
         }
         var path = Path.Combine(Folder, $"{Guid.NewGuid():N}.jpg");
         await using var file = File.Create(path);
+        DeletePrepared();
+        _prepared = path;
         await stream.GetInputStreamAt(0).AsStreamForRead().CopyToAsync(file);
         return path;
     }
 
-    /// <summary>Deletes a photo this made, and nothing else.</summary>
-    public static void Delete(string path)
+    /// <summary>Deletes the last photo this made, once nothing shows it.</summary>
+    public static void DeletePrepared()
     {
-        if (Path.GetDirectoryName(Path.GetFullPath(path)) != Folder) return;
+        if (_prepared is { } prepared) Delete(prepared);
+        _prepared = null;
+    }
+
+    private static void Delete(string path)
+    {
         try
         {
             File.Delete(path);

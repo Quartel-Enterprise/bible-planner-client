@@ -57,7 +57,7 @@ internal class AccountMapperTest {
     )
 
     @Test
-    fun `GIVEN an account that loads WHEN mapping it THEN everything is null`() {
+    fun `GIVEN an account that loads WHEN mapping it THEN only tells that it does`() {
         // Given
         val state = detailsState()
 
@@ -65,7 +65,7 @@ internal class AccountMapperTest {
         val mapped = mapper.mapDetails(state)
 
         // Then
-        assertEquals(emptyDetails, mapped)
+        assertEquals(emptyDetails.copy(isLoading = true), mapped)
     }
 
     @Test
@@ -218,6 +218,7 @@ internal class AccountMapperTest {
         // Then
         assertEquals(
             emptyDetails.copy(
+                isLoading = true,
                 devices = listOf(
                     DeviceState(
                         id = "1",
@@ -490,6 +491,7 @@ internal class AccountMapperTest {
 
     private val emptyDetails: AccountDetailsState
         get() = AccountDetailsState(
+            isLoading = false,
             name = null,
             email = null,
             photoUrl = null,

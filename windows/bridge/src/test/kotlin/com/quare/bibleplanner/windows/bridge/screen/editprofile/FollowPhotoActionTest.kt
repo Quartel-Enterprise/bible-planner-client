@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.editprofile
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
+import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.feature.editprofile.presentation.model.EditProfileMessage
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiAction
 import io.github.vinceglb.filekit.PlatformFile
@@ -30,7 +31,10 @@ internal class FollowPhotoActionTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+        assertEquals(
+            listOf<NavigationCommand>(NavigationCommand.NavigateBackFrom(EditPhotoSourceNavRoute)),
+            commands,
+        )
     }
 
     @Test
@@ -44,7 +48,15 @@ internal class FollowPhotoActionTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateReplacingTop(route)), commands)
+        assertEquals(
+            listOf<NavigationCommand>(
+                NavigationCommand.NavigateReplacing(
+                    current = EditPhotoSourceNavRoute,
+                    route = route,
+                ),
+            ),
+            commands,
+        )
     }
 
     @Test

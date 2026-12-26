@@ -20,6 +20,7 @@ import com.quare.bibleplanner.windows.bridge.screen.profile.toPhotoUrl
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import software.quare.loadable.Loadable
 import software.quare.loadable.valueOrNull
 
 // Why: the zone is read each time, as the day relative to today is, so both follow one that changes while the app runs.
@@ -28,11 +29,14 @@ internal class AccountMapper(
 ) {
     fun mapDetails(state: AccountDetailsUiState): AccountDetailsState {
         val profile = state.profile.valueOrNull()
+        val accountInfo = state.accountInfo.valueOrNull()
+        val isStillLoading = state.profile is Loadable.Loading || state.accountInfo is Loadable.Loading
         return AccountDetailsState(
+            isLoading = profile == null && accountInfo == null && isStillLoading,
             name = profile?.displayNameOrNull,
             email = profile?.email,
             photoUrl = profile?.avatar?.toPhotoUrl(),
-            info = state.accountInfo.valueOrNull()?.let(::mapInfo),
+            info = accountInfo?.let(::mapInfo),
             devices = state.devices.valueOrNull()?.map(::mapDevice),
             isDevicesExpanded = state.isDevicesExpanded,
         )

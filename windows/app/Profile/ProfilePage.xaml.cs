@@ -72,10 +72,7 @@ public sealed partial class ProfilePage : UserControl
 
     private async void OnLoginClick(object sender, RoutedEventArgs e) => await Model.LoginAsync();
 
-    private async void OnAccountClick(object sender, RoutedEventArgs e)
-    {
-        if (Model.IsLoggedIn) await Model.OpenAccountAsync();
-    }
+    private async void OnAccountClick(object sender, RoutedEventArgs e) => await Model.OpenAccountAsync();
 
     private async void OnEditClick(object sender, RoutedEventArgs e) => await Model.EditAsync();
 

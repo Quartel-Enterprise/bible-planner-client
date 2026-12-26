@@ -10,6 +10,7 @@ public sealed class AccountDetailsModelTests
     private static readonly DeviceState Phone = new("2", "Phone", DeviceFormFactor.PHONE, false, "Recife, Brazil", Now, false);
 
     private static readonly AccountDetailsState Loaded = new(
+        IsLoading: false,
         "Ana",
         "ana@example.com",
         PhotoUrl: null,
@@ -32,7 +33,7 @@ public sealed class AccountDetailsModelTests
         _model.Update(Loaded);
 
         Assert.Equal(("Ana", "ana@example.com", false), (_model.Title, _model.Email, _model.IsLoading));
-        Assert.Equal(("Email", "Yesterday, 09:05", "Jan 5, 2026"), (_model.LoginMethod, _model.LastLogin, _model.CreatedOn));
+        Assert.Equal(("Email", "Yesterday, 9:05 AM", "Jan 5, 2026"), (_model.LoginMethod, _model.LastLogin, _model.CreatedOn));
     }
 
     [Fact]
@@ -54,7 +55,7 @@ public sealed class AccountDetailsModelTests
     [Fact]
     public void Waits_for_the_account_and_its_devices()
     {
-        _model.Update(new AccountDetailsState(null, null, null, null, null, false));
+        _model.Update(new AccountDetailsState(true, null, null, null, null, null, false));
 
         Assert.Equal((true, false, ""), (_model.IsLoading, _model.HasInfo, _model.DeviceCount));
         Assert.Empty(_model.Devices);
@@ -93,6 +94,29 @@ public sealed class AccountDetailsModelTests
         await _model.SetDevicesExpandedAsync(false);
 
         Assert.Equal(["""{"type":"toggleDevices"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Closes_the_devices_again_before_the_first_answer()
+    {
+        _model.Update(Loaded);
+
+        await _model.SetDevicesExpandedAsync(true);
+        await _model.SetDevicesExpandedAsync(false);
+        _model.Update(Loaded with { IsDevicesExpanded = true });
+        Assert.False(_model.IsDevicesExpanded);
+        _model.Update(Loaded);
+
+        Assert.False(_model.IsDevicesExpanded);
+        Assert.Equal(2, _shared.Sent.Count);
+    }
+
+    [Fact]
+    public void Stops_waiting_for_an_account_that_is_gone()
+    {
+        _model.Update(new AccountDetailsState(false, null, null, null, null, null, false));
+
+        Assert.Equal((false, false), (_model.IsLoading, _model.HasInfo));
     }
 
     [Theory]

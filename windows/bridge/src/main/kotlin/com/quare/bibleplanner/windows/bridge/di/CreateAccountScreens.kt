@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
+import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
@@ -196,7 +197,8 @@ internal fun createPhotoSourceScreen(
         },
         handleEvent = { event ->
             val photoEvent = json.decodeFromJsonElement(PhotoSourceEvent.serializer(), event)
-            editMapper.mapPhotoEventOrNull(photoEvent)?.let(viewModel::onEvent) ?: navigator.navigateBack()
+            editMapper.mapPhotoEventOrNull(photoEvent)?.let(viewModel::onEvent)
+                ?: navigator.navigateBackFrom(EditPhotoSourceNavRoute)
         },
         clear = holder::clear,
     )
