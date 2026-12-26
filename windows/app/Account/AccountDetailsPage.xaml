@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:account="using:BiblePlanner.Client.Account"
     xmlns:app="using:BiblePlanner.App"
-    xmlns:local="using:BiblePlanner.App.Account">
+    xmlns:local="using:BiblePlanner.App.Account"
+    xmlns:profile="using:BiblePlanner.App.Profile">
     <UserControl.Resources>
         <DataTemplate x:Key="DeviceTemplate" x:DataType="account:DeviceModel">
             <Grid MinHeight="56" ColumnSpacing="16">
@@ -128,9 +129,10 @@
                             ItemTemplate="{StaticResource DeviceTemplate}"
                             ItemsSource="{x:Bind Model.Devices}" />
                     </Expander>
-                    <Button
-                        x:Name="LogoutButton"
-                        Click="OnLogoutClick"
+                    <profile:ProfileRow
+                        x:Name="LogoutRow"
+                        Glyph="&#xF3B1;"
+                        Opened="OnLogoutOpened"
                         Visibility="{x:Bind app:Visible.When(Model.HasInfo), Mode=OneWay}" />
                 </StackPanel>
             </Grid>

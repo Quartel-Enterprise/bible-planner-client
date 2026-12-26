@@ -103,6 +103,7 @@ public sealed class ProfileModelTests
 
         Assert.Equal((title, subtitle, initialsOf), (_model.AccountTitle, _model.AccountSubtitle, _model.Name));
         Assert.Equal((true, false, "https://a/b.png"), (_model.IsLoggedIn, _model.CanLogin, _model.PhotoUrl));
+        Assert.Equal("ana@example.com", _model.Email);
     }
 
     [Fact]

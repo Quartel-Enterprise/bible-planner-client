@@ -42,7 +42,7 @@ public sealed partial class ProfilePage : UserControl
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
         PageTitle.Text = strings.Get("main_profile");
         LoginButton.Content = strings.Get("profile_login_card_button");
-        LogoutButton.Content = strings.Get("profile_logout_button");
+        LogoutRow.Title = strings.Get("profile_logout_button");
         EditButton.Content = strings.Get("profile_edit_profile_action");
         DeleteAccountRow.Title = strings.Get("profile_delete_account_option");
         DeleteAccountRow.Subtitle = strings.Get("profile_delete_account_option_subtitle");
@@ -79,7 +79,7 @@ public sealed partial class ProfilePage : UserControl
 
     private async void OnEditClick(object sender, RoutedEventArgs e) => await Model.EditAsync();
 
-    private async void OnLogoutClick(object sender, RoutedEventArgs e) => await Model.LogoutAsync();
+    private async void OnLogoutOpened(ProfileItem item) => await Model.LogoutAsync();
 
     private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.PrivacyUrl);
 

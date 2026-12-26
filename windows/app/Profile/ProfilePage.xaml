@@ -118,6 +118,12 @@
                         AutomationProperties.HeadingLevel="Level2"
                         Style="{StaticResource KickerStyle}" />
                     <local:ProfileRow
+                        x:Name="LogoutRow"
+                        Glyph="&#xF3B1;"
+                        Opened="OnLogoutOpened"
+                        Subtitle="{x:Bind Model.Email, Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="DeleteProgressRow"
                         Glyph="&#xE74D;"
                         Item="DeleteProgress"
@@ -127,10 +133,6 @@
                         Glyph="&#xE8F8;"
                         Item="DeleteAccount"
                         Opened="OnOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
-                    <Button
-                        x:Name="LogoutButton"
-                        Click="OnLogoutClick"
                         Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                     <StackPanel
                         Margin="0,16,0,0"

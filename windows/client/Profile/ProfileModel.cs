@@ -17,6 +17,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _accountTitle = "";
     private string _accountSubtitle = "";
     private string _accountName = "";
+    private string _email = "";
     private string _name = "";
     private string? _photoUrl;
     private string _annotations = "";
@@ -34,6 +35,9 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public bool HasInstagram { get => _hasInstagram; private set => Set(ref _hasInstagram, value); }
     public string AccountTitle { get => _accountTitle; private set => Set(ref _accountTitle, value); }
     public string AccountSubtitle { get => _accountSubtitle; private set => Set(ref _accountSubtitle, value); }
+
+    /// <summary>Which account signing out leaves, empty without one.</summary>
+    public string Email { get => _email; private set => Set(ref _email, value); }
 
     /// <summary>What a screen reader says for the account, which opens its details.</summary>
     public string AccountName { get => _accountName; private set => Set(ref _accountName, value); }
@@ -134,6 +138,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
             _ => "",
         };
         AccountName = $"{strings.Get("account_details_title")}, {AccountTitle}";
+        Email = account.Email ?? "";
         Name = account.Name ?? "";
         PhotoUrl = account.PhotoUrl;
     }

@@ -2,6 +2,7 @@ using BiblePlanner.App.Profile;
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Profile;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -48,7 +49,7 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
         CreatedOnLabel.Text = _strings.Get("account_details_created_at");
         DevicesTitle.Text = _strings.Get("account_details_connected_devices");
         AutomationProperties.SetName(DevicesExpander, DevicesTitle.Text);
-        LogoutButton.Content = _strings.Get("account_details_logout");
+        LogoutRow.Title = _strings.Get("account_details_logout");
         Model.UpdateTexts(texts);
     }
 
@@ -84,5 +85,5 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
     private async void OnDevicesCollapsed(Expander sender, ExpanderCollapsedEventArgs args) =>
         await Model.SetDevicesExpandedAsync(false);
 
-    private async void OnLogoutClick(object sender, RoutedEventArgs e) => await Model.LogoutAsync();
+    private async void OnLogoutOpened(ProfileItem item) => await Model.LogoutAsync();
 }
