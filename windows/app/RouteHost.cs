@@ -84,10 +84,19 @@ public sealed class RouteHost(
     /// <summary>Whether something stood beside the page in view, which leaves the selection it is about.</summary>
     public bool ClosePanel()
     {
-        // Closing it leaves whatever is on top of the stack, which has to be the selection.
+        // Closing it leaves whatever is on top of the stack, so one under something else goes by its id.
         if (_panel is null || _shown.Dialog is not null || _pages.LastOrDefault()?.Page is not ReaderPage) return false;
-        _ = _panel.Model.CloseAsync();
+        if (_state?.Routes.LastOrDefault() == _shown.Panel) _ = _panel.Model.CloseAsync();
+        else if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
         return true;
+    }
+
+    /// <summary>Leaves every page, and what stands beside them, for the main screen; a dialog has to be answered first.</summary>
+    public void GoToMainScreen()
+    {
+        if (_overlay?.Close() != true && _shown.Dialog is not null) return;
+        if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
+        foreach (var page in _shown.Pages.Reverse()) CloseRequested?.Invoke(page.Id);
     }
 
     private void Draw()
@@ -285,6 +294,7 @@ public sealed class RouteHost(
                     action => share.Handle(action.Deserialize<ShareVerseAction>(BridgeJson.Options)!),
                     Fail);
                 _overlay = share;
+                share.LeaveIfNeverReady();
                 break;
             case RouteKind.DeleteVersion:
                 screen = bridge.OpenAsync<DeleteVersionState>("deleteVersion", route.Id, state =>

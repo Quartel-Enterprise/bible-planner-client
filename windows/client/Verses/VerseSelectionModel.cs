@@ -86,7 +86,7 @@ public sealed class VerseSelectionModel(Func<object, Task> send) : Observable
         if (_state is not { } state || _texts is not { } texts) return;
         var strings = texts.Strings;
         Title = texts.Reference(state.BookId, state.ChapterNumber, state.VerseNumbers);
-        Phrase = state.PhraseQuote is { } quote ? $"“{quote}”" : "";
+        Phrase = AppTexts.Quoted(state.PhraseQuote ?? "");
         WholeVersesText = strings.GetPlural("verse_selection_whole_verses", state.VerseCount);
         IsSaved = state.IsSaved;
         SaveText = strings.Get(state.IsSaved ? "verse_selection_saved" : "verse_selection_save");

@@ -21,7 +21,7 @@ public sealed record VerseMarks(IReadOnlyList<PaintedRange> Ranges, PhraseSpanSt
     public override int GetHashCode() => HashCode.Combine(Ranges.Count, Phrase, IsSelected);
 }
 
-public sealed class VerseModel(VerseState verse, ReaderStyle style) : Observable
+public sealed class VerseModel(VerseState verse, ReaderChapterModel chapter, ReaderStyle style) : Observable
 {
     private bool _isFlashing;
     private VerseMarks _marks = VerseMarks.None;
@@ -29,6 +29,7 @@ public sealed class VerseModel(VerseState verse, ReaderStyle style) : Observable
     private string _noteName = "";
     private string _name = "";
 
+    public ReaderChapterModel Chapter { get; } = chapter;
     public int Number { get; } = verse.Number;
     public string Heading { get; } = verse.Heading ?? "";
     public string Text { get; } = verse.Text;

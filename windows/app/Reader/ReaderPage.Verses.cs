@@ -62,10 +62,10 @@ public sealed partial class ReaderPage
 
     private (ReaderChapterModel Chapter, WordPosition Position)? FindWord(RichTextBlock block, Point point)
     {
-        if (block.Tag is not VerseModel verse || Model.ChapterOf(verse) is not { } chapter) return null;
+        if (block.Tag is not VerseModel verse) return null;
         var offset = VerseInk.OffsetAt(block, point);
         // Over its number, which selects the verse by itself.
-        return offset < 0 ? null : (chapter, new WordPosition(verse.Number, offset));
+        return offset < 0 ? null : (verse.Chapter, new WordPosition(verse.Number, offset));
     }
 
     private async void OnVerseTapped(object sender, TappedRoutedEventArgs e)
@@ -101,18 +101,12 @@ public sealed partial class ReaderPage
         {
             if (change.PropertyName == nameof(verse.Name)) ShowName();
         };
-        number.Click += async (_, _) =>
-        {
-            if (Model.ChapterOf(verse) is { } chapter) await Model.ClickVerseAsync(chapter, verse.Number);
-        };
+        number.Click += async (_, _) => await Model.ClickVerseAsync(verse.Chapter, verse.Number);
     }
 
     private async void OnNoteClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: VerseModel verse } && Model.ChapterOf(verse) is { } chapter)
-        {
-            await Model.OpenNoteAsync(chapter, verse);
-        }
+        if (sender is Button { Tag: VerseModel verse }) await Model.OpenNoteAsync(verse.Chapter, verse);
     }
 
     private void OnVersePointerPressed(object sender, PointerRoutedEventArgs e)

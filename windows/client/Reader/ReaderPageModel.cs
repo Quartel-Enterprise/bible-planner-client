@@ -142,9 +142,6 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task OpenNoteAsync(ReaderChapterModel chapter, VerseModel verse) =>
         send(ReaderEvents.OpenNote(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verse.Number));
 
-    public ReaderChapterModel? ChapterOf(VerseModel verse) =>
-        Chapters.FirstOrDefault(chapter => chapter.Verses.Contains(verse));
-
     public Task OpenPreviousAsync() => send(ReaderEvents.OpenPrevious);
 
     public Task OpenNextAsync() => send(ReaderEvents.OpenNext);

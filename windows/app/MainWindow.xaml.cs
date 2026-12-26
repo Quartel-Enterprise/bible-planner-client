@@ -250,9 +250,15 @@ public sealed partial class MainWindow : Window
 
     private void OnBackRequested(TitleBar sender, object args) => _routes.GoBack();
 
-    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) => _routes.GoBack();
+    // Also for the tab already picked, which is the way back to it from its pages.
+    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) =>
+        _routes.GoToMainScreen();
 
-    private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) => ShowTab();
+    private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        _routes.GoToMainScreen();
+        ShowTab();
+    }
 
     private void ApplyAppState(AppState state)
     {

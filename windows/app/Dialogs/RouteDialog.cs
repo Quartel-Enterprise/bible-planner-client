@@ -28,8 +28,8 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
 
     protected abstract Task CancelAsync();
 
-    /// <summary>The dialog's second button, for one that has it.</summary>
-    protected virtual Task ChooseOtherAsync() => Task.CompletedTask;
+    /// <summary>The dialog's second button. One that gives it no meaning is left by it, never stuck.</summary>
+    protected virtual Task ChooseOtherAsync() => CancelAsync();
 
     /// <summary>The answer failed, so it can be given again.</summary>
     protected void AskAgain() => _isAnswered = false;

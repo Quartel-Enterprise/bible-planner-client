@@ -41,7 +41,7 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
                          && Verses.Zip(state.Verses).All(pair => pair.First.HasTextOf(pair.Second));
         VerseModel[] verses = isSameText
             ? [.. Verses]
-            : [.. state.Verses.Select(verse => new VerseModel(verse, style))];
+            : [.. state.Verses.Select(verse => new VerseModel(verse, this, style))];
         for (var i = 0; i < verses.Length; i++) verses[i].Update(state.Verses[i], settings.IsNoteIconEnabled, texts);
         if (!isSameText) Verses = verses;
     }

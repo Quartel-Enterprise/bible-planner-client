@@ -33,6 +33,7 @@ public sealed partial class VerseNoteDialog : RouteDialog
     private readonly TextBlock _question = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _editor;
     private bool? _isConfirming;
+    private bool _isDeleting;
 
     public VerseNoteDialog(AppTexts texts, Func<object, Task> send)
     {
@@ -56,10 +57,19 @@ public sealed partial class VerseNoteDialog : RouteDialog
 
     public void Update(VerseNoteState state)
     {
+        // The note comes back for a moment while it is deleted, and then the dialog closes.
+        if (_isDeleting && !state.IsConfirmingDelete)
+        {
+            _isConfirming = false;
+            IsPrimaryButtonEnabled = false;
+            AskAgain();
+            return;
+        }
+        _isDeleting = false;
         var strings = _texts.Strings;
         var reference = _texts.Reference(state.BookId, state.ChapterNumber, state.VerseNumbers);
         _reference.Text = state.IsPhraseQuote ? strings.Get("verse_note_phrase_reference", reference) : reference;
-        _quote.Text = state.Quote == "" ? "" : $"“{state.Quote}”";
+        _quote.Text = AppTexts.Quoted(state.Quote);
         _echoedText.Sync(state.Text);
         if (LineBreaks.Normalize(_box.Text) != LineBreaks.Normalize(_echoedText.Text)) _box.Text = _echoedText.Text;
         // Asking and going back to the note are answers this dialog stays open after.
@@ -77,8 +87,11 @@ public sealed partial class VerseNoteDialog : RouteDialog
         DefaultButton = state.IsConfirmingDelete ? ContentDialogButton.Close : ContentDialogButton.Primary;
     }
 
-    protected override Task ConfirmAsync() =>
-        _send(_isConfirming == true ? VerseNoteEvents.ConfirmDelete : VerseNoteEvents.Save);
+    protected override Task ConfirmAsync()
+    {
+        _isDeleting = _isConfirming == true;
+        return _send(_isDeleting ? VerseNoteEvents.ConfirmDelete : VerseNoteEvents.Save);
+    }
 
     protected override Task ChooseOtherAsync() => _send(VerseNoteEvents.Delete);
 

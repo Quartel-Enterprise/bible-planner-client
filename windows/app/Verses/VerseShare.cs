@@ -10,32 +10,56 @@ namespace BiblePlanner.App.Verses;
 /// <param name="copy">What is done instead where Windows can't share.</param>
 public sealed class VerseShare(nint window, string title, Func<object, Task> send, Action<string> copy) : IRouteOverlay
 {
+    // Far longer than reading the verses takes.
+    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(5);
+
     private readonly LeaveOnce _dismiss = new(send, ShareVerseEvents.Dismiss, TimeProvider.System);
     private bool _isAsked;
+    private bool _isLeft;
 
-    public async void Update(ShareVerseState state)
+    public void Update(ShareVerseState state)
     {
         if (!state.IsReady || _isAsked) return;
         _isAsked = true;
-        await send(ShareVerseEvents.ShareText);
+        Run(() => send(ShareVerseEvents.ShareText));
     }
 
-    public async void Handle(ShareVerseAction action)
+    public void Handle(ShareVerseAction action)
     {
         if (action.Type != "shareText") return;
         if (!TryShare(action.Text)) copy(action.Text);
         // The window is Windows' from here on, and says nothing when it closes.
-        await _dismiss.LeaveAsync();
+        Run(_dismiss.LeaveAsync);
     }
 
-    public void Dismiss()
+    /// <summary>Leaves by itself when the verses never get ready: nothing on screen would say what it waits for.</summary>
+    public async void LeaveIfNeverReady()
     {
+        await Task.Delay(ReadyTimeout);
+        if (_isAsked || _isLeft) return;
+        AppLog.Write("The verses to share never got ready");
+        Run(_dismiss.LeaveAsync);
     }
+
+    public void Dismiss() => _isLeft = true;
 
     public bool Close()
     {
-        _ = _dismiss.LeaveAsync();
+        Run(_dismiss.LeaveAsync);
         return true;
+    }
+
+    // The process of the shared code may be gone, which the window tells by itself.
+    private static async void Run(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            AppLog.Write($"The share wasn't told: {exception}");
+        }
     }
 
     private bool TryShare(string text)
