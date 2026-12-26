@@ -23,9 +23,6 @@ import com.quare.bibleplanner.windows.bridge.screen.signin.LogoutEvent
 import com.quare.bibleplanner.windows.bridge.screen.signin.LogoutState
 import com.quare.bibleplanner.windows.bridge.screen.signin.SignInMapper
 import com.quare.bibleplanner.windows.bridge.screen.signin.SignInPages
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.annotations.SupabaseExperimental
-import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 import org.koin.core.Koin
@@ -33,22 +30,15 @@ import org.koin.core.parameter.parametersOf
 
 private val mapper = SignInMapper()
 
-/*
- * Why: the sign-in runs in the browser and its session closes the entry, so the native sign-in's actions never come. The
- * client is the app's only one, and the last login opened is the one on screen.
- */
-@OptIn(SupabaseExperimental::class)
+// Why: the sign-in runs in the browser and its session closes the entry, so the native sign-in's actions never come.
 internal fun createLoginScreen(
     koin: Koin,
     json: Json,
     route: LoginNavRoute,
+    signInPages: SignInPages,
 ): BridgeScreen {
     val holder = ViewModelHolder(LoginViewModel::class) { koin.get { parametersOf(route) } }
     val viewModel = holder.viewModel
-    val signInPages = SignInPages()
-    koin
-        .get<SupabaseClient>()
-        .auth.config.urlLauncher = signInPages
     return ViewModelBridgeScreen(
         stateWatcher = viewModel.stateWatcher,
         encodeState = { state -> json.encodeToJsonElement(LoginState.serializer(), mapper.mapLogin(state)) },

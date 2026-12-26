@@ -3,23 +3,22 @@ package com.quare.bibleplanner.windows.bridge.screen.signin
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.auth.UrlLauncher
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 /*
- * Why: this process is headless, where Java can't open a browser, so the app opens the provider's page. A channel keeps
- * the page for a watch that starts late and gives it to one only.
+ * Why: this process is headless, where Java can't open a browser, so the app opens the provider's page. The app's one Supabase
+ * client gets this once, and the login on screen watches it; a page that comes after its login closed is dropped.
  */
 @OptIn(SupabaseExperimental::class)
 internal class SignInPages : UrlLauncher {
-    private val channel = Channel<LoginAction.OpenPage>(Channel.BUFFERED)
-    val pages: Flow<LoginAction.OpenPage> = channel.receiveAsFlow()
+    val pages: SharedFlow<LoginAction.OpenPage>
+        field = MutableSharedFlow<LoginAction.OpenPage>()
 
     override suspend fun openUrl(
         supabase: SupabaseClient,
         url: String,
     ) {
-        channel.send(LoginAction.OpenPage(url))
+        pages.emit(LoginAction.OpenPage(url))
     }
 }

@@ -13,15 +13,24 @@ import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
+import com.quare.bibleplanner.windows.bridge.screen.signin.SignInPages
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseExperimental
+import io.github.jan.supabase.auth.auth
 import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 
 // Why: the names the C# app opens the screens by. A screen of the back stack gets its route by the id it was listed with.
+@OptIn(SupabaseExperimental::class)
 internal fun createScreenFactories(
     koin: Koin,
     json: Json,
 ): Map<String, (route: Int?) -> BridgeScreen> {
     val routeRegistry = RouteRegistry()
+    val signInPages = SignInPages()
+    koin
+        .get<SupabaseClient>()
+        .auth.config.urlLauncher = signInPages
     return mapOf(
         "app" to {
             createAppScreen(
@@ -131,6 +140,7 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<LoginNavRoute>(route),
+                signInPages = signInPages,
             )
         },
         "loginWarning" to { route ->

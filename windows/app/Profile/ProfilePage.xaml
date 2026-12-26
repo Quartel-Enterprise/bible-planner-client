@@ -45,8 +45,7 @@
                                 <TextBlock
                                     Style="{StaticResource SecondaryTextStyle}"
                                     Text="{x:Bind Model.AccountSubtitle, Mode=OneWay}"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap"
+                                    TextWrapping="Wrap"
                                     Visibility="{x:Bind app:Visible.WithText(Model.AccountSubtitle), Mode=OneWay}" />
                                 <ProgressBar
                                     MaxWidth="160"

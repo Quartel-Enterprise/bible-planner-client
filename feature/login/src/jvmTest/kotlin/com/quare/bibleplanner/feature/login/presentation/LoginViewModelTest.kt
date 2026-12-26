@@ -143,7 +143,7 @@ internal class LoginViewModelTest {
         }
 
     @Test
-    fun `GIVEN the sheet is open WHEN dismissing it THEN navigates back and tracks the dismissal`() =
+    fun `GIVEN the sheet is open WHEN dismissing it THEN closes only the sheet and tracks the dismissal`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -152,7 +152,7 @@ internal class LoginViewModelTest {
             viewModel.onEvent(LoginUiEvent.DismissClick)
 
             // Then
-            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
             assertEquals(
                 AnalyticsEventNames.LOGIN_SHEET_DISMISSED to
                     mapOf<String, Any>(AnalyticsParams.METHOD to "close_button"),
@@ -161,7 +161,7 @@ internal class LoginViewModelTest {
         }
 
     @Test
-    fun `GIVEN the sheet is open WHEN choosing not now THEN navigates back`() = runTest(testDispatcher) {
+    fun `GIVEN the sheet is open WHEN choosing not now THEN closes only the sheet`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
 
@@ -170,7 +170,7 @@ internal class LoginViewModelTest {
 
         // Then
         assertTrue(actions.isEmpty())
-        assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+        assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(route)), commands)
         assertEquals(
             AnalyticsEventNames.LOGIN_SHEET_DISMISSED to mapOf<String, Any>(AnalyticsParams.METHOD to "not_now"),
             trackedEvents.single(),
