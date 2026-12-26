@@ -6,9 +6,12 @@ using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Preferences;
+using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
 using BiblePlanner.Client.Search;
+using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Xunit;
@@ -403,6 +406,79 @@ public sealed class ContractTests
         Assert.Equal(new HighlightColorState("c:200:60", 200, 80, 60), item.Color);
         Assert.Equal([new AnnotationPhraseState("A phrase", new HighlightColorState("yellow", null, null, null))], item.Phrases);
         Assert.Equal([new AnnotationsAction(AnnotationsAction.Removed)], ReadLines<AnnotationsAction>("annotations-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_the_profile_the_bridge_writes()
+    {
+        var profile = Read<ProfileState>("profile-state.json");
+
+        Assert.Equal(new AccountState(AccountStatus.LoggedIn, "Ana", "ana@example.com", "https://example.com/ana.png"), profile.Account);
+        Assert.Equal((2, 1, 3), (profile.Annotations!.HighlightCount, profile.Annotations.SavedCount, profile.Annotations.NoteCount));
+        Assert.Equal([new OtherVersionCountState("NAA", 4)], profile.Annotations.OtherVersions);
+        Assert.Equal((AppTheme.DARK, "pt-BR", "A version", 0.5), (profile.Theme, profile.Locale, profile.BibleVersion, profile.DownloadProgress));
+        Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 26)), (profile.StartDate!.Value, profile.Today));
+        Assert.Equal((true, "2.17.0"), (profile.HasInstagram, profile.AppVersion));
+        Assert.Equal(("https://www.bibleplanner.app/privacy", "https://www.bibleplanner.app/terms"), (profile.PrivacyUrl, profile.TermsUrl));
+        Assert.Equal(
+            [
+                new ProfileAction("openLink", Url: "https://example.com"),
+                new ProfileAction("notify", Notice: ProfileNotice.NoProgressToDelete),
+            ],
+            ReadLines<ProfileAction>("profile-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_the_preferences_the_bridge_writes()
+    {
+        var theme = Read<ThemeState>("theme-state.json");
+        var language = Read<LanguageState>("language-state.json");
+
+        Assert.Equal((AppTheme.DARK, true), (theme.Theme, theme.IsSyncOn));
+        Assert.Equal([AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM], theme.Themes);
+        Assert.Equal(("pt-BR", true), (language.Locale, language.IsSyncOn));
+        Assert.Equal(["en", "pt-BR", "es"], language.Locales);
+    }
+
+    [Fact]
+    public void Reads_the_sign_in_the_bridge_writes()
+    {
+        var login = Read<LoginState>("login-state.json");
+
+        Assert.Equal([LoginProvider.GOOGLE, LoginProvider.APPLE], login.Providers);
+        Assert.Equal((LoginProvider.GOOGLE, LoginError.CONNECTION), (login.LoadingProvider, login.Error));
+        Assert.Equal([new LoginAction("openPage", "https://example.com")], ReadLines<LoginAction>("login-actions.jsonl"));
+        Assert.Equal(new LoginWarningState("preferences_theme"), Read<LoginWarningState>("login-warning-state.json"));
+        Assert.Equal(new LoginNudgeState(true), Read<LoginNudgeState>("login-nudge-state.json"));
+        Assert.Equal(new LogoutState(LogoutStatus.Syncing), Read<LogoutState>("logout-state.json"));
+        Assert.Equal(
+            [new LogoutAction(LogoutAction.Error), new LogoutAction(LogoutAction.SignedOut)],
+            ReadLines<LogoutAction>("logout-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Writes_the_events_of_the_profile_the_bridge_reads()
+    {
+        AssertWrites(
+            "profile-events.jsonl",
+            [.. Enum.GetValues<ProfileItem>().Select(ProfileEvents.Open), ProfileEvents.Login, ProfileEvents.Logout]);
+        AssertWrites(
+            "theme-events.jsonl",
+            PreferenceEvents.SelectTheme(AppTheme.SYSTEM),
+            PreferenceEvents.SetSync(true),
+            PreferenceEvents.Dismiss);
+        AssertWrites(
+            "language-events.jsonl",
+            PreferenceEvents.SelectLanguage("es"),
+            PreferenceEvents.SetSync(false),
+            PreferenceEvents.Dismiss);
+        AssertWrites("login-events.jsonl", LoginEvents.SignIn(LoginProvider.APPLE), LoginEvents.Dismiss);
+        AssertWrites(
+            "login-nudge-events.jsonl",
+            LoginNudgeEvents.Login,
+            LoginNudgeEvents.Dismiss,
+            LoginNudgeEvents.SetDontShowAgain(true));
+        AssertWrites("logout-events.jsonl", LogoutEvents.Confirm, LogoutEvents.ConfirmUnsynced, LogoutEvents.Cancel);
     }
 
     [Fact]

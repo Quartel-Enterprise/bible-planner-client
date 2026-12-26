@@ -1,0 +1,33 @@
+package com.quare.bibleplanner.windows.bridge.screen.profile
+
+import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class ProfileEventTest {
+    @Test
+    fun `GIVEN the JSON of every event WHEN decoding THEN gets each event with its values`() {
+        // Given
+        val lines = readContractLines("profile-events.jsonl")
+
+        // When
+        val events = lines.map { line -> Json.decodeFromString(ProfileEvent.serializer(), line) }
+
+        // Then
+        assertEquals(
+            listOf(
+                ProfileEvent.Open(item = ProfileItem.Annotations),
+                ProfileEvent.Open(item = ProfileItem.Theme),
+                ProfileEvent.Open(item = ProfileItem.Language),
+                ProfileEvent.Open(item = ProfileItem.BibleVersion),
+                ProfileEvent.Open(item = ProfileItem.StartDate),
+                ProfileEvent.Open(item = ProfileItem.DeleteProgress),
+                ProfileEvent.Open(item = ProfileItem.Instagram),
+                ProfileEvent.Login,
+                ProfileEvent.Logout,
+            ),
+            events,
+        )
+    }
+}

@@ -16,4 +16,5 @@
     <string name="windows_card_background_graphite">Grafito</string>
     <string name="windows_range_start">Desde</string>
     <string name="windows_range_end">Hasta (opcional)</string>
+    <string name="windows_login_in_browser">Termina de iniciar sesión en el navegador y vuelve aquí.</string>
 </resources>

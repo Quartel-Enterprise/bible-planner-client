@@ -36,7 +36,7 @@ class LoginViewModel internal constructor(
     private val addGoogleAccountLauncher: AddGoogleAccountLauncher,
     private val isNewAccount: IsNewAccount,
     private val navigator: Navigator,
-    route: LoginNavRoute,
+    private val route: LoginNavRoute,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
     uiStateFactory: LoginUiStateFactory,
     pendingRedirectSignIn: PendingRedirectSignIn,
@@ -68,7 +68,7 @@ class LoginViewModel internal constructor(
 
     override fun handleEvent(uiEvent: LoginUiEvent) {
         when (uiEvent) {
-            LoginUiEvent.DismissClick -> navigator.navigateBack()
+            LoginUiEvent.DismissClick -> close()
 
             is LoginUiEvent.SocialLoginClick -> {
                 state.update {
@@ -116,7 +116,7 @@ class LoginViewModel internal constructor(
                 notifyLoginResult(uiEvent.result)
             }
 
-            LoginUiEvent.NotNowClick -> navigateBack()
+            LoginUiEvent.NotNowClick -> close()
 
             is LoginUiEvent.LegalLinkClick -> openLegalDocument(uiEvent.page)
 
@@ -225,8 +225,9 @@ class LoginViewModel internal constructor(
         }
     }
 
-    private fun navigateBack() {
-        navigator.navigateBack()
+    // Why: a session that arrives as the person gives up already closed the sheet, and going back would close what is under it.
+    private fun close() {
+        navigator.close(route)
     }
 
     private companion object {

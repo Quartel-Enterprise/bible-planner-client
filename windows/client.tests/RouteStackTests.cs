@@ -55,6 +55,12 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.EditPlanStartDate, true)]
     [InlineData(RouteKind.DeleteAllProgress, true)]
     [InlineData(RouteKind.AddNotesFreeWarning, true)]
+    [InlineData(RouteKind.Theme, true)]
+    [InlineData(RouteKind.Language, true)]
+    [InlineData(RouteKind.Login, true)]
+    [InlineData(RouteKind.LoginWarning, true)]
+    [InlineData(RouteKind.LoginNudge, true)]
+    [InlineData(RouteKind.Logout, true)]
     public void Tells_the_pages_from_the_dialogs(RouteKind kind, bool isDialog)
     {
         var route = new RouteState(9, kind);

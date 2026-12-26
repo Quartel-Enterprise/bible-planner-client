@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:books="using:BiblePlanner.App.Books"
     xmlns:plan="using:BiblePlanner.App.ReadingPlan"
+    xmlns:profile="using:BiblePlanner.App.Profile"
     Title="Bible Planner">
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -26,7 +27,7 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Episodes and Profile join as their screens do: an item that opens nothing is worse than none. -->
+        <!-- Episodes joins as its screen does: an item that opens nothing is worse than none. -->
         <NavigationView
             x:Name="Navigation"
             Grid.Row="1"
@@ -49,10 +50,21 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="ProfileItem">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE77B;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
             <Grid>
-                <!-- Both stay under the page over them, so they keep their scroll position. -->
+                <!-- They stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
                 <books:BooksPage x:Name="BooksPage" Visibility="Collapsed" />
+                <profile:ProfilePage
+                    x:Name="ProfilePage"
+                    Notified="ShowNotice"
+                    Visibility="Collapsed" />
                 <Grid x:Name="PageHost" />
                 <InfoBar
                     x:Name="Notice"

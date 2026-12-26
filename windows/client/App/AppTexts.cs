@@ -47,6 +47,16 @@ public sealed class AppTexts(
         },
         Strings.Culture);
 
+    /// <summary>A language the app or a Bible version is in, by its tag.</summary>
+    public string LanguageName(string tag) => tag switch
+    {
+        "en" => Strings.Get("language_name_english"),
+        "pt-BR" => Strings.Get("language_name_portuguese_brazil"),
+        "es" => Strings.Get("language_name_spanish"),
+        // One the shared code adds later.
+        _ => tag,
+    };
+
     /// <summary>A date with its year, like "Jan 5, 2026".</summary>
     public string DateWithYear(DateOnly date) => date.ToString(
         Strings.Culture.TwoLetterISOLanguageName switch

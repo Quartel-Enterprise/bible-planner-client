@@ -1,0 +1,54 @@
+package com.quare.bibleplanner.windows.bridge.screen.preferences
+
+import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiEvent
+import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiState
+import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiEvent
+import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiState
+
+// Why: logged out, turning the sync on asks to log in first instead, as on the other UIs.
+internal class PreferencesMapper {
+    fun mapTheme(state: ThemeSelectionUiState): ThemeState = ThemeState(
+        theme = state.options.find { option -> option.isActive }?.preference,
+        themes = state.options.map { option -> option.preference },
+        isSyncOn = state.isLoggedIn && state.isSyncEnabled,
+    )
+
+    fun mapThemeEvent(
+        event: ThemeEvent,
+        state: ThemeSelectionUiState,
+    ): ThemeSelectionUiEvent = when (event) {
+        is ThemeEvent.Select -> ThemeSelectionUiEvent.OnThemeSelected(event.theme)
+
+        is ThemeEvent.SetSync -> if (state.isLoggedIn) {
+            ThemeSelectionUiEvent.SyncToggleClicked(event.isOn)
+        } else {
+            ThemeSelectionUiEvent.SyncToggleBlockedClicked
+        }
+
+        ThemeEvent.Dismiss -> ThemeSelectionUiEvent.OnDismiss
+    }
+
+    fun mapLanguage(state: AppLanguageUiState): LanguageState = LanguageState(
+        locale = state.selectedLanguage.toLocaleTag(),
+        locales = state.languages.map { language -> language.toLocaleTag() },
+        isSyncOn = state.isLoggedIn && state.isSyncEnabled,
+    )
+
+    // Why: null for a language the app doesn't have.
+    fun mapLanguageEventOrNull(
+        event: LanguageEvent,
+        state: AppLanguageUiState,
+    ): AppLanguageUiEvent? = when (event) {
+        is LanguageEvent.Select -> event.locale.toLanguageOrNull()?.let(AppLanguageUiEvent::OnLanguageSelected)
+
+        is LanguageEvent.SetSync -> if (state.isLoggedIn) {
+            AppLanguageUiEvent.SyncToggleClicked(event.isOn)
+        } else {
+            AppLanguageUiEvent.SyncToggleBlockedClicked
+        }
+
+        LanguageEvent.Dismiss -> AppLanguageUiEvent.OnDismiss
+    }
+}

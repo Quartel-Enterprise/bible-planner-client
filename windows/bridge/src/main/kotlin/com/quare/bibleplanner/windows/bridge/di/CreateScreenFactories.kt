@@ -5,21 +5,32 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
+import com.quare.bibleplanner.windows.bridge.screen.signin.SignInPages
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseExperimental
+import io.github.jan.supabase.auth.auth
 import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 
 // Why: the names the C# app opens the screens by. A screen of the back stack gets its route by the id it was listed with.
+@OptIn(SupabaseExperimental::class)
 internal fun createScreenFactories(
     koin: Koin,
     json: Json,
 ): Map<String, (route: Int?) -> BridgeScreen> {
     val routeRegistry = RouteRegistry()
+    val signInPages = SignInPages()
+    koin
+        .get<SupabaseClient>()
+        .auth.config.urlLauncher = signInPages
     return mapOf(
         "app" to {
             createAppScreen(
@@ -102,6 +113,51 @@ internal fun createScreenFactories(
         },
         "annotations" to {
             createAnnotationsScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "profile" to {
+            createProfileScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "theme" to {
+            createThemeScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "language" to {
+            createLanguageScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "login" to { route ->
+            createLoginScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<LoginNavRoute>(route),
+                signInPages = signInPages,
+            )
+        },
+        "loginWarning" to { route ->
+            createLoginWarningScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<LoginWarningNavRoute>(route),
+            )
+        },
+        "loginNudge" to {
+            createLoginNudgeScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "logout" to {
+            createLogoutScreen(
                 koin = koin,
                 json = json,
             )

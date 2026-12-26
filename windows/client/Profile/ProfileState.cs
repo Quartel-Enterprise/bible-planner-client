@@ -1,0 +1,69 @@
+using BiblePlanner.Client.App;
+
+namespace BiblePlanner.Client.Profile;
+
+public enum AccountStatus
+{
+    Loading,
+    LoggedOut,
+    LoggedIn,
+    Error,
+}
+
+/// <summary>The name, the email and the photo are null unless someone is logged in.</summary>
+public sealed record AccountState(AccountStatus Status, string? Name, string? Email, string? PhotoUrl);
+
+public sealed record OtherVersionCountState(string Abbreviation, int Count);
+
+public sealed record AnnotationsSummaryState(
+    int HighlightCount,
+    int SavedCount,
+    int NoteCount,
+    IReadOnlyList<OtherVersionCountState> OtherVersions);
+
+/// <summary>Each value is null while it loads.</summary>
+/// <param name="DownloadProgress">From 0 to 1, null while no download runs.</param>
+public sealed record ProfileState(
+    AccountState Account,
+    AnnotationsSummaryState? Annotations,
+    AppTheme? Theme,
+    string? Locale,
+    string? BibleVersion,
+    double? DownloadProgress,
+    DateOnly? StartDate,
+    DateOnly Today,
+    bool HasInstagram,
+    string AppVersion,
+    string PrivacyUrl,
+    string TermsUrl);
+
+/// <summary>A row of the profile that opens something.</summary>
+public enum ProfileItem
+{
+    Annotations,
+    Theme,
+    Language,
+    BibleVersion,
+    StartDate,
+    DeleteProgress,
+    Instagram,
+}
+
+public enum ProfileNotice
+{
+    NoProgressToDelete,
+    LoginRequiresInternet,
+    LogoutRequiresInternet,
+}
+
+/// <param name="Url">What openLink opens.</param>
+/// <param name="Notice">What notify says.</param>
+public sealed record ProfileAction(string Type, string? Url = null, ProfileNotice? Notice = null);
+
+public static class ProfileEvents
+{
+    public static readonly object Login = new { type = "login" };
+    public static readonly object Logout = new { type = "logout" };
+
+    public static object Open(ProfileItem item) => new { type = "open", item };
+}

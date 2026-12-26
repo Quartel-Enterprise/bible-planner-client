@@ -75,10 +75,15 @@ public sealed partial class AppStrings
 
     private static string NameOf(XElement element) => element.Attribute("name")!.Value;
 
-    private static string Unescape(string text) => text
-        .Replace("\\'", "'", StringComparison.Ordinal)
-        .Replace("\\\"", "\"", StringComparison.Ordinal)
-        .Replace("\\n", "\n", StringComparison.Ordinal);
+    private static string Unescape(string text)
+    {
+        // Android drops the quotes around a text, which only keep its spaces.
+        if (text.Length > 1 && text[0] == '"' && text[^1] == '"') text = text[1..^1];
+        return text
+            .Replace("\\'", "'", StringComparison.Ordinal)
+            .Replace("\\\"", "\"", StringComparison.Ordinal)
+            .Replace("\\n", "\n", StringComparison.Ordinal);
+    }
 
     [GeneratedRegex(@"%(\d+)\$[ds]|%%")]
     private static partial Regex Placeholder();

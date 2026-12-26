@@ -74,5 +74,26 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/add_notes_free_warning/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>add_notes_free_warning/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/profile/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>profile/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/login/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>login/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/login_warning/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>login_warning/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/login_sync_nudge/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>login_sync_nudge/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/logout/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>logout/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/theme_selection/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>theme_selection/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/app_language/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>app_language/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

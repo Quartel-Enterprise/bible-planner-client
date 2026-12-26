@@ -3,7 +3,9 @@ using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
+using BiblePlanner.App.SignIn;
 using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
 using BiblePlanner.Client.Annotations;
@@ -14,7 +16,9 @@ using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Microsoft.UI.Xaml;
@@ -342,6 +346,78 @@ public sealed class RouteHost(
                     // Only once there is something to offer: with nothing to update it closes itself.
                     if (state.Versions.Count > 0) Show(updates);
                 }, _ => { }, Fail);
+                break;
+            case RouteKind.Theme:
+                var theme = new ChoiceDialog<AppTheme>(
+                    strings,
+                    strings.Get("theme_selection_title"),
+                    strings.Get("theme_selection_sync_description"),
+                    option => strings.Get($"theme_selection_{option.ToString().ToLowerInvariant()}"),
+                    PreferenceEvents.SelectTheme,
+                    Send);
+                screen = bridge.OpenAsync<ThemeState>("theme", route.Id, state =>
+                {
+                    var selected = state.Themes.ToList().FindIndex(option => option == state.Theme);
+                    theme.Update(state.Themes, selected, state.IsSyncOn);
+                    if (selected >= 0) Show(theme);
+                }, _ => { }, Fail);
+                break;
+            case RouteKind.Language:
+                var language = new ChoiceDialog<string>(
+                    strings,
+                    strings.Get("app_language_title"),
+                    strings.Get("app_language_sync_description"),
+                    texts.LanguageName,
+                    PreferenceEvents.SelectLanguage,
+                    Send,
+                    // The shared code closes it with the first language it hears, which the arrow keys would pick.
+                    strings.Get("annotations_apply_range"));
+                screen = bridge.OpenAsync<LanguageState>("language", route.Id, state =>
+                {
+                    language.Update(state.Locales, state.Locales.ToList().IndexOf(state.Locale), state.IsSyncOn);
+                    Show(language);
+                }, _ => { }, Fail);
+                break;
+            case RouteKind.Login:
+                var login = new LoginDialog(strings, Send);
+                screen = bridge.OpenAsync<LoginState>("login", route.Id, state =>
+                {
+                    login.Update(state);
+                    Show(login);
+                }, action => _ = Browser.OpenAsync(action.Deserialize<LoginAction>(BridgeJson.Options)!.Url), Fail);
+                break;
+            case RouteKind.LoginWarning:
+                screen = bridge.OpenAsync<LoginWarningState>("loginWarning", route.Id, warning => Show(new QuestionDialog(
+                    strings.Get("login_warning_title"),
+                    warning.TextName is { } name ? strings.Get(name) : "",
+                    strings.Get("login_warning_login"),
+                    strings.Get("login_warning_dismiss"),
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel)) { DefaultButton = ContentDialogButton.Primary }), _ => { }, Fail);
+                break;
+            case RouteKind.LoginNudge:
+                var nudge = new LoginNudgeDialog(strings, Send);
+                screen = bridge.OpenAsync<LoginNudgeState>("loginNudge", route.Id, state =>
+                {
+                    nudge.Update(state);
+                    Show(nudge);
+                }, _ => { }, Fail);
+                break;
+            case RouteKind.Logout:
+                var logout = new LogoutDialog(strings, Send);
+                screen = bridge.OpenAsync<LogoutState>("logout", route.Id, logout.Update, action =>
+                {
+                    switch (action.Deserialize<LogoutAction>(BridgeJson.Options)?.Type)
+                    {
+                        case LogoutAction.SignedOut:
+                            showNotice(strings.Get("logout_success_message"));
+                            break;
+                        case LogoutAction.Error:
+                            logout.ShowError();
+                            break;
+                    }
+                }, Fail);
+                Show(logout);
                 break;
             case RouteKind.EditPlanStartDate:
                 var startDate = new StartDateDialog(strings, Send);
