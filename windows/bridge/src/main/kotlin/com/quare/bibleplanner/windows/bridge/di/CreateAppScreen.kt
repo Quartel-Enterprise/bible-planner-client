@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.di
 
+import com.quare.bibleplanner.core.books.presentation.model.getBookGroupTitles
+import com.quare.bibleplanner.core.books.presentation.model.getBookTestamentTitles
 import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetThemeOptionFlow
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -26,6 +28,8 @@ internal fun createAppScreen(
         // Why: applied before the app hears of it, so the strings its screens then read come in the new language.
         languages = koin.get<GetAppLanguageFlow>()().onEach(applyLocale::invoke),
         getBookNames = ::getBookNames,
+        getBookGroupTitles = ::getBookGroupTitles,
+        getTestamentTitles = ::getBookTestamentTitles,
     )
     return ViewModelBridgeScreen(
         stateWatcher = FlowWatcher(

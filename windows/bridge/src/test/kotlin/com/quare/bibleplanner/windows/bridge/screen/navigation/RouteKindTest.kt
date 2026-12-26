@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
+import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
@@ -25,6 +26,7 @@ internal class RouteKindTest {
                 weekNumber = 1,
                 readingPlanType = "BOOKS",
             ),
+            BookDetailsNavRoute(bookId = "GEN"),
             DeleteNotesRoute(
                 readingPlanType = "BOOKS",
                 week = 1,
@@ -46,6 +48,7 @@ internal class RouteKindTest {
             listOf<RouteKind?>(
                 RouteKind.Main,
                 RouteKind.Day,
+                RouteKind.BookDetails,
                 RouteKind.DeleteNotes,
                 RouteKind.EditPlanStartDate,
                 RouteKind.DeleteAllProgress,

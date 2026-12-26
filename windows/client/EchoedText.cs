@@ -1,4 +1,4 @@
-namespace BiblePlanner.Client.Days;
+namespace BiblePlanner.Client;
 
 /// <summary>
 /// A text field's text over a state that answers each keystroke late: an answer to an older text never replaces what
@@ -18,6 +18,13 @@ public sealed class EchoedText
         Text = text;
         _pendingEchoes.Add(text);
         return true;
+    }
+
+    public void Reset()
+    {
+        Text = "";
+        _lastStateText = null;
+        _pendingEchoes.Clear();
     }
 
     public void Sync(string stateText)

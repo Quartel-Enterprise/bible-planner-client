@@ -5,4 +5,5 @@
     <string name="windows_bridge_stopped_message">Tu progreso está guardado en este PC. Intenta abrirlo de nuevo.</string>
     <string name="windows_try_again">Intentar de nuevo</string>
     <string name="windows_loading">Cargando</string>
+    <string name="windows_view_options">Opciones de vista</string>
 </resources>

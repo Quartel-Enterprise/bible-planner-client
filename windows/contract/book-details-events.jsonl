@@ -1,0 +1,6 @@
+{"type":"toggleFavorite"}
+{"type":"toggleSynopsis"}
+{"type":"toggleAllChapters"}
+{"type":"confirmUnmarkAll"}
+{"type":"dismissUnmarkAll"}
+{"type":"back"}

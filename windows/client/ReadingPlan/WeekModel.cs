@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
 
 namespace BiblePlanner.Client.ReadingPlan;
 
@@ -32,7 +33,7 @@ public sealed class WeekModel(int number) : Observable
 
     internal void ForgetRequest() => _requestedExpanded = null;
 
-    internal void Update(WeekState week, WeekGroup group, int flashTarget, PlanTexts texts)
+    internal void Update(WeekState week, WeekGroup group, int flashTarget, AppTexts texts)
     {
         Title = texts.Strings.Get("reading_plan_week_number", week.Number);
         Summary = texts.Strings.Get("reading_plan_week_progress_summary", week.ReadDaysCount, week.TotalDays);

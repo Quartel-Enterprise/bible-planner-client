@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
 
 namespace BiblePlanner.Client.ReadingPlan;
 
@@ -10,7 +11,7 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
     private HeroModel? _hero;
     private ProgressModel? _progress;
     private ReadingPlanState? _state;
-    private PlanTexts? _texts;
+    private AppTexts? _texts;
     private bool _isHeroMarkSent;
     private ReadingPlanType? _requestedPlan;
 
@@ -37,7 +38,7 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
         foreach (var week in Sections.SelectMany(section => section.Weeks)) week.ForgetRequest();
     }
 
-    public void UpdateTexts(PlanTexts texts)
+    public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
         Draw();

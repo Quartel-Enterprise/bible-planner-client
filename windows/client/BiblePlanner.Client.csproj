@@ -16,11 +16,20 @@
     <EmbeddedResource Include="@(StringFolder->'Strings/%(Identity)/strings.xml')">
       <LogicalName>windows/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/../designsystem/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>designsystem/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/main/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>main/%(Folder)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/reading_plan/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>reading_plan/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/books/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>books/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/book_details/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>book_details/%(Folder)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>day/%(Folder)</LogicalName>

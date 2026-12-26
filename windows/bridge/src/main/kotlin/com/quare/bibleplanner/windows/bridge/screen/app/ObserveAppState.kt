@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.screen.app
 
+import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.books.presentation.model.BookTestament
+import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -14,6 +17,8 @@ internal class ObserveAppState(
     private val themes: Flow<Theme>,
     private val languages: Flow<Language>,
     private val getBookNames: (Language) -> Map<BookId, String>,
+    private val getBookGroupTitles: (Language) -> Map<BookGroup, String>,
+    private val getTestamentTitles: (Language) -> Map<BookTestament, String>,
 ) {
     // Why: whoever watches a flow only logs its error, so it comes as a value the app can be told about.
     operator fun invoke(): Flow<Result<AppState>> = combine(
@@ -30,6 +35,8 @@ internal class ObserveAppState(
             theme = theme.name,
             locale = language.toLocaleTag(),
             bookNames = getBookNames(language).mapKeys { (bookId, _) -> bookId.name },
+            bookGroupTitles = getBookGroupTitles(language).mapKeys { (group, _) -> group.key },
+            testamentTitles = getTestamentTitles(language).mapKeys { (testament, _) -> testament.name },
         )
     }
 }

@@ -9,6 +9,7 @@ public enum RouteKind
 {
     Main,
     Day,
+    BookDetails,
     DeleteNotes,
     EditPlanStartDate,
     DeleteAllProgress,

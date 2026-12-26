@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.ReadingPlan;
 
 namespace BiblePlanner.Client.Days;
@@ -8,7 +9,7 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
 {
     private readonly EchoedText _echoedNotes = new();
     private LoadedDayState? _state;
-    private PlanTexts? _texts;
+    private AppTexts? _texts;
     private bool _isLoaded;
     private bool _isRead;
     private string _title = "";
@@ -38,7 +39,7 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
 
     public string Notes { get => _notes; private set => Set(ref _notes, value); }
 
-    public void UpdateTexts(PlanTexts texts)
+    public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
         Draw();

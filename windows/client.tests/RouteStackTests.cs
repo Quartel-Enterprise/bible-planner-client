@@ -26,6 +26,14 @@ public sealed class RouteStackTests
     }
 
     [Fact]
+    public void Shows_a_book_as_a_page()
+    {
+        var book = new RouteState(4, RouteKind.BookDetails);
+
+        Assert.Equal(new RouteStack(book, null), RouteStack.From(new([Main, book])));
+    }
+
+    [Fact]
     public void Leaves_out_a_dialog_a_page_covers() =>
         Assert.Equal(new RouteStack(Day, null), RouteStack.From(new([Main, Notes, Day])));
 }

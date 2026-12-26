@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
 
 namespace BiblePlanner.Client.ReadingPlan;
 
@@ -14,7 +15,7 @@ public sealed class SectionModel(WeekGroup group) : Observable
     /// <summary>The button that shows more or fewer weeks, empty when the group fits.</summary>
     public string MoreText { get => _moreText; private set => Set(ref _moreText, value); }
 
-    internal void Update(WeekSectionState section, LoadedPlanState plan, PlanTexts texts)
+    internal void Update(WeekSectionState section, LoadedPlanState plan, AppTexts texts)
     {
         Title = texts.Strings.Get(section.Group switch
         {

@@ -15,5 +15,5 @@ public sealed record RouteStack(RouteState? Page, RouteState? Dialog)
             top is not null && IsDialog(top.Kind) ? top : null);
     }
 
-    private static bool IsDialog(RouteKind kind) => kind is not (RouteKind.Main or RouteKind.Day);
+    private static bool IsDialog(RouteKind kind) => kind is not (RouteKind.Main or RouteKind.Day or RouteKind.BookDetails);
 }

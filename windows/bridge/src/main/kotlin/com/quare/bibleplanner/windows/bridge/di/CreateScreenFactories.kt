@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
@@ -32,6 +33,19 @@ internal fun createScreenFactories(
             createReadingPlanScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "books" to {
+            createBooksScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "bookDetails" to { route ->
+            createBookDetailsScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<BookDetailsNavRoute>(route),
             )
         },
         "day" to { route ->

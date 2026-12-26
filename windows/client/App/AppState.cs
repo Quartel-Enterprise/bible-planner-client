@@ -7,4 +7,9 @@ public enum AppTheme
     SYSTEM,
 }
 
-public sealed record AppState(AppTheme Theme, string Locale, IReadOnlyDictionary<string, string> BookNames);
+public sealed record AppState(
+    AppTheme Theme,
+    string Locale,
+    IReadOnlyDictionary<string, string> BookNames,
+    IReadOnlyDictionary<string, string> BookGroupTitles,
+    IReadOnlyDictionary<string, string> TestamentTitles);

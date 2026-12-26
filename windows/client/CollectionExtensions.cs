@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace BiblePlanner.Client.ReadingPlan;
+namespace BiblePlanner.Client;
 
 internal static class CollectionExtensions
 {

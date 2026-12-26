@@ -37,13 +37,13 @@ public sealed partial class AppStrings
     public string? GetOrNull(string name) => _texts.GetValueOrDefault(name);
 
     /// <summary>The count is also the text's first argument, as in every plural of the app.</summary>
-    public string GetPlural(string name, int count)
+    public string GetPlural(string name, int count, params object[] others)
     {
         var forms = _plurals[name];
         // The three languages have the same two forms, and Portuguese takes "one" for zero too.
         var isOne = count == 1 || (count == 0 && Culture.TwoLetterISOLanguageName == "pt");
         // Android takes a plural with "other" alone, which a translation may leave it at.
-        return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], [count]);
+        return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], [count, .. others]);
     }
 
     private string Format(string text, object[] arguments) => arguments.Length == 0
