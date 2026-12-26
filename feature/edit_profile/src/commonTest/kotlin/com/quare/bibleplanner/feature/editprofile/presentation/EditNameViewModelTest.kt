@@ -31,6 +31,7 @@ class EditNameViewModelTest {
     private val closeDialog: NavigationCommand = NavigationCommand.NavigateBackFrom(EditNameNavRoute)
     private val commands = mutableListOf<NavigationCommand>()
     private val trackedEvents = mutableListOf<String>()
+    private val exits = mutableListOf<Any>()
     private lateinit var updatedNames: MutableList<String>
 
     @BeforeTest
@@ -39,6 +40,7 @@ class EditNameViewModelTest {
         updatedNames = mutableListOf()
         commands.clear()
         trackedEvents.clear()
+        exits.clear()
     }
 
     @AfterTest
@@ -57,6 +59,15 @@ class EditNameViewModelTest {
             assertEquals(listOf("Outro Nome"), updatedNames)
             assertEquals(listOf<EditNameUiAction>(EditNameUiAction.NotifyNameUpdated), actions)
         }
+
+    @Test
+    fun `GIVEN a new name WHEN saving THEN notifies it before closing the dialog`() = runTest {
+        // When
+        actionsAfter(EditNameUiEvent.OnSaveClick("Outro Nome"))
+
+        // Then
+        assertEquals(listOf(EditNameUiAction.NotifyNameUpdated, closeDialog), exits)
+    }
 
     @Test
     fun `GIVEN an unchanged name WHEN saving THEN dismisses without saving`() = runTest {
@@ -138,10 +149,18 @@ class EditNameViewModelTest {
             navigator = navigator,
             trackEvent = { name, _ -> trackedEvents += name },
         )
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.collect(commands::add) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            navigator.commands.collect { command ->
+                commands += command
+                exits += command
+            }
+        }
         val actions = mutableListOf<EditNameUiAction>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiAction.collect(actions::add)
+            viewModel.uiAction.collect { action ->
+                actions += action
+                exits += action
+            }
         }
         events.forEach(viewModel::onEvent)
         advanceUntilIdle()
