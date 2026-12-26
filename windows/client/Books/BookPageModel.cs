@@ -94,8 +94,9 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
             Title = texts.BookName(book.BookId);
             Group = texts.BookGroupTitle(book.GroupKey);
             ReadCount = $"{book.ReadChaptersCount}/{book.Chapters.Count} {strings.Get("book_details_read_count_suffix")}";
-            Percentage = texts.Percent(book.ReadPercentage);
-            Progress = 100.0 * book.ReadChaptersCount / Math.Max(book.Chapters.Count, 1);
+            // As the book's own item in the list writes it.
+            Percentage = $"{book.ReadPercentage}%";
+            Progress = book.Progress * 100;
             IsFavorite = book.IsFavorite;
             Synopsis = book.Synopsis;
             IsSynopsisExpanded = book.IsSynopsisExpanded;

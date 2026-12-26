@@ -82,22 +82,25 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         Task<BridgeScreen>? screen = null;
         Task Send(object screenEvent) => SendAsync(screen, screenEvent);
         void Fail(string message) => OnOpenFailed(bridge, route, message);
-        if (route.Kind == RouteKind.BookDetails)
+        switch (route.Kind)
         {
-            var book = new BookPage(Send, dialogs, texts);
-            screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
-            _page = book;
-        }
-        else
-        {
-            var day = new DayPage(Send, dialogs, showNotice, texts);
-            screen = bridge.OpenAsync<DayScreenState>(
-                "day",
-                route.Id,
-                day.Model.Update,
-                action => day.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
-                Fail);
-            _page = day;
+            case RouteKind.BookDetails:
+                var book = new BookPage(Send, dialogs, texts);
+                screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
+                _page = book;
+                break;
+            case RouteKind.Day:
+                var day = new DayPage(Send, dialogs, showNotice, texts);
+                screen = bridge.OpenAsync<DayScreenState>(
+                    "day",
+                    route.Id,
+                    day.Model.Update,
+                    action => day.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
+                    Fail);
+                _page = day;
+                break;
+            default:
+                throw new InvalidOperationException($"{route.Kind} has no page");
         }
         _pageScreen = screen;
         showPage(_page);

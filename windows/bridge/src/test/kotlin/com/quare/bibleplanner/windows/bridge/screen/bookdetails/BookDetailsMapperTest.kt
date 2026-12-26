@@ -52,6 +52,7 @@ internal class BookDetailsMapperTest {
                 isRead = false,
             ),
         ),
+        progress = 0.25f,
         readPercentage = 25,
         readChaptersCount = 1,
         areAllChaptersRead = false,

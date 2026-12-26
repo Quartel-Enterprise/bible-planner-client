@@ -26,6 +26,7 @@ internal class BookDetailsMapper(
                         isRead = chapter.isRead,
                     )
                 },
+                progress = state.progress,
                 readPercentage = state.readPercentage,
                 readChaptersCount = state.readChaptersCount,
                 areAllChaptersRead = state.areAllChaptersRead,

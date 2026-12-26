@@ -9,6 +9,7 @@ internal data class LoadedBookDetailsState(
     val groupKey: String,
     val synopsis: String,
     val chapters: List<ChapterState>,
+    val progress: Float,
     val readPercentage: Int,
     val readChaptersCount: Int,
     val areAllChaptersRead: Boolean,

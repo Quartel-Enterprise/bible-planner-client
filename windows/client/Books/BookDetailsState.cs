@@ -3,12 +3,14 @@ namespace BiblePlanner.Client.Books;
 /// <summary>Loaded is null while the book loads.</summary>
 public sealed record BookDetailsState(LoadedBookDetailsState? Loaded);
 
+/// <param name="Progress">From 0 to 1.</param>
 /// <param name="IsConfirmingUnmarkAll">Whether to ask before the whole book goes back to unread.</param>
 public sealed record LoadedBookDetailsState(
     string BookId,
     string GroupKey,
     string Synopsis,
     IReadOnlyList<ChapterState> Chapters,
+    double Progress,
     int ReadPercentage,
     int ReadChaptersCount,
     bool AreAllChaptersRead,

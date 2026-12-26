@@ -20,6 +20,7 @@ internal class BookDetailsStateTest {
                         isRead = true,
                     ),
                 ),
+                progress = 1f,
                 readPercentage = 100,
                 readChaptersCount = 1,
                 areAllChaptersRead = true,

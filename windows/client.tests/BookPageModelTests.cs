@@ -14,6 +14,7 @@ public sealed class BookPageModelTests
         GroupKey: "historical_books",
         Synopsis: "A synopsis",
         Chapters: [new(1, true), new(2, false), new(3, false), new(4, false)],
+        Progress: 0.25,
         ReadPercentage: 25,
         ReadChaptersCount: 1,
         AreAllChaptersRead: false,

@@ -155,7 +155,7 @@ public sealed class ContractTests
 
         Assert.Equal(("OBA", "minor_prophets", "A synopsis"), (book.BookId, book.GroupKey, book.Synopsis));
         Assert.Equal(new ChapterState(1, true), Assert.Single(book.Chapters));
-        Assert.Equal((100, 1), (book.ReadPercentage, book.ReadChaptersCount));
+        Assert.Equal((1, 100, 1), (book.Progress, book.ReadPercentage, book.ReadChaptersCount));
         Assert.Equal((true, true), (book.AreAllChaptersRead, book.IsFavorite));
         Assert.Equal((false, true), (book.IsSynopsisExpanded, book.IsConfirmingUnmarkAll));
     }

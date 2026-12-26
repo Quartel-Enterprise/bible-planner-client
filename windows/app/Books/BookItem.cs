@@ -9,6 +9,8 @@ namespace BiblePlanner.App.Books;
 /// <summary>What the templates of a book take from its model.</summary>
 public sealed class BookItem
 {
+    private static readonly Brush NoBackground = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
     private BookItem()
     {
     }
@@ -58,7 +60,7 @@ public sealed class BookItem
         if (value is not NameMatch { Length: > 0 } match || GetMarkBrush(text) is not { } brush) return;
         text.TextHighlighters.Add(new TextHighlighter
         {
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Background = NoBackground,
             Foreground = brush,
             Ranges = { new TextRange { StartIndex = match.Start, Length = match.Length } },
         });
