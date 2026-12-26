@@ -760,7 +760,8 @@ from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
 the two apps are built from is left once Markdown, the watch app's folders
-(`iosApp/watchApp`, `iosApp/watchWidgets`) and the source sets neither job compiles are taken out.
+(`iosApp/watchApp`, `iosApp/watchWidgets`), the Windows app (`windows/`, whose bridge's build script starts
+the run like any other) and the source sets neither job compiles are taken out.
 Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
 The script names each of them rather than a prefix, so a source set added later asks for a Mac until
