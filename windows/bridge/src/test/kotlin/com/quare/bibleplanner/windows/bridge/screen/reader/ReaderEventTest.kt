@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -74,6 +75,11 @@ internal class ReaderEventTest {
                     bookId = BookId.GEN,
                     chapterNumber = 2,
                     verseNumber = 4,
+                ),
+                ReaderEvent.OpenStudy(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    source = ChapterStudyEntrySource.CHAPTER_END,
                 ),
             ),
             events,

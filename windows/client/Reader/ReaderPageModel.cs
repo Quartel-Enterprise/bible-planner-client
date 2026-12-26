@@ -31,6 +31,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     private string _downloadText = "";
     private double _downloadProgress;
     private bool _isMissing;
+    private bool _isOpeningStudy;
 
     public ReaderStyle Style { get; } = new();
     public ObservableCollection<ReaderChapterModel> Chapters { get; } = [];
@@ -78,6 +79,9 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     /// <summary>What starts or resumes the download, empty while it goes.</summary>
     public string DownloadText { get => _downloadText; private set => Set(ref _downloadText, value); }
+
+    /// <summary>Whether a study was asked for and is still on its way.</summary>
+    public bool IsOpeningStudy { get => _isOpeningStudy; private set => Set(ref _isOpeningStudy, value); }
 
     /// <summary>The verses to scroll to; <see cref="FinishFocusAsync"/> once they were shown.</summary>
     public VerseFocusState? Focus => IsLoaded ? _state?.Focus : null;
@@ -142,6 +146,13 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task OpenNoteAsync(ReaderChapterModel chapter, VerseModel verse) =>
         send(ReaderEvents.OpenNote(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verse.Number));
 
+    /// <summary>Opens the study of the chapter being read.</summary>
+    public Task OpenStudyAsync() => _state is { } state
+        ? OpenStudyAsync(Shown()?.Chapter ?? new ChapterLinkState(state.BookId, state.ChapterNumber), StudyEntry.TOP_BAR)
+        : Task.CompletedTask;
+
+    public Task OpenStudyAsync(ReaderChapterModel chapter) => OpenStudyAsync(chapter.Chapter, StudyEntry.CHAPTER_END);
+
     public Task OpenPreviousAsync() => send(ReaderEvents.OpenPrevious);
 
     public Task OpenNextAsync() => send(ReaderEvents.OpenNext);
@@ -168,6 +179,13 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     private bool CanGrow => IsLoaded && Chapters.Count > 0 && _state?.Settings.IsVerticalReadingEnabled == true;
 
+    // The chapter at the top of the text, null before the first one was told.
+    private ReaderChapterModel? Shown() => Chapters.FirstOrDefault(chapter => chapter.Chapter == _visible);
+
+    private Task OpenStudyAsync(ChapterLinkState chapter, StudyEntry source) => IsOpeningStudy
+        ? Task.CompletedTask
+        : send(ReaderEvents.OpenStudy(chapter.BookId, chapter.ChapterNumber, source));
+
     private void Draw()
     {
         if (_state is not { } state || _texts is not { } texts) return;
@@ -186,14 +204,14 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         HasLinks = !isVertical && state.Content == ReaderContent.Loaded;
         IsLoadingPrevious = state.IsLoadingPreviousChapter;
         IsLoadingNext = state.IsLoadingNextChapter;
+        IsOpeningStudy = state.IsOpeningStudy;
         DrawChapters(state, texts);
         DrawError(state, texts);
         IsLoading = state.Content == ReaderContent.Loading;
         IsLoaded = state.Content == ReaderContent.Loaded;
         // The chapters added are gone with it, so their neighbors can be asked for again.
         if (!CanGrow) (_startReachedAt, _endReachedAt) = (null, null);
-        Title = Chapters.FirstOrDefault(chapter => chapter.Chapter == _visible)?.Title
-                ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
+        Title = Shown()?.Title ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
     }
 
     private void DrawChapters(ReaderState state, AppTexts texts)
@@ -202,7 +220,10 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
             [.. state.Chapters.Select(chapter => new ChapterLinkState(chapter.BookId, chapter.ChapterNumber))],
             chapter => chapter.Chapter,
             chapter => new ReaderChapterModel(chapter, Style));
-        for (var i = 0; i < state.Chapters.Count; i++) Chapters[i].Update(state.Chapters[i], state.Settings, texts);
+        for (var i = 0; i < state.Chapters.Count; i++)
+        {
+            Chapters[i].Update(state.Chapters[i], state.Settings, state.IsOpeningStudy, texts);
+        }
     }
 
     private void DrawError(ReaderState state, AppTexts texts)

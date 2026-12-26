@@ -107,5 +107,14 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/edit_profile/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>edit_profile/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day_study/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>day_study/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/chapter_study/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>chapter_study/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/paywall_teaser/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>paywall_teaser/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

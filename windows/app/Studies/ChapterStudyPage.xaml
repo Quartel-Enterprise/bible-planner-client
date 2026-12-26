@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Studies.ChapterStudyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:reader="using:BiblePlanner.App.Reader"
+    xmlns:studies="using:BiblePlanner.Client.Studies">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SectionTemplate" x:DataType="studies:StudyLinkModel">
+            <Button
+                MinHeight="48"
+                Padding="8,4"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind Name}"
+                Click="OnSectionClick"
+                Style="{StaticResource RowButtonStyle}"
+                Tag="{x:Bind}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Label}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Text="{x:Bind Text}"
+                        TextWrapping="Wrap" />
+                    <FontIcon
+                        Grid.Column="2"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Glyph="&#xE76C;" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="ReferenceTemplate" x:DataType="studies:StudyLinkModel">
+            <Button
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind Name}"
+                Click="OnReferenceClick"
+                Tag="{x:Bind}">
+                <TextBlock
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Text="{x:Bind Label}"
+                    TextTrimming="CharacterEllipsis" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="QuestionTemplate" x:DataType="x:String">
+            <Border
+                Margin="0,0,0,8"
+                Padding="16"
+                Style="{StaticResource CardStyle}">
+                <TextBlock
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind}"
+                    TextWrapping="Wrap" />
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel
+            MaxWidth="728"
+            Padding="24,24,24,0"
+            HorizontalAlignment="Stretch"
+            Spacing="4">
+            <TextBlock
+                x:Name="PageTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Chapter, Mode=OneWay}" />
+        </StackPanel>
+
+        <ProgressRing
+            x:Name="LoadingRing"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{x:Bind Model.IsLoading, Mode=OneWay}" />
+        <ContentControl
+            x:Name="PendingHost"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsTabStop="False" />
+        <ScrollViewer Grid.Row="1" Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
+            <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+            <Grid>
+                <StackPanel
+                    MaxWidth="728"
+                    Padding="24,16,24,24"
+                    Spacing="20">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            x:Name="SummaryTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <TextBlock
+                            x:Name="Summary"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            x:Name="ContextTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <TextBlock
+                            x:Name="Context"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel x:Name="OutlinePanel" Spacing="8">
+                        <TextBlock
+                            x:Name="OutlineTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <Border Padding="8" Style="{StaticResource CardStyle}">
+                            <ItemsControl
+                                x:Name="Outline"
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource SectionTemplate}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="PeoplePanel" Spacing="8">
+                        <TextBlock
+                            x:Name="PeopleTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <TextBlock
+                            x:Name="People"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel x:Name="KeyVersePanel" Spacing="8">
+                        <TextBlock
+                            x:Name="KeyVerseTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="12">
+                                <TextBlock
+                                    x:Name="KeyVerse"
+                                    FontFamily="{x:Bind reader:ReaderFonts.Title}"
+                                    FontSize="18"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="28"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    x:Name="KeyVerseCaption"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    TextWrapping="Wrap" />
+                                <Button x:Name="ShareButton" Click="OnShareClick" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="ReferencesPanel" Spacing="8">
+                        <TextBlock
+                            x:Name="ReferencesTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <ItemsRepeater x:Name="References" ItemTemplate="{StaticResource ReferenceTemplate}">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout
+                                    ItemsStretch="Fill"
+                                    MinColumnSpacing="8"
+                                    MinItemWidth="180"
+                                    MinRowSpacing="8" />
+                            </ItemsRepeater.Layout>
+                        </ItemsRepeater>
+                    </StackPanel>
+                    <StackPanel x:Name="QuestionsPanel" Spacing="8">
+                        <TextBlock
+                            x:Name="QuestionsTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <ItemsControl
+                            x:Name="Questions"
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource QuestionTemplate}" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="Disclaimer"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

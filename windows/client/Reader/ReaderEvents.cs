@@ -3,6 +3,13 @@ namespace BiblePlanner.Client.Reader;
 /// <summary>A point in a verse's text, where the shared code finds the word.</summary>
 public sealed record WordPosition(int VerseNumber, int Offset);
 
+/// <summary>Where in the reader the study was asked for.</summary>
+public enum StudyEntry
+{
+    TOP_BAR,
+    CHAPTER_END,
+}
+
 /// <summary>What the reader sends the shared code, as the bridge reads it.</summary>
 public static class ReaderEvents
 {
@@ -39,6 +46,9 @@ public static class ReaderEvents
     /// <summary>While the mouse drags from the start.</summary>
     public static object DragPhrase(string bookId, int chapterNumber, WordPosition start, WordPosition end) =>
         new { type = "dragPhrase", bookId, chapterNumber, start, end };
+
+    public static object OpenStudy(string bookId, int chapterNumber, StudyEntry source) =>
+        new { type = "openStudy", bookId, chapterNumber, source };
 
     public static object OpenNote(string bookId, int chapterNumber, int verseNumber) =>
         new { type = "openNote", bookId, chapterNumber, verseNumber };

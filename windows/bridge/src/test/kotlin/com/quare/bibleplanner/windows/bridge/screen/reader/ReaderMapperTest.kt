@@ -12,6 +12,7 @@ import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestion
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
@@ -313,6 +314,48 @@ internal class ReaderMapperTest {
 
         // Then
         assertEquals(listOf(true to false, false to true), flags)
+    }
+
+    @Test
+    fun `GIVEN a reader opening a study and one that is not WHEN mapping the state THEN only one says so`() {
+        // Given
+        val states = listOf(true, false).map { isOpening -> state(isOpeningChapterStudy = isOpening) }
+
+        // When
+        val flags = states.map { state -> mapper.mapState(state).isOpeningStudy }
+
+        // Then
+        assertEquals(listOf(true, false), flags)
+    }
+
+    @Test
+    fun `GIVEN each place a study opens from WHEN opening it THEN sends the chapter with that place`() {
+        // Given
+        val sources = ChapterStudyEntrySource.entries
+
+        // When
+        val events = sources.map { source ->
+            mapper.mapEventOrNull(
+                event = ReaderEvent.OpenStudy(
+                    bookId = BookId.LEV,
+                    chapterNumber = 2,
+                    source = source,
+                ),
+                state = state(content = loadedContent),
+            )
+        }
+
+        // Then
+        assertEquals(
+            sources.map<ChapterStudyEntrySource, ReadUiEvent?> { source ->
+                ReadUiEvent.OnChapterStudyClick(
+                    bookId = BookId.LEV,
+                    chapterNumber = 2,
+                    source = source,
+                )
+            },
+            events,
+        )
     }
 
     @Test
@@ -1180,6 +1223,7 @@ internal class ReaderMapperTest {
         isLoadingPreviousChapter: Boolean = false,
         isLoadingNextChapter: Boolean = false,
         verseFocus: VerseFocusUiModel? = null,
+        isOpeningChapterStudy: Boolean = false,
     ): ReadUiState = ReadUiState(
         header = ReadHeaderUiModel(
             bookId = BookId.LEV,
@@ -1197,7 +1241,7 @@ internal class ReaderMapperTest {
         isLoadingNextChapter = isLoadingNextChapter,
         dayCompletionBanner = null,
         verseFocus = verseFocus,
-        isOpeningChapterStudy = false,
+        isOpeningChapterStudy = isOpeningChapterStudy,
         isChapterStudyBeside = false,
         isStudyPaneToggleShown = false,
         chapterStudyBadge = null,

@@ -14,6 +14,7 @@ using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
 using BiblePlanner.Client.Search;
 using BiblePlanner.Client.SignIn;
+using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Xunit;
@@ -283,7 +284,8 @@ public sealed class ContractTests
             ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3)),
             ReaderEvents.HoldWord("GEN", 2, new WordPosition(4, 3)),
             ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
-            ReaderEvents.OpenNote("GEN", 2, 4));
+            ReaderEvents.OpenNote("GEN", 2, 4),
+            ReaderEvents.OpenStudy("GEN", 2, StudyEntry.CHAPTER_END));
         AssertWrites(
             "reader-appearance-events.jsonl",
             AppearanceEvents.ChangeFontSize(18.5),
@@ -596,6 +598,49 @@ public sealed class ContractTests
             AnnotationsEvents.ConfirmRemoval,
             AnnotationsEvents.CancelRemoval,
             AnnotationsEvents.UseVersion("NAA"));
+    }
+
+    [Fact]
+    public void Reads_the_studies_the_bridge_writes()
+    {
+        Assert.Equal(
+            new DayStudyCardState(new StudyOfferState(StudyOfferKind.Generate, false, 2, 3), 1, true),
+            Read<DayStudyCardState>("day-study-card-state.json"));
+        Assert.Equal(
+            [new StudyNotice("offline"), new StudyNotice("limitReached"), new StudyNotice("wait", 2)],
+            ReadLines<StudyNotice>("study-notices.jsonl"));
+        var day = Read<DayStudyState>("day-study-state.json");
+        Assert.Equal(("Genesis 1-3", StudyError.Offline, false), (day.PassageLabel, day.Error, day.IsOpening));
+        Assert.Equal(new StudyOfferState(StudyOfferKind.Locked, false, null, 3), day.Offer);
+        Assert.Equal(("An overview", "A context"), (day.Study!.Overview, day.Study.Context));
+        Assert.Equal(new StudyEntryState("Genesis 1", "The creation"), Assert.Single(day.Study.Chapters));
+        Assert.Equal("A takeaway", Assert.Single(day.Study.Takeaways));
+        Assert.Equal(new StudyEntryState("Author", "Moses"), Assert.Single(day.Study.Facts));
+        Assert.Equal(new StudyEntryState("A question", "An answer"), Assert.Single(day.Study.Questions));
+        var chapter = Read<ChapterStudyState>("chapter-study-state.json");
+        Assert.Equal(("GEN", 3, true, 2), (chapter.BookId, chapter.ChapterNumber, chapter.IsStarting, chapter.Phase));
+        Assert.Equal((StudyError.Generic, true), (chapter.Error, chapter.Offer!.IsPro));
+        Assert.Equal(("A summary", "A context"), (chapter.Study!.Summary, chapter.Study.Context));
+        Assert.Equal(new OutlineSectionState(1, 7, "The fall"), Assert.Single(chapter.Study.Outline));
+        Assert.Equal(["Adam", "Eden"], chapter.Study.PeopleAndPlaces);
+        Assert.Equal(new KeyVerseState(15, 15, "The promise", "A verse"), chapter.Study.KeyVerse);
+        Assert.Equal(new StudyReferenceState("EXO", 2, 1, 3), Assert.Single(chapter.Study.References));
+        Assert.Equal("A question", Assert.Single(chapter.Study.Questions));
+    }
+
+    [Fact]
+    public void Writes_the_study_events_the_bridge_reads()
+    {
+        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open);
+        AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back);
+        AssertWrites(
+            "chapter-study-events.jsonl",
+            StudyEvents.Generate,
+            StudyEvents.Retry,
+            StudyEvents.OpenSection(1),
+            StudyEvents.OpenReference(2),
+            StudyEvents.ShareKeyVerse,
+            StudyEvents.Back);
     }
 
     [Fact]

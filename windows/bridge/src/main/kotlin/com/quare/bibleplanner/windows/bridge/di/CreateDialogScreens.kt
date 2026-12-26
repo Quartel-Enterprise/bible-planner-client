@@ -3,12 +3,15 @@ package com.quare.bibleplanner.windows.bridge.di
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.viewmodel.AddNotesFreeWarningViewModel
 import com.quare.bibleplanner.feature.deletenotes.presentation.viewmodel.DeleteNotesViewModel
 import com.quare.bibleplanner.feature.deleteprogress.presentation.viewmodel.DeleteAllProgressViewModel
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel.EditPlanStartDateViewModel
+import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
+import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ConfirmationEvent
@@ -111,6 +114,25 @@ internal fun createNotesLimitScreen(
                 mapper.mapNotesLimitEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
             )
         },
+        clear = holder::clear,
+    )
+}
+
+// Why: the free chapter studies ran out. A dialog whose ViewModel has no state still says it opened, with an empty one.
+internal fun createStudyLimitScreen(
+    koin: Koin,
+    route: PaywallTeaserNavRoute,
+): BridgeScreen {
+    val holder = ViewModelHolder(PaywallTeaserViewModel::class) { koin.get { parametersOf(route) } }
+    return ViewModelBridgeScreen(
+        stateWatcher = FlowWatcher(
+            flow = flowOf(Unit),
+            scope = holder.viewModel.viewModelScope,
+        ),
+        encodeState = { JsonObject(emptyMap()) },
+        watchActions = {},
+        // Why: it only closes until the paywall is here, so any answer dismisses it.
+        handleEvent = { holder.viewModel.onEvent(PaywallTeaserUiEvent.OnDismiss) },
         clear = holder::clear,
     )
 }

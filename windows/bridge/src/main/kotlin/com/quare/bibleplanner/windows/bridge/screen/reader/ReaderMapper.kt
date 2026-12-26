@@ -42,6 +42,7 @@ internal class ReaderMapper {
             settings = mapSettings(state.settings),
             isLoadingPreviousChapter = state.isLoadingPreviousChapter,
             isLoadingNextChapter = state.isLoadingNextChapter,
+            isOpeningStudy = state.isOpeningChapterStudy,
             focus = state.verseFocus?.let { focus ->
                 VerseFocusState(
                     bookId = focus.bookId.name,
@@ -127,6 +128,12 @@ internal class ReaderMapper {
                     end = event.end.toPosition(),
                 )
             }
+
+            is ReaderEvent.OpenStudy -> ReadUiEvent.OnChapterStudyClick(
+                bookId = event.bookId,
+                chapterNumber = event.chapterNumber,
+                source = event.source,
+            )
 
             is ReaderEvent.OpenNote -> mapOpenNoteOrNull(event, state)
 

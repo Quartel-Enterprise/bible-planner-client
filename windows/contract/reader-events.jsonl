@@ -16,3 +16,4 @@
 {"type":"holdWord","bookId":"GEN","chapterNumber":2,"position":{"verseNumber":4,"offset":3}}
 {"type":"dragPhrase","bookId":"GEN","chapterNumber":2,"start":{"verseNumber":4,"offset":3},"end":{"verseNumber":5,"offset":7}}
 {"type":"openNote","bookId":"GEN","chapterNumber":2,"verseNumber":4}
+{"type":"openStudy","bookId":"GEN","chapterNumber":2,"source":"CHAPTER_END"}

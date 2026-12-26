@@ -37,6 +37,9 @@ public enum RouteKind
     EditName,
     PhotoSource,
     CropPhoto,
+    DayStudy,
+    ChapterStudy,
+    StudyLimit,
 }
 
 public static class NavigationEvents

@@ -584,6 +584,25 @@ internal class DayStudyRouteViewModelTest {
         }
 
     @Test
+    fun `GIVEN an offline error WHEN retrying twice at once THEN starts a single generation`() =
+        viewModelStore.runTest {
+            // Given
+            val connection = MutableStateFlow(false)
+            prepareScenario(isConnected = connection)
+            awaitPassages()
+            viewModel.onEvent(DayStudyRouteUiEvent.OnCardClick)
+            runCurrent()
+            connection.value = true
+
+            // When
+            repeat(2) { viewModel.onEvent(DayStudyRouteUiEvent.OnRetryClick) }
+            runCurrent()
+
+            // Then
+            assertEquals(1, coordinator.startedJobs.size)
+        }
+
+    @Test
     fun `GIVEN a retry still opening the study WHEN tapping the card THEN starts a single generation`() =
         viewModelStore.runTest {
             // Given

@@ -56,6 +56,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var appearance = strings.Get("read_reader_appearance");
         AutomationProperties.SetName(AppearanceButton, appearance);
         ToolTipService.SetToolTip(AppearanceButton, appearance);
+        var study = strings.Get("read_chapter_study_card_title");
+        AutomationProperties.SetName(StudyButton, study);
+        ToolTipService.SetToolTip(StudyButton, study);
         var annotations = strings.Get("annotations_title");
         AutomationProperties.SetName(AnnotationsButton, annotations);
         ToolTipService.SetToolTip(AnnotationsButton, annotations);
@@ -229,6 +232,13 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private async void OnChapterReadClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ReaderChapterModel chapter }) await Model.ToggleReadAsync(chapter);
+    }
+
+    private async void OnStudyClick(object sender, RoutedEventArgs e) => await Model.OpenStudyAsync();
+
+    private async void OnChapterStudyClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ReaderChapterModel chapter }) await Model.OpenStudyAsync(chapter);
     }
 
     private async void OnVersionClick(object sender, RoutedEventArgs e) => await Model.OpenVersionsAsync();

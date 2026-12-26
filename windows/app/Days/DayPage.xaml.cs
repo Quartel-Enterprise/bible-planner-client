@@ -2,6 +2,7 @@ using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Studies;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -19,10 +20,16 @@ public sealed partial class DayPage : UserControl, IRoutePage
     private AppTexts _texts;
     private ReadDateDialog? _dateDialog;
 
-    public DayPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
+    public DayPage(
+        Func<object, Task> send,
+        Func<object, Task> sendToStudy,
+        DialogQueue dialogs,
+        Action<string> showNotice,
+        AppTexts texts)
     {
         (_dialogs, _showNotice, _texts) = (dialogs, showNotice, texts);
         Model = new DayPageModel(send);
+        Study = new DayStudyCardModel(sendToStudy);
         InitializeComponent();
         ApplyTexts(texts);
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
@@ -35,6 +42,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
     }
 
     public DayPageModel Model { get; }
+    public DayStudyCardModel Study { get; }
 
     public void ApplyTexts(AppTexts texts)
     {
@@ -53,12 +61,18 @@ public sealed partial class DayPage : UserControl, IRoutePage
         AutomationProperties.SetName(ClearNotesButton, clear);
         ToolTipService.SetToolTip(ClearNotesButton, clear);
         Model.UpdateTexts(texts);
+        Study.UpdateTexts(texts);
     }
 
     public void Handle(DayAction action)
     {
         if (action.Type == "clearFocus") ToggleDayButton.Focus(FocusState.Programmatic);
         else if (Model.MessageOf(action) is { } message) _showNotice(message);
+    }
+
+    public void Handle(StudyNotice notice)
+    {
+        if (notice.Text(_texts.Strings) is { } text) _showNotice(text);
     }
 
     public void Leave() => ShowDatePicker(null);
@@ -100,6 +114,8 @@ public sealed partial class DayPage : UserControl, IRoutePage
     }
 
     private async void OnToggleDayClick(object sender, RoutedEventArgs e) => await Model.ToggleDayAsync();
+
+    private async void OnStudyClick(object sender, RoutedEventArgs e) => await Study.OpenAsync();
 
     private async void OnEditDateClick(object sender, RoutedEventArgs e) => await Model.EditDateAsync();
 
