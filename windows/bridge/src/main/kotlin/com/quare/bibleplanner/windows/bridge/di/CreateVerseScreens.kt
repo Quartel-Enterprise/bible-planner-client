@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.verse.addnote.presentation.VerseNoteViewModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.VerseSelectionViewModel
@@ -107,13 +108,7 @@ internal fun createShareImageScreen(
     json: Json,
     route: ShareVerseImageNavRoute,
 ): BridgeScreen {
-    val verses = ShareVerseNavRoute(
-        bookId = route.bookId,
-        chapterNumber = route.chapterNumber,
-        verseNumbers = route.verseNumbers,
-        phraseQuote = route.phraseQuote,
-    )
-    val holder = ViewModelHolder(ShareVerseViewModel::class) { koin.get { parametersOf(verses) } }
+    val holder = ViewModelHolder(ShareVerseViewModel::class) { koin.get { parametersOf(route.toShareVerseRoute()) } }
     val viewModel = holder.viewModel
     return ViewModelBridgeScreen(
         stateWatcher = viewModel.stateWatcher,

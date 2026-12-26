@@ -2,7 +2,7 @@ package com.quare.bibleplanner.tools.agentcli.catalog
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
-import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 
 object AppScreens {
     // Why: the routes whose entry shows ViewModels that neither take the route nor are named after it.
@@ -30,13 +30,7 @@ object AppScreens {
     // Why: the routes whose entry hands its ViewModels another route built from its own.
     val routeParameters: Map<String, (NavKey) -> NavKey> = mapOf(
         "ShareVerseImageNavRoute" to { route ->
-            val imageRoute = route as ShareVerseImageNavRoute
-            ShareVerseNavRoute(
-                bookId = imageRoute.bookId,
-                chapterNumber = imageRoute.chapterNumber,
-                verseNumbers = imageRoute.verseNumbers,
-                phraseQuote = imageRoute.phraseQuote,
-            )
+            (route as ShareVerseImageNavRoute).toShareVerseRoute()
         },
     )
 

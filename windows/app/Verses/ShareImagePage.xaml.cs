@@ -21,6 +21,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
 {
     // From this width on, the options stand beside the card.
     private const double OptionsBesideWidth = 760;
+    private static readonly TimeSpan KeptShareTime = TimeSpan.FromDays(1);
 
     private readonly Func<object, Task> _send;
     private readonly nint _window;
@@ -63,7 +64,6 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         LoadingRing.IsActive = false;
         Scroller.Visibility = Visibility.Visible;
         Card.Update(state, _strings);
-        ImageCard.Update(state, _strings);
         AutomationProperties.SetName(Card, $"{state.Quote} {state.Reference} · {state.VersionAbbreviation}");
         StreakButton.Visibility = Visible.When(state.HasStreak);
         StreakButton.IsChecked = state.StreakDays is not null;
@@ -173,9 +173,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private async void OnShareClick(object sender, RoutedEventArgs e) => await RunAsync(async (state, image) =>
     {
         // As a file too: some apps take only one of the two.
-        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "BiblePlanner");
-        Directory.CreateDirectory(folder);
-        var path = System.IO.Path.Combine(folder, state.FileName);
+        var path = System.IO.Path.Combine(CreateShareFolder(), state.FileName);
         await File.WriteAllBytesAsync(path, image);
         var file = await StorageFile.GetFileFromPathAsync(path);
         var isShared = WindowsShare.TryShow(_window, _strings.Get("share_verse_app_name"), data =>
@@ -186,6 +184,24 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         if (isShared) await _send(ShareImageEvents.Shared);
         else await SaveAsync(state, image);
     });
+
+    // One per share, since the app the last image went to may still be reading it. The old ones go with the next share.
+    private static string CreateShareFolder()
+    {
+        var shares = Directory.CreateDirectory(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "BiblePlanner", "shares"));
+        foreach (var old in shares.EnumerateDirectories().Where(folder => DateTime.UtcNow - folder.CreationTimeUtc > KeptShareTime))
+        {
+            try
+            {
+                old.Delete(recursive: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Write($"An old shared image stays: {exception.Message}");
+            }
+        }
+        return shares.CreateSubdirectory(Guid.NewGuid().ToString("N")).FullName;
+    }
 
     private async void OnSaveClick(object sender, RoutedEventArgs e) => await RunAsync(SaveAsync);
 
@@ -211,6 +227,9 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         _isBusy = true;
         try
         {
+            // Only now, since finding the size a long passage fits in takes a while and the preview does it at every change.
+            ImageCard.Update(state, _strings);
+            ImageCard.UpdateLayout();
             await use(state, await ImageCard.RenderAsync());
         }
         catch (Exception exception)

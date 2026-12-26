@@ -102,7 +102,11 @@ public sealed partial class ShareDialog : RouteDialog
             _isChosen = true;
             _isImageChosen = chosen == ShareVerseEvents.ShareImage;
             ShowOptions();
-            await TellAsync(() => _send(chosen));
+            if (await TellAsync(() => _send(chosen))) return;
+            // It never reached the shared code, so it can be chosen again, or cancelled.
+            (_isChosen, _isImageChosen) = (false, false);
+            ShowOptions();
+            AskAgain();
         };
         return button;
     }
@@ -112,16 +116,18 @@ public sealed partial class ShareDialog : RouteDialog
         foreach (var option in _options.Children) ((Button)option).IsEnabled = _isReady && !_isChosen;
     }
 
-    private static async Task TellAsync(Func<Task> tell)
+    private static async Task<bool> TellAsync(Func<Task> tell)
     {
         try
         {
             await tell();
+            return true;
         }
         catch (Exception exception)
         {
             // The process of the shared code may be gone, which the window tells by itself.
             AppLog.Write($"The share wasn't told: {exception}");
+            return false;
         }
     }
 }

@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.accountdetails.presentation.viewmodel.AccountDetailsViewModel
 import com.quare.bibleplanner.feature.accountdetails.presentation.viewmodel.RenameDeviceViewModel
@@ -310,16 +311,7 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createShareVerseImage(route: ShareVerseImageNavRoute): ViewModelHolder<ShareVerseViewModel> =
         ViewModelHolder(ShareVerseViewModel::class) {
-            KoinPlatform.getKoin().get {
-                parametersOf(
-                    ShareVerseNavRoute(
-                        bookId = route.bookId,
-                        chapterNumber = route.chapterNumber,
-                        verseNumbers = route.verseNumbers,
-                        phraseQuote = route.phraseQuote,
-                    ),
-                )
-            }
+            KoinPlatform.getKoin().get { parametersOf(route.toShareVerseRoute()) }
         }
 
     @Throws(Exception::class)
