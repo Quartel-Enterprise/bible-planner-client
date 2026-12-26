@@ -7,4 +7,5 @@ internal enum class ProfileNotice {
     NoProgressToDelete,
     LoginRequiresInternet,
     LogoutRequiresInternet,
+    DeleteAccountRequiresInternet,
 }

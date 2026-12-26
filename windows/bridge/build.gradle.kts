@@ -14,10 +14,13 @@ configureCoverage()
 dependencies {
     implementation(projects.shared)
     implementation(projects.core.date)
+    implementation(projects.core.image)
     implementation(projects.core.profile)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
+    implementation(projects.feature.accountDetails)
     implementation(projects.feature.deleteNotes)
     implementation(projects.feature.deleteVersion)
+    implementation(projects.feature.editProfile)
     implementation(projects.feature.loginSyncNudge)
     implementation(projects.feature.loginWarning)
     implementation(projects.feature.profile)
@@ -25,6 +28,7 @@ dependencies {
     implementation(projects.feature.verse.annotations)
 
     implementation(project.dependencies.platform(libs.koin.bom))
+    implementation(libs.filekit.core)
     implementation(libs.koin.core)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.room.runtime)

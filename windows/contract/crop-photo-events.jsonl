@@ -1,0 +1,9 @@
+{"type":"measure","circleDiameter":320}
+{"type":"move","x":3.5,"y":-2,"zoomChange":1}
+{"type":"zoom","zoom":2.5}
+{"type":"flipHorizontal"}
+{"type":"flipVertical"}
+{"type":"rotate"}
+{"type":"failToDecode"}
+{"type":"confirm"}
+{"type":"cancel"}

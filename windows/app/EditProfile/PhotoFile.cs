@@ -1,0 +1,65 @@
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+
+namespace BiblePlanner.App.EditProfile;
+
+/// <summary>
+/// A picked photo as a file the shared code can read: Java knows neither WebP nor HEIC, nor how the camera was held, so
+/// Windows reads it and writes it again upright, no larger than a profile photo needs.
+/// </summary>
+internal static class PhotoFile
+{
+    private const uint LongestSide = 2048;
+    // Far longer than framing a photo takes, so only what a closed app left behind is that old.
+    private static readonly TimeSpan KeptTime = TimeSpan.FromDays(1);
+    private static readonly string Folder = Path.Combine(Path.GetTempPath(), "BiblePlanner", "photos");
+
+    /// <summary>The kinds the picker offers.</summary>
+    public static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
+
+    /// <summary>Throws for a file that isn't a photo Windows can read.</summary>
+    public static async Task<string> PrepareAsync(string picked)
+    {
+        await using var source = File.OpenRead(picked);
+        var decoder = await BitmapDecoder.CreateAsync(source.AsRandomAccessStream());
+        var scale = Math.Min(1, (double)LongestSide / Math.Max(decoder.PixelWidth, decoder.PixelHeight));
+        // Without the alpha, which a JPEG doesn't have, what is see-through gets black.
+        using var photo = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8,
+            BitmapAlphaMode.Ignore,
+            new BitmapTransform
+            {
+                ScaledWidth = Math.Max(1, (uint)(decoder.PixelWidth * scale)),
+                ScaledHeight = Math.Max(1, (uint)(decoder.PixelHeight * scale)),
+                InterpolationMode = BitmapInterpolationMode.Fant,
+            },
+            ExifOrientationMode.RespectExifOrientation,
+            ColorManagementMode.ColorManageToSRgb);
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, stream);
+        encoder.SetSoftwareBitmap(photo);
+        await encoder.FlushAsync();
+        foreach (var old in Directory.CreateDirectory(Folder).EnumerateFiles())
+        {
+            if (DateTime.UtcNow - old.CreationTimeUtc > KeptTime) Delete(old.FullName);
+        }
+        var path = Path.Combine(Folder, $"{Guid.NewGuid():N}.jpg");
+        await using var file = File.Create(path);
+        await stream.GetInputStreamAt(0).AsStreamForRead().CopyToAsync(file);
+        return path;
+    }
+
+    /// <summary>Deletes a photo this made, and nothing else.</summary>
+    public static void Delete(string path)
+    {
+        if (Path.GetDirectoryName(Path.GetFullPath(path)) != Folder) return;
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write($"A picked photo stays: {exception.Message}");
+        }
+    }
+}

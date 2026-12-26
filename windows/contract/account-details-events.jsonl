@@ -1,0 +1,5 @@
+{"type":"toggleDevices"}
+{"type":"renameDevice","id":"1"}
+{"type":"signOutDevice","id":"2"}
+{"type":"logout"}
+{"type":"close"}

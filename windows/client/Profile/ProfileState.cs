@@ -11,6 +11,7 @@ public enum AccountStatus
 }
 
 /// <summary>The name, the email and the photo are null unless someone is logged in.</summary>
+/// <param name="PhotoUrl">A data address, with the photo itself, for one not uploaded yet.</param>
 public sealed record AccountState(AccountStatus Status, string? Name, string? Email, string? PhotoUrl);
 
 public sealed record OtherVersionCountState(string Abbreviation, int Count);
@@ -46,6 +47,7 @@ public enum ProfileItem
     BibleVersion,
     StartDate,
     DeleteProgress,
+    DeleteAccount,
     Instagram,
 }
 
@@ -54,6 +56,7 @@ public enum ProfileNotice
     NoProgressToDelete,
     LoginRequiresInternet,
     LogoutRequiresInternet,
+    DeleteAccountRequiresInternet,
 }
 
 /// <param name="Url">What openLink opens.</param>
@@ -64,6 +67,8 @@ public static class ProfileEvents
 {
     public static readonly object Login = new { type = "login" };
     public static readonly object Logout = new { type = "logout" };
+    public static readonly object OpenAccount = new { type = "openAccount" };
+    public static readonly object Edit = new { type = "edit" };
 
     public static object Open(ProfileItem item) => new { type = "open", item };
 }

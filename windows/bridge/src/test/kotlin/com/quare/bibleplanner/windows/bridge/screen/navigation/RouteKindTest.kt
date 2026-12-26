@@ -1,17 +1,23 @@
 package com.quare.bibleplanner.windows.bridge.screen.navigation
 
+import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.DonationNavRoute
+import com.quare.bibleplanner.core.model.route.EditNameNavRoute
+import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
+import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -22,11 +28,14 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
+import io.github.vinceglb.filekit.PlatformFile
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -92,6 +101,16 @@ internal class RouteKindTest {
             LoginWarningNavRoute(reason = "preferences_theme"),
             LoginSyncNudgeNavRoute,
             LogoutNavRoute,
+            AccountDetailsNavRoute,
+            RenameDeviceNavRoute(
+                deviceRowId = "1",
+                currentName = "PC",
+            ),
+            DeleteAccountNavRoute,
+            EditProfileNavRoute,
+            EditNameNavRoute,
+            EditPhotoSourceNavRoute,
+            CropPhotoNavRoute(PlatformFile(File("C:/photo.jpg"))),
         )
 
         // When
@@ -123,6 +142,13 @@ internal class RouteKindTest {
                 RouteKind.LoginWarning,
                 RouteKind.LoginNudge,
                 RouteKind.Logout,
+                RouteKind.AccountDetails,
+                RouteKind.RenameDevice,
+                RouteKind.DeleteAccount,
+                RouteKind.EditProfile,
+                RouteKind.EditName,
+                RouteKind.PhotoSource,
+                RouteKind.CropPhoto,
             ),
             kinds,
         )

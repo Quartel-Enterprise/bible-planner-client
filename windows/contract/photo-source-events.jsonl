@@ -1,0 +1,5 @@
+{"type":"useProvider"}
+{"type":"remove"}
+{"type":"openPicker"}
+{"type":"pick","path":"C:/photo.jpg"}
+{"type":"close"}

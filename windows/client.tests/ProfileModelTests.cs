@@ -119,6 +119,7 @@ public sealed class ProfileModelTests
     [InlineData(ProfileNotice.NoProgressToDelete, "No progress to delete")]
     [InlineData(ProfileNotice.LoginRequiresInternet, "You need an internet connection to sign in")]
     [InlineData(ProfileNotice.LogoutRequiresInternet, "You need an internet connection to sign out safely")]
+    [InlineData(ProfileNotice.DeleteAccountRequiresInternet, "Connect to the internet to delete your account")]
     public void Says_each_notice(ProfileNotice notice, string text) =>
         Assert.Equal(text, ProfileModel.NoticeText(notice, Recorder.Texts().Strings));
 

@@ -62,41 +62,8 @@ public sealed partial class ShareDialog : RouteDialog
     // Once the image was chosen its page is on the way, which the way back would close instead.
     protected override Task CancelAsync() => _isImageChosen ? Task.CompletedTask : TellAsync(_dismiss.LeaveAsync);
 
-    private Button CreateOption(string glyph, string name, string description, object chosen)
-    {
-        var button = new Button
-        {
-            Padding = new Thickness(16, 12, 16, 12),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 16,
-                Children =
-                {
-                    new FontIcon { Glyph = glyph, FontSize = 20 },
-                    new StackPanel
-                    {
-                        Children =
-                        {
-                            new TextBlock { Text = name },
-                            new TextBlock
-                            {
-                                Text = description,
-                                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-                                Opacity = 0.7,
-                                TextWrapping = TextWrapping.Wrap,
-                                MaxWidth = 360,
-                            },
-                        },
-                    },
-                },
-            },
-        };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(button, description);
-        button.Click += async (_, _) =>
+    private Button CreateOption(string glyph, string name, string description, object chosen) =>
+        OptionButton.Create(glyph, name, description, async () =>
         {
             // The shared code answers a moment later, and a second click would share twice.
             _isChosen = true;
@@ -107,9 +74,7 @@ public sealed partial class ShareDialog : RouteDialog
             (_isChosen, _isImageChosen) = (false, false);
             ShowOptions();
             AskAgain();
-        };
-        return button;
-    }
+        });
 
     private void ShowOptions()
     {

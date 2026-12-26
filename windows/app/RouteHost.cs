@@ -1,19 +1,23 @@
 using System.Text.Json;
+using BiblePlanner.App.Account;
 using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.SignIn;
 using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
+using BiblePlanner.Client.Account;
 using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
@@ -37,6 +41,8 @@ public sealed class RouteHost(
     Action<bool> onPageChanged,
     Action<string> showNotice)
 {
+    // As long as the other apps take.
+    private const int LongestProfileName = 50;
     private readonly List<OpenPage> _pages = [];
     private BridgeClient? _bridge;
     private AppTexts? _texts;
@@ -215,6 +221,21 @@ public sealed class RouteHost(
                     Fail);
                 view = annotations;
                 break;
+            case RouteKind.AccountDetails:
+                var account = new AccountDetailsPage(Send, showNotice, texts);
+                screen = bridge.OpenAsync<AccountDetailsState>(
+                    "accountDetails",
+                    route.Id,
+                    account.Model.Update,
+                    action => account.Handle(action.Deserialize<AccountDetailsAction>(BridgeJson.Options)!),
+                    Fail);
+                view = account;
+                break;
+            case RouteKind.CropPhoto:
+                var crop = new CropPhotoPage(Send, texts);
+                screen = bridge.OpenAsync<CropPhotoState>("cropPhoto", route.Id, crop.Update, ShowPhotoNotice, Fail);
+                view = crop;
+                break;
             case RouteKind.ShareVerseImage:
                 var image = new ShareImagePage(Send, window, showNotice, texts);
                 screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
@@ -230,6 +251,11 @@ public sealed class RouteHost(
         }
         _pages.Add(new OpenPage(route, view, screen));
         pages.Children.Add((FrameworkElement)view);
+    }
+
+    private void ShowPhotoNotice(JsonElement action)
+    {
+        if (_texts is { } texts) showNotice(action.Deserialize<PhotoAction>(BridgeJson.Options)!.Text(texts.Strings));
     }
 
     private void OpenPanel(BridgeClient bridge, RouteState route, AppTexts texts)
@@ -418,6 +444,74 @@ public sealed class RouteHost(
                     }
                 }, Fail);
                 Show(logout);
+                break;
+            case RouteKind.RenameDevice:
+                var rename = new NameDialog(
+                    strings.Get("rename_device_title"),
+                    "",
+                    strings.Get("rename_device_name_label"),
+                    strings.Get("rename_device_save"),
+                    strings.Get("rename_device_cancel"),
+                    Send);
+                screen = bridge.OpenAsync<RenameDeviceState>("renameDevice", route.Id, state =>
+                {
+                    rename.Start(state.Name);
+                    Show(rename);
+                }, _ => showNotice(strings.Get("rename_device_error")), Fail);
+                break;
+            case RouteKind.EditName:
+                var name = new NameDialog(
+                    strings.Get("edit_profile_name_title"),
+                    strings.Get("edit_profile_name_subtitle"),
+                    strings.Get("edit_profile_name_placeholder"),
+                    strings.Get("edit_profile_save"),
+                    strings.Get("edit_profile_cancel"),
+                    Send,
+                    LongestProfileName);
+                screen = bridge.OpenAsync<EditNameState>("editName", route.Id, state =>
+                {
+                    if (!state.IsLoaded || _overlay is not null) return;
+                    name.Start(state.Name ?? "");
+                    Show(name);
+                }, _ => showNotice(strings.Get("edit_profile_name_updated")), Fail);
+                break;
+            case RouteKind.EditProfile:
+                screen = bridge.OpenAsync<EmptyState>(
+                    "editProfile",
+                    route.Id,
+                    _ => Show(new EditProfileDialog(strings, Send)),
+                    _ => { },
+                    Fail);
+                break;
+            case RouteKind.PhotoSource:
+                var photo = new PhotoSourceDialog(strings, window, Send);
+                screen = bridge.OpenAsync<PhotoSourceState>("photoSource", route.Id, state =>
+                {
+                    photo.Update(state);
+                    Show(photo);
+                }, action =>
+                {
+                    var message = action.Deserialize<PhotoAction>(BridgeJson.Options)!.Message;
+                    // One refused is said in the dialog, which stays; one changed closes it.
+                    if (message is EditProfileMessage.PHOTO_UNREADABLE or EditProfileMessage.PHOTO_TOO_LARGE) photo.ShowError(message);
+                    else showNotice(PhotoAction.TextOf(message, strings));
+                }, Fail);
+                break;
+            case RouteKind.DeleteAccount:
+                var deletion = new DeleteAccountDialog(strings, Send);
+                screen = bridge.OpenAsync<DeleteAccountState>("deleteAccount", route.Id, deletion.Update, action =>
+                {
+                    switch (action.Deserialize<DeleteAccountAction>(BridgeJson.Options)?.Type)
+                    {
+                        case DeleteAccountAction.Deleted:
+                            showNotice(strings.Get("delete_account_success_message"));
+                            break;
+                        case DeleteAccountAction.Error:
+                            deletion.ShowError();
+                            break;
+                    }
+                }, Fail);
+                Show(deletion);
                 break;
             case RouteKind.EditPlanStartDate:
                 var startDate = new StartDateDialog(strings, Send);
