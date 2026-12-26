@@ -100,8 +100,8 @@ public sealed partial class LoginDialog : RouteDialog
             link.Click += async (_, _) => await Browser.OpenAsync(url());
             return link;
         }
-        // Quoted in the file to keep its spaces.
-        Run Text(string name) => new() { Text = _strings.Get(name).Trim('"').ReplaceLineEndings(" ") };
+        // Android breaks the line before the second link; here the text wraps where it fits.
+        Run Text(string name) => new() { Text = _strings.Get(name).ReplaceLineEndings(" ") };
         return new TextBlock
         {
             Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],

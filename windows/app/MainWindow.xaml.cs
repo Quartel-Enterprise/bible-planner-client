@@ -202,28 +202,34 @@ public sealed partial class MainWindow : Window
     private void OpenProfile()
     {
         if (_bridge is not { } bridge || _profileScreen is not null) return;
-        Task<BridgeScreen>? screen = null;
-        var profile = ProfilePage.Connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
-        _profileScreen = screen = bridge.OpenAsync<ProfileState>(
+        _profileScreen = OpenTab<ProfileState>(
+            bridge,
             "profile",
-            null,
-            profile.Update,
-            action => ProfilePage.Handle(action.Deserialize<ProfileAction>(BridgeJson.Options)!),
-            message => _ = ShowStoppedAsync(bridge));
+            send => ProfilePage.Connect(send).Update,
+            action => ProfilePage.Handle(action.Deserialize<ProfileAction>(BridgeJson.Options)!));
     }
 
     private void OpenBooks()
     {
         if (_bridge is not { } bridge || _booksScreen is not null) return;
-        Task<BridgeScreen>? screen = null;
-        var books = BooksPage.Connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
-        _booksScreen = screen = bridge.OpenAsync<BooksState>(
+        _booksScreen = OpenTab<BooksState>(
+            bridge,
             "books",
-            null,
-            books.Update,
-            action => BooksPage.Handle(action.Deserialize<BooksAction>(BridgeJson.Options)!),
-            // Without its screen the tab would load forever, so the app offers to start over.
-            message => _ = ShowStoppedAsync(bridge));
+            send => BooksPage.Connect(send).Update,
+            action => BooksPage.Handle(action.Deserialize<BooksAction>(BridgeJson.Options)!));
+    }
+
+    // The page sends its events to the screen once that has opened.
+    private Task<BridgeScreen> OpenTab<TState>(
+        BridgeClient bridge,
+        string name,
+        Func<Func<object, Task>, Action<TState>> connect,
+        Action<JsonElement> onAction)
+    {
+        Task<BridgeScreen>? screen = null;
+        var update = connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
+        // Without its screen the tab would load forever, so the app offers to start over.
+        return screen = bridge.OpenAsync(name, null, update, onAction, message => _ = ShowStoppedAsync(bridge));
     }
 
     private void ShowNotice(string message)
@@ -324,14 +330,7 @@ public sealed partial class MainWindow : Window
     {
         // A failed start may be told twice, by the exception and by the end of the process.
         if (_isClosing || bridge != _bridge) return;
-        _bridge = null;
-        _planScreen = null;
-        _navigationScreen = null;
-        _booksScreen = null;
-        _profileScreen = null;
-        _isForeground = null;
-        _routes.Connect(null);
-        CloseNotice();
+        ForgetBridge();
         // Not before the old process is gone: two of them would write to the same files.
         RetryButton.IsEnabled = false;
         Loading.IsActive = false;
@@ -371,13 +370,19 @@ public sealed partial class MainWindow : Window
             return;
         }
         (_isWantedAgain, _isClosing) = (false, false);
+        ForgetBridge();
+        Navigation.Visibility = Visibility.Collapsed;
+        Present();
+        await StartAsync();
+    }
+
+    // Without telling the process, which is gone or going.
+    private void ForgetBridge()
+    {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
         (_booksScreen, _profileScreen) = (null, null);
         _routes.Connect(null);
         CloseNotice();
-        Navigation.Visibility = Visibility.Collapsed;
-        Present();
-        await StartAsync();
     }
 
     // Until the shared code tells the app's language, which follows the device's too until the person picks one.
