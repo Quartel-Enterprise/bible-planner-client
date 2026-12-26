@@ -31,8 +31,6 @@ public sealed class AnnotationsPageModel(Func<object, Task> send) : Observable
     private bool _isEmpty;
     private bool _hasAnnotations;
     private bool _hasActiveFilters;
-    private bool _isBookSelected;
-    private bool _isPeriodSelected;
     private string _count = "";
     private string _emptyTitle = "";
     private string _emptyMessage = "";
@@ -57,8 +55,6 @@ public sealed class AnnotationsPageModel(Func<object, Task> send) : Observable
 
     public bool HasAnnotations { get => _hasAnnotations; private set => Set(ref _hasAnnotations, value); }
     public bool HasActiveFilters { get => _hasActiveFilters; private set => Set(ref _hasActiveFilters, value); }
-    public bool IsBookSelected { get => _isBookSelected; private set => Set(ref _isBookSelected, value); }
-    public bool IsPeriodSelected { get => _isPeriodSelected; private set => Set(ref _isPeriodSelected, value); }
 
     /// <summary>How many are shown, empty for none.</summary>
     public string Count { get => _count; private set => Set(ref _count, value); }
@@ -229,7 +225,6 @@ public sealed class AnnotationsPageModel(Func<object, Task> send) : Observable
         ];
         if (!Books.SequenceEqual(books)) Books = books;
         var bookId = content.Books.FirstOrDefault(filter => filter.IsSelected)?.BookId;
-        IsBookSelected = bookId is not null;
         Book = bookId is null ? strings.Get("annotations_filter_book") : texts.BookName(bookId);
 
         string PeriodText(AnnotationPeriod period) => period == AnnotationPeriod.CUSTOM && RangeText(content, texts) is { } range
@@ -247,8 +242,7 @@ public sealed class AnnotationsPageModel(Func<object, Task> send) : Observable
         ];
         if (!Periods.SequenceEqual(periods)) Periods = periods;
         var period = content.Periods.FirstOrDefault(filter => filter.IsSelected)?.Period ?? AnnotationPeriod.ANY;
-        IsPeriodSelected = period != AnnotationPeriod.ANY;
-        Period = IsPeriodSelected ? PeriodText(period) : strings.Get("annotations_filter_date");
+        Period = period != AnnotationPeriod.ANY ? PeriodText(period) : strings.Get("annotations_filter_date");
         HasActiveFilters = content.HasActiveFilters;
     }
 

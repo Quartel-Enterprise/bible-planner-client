@@ -116,7 +116,7 @@ public sealed class AnnotationsPageModelTests
         Assert.Equal([new(null, "All books (4)", true), new("GEN", "Genesis (3)", false)], _model.Books);
         // Nothing to count in a range not picked yet.
         Assert.Equal(["Any date (4)", "Last 7 days (2)", "Custom"], _model.Periods.Select(item => item.Text));
-        Assert.Equal(("Book", false, "Date", false), (_model.Book, _model.IsBookSelected, _model.Period, _model.IsPeriodSelected));
+        Assert.Equal(("Book", "Date"), (_model.Book, _model.Period));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class AnnotationsPageModelTests
             Periods = [new(AnnotationPeriod.LAST_7_DAYS, 2, true)],
         });
 
-        Assert.Equal(("Genesis", true, "Last 7 days", true), (_model.Book, _model.IsBookSelected, _model.Period, _model.IsPeriodSelected));
+        Assert.Equal(("Genesis", "Last 7 days"), (_model.Book, _model.Period));
     }
 
     [Theory]
