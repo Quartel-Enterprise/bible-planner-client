@@ -7,7 +7,7 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class ReaderPageModelTests
 {
-    private static readonly ReaderState Loaded = new(
+    internal static readonly ReaderState Loaded = new(
         BookId: "GEN",
         ChapterNumber: 2,
         IsChapterRead: false,
@@ -191,7 +191,7 @@ public sealed class ReaderPageModelTests
         {
             Chapters =
             [
-                new("GEN", 2, false,
+                new("GEN", 2, "nvi", false,
                 [
                     Verse(1, "A heading", "A verse") with
                     {
@@ -216,7 +216,7 @@ public sealed class ReaderPageModelTests
     [Fact]
     public void Shows_the_icon_of_a_note_while_the_setting_is_on()
     {
-        ReaderChapterState[] chapters = [new("GEN", 2, false, [Verse(1, null, "A verse") with { NoteIcon = NoteIcon.Text }])];
+        ReaderChapterState[] chapters = [new("GEN", 2, "nvi", false, [Verse(1, null, "A verse") with { NoteIcon = NoteIcon.Text }])];
         _model.Update(Loaded with { Chapters = chapters });
         var verse = _model.Chapters[0].Verses[0];
         Assert.Equal((NoteIcon.Text, "Open note, 1"), (verse.NoteIcon, verse.NoteName));
@@ -281,8 +281,8 @@ public sealed class ReaderPageModelTests
         Assert.Equal(focus, _model.Focus);
     }
 
-    private static ReaderChapterState Chapter(int number) =>
-        new("GEN", number, false, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
+    internal static ReaderChapterState Chapter(int number) =>
+        new("GEN", number, "nvi", false, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
 
     private static VerseState Verse(int number, string? heading, string text) =>
         new(number, heading, text, IsSelected: false, null, [], null, NoteIcon.None);

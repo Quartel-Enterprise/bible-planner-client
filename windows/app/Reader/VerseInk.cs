@@ -35,6 +35,13 @@ public sealed class VerseInk
         typeof(VerseInk),
         new PropertyMetadata(null, (sender, _) => Draw((RichTextBlock)sender)));
 
+    /// <summary>The text over a solid <see cref="PhraseBrushProperty"/>, which the word a voice reads has.</summary>
+    public static readonly DependencyProperty SpokenTextBrushProperty = DependencyProperty.RegisterAttached(
+        "SpokenTextBrush",
+        typeof(Brush),
+        typeof(VerseInk),
+        new PropertyMetadata(null, (sender, _) => Draw((RichTextBlock)sender)));
+
     private VerseInk()
     {
     }
@@ -42,6 +49,10 @@ public sealed class VerseInk
     public static object? GetMarks(DependencyObject element) => element.GetValue(MarksProperty);
 
     public static void SetMarks(DependencyObject element, object? value) => element.SetValue(MarksProperty, value);
+
+    public static Brush? GetSpokenTextBrush(DependencyObject element) => (Brush?)element.GetValue(SpokenTextBrushProperty);
+
+    public static void SetSpokenTextBrush(DependencyObject element, Brush? value) => element.SetValue(SpokenTextBrushProperty, value);
 
     public static Brush? GetTextBrush(DependencyObject element) => (Brush?)element.GetValue(TextBrushProperty);
 
@@ -76,22 +87,25 @@ public sealed class VerseInk
         if (GetMarks(block) is not VerseMarks marks || GetTextBrush(block) is not { } textBrush) return;
         if (TextOf(block) is not { } text) return;
         text.TextDecorations = marks.IsSelected ? TextDecorations.Underline : TextDecorations.None;
-        if (marks.Ranges.Count == 0 && marks.Phrase is null) return;
+        if (marks.Ranges.Count == 0 && marks.Phrase is null && marks.SpokenWord is null) return;
         // The highlighters count from the block's start, which has the verse's number and a space before its text.
         var start = ((Paragraph)block.Blocks[0]).Inlines.Where(inline => inline != text).Sum(LengthOf);
-        void Paint(int from, int to, Brush background) => block.TextHighlighters.Add(new TextHighlighter
+        void Paint(int from, int to, Brush background, Brush? foreground = null) => block.TextHighlighters.Add(new TextHighlighter
         {
             Background = background,
-            Foreground = textBrush,
+            Foreground = foreground ?? textBrush,
             Ranges = { new TextRange { StartIndex = start + from, Length = to - from } },
         });
         foreach (var range in marks.Ranges) Paint(range.Start, range.End, BrushOf(range.Color, range.Color.Opacity));
-        if (marks.Phrase is { } phrase && GetPhraseBrush(block) is SolidColorBrush phraseBrush)
+        if (GetPhraseBrush(block) is not SolidColorBrush phraseBrush) return;
+        if (marks.Phrase is { } phrase)
         {
             var color = phraseBrush.Color;
             color.A = AlphaOf(PhraseOpacity);
             Paint(phrase.Start, phrase.End, new SolidColorBrush(color));
         }
+        // Solid, so it stands out from a phrase selected in the same verse.
+        if (marks.SpokenWord is { } word) Paint(word.Start, word.End, phraseBrush, GetSpokenTextBrush(block));
     }
 
     // In the color itself: a highlighter ignores the opacity of its brush.

@@ -27,12 +27,21 @@
                     <Border
                         Grid.ColumnSpan="2"
                         Margin="-8,-4"
+                        Background="{ThemeResource ActiveRowBrush}"
+                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        BorderThickness="3,0,0,0"
+                        CornerRadius="8"
+                        Visibility="{x:Bind app:Visible.When(IsBeingRead), Mode=OneWay}" />
+                    <Border
+                        Grid.ColumnSpan="2"
+                        Margin="-8,-4"
                         Background="{ThemeResource FlashRowBrush}"
                         CornerRadius="8"
                         Visibility="{x:Bind app:Visible.When(IsFlashing), Mode=OneWay}" />
                     <RichTextBlock
                         local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
                         local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                         local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
                         DoubleTapped="OnVerseDoubleTapped"
                         IsTextSelectionEnabled="False"
@@ -155,6 +164,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock
                 VerticalAlignment="Center"
@@ -175,15 +185,23 @@
                 </StackPanel>
             </Button>
             <Button
-                x:Name="StudyButton"
                 Grid.Column="2"
+                AutomationProperties.Name="{x:Bind Listening.ListenText, Mode=OneWay}"
+                Click="OnListenClick"
+                ToolTipService.ToolTip="{x:Bind Listening.ListenText, Mode=OneWay}"
+                Visibility="{x:Bind app:Visible.When(Listening.IsAvailable), Mode=OneWay}">
+                <FontIcon FontSize="16" Glyph="&#xE7F6;" />
+            </Button>
+            <Button
+                x:Name="StudyButton"
+                Grid.Column="3"
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
                 <FontIcon FontSize="16" Glyph="&#xE945;" />
             </Button>
             <Button
-                Grid.Column="3"
+                Grid.Column="4"
                 MinWidth="56"
                 AutomationProperties.Name="{x:Bind Model.VersionName, Mode=OneWay}"
                 Click="OnVersionClick"
@@ -191,13 +209,13 @@
                 ToolTipService.ToolTip="{x:Bind Model.VersionName, Mode=OneWay}" />
             <Button
                 x:Name="AnnotationsButton"
-                Grid.Column="4"
+                Grid.Column="5"
                 Click="OnAnnotationsClick">
                 <FontIcon FontSize="16" Glyph="&#xE7E6;" />
             </Button>
             <Button
                 x:Name="AppearanceButton"
-                Grid.Column="5"
+                Grid.Column="6"
                 Click="OnAppearanceClick"
                 Content="Aa" />
         </Grid>
@@ -322,13 +340,69 @@
             IsActive="{x:Bind Model.IsLoadingPrevious, Mode=OneWay}"
             Visibility="{x:Bind app:Visible.When(Model.IsLoadingPrevious), Mode=OneWay}" />
 
-        <!-- What is suggested once a day was read, over the end of the text. -->
-        <ContentControl
-            x:Name="BannerHost"
+        <!-- Over the end of the text: the way back to the voice, and what is suggested once a chapter or a day ends. -->
+        <StackPanel
+            x:Name="BottomStack"
             Grid.Row="1"
             HorizontalAlignment="Center"
-            VerticalAlignment="Bottom"
-            IsTabStop="False" />
+            VerticalAlignment="Bottom">
+            <Button
+                x:Name="BackToVerseButton"
+                Margin="24,12"
+                HorizontalAlignment="Center"
+                Click="OnBackToVerseClick"
+                Content="{x:Bind Listening.BackText, Mode=OneWay}"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="Collapsed" />
+            <!-- Solid, since the text under it would show through a card. -->
+            <Border
+                MaxWidth="600"
+                Margin="24,12"
+                Padding="16,12"
+                Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Visibility="{x:Bind app:Visible.WithText(Listening.Finished), Mode=OneWay}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Listening.Finished, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Listening.FinishedHint, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button
+                        x:Name="FinishedReadButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Click="OnFinishedReadClick"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button
+                        x:Name="FinishedDismissButton"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Click="OnFinishedDismissClick"
+                        Style="{StaticResource RowButtonStyle}">
+                        <FontIcon FontSize="12" Glyph="&#xE711;" />
+                    </Button>
+                </Grid>
+            </Border>
+            <ContentControl
+                x:Name="BannerHost"
+                HorizontalAlignment="Center"
+                IsTabStop="False" />
+        </StackPanel>
 
         <!-- What stands beside the text, or under it in a narrow window. -->
         <Border x:Name="PanelHost" Visibility="Collapsed" />

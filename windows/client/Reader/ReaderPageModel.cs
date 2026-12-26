@@ -87,6 +87,10 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     /// <summary>The day whose study to suggest under the text, null for none.</summary>
     public int? CompletedDay { get => _completedDay; private set => Set(ref _completedDay, value); }
 
+    /// <summary>The chapter being read, null while none was told.</summary>
+    public ChapterLinkState? ShownChapter => Shown()?.Chapter
+        ?? (_state is { } state ? new ChapterLinkState(state.BookId, state.ChapterNumber) : null);
+
     /// <summary>The verses to scroll to; <see cref="FinishFocusAsync"/> once they were shown.</summary>
     public VerseFocusState? Focus => IsLoaded ? _state?.Focus : null;
 
@@ -134,6 +138,9 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task ToggleReadAsync(ReaderChapterModel chapter) =>
         send(ReaderEvents.ToggleRead(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber));
 
+    public Task MarkHeardAsync(ChapterLinkState chapter) =>
+        send(ReaderEvents.MarkHeard(chapter.BookId, chapter.ChapterNumber));
+
     /// <summary>Selects a verse, or takes it out of the selection.</summary>
     public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber) =>
         send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber));
@@ -151,8 +158,8 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         send(ReaderEvents.OpenNote(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verse.Number));
 
     /// <summary>Opens the study of the chapter being read.</summary>
-    public Task OpenStudyAsync() => _state is { } state
-        ? OpenStudyAsync(Shown()?.Chapter ?? new ChapterLinkState(state.BookId, state.ChapterNumber), StudyEntry.TOP_BAR)
+    public Task OpenStudyAsync() => ShownChapter is { } chapter
+        ? OpenStudyAsync(chapter, StudyEntry.TOP_BAR)
         : Task.CompletedTask;
 
     public Task OpenStudyAsync(ReaderChapterModel chapter) => OpenStudyAsync(chapter.Chapter, StudyEntry.CHAPTER_END);

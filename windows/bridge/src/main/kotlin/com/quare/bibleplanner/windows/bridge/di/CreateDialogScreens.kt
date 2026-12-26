@@ -19,6 +19,7 @@ import com.quare.bibleplanner.windows.bridge.screen.dialog.DeleteProgressState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.DialogMapper
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ErrorAction
 import com.quare.bibleplanner.windows.bridge.screen.dialog.NotesLimitState
+import com.quare.bibleplanner.windows.bridge.screen.dialog.ProLimitState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.StartDateEvent
 import com.quare.bibleplanner.windows.bridge.screen.dialog.StartDateState
 import kotlinx.coroutines.flow.flowOf
@@ -118,18 +119,24 @@ internal fun createNotesLimitScreen(
     )
 }
 
-// Why: the free chapter studies ran out. A dialog whose ViewModel has no state still says it opened, with an empty one.
-internal fun createStudyLimitScreen(
+// Why: something past what is free, which the reason says.
+internal fun createProLimitScreen(
     koin: Koin,
+    json: Json,
     route: PaywallTeaserNavRoute,
 ): BridgeScreen {
     val holder = ViewModelHolder(PaywallTeaserViewModel::class) { koin.get { parametersOf(route) } }
     return ViewModelBridgeScreen(
         stateWatcher = FlowWatcher(
-            flow = flowOf(Unit),
+            flow = flowOf(ProLimitState(route.reason)),
             scope = holder.viewModel.viewModelScope,
         ),
-        encodeState = { JsonObject(emptyMap()) },
+        encodeState = { state ->
+            json.encodeToJsonElement(
+                serializer = ProLimitState.serializer(),
+                value = state,
+            )
+        },
         watchActions = {},
         // Why: it only closes until the paywall is here, so any answer dismisses it.
         handleEvent = { holder.viewModel.onEvent(PaywallTeaserUiEvent.OnDismiss) },

@@ -22,6 +22,14 @@ internal sealed interface ReaderEvent {
         val chapterNumber: Int,
     ) : ReaderEvent
 
+    // Why: a chapter heard to its end, which is only ever marked: a second click never turns it back to unread.
+    @Serializable
+    @SerialName("markHeard")
+    data class MarkHeard(
+        val bookId: BookId,
+        val chapterNumber: Int,
+    ) : ReaderEvent
+
     @Serializable
     @SerialName("openPrevious")
     data object OpenPrevious : ReaderEvent

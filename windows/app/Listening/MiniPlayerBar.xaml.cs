@@ -1,0 +1,54 @@
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Listening;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace BiblePlanner.App.Listening;
+
+/// <summary>The chapter being listened to, under whichever page is in view.</summary>
+public sealed partial class MiniPlayerBar : UserControl
+{
+    public MiniPlayerBar() => InitializeComponent();
+
+    public MiniPlayerModel Model { get; } = new();
+
+    public void ApplyTexts(AppTexts texts)
+    {
+        ToolTipService.SetToolTip(OpenButton, texts.Strings.Get("read_listening_open_player"));
+        // Its name is the chapter, so what the button does goes after it.
+        AutomationProperties.SetHelpText(OpenButton, texts.Strings.Get("read_listening_open_player"));
+        Label(NextButton, texts.Strings.Get("read_listening_next_verse"));
+        Label(CloseButton, texts.Strings.Get("read_listening_close"));
+        Model.UpdateTexts(texts);
+        Model.PropertyChanged -= OnModelChanged;
+        Model.PropertyChanged += OnModelChanged;
+        NameOpenButton();
+    }
+
+    private static void Label(Button button, string name)
+    {
+        AutomationProperties.SetName(button, name);
+        ToolTipService.SetToolTip(button, name);
+    }
+
+    private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName is nameof(Model.Title) or nameof(Model.Subtitle) or nameof(Model.CanPlay)) NameOpenButton();
+    }
+
+    // Without the time left, or a screen reader would say the name again each second. Why it doesn't play stays the same.
+    private void NameOpenButton() => AutomationProperties.SetName(
+        OpenButton,
+        Model.CanPlay ? Model.Title : $"{Model.Title}, {Model.Subtitle}");
+
+    private async void OnOpenClick(object sender, RoutedEventArgs e) => await Model.OpenAsync();
+
+    private async void OnActionClick(object sender, RoutedEventArgs e) => await Model.ActAsync();
+
+    private async void OnPlayClick(object sender, RoutedEventArgs e) => await Model.PlayPauseAsync();
+
+    private async void OnNextClick(object sender, RoutedEventArgs e) => await Model.NextVerseAsync();
+
+    private async void OnCloseClick(object sender, RoutedEventArgs e) => await Model.CloseAsync();
+}

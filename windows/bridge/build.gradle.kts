@@ -13,6 +13,7 @@ configureCoverage()
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.core.chapterListening)
     implementation(projects.core.chapterStudy)
     implementation(projects.core.date)
     implementation(projects.core.dayStudy)

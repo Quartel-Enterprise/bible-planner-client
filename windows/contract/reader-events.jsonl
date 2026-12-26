@@ -1,6 +1,7 @@
 {"type":"back"}
 {"type":"retry"}
 {"type":"toggleRead","bookId":"GEN","chapterNumber":2}
+{"type":"markHeard","bookId":"GEN","chapterNumber":2}
 {"type":"openPrevious"}
 {"type":"openNext"}
 {"type":"openAppearance"}

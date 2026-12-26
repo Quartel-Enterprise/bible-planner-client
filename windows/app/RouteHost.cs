@@ -7,6 +7,7 @@ using BiblePlanner.App.Completion;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
+using BiblePlanner.App.Listening;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.SignIn;
@@ -23,6 +24,7 @@ using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
+using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
@@ -106,6 +108,9 @@ public sealed class RouteHost(
     /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
     public double BannerHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.BannerHeight ?? 0;
 
+    /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
+    public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
+
     // One that still waits for its state, which may never come, has nothing on screen to answer.
     private bool CancelWaitingDialog()
     {
@@ -161,6 +166,7 @@ public sealed class RouteHost(
         {
             _ = CloseAsync(page.Screen);
             if (page.Extra is { } extra) _ = CloseAsync(extra);
+            if (page.Banner is { } banner) _ = CloseAsync(banner);
             Leave(page);
         }
         foreach (var route in routes)
@@ -238,7 +244,15 @@ public sealed class RouteHost(
                 view = day;
                 break;
             case RouteKind.Reader:
-                var reader = new ReaderPage(Send, texts);
+                Task<BridgeScreen>? listening = null;
+                var reader = new ReaderPage(Send, listeningEvent => SendAsync(listening, listeningEvent), texts);
+                // Without it the text can still be read, only not heard.
+                extra = listening = bridge.OpenAsync<ReaderListeningState>(
+                    "readerListening",
+                    route.Id,
+                    reader.Listening.Update,
+                    _ => { },
+                    message => AppLog.Write($"The reader's audio didn't open: {message}"));
                 screen = bridge.OpenAsync<ReaderState>("reader", route.Id, reader.Update, _ => { }, Fail);
                 view = reader;
                 break;
@@ -297,6 +311,11 @@ public sealed class RouteHost(
                     Fail);
                 view = chat;
                 break;
+            case RouteKind.Player:
+                var player = new PlayerPage(Send, texts);
+                screen = bridge.OpenAsync<PlayerState>("player", route.Id, player.Model.Update, _ => { }, Fail);
+                view = player;
+                break;
             case RouteKind.ShareVerseImage:
                 var image = new ShareImagePage(Send, window, showNotice, texts);
                 screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
@@ -320,13 +339,13 @@ public sealed class RouteHost(
     private void FollowCompletion(BridgeClient bridge, OpenPage page, ReaderPage reader) => reader.Model.PropertyChanged += (_, change) =>
     {
         if (change.PropertyName != nameof(reader.Model.CompletedDay) || bridge != _bridge || _texts is not { } texts) return;
-        if (page.Extra is { } open) _ = CloseAsync(open);
-        page.Extra = null;
+        if (page.Banner is { } open) _ = CloseAsync(open);
+        page.Banner = null;
         reader.ShowBanner(null);
         if (reader.Model.CompletedDay is not { } day) return;
         Task<BridgeScreen>? screen = null;
         var banner = new CompletionBanner(screenEvent => SendAsync(screen, screenEvent), texts);
-        page.Extra = screen = bridge.OpenAsync<CompletionState>("completionBanner", day, banner.Model.Update, action =>
+        page.Banner = screen = bridge.OpenAsync<CompletionState>("completionBanner", day, banner.Model.Update, action =>
         {
             var done = action.Deserialize<CompletionAction>(BridgeJson.Options)!;
             if (done.Type == CompletionAction.Dismiss) _ = reader.Model.DismissCompletionAsync();
@@ -651,13 +670,13 @@ public sealed class RouteHost(
                     Show(suggestion);
                 }, _ => { }, Fail);
                 break;
-            case RouteKind.StudyLimit:
+            case RouteKind.ProLimit:
                 // No way to subscribe until the paywall is here.
-                screen = bridge.OpenAsync<EmptyState>("studyLimit", route.Id, _ => Show(new QuestionDialog(
-                    strings.Get("paywall_teaser_chapter_study_limit_title"),
-                    strings.Get("paywall_teaser_chapter_study_limit_body"),
+                screen = bridge.OpenAsync<ProLimitState>("proLimit", route.Id, limit => Show(new QuestionDialog(
+                    strings.Get(limit.TextNames.Title),
+                    strings.Get(limit.TextNames.Body),
                     confirm: null,
-                    strings.Get("paywall_teaser_chapter_study_limit_dismiss"),
+                    strings.Get(limit.TextNames.Dismiss),
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
@@ -724,7 +743,10 @@ public sealed class RouteHost(
         public Task<BridgeScreen> Screen { get; } = screen;
 
         /// <summary>What a part of the page follows on its own.</summary>
-        public Task<BridgeScreen>? Extra { get; set; } = extra;
+        public Task<BridgeScreen>? Extra { get; } = extra;
+
+        /// <summary>What the reader suggests once a day was read.</summary>
+        public Task<BridgeScreen>? Banner { get; set; }
 
         /// <summary>What had the focus when another page covered it.</summary>
         public Control? Focused { get; set; }

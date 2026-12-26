@@ -36,7 +36,12 @@ public enum ReaderContent
 
 public sealed record ChapterLinkState(string BookId, int ChapterNumber);
 
-public sealed record ReaderChapterState(string BookId, int ChapterNumber, bool IsRead, IReadOnlyList<VerseState> Verses);
+public sealed record ReaderChapterState(
+    string BookId,
+    int ChapterNumber,
+    string VersionId,
+    bool IsRead,
+    IReadOnlyList<VerseState> Verses);
 
 /// <param name="Heading">The title of the section the verse starts.</param>
 /// <param name="Highlight">The color of the whole verse, which the ranges are painted over.</param>

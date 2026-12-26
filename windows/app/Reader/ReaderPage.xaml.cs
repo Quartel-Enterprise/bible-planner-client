@@ -1,5 +1,6 @@
 using BiblePlanner.App.Completion;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -23,10 +24,15 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private bool _isFocusShown;
     // Where the text is on its way to.
     private double? _target;
+    // The text goes along with the voice, unless the person went elsewhere in it.
+    private bool _isFollowingVoice = true;
+    // A scroll still on its way, which the voice must not pull back from: where it ends says whether to follow.
+    private bool _isScrolling;
 
-    public ReaderPage(Func<object, Task> send, AppTexts texts)
+    public ReaderPage(Func<object, Task> send, Func<object, Task> sendListening, AppTexts texts)
     {
         Model = new ReaderPageModel(send);
+        Listening = new ReaderListeningModel(Model, sendListening);
         InitializeComponent();
         ApplyTexts(texts);
         ApplyStyle();
@@ -35,7 +41,21 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
+            // Which chapter the button is for.
+            if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
         };
+        Listening.PropertyChanged += (_, change) =>
+        {
+            // The next chapter listened to is followed again, as on the other apps.
+            if (change.PropertyName == nameof(Listening.IsListening) && !Listening.IsListening) _isFollowingVoice = true;
+            if (change.PropertyName == nameof(Listening.Verse)) FollowVoice();
+        };
+        // Covered by another page it has nothing to draw and no place to scroll to, and the voice goes on.
+        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
+        {
+            Listening.Show(Visibility == Visibility.Visible);
+            DispatcherQueue.TryEnqueue(FollowVoice);
+        });
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {
@@ -43,12 +63,14 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
         _flash.Tick += (_, _) => EndFlash();
-        // The banner stands over the end of the text, which grows by its height so the links past it can still be reached.
+        // What stands over the end of the text, which grows by its height so the links past it can still be reached.
         var padding = Column.Padding;
-        BannerHost.SizeChanged += (_, size) => Column.Padding = padding with { Bottom = padding.Bottom + size.NewSize.Height };
+        BottomStack.SizeChanged += (_, size) => Column.Padding = padding with { Bottom = padding.Bottom + size.NewSize.Height };
     }
 
     public ReaderPageModel Model { get; }
+
+    public ReaderListeningModel Listening { get; }
 
     /// <summary>What the appearance menu opens from.</summary>
     public FrameworkElement AppearanceAnchor => AppearanceButton;
@@ -70,7 +92,12 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         RetryButton.Content = strings.Get("read_retry");
         PreviousLabel.Text = strings.Get("read_previous_chapter");
         NextLabel.Text = strings.Get("read_next_chapter");
+        FinishedReadButton.Content = strings.Get("read_mark_as_read");
+        var dismiss = strings.Get("read_listening_dismiss");
+        AutomationProperties.SetName(FinishedDismissButton, dismiss);
+        ToolTipService.SetToolTip(FinishedDismissButton, dismiss);
         Model.UpdateTexts(texts);
+        Listening.UpdateTexts(texts);
         (BannerHost.Content as CompletionBanner)?.ApplyTexts(texts);
         AutomationProperties.SetName(PreviousButton, $"{PreviousLabel.Text}, {Model.Previous}");
         AutomationProperties.SetName(NextButton, $"{NextLabel.Text}, {Model.Next}");
@@ -86,11 +113,13 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         if (!Model.IsLoaded) return;
         if (place is not null) KeepPlace(place);
         ShowFocus();
+        // The verses may be others now, with none of them marked.
+        Listening.Refresh();
         // A short text has its ends in view with no scroll to say so.
         DispatcherQueue.TryEnqueue(Follow);
     }
 
-    public double BannerHeight => BannerHost.ActualHeight;
+    public double BannerHeight => BottomStack.ActualHeight;
 
     /// <summary>Suggests something under the text, or nothing anymore.</summary>
     public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
@@ -113,7 +142,36 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     {
         if (e.PreviousSize.Height > 0) return;
         ShowFocus();
+        FollowVoice();
         DispatcherQueue.TryEnqueue(Follow);
+    }
+
+    // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.
+    private void FollowVoice()
+    {
+        if (Listening.Verse is { } verse && _isFollowingVoice && !_isScrolling && Model.Focus is null
+            && Visibility == Visibility.Visible && Scroller.ViewportHeight > 0
+            && !IsInView(verse, bottomMargin: Scroller.ViewportHeight / 4))
+        {
+            Scroller.UpdateLayout();
+            if (TopOf(verse) is { } top) ScrollTo(top - VisibleChapterOffset);
+        }
+        ShowBackToVerse();
+    }
+
+    private void ShowBackToVerse() => BackToVerseButton.Visibility =
+        BiblePlanner.App.Visible.When(!_isFollowingVoice && Listening.Verse is not null);
+
+    /// <param name="bottomMargin">How much of the end of the window doesn't count.</param>
+    private bool IsInView(VerseModel verse, double bottomMargin = 0)
+    {
+        if (Find(ChapterList, verse) is not { } element) return false;
+        // From the element found, without looking for it in the whole text again.
+        var top = element.TransformToVisual(Column).TransformPoint(new Point(0, 0)).Y;
+        var bottom = Offset + Scroller.ViewportHeight - bottomMargin;
+        // One taller than the window is in view with any part of it.
+        return top < bottom && top + element.ActualHeight > Offset
+            && (top + element.ActualHeight <= bottom || bottomMargin == 0 || top <= Offset + VisibleChapterOffset);
     }
 
     private void ShowFocus()
@@ -223,7 +281,11 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private void OnViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
         _target = null;
+        _isScrolling = e.IsIntermediate;
         Follow();
+        if (e.IsIntermediate || Listening.Verse is not { } verse) return;
+        _isFollowingVoice = IsInView(verse);
+        ShowBackToVerse();
     }
 
     private async void Follow()
@@ -243,6 +305,22 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     {
         if (sender is Button { Tag: ReaderChapterModel chapter }) await Model.ToggleReadAsync(chapter);
     }
+
+    private async void OnListenClick(object sender, RoutedEventArgs e)
+    {
+        _isFollowingVoice = true;
+        await Listening.ListenAsync();
+    }
+
+    private void OnBackToVerseClick(object sender, RoutedEventArgs e)
+    {
+        _isFollowingVoice = true;
+        FollowVoice();
+    }
+
+    private async void OnFinishedReadClick(object sender, RoutedEventArgs e) => await Listening.MarkFinishedAsReadAsync();
+
+    private async void OnFinishedDismissClick(object sender, RoutedEventArgs e) => await Listening.DismissFinishedAsync();
 
     private async void OnStudyClick(object sender, RoutedEventArgs e) => await Model.OpenStudyAsync();
 

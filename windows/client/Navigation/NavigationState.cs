@@ -39,10 +39,11 @@ public enum RouteKind
     CropPhoto,
     DayStudy,
     ChapterStudy,
-    StudyLimit,
+    ProLimit,
     Chat,
     Completion,
     StudySuggestion,
+    Player,
 }
 
 public static class NavigationEvents

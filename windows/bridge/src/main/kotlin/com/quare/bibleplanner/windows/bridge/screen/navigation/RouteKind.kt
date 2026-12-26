@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -73,85 +74,64 @@ internal enum class RouteKind {
     CropPhoto,
     DayStudy,
     ChapterStudy,
-    StudyLimit,
+    ProLimit,
     Chat,
     Completion,
     StudySuggestion,
+    Player,
 }
+
+// Why: what the others offer is left out of this app, which has no way to subscribe yet.
+private val PaywallTeaserReason.hasScreen: Boolean
+    get() = when (this) {
+        PaywallTeaserReason.CHAPTER_STUDY_LIMIT,
+        PaywallTeaserReason.CHAPTER_LISTENING_LIMIT,
+        PaywallTeaserReason.CHAPTER_LISTENING_FREE_LIMIT,
+        PaywallTeaserReason.CHAPTER_LISTENING_PRO_ONLY,
+        -> true
+
+        PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR,
+        PaywallTeaserReason.SHARE_IMAGE_STYLE,
+        -> false
+    }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is MainNavRoute -> RouteKind.Main
-
     is DayNavRoute -> RouteKind.Day
-
     is BookDetailsNavRoute -> RouteKind.BookDetails
-
     is ReadNavRoute -> RouteKind.Reader
-
     is BibleVersionSelectorRoute -> RouteKind.BibleVersions
-
     is AnnotationsNavRoute -> RouteKind.Annotations
-
     is ShareVerseImageNavRoute -> RouteKind.ShareVerseImage
-
     is ReaderAppearanceNavRoute -> RouteKind.ReaderAppearance
-
     is VerseSelectionNavRoute -> RouteKind.VerseSelection
-
     is VerseNoteNavRoute -> RouteKind.VerseNote
-
     is ShareVerseNavRoute -> RouteKind.ShareVerse
-
     is DeleteVersionNavRoute -> RouteKind.DeleteVersion
-
     is PendingBibleUpdatesNavRoute -> RouteKind.PendingBibleUpdates
-
     is DeleteNotesRoute -> RouteKind.DeleteNotes
-
     is EditPlanStartDateNavRoute -> RouteKind.EditPlanStartDate
-
     is DeleteAllProgressNavRoute -> RouteKind.DeleteAllProgress
-
     is AddNotesFreeWarningNavRoute -> RouteKind.AddNotesFreeWarning
-
     is ThemeNavRoute -> RouteKind.Theme
-
     is AppLanguageNavRoute -> RouteKind.Language
-
     is LoginNavRoute -> RouteKind.Login
-
     is LoginWarningNavRoute -> RouteKind.LoginWarning
-
     is LoginSyncNudgeNavRoute -> RouteKind.LoginNudge
-
     is LogoutNavRoute -> RouteKind.Logout
-
     is AccountDetailsNavRoute -> RouteKind.AccountDetails
-
     is RenameDeviceNavRoute -> RouteKind.RenameDevice
-
     is DeleteAccountNavRoute -> RouteKind.DeleteAccount
-
     is EditProfileNavRoute -> RouteKind.EditProfile
-
     is EditNameNavRoute -> RouteKind.EditName
-
     is EditPhotoSourceNavRoute -> RouteKind.PhotoSource
-
     is CropPhotoNavRoute -> RouteKind.CropPhoto
-
     is DayStudyNavRoute -> RouteKind.DayStudy
-
     is ChapterStudyNavRoute -> RouteKind.ChapterStudy
-
     is ChatNavRoute -> RouteKind.Chat
-
     is DayReadingCompleteNavRoute -> RouteKind.Completion
-
     is StudySuggestionNavRoute -> RouteKind.StudySuggestion
-
-    // Why: the other reasons are of screens this app doesn't have yet.
-    is PaywallTeaserNavRoute -> RouteKind.StudyLimit.takeIf { reason == PaywallTeaserReason.CHAPTER_STUDY_LIMIT }
-
+    is PaywallTeaserNavRoute -> RouteKind.ProLimit.takeIf { reason.hasScreen }
+    is ChapterListeningPlayerNavRoute -> RouteKind.Player
     else -> null
 }
