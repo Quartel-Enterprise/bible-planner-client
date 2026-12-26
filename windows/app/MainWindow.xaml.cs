@@ -15,10 +15,13 @@ public sealed partial class MainWindow : Window
 {
     private static readonly SizeInt32 InitialSize = new(1180, 800);
     private static readonly SizeInt32 MinimumSize = new(480, 480);
+    // Far longer than a cold start takes, so only a process that hangs meets it.
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
     private BridgeScreen? _planScreen;
     private bool _isClosing;
+    private bool _isWantedAgain;
     private bool? _isForeground;
 
     public MainWindow()
@@ -39,6 +42,28 @@ public sealed partial class MainWindow : Window
     /// The work area (x,y,width,height in physical pixels) an automated run stays in, from BIBLE_PLANNER_TEST_AREA.
     /// </summary>
     public RectInt32? TestArea { get; } = ReadTestArea();
+
+    /// <summary>The app was opened again: brings the window back, once more after one that was closing.</summary>
+    public void ShowAgain()
+    {
+        if (_isClosing)
+        {
+            _isWantedAgain = true;
+            return;
+        }
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+        Present();
+    }
+
+    // An automated run must not take the focus from what the person is doing.
+    public void Present()
+    {
+        if (TestArea is null) Activate();
+        else AppWindow.Show(activateWindow: false);
+    }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -75,7 +100,7 @@ public sealed partial class MainWindow : Window
                 await ShowStoppedAsync(bridge);
             };
             bridge.Failed += message => Debug.WriteLine($"The bridge refused a request: {message}");
-            await bridge.StartAsync();
+            await bridge.StartAsync().WaitAsync(StartTimeout);
             // Without either of its two screens there is nothing to show.
             void OnOpenFailed(string message) => _ = ShowStoppedAsync(bridge);
             var plan = PlanPage.Connect(SendToPlanAsync);
@@ -125,8 +150,12 @@ public sealed partial class MainWindow : Window
             AppTheme.DARK => TitleBarTheme.Dark,
             _ => TitleBarTheme.UseDefaultAppMode,
         };
-        _strings = new AppStrings(state.Locale);
-        ApplyStrings();
+        // Reading the texts again takes parsing every file, which a change of theme alone doesn't need.
+        if (state.Locale != _strings.Culture.Name)
+        {
+            _strings = new AppStrings(state.Locale);
+            ApplyStrings();
+        }
         PlanPage.ApplyTexts(new PlanTexts(_strings, state.BookNames));
     }
 
@@ -179,7 +208,16 @@ public sealed partial class MainWindow : Window
         args.Cancel = true;
         sender.Hide();
         await bridge.DisposeAsync();
-        Close();
+        if (!_isWantedAgain)
+        {
+            Close();
+            return;
+        }
+        (_isWantedAgain, _isClosing) = (false, false);
+        (_bridge, _planScreen, _isForeground) = (null, null, null);
+        Navigation.Visibility = Visibility.Collapsed;
+        Present();
+        await StartAsync();
     }
 
     // Until the shared code tells the app's language, which follows the device's too until the person picks one.

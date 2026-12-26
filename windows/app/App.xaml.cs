@@ -8,11 +8,12 @@ public partial class App : Application
 
     public App() => InitializeComponent();
 
+    /// <summary>The app was opened again while this one runs.</summary>
+    public void ShowAgain() => _window?.ShowAgain();
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
-        // An automated run must not take the focus from what the person is doing.
-        if (_window.TestArea is null) _window.Activate();
-        else _window.AppWindow.Show(activateWindow: false);
+        _window.Present();
     }
 }

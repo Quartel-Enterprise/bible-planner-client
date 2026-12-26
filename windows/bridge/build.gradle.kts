@@ -27,11 +27,24 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-// Why: the JSON both sides of the bridge are tested against, the C# app's tests included.
+// Why: the JSON both sides of the bridge are tested against, the C# app's tests included. As a relative input, the build
+// cache finds the tests' result in any checkout.
+class ContractFolder(
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val folder: File,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> = listOf("-Dbridge.contract=${folder.path}")
+}
+
 tasks.test {
-    val contract = layout.projectDirectory.dir("../contract")
-    inputs.dir(contract)
-    systemProperty("bridge.contract", contract.asFile.path)
+    jvmArgumentProviders.add(
+        ContractFolder(
+            rootProject.layout.projectDirectory
+                .dir("windows/contract")
+                .asFile,
+        ),
+    )
 }
 
 /*

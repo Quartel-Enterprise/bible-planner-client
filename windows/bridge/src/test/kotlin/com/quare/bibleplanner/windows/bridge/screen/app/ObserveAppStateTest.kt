@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -19,7 +20,7 @@ internal class ObserveAppStateTest {
         val observeAppState = createObserveAppState(Language.PORTUGUESE_BRAZIL)
 
         // When
-        val state = observeAppState().first()
+        val state = observeAppState().first().getOrThrow()
 
         // Then
         assertEquals(
@@ -34,11 +35,27 @@ internal class ObserveAppStateTest {
         val observeAppState = createObserveAppState(Language.SPANISH, Language.SPANISH, Language.ENGLISH)
 
         // When
-        val locales = observeAppState().toList().map(AppState::locale)
+        val locales = observeAppState().toList().map { state -> state.getOrThrow().locale }
 
         // Then
         assertEquals("en", locales.last())
         assertEquals(locales.distinct(), locales)
+    }
+
+    @Test
+    fun `GIVEN a language that fails to read WHEN observing THEN the error comes as the last value`() = runTest {
+        // Given
+        val observeAppState = ObserveAppState(
+            themes = flowOf(Theme.DARK),
+            languages = flow { throw IllegalStateException("boom") },
+            getBookNames = { emptyMap() },
+        )
+
+        // When
+        val states = observeAppState().toList()
+
+        // Then
+        assertEquals(listOf<String?>("boom"), states.map { state -> state.exceptionOrNull()?.message })
     }
 
     private fun createObserveAppState(vararg languages: Language): ObserveAppState = ObserveAppState(

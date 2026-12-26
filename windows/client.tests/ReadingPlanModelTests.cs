@@ -114,6 +114,56 @@ public sealed class ReadingPlanModelTests
     }
 
     [Fact]
+    public async Task Keeps_the_last_order_picked_when_an_earlier_one_answers()
+    {
+        _model.Update(State());
+
+        await _model.SelectPlanAsync(ReadingPlanType.BOOKS);
+        await _model.SelectPlanAsync(ReadingPlanType.CHRONOLOGICAL);
+        await _model.SelectPlanAsync(ReadingPlanType.BOOKS);
+        _model.Update(State());
+
+        Assert.Equal(3, _sent.Count);
+        Assert.Equal(ReadingPlanType.BOOKS, _model.Plan);
+        _model.Update(State() with { Plan = ReadingPlanType.BOOKS });
+        _model.Update(State());
+        Assert.Equal(ReadingPlanType.CHRONOLOGICAL, _model.Plan);
+    }
+
+    [Fact]
+    public async Task Tells_every_change_of_a_week_and_keeps_the_last()
+    {
+        _model.Update(State());
+        var week = _model.Sections[0].Weeks[0];
+
+        await _model.ExpandWeekAsync(week, isExpanded: true);
+        Assert.Empty(_sent);
+        await _model.ExpandWeekAsync(week, isExpanded: false);
+        await _model.ExpandWeekAsync(week, isExpanded: true);
+        await _model.ExpandWeekAsync(week, isExpanded: false);
+        Assert.Equal(3, _sent.Count);
+
+        _model.Update(State());
+        _model.Reset();
+        await _model.ExpandWeekAsync(week, isExpanded: true);
+        Assert.Equal(3, _sent.Count);
+    }
+
+    [Fact]
+    public void Scrolls_once_for_a_request_that_stays_in_the_state()
+    {
+        var scrolling = State() with { ScrollToWeekNumber = 5, ScrollToWeekIsAutomatic = false };
+        _model.Update(scrolling);
+        _model.Update(scrolling);
+        Assert.Equal([5], _scrolls);
+        Assert.Single(_sent);
+
+        _model.Update(State());
+        _model.Update(scrolling);
+        Assert.Equal([5, 5], _scrolls);
+    }
+
+    [Fact]
     public async Task Marks_the_day_of_the_hero_and_of_a_row()
     {
         _model.Update(State());

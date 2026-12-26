@@ -40,6 +40,7 @@ public sealed partial class ReadingPlanPage : UserControl
     public ReadingPlanModel Connect(Func<object, Task> send)
     {
         _send = send;
+        Model.Reset();
         // x:Bind in a UserControl starts when it loads, which a hidden navigation view may put off.
         Bindings.Update();
         return Model;
@@ -104,10 +105,10 @@ public sealed partial class ReadingPlanPage : UserControl
 
     private async void OnWeekCollapsed(Expander sender, ExpanderCollapsedEventArgs args) => await SyncWeekAsync(sender);
 
-    // Both also fire when the state itself opens or closes the week, which there is nothing to tell about.
+    // Both also fire when the state itself opens or closes the week, which the model knows there is nothing to say about.
     private async Task SyncWeekAsync(Expander expander)
     {
-        if (expander.Tag is WeekModel week && week.IsExpanded != expander.IsExpanded) await Model.ToggleWeekAsync(week);
+        if (expander.Tag is WeekModel week) await Model.ExpandWeekAsync(week, expander.IsExpanded);
     }
 
     private async void OnMoreClick(object sender, RoutedEventArgs e)

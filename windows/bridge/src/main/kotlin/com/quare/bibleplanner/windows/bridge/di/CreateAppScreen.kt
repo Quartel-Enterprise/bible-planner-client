@@ -32,7 +32,7 @@ internal fun createAppScreen(
             flow = observeAppState(),
             scope = scope,
         ),
-        encodeState = { state -> json.encodeToJsonElement(AppState.serializer(), state) },
+        encodeState = { state -> json.encodeToJsonElement(AppState.serializer(), state.getOrThrow()) },
         handleEvent = { error("The app screen has no events") },
         clear = scope::cancel,
     )

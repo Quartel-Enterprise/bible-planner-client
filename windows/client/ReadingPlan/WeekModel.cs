@@ -9,6 +9,7 @@ public sealed class WeekModel(int number) : Observable
     private double _progress;
     private bool _isCurrent;
     private bool _isExpanded;
+    private bool? _requestedExpanded;
 
     public int Number { get; } = number;
     public ObservableCollection<DayModel> Days { get; } = [];
@@ -21,6 +22,16 @@ public sealed class WeekModel(int number) : Observable
     public bool IsCurrent { get => _isCurrent; private set => Set(ref _isCurrent, value); }
     public bool IsExpanded { get => _isExpanded; private set => Set(ref _isExpanded, value); }
 
+    /// <summary>Whether the shared code has to be told: not when it, or the last request, already says so.</summary>
+    internal bool RequestExpanded(bool isExpanded)
+    {
+        if (isExpanded == (_requestedExpanded ?? IsExpanded)) return false;
+        _requestedExpanded = isExpanded;
+        return true;
+    }
+
+    internal void ForgetRequest() => _requestedExpanded = null;
+
     internal void Update(WeekState week, WeekGroup group, int flashTarget, PlanTexts texts)
     {
         Title = texts.Strings.Get("reading_plan_week_number", week.Number);
@@ -32,6 +43,9 @@ public sealed class WeekModel(int number) : Observable
             day => day.Number,
             dayNumber => new DayModel(Number, dayNumber));
         for (var i = 0; i < week.Days.Count; i++) Days[i].Update(week.Days[i], flashTarget, texts);
+        // An answer to an earlier click must not undo the last one.
+        if (_requestedExpanded is not null && _requestedExpanded != week.IsExpanded) return;
+        _requestedExpanded = null;
         IsExpanded = week.IsExpanded;
     }
 }

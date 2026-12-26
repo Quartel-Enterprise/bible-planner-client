@@ -22,6 +22,9 @@ A model updates the rows it already has instead of making new ones, so a marked 
 focus. In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
 
+Only one copy of the app runs per data folder, since two would write to the same database: opening it again brings the
+first to the front (`Program.cs`).
+
 ### Build and run
 
 On Windows, with JDK 21 (`JAVA_HOME` set) and the .NET 11 SDK:

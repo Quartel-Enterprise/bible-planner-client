@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -14,11 +15,15 @@ internal class ObserveAppState(
     private val languages: Flow<Language>,
     private val getBookNames: (Language) -> Map<BookId, String>,
 ) {
-    operator fun invoke(): Flow<AppState> = combine(
+    // Why: whoever watches a flow only logs its error, so it comes as a value the app can be told about.
+    operator fun invoke(): Flow<Result<AppState>> = combine(
         themes,
         languages,
         ::Pair,
-    ).distinctUntilChanged().mapToState()
+    ).distinctUntilChanged()
+        .mapToState()
+        .map { state -> Result.success(state) }
+        .catch { error -> emit(Result.failure(error)) }
 
     private fun Flow<Pair<Theme, Language>>.mapToState(): Flow<AppState> = map { (theme, language) ->
         AppState(
