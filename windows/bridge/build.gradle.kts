@@ -17,6 +17,7 @@ dependencies {
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
     implementation(projects.feature.deleteNotes)
     implementation(projects.feature.deleteVersion)
+    implementation(projects.feature.verse.addNote)
 
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.core)

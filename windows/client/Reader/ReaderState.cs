@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 
 namespace BiblePlanner.Client.Reader;
@@ -35,11 +36,39 @@ public sealed record ChapterLinkState(string BookId, int ChapterNumber);
 public sealed record ReaderChapterState(string BookId, int ChapterNumber, bool IsRead, IReadOnlyList<VerseState> Verses);
 
 /// <param name="Heading">The title of the section the verse starts.</param>
-public sealed record VerseState(int Number, string? Heading, string Text);
+/// <param name="Highlight">The color of the whole verse, which the ranges are painted over.</param>
+/// <param name="SelectedPhrase">What the selected phrase takes of the verse.</param>
+/// <param name="NoteIcon">On the first verse a note covers.</param>
+public sealed record VerseState(
+    int Number,
+    string? Heading,
+    string Text,
+    bool IsSelected,
+    HighlightColorState? Highlight,
+    IReadOnlyList<HighlightRangeState> HighlightRanges,
+    PhraseSpanState? SelectedPhrase,
+    NoteIcon NoteIcon);
+
+/// <summary>Offsets into the verse's text, the end left out.</summary>
+public sealed record HighlightRangeState(int Start, int End, HighlightColorState Color);
+
+/// <summary>Offsets into the verse's text, the end left out.</summary>
+public sealed record PhraseSpanState(int Start, int End);
+
+public enum NoteIcon
+{
+    None,
+    Text,
+    Handwritten,
+}
 
 public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes);
 
-public sealed record ReaderSettingsState(double FontSize, ReaderFont Font, bool IsVerticalReadingEnabled);
+public sealed record ReaderSettingsState(
+    double FontSize,
+    ReaderFont Font,
+    bool IsVerticalReadingEnabled,
+    bool IsNoteIconEnabled);
 
 public sealed record VerseFocusState(string BookId, int ChapterNumber, IReadOnlyList<int> VerseNumbers);
 

@@ -126,6 +126,22 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task ToggleReadAsync(ReaderChapterModel chapter) =>
         send(ReaderEvents.ToggleRead(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber));
 
+    /// <summary>Selects a verse, or takes it out of the selection.</summary>
+    public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber) =>
+        send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber));
+
+    public Task ClickWordAsync(ReaderChapterModel chapter, WordPosition position) =>
+        send(ReaderEvents.ClickWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));
+
+    public Task HoldWordAsync(ReaderChapterModel chapter, WordPosition position) =>
+        send(ReaderEvents.HoldWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));
+
+    public Task DragPhraseAsync(ReaderChapterModel chapter, WordPosition start, WordPosition end) =>
+        send(ReaderEvents.DragPhrase(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, start, end));
+
+    public Task OpenNoteAsync(ReaderChapterModel chapter, VerseModel verse) =>
+        send(ReaderEvents.OpenNote(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verse.Number));
+
     public Task OpenPreviousAsync() => send(ReaderEvents.OpenPrevious);
 
     public Task OpenNextAsync() => send(ReaderEvents.OpenNext);
@@ -168,7 +184,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         HasLinks = !isVertical && state.Content == ReaderContent.Loaded;
         IsLoadingPrevious = state.IsLoadingPreviousChapter;
         IsLoadingNext = state.IsLoadingNextChapter;
-        DrawChapters(state, isVertical, texts);
+        DrawChapters(state, texts);
         DrawError(state, texts);
         IsLoading = state.Content == ReaderContent.Loading;
         IsLoaded = state.Content == ReaderContent.Loaded;
@@ -178,13 +194,13 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
                 ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
     }
 
-    private void DrawChapters(ReaderState state, bool isVertical, AppTexts texts)
+    private void DrawChapters(ReaderState state, AppTexts texts)
     {
         Chapters.Match(
             [.. state.Chapters.Select(chapter => new ChapterLinkState(chapter.BookId, chapter.ChapterNumber))],
             chapter => chapter.Chapter,
             chapter => new ReaderChapterModel(chapter, Style));
-        for (var i = 0; i < state.Chapters.Count; i++) Chapters[i].Update(state.Chapters[i], isVertical, texts);
+        for (var i = 0; i < state.Chapters.Count; i++) Chapters[i].Update(state.Chapters[i], state.Settings, texts);
     }
 
     private void DrawError(ReaderState state, AppTexts texts)

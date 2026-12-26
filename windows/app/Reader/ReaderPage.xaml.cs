@@ -35,6 +35,12 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
         };
+        _placement.Tick += (_, _) => PlacePanel();
+        SizeChanged += (_, size) =>
+        {
+            var wasBeside = size.PreviousSize.Width >= PanelBesideWidth;
+            if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
+        };
         _flash.Tick += (_, _) => EndFlash();
     }
 

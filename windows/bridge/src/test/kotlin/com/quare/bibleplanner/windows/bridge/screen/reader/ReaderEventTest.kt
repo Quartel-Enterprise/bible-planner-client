@@ -36,6 +36,44 @@ internal class ReaderEventTest {
                 ReaderEvent.ReachStart,
                 ReaderEvent.ReachEnd,
                 ReaderEvent.FinishFocus,
+                ReaderEvent.ClickVerse(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    verseNumber = 4,
+                ),
+                ReaderEvent.ClickWord(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    position = WordPosition(
+                        verseNumber = 4,
+                        offset = 3,
+                    ),
+                ),
+                ReaderEvent.HoldWord(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    position = WordPosition(
+                        verseNumber = 4,
+                        offset = 3,
+                    ),
+                ),
+                ReaderEvent.DragPhrase(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    start = WordPosition(
+                        verseNumber = 4,
+                        offset = 3,
+                    ),
+                    end = WordPosition(
+                        verseNumber = 5,
+                        offset = 7,
+                    ),
+                ),
+                ReaderEvent.OpenNote(
+                    bookId = BookId.GEN,
+                    chapterNumber = 2,
+                    verseNumber = 4,
+                ),
             ),
             events,
         )

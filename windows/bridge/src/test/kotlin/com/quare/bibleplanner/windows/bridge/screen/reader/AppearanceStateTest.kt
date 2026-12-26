@@ -22,7 +22,7 @@ internal class AppearanceStateTest {
                     rulerLines = 1,
                     isFocusedVerseEnabled = false,
                     isVerticalReadingEnabled = true,
-                    isNoteIconEnabled = false,
+                    isNoteIconEnabled = true,
                 ),
                 isFontMenuExpanded = false,
             ),

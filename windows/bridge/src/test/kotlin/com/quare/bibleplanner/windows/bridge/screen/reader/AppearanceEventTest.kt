@@ -23,6 +23,7 @@ internal class AppearanceEventTest {
                 AppearanceEvent.SelectFont(ReaderFont.NUNITO),
                 AppearanceEvent.SetVerticalReading(isEnabled = true),
                 AppearanceEvent.Dismiss,
+                AppearanceEvent.SetNoteIcon(isEnabled = true),
             ),
             events,
         )

@@ -4,6 +4,9 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
@@ -12,10 +15,16 @@ import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppeara
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
+import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadStatus
 import software.quare.loadable.Loadable
@@ -111,11 +120,21 @@ internal class ReaderMapperTest {
                             number = 1,
                             heading = "A heading",
                             text = "A verse",
+                            isSelected = false,
+                            highlight = null,
+                            highlightRanges = emptyList(),
+                            selectedPhrase = null,
+                            noteIcon = NoteIcon.None,
                         ),
                         VerseState(
                             number = 2,
                             heading = null,
                             text = "Another verse",
+                            isSelected = false,
+                            highlight = null,
+                            highlightRanges = emptyList(),
+                            selectedPhrase = null,
+                            noteIcon = NoteIcon.None,
                         ),
                     ),
                 ),
@@ -259,6 +278,7 @@ internal class ReaderMapperTest {
                 fontSizeSp = 20.5f,
                 font = ReaderFont.BITTER,
                 isVerticalReadingEnabled = true,
+                isNoteIconEnabled = true,
             ),
         )
 
@@ -271,6 +291,7 @@ internal class ReaderMapperTest {
                 fontSize = 20.5f,
                 font = ReaderFont.BITTER,
                 isVerticalReadingEnabled = true,
+                isNoteIconEnabled = true,
             ),
             readerSettings,
         )
@@ -556,6 +577,7 @@ internal class ReaderMapperTest {
                 fontSizeSp = 20.5f,
                 font = ReaderFont.BITTER,
                 isVerticalReadingEnabled = true,
+                isNoteIconEnabled = true,
             ),
             isFontMenuExpanded = false,
         )
@@ -570,6 +592,7 @@ internal class ReaderMapperTest {
                     fontSize = 20.5f,
                     font = ReaderFont.BITTER,
                     isVerticalReadingEnabled = true,
+                    isNoteIconEnabled = true,
                 ),
                 minFontSize = 14f,
                 maxFontSize = 24f,
@@ -599,6 +622,8 @@ internal class ReaderMapperTest {
             AppearanceEvent.SelectFont(ReaderFont.NUNITO),
             AppearanceEvent.SetVerticalReading(isEnabled = true),
             AppearanceEvent.SetVerticalReading(isEnabled = false),
+            AppearanceEvent.SetNoteIcon(isEnabled = true),
+            AppearanceEvent.SetNoteIcon(isEnabled = false),
             AppearanceEvent.Dismiss,
         )
 
@@ -613,6 +638,8 @@ internal class ReaderMapperTest {
                 ReaderAppearanceUiEvent.OnFontClick(ReaderFont.NUNITO),
                 ReaderAppearanceUiEvent.OnVerticalReadingChange(true),
                 ReaderAppearanceUiEvent.OnVerticalReadingChange(false),
+                ReaderAppearanceUiEvent.OnNoteIconChange(true),
+                ReaderAppearanceUiEvent.OnNoteIconChange(false),
                 ReaderAppearanceUiEvent.OnDismiss,
             ),
             events,
@@ -644,40 +671,492 @@ internal class ReaderMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a selected verse beside another WHEN mapping the state THEN only that one is selected`() {
+        // Given
+        val verses = listOf(
+            verse(
+                number = 1,
+                isSelected = true,
+            ),
+            verse(number = 2),
+        )
+
+        // When
+        val mapped = mapVerses(verses)
+
+        // Then
+        assertEquals(listOf(true, false), mapped.map(VerseState::isSelected))
+    }
+
+    @Test
+    fun `GIVEN a highlighted verse with highlighted phrases WHEN mapping the state THEN each keeps its color`() {
+        // Given
+        val verses = listOf(
+            verse(
+                number = 1,
+                highlightColor = HighlightColor.Preset(PresetHighlightColor.GREEN),
+                highlightRanges = listOf(
+                    VerseHighlightRangeUiModel(
+                        start = 0,
+                        endExclusive = 1,
+                        color = HighlightColor.Preset(PresetHighlightColor.PINK),
+                    ),
+                    VerseHighlightRangeUiModel(
+                        start = 2,
+                        endExclusive = 7,
+                        color = HighlightColor.Custom(
+                            hue = 200,
+                            saturation = 80,
+                            lightness = 60,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val verse = mapVerses(verses).single()
+
+        // Then
+        assertEquals(presetState("green"), verse.highlight)
+        assertEquals(
+            listOf(
+                HighlightRangeState(
+                    start = 0,
+                    end = 1,
+                    color = presetState("pink"),
+                ),
+                HighlightRangeState(
+                    start = 2,
+                    end = 7,
+                    color = HighlightColorState(
+                        key = "c:200:60",
+                        hue = 200,
+                        saturation = 80,
+                        lightness = 60,
+                    ),
+                ),
+            ),
+            verse.highlightRanges,
+        )
+    }
+
+    @Test
+    fun `GIVEN a phrase selected in one verse WHEN mapping the state THEN only that verse has its span`() {
+        // Given
+        val verses = listOf(
+            verse(
+                number = 1,
+                selectedPhrase = VersePhraseSpanUiModel(
+                    start = 2,
+                    endExclusive = 7,
+                ),
+            ),
+            verse(number = 2),
+        )
+
+        // When
+        val mapped = mapVerses(verses)
+
+        // Then
+        assertEquals(
+            listOf(
+                PhraseSpanState(
+                    start = 2,
+                    end = 7,
+                ),
+                null,
+            ),
+            mapped.map(VerseState::selectedPhrase),
+        )
+        assertEquals(listOf(false, false), mapped.map(VerseState::isSelected))
+    }
+
+    @Test
+    fun `GIVEN a typed note at each position WHEN mapping the state THEN only where its icon goes has the text one`() {
+        // Given
+        val verses = VerseNoteMarkPosition.entries.map { position ->
+            verse(
+                number = position.ordinal + 1,
+                noteMark = noteMark(position = position),
+            )
+        }
+
+        // When
+        val icons = mapVerses(verses).map(VerseState::noteIcon)
+
+        // Then
+        assertEquals(
+            // SINGLE, FIRST, MIDDLE, LAST
+            listOf(NoteIcon.Text, NoteIcon.Text, NoteIcon.None, NoteIcon.None),
+            icons,
+        )
+    }
+
+    @Test
+    fun `GIVEN a handwritten note at each position WHEN mapping the state THEN only where its icon goes has its own`() {
+        // Given
+        val verses = VerseNoteMarkPosition.entries.map { position ->
+            verse(
+                number = position.ordinal + 1,
+                noteMark = noteMark(
+                    position = position,
+                    isHandwritten = true,
+                ),
+            )
+        }
+
+        // When
+        val icons = mapVerses(verses).map(VerseState::noteIcon)
+
+        // Then
+        assertEquals(
+            // SINGLE, FIRST, MIDDLE, LAST
+            listOf(NoteIcon.Handwritten, NoteIcon.Handwritten, NoteIcon.None, NoteIcon.None),
+            icons,
+        )
+    }
+
+    @Test
+    fun `GIVEN a verse on screen WHEN clicking its number THEN sends it with the chapter on screen`() {
+        // Given
+        val state = state(content = loadedContent)
+
+        // When
+        val event = mapper.mapEventOrNull(
+            event = ReaderEvent.ClickVerse(
+                bookId = BookId.LEV,
+                chapterNumber = 1,
+                verseNumber = 2,
+            ),
+            state = state,
+        )
+
+        // Then
+        assertEquals(
+            ReadUiEvent.OnVerseClick(
+                chapter = chapterRef(1),
+                verseNumber = 2,
+            ),
+            event,
+        )
+    }
+
+    @Test
+    fun `GIVEN a verse or a chapter that is not on screen WHEN clicking the verse THEN there is no event`() {
+        // Given
+        val state = state(content = loadedContent)
+        val readerEvents = listOf(
+            ReaderEvent.ClickVerse(
+                bookId = BookId.LEV,
+                chapterNumber = 1,
+                verseNumber = 3,
+            ),
+            ReaderEvent.ClickVerse(
+                bookId = BookId.LEV,
+                chapterNumber = 2,
+                verseNumber = 1,
+            ),
+            ReaderEvent.ClickVerse(
+                bookId = BookId.LEV,
+                chapterNumber = 3,
+                verseNumber = 1,
+            ),
+            ReaderEvent.ClickVerse(
+                bookId = BookId.EXO,
+                chapterNumber = 1,
+                verseNumber = 1,
+            ),
+        )
+
+        // When
+        val events = readerEvents.mapNotNull { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a chapter on screen WHEN clicking holding and dragging its text THEN each has its chapter and points`() {
+        // Given
+        val state = state(content = loadedContent)
+        val readerEvents = textEvents(
+            bookId = BookId.LEV,
+            chapterNumber = 1,
+        )
+
+        // When
+        val events = readerEvents.map { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        val start = VersePosition(
+            verseNumber = 1,
+            offset = 3,
+        )
+        val end = VersePosition(
+            verseNumber = 2,
+            offset = 7,
+        )
+        assertEquals(
+            listOf<ReadUiEvent?>(
+                ReadPhraseUiEvent.OnVerseTextClick(
+                    chapter = chapterRef(1),
+                    position = start,
+                ),
+                ReadPhraseUiEvent.OnVerseTextHold(
+                    chapter = chapterRef(1),
+                    position = start,
+                ),
+                ReadPhraseUiEvent.OnPhraseDrag(
+                    chapter = chapterRef(1),
+                    start = start,
+                    end = end,
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN chapters that are not on screen WHEN clicking holding and dragging their text THEN there is no event`() {
+        // Given
+        val state = state(content = loadedContent)
+        val readerEvents = textEvents(
+            bookId = BookId.LEV,
+            chapterNumber = 3,
+        ) + textEvents(
+            bookId = BookId.EXO,
+            chapterNumber = 1,
+        )
+
+        // When
+        val events = readerEvents.mapNotNull { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a note on the same verse of two chapters WHEN opening each THEN sends the note of that chapter`() {
+        // Given
+        val firstNote = noteMark(
+            position = VerseNoteMarkPosition.SINGLE,
+            noteId = "note-1",
+        )
+        val secondNote = noteMark(
+            position = VerseNoteMarkPosition.FIRST,
+            noteId = "note-2",
+        )
+        val state = state(
+            content = ReadContentUiState.Success(
+                chapters = listOf(firstNote, secondNote).mapIndexed { index, note ->
+                    chapter(
+                        chapterNumber = index + 1,
+                        isRead = false,
+                        verses = listOf(
+                            verse(number = 1),
+                            verse(
+                                number = 2,
+                                noteMark = note,
+                            ),
+                        ),
+                    )
+                },
+            ),
+        )
+
+        // When
+        val events = listOf(1, 2).map { chapterNumber ->
+            mapper.mapEventOrNull(
+                event = ReaderEvent.OpenNote(
+                    bookId = BookId.LEV,
+                    chapterNumber = chapterNumber,
+                    verseNumber = 2,
+                ),
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf<ReadUiEvent?>(
+                ReadUiEvent.OnNoteIconClick(
+                    chapter = chapterRef(1),
+                    noteMark = firstNote,
+                ),
+                ReadUiEvent.OnNoteIconClick(
+                    chapter = chapterRef(2),
+                    noteMark = secondNote,
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN no note on the verse or no such verse or chapter WHEN opening its note THEN there is no event`() {
+        // Given
+        val state = stateWithVerses(
+            listOf(
+                verse(
+                    number = 1,
+                    noteMark = noteMark(position = VerseNoteMarkPosition.SINGLE),
+                ),
+                verse(number = 2),
+            ),
+        )
+        val readerEvents = listOf(
+            ReaderEvent.OpenNote(
+                bookId = BookId.LEV,
+                chapterNumber = 1,
+                verseNumber = 2,
+            ),
+            ReaderEvent.OpenNote(
+                bookId = BookId.LEV,
+                chapterNumber = 1,
+                verseNumber = 3,
+            ),
+            ReaderEvent.OpenNote(
+                bookId = BookId.LEV,
+                chapterNumber = 2,
+                verseNumber = 1,
+            ),
+        )
+
+        // When
+        val events = readerEvents.mapNotNull { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
+    }
+
+    private fun presetState(key: String): HighlightColorState = HighlightColorState(
+        key = key,
+        hue = null,
+        saturation = null,
+        lightness = null,
+    )
+
+    private fun chapterRef(chapterNumber: Int): ChapterRef = ChapterRef(
+        bibleVersionId = "NVI",
+        bookId = BookId.LEV,
+        chapterNumber = chapterNumber,
+    )
+
+    private fun textEvents(
+        bookId: BookId,
+        chapterNumber: Int,
+    ): List<ReaderEvent> {
+        val start = WordPosition(
+            verseNumber = 1,
+            offset = 3,
+        )
+        return listOf(
+            ReaderEvent.ClickWord(
+                bookId = bookId,
+                chapterNumber = chapterNumber,
+                position = start,
+            ),
+            ReaderEvent.HoldWord(
+                bookId = bookId,
+                chapterNumber = chapterNumber,
+                position = start,
+            ),
+            ReaderEvent.DragPhrase(
+                bookId = bookId,
+                chapterNumber = chapterNumber,
+                start = start,
+                end = WordPosition(
+                    verseNumber = 2,
+                    offset = 7,
+                ),
+            ),
+        )
+    }
+
     private fun chapter(
         chapterNumber: Int,
         isRead: Boolean,
         verses: List<VerseUiModel>,
     ): ReadChapterUiModel = ReadChapterUiModel(
-        chapter = ChapterRef(
-            bibleVersionId = "NVI",
-            bookId = BookId.LEV,
-            chapterNumber = chapterNumber,
-        ),
+        chapter = chapterRef(chapterNumber),
         isRead = isRead,
         verses = verses,
     )
 
     private fun verse(
         number: Int,
-        heading: String?,
-        text: String,
+        heading: String? = null,
+        text: String = "A verse",
+        isSelected: Boolean = false,
+        highlightColor: HighlightColor? = null,
+        highlightRanges: List<VerseHighlightRangeUiModel> = emptyList(),
+        selectedPhrase: VersePhraseSpanUiModel? = null,
+        noteMark: VerseNoteMarkUiModel? = null,
     ): VerseUiModel = VerseUiModel(
         number = number,
         heading = heading,
         text = text,
-        isSelected = false,
-        highlightColor = null,
-        highlightRanges = emptyList(),
-        selectedPhrase = null,
+        isSelected = isSelected,
+        highlightColor = highlightColor,
+        highlightRanges = highlightRanges,
+        selectedPhrase = selectedPhrase,
         isSaved = false,
-        noteMark = null,
+        noteMark = noteMark,
     )
+
+    private fun noteMark(
+        position: VerseNoteMarkPosition,
+        noteId: String = "note-1",
+        isHandwritten: Boolean = false,
+    ): VerseNoteMarkUiModel = VerseNoteMarkUiModel(
+        noteId = noteId,
+        noteVerseNumbers = listOf(1, 2, 3),
+        position = position,
+        isHandwritten = isHandwritten,
+    )
+
+    private fun stateWithVerses(verses: List<VerseUiModel>): ReadUiState = state(
+        content = ReadContentUiState.Success(
+            chapters = listOf(
+                chapter(
+                    chapterNumber = 1,
+                    isRead = false,
+                    verses = verses,
+                ),
+            ),
+        ),
+    )
+
+    private fun mapVerses(verses: List<VerseUiModel>): List<VerseState> =
+        mapper.mapState(stateWithVerses(verses)).chapters.flatMap(ReaderChapterState::verses)
 
     private fun settings(
         fontSizeSp: Float = 17.5f,
         font: ReaderFont = ReaderFont.LORA,
         isVerticalReadingEnabled: Boolean = false,
+        isNoteIconEnabled: Boolean = false,
     ): ReaderSettingsModel = ReaderSettingsModel(
         fontSizeSp = fontSizeSp,
         font = font,
@@ -685,7 +1164,7 @@ internal class ReaderMapperTest {
         rulerLines = 1,
         isFocusedVerseEnabled = false,
         isVerticalReadingEnabled = isVerticalReadingEnabled,
-        isNoteIconEnabled = false,
+        isNoteIconEnabled = isNoteIconEnabled,
     )
 
     private fun state(

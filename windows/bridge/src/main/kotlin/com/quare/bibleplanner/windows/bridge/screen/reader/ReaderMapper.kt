@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
@@ -9,8 +11,12 @@ import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppeara
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.windows.bridge.screen.verses.toState
 import com.quare.bibleplanner.windows.bridge.screen.versions.toState
 
 internal class ReaderMapper {
@@ -78,11 +84,48 @@ internal class ReaderMapper {
                         bookId = event.bookId,
                         chapterNumber = event.chapterNumber,
                     ).takeIf {
-                        state.hasChapter(
+                        state.findChapterOrNull(
                             bookId = event.bookId,
                             chapterNumber = event.chapterNumber,
+                        ) != null
+                    }
+
+            is ReaderEvent.ClickVerse ->
+                state
+                    .findChapterOrNull(
+                        bookId = event.bookId,
+                        chapterNumber = event.chapterNumber,
+                    )?.takeIf { chapter -> chapter.hasVerse(event.verseNumber) }
+                    ?.let { chapter ->
+                        ReadUiEvent.OnVerseClick(
+                            chapter = chapter.chapter,
+                            verseNumber = event.verseNumber,
                         )
                     }
+
+            is ReaderEvent.ClickWord -> state.mapInChapter(event.bookId, event.chapterNumber) { chapter ->
+                ReadPhraseUiEvent.OnVerseTextClick(
+                    chapter = chapter,
+                    position = event.position.toPosition(),
+                )
+            }
+
+            is ReaderEvent.HoldWord -> state.mapInChapter(event.bookId, event.chapterNumber) { chapter ->
+                ReadPhraseUiEvent.OnVerseTextHold(
+                    chapter = chapter,
+                    position = event.position.toPosition(),
+                )
+            }
+
+            is ReaderEvent.DragPhrase -> state.mapInChapter(event.bookId, event.chapterNumber) { chapter ->
+                ReadPhraseUiEvent.OnPhraseDrag(
+                    chapter = chapter,
+                    start = event.start.toPosition(),
+                    end = event.end.toPosition(),
+                )
+            }
+
+            is ReaderEvent.OpenNote -> mapOpenNoteOrNull(event, state)
 
             ReaderEvent.ReachStart -> ReadUiEvent.OnReachedStart
 
@@ -111,17 +154,50 @@ internal class ReaderMapper {
 
         is AppearanceEvent.SetVerticalReading -> ReaderAppearanceUiEvent.OnVerticalReadingChange(event.isEnabled)
 
+        is AppearanceEvent.SetNoteIcon -> ReaderAppearanceUiEvent.OnNoteIconChange(event.isEnabled)
+
         AppearanceEvent.Dismiss -> ReaderAppearanceUiEvent.OnDismiss
     }
 
     private fun Float.toFontSize(): Float = coerceIn(ReaderFontSize.MIN, ReaderFontSize.MAX)
 
-    private fun ReadUiState.hasChapter(
+    private fun mapOpenNoteOrNull(
+        event: ReaderEvent.OpenNote,
+        state: ReadUiState,
+    ): ReadUiEvent? {
+        val chapter = state.findChapterOrNull(
+            bookId = event.bookId,
+            chapterNumber = event.chapterNumber,
+        ) ?: return null
+        val noteMark = chapter.verses.find { verse -> verse.number == event.verseNumber }?.noteMark ?: return null
+        return ReadUiEvent.OnNoteIconClick(
+            chapter = chapter.chapter,
+            noteMark = noteMark,
+        )
+    }
+
+    private fun ReadUiState.mapInChapter(
         bookId: BookId,
         chapterNumber: Int,
-    ): Boolean = (content as? ReadContentUiState.Success)?.chapters.orEmpty().any { chapter ->
+        map: (ChapterRef) -> ReadUiEvent,
+    ): ReadUiEvent? = findChapterOrNull(
+        bookId = bookId,
+        chapterNumber = chapterNumber,
+    )?.chapter?.let(map)
+
+    private fun ReadUiState.findChapterOrNull(
+        bookId: BookId,
+        chapterNumber: Int,
+    ): ReadChapterUiModel? = (content as? ReadContentUiState.Success)?.chapters?.find { chapter ->
         chapter.chapter.bookId == bookId && chapter.chapter.chapterNumber == chapterNumber
     }
+
+    private fun ReadChapterUiModel.hasVerse(number: Int): Boolean = verses.any { verse -> verse.number == number }
+
+    private fun WordPosition.toPosition(): VersePosition = VersePosition(
+        verseNumber = verseNumber,
+        offset = offset,
+    )
 
     private fun mapLink(suggestion: ReadNavigationSuggestionModel): ChapterLinkState = ChapterLinkState(
         bookId = suggestion.bookId.name,
@@ -132,14 +208,36 @@ internal class ReaderMapper {
         bookId = chapter.chapter.bookId.name,
         chapterNumber = chapter.chapter.chapterNumber,
         isRead = chapter.isRead,
-        verses = chapter.verses.map { verse ->
-            VerseState(
-                number = verse.number,
-                heading = verse.heading,
-                text = verse.text,
+        verses = chapter.verses.map(::mapVerse),
+    )
+
+    private fun mapVerse(verse: VerseUiModel): VerseState = VerseState(
+        number = verse.number,
+        heading = verse.heading,
+        text = verse.text,
+        isSelected = verse.isSelected,
+        highlight = verse.highlightColor?.toState(),
+        highlightRanges = verse.highlightRanges.map { range ->
+            HighlightRangeState(
+                start = range.start,
+                end = range.endExclusive,
+                color = range.color.toState(),
             )
         },
+        selectedPhrase = verse.selectedPhrase?.let { span ->
+            PhraseSpanState(
+                start = span.start,
+                end = span.endExclusive,
+            )
+        },
+        noteIcon = verse.noteMark.toNoteIcon(),
     )
+
+    private fun VerseNoteMarkUiModel?.toNoteIcon(): NoteIcon = when {
+        this?.position?.hasIcon != true -> NoteIcon.None
+        isHandwritten -> NoteIcon.Handwritten
+        else -> NoteIcon.Text
+    }
 
     private fun mapMissingChapter(error: ReadContentUiState.Error.ChapterNotFound): MissingChapterState =
         MissingChapterState(
@@ -152,5 +250,6 @@ internal class ReaderMapper {
         fontSize = settings.fontSizeSp,
         font = settings.font,
         isVerticalReadingEnabled = settings.isVerticalReadingEnabled,
+        isNoteIconEnabled = settings.isNoteIconEnabled,
     )
 }

@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
 import kotlinx.serialization.json.Json
@@ -68,6 +70,26 @@ internal fun createScreenFactories(
             createReaderAppearanceScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "verseSelection" to {
+            createVerseSelectionScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "verseNote" to { route ->
+            createVerseNoteScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<VerseNoteNavRoute>(route),
+            )
+        },
+        "shareVerse" to { route ->
+            createShareVerseScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ShareVerseNavRoute>(route),
             )
         },
         "bibleVersions" to {

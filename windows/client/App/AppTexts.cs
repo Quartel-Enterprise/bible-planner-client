@@ -49,6 +49,13 @@ public sealed class AppTexts(
 
     public string BookName(string bookId) => bookNames.GetValueOrDefault(bookId, bookId);
 
+    /// <summary>A passage, like "Genesis 1:1-3".</summary>
+    public string Reference(string bookId, int chapterNumber, string verseNumbers) =>
+        $"{BookName(bookId)} {chapterNumber}:{verseNumbers}";
+
+    /// <summary>A passage's text between quotation marks; nothing for no text.</summary>
+    public static string Quoted(string text) => text == "" ? "" : $"“{text}”";
+
     public string BookGroupTitle(string key) => bookGroupTitles.GetValueOrDefault(key, key);
 
     public string TestamentTitle(string testament) => testamentTitles.GetValueOrDefault(testament, testament);

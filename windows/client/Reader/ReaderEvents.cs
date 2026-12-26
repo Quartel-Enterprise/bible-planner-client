@@ -1,5 +1,8 @@
 namespace BiblePlanner.Client.Reader;
 
+/// <summary>A point in a verse's text, where the shared code finds the word.</summary>
+public sealed record WordPosition(int VerseNumber, int Offset);
+
 /// <summary>What the reader sends the shared code, as the bridge reads it.</summary>
 public static class ReaderEvents
 {
@@ -19,6 +22,25 @@ public static class ReaderEvents
 
     public static object ShowChapter(string bookId, int chapterNumber) =>
         new { type = "showChapter", bookId, chapterNumber };
+
+    /// <summary>A click on the verse's number, which names no word.</summary>
+    public static object ClickVerse(string bookId, int chapterNumber, int verseNumber) =>
+        new { type = "clickVerse", bookId, chapterNumber, verseNumber };
+
+    /// <summary>A click on the text.</summary>
+    public static object ClickWord(string bookId, int chapterNumber, WordPosition position) =>
+        new { type = "clickWord", bookId, chapterNumber, position };
+
+    /// <summary>A double click, which selects the word alone.</summary>
+    public static object HoldWord(string bookId, int chapterNumber, WordPosition position) =>
+        new { type = "holdWord", bookId, chapterNumber, position };
+
+    /// <summary>While the mouse drags from the start.</summary>
+    public static object DragPhrase(string bookId, int chapterNumber, WordPosition start, WordPosition end) =>
+        new { type = "dragPhrase", bookId, chapterNumber, start, end };
+
+    public static object OpenNote(string bookId, int chapterNumber, int verseNumber) =>
+        new { type = "openNote", bookId, chapterNumber, verseNumber };
 }
 
 public static class AppearanceEvents
@@ -34,4 +56,6 @@ public static class AppearanceEvents
     public static object SelectFont(ReaderFont font) => new { type = "selectFont", font };
 
     public static object SetVerticalReading(bool isEnabled) => new { type = "setVerticalReading", isEnabled };
+
+    public static object SetNoteIcon(bool isEnabled) => new { type = "setNoteIcon", isEnabled };
 }

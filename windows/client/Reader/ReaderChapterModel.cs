@@ -4,7 +4,6 @@ namespace BiblePlanner.Client.Reader;
 
 public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle style) : Observable
 {
-    private IReadOnlyList<VerseState> _verseStates = [];
     private IReadOnlyList<VerseModel> _verses = [];
     private string _book = "";
     private string _title = "";
@@ -27,19 +26,23 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     /// <summary>While reading vertically, each chapter ends with its own.</summary>
     public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
 
-    /// <summary>New ones only when the text itself changed, so a read mark leaves the text on screen alone.</summary>
+    /// <summary>New ones only when the text itself changed, so a read mark or a highlight leaves the text where it is.</summary>
     public IReadOnlyList<VerseModel> Verses { get => _verses; private set => Set(ref _verses, value); }
 
-    internal void Update(ReaderChapterState state, bool isVertical, AppTexts texts)
+    internal void Update(ReaderChapterState state, ReaderSettingsState settings, AppTexts texts)
     {
         var book = texts.BookName(state.BookId);
         Book = book.ToUpper(texts.Strings.Culture);
         Title = $"{book} {Number}";
         IsRead = state.IsRead;
         ReadText = texts.Strings.Get(state.IsRead ? "read_status_read" : "read_mark_as_read");
-        HasReadButton = isVertical;
-        if (_verseStates.SequenceEqual(state.Verses)) return;
-        _verseStates = state.Verses;
-        Verses = [.. state.Verses.Select(verse => new VerseModel(verse, style))];
+        HasReadButton = settings.IsVerticalReadingEnabled;
+        var isSameText = Verses.Count == state.Verses.Count
+                         && Verses.Zip(state.Verses).All(pair => pair.First.HasTextOf(pair.Second));
+        VerseModel[] verses = isSameText
+            ? [.. Verses]
+            : [.. state.Verses.Select(verse => new VerseModel(verse, this, style))];
+        for (var i = 0; i < verses.Length; i++) verses[i].Update(state.Verses[i], settings.IsNoteIconEnabled, texts);
+        if (!isSameText) Verses = verses;
     }
 }

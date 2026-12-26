@@ -70,15 +70,15 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
     /// <param name="text">As the text box has it, which ends a line with a carriage return alone.</param>
     public Task ChangeNotesAsync(string text)
     {
-        var notes = Normalize(text);
+        var notes = LineBreaks.Normalize(text);
         // Notes from another device may end their lines another way, which showing them is no change of.
-        if (notes == Normalize(_echoedNotes.Text) || !_echoedNotes.Change(notes)) return Task.CompletedTask;
+        if (notes == LineBreaks.Normalize(_echoedNotes.Text) || !_echoedNotes.Change(notes)) return Task.CompletedTask;
         Notes = notes;
         return send(DayEvents.ChangeNotes(notes));
     }
 
     /// <summary>Whether a text box with this text already shows the notes.</summary>
-    public bool IsNotesText(string text) => Normalize(text) == Normalize(Notes);
+    public bool IsNotesText(string text) => LineBreaks.Normalize(text) == LineBreaks.Normalize(Notes);
 
     public Task FocusNotesAsync() => send(DayEvents.FocusNotes);
 
@@ -94,10 +94,6 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
         { Key: "NOTHING_TO_DELETE" } => _texts?.Strings.Get("day_nothing_to_delete"),
         _ => null,
     };
-
-    private static string Normalize(string text) => text
-        .Replace("\r\n", "\n", StringComparison.Ordinal)
-        .Replace('\r', '\n');
 
     private void Draw()
     {

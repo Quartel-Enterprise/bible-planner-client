@@ -59,4 +59,49 @@ internal sealed interface ReaderEvent {
     @Serializable
     @SerialName("finishFocus")
     data object FinishFocus : ReaderEvent
+
+    // Why: a click on a verse's number, which names the verse and no word.
+    @Serializable
+    @SerialName("clickVerse")
+    data class ClickVerse(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val verseNumber: Int,
+    ) : ReaderEvent
+
+    // Why: a click on the text, which selects the verse, or moves the end of the phrase being selected.
+    @Serializable
+    @SerialName("clickWord")
+    data class ClickWord(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val position: WordPosition,
+    ) : ReaderEvent
+
+    // Why: a double click, which selects the word alone.
+    @Serializable
+    @SerialName("holdWord")
+    data class HoldWord(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val position: WordPosition,
+    ) : ReaderEvent
+
+    // Why: sent as the mouse moves, with the start where it went down.
+    @Serializable
+    @SerialName("dragPhrase")
+    data class DragPhrase(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val start: WordPosition,
+        val end: WordPosition,
+    ) : ReaderEvent
+
+    @Serializable
+    @SerialName("openNote")
+    data class OpenNote(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val verseNumber: Int,
+    ) : ReaderEvent
 }

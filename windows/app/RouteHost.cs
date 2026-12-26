@@ -3,6 +3,7 @@ using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Reader;
+using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
@@ -12,16 +13,23 @@ using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace BiblePlanner.App;
 
 /// <summary>Draws the back stack of the shared code over the main screen: opens what joins it and closes what leaves.</summary>
-public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onPageChanged, Action<string> showNotice)
+public sealed class RouteHost(
+    Panel pages,
+    DialogQueue dialogs,
+    nint window,
+    Action<bool> onPageChanged,
+    Action<string> showNotice)
 {
     private readonly List<OpenPage> _pages = [];
     private BridgeClient? _bridge;
@@ -30,6 +38,8 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
     private RouteStack _shown = RouteStack.Empty;
     private IRouteOverlay? _overlay;
     private Task<BridgeScreen>? _dialogScreen;
+    private VersePanel? _panel;
+    private Task<BridgeScreen>? _panelScreen;
 
     /// <summary>Starts over on another process, or on none, without telling the one that is gone.</summary>
     public void Connect(BridgeClient? bridge)
@@ -39,6 +49,8 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
         _shown = RouteStack.Empty;
         _dialogScreen = null;
         LeaveOverlay();
+        _panelScreen = null;
+        LeavePanel();
         foreach (var page in _pages.ToArray()) Leave(page);
         ShowTopPage();
     }
@@ -47,6 +59,7 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
     {
         _texts = texts;
         foreach (var page in _pages) page.Page.ApplyTexts(texts);
+        _panel?.ApplyTexts(texts);
         Draw();
     }
 
@@ -60,9 +73,30 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
     public bool GoBack()
     {
         if (_overlay?.Close() == true) return true;
+        // A dialog has its own answers, and a way back sent meanwhile would leave what is under it.
+        if (_shown.Dialog is not null) return true;
+        if (ClosePanel()) return true;
         if (_pages.Count == 0) return false;
         _ = _pages[^1].Page.GoBackAsync();
         return true;
+    }
+
+    /// <summary>Whether something stood beside the page in view, which leaves the selection it is about.</summary>
+    public bool ClosePanel()
+    {
+        // Closing it leaves whatever is on top of the stack, so one under something else goes by its id.
+        if (_panel is null || _shown.Dialog is not null || _pages.LastOrDefault()?.Page is not ReaderPage) return false;
+        if (_state?.Routes.LastOrDefault() == _shown.Panel) _ = _panel.Model.CloseAsync();
+        else if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
+        return true;
+    }
+
+    /// <summary>Leaves every page, and what stands beside them, for the main screen; a dialog has to be answered first.</summary>
+    public void GoToMainScreen()
+    {
+        if (_overlay?.Close() != true && _shown.Dialog is not null) return;
+        if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
+        foreach (var page in _shown.Pages.Reverse()) CloseRequested?.Invoke(page.Id);
     }
 
     private void Draw()
@@ -76,8 +110,14 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
             Close(ref _dialogScreen);
             LeaveOverlay();
         }
+        if (next.Panel != previous.Panel)
+        {
+            Close(ref _panelScreen);
+            LeavePanel();
+        }
         DrawPages(bridge, next.Pages, texts);
-        if (next.Dialog != previous.Dialog && next.Dialog is { } dialog) OpenDialog(bridge, dialog, texts.Strings);
+        if (next.Panel != previous.Panel && next.Panel is { } panel) OpenPanel(bridge, panel, texts);
+        if (next.Dialog != previous.Dialog && next.Dialog is { } dialog) OpenDialog(bridge, dialog, texts);
     }
 
     // A page another one covers stays as it was, so going back finds its place and what was typed.
@@ -166,8 +206,57 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
         pages.Children.Add((FrameworkElement)view);
     }
 
-    private void OpenDialog(BridgeClient bridge, RouteState route, AppStrings strings)
+    private void OpenPanel(BridgeClient bridge, RouteState route, AppTexts texts)
     {
+        if (_pages.LastOrDefault(page => page.Page is ReaderPage)?.Page is not ReaderPage reader) return;
+        Task<BridgeScreen>? screen = null;
+        var panel = new VersePanel(screenEvent => SendAsync(screen, screenEvent), texts, Copy, () => ClosePanel());
+        _panelScreen = screen = bridge.OpenAsync<VerseSelectionState>(
+            "verseSelection",
+            route.Id,
+            panel.Model.Update,
+            action => panel.Handle(action.Deserialize<VerseSelectionAction>(BridgeJson.Options)!),
+            message => OnOpenFailed(bridge, route, message));
+        _panel = panel;
+        reader.ShowPanel(panel);
+    }
+
+    private void LeavePanel()
+    {
+        if (_panel is null) return;
+        _panel = null;
+        foreach (var page in _pages) (page.Page as ReaderPage)?.ShowPanel(null);
+    }
+
+    private void Copy(string text)
+    {
+        var content = new DataPackage();
+        content.SetText(text);
+        try
+        {
+            Clipboard.SetContent(content);
+        }
+        catch (Exception exception)
+        {
+            // Another program holds the clipboard: nothing was copied, and nothing says it was.
+            AppLog.Write($"The verses weren't copied: {exception}");
+            return;
+        }
+        try
+        {
+            // So it can still be pasted once the app closed.
+            Clipboard.Flush();
+        }
+        catch (Exception exception)
+        {
+            AppLog.Write($"The copied verses go with the app: {exception}");
+        }
+        if (_texts is { } texts) showNotice(texts.Strings.Get("verse_selection_copied_to_clipboard"));
+    }
+
+    private void OpenDialog(BridgeClient bridge, RouteState route, AppTexts texts)
+    {
+        var strings = texts.Strings;
         Task<BridgeScreen>? screen = null;
         Task Send(object screenEvent) => SendAsync(screen, screenEvent);
         void Fail(string message) => OnOpenFailed(bridge, route, message);
@@ -187,6 +276,25 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
                 screen = bridge.OpenAsync<AppearanceState>("readerAppearance", route.Id, appearance.Update, _ => { }, Fail);
                 _overlay = appearance;
                 appearance.ShowAt((_pages.LastOrDefault()?.Page as ReaderPage)?.AppearanceAnchor ?? pages);
+                break;
+            case RouteKind.VerseNote:
+                var note = new VerseNoteDialog(texts, Send);
+                screen = bridge.OpenAsync<VerseNoteState>("verseNote", route.Id, state =>
+                {
+                    note.Update(state);
+                    Show(note);
+                }, _ => { }, Fail);
+                break;
+            case RouteKind.ShareVerse:
+                var share = new VerseShare(window, strings.Get("share_verse_app_name"), Send, Copy);
+                screen = bridge.OpenAsync<ShareVerseState>(
+                    "shareVerse",
+                    route.Id,
+                    share.Update,
+                    action => share.Handle(action.Deserialize<ShareVerseAction>(BridgeJson.Options)!),
+                    Fail);
+                _overlay = share;
+                share.LeaveIfNeverReady();
                 break;
             case RouteKind.DeleteVersion:
                 screen = bridge.OpenAsync<DeleteVersionState>("deleteVersion", route.Id, state =>

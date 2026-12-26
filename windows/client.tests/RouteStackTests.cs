@@ -26,6 +26,20 @@ public sealed class RouteStackTests
     [Fact]
     public void Leaves_out_a_dialog_a_page_covers() => AssertStack([Main, Notes, Day], pages: [Day], dialog: null);
 
+    [Fact]
+    public void Keeps_the_selection_beside_the_reader_while_something_covers_it()
+    {
+        var selection = new RouteState(5, RouteKind.VerseSelection);
+        var note = new RouteState(6, RouteKind.VerseNote);
+
+        var alone = RouteStack.From(new NavigationState([Main, Reader, selection]));
+        var covered = RouteStack.From(new NavigationState([Main, Reader, selection, note]));
+
+        Assert.Equal((selection, (RouteState?)null), (alone.Panel, alone.Dialog));
+        Assert.Equal((selection, note), (covered.Panel, covered.Dialog));
+        Assert.Equal([Reader], covered.Pages);
+    }
+
     [Theory]
     [InlineData(RouteKind.Day, false)]
     [InlineData(RouteKind.BookDetails, false)]
@@ -34,6 +48,8 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.ReaderAppearance, true)]
     [InlineData(RouteKind.DeleteVersion, true)]
     [InlineData(RouteKind.PendingBibleUpdates, true)]
+    [InlineData(RouteKind.VerseNote, true)]
+    [InlineData(RouteKind.ShareVerse, true)]
     [InlineData(RouteKind.EditPlanStartDate, true)]
     [InlineData(RouteKind.DeleteAllProgress, true)]
     [InlineData(RouteKind.AddNotesFreeWarning, true)]

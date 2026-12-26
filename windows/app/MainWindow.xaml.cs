@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
 using Windows.System;
+using WinRT.Interop;
 
 namespace BiblePlanner.App;
 
@@ -45,7 +46,12 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
         // Placed before it first shows, so it never flashes on another monitor.
         if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
-        _routes = new RouteHost(PageHost, new DialogQueue(Root), OnPageChanged, ShowNotice);
+        _routes = new RouteHost(
+            PageHost,
+            new DialogQueue(Root),
+            WindowNative.GetWindowHandle(this),
+            OnPageChanged,
+            ShowNotice);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
         AddBackKeys();
@@ -226,6 +232,10 @@ public sealed partial class MainWindow : Window
             key.Invoked += (_, args) => args.Handled = _routes.GoBack();
             Root.KeyboardAccelerators.Add(key);
         }
+        // Closes what is beside the text, never the page itself; a dialog and a menu take it first.
+        var escape = new KeyboardAccelerator { Key = VirtualKey.Escape };
+        escape.Invoked += (_, args) => args.Handled = _routes.ClosePanel();
+        Root.KeyboardAccelerators.Add(escape);
         // Or the window would show the keys as a tooltip.
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         // Also when a control under the pointer (a text box, a list) already handled the press.
@@ -240,9 +250,15 @@ public sealed partial class MainWindow : Window
 
     private void OnBackRequested(TitleBar sender, object args) => _routes.GoBack();
 
-    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) => _routes.GoBack();
+    // Also for the tab already picked, which is the way back to it from its pages.
+    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) =>
+        _routes.GoToMainScreen();
 
-    private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) => ShowTab();
+    private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        _routes.GoToMainScreen();
+        ShowTab();
+    }
 
     private void ApplyAppState(AppState state)
     {
