@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.readingplan
 
+import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,6 +12,9 @@ internal class ReadingPlanStateTest {
         val dayRef = PlanDayRefState(
             weekNumber = 1,
             dayNumber = 2,
+            globalIndex = 2,
+            passages = emptyList(),
+            plannedReadDate = "2026-12-26",
         )
         val state = ReadingPlanState(
             plan = "BOOKS",
@@ -49,6 +53,7 @@ internal class ReadingPlanStateTest {
                                         isToday = true,
                                         isOverdue = false,
                                         isActive = false,
+                                        isAccented = false,
                                         shouldShowYear = false,
                                         plannedReadDate = "2026-12-25",
                                         passages = listOf(
@@ -76,16 +81,7 @@ internal class ReadingPlanStateTest {
 
         // Then
         assertEquals(
-            """{"plan":"BOOKS","loaded":{"progress":1.5,"readDaysCount":1,"totalDaysCount":364,""" +
-                """"motivation":{"key":"streak_1","bookId":null},"status":{"mode":"OnTrack",""" +
-                """"nextDay":{"weekNumber":1,"dayNumber":2},"todayDay":null,"totalDays":364,""" +
-                """"shownStreakDays":1,"daysAhead":0,"daysBehind":0,"daysSinceLastRead":null},""" +
-                """"sections":[{"group":"Current","weeks":[{"number":1,"readDaysCount":1,"totalDays":7,""" +
-                """"isExpanded":true,"days":[{"number":1,"globalIndex":1,"isRead":true,"isToday":true,""" +
-                """"isOverdue":false,"isActive":false,"shouldShowYear":false,""" +
-                """"plannedReadDate":"2026-12-25","passages":[{"bookId":"GEN","chapterRanges":"1-3"}]}]}],""" +
-                """"totalWeeks":null,"isExpanded":true}],"flashTargetGlobalIndex":0},""" +
-                """"scrollToWeekNumber":2,"scrollToWeekIsAutomatic":true}""",
+            readContractLines("reading-plan-state.json").single(),
             json,
         )
     }

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BiblePlanner.Client.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../client/BiblePlanner.Client.csproj" />
+    <!-- The same files the Kotlin tests of the bridge read, so the two sides can't disagree. -->
+    <Content Include="../contract/*" LinkBase="contract" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

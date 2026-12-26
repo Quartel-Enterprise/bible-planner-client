@@ -270,6 +270,7 @@ internal class ReadingPlanStateMapperTest {
                         isToday = false,
                         isOverdue = false,
                         isActive = false,
+                        isAccented = false,
                         shouldShowYear = true,
                         plannedReadDate = "2026-01-05",
                         passages = listOf(
@@ -290,6 +291,7 @@ internal class ReadingPlanStateMapperTest {
                         isToday = false,
                         isOverdue = true,
                         isActive = false,
+                        isAccented = false,
                         shouldShowYear = true,
                         plannedReadDate = null,
                         passages = emptyList(),
@@ -378,10 +380,16 @@ internal class ReadingPlanStateMapperTest {
                 nextDay = PlanDayRefState(
                     weekNumber = 2,
                     dayNumber = 3,
+                    globalIndex = 100,
+                    passages = emptyList(),
+                    plannedReadDate = null,
                 ),
                 todayDay = PlanDayRefState(
                     weekNumber = 4,
                     dayNumber = 5,
+                    globalIndex = 100,
+                    passages = emptyList(),
+                    plannedReadDate = null,
                 ),
                 totalDays = 365,
                 shownStreakDays = 6,

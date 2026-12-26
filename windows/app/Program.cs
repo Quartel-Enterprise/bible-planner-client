@@ -1,0 +1,36 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
+
+namespace BiblePlanner.App;
+
+/// <summary>
+/// Keeps one app per data folder: a second one would run a second process of the shared code on the same database. It
+/// hands its launch to the first and ends.
+/// </summary>
+public static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        // The folder the shared code keeps the data in, which an automated run points elsewhere.
+        var instance = AppInstance.FindOrRegisterForKey(
+            "data:" + Environment.GetEnvironmentVariable("APPDATA")?.ToUpperInvariant());
+        if (!instance.IsCurrent)
+        {
+            var launch = AppInstance.GetCurrent().GetActivatedEventArgs();
+            // Off this thread, which the call would otherwise need free to finish.
+            Task.Run(() => instance.RedirectActivationToAsync(launch).AsTask()).Wait();
+            return;
+        }
+
+        Application.Start(_ =>
+        {
+            var queue = DispatcherQueue.GetForCurrentThread();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
+            var app = new App();
+            instance.Activated += (_, _) => queue.TryEnqueue(app.ShowAgain);
+        });
+    }
+}

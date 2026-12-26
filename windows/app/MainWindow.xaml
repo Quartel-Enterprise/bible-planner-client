@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="BiblePlanner.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:plan="using:BiblePlanner.App.ReadingPlan"
+    Title="Bible Planner">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TitleBar x:Name="AppTitleBar" Title="Bible Planner">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon.ico" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <!-- Books, Episodes and Profile join as their screens do: an item that opens nothing is worse than none. -->
+        <NavigationView
+            x:Name="Navigation"
+            Grid.Row="1"
+            CompactModeThresholdWidth="0"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="220"
+            Visibility="Collapsed">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="PlansItem" IsSelected="True">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE787;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <plan:ReadingPlanPage x:Name="PlanPage" />
+        </NavigationView>
+
+        <ProgressRing
+            x:Name="Loading"
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center" />
+
+        <StackPanel
+            x:Name="StoppedPanel"
+            Grid.Row="1"
+            MaxWidth="420"
+            Padding="24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="StoppedTitle"
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Name="StoppedMessage"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                HorizontalTextAlignment="Center"
+                TextWrapping="Wrap" />
+            <Button
+                x:Name="RetryButton"
+                HorizontalAlignment="Center"
+                Click="OnRetry"
+                Style="{StaticResource AccentButtonStyle}" />
+        </StackPanel>
+    </Grid>
+</Window>

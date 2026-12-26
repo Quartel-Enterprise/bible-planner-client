@@ -8,7 +8,7 @@ shared/              # Kotlin Multiplatform library with the shared code (UI + l
 androidApp/          # Android application module
 wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
 watchShared/         # Kotlin framework of the Apple Watch app, on core/ alone (see watchos-app.md)
-windows/bridge/      # The JVM process the Windows app runs the shared code in (see windows-app.md)
+windows/             # The Windows app in C#, and bridge/, the JVM process it runs the shared code in (see windows-app.md)
 iosApp/              # iOS, native macOS and Apple Watch apps (Xcode project); macosApp/ holds the Mac-only Swift files, watchApp/ and watchWidgets/ the watch's
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font

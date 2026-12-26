@@ -1,0 +1,184 @@
+using System.Text.Json;
+
+namespace BiblePlanner.Client.Bridge;
+
+/// <summary>
+/// The app's side of docs/architecture/windows-app.md: opens screens of the shared code and hands their states over.
+/// Every callback runs through <paramref name="post"/>, which the app points at its UI thread.
+/// </summary>
+public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post) : IAsyncDisposable
+{
+    private readonly Dictionary<int, Action<JsonElement>> _screens = [];
+    // The screens that showed nothing yet, with what to do when they never will.
+    private readonly Dictionary<int, Action<string>> _opening = [];
+    private readonly SemaphoreSlim _writes = new(1, 1);
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Lock _gate = new();
+    private int _lastId;
+    private volatile bool _isDisposed;
+
+    /// <summary>The process ended without being asked to, or sent something this app can't read.</summary>
+    public event Action<Exception>? Stopped;
+
+    /// <summary>A request the shared code couldn't answer. The other screens go on.</summary>
+    public event Action<string>? Failed;
+
+    /// <summary>Completes once the shared code takes requests.</summary>
+    public Task StartAsync()
+    {
+        _ = Task.Run(ReadAsync);
+        return _ready.Task;
+    }
+
+    /// <param name="screen">The name the bridge has the screen under.</param>
+    /// <param name="onState">Takes the first state and every later one.</param>
+    /// <param name="onOpenFailed">Told when the screen failed before its first state, so nothing waits for it.</param>
+    public async Task<BridgeScreen> OpenAsync<TState>(
+        string screen,
+        Action<TState> onState,
+        Action<string> onOpenFailed)
+    {
+        int id;
+        lock (_gate)
+        {
+            var newId = ++_lastId;
+            _screens[newId] = json =>
+            {
+                var state = json.Deserialize<TState>(BridgeJson.Options)
+                            ?? throw new JsonException($"The state of {screen} is null");
+                post(() =>
+                {
+                    // A state already on its way when the screen closed must not reach it.
+                    if (!IsOpen(newId)) return;
+                    try
+                    {
+                        onState(state);
+                    }
+                    catch (Exception exception)
+                    {
+                        // A state the screen can't show stops the app as one it can't read does, instead of crashing it.
+                        if (!_isDisposed) Stopped?.Invoke(exception);
+                    }
+                });
+            };
+            _opening[newId] = onOpenFailed;
+            id = newId;
+        }
+        await WriteAsync(new { type = "open", id, screen });
+        return new BridgeScreen(id, this);
+    }
+
+    public Task SetForegroundAsync(bool isForeground) => WriteAsync(new { type = "foreground", isForeground });
+
+    public async ValueTask DisposeAsync()
+    {
+        // After the write in progress, so the last event (a day marked right before closing) is whole and still sent.
+        await _writes.WaitAsync();
+        try
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+        }
+        finally
+        {
+            _writes.Release();
+        }
+        await transport.DisposeAsync();
+    }
+
+    internal Task SendAsync(int id, object screenEvent) => WriteAsync(new { type = "send", id, @event = screenEvent });
+
+    internal async Task CloseAsync(int id)
+    {
+        lock (_gate)
+        {
+            _opening.Remove(id);
+            if (!_screens.Remove(id)) return;
+        }
+        await WriteAsync(new { type = "close", id });
+    }
+
+    private bool IsOpen(int id)
+    {
+        lock (_gate) return _screens.ContainsKey(id);
+    }
+
+    private async Task WriteAsync(object request)
+    {
+        await _writes.WaitAsync();
+        try
+        {
+            if (!_isDisposed) await transport.WriteLineAsync(JsonSerializer.Serialize(request, BridgeJson.Options));
+        }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // The process is gone: the end of what it writes, which ReadAsync sees, is what tells the app.
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            while (await transport.ReadLineAsync() is { } line) Handle(line);
+            throw new IOException("The process of the shared code ended");
+        }
+        catch (Exception exception)
+        {
+            _ready.TrySetException(exception);
+            // Seen here, so a window closed before the process was ready leaves no unobserved exception.
+            _ = _ready.Task.Exception;
+            if (!_isDisposed) post(() => Stopped?.Invoke(exception));
+        }
+    }
+
+    private void Handle(string line)
+    {
+        using var document = JsonDocument.Parse(line);
+        var message = document.RootElement;
+        switch (message.GetProperty("type").GetString())
+        {
+            case "ready":
+                _ready.TrySetResult();
+                break;
+            case "state":
+                HandleState(message.GetProperty("id").GetInt32(), message.GetProperty("state"));
+                break;
+            case "failure":
+                var id = message.GetProperty("id");
+                HandleFailure(
+                    id.ValueKind == JsonValueKind.Null ? null : id.GetInt32(),
+                    message.GetProperty("message").GetString() ?? "");
+                break;
+        }
+    }
+
+    private void HandleState(int id, JsonElement state)
+    {
+        Action<JsonElement>? onState;
+        lock (_gate)
+        {
+            _screens.TryGetValue(id, out onState);
+            _opening.Remove(id);
+        }
+        onState?.Invoke(state);
+    }
+
+    private void HandleFailure(int? id, string text)
+    {
+        Action<string>? onOpenFailed = null;
+        lock (_gate)
+        {
+            if (id is { } screenId && _opening.Remove(screenId, out onOpenFailed)) _screens.Remove(screenId);
+        }
+        post(() =>
+        {
+            Failed?.Invoke(text);
+            onOpenFailed?.Invoke(text);
+        });
+    }
+}

@@ -29,6 +29,7 @@ on:
       - duplication
       - module-graph
       - web
+      - windows
       - ios-app
       - translations
       - ai-review-refs
@@ -161,7 +162,7 @@ jobs:
             gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
             --jq '.workflow_runs[] | select(.status != "completed" and .id != (env.TRIGGER_RUN_ID | tonumber))
               | select(.id != (env.SET_ASIDE_RUN | tonumber))
-              | select(.path | test("^\\.github/workflows/(build-and-test|ui-tests|static-analysis|module-graph|ios-app|web)\\.yml$"))
+              | select(.path | test("^\\.github/workflows/(build-and-test|ui-tests|static-analysis|module-graph|ios-app|web|windows)\\.yml$"))
               | .name')
           if [ -n "$running" ]; then
             echo "#$pr still has workflows running:"

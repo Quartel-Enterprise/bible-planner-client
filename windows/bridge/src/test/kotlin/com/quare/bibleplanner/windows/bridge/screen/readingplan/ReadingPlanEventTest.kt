@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.readingplan
 
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -11,16 +12,7 @@ internal class ReadingPlanEventTest {
     @Test
     fun `GIVEN the JSON of every event WHEN decoding THEN gets each event with its values`() {
         // Given
-        val lines = listOf(
-            """{"type":"selectPlan","plan":"BOOKS"}""",
-            """{"type":"selectPlan","plan":"CHRONOLOGICAL"}""",
-            """{"type":"toggleWeek","weekNumber":3}""",
-            """{"type":"toggleDayRead","weekNumber":1,"dayNumber":2}""",
-            """{"type":"toggleUpcoming"}""",
-            """{"type":"toggleCompleted"}""",
-            """{"type":"scrollToWeekCompleted"}""",
-            """{"type":"flashCompleted"}""",
-        )
+        val lines = readContractLines("reading-plan-events.jsonl")
 
         // When
         val events = lines.map(::decode)
@@ -37,6 +29,7 @@ internal class ReadingPlanEventTest {
                 ),
                 ReadingPlanEvent.ToggleUpcoming,
                 ReadingPlanEvent.ToggleCompleted,
+                ReadingPlanEvent.SkipToToday,
                 ReadingPlanEvent.ScrollToWeekCompleted,
                 ReadingPlanEvent.FlashCompleted,
             ),

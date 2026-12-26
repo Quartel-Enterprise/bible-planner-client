@@ -1,0 +1,245 @@
+using System.Diagnostics;
+using System.Globalization;
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.ReadingPlan;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Windows.Graphics;
+
+namespace BiblePlanner.App;
+
+public sealed partial class MainWindow : Window
+{
+    private static readonly SizeInt32 InitialSize = new(1180, 800);
+    private static readonly SizeInt32 MinimumSize = new(480, 480);
+    // Far longer than a cold start takes, so only a process that hangs meets it.
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
+    private AppStrings _strings = new(DeviceLocale());
+    private BridgeClient? _bridge;
+    private BridgeScreen? _planScreen;
+    private bool _isClosing;
+    private bool _isWantedAgain;
+    private bool? _isForeground;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.SetIcon("Assets/AppIcon.ico");
+        // Placed before it first shows, so it never flashes on another monitor.
+        if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
+        ApplyStrings();
+        Root.Loaded += OnLoaded;
+        AppWindow.Changed += OnWindowChanged;
+        AppWindow.Closing += OnClosing;
+    }
+
+    /// <summary>
+    /// The work area (x,y,width,height in physical pixels) an automated run stays in, from BIBLE_PLANNER_TEST_AREA.
+    /// </summary>
+    public RectInt32? TestArea { get; } = ReadTestArea();
+
+    /// <summary>The app was opened again: brings the window back, once more after one that was closing.</summary>
+    public void ShowAgain()
+    {
+        if (_isClosing)
+        {
+            _isWantedAgain = true;
+            return;
+        }
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+        Present();
+    }
+
+    // An automated run must not take the focus from what the person is doing.
+    public void Present()
+    {
+        if (TestArea is null) Activate();
+        else AppWindow.Show(activateWindow: false);
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        // AppWindow counts physical pixels, so a scaled display needs more of them.
+        var scale = Root.XamlRoot.RasterizationScale;
+        var area = TestArea ?? DisplayArea.GetFromWindowId(
+            AppWindow.Id,
+            DisplayAreaFallback.Nearest).WorkArea;
+        AppWindow.Resize(new SizeInt32(
+            Math.Min((int)(InitialSize.Width * scale), area.Width),
+            Math.Min((int)(InitialSize.Height * scale), area.Height)));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = (int)(MinimumSize.Width * scale);
+            presenter.PreferredMinimumHeight = (int)(MinimumSize.Height * scale);
+        }
+        await StartAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        StoppedPanel.Visibility = Visibility.Collapsed;
+        Loading.IsActive = true;
+        BridgeClient? bridge = null;
+        try
+        {
+            bridge = new BridgeClient(
+                BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), LogFile()),
+                action => DispatcherQueue.TryEnqueue(() => action()));
+            _bridge = bridge;
+            bridge.Stopped += async exception =>
+            {
+                Debug.WriteLine(exception);
+                await ShowStoppedAsync(bridge);
+            };
+            bridge.Failed += message => Debug.WriteLine($"The bridge refused a request: {message}");
+            await bridge.StartAsync().WaitAsync(StartTimeout);
+            // Without either of its two screens there is nothing to show.
+            void OnOpenFailed(string message) => _ = ShowStoppedAsync(bridge);
+            var plan = PlanPage.Connect(SendToPlanAsync);
+            var (hasTexts, isPlanLoaded) = (false, false);
+            // The shared code ignores a tap on a plan it is still loading, and the page draws nothing without its texts.
+            void ShowWhenReady()
+            {
+                if (!hasTexts || !isPlanLoaded) return;
+                Loading.IsActive = false;
+                Navigation.Visibility = Visibility.Visible;
+            }
+            await bridge.OpenAsync<AppState>("app", state =>
+            {
+                ApplyAppState(state);
+                hasTexts = true;
+                ShowWhenReady();
+            }, OnOpenFailed);
+            _planScreen = await bridge.OpenAsync<ReadingPlanState>("readingPlan", state =>
+            {
+                plan.Update(state);
+                isPlanLoaded = state.Loaded is not null;
+                ShowWhenReady();
+            }, OnOpenFailed);
+            await UpdateForegroundAsync();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine(exception);
+            await ShowStoppedAsync(bridge);
+        }
+    }
+
+    private Task SendToPlanAsync(object screenEvent) => _planScreen?.SendAsync(screenEvent) ?? Task.CompletedTask;
+
+    private void ApplyAppState(AppState state)
+    {
+        Root.RequestedTheme = state.Theme switch
+        {
+            AppTheme.LIGHT => ElementTheme.Light,
+            AppTheme.DARK => ElementTheme.Dark,
+            _ => ElementTheme.Default,
+        };
+        // The caption buttons are the system's, which follow Windows' theme unless told the app's.
+        AppWindow.TitleBar.PreferredTheme = state.Theme switch
+        {
+            AppTheme.LIGHT => TitleBarTheme.Light,
+            AppTheme.DARK => TitleBarTheme.Dark,
+            _ => TitleBarTheme.UseDefaultAppMode,
+        };
+        // Reading the texts again takes parsing every file, which a change of theme alone doesn't need.
+        if (state.Locale != _strings.Culture.Name)
+        {
+            _strings = new AppStrings(state.Locale);
+            ApplyStrings();
+        }
+        PlanPage.ApplyTexts(new PlanTexts(_strings, state.BookNames));
+    }
+
+    private void ApplyStrings()
+    {
+        PlansItem.Content = _strings.Get("main_plans");
+        StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
+        StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
+        RetryButton.Content = _strings.Get("windows_try_again");
+        AutomationProperties.SetName(Loading, _strings.Get("windows_loading"));
+    }
+
+    private async Task ShowStoppedAsync(BridgeClient? bridge)
+    {
+        // A failed start may be told twice, by the exception and by the end of the process.
+        if (_isClosing || bridge != _bridge) return;
+        _bridge = null;
+        _planScreen = null;
+        _isForeground = null;
+        // Not before the old process is gone: two of them would write to the same files.
+        RetryButton.IsEnabled = false;
+        Loading.IsActive = false;
+        Navigation.Visibility = Visibility.Collapsed;
+        StoppedPanel.Visibility = Visibility.Visible;
+        if (bridge is not null) await bridge.DisposeAsync();
+        RetryButton.IsEnabled = true;
+    }
+
+    private async void OnRetry(object sender, RoutedEventArgs e) => await StartAsync();
+
+    // Behind another window the app is still on screen, so only a minimized one goes to the background.
+    private async void OnWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (args.DidPresenterChange || args.DidSizeChange || args.DidVisibilityChange) await UpdateForegroundAsync();
+    }
+
+    private async Task UpdateForegroundAsync()
+    {
+        var isForeground = AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+        if (_bridge is not { } bridge || _planScreen is null || isForeground == _isForeground) return;
+        _isForeground = isForeground;
+        await bridge.SetForegroundAsync(isForeground);
+    }
+
+    private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_isClosing || _bridge is not { } bridge) return;
+        _isClosing = true;
+        // The window goes at once, and the app after it, once the shared code saved what was on screen.
+        args.Cancel = true;
+        sender.Hide();
+        await bridge.DisposeAsync();
+        if (!_isWantedAgain)
+        {
+            Close();
+            return;
+        }
+        (_isWantedAgain, _isClosing) = (false, false);
+        (_bridge, _planScreen, _isForeground) = (null, null, null);
+        Navigation.Visibility = Visibility.Collapsed;
+        Present();
+        await StartAsync();
+    }
+
+    // Until the shared code tells the app's language, which follows the device's too until the person picks one.
+    private static string DeviceLocale() => CultureInfo.CurrentUICulture switch
+    {
+        { Name: "pt-BR" } => "pt-BR",
+        { TwoLetterISOLanguageName: "es" } => "es",
+        _ => "en",
+    };
+
+    private static string LogFile() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "com.quare.bibleplanner",
+        "Logs",
+        "bridge.log");
+
+    private static RectInt32? ReadTestArea()
+    {
+        var parts = Environment.GetEnvironmentVariable("BIBLE_PLANNER_TEST_AREA")?.Split(',');
+        return parts is { Length: 4 }
+            ? new RectInt32(int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture),
+                int.Parse(parts[2], CultureInfo.InvariantCulture), int.Parse(parts[3], CultureInfo.InvariantCulture))
+            : null;
+    }
+}

@@ -9,7 +9,7 @@ Kotlin Multiplatform; only the drawing changes.
 | Android | Jetpack Compose with Material 3 Expressive, Navigation 3 |
 | iOS, iPadOS and macOS | SwiftUI, one XcodeGen project with an iOS and a macOS target |
 | Web | Vite, React, TypeScript, Tailwind and shadcn/ui over a JS library built from `:shared` |
-| Windows (planned) | WinUI 3 in C#, over the shared Kotlin running in a local JVM process |
+| Windows (in progress) | WinUI 3 in C#, over the shared Kotlin running in a local JVM process |
 
 Linux has no app of its own, and Windows won't until [its app](#the-windows-app) ships: their users use the web app. Every UI adapts to foldables, dual screens, tablets and iPads. The visible
 UI may change wherever it makes the app follow the platform's guidelines (Material, the Human Interface Guidelines,
@@ -1595,7 +1595,7 @@ Every confirmation and outcome is tracked (see the `subscription_*` events in [a
 
 ### The Windows app
 
-Decided on 2026-12-25, not built yet: a WinUI 3 app in C# draws the screens, and the shared Kotlin (ViewModels, Room,
+Decided on 2026-12-25 and in progress (see [The Windows app](windows-app.md)): a WinUI 3 app in C# draws the screens, and the shared Kotlin (ViewModels, Room,
 DataStore, Supabase) runs in a JVM process the app starts and stops, on the same `jvm` target the unit tests use.
 
 The options left out:
