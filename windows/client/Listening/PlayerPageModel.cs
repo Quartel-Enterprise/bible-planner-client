@@ -119,8 +119,7 @@ public sealed class PlayerPageModel(Func<object, Task> send) : Observable
         ? Task.CompletedTask
         : send(ListeningEvents.SetWordHighlight(isOn));
 
-    public Task ActAsync() => send(
-        _state?.Session?.Status == ListeningStatus.NEXT_LOCKED ? ListeningEvents.Unlock : ListeningEvents.Solve);
+    public Task ActAsync() => send(ListeningEvents.ActOn(_state?.Session));
 
     public Task GoBackAsync() => _leave.LeaveAsync();
 

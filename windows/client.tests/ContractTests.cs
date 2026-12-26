@@ -800,6 +800,8 @@ public sealed class ContractTests
         var bodies = Enum.GetValues<ProLimitReason>().Select(reason => strings.Get(new ProLimitState(reason).TextNames.Body)).ToArray();
         Assert.Equal(bodies.Length, bodies.Distinct().Count());
         Assert.StartsWith("Free listening comes back tomorrow.", strings.Get(limit.TextNames.Body), StringComparison.Ordinal);
+        Assert.Equal("paywall_teaser_chapter_listening_limit_dismiss", limit.TextNames.Dismiss);
+        Assert.All(Enum.GetValues<ProLimitReason>(), reason => Assert.Equal("Not now", strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
     }
 
     [Fact]

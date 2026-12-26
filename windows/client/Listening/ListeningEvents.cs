@@ -15,6 +15,10 @@ public static class ListeningEvents
 
     public static readonly object Unlock = new { type = "unlock" };
 
+    /// <summary>What the button under the reason a chapter doesn't play does: unlocking the next one, or solving it.</summary>
+    public static object ActOn(ListeningSessionState? session) =>
+        session?.Status == ListeningStatus.NEXT_LOCKED ? Unlock : Solve;
+
     /// <summary>Stops listening.</summary>
     public static readonly object Close = new { type = "close" };
 

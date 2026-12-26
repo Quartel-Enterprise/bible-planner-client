@@ -26,6 +26,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private double? _target;
     // The text goes along with the voice, unless the person went elsewhere in it.
     private bool _isFollowingVoice = true;
+    // A scroll still on its way, which the voice must not pull back from: where it ends says whether to follow.
+    private bool _isScrolling;
 
     public ReaderPage(Func<object, Task> send, Func<object, Task> sendListening, AppTexts texts)
     {
@@ -44,6 +46,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         };
         Listening.PropertyChanged += (_, change) =>
         {
+            // The next chapter listened to is followed again, as on the other apps.
+            if (change.PropertyName == nameof(Listening.IsListening) && !Listening.IsListening) _isFollowingVoice = true;
             if (change.PropertyName == nameof(Listening.Verse)) FollowVoice();
         };
         // Covered by another page it has no place to scroll to, and the voice went on.
@@ -141,7 +145,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.
     private void FollowVoice()
     {
-        if (Listening.Verse is { } verse && _isFollowingVoice && Model.Focus is null
+        if (Listening.Verse is { } verse && _isFollowingVoice && !_isScrolling && Model.Focus is null
             && Visibility == Visibility.Visible && Scroller.ViewportHeight > 0
             && !IsInView(verse, bottomMargin: Scroller.ViewportHeight / 4))
         {
@@ -157,7 +161,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     /// <param name="bottomMargin">How much of the end of the window doesn't count.</param>
     private bool IsInView(VerseModel verse, double bottomMargin = 0)
     {
-        if (Find(ChapterList, verse) is not { } element || TopOf(verse) is not { } top) return false;
+        if (Find(ChapterList, verse) is not { } element) return false;
+        // From the element found, without looking for it in the whole text again.
+        var top = element.TransformToVisual(Column).TransformPoint(new Point(0, 0)).Y;
         var bottom = Offset + Scroller.ViewportHeight - bottomMargin;
         // One taller than the window is in view with any part of it.
         return top < bottom && top + element.ActualHeight > Offset
@@ -271,6 +277,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private void OnViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
         _target = null;
+        _isScrolling = e.IsIntermediate;
         Follow();
         if (e.IsIntermediate || Listening.Verse is not { } verse) return;
         _isFollowingVoice = IsInView(verse);

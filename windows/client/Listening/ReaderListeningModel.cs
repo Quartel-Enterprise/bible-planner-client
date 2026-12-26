@@ -10,12 +10,16 @@ public sealed class ReaderListeningModel(ReaderPageModel reader, Func<object, Ta
     private AppTexts? _texts;
     private VerseModel? _verse;
     private bool _isAvailable;
+    private bool _isListening;
     private string _listenText = "";
     private string _backText = "";
     private string _finished = "";
     private string _finishedHint = "";
 
     public bool IsAvailable { get => _isAvailable; private set => Set(ref _isAvailable, value); }
+
+    /// <summary>Whether a chapter is being listened to, in this text or not.</summary>
+    public bool IsListening { get => _isListening; private set => Set(ref _isListening, value); }
 
     /// <summary>What the button does for the chapter in view.</summary>
     public string ListenText { get => _listenText; private set => Set(ref _listenText, value); }
@@ -51,6 +55,7 @@ public sealed class ReaderListeningModel(ReaderPageModel reader, Func<object, Ta
         var session = state.Session;
         var shown = reader.ShownChapter;
         IsAvailable = state.IsAvailable;
+        IsListening = session is not null;
         ListenText = texts.Strings.Get(
             session is not null && shown == new ChapterLinkState(session.BookId, session.ChapterNumber)
                 ? "read_listening_open_player"

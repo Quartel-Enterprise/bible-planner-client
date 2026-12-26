@@ -13,8 +13,6 @@ public sealed partial class MiniPlayerBar : UserControl
 
     public MiniPlayerModel Model { get; } = new();
 
-    public static string PlayGlyph(bool isPlaying) => isPlaying ? "\uE769" : "\uE768";
-
     public void ApplyTexts(AppTexts texts)
     {
         ToolTipService.SetToolTip(OpenButton, texts.Strings.Get("read_listening_open_player"));

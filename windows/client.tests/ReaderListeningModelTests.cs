@@ -99,6 +99,17 @@ public sealed class ReaderListeningModelTests
     }
 
     [Fact]
+    public void Says_whether_a_chapter_is_being_listened_to_even_out_of_this_text()
+    {
+        _model.Update(Listening with { Session = Session with { ChapterNumber = 3 } });
+        Assert.Equal((true, null), (_model.IsListening, _model.Verse));
+
+        _model.Update(Listening with { Session = null });
+
+        Assert.False(_model.IsListening);
+    }
+
+    [Fact]
     public void Marks_the_verse_again_after_the_text_changed()
     {
         _model.Update(Listening);

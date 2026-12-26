@@ -7,7 +7,9 @@ public static class Visible
 {
     public static Visibility When(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-    public static Visibility WithText(string? text) => When(!string.IsNullOrEmpty(text));
+    public static Visibility WithText(string? text) => When(HasText(text));
+
+    public static bool HasText(string? text) => !string.IsNullOrEmpty(text);
 
     public static Visibility With(object? value) => When(value is not null);
 
@@ -24,6 +26,9 @@ public static class Visible
     public static string ReadGlyph(bool isRead) => isRead ? "\uE930" : "\uE73E";
 
     public static string HeartGlyph(bool isFavorite) => isFavorite ? "\uEB52" : "\uEB51";
+
+    /// <summary>Pause while a voice reads, play while it doesn't.</summary>
+    public static string PlayGlyph(bool isPlaying) => isPlaying ? "\uE769" : "\uE768";
 
     /// <summary>Every line when expanded, or the first few.</summary>
     public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;

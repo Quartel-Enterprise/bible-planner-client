@@ -3,8 +3,7 @@
     x:Class="BiblePlanner.App.Listening.MiniPlayerBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:app="using:BiblePlanner.App"
-    xmlns:local="using:BiblePlanner.App.Listening">
+    xmlns:app="using:BiblePlanner.App">
     <Grid
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         BorderThickness="0,1,0,0"
@@ -64,7 +63,7 @@
                 Style="{StaticResource AccentButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind Model.PlayText, Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.CanPlay), Mode=OneWay}">
-                <FontIcon FontSize="16" Glyph="{x:Bind local:MiniPlayerBar.PlayGlyph(Model.IsPlaying), Mode=OneWay}" />
+                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.PlayGlyph(Model.IsPlaying), Mode=OneWay}" />
             </Button>
             <Button
                 x:Name="NextButton"

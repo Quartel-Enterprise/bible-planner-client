@@ -17,6 +17,9 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     // Dragging tells every point it goes through, and only where it stops is worth playing from.
     private readonly DispatcherTimer _seek = new() { Interval = SeekDelay };
     private bool _isDrawing;
+    // While the slider is held, a pause in the drag is not where it stops.
+    private bool _isHeld;
+    private bool _isSeekPending;
     private AppTexts _texts;
 
     public PlayerPage(Func<object, Task> send, AppTexts texts)
@@ -47,13 +50,15 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
             }
         };
         AutomationProperties.SetLabeledBy(ProgressSlider, VerseLabel);
+        // The slider handles the pointer itself, so these listen to what it handled too.
+        ProgressSlider.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => _isHeld = true), true);
+        ProgressSlider.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnProgressReleased), true);
+        ProgressSlider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(OnProgressReleased), true);
         _seek.Tick += OnSeek;
         Loaded += (_, _) => PlayButton.Focus(FocusState.Programmatic);
     }
 
     public PlayerPageModel Model { get; }
-
-    public static bool HasText(string text) => text != "";
 
     public void ApplyTexts(AppTexts texts)
     {
@@ -104,7 +109,7 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     private void DrawProgress()
     {
         // Not from under the hand of whoever is moving it.
-        if (_seek.IsEnabled) return;
+        if (_seek.IsEnabled || _isHeld || _isSeekPending) return;
         _isDrawing = true;
         ProgressSlider.Value = Model.Progress;
         _isDrawing = false;
@@ -113,6 +118,16 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     private void OnProgressChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isDrawing) return;
+        _isSeekPending = true;
+        _seek.Stop();
+        _seek.Start();
+    }
+
+    private void OnProgressReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isHeld) return;
+        _isHeld = false;
+        if (!_isSeekPending) return;
         _seek.Stop();
         _seek.Start();
     }
@@ -129,6 +144,9 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     private async void OnSeek(object? sender, object e)
     {
         _seek.Stop();
+        // Once it is let go, which starts the wait again.
+        if (_isHeld) return;
+        _isSeekPending = false;
         await Model.SeekAsync(ProgressSlider.Value);
     }
 

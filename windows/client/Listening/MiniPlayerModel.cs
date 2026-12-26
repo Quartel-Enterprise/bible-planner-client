@@ -70,8 +70,7 @@ public sealed class MiniPlayerModel : Observable
 
     public Task NextVerseAsync() => _send(ListeningEvents.NextVerse);
 
-    public Task ActAsync() => _send(
-        _state.Session?.Status == ListeningStatus.NEXT_LOCKED ? ListeningEvents.Unlock : ListeningEvents.Solve);
+    public Task ActAsync() => _send(ListeningEvents.ActOn(_state.Session));
 
     public Task CloseAsync() => _send(ListeningEvents.Close);
 

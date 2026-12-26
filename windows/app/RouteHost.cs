@@ -676,7 +676,7 @@ public sealed class RouteHost(
                     strings.Get(limit.TextNames.Title),
                     strings.Get(limit.TextNames.Body),
                     confirm: null,
-                    strings.Get("paywall_teaser_chapter_study_limit_dismiss"),
+                    strings.Get(limit.TextNames.Dismiss),
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;

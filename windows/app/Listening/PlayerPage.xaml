@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
-    xmlns:local="using:BiblePlanner.App.Listening"
     xmlns:reader="using:BiblePlanner.App.Reader">
     <ScrollViewer>
         <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
@@ -107,7 +106,7 @@
                         Width="48"
                         Height="48"
                         Click="OnPreviousChapterClick"
-                        IsEnabled="{x:Bind local:PlayerPage.HasText(Model.Previous), Mode=OneWay}"
+                        IsEnabled="{x:Bind app:Visible.HasText(Model.Previous), Mode=OneWay}"
                         Style="{StaticResource RowButtonStyle}">
                         <FontIcon FontSize="20" Glyph="&#xE892;" />
                     </Button>
@@ -130,7 +129,7 @@
                         IsEnabled="{x:Bind Model.CanPlay, Mode=OneWay}"
                         Style="{StaticResource AccentButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind Model.PlayText, Mode=OneWay}">
-                        <FontIcon FontSize="24" Glyph="{x:Bind local:MiniPlayerBar.PlayGlyph(Model.IsPlaying), Mode=OneWay}" />
+                        <FontIcon FontSize="24" Glyph="{x:Bind app:Visible.PlayGlyph(Model.IsPlaying), Mode=OneWay}" />
                     </Button>
                     <Button
                         x:Name="NextVerseButton"
@@ -146,7 +145,7 @@
                         Width="48"
                         Height="48"
                         Click="OnNextChapterClick"
-                        IsEnabled="{x:Bind local:PlayerPage.HasText(Model.Next), Mode=OneWay}"
+                        IsEnabled="{x:Bind app:Visible.HasText(Model.Next), Mode=OneWay}"
                         Style="{StaticResource RowButtonStyle}">
                         <FontIcon FontSize="20" Glyph="&#xE893;" />
                     </Button>
