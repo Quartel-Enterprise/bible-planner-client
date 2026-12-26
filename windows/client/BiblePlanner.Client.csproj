@@ -47,6 +47,18 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_version/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>delete_version/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/verse_selection/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>verse_selection/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/verse_note/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>verse_note/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/share_verse/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>share_verse/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/annotations/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>annotations/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>day/%(Folder)</LogicalName>
     </EmbeddedResource>

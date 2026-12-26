@@ -8,4 +8,5 @@ internal data class ReaderSettingsState(
     val fontSize: Float,
     val font: ReaderFont,
     val isVerticalReadingEnabled: Boolean,
+    val isNoteIconEnabled: Boolean,
 )

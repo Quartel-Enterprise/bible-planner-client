@@ -13,6 +13,9 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 
 // Why: the routes the Windows app draws. Each one crosses by its name.
 internal enum class RouteKind {
@@ -22,6 +25,9 @@ internal enum class RouteKind {
     Reader,
     BibleVersions,
     ReaderAppearance,
+    VerseSelection,
+    VerseNote,
+    ShareVerse,
     DeleteVersion,
     PendingBibleUpdates,
     DeleteNotes,
@@ -37,6 +43,9 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is ReadNavRoute -> RouteKind.Reader
     is BibleVersionSelectorRoute -> RouteKind.BibleVersions
     is ReaderAppearanceNavRoute -> RouteKind.ReaderAppearance
+    is VerseSelectionNavRoute -> RouteKind.VerseSelection
+    is VerseNoteNavRoute -> RouteKind.VerseNote
+    is ShareVerseNavRoute -> RouteKind.ShareVerse
     is DeleteVersionNavRoute -> RouteKind.DeleteVersion
     is PendingBibleUpdatesNavRoute -> RouteKind.PendingBibleUpdates
     is DeleteNotesRoute -> RouteKind.DeleteNotes

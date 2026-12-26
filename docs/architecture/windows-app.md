@@ -24,7 +24,10 @@ does, which for a variable font may be the name of one of its weights: any other
 Put what has a `MaxWidth` in a `Grid` inside a `ScrollViewer`, never right in it, or it is placed off center and cut.
 
 A model updates the rows it already has instead of making new ones, so a marked day keeps the scroll position and the
-focus. In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
+focus. A `Hyperlink` in a template takes no event, name or `x:Bind` of its own: the page fails to load. `ReaderPage` sets them once the
+text around it loads.
+
+In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
 
 Only one copy of the app runs per data folder, since two would write to the same database: opening it again brings the
@@ -79,7 +82,7 @@ up to 15 seconds more. `BridgeProcess` gives up on it only after all of these.
 
 The back stack is the shared `AppBackStack`, as on the web. The `navigation` screen sends its entries, each with an id and
 a kind (`RouteKind`), and `RouteHost` in the app opens the screen of what joins it and closes what leaves: pages over the
-main screen, and a dialog or menu (`IRouteOverlay`) over them. A page another one covers stays open, so going back finds its
+main screen, what stands beside the last one (the selected verses beside the reader), and a dialog or menu (`IRouteOverlay`) over them. A page another one covers stays open, so going back finds its
 place. A dialog's answer goes to its ViewModel, and the dialog closes when its entry
 leaves the stack, never by itself.
 
@@ -120,5 +123,6 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so a day has no study card and no chat, a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
-reader has no verse selection, highlights, notes, study, audio or reading ruler. The app follows the theme but not the
+reader has no study, audio or reading ruler. The selected verses have no custom color picker and no sharing as an image, the
+colors that need Pro are left out for a free user, a note written by hand only shows its text, and there is no list of annotations. The app follows the theme but not the
 app's medium and high contrast settings; Windows' own contrast themes work.

@@ -3,3 +3,4 @@
 {"type":"selectFont","font":"NUNITO"}
 {"type":"setVerticalReading","isEnabled":true}
 {"type":"dismiss"}
+{"type":"setNoteIcon","isEnabled":true}

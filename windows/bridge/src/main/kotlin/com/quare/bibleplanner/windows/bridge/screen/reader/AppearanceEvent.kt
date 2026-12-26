@@ -33,4 +33,10 @@ internal sealed interface AppearanceEvent {
     @Serializable
     @SerialName("dismiss")
     data object Dismiss : AppearanceEvent
+
+    @Serializable
+    @SerialName("setNoteIcon")
+    data class SetNoteIcon(
+        val isEnabled: Boolean,
+    ) : AppearanceEvent
 }

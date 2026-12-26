@@ -8,6 +8,7 @@ using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
 using BiblePlanner.Client.Search;
+using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Xunit;
 
@@ -206,8 +207,15 @@ public sealed class ContractTests
         Assert.Equal(("GEN", 2, true, "NVI"), (reader.BookId, reader.ChapterNumber, reader.IsChapterRead, reader.VersionAbbreviation));
         Assert.Equal((new ChapterLinkState("GEN", 1), new ChapterLinkState("GEN", 3)), (reader.Previous, reader.Next));
         var chapter = Assert.Single(reader.Chapters);
-        Assert.Equal([new VerseState(4, "A heading", "A verse"), new VerseState(5, null, "Another verse")], chapter.Verses);
-        Assert.Equal(new ReaderSettingsState(17.5, ReaderFont.LORA, true), reader.Settings);
+        var yellow = new HighlightColorState("yellow", null, null, null);
+        var custom = new HighlightColorState("c:200:60", 200, 80, 60);
+        var (first, second) = (chapter.Verses[0], chapter.Verses[1]);
+        Assert.Equal((4, "A heading", "A verse"), (first.Number, first.Heading, first.Text));
+        Assert.Equal((true, yellow, NoteIcon.Text), (first.IsSelected, first.Highlight, first.NoteIcon));
+        Assert.Equal((5, null, false), (second.Number, second.Heading, second.IsSelected));
+        Assert.Equal(new HighlightRangeState(0, 7, custom), Assert.Single(second.HighlightRanges));
+        Assert.Equal(new PhraseSpanState(8, 13), second.SelectedPhrase);
+        Assert.Equal(new ReaderSettingsState(17.5, ReaderFont.LORA, true, true), reader.Settings);
         Assert.Equal((false, true), (reader.IsLoadingPreviousChapter, reader.IsLoadingNextChapter));
         Assert.Equal([4, 5], reader.Focus!.VerseNumbers);
         var missing = Read<ReaderState>("reader-missing-state.json");
@@ -263,14 +271,20 @@ public sealed class ContractTests
             ReaderEvents.ShowChapter("GEN", 2),
             ReaderEvents.ReachStart,
             ReaderEvents.ReachEnd,
-            ReaderEvents.FinishFocus);
+            ReaderEvents.FinishFocus,
+            ReaderEvents.ClickVerse("GEN", 2, 4),
+            ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3)),
+            ReaderEvents.HoldWord("GEN", 2, new WordPosition(4, 3)),
+            ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
+            ReaderEvents.OpenNote("GEN", 2, 4));
         AssertWrites(
             "reader-appearance-events.jsonl",
             AppearanceEvents.ChangeFontSize(18.5),
             AppearanceEvents.CommitFontSize(18.5),
             AppearanceEvents.SelectFont(ReaderFont.NUNITO),
             AppearanceEvents.SetVerticalReading(true),
-            AppearanceEvents.Dismiss);
+            AppearanceEvents.Dismiss,
+            AppearanceEvents.SetNoteIcon(true));
     }
 
     [Fact]
@@ -298,6 +312,46 @@ public sealed class ContractTests
             PendingUpdatesEvents.Toggle("NVI"),
             PendingUpdatesEvents.Update,
             PendingUpdatesEvents.Dismiss);
+    }
+
+    [Fact]
+    public void Reads_the_selected_verses_the_bridge_writes()
+    {
+        var selection = Read<VerseSelectionState>("verse-selection-state.json");
+
+        Assert.Equal(("GEN", 2, "4-5", 2), (selection.BookId, selection.ChapterNumber, selection.VerseNumbers, selection.VerseCount));
+        Assert.Equal(new HighlightColorState("yellow", null, null, null), Assert.Single(selection.Presets));
+        Assert.Equal(new HighlightColorState("c:200:60", 200, 80, 60), Assert.Single(selection.CustomColors));
+        Assert.Equal(("yellow", true, true, "A phrase"), (selection.ActiveColorKey, selection.IsSaved, selection.HasNote, selection.PhraseQuote));
+        Assert.Equal([new VerseSelectionAction("copy", "A verse")], ReadLines<VerseSelectionAction>("verse-selection-actions.jsonl"));
+        Assert.Equal(
+            new VerseNoteState("GEN", 2, "4-5", "A verse", true, "A note", true, true, false),
+            Read<VerseNoteState>("verse-note-state.json"));
+        Assert.Equal(new ShareVerseState(true), Read<ShareVerseState>("share-verse-state.json"));
+        Assert.Equal([new ShareVerseAction("shareText", "A verse")], ReadLines<ShareVerseAction>("share-verse-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Writes_the_events_of_the_selected_verses_the_bridge_reads()
+    {
+        AssertWrites(
+            "verse-selection-events.jsonl",
+            VerseSelectionEvents.Close,
+            VerseSelectionEvents.SelectWholeVerses,
+            VerseSelectionEvents.Highlight("yellow"),
+            VerseSelectionEvents.ToggleSaved,
+            VerseSelectionEvents.OpenNote,
+            VerseSelectionEvents.Share,
+            VerseSelectionEvents.Copy);
+        AssertWrites(
+            "verse-note-events.jsonl",
+            VerseNoteEvents.ChangeText("A note"),
+            VerseNoteEvents.Save,
+            VerseNoteEvents.Delete,
+            VerseNoteEvents.ConfirmDelete,
+            VerseNoteEvents.CancelDelete,
+            VerseNoteEvents.Dismiss);
+        AssertWrites("share-verse-events.jsonl", ShareVerseEvents.ShareText, ShareVerseEvents.Dismiss);
     }
 
     [Fact]

@@ -1,0 +1,6 @@
+{"type":"changeText","text":"A note"}
+{"type":"save"}
+{"type":"delete"}
+{"type":"confirmDelete"}
+{"type":"cancelDelete"}
+{"type":"dismiss"}

@@ -19,6 +19,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
     private readonly Slider _size;
     private readonly ComboBox _fonts;
     private readonly ToggleSwitch _vertical;
+    private readonly ToggleSwitch _noteIcon;
     private readonly DispatcherTimer _commit = new() { Interval = CommitDelay };
     private readonly LeaveOnce _dismiss;
     private FrameworkElement? _anchor;
@@ -35,13 +36,8 @@ public sealed partial class AppearanceMenu : IRouteOverlay
             Header = strings.Get("reader_appearance_font"),
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        _vertical = new ToggleSwitch
-        {
-            Header = strings.Get("reader_appearance_vertical_reading"),
-            OnContent = "",
-            OffContent = "",
-        };
-        AutomationProperties.SetHelpText(_vertical, strings.Get("reader_appearance_vertical_reading_description"));
+        _vertical = CreateSwitch("reader_appearance_vertical_reading");
+        _noteIcon = CreateSwitch("reader_appearance_note_icon");
         _flyout = new Flyout
         {
             Content = new StackPanel
@@ -52,20 +48,8 @@ public sealed partial class AppearanceMenu : IRouteOverlay
                 {
                     _size,
                     _fonts,
-                    new StackPanel
-                    {
-                        Children =
-                        {
-                            _vertical,
-                            new TextBlock
-                            {
-                                Text = strings.Get("reader_appearance_vertical_reading_description"),
-                                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-                                Opacity = 0.7,
-                                TextWrapping = TextWrapping.Wrap,
-                            },
-                        },
-                    },
+                    Describe(_vertical, "reader_appearance_vertical_reading_description"),
+                    Describe(_noteIcon, "reader_appearance_note_icon_description"),
                 },
             },
         };
@@ -86,6 +70,10 @@ public sealed partial class AppearanceMenu : IRouteOverlay
         _vertical.Toggled += async (_, _) =>
         {
             if (!_isUpdating) await _send(AppearanceEvents.SetVerticalReading(_vertical.IsOn));
+        };
+        _noteIcon.Toggled += async (_, _) =>
+        {
+            if (!_isUpdating) await _send(AppearanceEvents.SetNoteIcon(_noteIcon.IsOn));
         };
         _commit.Tick += async (_, _) => await CommitSizeAsync();
         _flyout.Closed += async (_, _) =>
@@ -137,10 +125,34 @@ public sealed partial class AppearanceMenu : IRouteOverlay
         _fonts.SelectedItem = _fonts.Items.FirstOrDefault(item => ((ComboBoxItem)item).Tag is ReaderFont font
                                                                   && font == state.Settings.Font);
         _vertical.IsOn = state.Settings.IsVerticalReadingEnabled;
+        _noteIcon.IsOn = state.Settings.IsNoteIconEnabled;
         _isUpdating = false;
         if (_anchor is not { } anchor) return;
         _anchor = null;
         _flyout.ShowAt(anchor);
+    }
+
+    private ToggleSwitch CreateSwitch(string header) =>
+        new() { Header = _strings.Get(header), OnContent = "", OffContent = "" };
+
+    private StackPanel Describe(ToggleSwitch toggle, string name)
+    {
+        var description = _strings.Get(name);
+        AutomationProperties.SetHelpText(toggle, description);
+        return new StackPanel
+        {
+            Children =
+            {
+                toggle,
+                new TextBlock
+                {
+                    Text = description,
+                    Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+                    Opacity = 0.7,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            },
+        };
     }
 
     private Task CommitSizeAsync()

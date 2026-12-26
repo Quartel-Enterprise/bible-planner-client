@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadStatus
 import kotlinx.serialization.json.Json
@@ -36,11 +37,40 @@ internal class ReaderStateTest {
                             number = 4,
                             heading = "A heading",
                             text = "A verse",
+                            isSelected = true,
+                            highlight = HighlightColorState(
+                                key = "yellow",
+                                hue = null,
+                                saturation = null,
+                                lightness = null,
+                            ),
+                            highlightRanges = emptyList(),
+                            selectedPhrase = null,
+                            noteIcon = NoteIcon.Text,
                         ),
                         VerseState(
                             number = 5,
                             heading = null,
                             text = "Another verse",
+                            isSelected = false,
+                            highlight = null,
+                            highlightRanges = listOf(
+                                HighlightRangeState(
+                                    start = 0,
+                                    end = 7,
+                                    color = HighlightColorState(
+                                        key = "c:200:60",
+                                        hue = 200,
+                                        saturation = 80,
+                                        lightness = 60,
+                                    ),
+                                ),
+                            ),
+                            selectedPhrase = PhraseSpanState(
+                                start = 8,
+                                end = 13,
+                            ),
+                            noteIcon = NoteIcon.None,
                         ),
                     ),
                 ),
@@ -50,6 +80,7 @@ internal class ReaderStateTest {
                 fontSize = 17.5f,
                 font = ReaderFont.LORA,
                 isVerticalReadingEnabled = true,
+                isNoteIconEnabled = true,
             ),
             isLoadingPreviousChapter = false,
             isLoadingNextChapter = true,
@@ -92,6 +123,7 @@ internal class ReaderStateTest {
                 fontSize = 14f,
                 font = ReaderFont.SYSTEM,
                 isVerticalReadingEnabled = false,
+                isNoteIconEnabled = false,
             ),
             isLoadingPreviousChapter = false,
             isLoadingNextChapter = false,

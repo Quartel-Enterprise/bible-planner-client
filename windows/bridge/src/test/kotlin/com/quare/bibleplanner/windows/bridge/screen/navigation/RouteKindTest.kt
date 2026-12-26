@@ -16,6 +16,9 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -40,6 +43,21 @@ internal class RouteKindTest {
             ),
             BibleVersionSelectorRoute,
             ReaderAppearanceNavRoute,
+            VerseSelectionNavRoute,
+            VerseNoteNavRoute(
+                bibleVersionId = "NVI",
+                bookId = "GEN",
+                chapterNumber = 1,
+                verseNumbers = listOf(1),
+                noteId = null,
+                phraseQuote = null,
+            ),
+            ShareVerseNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                verseNumbers = listOf(1),
+                phraseQuote = null,
+            ),
             DeleteVersionNavRoute(versionId = "NVI"),
             PendingBibleUpdatesNavRoute,
             DeleteNotesRoute(
@@ -67,6 +85,9 @@ internal class RouteKindTest {
                 RouteKind.Reader,
                 RouteKind.BibleVersions,
                 RouteKind.ReaderAppearance,
+                RouteKind.VerseSelection,
+                RouteKind.VerseNote,
+                RouteKind.ShareVerse,
                 RouteKind.DeleteVersion,
                 RouteKind.PendingBibleUpdates,
                 RouteKind.DeleteNotes,

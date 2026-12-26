@@ -1,0 +1,188 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using BiblePlanner.Client.Reader;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.Foundation;
+
+namespace BiblePlanner.App.Reader;
+
+// The selection: a click takes a verse, a double click a word, and a drag a phrase, which the shared code decides on.
+public sealed partial class ReaderPage
+{
+    private const double PanelBesideWidth = 900;
+    private const double PanelWidth = 340;
+    private const double PanelHeightShare = 0.5;
+    // How far the mouse goes before a press is a drag.
+    private const double DragDistance = 6;
+
+    private static readonly TimeSpan DoubleClickTime = TimeSpan.FromMilliseconds(GetDoubleClickTime());
+    private readonly DispatcherTimer _placement = new();
+    private FrameworkElement? _panel;
+    private Press? _press;
+    private Tap? _tap;
+    private bool _hasDragged;
+
+    /// <summary>What stands beside the text, or null for nothing.</summary>
+    public void ShowPanel(FrameworkElement? panel)
+    {
+        _panel = panel;
+        PlacePanel();
+    }
+
+    public static string NoteGlyph(NoteIcon icon) => icon == NoteIcon.Handwritten ? "\uED63" : "\uE70B";
+
+    private void PlacePanel()
+    {
+        _placement.Stop();
+        // It moves the text from under the mouse that is choosing a phrase, which places it once it ends.
+        if (_press?.IsDragging == true) return;
+        // Or that may be about to click again: a double click has to land on the same word, and never on the panel.
+        if (_tap is { } tap && DoubleClickTime - Stopwatch.GetElapsedTime(tap.Time) is { Ticks: > 0 } wait)
+        {
+            _placement.Interval = wait;
+            _placement.Start();
+            return;
+        }
+        var place = FindPlace();
+        var isBeside = ActualWidth >= PanelBesideWidth;
+        PanelHost.Child = _panel;
+        PanelHost.Visibility = Visible.With(_panel);
+        PanelHost.Width = isBeside ? PanelWidth : double.NaN;
+        PanelHost.MaxHeight = isBeside ? double.PositiveInfinity : Math.Max(ActualHeight * PanelHeightShare, 0);
+        Grid.SetRow(PanelHost, isBeside ? 1 : 2);
+        Grid.SetColumn(PanelHost, isBeside ? 1 : 0);
+        Grid.SetColumnSpan(PanelHost, isBeside ? 1 : 2);
+        // The text gets narrower beside it, and what was being read stays in place.
+        if (place is not null) KeepPlace(place);
+    }
+
+    private (ReaderChapterModel Chapter, WordPosition Position)? FindWord(RichTextBlock block, Point point)
+    {
+        if (block.Tag is not VerseModel verse || Model.ChapterOf(verse) is not { } chapter) return null;
+        var offset = VerseInk.OffsetAt(block, point);
+        // Over its number, which selects the verse by itself.
+        return offset < 0 ? null : (chapter, new WordPosition(verse.Number, offset));
+    }
+
+    private async void OnVerseTapped(object sender, TappedRoutedEventArgs e)
+    {
+        // The end of a drag, which already chose its phrase.
+        if (_hasDragged) return;
+        var block = (RichTextBlock)sender;
+        if (FindWord(block, e.GetPosition(block)) is not var (chapter, position)) return;
+        _tap = new Tap(chapter, position, Stopwatch.GetTimestamp());
+        await Model.ClickWordAsync(chapter, position);
+    }
+
+    // On the word of the first click, wherever the text went meanwhile.
+    private async void OnVerseDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (_hasDragged || _tap is not { } tap) return;
+        _tap = null;
+        await Model.HoldWordAsync(tap.Chapter, tap.Position);
+        PlacePanel();
+    }
+
+    private void OnVerseLoaded(object sender, RoutedEventArgs e)
+    {
+        var block = (RichTextBlock)sender;
+        // Once: it may enter the window again with what is set here still on it.
+        block.Loaded -= OnVerseLoaded;
+        if (block.Tag is not VerseModel verse || VerseInk.NumberOf(block) is not { } number) return;
+        void ShowName() => AutomationProperties.SetName(number, verse.Name);
+        ShowName();
+        verse.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(verse.Name)) ShowName();
+        };
+        number.Click += async (_, _) =>
+        {
+            if (Model.ChapterOf(verse) is { } chapter) await Model.ClickVerseAsync(chapter, verse.Number);
+        };
+    }
+
+    private async void OnNoteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: VerseModel verse } && Model.ChapterOf(verse) is { } chapter)
+        {
+            await Model.OpenNoteAsync(chapter, verse);
+        }
+    }
+
+    private void OnVersePointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        _hasDragged = false;
+        var block = (RichTextBlock)sender;
+        // A finger scrolls the text instead.
+        if (e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse) return;
+        var point = e.GetCurrentPoint(block);
+        if (!point.Properties.IsLeftButtonPressed) return;
+        _press = FindWord(block, point.Position) is var (chapter, position)
+            ? new Press(chapter, position, e.GetCurrentPoint(this).Position)
+            : null;
+    }
+
+    private async void OnVersePointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_press is not { } press) return;
+        // Released where nothing said so.
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            EndPress();
+            return;
+        }
+        var block = (RichTextBlock)sender;
+        var point = e.GetCurrentPoint(this).Position;
+        if (!press.IsDragging)
+        {
+            if (Math.Abs(point.X - press.Point.X) + Math.Abs(point.Y - press.Point.Y) < DragDistance) return;
+            // So the mouse is followed over the other verses too.
+            if (!block.CapturePointer(e.Pointer)) return;
+            press.IsDragging = _hasDragged = true;
+        }
+        if (FindBlockAt(e.GetCurrentPoint(null).Position) is not { } target) return;
+        // A phrase stays in its chapter.
+        if (FindWord(target, e.GetCurrentPoint(target).Position) is not var (chapter, end) || chapter != press.Chapter) return;
+        if (end == press.End) return;
+        press.End = end;
+        await Model.DragPhraseAsync(chapter, press.Start, end);
+    }
+
+    private void OnVersePointerEnded(object sender, PointerRoutedEventArgs e)
+    {
+        var wasDragging = _press?.IsDragging == true;
+        EndPress();
+        if (wasDragging) ((RichTextBlock)sender).ReleasePointerCapture(e.Pointer);
+    }
+
+    private void EndPress()
+    {
+        var wasDragging = _press?.IsDragging == true;
+        _press = null;
+        if (wasDragging) PlacePanel();
+    }
+
+    private RichTextBlock? FindBlockAt(Point point) => VisualTreeHelper
+        .FindElementsInHostCoordinates(point, ChapterList)
+        .OfType<RichTextBlock>()
+        .FirstOrDefault(block => block.Tag is VerseModel);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDoubleClickTime();
+
+    /// <param name="Time">When, as Stopwatch counts.</param>
+    private sealed record Tap(ReaderChapterModel Chapter, WordPosition Position, long Time);
+
+    private sealed class Press(ReaderChapterModel chapter, WordPosition start, Point point)
+    {
+        public ReaderChapterModel Chapter { get; } = chapter;
+        public WordPosition Start { get; } = start;
+        public Point Point { get; } = point;
+        public WordPosition? End { get; set; }
+        public bool IsDragging { get; set; }
+    }
+}

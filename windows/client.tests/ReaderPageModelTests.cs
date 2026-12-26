@@ -1,4 +1,5 @@
 using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Xunit;
 
@@ -16,7 +17,7 @@ public sealed class ReaderPageModelTests
         ReaderContent.Loaded,
         Chapters: [Chapter(2)],
         MissingChapter: null,
-        new ReaderSettingsState(20, ReaderFont.LORA, IsVerticalReadingEnabled: false),
+        new ReaderSettingsState(20, ReaderFont.LORA, IsVerticalReadingEnabled: false, IsNoteIconEnabled: true),
         IsLoadingPreviousChapter: false,
         IsLoadingNextChapter: false,
         Focus: null);
@@ -73,7 +74,7 @@ public sealed class ReaderPageModelTests
     {
         _model.Update(Loaded);
 
-        _model.Update(Loaded with { Chapters = [Chapter(2) with { Verses = [new(1, null, "Another text")] }] });
+        _model.Update(Loaded with { Chapters = [Chapter(2) with { Verses = [Verse(1, null, "Another text")] }] });
 
         Assert.Equal("Another text", Assert.Single(_model.Chapters[0].Verses).Text);
     }
@@ -157,6 +158,54 @@ public sealed class ReaderPageModelTests
             _shared.Sent);
     }
 
+    [Fact]
+    public void Paints_the_highlights_without_drawing_the_text_again()
+    {
+        _model.Update(Loaded);
+        var verses = _model.Chapters[0].Verses;
+        var yellow = new HighlightColorState("yellow", null, null, null);
+        var custom = new HighlightColorState("c:120:50", 120, 100, 50);
+        var unknown = new HighlightColorState("later", null, null, null);
+
+        _model.Update(Loaded with
+        {
+            Chapters =
+            [
+                new("GEN", 2, false,
+                [
+                    Verse(1, "A heading", "A verse") with
+                    {
+                        IsSelected = true,
+                        Highlight = yellow,
+                        HighlightRanges = [new(2, 7, custom), new(0, 1, unknown)],
+                    },
+                    Verse(2, null, "Another verse") with { SelectedPhrase = new(0, 7) },
+                ]),
+            ],
+        });
+
+        Assert.Same(verses[0], _model.Chapters[0].Verses[0]);
+        var marks = verses[0].Marks;
+        Assert.Equal([(0, 7), (2, 7)], marks.Ranges.Select(range => (range.Start, range.End)));
+        Assert.Equal(new HighlightColor(0, 255, 0, 0.35), marks.Ranges[1].Color);
+        Assert.True(marks.IsSelected);
+        Assert.Equal("1, Selected", verses[0].Name);
+        Assert.Equal(new PhraseSpanState(0, 7), verses[1].Marks.Phrase);
+    }
+
+    [Fact]
+    public void Shows_the_icon_of_a_note_while_the_setting_is_on()
+    {
+        ReaderChapterState[] chapters = [new("GEN", 2, false, [Verse(1, null, "A verse") with { NoteIcon = NoteIcon.Text }])];
+        _model.Update(Loaded with { Chapters = chapters });
+        var verse = _model.Chapters[0].Verses[0];
+        Assert.Equal((NoteIcon.Text, "Open note, 1"), (verse.NoteIcon, verse.NoteName));
+
+        _model.Update(Loaded with { Chapters = chapters, Settings = Loaded.Settings with { IsNoteIconEnabled = false } });
+
+        Assert.Equal((NoteIcon.None, ""), (verse.NoteIcon, verse.NoteName));
+    }
+
     [Theory]
     [InlineData(DownloadStatus.NotStarted, "Download (4.3 MB)", "")]
     [InlineData(DownloadStatus.Downloading, "", "Downloading 50% · 2.1 MB of 4.3 MB")]
@@ -213,5 +262,8 @@ public sealed class ReaderPageModelTests
     }
 
     private static ReaderChapterState Chapter(int number) =>
-        new("GEN", number, false, [new(1, "A heading", "A verse"), new(2, null, "Another verse")]);
+        new("GEN", number, false, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
+
+    private static VerseState Verse(int number, string? heading, string text) =>
+        new(number, heading, text, IsSelected: false, null, [], null, NoteIcon.None);
 }

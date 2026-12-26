@@ -20,19 +20,58 @@
                     TextWrapping="Wrap"
                     Visibility="{x:Bind app:Visible.WithText(Heading)}" />
                 <Grid Margin="-8,0" Padding="8,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Border
+                        Grid.ColumnSpan="2"
                         Margin="-8,-4"
                         Background="{ThemeResource FlashRowBrush}"
                         CornerRadius="8"
                         Visibility="{x:Bind app:Visible.When(IsFlashing), Mode=OneWay}" />
-                    <TextBlock LineHeight="{x:Bind Style.LineHeight, Mode=OneWay}" TextWrapping="Wrap">
-                        <Run
-                            FontFamily="Segoe UI Variable Text"
-                            FontSize="{x:Bind Style.NumberSize, Mode=OneWay}"
-                            FontWeight="SemiBold"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind Number}" /><Run Text=" " /><Run Text="{x:Bind Text}" />
-                    </TextBlock>
+                    <RichTextBlock
+                        local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
+                        local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                        DoubleTapped="OnVerseDoubleTapped"
+                        IsTextSelectionEnabled="False"
+                        LineHeight="{x:Bind Style.LineHeight, Mode=OneWay}"
+                        LineStackingStrategy="BlockLineHeight"
+                        Loaded="OnVerseLoaded"
+                        PointerCaptureLost="OnVersePointerEnded"
+                        PointerMoved="OnVersePointerMoved"
+                        PointerPressed="OnVersePointerPressed"
+                        PointerReleased="OnVersePointerEnded"
+                        Tag="{x:Bind}"
+                        Tapped="OnVerseTapped"
+                        TextWrapping="Wrap">
+                        <!--
+                          The number is a link so the keyboard and a screen reader can select the verse too. Its click and its name
+                          are set in OnVerseLoaded: a link in a template fails to load with either one here.
+                        -->
+                        <Paragraph><Hyperlink
+                                FontFamily="Segoe UI Variable Text"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                UnderlineStyle="None"><Run FontSize="{x:Bind Style.NumberSize, Mode=OneWay}" Text="{x:Bind Number}" /></Hyperlink><Run Text=" " /><Run Text="{x:Bind Text}" /></Paragraph>
+                    </RichTextBlock>
+                    <Button
+                        Grid.Column="1"
+                        Margin="4,0,0,0"
+                        Padding="6"
+                        VerticalAlignment="Top"
+                        AutomationProperties.Name="{x:Bind NoteName, Mode=OneWay}"
+                        Click="OnNoteClick"
+                        Style="{StaticResource RowButtonStyle}"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind NoteName, Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.WithText(NoteName), Mode=OneWay}">
+                        <FontIcon
+                            FontSize="16"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Glyph="{x:Bind local:ReaderPage.NoteGlyph(NoteIcon), Mode=OneWay}" />
+                    </Button>
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -82,9 +121,15 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
 
         <Grid
+            Grid.ColumnSpan="2"
             Padding="24,12"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="0,0,0,1"
@@ -246,5 +291,8 @@
             VerticalAlignment="Top"
             IsActive="{x:Bind Model.IsLoadingPrevious, Mode=OneWay}"
             Visibility="{x:Bind app:Visible.When(Model.IsLoadingPrevious), Mode=OneWay}" />
+
+        <!-- What stands beside the text, or under it in a narrow window. -->
+        <Border x:Name="PanelHost" Visibility="Collapsed" />
     </Grid>
 </UserControl>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Verses.VersePanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:local="using:BiblePlanner.App.Verses"
+    xmlns:verses="using:BiblePlanner.Client.Verses">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ColorTemplate" x:DataType="verses:HighlightItem">
+            <Button
+                Width="40"
+                Height="40"
+                Padding="0"
+                AutomationProperties.Name="{x:Bind SpokenName, Mode=OneWay}"
+                Click="OnColorClick"
+                CornerRadius="20"
+                Style="{StaticResource RowButtonStyle}"
+                Tag="{x:Bind}"
+                ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
+                <Grid>
+                    <Ellipse
+                        Width="28"
+                        Height="28"
+                        Fill="{x:Bind local:VersePanel.Swatch(Color)}" />
+                    <FontIcon
+                        FontSize="14"
+                        Foreground="Black"
+                        Glyph="&#xE73E;"
+                        Visibility="{x:Bind app:Visible.When(IsActive), Mode=OneWay}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <StackPanel Padding="20,16" Spacing="12">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.HeadingLevel="Level2"
+                    AutomationProperties.LiveSetting="Polite"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind Model.Title, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Name="CloseButton"
+                    Grid.Column="1"
+                    Click="OnCloseClick"
+                    Style="{StaticResource RowButtonStyle}">
+                    <FontIcon FontSize="12" Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+            <StackPanel Spacing="8" Visibility="{x:Bind app:Visible.WithText(Model.Phrase), Mode=OneWay}">
+                <TextBlock
+                    FontStyle="Italic"
+                    MaxLines="3"
+                    Text="{x:Bind Model.Phrase, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+                <Button Click="OnWholeVersesClick" Content="{x:Bind Model.WholeVersesText, Mode=OneWay}" />
+            </StackPanel>
+            <ItemsRepeater
+                Margin="-6,0"
+                ItemTemplate="{StaticResource ColorTemplate}"
+                ItemsSource="{x:Bind Model.Colors}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MinColumnSpacing="4" MinRowSpacing="4" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+            <Grid ColumnSpacing="8" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind Model.SaveText, Mode=OneWay}"
+                    Click="OnSaveClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="{x:Bind local:VersePanel.SaveGlyph(Model.IsSaved), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind Model.SaveText, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Grid.Column="1"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind Model.NoteText, Mode=OneWay}"
+                    Click="OnNoteClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="&#xE70B;" />
+                        <TextBlock Text="{x:Bind Model.NoteText, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="ShareButton"
+                    Grid.Row="1"
+                    HorizontalAlignment="Stretch"
+                    Click="OnShareClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="&#xE72D;" />
+                        <TextBlock x:Name="ShareText" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="CopyButton"
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    HorizontalAlignment="Stretch"
+                    Click="OnCopyClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        <TextBlock x:Name="CopyText" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

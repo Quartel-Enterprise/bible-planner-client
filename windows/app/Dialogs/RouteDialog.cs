@@ -28,6 +28,9 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
 
     protected abstract Task CancelAsync();
 
+    /// <summary>The dialog's second button, for one that has it.</summary>
+    protected virtual Task ChooseOtherAsync() => Task.CompletedTask;
+
     /// <summary>The answer failed, so it can be given again.</summary>
     protected void AskAgain() => _isAnswered = false;
 
@@ -38,6 +41,11 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
         // Escape and the buttons may both answer, and a second answer would reach the screen below.
         if (_isAnswered) return;
         _isAnswered = true;
-        await (args.Result == ContentDialogResult.Primary ? ConfirmAsync() : CancelAsync());
+        await (args.Result switch
+        {
+            ContentDialogResult.Primary => ConfirmAsync(),
+            ContentDialogResult.Secondary => ChooseOtherAsync(),
+            _ => CancelAsync(),
+        });
     }
 }
