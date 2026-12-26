@@ -45,7 +45,7 @@ public sealed partial class MainWindow : Window
         // Placed before it first shows, so it never flashes on another monitor.
         if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
         _routes = new RouteHost(new DialogQueue(Root), ShowPage, ShowNotice);
-        _routes.BackRequested += () => _ = _navigationScreen?.SendAsync(NavigationEvents.Back);
+        _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
         AddBackKeys();
         ApplyStrings();

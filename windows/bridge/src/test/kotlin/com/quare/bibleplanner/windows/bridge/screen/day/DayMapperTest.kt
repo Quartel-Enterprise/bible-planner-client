@@ -285,7 +285,7 @@ internal class DayMapperTest {
     }
 
     @Test
-    fun `GIVEN the latest selectable date WHEN saving it and the day after THEN only the latest one is taken`() {
+    fun `GIVEN the latest selectable date WHEN saving it and the day after THEN the later one closes the editor`() {
         // Given
         val dayAfter = LocalDate(
             year = 2026,
@@ -303,11 +303,11 @@ internal class DayMapperTest {
 
         // Then
         assertEquals(DayUiEvent.OnDateSelected(DECEMBER_27_MILLIS), latestEvents.first())
-        assertEquals(emptyList(), laterEvents)
+        assertEquals(listOf<DayUiEvent>(DayUiEvent.OnDismissPicker), laterEvents)
     }
 
     @Test
-    fun `GIVEN times no clock shows WHEN saving them THEN nothing happens`() {
+    fun `GIVEN times no clock shows WHEN saving them THEN each closes the editor`() {
         // Given
         val saves = listOf(
             saveDate.copy(hour = -1),
@@ -325,7 +325,7 @@ internal class DayMapperTest {
         }
 
         // Then
-        assertEquals(emptyList(), events)
+        assertEquals(saves.map { DayUiEvent.OnDismissPicker }, events)
     }
 
     @Test

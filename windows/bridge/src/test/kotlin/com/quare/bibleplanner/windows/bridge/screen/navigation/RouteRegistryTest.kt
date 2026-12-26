@@ -94,4 +94,28 @@ internal class RouteRegistryTest {
         // Then
         assertIs<IllegalArgumentException>(result.exceptionOrNull())
     }
+
+    @Test
+    fun `GIVEN an entry WHEN requiring it as its own kind THEN gets its route`() {
+        // Given
+        val id = registry.update(listOf(MainNavRoute, dayRoute)).last()
+
+        // When
+        val route = registry.requireRouteOf<DayNavRoute>(id)
+
+        // Then
+        assertEquals(dayRoute, route)
+    }
+
+    @Test
+    fun `GIVEN an entry WHEN requiring it as another kind THEN it is refused`() {
+        // Given
+        val id = registry.update(listOf(MainNavRoute, dayRoute)).first()
+
+        // When
+        val result = runCatching { registry.requireRouteOf<DayNavRoute>(id) }
+
+        // Then
+        assertIs<IllegalArgumentException>(result.exceptionOrNull())
+    }
 }

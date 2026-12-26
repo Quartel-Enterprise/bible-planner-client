@@ -1,10 +1,9 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.date.toUtcDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /*
  * Why: Material's date picker, which the ViewModels follow, keeps a day as the UTC midnight of that date in epoch
@@ -15,8 +14,4 @@ internal fun String.toUtcDateMillis(): Long? = runCatching {
     LocalDate.parse(this).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 }.getOrNull()
 
-internal fun Long.toUtcIsoDate(): String = Instant
-    .fromEpochMilliseconds(this)
-    .toLocalDateTime(TimeZone.UTC)
-    .date
-    .toString()
+internal fun Long.toUtcIsoDate(): String = toUtcDate().toString()

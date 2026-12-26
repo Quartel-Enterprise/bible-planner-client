@@ -16,7 +16,7 @@ internal class NavigationEventTest {
 
         // Then
         assertEquals(
-            listOf<NavigationEvent>(NavigationEvent.Back),
+            listOf<NavigationEvent>(NavigationEvent.Close(route = 2)),
             events,
         )
     }

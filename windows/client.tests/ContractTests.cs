@@ -87,6 +87,7 @@ public sealed class ContractTests
         Assert.Equal(
             [new ReadingPlanAction(ReadingPlanAction.NoProgressToDelete)],
             ReadLines<ReadingPlanAction>("reading-plan-actions.jsonl"));
+        Assert.Equal([new DialogAction(DialogAction.Error)], ReadLines<DialogAction>("delete-progress-actions.jsonl"));
     }
 
     [Fact]
@@ -124,7 +125,7 @@ public sealed class ContractTests
             DayEvents.Back);
         AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
         AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
-        AssertWrites("navigation-events.jsonl", NavigationEvents.Back);
+        AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
     }
 
     [Fact]

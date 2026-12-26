@@ -17,5 +17,5 @@ public enum RouteKind
 
 public static class NavigationEvents
 {
-    public static readonly object Back = new { type = "back" };
+    public static object Close(int route) => new { type = "close", route };
 }

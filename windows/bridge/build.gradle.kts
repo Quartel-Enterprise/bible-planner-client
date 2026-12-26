@@ -13,6 +13,7 @@ configureCoverage()
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.core.date)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
     implementation(projects.feature.deleteNotes)
 

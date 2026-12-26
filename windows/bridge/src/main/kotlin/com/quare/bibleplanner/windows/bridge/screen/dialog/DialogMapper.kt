@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.dialog
 
+import com.quare.bibleplanner.core.date.toTimestampUTC
+import com.quare.bibleplanner.core.date.toUtcDate
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.model.AddNotesFreeWarningUiEvent
 import com.quare.bibleplanner.feature.deletenotes.presentation.model.DeleteNotesUiEvent
@@ -8,8 +10,6 @@ import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAl
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiState
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiEvent
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiState
-import com.quare.bibleplanner.windows.bridge.screen.toUtcDate
-import com.quare.bibleplanner.windows.bridge.screen.toUtcMillis
 
 internal class DialogMapper {
     fun mapStartDate(state: EditPlanStartDateUiState): StartDateState = StartDateState(
@@ -17,7 +17,7 @@ internal class DialogMapper {
     )
 
     fun mapStartDateEvent(event: StartDateEvent): EditPlanStartDateUiEvent = when (event) {
-        is StartDateEvent.Save -> EditPlanStartDateUiEvent.OnDateSelected(event.date.toUtcMillis())
+        is StartDateEvent.Save -> EditPlanStartDateUiEvent.OnDateSelected(event.date.toTimestampUTC())
         StartDateEvent.Cancel -> EditPlanStartDateUiEvent.OnDismissDialog
     }
 

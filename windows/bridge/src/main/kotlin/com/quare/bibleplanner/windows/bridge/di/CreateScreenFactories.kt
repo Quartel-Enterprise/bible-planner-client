@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
 import kotlinx.serialization.json.Json
@@ -36,7 +38,7 @@ internal fun createScreenFactories(
             createDayScreen(
                 koin = koin,
                 json = json,
-                route = routeRegistry.requireRoute(route),
+                route = routeRegistry.requireRouteOf<DayNavRoute>(route),
             )
         },
         "editPlanStartDate" to {
@@ -55,14 +57,14 @@ internal fun createScreenFactories(
             createDeleteNotesScreen(
                 koin = koin,
                 json = json,
-                route = routeRegistry.requireRoute(route),
+                route = routeRegistry.requireRouteOf<DeleteNotesRoute>(route),
             )
         },
         "addNotesFreeWarning" to { route ->
             createNotesLimitScreen(
                 koin = koin,
                 json = json,
-                route = routeRegistry.requireRoute(route) as AddNotesFreeWarningNavRoute,
+                route = routeRegistry.requireRouteOf<AddNotesFreeWarningNavRoute>(route),
             )
         },
     )

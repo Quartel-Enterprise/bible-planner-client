@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.verse.annotations.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
+import com.quare.bibleplanner.core.date.toUtcDate
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
@@ -47,12 +48,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import software.quare.loadable.Loadable
 import software.quare.loadable.toLoaded
-import kotlin.time.Instant
 
 class AnnotationsViewModel internal constructor(
     private val removePassageAnnotations: RemovePassageAnnotations,
@@ -308,8 +305,6 @@ class AnnotationsViewModel internal constructor(
             params = mapOf(AnalyticsParams.PERIOD to period.analyticsValue),
         )
     }
-
-    private fun Long.toUtcDate(): LocalDate = Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
 
     private fun closeItemMenu() {
         overlay.update { it.copy(openMenuItemKey = null) }

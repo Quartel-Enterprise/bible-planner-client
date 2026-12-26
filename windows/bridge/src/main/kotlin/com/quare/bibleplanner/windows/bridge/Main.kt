@@ -16,10 +16,9 @@ import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
+import com.quare.bibleplanner.windows.bridge.session.ClosingSaves
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -75,11 +74,13 @@ private fun runBridge() {
             applyLocale = koin.get(),
         )
         val appHolder = ViewModelHolder(AppViewModel::class) { koin.get() }
+        val closingSaves = ClosingSaves(koin.get<ApplicationScope>())
         val session = BridgeSession(
             screenFactories = createScreenFactories(
                 koin = koin,
                 json = json,
             ),
+            closingSaves = closingSaves,
             onForegroundChange = { isForeground ->
                 if (isForeground) {
                     appHolder.viewModel.onAppForegrounded()
@@ -98,11 +99,8 @@ private fun runBridge() {
          */
         delay(lastSavesDelay)
         withTimeoutOrNull(readMarksTimeout) { koin.get<ReadStatusUpdateLock>().mutex.withLock {} }
-        // Why: a closing screen saves what it still holds, such as a note being typed, in the application scope.
-        val applicationJob = koin.get<ApplicationScope>().coroutineContext.job
-        val earlierJobs = applicationJob.children.toSet()
         session.closeAll()
-        withTimeoutOrNull(closingSavesTimeout) { (applicationJob.children.toSet() - earlierJobs).joinAll() }
+        withTimeoutOrNull(closingSavesTimeout) { closingSaves.joinAll() }
         appHolder.clear()
     }
 }

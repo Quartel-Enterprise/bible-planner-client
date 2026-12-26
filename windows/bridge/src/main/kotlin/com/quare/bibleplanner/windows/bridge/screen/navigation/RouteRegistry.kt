@@ -15,6 +15,14 @@ internal class RouteRegistry {
         return routes.map { route -> idsByRoute.getOrPut(route) { ++lastId } }
     }
 
+    fun findRoute(id: Int): NavKey? = idsByRoute.entries.find { entry -> entry.value == id }?.key
+
+    inline fun <reified Route : NavKey> requireRouteOf(id: Int?): Route {
+        val route = requireRoute(id)
+        require(route is Route) { "The route $id is a ${route::class.simpleName}, not a ${Route::class.simpleName}" }
+        return route
+    }
+
     fun requireRoute(id: Int?): NavKey = requireNotNull(
         idsByRoute.entries.find { entry ->
             entry.value == id

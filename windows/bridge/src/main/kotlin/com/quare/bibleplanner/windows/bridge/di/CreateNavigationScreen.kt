@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.navigation.hostJvmBackStack
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.navigation.HandleNavigationEvent
 import com.quare.bibleplanner.windows.bridge.screen.navigation.NavigationEvent
 import com.quare.bibleplanner.windows.bridge.screen.navigation.NavigationState
 import com.quare.bibleplanner.windows.bridge.screen.navigation.ObserveNavigationState
@@ -30,6 +31,10 @@ internal fun createNavigationScreen(
         backStack = backStack,
         routeRegistry = routeRegistry,
     )
+    val handleNavigationEvent = HandleNavigationEvent(
+        backStack = backStack,
+        routeRegistry = routeRegistry,
+    )
     return ViewModelBridgeScreen(
         stateWatcher = FlowWatcher(
             flow = observeNavigationState(),
@@ -38,9 +43,7 @@ internal fun createNavigationScreen(
         encodeState = { state -> json.encodeToJsonElement(NavigationState.serializer(), state) },
         watchActions = {},
         handleEvent = { event ->
-            when (json.decodeFromJsonElement(NavigationEvent.serializer(), event)) {
-                NavigationEvent.Back -> backStack.navigateBack()
-            }
+            handleNavigationEvent(json.decodeFromJsonElement(NavigationEvent.serializer(), event))
         },
         clear = scope::cancel,
     )

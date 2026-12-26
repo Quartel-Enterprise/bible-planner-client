@@ -1,13 +1,13 @@
 package com.quare.bibleplanner.windows.bridge.screen.day
 
+import com.quare.bibleplanner.core.date.toTimestampUTC
+import com.quare.bibleplanner.core.date.toUtcDate
 import com.quare.bibleplanner.feature.day.presentation.model.DatePickerUiState
 import com.quare.bibleplanner.feature.day.presentation.model.DatePresentationModel
 import com.quare.bibleplanner.feature.day.presentation.model.DayPassageRow
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiAction
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiEvent
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiState
-import com.quare.bibleplanner.windows.bridge.screen.toUtcDate
-import com.quare.bibleplanner.windows.bridge.screen.toUtcMillis
 import kotlinx.datetime.LocalDateTime
 
 internal class DayMapper {
@@ -16,8 +16,8 @@ internal class DayMapper {
     )
 
     /*
-     * Why: an event may need more than one step of the ViewModel, or none: a row the state no longer has, or a date the
-     * editor doesn't take, changes nothing.
+     * Why: an event may need more than one step of the ViewModel, or none: a row the state no longer has changes
+     * nothing.
      */
     fun mapEvent(
         event: DayEvent,
@@ -55,13 +55,19 @@ internal class DayMapper {
         DayUiAction.ClearFocus -> DayAction.ClearFocus
     }
 
+    // Why: a date the editor doesn't take closes it, or the app would wait for an answer to a save that never happens.
     private fun mapSaveDate(
         event: DayEvent.SaveDate,
         loaded: DayUiState.Loaded,
     ): List<DayUiEvent> {
-        val dateMillis = event.date.toUtcMillis()
-        if (!loaded.datePickerUiState.selectableDates.isSelectableDate(dateMillis)) return emptyList()
-        if (event.hour !in 0..23 || event.minute !in 0..59) return emptyList()
+        val dateMillis = event.date.toTimestampUTC()
+        if (!loaded.datePickerUiState.selectableDates.isSelectableDate(
+                dateMillis,
+            )
+        ) {
+            return listOf(DayUiEvent.OnDismissPicker)
+        }
+        if (event.hour !in 0..23 || event.minute !in 0..59) return listOf(DayUiEvent.OnDismissPicker)
         return listOf(
             DayUiEvent.OnDateSelected(dateMillis),
             DayUiEvent.OnEditReadDate(

@@ -3,6 +3,8 @@ package com.quare.bibleplanner.windows.bridge.session
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeRequest
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -588,6 +590,7 @@ internal class BridgeSessionTest {
         foregroundError: Throwable? = null,
     ) {
         session = BridgeSession(
+            closingSaves = ClosingSaves(CoroutineScope(Job())),
             screenFactories = mapOf(
                 SCREEN to { route ->
                     createError?.let { error -> throw error }

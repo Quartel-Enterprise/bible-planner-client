@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.di
 
 import androidx.lifecycle.viewModelScope
-import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.viewmodel.AddNotesFreeWarningViewModel
@@ -72,7 +72,7 @@ internal fun createDeleteProgressScreen(
 internal fun createDeleteNotesScreen(
     koin: Koin,
     json: Json,
-    route: NavKey,
+    route: DeleteNotesRoute,
 ): BridgeScreen {
     val holder = ViewModelHolder(DeleteNotesViewModel::class) { koin.get { parametersOf(route) } }
     return ViewModelBridgeScreen(

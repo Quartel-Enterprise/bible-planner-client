@@ -84,7 +84,7 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
             route.Id,
             page.Model.Update,
             action => page.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
-            message => OnOpenFailed(bridge, message));
+            message => OnOpenFailed(bridge, route, message));
         (_page, _pageScreen) = (page, screen);
         showPage(page);
     }
@@ -93,9 +93,11 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
     {
         Task<BridgeScreen>? screen = null;
         Task Send(object screenEvent) => SendAsync(screen, screenEvent);
-        void Fail(string message) => OnOpenFailed(bridge, message);
+        void Fail(string message) => OnOpenFailed(bridge, route, message);
         void Show(RouteDialog dialog)
         {
+            // A later state of the same screen has nothing new to ask.
+            if (_dialog is not null) return;
             // One of an entry that left while its first state was on the way has nothing to ask anymore.
             if (_shown.Dialog != route) return;
             _dialog = dialog;
@@ -114,7 +116,10 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
                     "deleteAllProgress",
                     route.Id,
                     deleteProgress.Update,
-                    _ => deleteProgress.ShowError(),
+                    action =>
+                    {
+                        if (action.Deserialize<DialogAction>(BridgeJson.Options)?.Type == DialogAction.Error) deleteProgress.ShowError();
+                    },
                     Fail);
                 Show(deleteProgress);
                 break;
@@ -144,14 +149,14 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
     }
 
     // What can't open leaves the stack, or it would stay over a screen with nothing to close it.
-    private void OnOpenFailed(BridgeClient bridge, string message)
+    private void OnOpenFailed(BridgeClient bridge, RouteState route, string message)
     {
         Debug.WriteLine($"A screen didn't open: {message}");
-        if (bridge == _bridge) BackRequested?.Invoke();
+        if (bridge == _bridge) CloseRequested?.Invoke(route.Id);
     }
 
-    /// <summary>Asks for the entry on top to be taken off the back stack.</summary>
-    public event Action? BackRequested;
+    /// <summary>Asks for the entry with this id to be taken off the back stack, wherever it is by now.</summary>
+    public event Action<int>? CloseRequested;
 
     private void LeavePage()
     {

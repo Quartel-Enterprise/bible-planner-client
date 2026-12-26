@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.di
 
-import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.day.presentation.viewmodel.DayViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
@@ -16,7 +16,7 @@ import org.koin.core.parameter.parametersOf
 internal fun createDayScreen(
     koin: Koin,
     json: Json,
-    route: NavKey,
+    route: DayNavRoute,
 ): BridgeScreen {
     val holder = ViewModelHolder(DayViewModel::class) { koin.get { parametersOf(route) } }
     val viewModel = holder.viewModel

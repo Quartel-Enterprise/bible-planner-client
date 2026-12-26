@@ -5,7 +5,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal sealed interface NavigationEvent {
+    // Why: names the entry, since another may have reached the top of the stack before this event arrives.
     @Serializable
-    @SerialName("back")
-    data object Back : NavigationEvent
+    @SerialName("close")
+    data class Close(
+        val route: Int,
+    ) : NavigationEvent
 }
