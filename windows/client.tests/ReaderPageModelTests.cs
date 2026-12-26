@@ -20,6 +20,7 @@ public sealed class ReaderPageModelTests
         new ReaderSettingsState(20, ReaderFont.LORA, IsVerticalReadingEnabled: false, IsNoteIconEnabled: true),
         IsLoadingPreviousChapter: false,
         IsLoadingNextChapter: false,
+        IsOpeningStudy: false,
         Focus: null);
 
     private static readonly ReaderState Vertical = Loaded with
@@ -47,6 +48,24 @@ public sealed class ReaderPageModelTests
         var chapter = Assert.Single(_model.Chapters);
         Assert.Equal(("GENESIS", "2", false), (chapter.Book, chapter.Number, chapter.HasReadButton));
         Assert.Equal(["A heading", ""], chapter.Verses.Select(verse => verse.Heading));
+    }
+
+    [Fact]
+    public async Task Opens_the_study_of_the_chapter_being_read_once()
+    {
+        _model.Update(Loaded);
+        await _model.OpenStudyAsync();
+        await _model.OpenStudyAsync(_model.Chapters[0]);
+        _model.Update(Loaded with { IsOpeningStudy = true });
+        await _model.OpenStudyAsync();
+
+        Assert.Equal(
+            [
+                """{"type":"openStudy","bookId":"GEN","chapterNumber":2,"source":"TOP_BAR"}""",
+                """{"type":"openStudy","bookId":"GEN","chapterNumber":2,"source":"CHAPTER_END"}""",
+            ],
+            _shared.Sent);
+        Assert.Equal("Study this chapter", _model.Chapters[0].StudyText);
     }
 
     [Fact]

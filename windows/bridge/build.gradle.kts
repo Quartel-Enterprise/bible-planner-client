@@ -13,11 +13,15 @@ configureCoverage()
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.core.chapterStudy)
     implementation(projects.core.date)
+    implementation(projects.core.dayStudy)
     implementation(projects.core.image)
     implementation(projects.core.profile)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
     implementation(projects.feature.accountDetails)
+    implementation(projects.feature.chapterStudy)
+    implementation(projects.feature.dayStudy)
     implementation(projects.feature.deleteNotes)
     implementation(projects.feature.deleteVersion)
     implementation(projects.feature.editProfile)

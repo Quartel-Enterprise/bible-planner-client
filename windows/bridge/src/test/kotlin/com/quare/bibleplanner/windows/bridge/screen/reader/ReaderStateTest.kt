@@ -84,6 +84,7 @@ internal class ReaderStateTest {
             ),
             isLoadingPreviousChapter = false,
             isLoadingNextChapter = true,
+            isOpeningStudy = true,
             focus = VerseFocusState(
                 bookId = "GEN",
                 chapterNumber = 2,
@@ -127,6 +128,7 @@ internal class ReaderStateTest {
             ),
             isLoadingPreviousChapter = false,
             isLoadingNextChapter = false,
+            isOpeningStudy = false,
             focus = null,
         )
 

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -99,6 +100,14 @@ internal sealed interface ReaderEvent {
         val chapterNumber: Int,
         val start: WordPosition,
         val end: WordPosition,
+    ) : ReaderEvent
+
+    @Serializable
+    @SerialName("openStudy")
+    data class OpenStudy(
+        val bookId: BookId,
+        val chapterNumber: Int,
+        val source: ChapterStudyEntrySource,
     ) : ReaderEvent
 
     @Serializable

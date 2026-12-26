@@ -7,8 +7,10 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
@@ -25,6 +27,8 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
@@ -111,6 +115,17 @@ internal class RouteKindTest {
             EditNameNavRoute,
             EditPhotoSourceNavRoute,
             CropPhotoNavRoute(PlatformFile(File("C:/photo.jpg"))),
+            DayStudyNavRoute(
+                dayNumber = 2,
+                weekNumber = 1,
+                readingPlanType = "BOOKS",
+            ),
+            ChapterStudyNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                isCompanion = false,
+            ),
+            PaywallTeaserNavRoute(PaywallTeaserReason.CHAPTER_STUDY_LIMIT),
         )
 
         // When
@@ -149,6 +164,9 @@ internal class RouteKindTest {
                 RouteKind.EditName,
                 RouteKind.PhotoSource,
                 RouteKind.CropPhoto,
+                RouteKind.DayStudy,
+                RouteKind.ChapterStudy,
+                RouteKind.StudyLimit,
             ),
             kinds,
         )
@@ -161,6 +179,19 @@ internal class RouteKindTest {
             DonationNavRoute,
             PaywallNavRoute(PaywallEntrySource.DAY_STUDY),
         )
+
+        // When
+        val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }
+
+        // Then
+        assertEquals(emptyList(), kinds)
+    }
+
+    @Test
+    fun `GIVEN the teasers of anything but the chapter studies WHEN getting their kind THEN there is none`() {
+        // Given
+        val routes = (PaywallTeaserReason.entries - PaywallTeaserReason.CHAPTER_STUDY_LIMIT)
+            .map(::PaywallTeaserNavRoute)
 
         // When
         val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }

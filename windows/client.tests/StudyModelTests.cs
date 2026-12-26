@@ -1,0 +1,252 @@
+using BiblePlanner.Client.Studies;
+using Xunit;
+
+namespace BiblePlanner.Client.Tests;
+
+public sealed class StudyModelTests
+{
+    private static readonly StudyOfferState Free = new(StudyOfferKind.Generate, IsPro: false, RemainingFree: 2, FreeLimit: 3);
+    private static readonly StudyOfferState Existing = new(StudyOfferKind.View, IsPro: false, RemainingFree: null, FreeLimit: 3);
+    private static readonly StudyOfferState Locked = new(StudyOfferKind.Locked, IsPro: false, RemainingFree: null, FreeLimit: 3);
+
+    private static readonly DayStudyContentState DayContent = new("An overview", [], [], "A context", [], []);
+
+    private static readonly DayStudyState Day = new("Genesis 1-3", Free, null, null, null, IsOpening: false);
+
+    private static readonly ChapterStudyState Chapter = new("GEN", 3, null, false, null, null, null);
+
+    private readonly Recorder _shared = new();
+    private readonly DayStudyCardModel _card;
+    private readonly DayStudyPageModel _day;
+    private readonly ChapterStudyPageModel _chapter;
+
+    public StudyModelTests()
+    {
+        _card = new DayStudyCardModel(_shared.SendAsync);
+        _day = new DayStudyPageModel(_shared.SendAsync);
+        _chapter = new ChapterStudyPageModel(_shared.SendAsync);
+        _card.UpdateTexts(Recorder.Texts());
+        _day.UpdateTexts(Recorder.Texts());
+        _chapter.UpdateTexts(Recorder.Texts());
+    }
+
+    [Fact]
+    public async Task Offers_the_study_of_the_day()
+    {
+        _card.Update(new DayStudyCardState(null, null, false));
+        Assert.False(_card.IsLoaded);
+
+        _card.Update(new DayStudyCardState(Free, null, false));
+        await _card.OpenAsync();
+
+        Assert.True(_card.IsLoaded);
+        Assert.Equal(("Daily study", "2 free", "Generate"), (_card.Study.Title, _card.Study.Badge, _card.Button));
+        Assert.Equal("Generating uses 1 free analysis", _card.Study.Subtitle);
+        Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Says_which_studies_exist_or_ran_out()
+    {
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        Assert.Equal(("Generated", "View", false), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
+
+        _card.Update(new DayStudyCardState(Locked, null, false));
+        Assert.Equal(("PRO", "", true), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
+        Assert.Equal("You have used your 3 free analyses", _card.Study.Subtitle);
+
+        _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
+        Assert.Equal(("PRO", "Generate"), (_card.Study.Badge, _card.Button));
+        Assert.Equal("Generate an overview of this day's passages", _card.Study.Subtitle);
+    }
+
+    [Fact]
+    public async Task Follows_the_generation_on_the_card()
+    {
+        _card.Update(new DayStudyCardState(Free, null, true));
+        await _card.OpenAsync();
+        Assert.Empty(_shared.Sent);
+
+        _card.Update(new DayStudyCardState(Free, 1, true));
+        await _card.OpenAsync();
+
+        Assert.Equal(
+            ("Generating your study…", "Summarizing each chapter", "View"),
+            (_card.Study.Title, _card.Study.Subtitle, _card.Button));
+        Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Opens_a_study_that_exists_by_itself_once()
+    {
+        await _day.UpdateAsync(Day with { Offer = null });
+        Assert.True(_day.IsLoading);
+
+        await _day.UpdateAsync(Day with { Offer = Existing });
+        Assert.True(_day.IsLoading);
+        await _day.UpdateAsync(Day with { Offer = Existing, IsOpening = true });
+        Assert.True(_day.IsLoading);
+        await _day.UpdateAsync(Day with { Offer = Existing });
+
+        Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+        Assert.Equal((false, true, "View"), (_day.IsLoading, _day.Pending.IsOffered, _day.Pending.Button));
+    }
+
+    [Fact]
+    public async Task Waits_for_a_click_to_generate_the_study_of_the_day()
+    {
+        await _day.UpdateAsync(Day);
+        Assert.Empty(_shared.Sent);
+
+        await _day.OpenAsync();
+        await _day.UpdateAsync(Day with { IsOpening = true });
+        await _day.OpenAsync();
+
+        Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+        Assert.Equal((false, "Genesis 1-3"), (_day.IsLoading, _day.Passages));
+    }
+
+    [Fact]
+    public async Task Shows_the_steps_and_then_the_study_of_the_day()
+    {
+        await _day.UpdateAsync(Day with { Phase = 2 });
+
+        Assert.Equal((true, false, null), (_day.Pending.IsGenerating, _day.Pending.IsOffered, _day.Study));
+        Assert.Equal([true, true, false, false], _day.Pending.Phases.Select(phase => phase.IsDone));
+        Assert.Equal([false, false, true, false], _day.Pending.Phases.Select(phase => phase.IsActive));
+
+        await _day.UpdateAsync(Day with { Phase = 4, Study = DayContent });
+        Assert.Null(_day.Study);
+        await _day.UpdateAsync(Day with { Offer = Existing, Study = DayContent });
+
+        Assert.Same(DayContent, _day.Study);
+        Assert.Equal((false, false, false), (_day.IsLoading, _day.Pending.IsGenerating, _day.Pending.IsOffered));
+        Assert.Empty(_shared.Sent);
+    }
+
+    [Fact]
+    public async Task Keeps_the_study_on_screen_when_it_comes_again()
+    {
+        await _day.UpdateAsync(Day with { Study = DayContent });
+        await _day.UpdateAsync(Day with { Study = DayContent with { Takeaways = [] } });
+
+        Assert.Same(DayContent, _day.Study);
+    }
+
+    [Fact]
+    public async Task Says_why_the_study_of_the_day_failed()
+    {
+        await _day.UpdateAsync(Day with { Error = StudyError.Generic });
+        Assert.Equal("Could not load the study. Try again.", _day.Pending.Error);
+        Assert.False(_day.Pending.IsOffered);
+
+        await _day.RetryAsync();
+        await _day.UpdateAsync(Day);
+
+        Assert.Equal(("", true), (_day.Pending.Error, _day.Pending.IsOffered));
+        Assert.Equal(["""{"type":"retry"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Offers_and_generates_the_study_of_a_chapter()
+    {
+        _chapter.Update(Chapter);
+        Assert.Equal((true, "Genesis 3"), (_chapter.IsLoading, _chapter.Chapter));
+
+        _chapter.Update(Chapter with { Offer = Free });
+        Assert.Equal((false, "Chapter study", "2 free"), (_chapter.IsLoading, _chapter.Pending.Title, _chapter.Pending.Badge));
+
+        _chapter.Update(Chapter with { Phase = 0 });
+        Assert.Equal("Reading Genesis 3", _chapter.Pending.Phases[0].Text);
+        Assert.StartsWith("The AI is reading Genesis 3.", _chapter.Pending.Subtitle, StringComparison.Ordinal);
+
+        _chapter.Update(Chapter with { Error = StudyError.Offline });
+        Assert.StartsWith("The connection was lost", _chapter.Pending.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Shows_the_study_of_a_chapter()
+    {
+        _chapter.Update(Chapter with
+        {
+            Study = new ChapterStudyContentState(
+                "A summary",
+                "A context",
+                [new OutlineSectionState(1, 7, "The fall"), new OutlineSectionState(8, 8, "The search")],
+                ["Adam", "Eden"],
+                new KeyVerseState(15, 15, "The promise", "A verse"),
+                [new StudyReferenceState("EXO", 2, 1, 3)],
+                ["A question"]),
+        });
+
+        var study = _chapter.Study!;
+        Assert.Equal(["1-7, The fall", "8, The search"], study.Outline.Select(section => section.Name));
+        Assert.Equal("Adam · Eden", study.People);
+        Assert.Equal(
+            ("KEY VERSE · 3:15", "A verse", "Genesis 3:15 · The promise"),
+            (study.KeyVerseTitle, study.KeyVerse, study.KeyVerseCaption));
+        Assert.Equal("Exodus 2:1-3", Assert.Single(study.References).Name);
+        Assert.False(_chapter.IsLoading);
+    }
+
+    [Fact]
+    public void Leaves_out_what_the_study_of_a_chapter_lacks()
+    {
+        _chapter.Update(Chapter with
+        {
+            Study = new ChapterStudyContentState("A summary", "A context", [], [], null, [], []),
+        });
+
+        Assert.Equal(("", "", "", ""), (
+            _chapter.Study!.People,
+            _chapter.Study.KeyVerseTitle,
+            _chapter.Study.KeyVerse,
+            _chapter.Study.KeyVerseCaption));
+    }
+
+    [Fact]
+    public async Task Sends_what_was_clicked_in_the_study_of_a_chapter()
+    {
+        _chapter.Update(Chapter with { Offer = Free });
+        await _chapter.GenerateAsync();
+        _chapter.Update(Chapter with { Offer = Free, IsStarting = true });
+        await _chapter.GenerateAsync();
+        await _chapter.OpenSectionAsync(new StudyLinkModel(1, "", ""));
+        await _chapter.OpenReferenceAsync(new StudyLinkModel(2, "", ""));
+        await _chapter.ShareKeyVerseAsync();
+        await _chapter.GoBackAsync();
+        await _chapter.GoBackAsync();
+
+        Assert.Equal(
+            [
+                """{"type":"generate"}""",
+                """{"type":"openSection","index":1}""",
+                """{"type":"openReference","index":2}""",
+                """{"type":"shareKeyVerse"}""",
+                """{"type":"back"}""",
+            ],
+            _shared.Sent);
+    }
+
+    [Theory]
+    [InlineData("offline", 0, "You're offline right now, so the study can't be generated.")]
+    [InlineData("limitReached", 0, "You've used all your free analyses.")]
+    [InlineData("new", 0, null)]
+    public void Says_what_happened(string type, int count, string? text) =>
+        Assert.Equal(text, new StudyNotice(type, count).Text(Recorder.Texts().Strings));
+
+    [Fact]
+    public void Has_every_text_in_every_language()
+    {
+        foreach (var locale in (string[])["en", "pt-BR", "es"])
+        {
+            var strings = Recorder.Texts(locale).Strings;
+            foreach (var wording in (StudyWording[])[StudyWording.DayCard, StudyWording.Day, StudyWording.Chapter])
+            {
+                foreach (var phase in wording.Phases) Assert.NotEmpty(strings.Get(wording.Name(phase)));
+                Assert.NotEmpty(strings.Get(wording.GeneratingTitle));
+            }
+            Assert.NotNull(new StudyNotice("wait", 2).Text(strings));
+        }
+    }
+}

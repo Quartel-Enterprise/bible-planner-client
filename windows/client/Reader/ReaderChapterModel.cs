@@ -9,6 +9,7 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     private string _title = "";
     private bool _isRead;
     private string _readText = "";
+    private string _studyText = "";
     private bool _hasReadButton;
 
     /// <summary>Which chapter it is, whatever is drawn around it.</summary>
@@ -23,6 +24,9 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     public bool IsRead { get => _isRead; private set => Set(ref _isRead, value); }
     public string ReadText { get => _readText; private set => Set(ref _readText, value); }
 
+    /// <summary>What opens the chapter's study.</summary>
+    public string StudyText { get => _studyText; private set => Set(ref _studyText, value); }
+
     /// <summary>While reading vertically, each chapter ends with its own.</summary>
     public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
 
@@ -36,6 +40,7 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
         Title = $"{book} {Number}";
         IsRead = state.IsRead;
         ReadText = texts.Strings.Get(state.IsRead ? "read_status_read" : "read_mark_as_read");
+        StudyText = texts.Strings.Get("read_chapter_study_card_title");
         HasReadButton = settings.IsVerticalReadingEnabled;
         var isSameText = Verses.Count == state.Verses.Count
                          && Verses.Zip(state.Verses).All(pair => pair.First.HasTextOf(pair.Second));

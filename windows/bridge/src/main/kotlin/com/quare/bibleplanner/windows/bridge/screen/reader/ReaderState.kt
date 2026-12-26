@@ -21,5 +21,6 @@ internal data class ReaderState(
     val settings: ReaderSettingsState,
     val isLoadingPreviousChapter: Boolean,
     val isLoadingNextChapter: Boolean,
+    val isOpeningStudy: Boolean,
     val focus: VerseFocusState?,
 )

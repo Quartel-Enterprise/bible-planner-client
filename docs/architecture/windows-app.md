@@ -113,6 +113,14 @@ Android's `ShareVerseCard`: change both together. The page has the card twice, a
 sight, which `RenderTargetBitmap` turns into the PNG. The image never crosses the bridge: the ViewModel is only told it was
 shared or saved.
 
+### The AI studies
+
+The day's page has a card with its own screen (`dayStudyCard`), opened with the day's route, which loads apart from the day: the
+day opens without it when it fails. `PendingStudyModel` draws a study that isn't there to read (offered, being generated or
+failed) for the card and for both study pages, which only differ in the prefix of their texts (`StudyWording`). A day's study that
+exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
+the backend), so studies are generated here too.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -142,9 +150,11 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so a day has no study card and no chat, a
+`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so there is no chat about a day or a study, no
+suggestion of the day's study when its reading is done, nor a notice of a study that got ready while its page was closed, a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
-reader has no study, audio or reading ruler. What needs Pro waits for the paywall: the colors a free user can't pick are left
+reader has no audio or reading ruler, and its study opens over the text, never beside it. What needs Pro waits for the paywall: a
+study past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
 profile has only the rows whose screens are here, its photo doesn't open enlarged, the legal texts open on the site, and a
 note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the

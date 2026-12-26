@@ -2,12 +2,15 @@ package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
@@ -71,6 +74,33 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<DayNavRoute>(route),
+            )
+        },
+        "dayStudyCard" to { route ->
+            createDayStudyCardScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<DayNavRoute>(route),
+            )
+        },
+        "dayStudy" to { route ->
+            createDayStudyScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<DayStudyNavRoute>(route),
+            )
+        },
+        "chapterStudy" to { route ->
+            createChapterStudyScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ChapterStudyNavRoute>(route),
+            )
+        },
+        "studyLimit" to { route ->
+            createStudyLimitScreen(
+                koin = koin,
+                route = routeRegistry.requireRouteOf<PaywallTeaserNavRoute>(route),
             )
         },
         "reader" to { route ->

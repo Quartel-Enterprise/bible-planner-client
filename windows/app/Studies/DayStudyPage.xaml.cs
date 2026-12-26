@@ -1,0 +1,81 @@
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Studies;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace BiblePlanner.App.Studies;
+
+/// <summary>The study of a day's passages: a summary, its context and questions about it.</summary>
+public sealed partial class DayStudyPage : UserControl, IRoutePage
+{
+    private readonly Action<string> _showNotice;
+    private readonly PendingStudyView _pending;
+    private AppStrings _strings;
+
+    public DayStudyPage(Func<object, Task> send, Action<string> showNotice, AppTexts texts)
+    {
+        (_showNotice, _strings) = (showNotice, texts.Strings);
+        Model = new DayStudyPageModel(send);
+        InitializeComponent();
+        PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.OpenAsync, Model.RetryAsync);
+        ApplyTexts(texts);
+        Model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(Model.Study)) ShowStudy();
+        };
+    }
+
+    public DayStudyPageModel Model { get; }
+
+    public void ApplyTexts(AppTexts texts)
+    {
+        _strings = texts.Strings;
+        AutomationProperties.SetName(LoadingRing, _strings.Get("windows_loading"));
+        PageTitle.Text = _strings.Get("day_study_title");
+        SummaryTab.Text = _strings.Get("day_study_tab_summary");
+        ContextTab.Text = _strings.Get("day_study_tab_context");
+        QuestionsTab.Text = _strings.Get("day_study_tab_questions");
+        ChaptersTitle.Text = _strings.Get("day_study_summary_by_chapter");
+        TakeawaysTitle.Text = _strings.Get("day_study_summary_takeaways");
+        ContextTitle.Text = _strings.Get("day_study_context_title");
+        QuestionsTitle.Text = _strings.Get("day_study_questions_title");
+        Disclaimer.Text = _strings.Get("study_ai_disclaimer");
+        _pending.ApplyTexts(_strings);
+        Model.UpdateTexts(texts);
+    }
+
+    public async void Update(DayStudyState state) => await Model.UpdateAsync(state);
+
+    public void Handle(StudyNotice notice)
+    {
+        if (notice.Text(_strings) is { } text) _showNotice(text);
+    }
+
+    public void Leave()
+    {
+    }
+
+    public Task GoBackAsync() => Model.GoBackAsync();
+
+    private void ShowStudy()
+    {
+        if (Model.Study is not { } study) return;
+        Overview.Text = study.Overview;
+        Chapters.ItemsSource = study.Chapters;
+        Takeaways.ItemsSource = study.Takeaways;
+        Context.Text = study.Context;
+        Facts.ItemsSource = study.Facts;
+        FactsCard.Visibility = Visible.WithItems(study.Facts.Count);
+        Questions.ItemsSource = study.Questions;
+        Tabs.SelectedItem = SummaryTab;
+    }
+
+    private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        SummaryPanel.Visibility = Visible.When(sender.SelectedItem == SummaryTab);
+        ContextPanel.Visibility = Visible.When(sender.SelectedItem == ContextTab);
+        QuestionsPanel.Visibility = Visible.When(sender.SelectedItem == QuestionsTab);
+        Scroller.ChangeView(null, 0, null, disableAnimation: true);
+    }
+}

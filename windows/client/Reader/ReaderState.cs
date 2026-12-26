@@ -21,6 +21,7 @@ public sealed record ReaderState(
     ReaderSettingsState Settings,
     bool IsLoadingPreviousChapter,
     bool IsLoadingNextChapter,
+    bool IsOpeningStudy,
     VerseFocusState? Focus);
 
 public enum ReaderContent

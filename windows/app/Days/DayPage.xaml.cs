@@ -2,6 +2,7 @@ using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Studies;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -19,10 +20,16 @@ public sealed partial class DayPage : UserControl, IRoutePage
     private AppTexts _texts;
     private ReadDateDialog? _dateDialog;
 
-    public DayPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
+    public DayPage(
+        Func<object, Task> send,
+        Func<object, Task> sendToStudy,
+        DialogQueue dialogs,
+        Action<string> showNotice,
+        AppTexts texts)
     {
         (_dialogs, _showNotice, _texts) = (dialogs, showNotice, texts);
         Model = new DayPageModel(send);
+        Study = new DayStudyCardModel(sendToStudy);
         InitializeComponent();
         ApplyTexts(texts);
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
@@ -35,6 +42,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
     }
 
     public DayPageModel Model { get; }
+    public DayStudyCardModel Study { get; }
 
     public void ApplyTexts(AppTexts texts)
     {
@@ -53,12 +61,19 @@ public sealed partial class DayPage : UserControl, IRoutePage
         AutomationProperties.SetName(ClearNotesButton, clear);
         ToolTipService.SetToolTip(ClearNotesButton, clear);
         Model.UpdateTexts(texts);
+        Study.UpdateTexts(texts);
     }
 
     public void Handle(DayAction action)
     {
         if (action.Type == "clearFocus") ToggleDayButton.Focus(FocusState.Programmatic);
         else if (Model.MessageOf(action) is { } message) _showNotice(message);
+    }
+
+    public void Handle(StudyNotice notice)
+    {
+        // The study's page over this one follows the same generation, and says it itself.
+        if (Visibility == Visibility.Visible && notice.Text(_texts.Strings) is { } text) _showNotice(text);
     }
 
     public void Leave() => ShowDatePicker(null);
@@ -79,9 +94,9 @@ public sealed partial class DayPage : UserControl, IRoutePage
         DatesColumn.Width = new GridLength(hasTwoColumns ? DatesWidth : 0);
         Layout.ColumnSpacing = hasTwoColumns ? 24 : 0;
         Grid.SetColumn(Dates, hasTwoColumns ? 1 : 0);
-        Grid.SetRow(Dates, hasTwoColumns ? 1 : 2);
-        Grid.SetRowSpan(Dates, hasTwoColumns ? 3 : 1);
-        Grid.SetRow(NotesCard, hasTwoColumns ? 2 : 3);
+        Grid.SetRow(Dates, hasTwoColumns ? 1 : 3);
+        Grid.SetRowSpan(Dates, hasTwoColumns ? 4 : 1);
+        Grid.SetRow(NotesCard, hasTwoColumns ? 3 : 4);
         // One gap less, since the row the dates leave empty would keep its own.
         Grid.SetRowSpan(NotesCard, hasTwoColumns ? 2 : 1);
     }
@@ -100,6 +115,8 @@ public sealed partial class DayPage : UserControl, IRoutePage
     }
 
     private async void OnToggleDayClick(object sender, RoutedEventArgs e) => await Model.ToggleDayAsync();
+
+    private async void OnStudyClick(object sender, RoutedEventArgs e) => await Study.OpenAsync();
 
     private async void OnEditDateClick(object sender, RoutedEventArgs e) => await Model.EditDateAsync();
 

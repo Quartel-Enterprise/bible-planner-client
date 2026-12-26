@@ -8,6 +8,7 @@ using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.SignIn;
+using BiblePlanner.App.Studies;
 using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
 using BiblePlanner.Client.Account;
@@ -23,6 +24,7 @@ using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.SignIn;
+using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Microsoft.UI.Xaml;
@@ -139,6 +141,7 @@ public sealed class RouteHost(
         foreach (var page in _pages.Where(page => !routes.Contains(page.Route)).ToArray())
         {
             _ = CloseAsync(page.Screen);
+            if (page.Extra is { } extra) _ = CloseAsync(extra);
             Leave(page);
         }
         foreach (var route in routes)
@@ -181,6 +184,7 @@ public sealed class RouteHost(
     private void Open(BridgeClient bridge, RouteState route, AppTexts texts)
     {
         Task<BridgeScreen>? screen = null;
+        Task<BridgeScreen>? extra = null;
         IRoutePage view;
         Task Send(object screenEvent) => SendAsync(screen, screenEvent);
         void Fail(string message) => OnOpenFailed(bridge, route, message);
@@ -192,7 +196,15 @@ public sealed class RouteHost(
                 view = book;
                 break;
             case RouteKind.Day:
-                var day = new DayPage(Send, dialogs, showNotice, texts);
+                Task<BridgeScreen>? card = null;
+                var day = new DayPage(Send, cardEvent => SendAsync(card, cardEvent), dialogs, showNotice, texts);
+                // Without it the day has no card, and is still a day.
+                extra = card = bridge.OpenAsync<DayStudyCardState>(
+                    "dayStudyCard",
+                    route.Id,
+                    day.Study.Update,
+                    action => day.Handle(action.Deserialize<StudyNotice>(BridgeJson.Options)!),
+                    message => AppLog.Write($"The day's study card didn't open: {message}"));
                 screen = bridge.OpenAsync<DayScreenState>(
                     "day",
                     route.Id,
@@ -236,6 +248,21 @@ public sealed class RouteHost(
                 screen = bridge.OpenAsync<CropPhotoState>("cropPhoto", route.Id, crop.Update, ShowPhotoNotice, Fail);
                 view = crop;
                 break;
+            case RouteKind.DayStudy:
+                var dayStudy = new DayStudyPage(Send, showNotice, texts);
+                screen = bridge.OpenAsync<DayStudyState>(
+                    "dayStudy",
+                    route.Id,
+                    dayStudy.Update,
+                    action => dayStudy.Handle(action.Deserialize<StudyNotice>(BridgeJson.Options)!),
+                    Fail);
+                view = dayStudy;
+                break;
+            case RouteKind.ChapterStudy:
+                var chapterStudy = new ChapterStudyPage(Send, texts);
+                screen = bridge.OpenAsync<ChapterStudyState>("chapterStudy", route.Id, chapterStudy.Model.Update, _ => { }, Fail);
+                view = chapterStudy;
+                break;
             case RouteKind.ShareVerseImage:
                 var image = new ShareImagePage(Send, window, showNotice, texts);
                 screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
@@ -249,7 +276,7 @@ public sealed class RouteHost(
             default:
                 throw new InvalidOperationException($"{route.Kind} has no page");
         }
-        _pages.Add(new OpenPage(route, view, screen));
+        _pages.Add(new OpenPage(route, view, screen, extra));
         pages.Children.Add((FrameworkElement)view);
     }
 
@@ -540,6 +567,16 @@ public sealed class RouteHost(
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
+            case RouteKind.StudyLimit:
+                // No way to subscribe until the paywall is here.
+                screen = bridge.OpenAsync<EmptyState>("studyLimit", route.Id, _ => Show(new QuestionDialog(
+                    strings.Get("paywall_teaser_chapter_study_limit_title"),
+                    strings.Get("paywall_teaser_chapter_study_limit_body"),
+                    confirm: null,
+                    strings.Get("paywall_teaser_chapter_study_limit_dismiss"),
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
+                break;
             case RouteKind.AddNotesFreeWarning:
                 // No "See Plans" until the paywall is here: it would only close the dialog.
                 screen = bridge.OpenAsync<NotesLimitState>("addNotesFreeWarning", route.Id, limit => Show(new QuestionDialog(
@@ -595,12 +632,15 @@ public sealed class RouteHost(
 
     private static async Task CloseAsync(Task<BridgeScreen> screen) => await (await screen).DisposeAsync();
 
-    private sealed class OpenPage(RouteState route, IRoutePage page, Task<BridgeScreen> screen)
+    private sealed class OpenPage(RouteState route, IRoutePage page, Task<BridgeScreen> screen, Task<BridgeScreen>? extra)
     {
         public RouteState Route { get; } = route;
         public IRoutePage Page { get; } = page;
         public FrameworkElement View { get; } = (FrameworkElement)page;
         public Task<BridgeScreen> Screen { get; } = screen;
+
+        /// <summary>What a part of the page follows on its own.</summary>
+        public Task<BridgeScreen>? Extra { get; } = extra;
 
         /// <summary>What had the focus when another page covered it.</summary>
         public Control? Focused { get; set; }
