@@ -1,6 +1,6 @@
 ## The Windows app
 
-A WinUI 3 app in C# draws the screens: the reading plan with its days, and the books, for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
+A WinUI 3 app in C# draws the screens: the reading plan with its days, the books and the reader, for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
 a JVM process the app starts, `:windows:bridge`. Why this way, and the options left out, are in
 [the native UI migration](native-ui-migration.md#the-windows-app).
 
@@ -17,6 +17,11 @@ a JVM process the app starts, `:windows:bridge`. Why this way, and the options l
 The texts are Android's `strings.xml` files, linked into `windows/client`, so each one is written and translated once. A
 screen links its feature's file in `BiblePlanner.Client.csproj`. Texts only Windows has go in `windows/client/Strings`, in
 the same format, which `scripts/check_translations.py` checks too.
+
+The reader's fonts are Android's files too, linked in `BiblePlanner.App.csproj`. `ReaderFonts` names each family as the file
+does, which for a variable font may be the name of one of its weights: any other name falls back to the system's font with no error.
+
+Put what has a `MaxWidth` in a `Grid` inside a `ScrollViewer`, never right in it, or it is placed off center and cut.
 
 A model updates the rows it already has instead of making new ones, so a marked day keeps the scroll position and the
 focus. In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
@@ -73,8 +78,9 @@ up to 15 seconds more. `BridgeProcess` gives up on it only after all of these.
 ### Navigation
 
 The back stack is the shared `AppBackStack`, as on the web. The `navigation` screen sends its entries, each with an id and
-a kind (`RouteKind`), and `RouteHost` in the app opens the screen of what joins it and closes what leaves: a page over the
-main screen, and a `ContentDialog` over both. A dialog's answer goes to its ViewModel, and the dialog closes when its entry
+a kind (`RouteKind`), and `RouteHost` in the app opens the screen of what joins it and closes what leaves: pages over the
+main screen, and a dialog or menu (`IRouteOverlay`) over them. A page another one covers stays open, so going back finds its
+place. A dialog's answer goes to its ViewModel, and the dialog closes when its entry
 leaves the stack, never by itself.
 
 The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
@@ -112,7 +118,7 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so nothing
-opens the reader (a day's passage, a book's chapter, a passage the books' search names), a day has no study card and no chat, a
-book has no series of episodes, the notes limit has no "See Plans", and the books can't be searched by voice. The app follows the theme but not the
+`-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so a day has no study card and no chat, a
+book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
+reader has no verse selection, highlights, notes, study, audio or reading ruler. The app follows the theme but not the
 app's medium and high contrast settings; Windows' own contrast themes work.

@@ -152,6 +152,7 @@ internal class BookDetailsMapperTest {
             BookDetailsEvent.ToggleAllChapters,
             BookDetailsEvent.ConfirmUnmarkAll,
             BookDetailsEvent.DismissUnmarkAll,
+            BookDetailsEvent.OpenChapter(chapterNumber = 3),
             BookDetailsEvent.Back,
         )
 
@@ -166,6 +167,7 @@ internal class BookDetailsMapperTest {
                 BookDetailsUiEvent.OnToggleAllChapters,
                 BookDetailsUiEvent.OnUnmarkAllConfirm,
                 BookDetailsUiEvent.OnUnmarkAllDismiss,
+                BookDetailsUiEvent.OnChapterClick(chapterNumber = 3),
                 BookDetailsUiEvent.OnBackClick,
             ),
             events,

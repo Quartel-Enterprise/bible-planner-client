@@ -1,8 +1,8 @@
-package com.quare.bibleplanner.windows.bridge.screen.books
+package com.quare.bibleplanner.windows.bridge.screen.search
 
 import kotlinx.serialization.Serializable
 
-// Why: set when nothing matched the search as typed: the books shown are those of shownName.
+// Why: set when nothing matched the search as typed: what is shown is the ones of shownName.
 @Serializable
 internal data class SearchCorrectionState(
     val shownName: String,

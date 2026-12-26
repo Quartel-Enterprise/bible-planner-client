@@ -26,6 +26,7 @@ public sealed partial class BooksPage : UserControl
         (AscendingItem.Tag, DescendingItem.Tag) =
             (NameSortOrder.AlphabeticalAscending, NameSortOrder.AlphabeticalDescending);
         Model.Updated += ShowOptions;
+        Correction.Picked += async suggestion => await Model.SelectSuggestionAsync(suggestion);
         Model.PropertyChanged += (_, change) =>
         {
             // Not while the box has the same text, which setting it again would move the cursor of.
@@ -63,7 +64,8 @@ public sealed partial class BooksPage : UserControl
         AllItem.Text = strings.Get("books_all_testaments");
         OldItem.Text = texts.TestamentTitle(nameof(TestamentFilter.OldTestament));
         NewItem.Text = texts.TestamentTitle(nameof(TestamentFilter.NewTestament));
-        SuggestionsTitle.Text = strings.Get("search_did_you_mean");
+        Correction.Label = strings.Get("search_did_you_mean");
+        PassagesTitle.Text = strings.Get("books_search_go_to");
         EmptyTitle.Text = strings.Get("books_empty_title");
         EmptyMessage.Text = strings.Get("books_empty_message");
         Model.UpdateTexts(texts);
@@ -103,9 +105,12 @@ public sealed partial class BooksPage : UserControl
     private void OnSearchKey(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
         args.Handled = SearchBox.Focus(FocusState.Keyboard);
 
-    private async void OnSuggestionClick(object sender, RoutedEventArgs e)
+    private async void OnSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
+        await Model.SubmitSearchAsync();
+
+    private async void OnPassageClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: SearchSuggestionState suggestion }) await Model.SelectSuggestionAsync(suggestion);
+        if (sender is Button { Tag: PassageItem passage }) await Model.OpenPassageAsync(passage);
     }
 
     private async void OnTestamentChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)

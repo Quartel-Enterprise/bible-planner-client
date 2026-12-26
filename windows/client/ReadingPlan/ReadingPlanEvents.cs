@@ -17,6 +17,10 @@ public static class ReadingPlanEvents
 
     public static object ToggleWeek(int weekNumber) => new { type = "toggleWeek", weekNumber };
 
+    /// <summary>Opens the reader on the first chapter of the day still unread.</summary>
+    public static object ResumeReading(int weekNumber, int dayNumber) =>
+        new { type = "resumeReading", weekNumber, dayNumber };
+
     public static object OpenDay(int weekNumber, int dayNumber) => new { type = "openDay", weekNumber, dayNumber };
 
     public static object ToggleDayRead(int weekNumber, int dayNumber) =>

@@ -36,6 +36,8 @@ internal class BooksEventTest {
                 BooksEvent.SelectLayout(BookLayoutFormat.List),
                 BooksEvent.OpenBook(BookId.GEN),
                 BooksEvent.ToggleFavorite(BookId.GEN),
+                BooksEvent.OpenPassage(title = "Genesis 1:3"),
+                BooksEvent.SubmitSearch,
             ),
             events,
         )

@@ -45,7 +45,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
         // Placed before it first shows, so it never flashes on another monitor.
         if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
-        _routes = new RouteHost(new DialogQueue(Root), ShowPage, ShowNotice);
+        _routes = new RouteHost(PageHost, new DialogQueue(Root), OnPageChanged, ShowNotice);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
         AddBackKeys();
@@ -165,13 +165,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ShowPage(IRoutePage? page)
+    private void OnPageChanged(bool hasPage)
     {
-        if (page is not null) _focusedBeforePage ??= FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
-        PageHost.Content = page;
+        if (hasPage) _focusedBeforePage ??= FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
         ShowTab();
-        AppTitleBar.IsBackButtonVisible = page is not null;
-        if (page is not null) return;
+        AppTitleBar.IsBackButtonVisible = hasPage;
+        if (hasPage) return;
         // Back where the page was opened from, instead of at the top of the window.
         Navigation.UpdateLayout();
         _focusedBeforePage?.Focus(FocusState.Programmatic);
@@ -181,7 +180,7 @@ public sealed partial class MainWindow : Window
     private void ShowTab()
     {
         var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
-        var hasPage = PageHost.Content is not null;
+        var hasPage = PageHost.Children.Count > 0;
         PlanPage.Visibility = !isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
         BooksPage.Visibility = isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
         if (isBooks) OpenBooks();

@@ -26,6 +26,12 @@ internal sealed interface BookDetailsEvent {
     data object DismissUnmarkAll : BookDetailsEvent
 
     @Serializable
+    @SerialName("openChapter")
+    data class OpenChapter(
+        val chapterNumber: Int,
+    ) : BookDetailsEvent
+
+    @Serializable
     @SerialName("back")
     data object Back : BookDetailsEvent
 }

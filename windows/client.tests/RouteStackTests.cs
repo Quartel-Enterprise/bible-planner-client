@@ -7,33 +7,48 @@ public sealed class RouteStackTests
 {
     private static readonly RouteState Main = new(1, RouteKind.Main);
     private static readonly RouteState Day = new(2, RouteKind.Day);
-    private static readonly RouteState Notes = new(3, RouteKind.DeleteNotes);
+    private static readonly RouteState Reader = new(3, RouteKind.Reader);
+    private static readonly RouteState Notes = new(4, RouteKind.DeleteNotes);
 
     [Fact]
-    public void Shows_nothing_over_the_main_screen_alone() =>
-        Assert.Equal(new RouteStack(null, null), RouteStack.From(new([Main])));
+    public void Shows_nothing_over_the_main_screen_alone() => AssertStack([Main], pages: [], dialog: null);
 
     [Fact]
-    public void Keeps_the_page_under_a_dialog() =>
-        Assert.Equal(new RouteStack(Day, Notes), RouteStack.From(new([Main, Day, Notes])));
+    public void Keeps_the_pages_another_one_covers() =>
+        AssertStack([Main, Day, Reader], pages: [Day, Reader], dialog: null);
 
     [Fact]
-    public void Shows_a_dialog_over_the_main_screen()
+    public void Keeps_the_page_under_a_dialog() => AssertStack([Main, Day, Notes], pages: [Day], dialog: Notes);
+
+    [Fact]
+    public void Shows_a_dialog_over_the_main_screen() => AssertStack([Main, Notes], pages: [], dialog: Notes);
+
+    [Fact]
+    public void Leaves_out_a_dialog_a_page_covers() => AssertStack([Main, Notes, Day], pages: [Day], dialog: null);
+
+    [Theory]
+    [InlineData(RouteKind.Day, false)]
+    [InlineData(RouteKind.BookDetails, false)]
+    [InlineData(RouteKind.Reader, false)]
+    [InlineData(RouteKind.BibleVersions, false)]
+    [InlineData(RouteKind.ReaderAppearance, true)]
+    [InlineData(RouteKind.DeleteVersion, true)]
+    [InlineData(RouteKind.PendingBibleUpdates, true)]
+    [InlineData(RouteKind.EditPlanStartDate, true)]
+    [InlineData(RouteKind.DeleteAllProgress, true)]
+    [InlineData(RouteKind.AddNotesFreeWarning, true)]
+    public void Tells_the_pages_from_the_dialogs(RouteKind kind, bool isDialog)
     {
-        var startDate = new RouteState(4, RouteKind.EditPlanStartDate);
+        var route = new RouteState(9, kind);
 
-        Assert.Equal(new RouteStack(null, startDate), RouteStack.From(new([Main, startDate])));
+        AssertStack([Main, route], pages: isDialog ? [] : [route], dialog: isDialog ? route : null);
     }
 
-    [Fact]
-    public void Shows_a_book_as_a_page()
+    private static void AssertStack(RouteState[] routes, RouteState[] pages, RouteState? dialog)
     {
-        var book = new RouteState(4, RouteKind.BookDetails);
+        var stack = RouteStack.From(new NavigationState(routes));
 
-        Assert.Equal(new RouteStack(book, null), RouteStack.From(new([Main, book])));
+        Assert.Equal(pages, stack.Pages);
+        Assert.Equal(dialog, stack.Dialog);
     }
-
-    [Fact]
-    public void Leaves_out_a_dialog_a_page_covers() =>
-        Assert.Equal(new RouteStack(Day, null), RouteStack.From(new([Main, Notes, Day])));
 }

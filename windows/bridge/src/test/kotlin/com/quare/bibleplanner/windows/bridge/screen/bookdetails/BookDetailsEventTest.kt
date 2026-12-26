@@ -23,6 +23,7 @@ internal class BookDetailsEventTest {
                 BookDetailsEvent.ConfirmUnmarkAll,
                 BookDetailsEvent.DismissUnmarkAll,
                 BookDetailsEvent.Back,
+                BookDetailsEvent.OpenChapter(chapterNumber = 3),
             ),
             events,
         )

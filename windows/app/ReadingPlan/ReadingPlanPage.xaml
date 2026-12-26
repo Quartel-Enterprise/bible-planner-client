@@ -156,130 +156,143 @@
     </UserControl.Resources>
 
     <ScrollViewer x:Name="Scroller">
-        <Grid
-            x:Name="Layout"
-            MaxWidth="1200"
-            Padding="24"
-            ColumnSpacing="24"
-            RowSpacing="16">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="OverviewColumn" Width="*" />
-                <ColumnDefinition x:Name="WeeksColumn" Width="0" />
-            </Grid.ColumnDefinitions>
+        <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+        <Grid>
+            <Grid
+                x:Name="Layout"
+                MaxWidth="1200"
+                Padding="24"
+                ColumnSpacing="24"
+                RowSpacing="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="OverviewColumn" Width="*" />
+                    <ColumnDefinition x:Name="WeeksColumn" Width="0" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel x:Name="Overview" VerticalAlignment="Top" Spacing="16">
-                <Grid>
-                    <RadioButtons
-                        x:Name="OrderPicker"
-                        MaxColumns="2"
-                        SelectionChanged="OnOrderChanged">
-                        <RadioButton x:Name="ChronologicalOption" />
-                        <RadioButton x:Name="BooksOption" />
-                    </RadioButtons>
-                    <Button
-                        x:Name="OptionsButton"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Style="{StaticResource RowButtonStyle}">
-                        <FontIcon FontSize="16" Glyph="&#xE712;" />
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuFlyoutItem x:Name="StartDateItem" Click="OnStartDateClick">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE787;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem x:Name="DeleteProgressItem" Click="OnDeleteProgressClick">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE74D;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                </Grid>
-
-                <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.With(Model.Hero), Mode=OneWay}">
-                    <StackPanel Spacing="4">
-                        <Grid>
-                            <TextBlock
-                                Style="{StaticResource KickerStyle}"
-                                Text="{x:Bind Model.Hero.Kicker, Mode=OneWay}"
-                                Visibility="{x:Bind app:Visible.WithText(Model.Hero.Kicker), Mode=OneWay}" />
-                            <TextBlock
-                                HorizontalAlignment="Right"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind Model.Hero.Date, Mode=OneWay}" />
-                        </Grid>
-                        <TextBlock
-                            AutomationProperties.HeadingLevel="Level1"
-                            Style="{StaticResource SubtitleTextBlockStyle}"
-                            Text="{x:Bind Model.Hero.Title, Mode=OneWay}"
-                            TextWrapping="Wrap" />
-                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Hero.DayText, Mode=OneWay}" />
-                        <TextBlock
-                            Style="{StaticResource SecondaryTextStyle}"
-                            Text="{x:Bind Model.Hero.Note, Mode=OneWay}"
-                            Visibility="{x:Bind app:Visible.WithText(Model.Hero.Note), Mode=OneWay}" />
+                <StackPanel x:Name="Overview" VerticalAlignment="Top" Spacing="16">
+                    <Grid>
+                        <RadioButtons
+                            x:Name="OrderPicker"
+                            MaxColumns="2"
+                            SelectionChanged="OnOrderChanged">
+                            <RadioButton x:Name="ChronologicalOption" />
+                            <RadioButton x:Name="BooksOption" />
+                        </RadioButtons>
                         <Button
-                            x:Name="MarkAsReadButton"
-                            Margin="0,12,0,0"
-                            Click="OnHeroClick"
-                            Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind app:Visible.With(Model.Hero.Day), Mode=OneWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="16" Glyph="&#xE73E;" />
-                                <TextBlock x:Name="MarkAsReadText" />
-                            </StackPanel>
+                            x:Name="OptionsButton"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Style="{StaticResource RowButtonStyle}">
+                            <FontIcon FontSize="16" Glyph="&#xE712;" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuFlyoutItem x:Name="StartDateItem" Click="OnStartDateClick">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE787;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Name="DeleteProgressItem" Click="OnDeleteProgressClick">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE74D;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
                         </Button>
-                        <HyperlinkButton
-                            Margin="-11,4,0,0"
-                            Click="OnSkipClick"
-                            Visibility="{x:Bind app:Visible.WithText(Model.Hero.SkipToToday), Mode=OneWay}">
-                            <TextBlock Text="{x:Bind Model.Hero.SkipToToday, Mode=OneWay}" TextWrapping="Wrap" />
-                        </HyperlinkButton>
-                    </StackPanel>
-                </Border>
+                    </Grid>
 
-                <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.With(Model.Progress), Mode=OneWay}">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            x:Name="ProgressTitle"
-                            AutomationProperties.HeadingLevel="Level2"
-                            Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <Grid>
-                            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind Model.Progress.Percent, Mode=OneWay}" />
+                    <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.With(Model.Hero), Mode=OneWay}">
+                        <StackPanel Spacing="4">
+                            <Grid>
+                                <TextBlock
+                                    Style="{StaticResource KickerStyle}"
+                                    Text="{x:Bind Model.Hero.Kicker, Mode=OneWay}"
+                                    Visibility="{x:Bind app:Visible.WithText(Model.Hero.Kicker), Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Model.Hero.Date, Mode=OneWay}" />
+                            </Grid>
                             <TextBlock
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Bottom"
-                                Style="{StaticResource SecondaryTextStyle}"
-                                Text="{x:Bind Model.Progress.DaysRead, Mode=OneWay}" />
-                        </Grid>
-                        <ProgressBar x:Name="PlanProgressBar" Value="{x:Bind Model.Progress.Value, Mode=OneWay}" />
-                        <Grid>
-                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress.DaysRemaining, Mode=OneWay}" />
+                                AutomationProperties.HeadingLevel="Level1"
+                                Style="{StaticResource SubtitleTextBlockStyle}"
+                                Text="{x:Bind Model.Hero.Title, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Hero.DayText, Mode=OneWay}" />
                             <TextBlock
-                                HorizontalAlignment="Right"
                                 Style="{StaticResource SecondaryTextStyle}"
-                                Text="{x:Bind Model.Progress.Streak, Mode=OneWay}" />
-                        </Grid>
-                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress.Motivation, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                                Text="{x:Bind Model.Hero.Note, Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WithText(Model.Hero.Note), Mode=OneWay}" />
+                            <StackPanel
+                                Margin="0,12,0,0"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                Visibility="{x:Bind app:Visible.With(Model.Hero.Day), Mode=OneWay}">
+                                <Button
+                                    AutomationProperties.Name="{x:Bind Model.Hero.ReadText, Mode=OneWay}"
+                                    Click="OnReadClick"
+                                    Style="{StaticResource AccentButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="16" Glyph="&#xE736;" />
+                                        <TextBlock Text="{x:Bind Model.Hero.ReadText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="MarkAsReadButton" Click="OnHeroClick">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="16" Glyph="&#xE73E;" />
+                                        <TextBlock x:Name="MarkAsReadText" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <HyperlinkButton
+                                Margin="-11,4,0,0"
+                                Click="OnSkipClick"
+                                Visibility="{x:Bind app:Visible.WithText(Model.Hero.SkipToToday), Mode=OneWay}">
+                                <TextBlock Text="{x:Bind Model.Hero.SkipToToday, Mode=OneWay}" TextWrapping="Wrap" />
+                            </HyperlinkButton>
+                        </StackPanel>
+                    </Border>
 
-            <ItemsControl
-                x:Name="WeekList"
-                Grid.Row="1"
-                VerticalAlignment="Top"
-                IsTabStop="False"
-                ItemTemplate="{StaticResource SectionTemplate}"
-                ItemsSource="{x:Bind Model.Sections}" />
+                    <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.With(Model.Progress), Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                x:Name="ProgressTitle"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Grid>
+                                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind Model.Progress.Percent, Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.Progress.DaysRead, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar x:Name="PlanProgressBar" Value="{x:Bind Model.Progress.Value, Mode=OneWay}" />
+                            <Grid>
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress.DaysRemaining, Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.Progress.Streak, Mode=OneWay}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress.Motivation, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <ItemsControl
+                    x:Name="WeekList"
+                    Grid.Row="1"
+                    VerticalAlignment="Top"
+                    IsTabStop="False"
+                    ItemTemplate="{StaticResource SectionTemplate}"
+                    ItemsSource="{x:Bind Model.Sections}" />
+            </Grid>
         </Grid>
     </ScrollViewer>
 </UserControl>

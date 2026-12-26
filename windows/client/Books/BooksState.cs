@@ -1,3 +1,5 @@
+using BiblePlanner.Client.Search;
+
 namespace BiblePlanner.Client.Books;
 
 /// <summary>Loaded is null while the books load.</summary>
@@ -11,6 +13,7 @@ public sealed record LoadedBooksState(
     string SearchQuery,
     string HighlightQuery,
     SearchCorrectionState? SearchCorrection,
+    IReadOnlyList<BookPassageState> Passages,
     ReferenceNoticeState? ReferenceNotice,
     bool ShowsGroups,
     IReadOnlyList<BookGroupState> Groups,
@@ -31,12 +34,24 @@ public sealed record BookState(
     bool IsCompleted,
     bool IsFavorite);
 
-public sealed record SearchCorrectionState(
-    string ShownName,
-    string TypedQuery,
-    IReadOnlyList<SearchSuggestionState> Suggestions);
+/// <summary>A passage the search names, like "gn 1:13". VerseText is only there when TextStatus is Loaded.</summary>
+public sealed record BookPassageState(
+    string Title,
+    int ChapterNumber,
+    int ChapterCount,
+    bool IsChapterRead,
+    PassageTextStatus TextStatus,
+    string? VerseText);
 
-public sealed record SearchSuggestionState(string BookId, string Name);
+/// <summary>Unavailable needs a Bible version downloaded; Hidden is a verse a downloaded one has no text of.</summary>
+public enum PassageTextStatus
+{
+    WholeChapter,
+    Loading,
+    Unavailable,
+    Hidden,
+    Loaded,
+}
 
 /// <summary>A search for a chapter or, with a VerseNumber, a verse that doesn't exist; Count is how many do.</summary>
 public sealed record ReferenceNoticeState(string BookName, int ChapterNumber, int? VerseNumber, int Count);

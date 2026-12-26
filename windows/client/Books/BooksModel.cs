@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Books;
 
@@ -24,6 +25,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     private NameSortOrder? _sortOrder;
     private IReadOnlyList<BookFilter> _filters = [];
     private IReadOnlyList<SearchSuggestionState> _suggestions = [];
+    private IReadOnlyList<PassageItem> _passages = [];
 
     /// <summary>A state arrived, after the properties took what it says.</summary>
     public event Action? Updated;
@@ -42,6 +44,9 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
 
     /// <summary>The other names as close as the one shown.</summary>
     public IReadOnlyList<SearchSuggestionState> Suggestions { get => _suggestions; private set => Set(ref _suggestions, value); }
+
+    /// <summary>The passages the search names.</summary>
+    public IReadOnlyList<PassageItem> Passages { get => _passages; private set => Set(ref _passages, value); }
 
     /// <summary>Says the chapter or verse searched doesn't exist; empty otherwise.</summary>
     public string Notice { get => _notice; private set => Set(ref _notice, value); }
@@ -83,7 +88,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     }
 
     public Task SelectSuggestionAsync(SearchSuggestionState suggestion) =>
-        send(BooksEvents.SelectSuggestion(suggestion.BookId));
+        send(BooksEvents.SelectSuggestion(suggestion.Id));
 
     public Task SelectTestamentAsync(TestamentFilter testament)
     {
@@ -110,6 +115,11 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
         layout == Layout ? Task.CompletedTask : send(BooksEvents.SelectLayout(layout));
 
     public Task OpenBookAsync(BookModel book) => send(BooksEvents.OpenBook(book.Id));
+
+    public Task OpenPassageAsync(PassageItem passage) => send(BooksEvents.OpenPassage(passage.Title));
+
+    /// <summary>The Enter key opens the first passage the search names.</summary>
+    public Task SubmitSearchAsync() => send(BooksEvents.SubmitSearch);
 
     public Task ToggleFavoriteAsync(BookModel book) => send(BooksEvents.ToggleFavorite(book.Id));
 
@@ -144,6 +154,8 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
             : "";
         var suggestions = state.SearchCorrection?.Suggestions ?? [];
         if (!Suggestions.SequenceEqual(suggestions)) Suggestions = suggestions;
+        PassageItem[] passages = [.. state.Passages.Select(passage => PassageItem.Create(passage, texts))];
+        if (!Passages.SequenceEqual(passages)) Passages = passages;
         Notice = state.ReferenceNotice switch
         {
             null => "",
@@ -174,7 +186,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
                 : texts.BookGroupTitle(key);
             Sections[i].Update(title, books, state, texts);
         }
-        // A search for a chapter that doesn't exist found its book, which its notice names.
-        IsEmpty = sections.Length == 0 && state.ReferenceNotice is null;
+        // The filters may hide the book a reference names while its passage or notice stays.
+        IsEmpty = sections.Length == 0 && state.ReferenceNotice is null && state.Passages.Count == 0;
     }
 }

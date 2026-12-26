@@ -5,7 +5,10 @@ using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Search;
+using BiblePlanner.Client.Versions;
 using Xunit;
 
 namespace BiblePlanner.Client.Tests;
@@ -57,6 +60,7 @@ public sealed class ContractTests
             ReadingPlanEvents.DismissOptions,
             ReadingPlanEvents.EditStartDate,
             ReadingPlanEvents.DeleteProgress,
+            ReadingPlanEvents.ResumeReading(weekNumber: 1, dayNumber: 2),
         ];
 
         AssertWrites("reading-plan-events.jsonl", events);
@@ -125,7 +129,8 @@ public sealed class ContractTests
             DayEvents.ChangeNotes("A note"),
             DayEvents.FocusNotes,
             DayEvents.ClearNotes,
-            DayEvents.Back);
+            DayEvents.Back,
+            DayEvents.OpenPassage(1));
         AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
         AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
         AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
@@ -139,6 +144,9 @@ public sealed class ContractTests
         Assert.Equal((TestamentFilter.All, "genese", "Genesis"), (books.Testament, books.SearchQuery, books.HighlightQuery));
         Assert.Equal(new SearchSuggestionState("JOB", "Job"), Assert.Single(books.SearchCorrection!.Suggestions));
         Assert.Equal(new ReferenceNoticeState("Genesis", 1, 99, 31), books.ReferenceNotice);
+        Assert.Equal(
+            new BookPassageState("Genesis 1:3", 1, 50, true, PassageTextStatus.Loaded, "Let there be light"),
+            Assert.Single(books.Passages));
         var group = Assert.Single(books.Groups);
         Assert.Equal("pentateuch", group.Key);
         Assert.Equal(new BookState("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true), Assert.Single(group.Books));
@@ -176,7 +184,9 @@ public sealed class ContractTests
             BooksEvents.SelectSortOrder(NameSortOrder.AlphabeticalAscending),
             BooksEvents.SelectLayout(BookLayout.List),
             BooksEvents.OpenBook("GEN"),
-            BooksEvents.ToggleFavorite("GEN"));
+            BooksEvents.ToggleFavorite("GEN"),
+            BooksEvents.OpenPassage("Genesis 1:3"),
+            BooksEvents.SubmitSearch);
         AssertWrites(
             "book-details-events.jsonl",
             BookDetailsEvents.ToggleFavorite,
@@ -184,7 +194,110 @@ public sealed class ContractTests
             BookDetailsEvents.ToggleAllChapters,
             BookDetailsEvents.ConfirmUnmarkAll,
             BookDetailsEvents.DismissUnmarkAll,
-            BookDetailsEvents.Back);
+            BookDetailsEvents.Back,
+            BookDetailsEvents.OpenChapter(3));
+    }
+
+    [Fact]
+    public void Reads_the_reader_the_bridge_writes()
+    {
+        var reader = Read<ReaderState>("reader-state.json");
+
+        Assert.Equal(("GEN", 2, true, "NVI"), (reader.BookId, reader.ChapterNumber, reader.IsChapterRead, reader.VersionAbbreviation));
+        Assert.Equal((new ChapterLinkState("GEN", 1), new ChapterLinkState("GEN", 3)), (reader.Previous, reader.Next));
+        var chapter = Assert.Single(reader.Chapters);
+        Assert.Equal([new VerseState(4, "A heading", "A verse"), new VerseState(5, null, "Another verse")], chapter.Verses);
+        Assert.Equal(new ReaderSettingsState(17.5, ReaderFont.LORA, true), reader.Settings);
+        Assert.Equal((false, true), (reader.IsLoadingPreviousChapter, reader.IsLoadingNextChapter));
+        Assert.Equal([4, 5], reader.Focus!.VerseNumbers);
+        var missing = Read<ReaderState>("reader-missing-state.json");
+        Assert.Equal(ReaderContent.ChapterMissing, missing.Content);
+        Assert.Equal(
+            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000),
+            missing.MissingChapter);
+    }
+
+    [Fact]
+    public void Reads_the_appearance_the_bridge_writes()
+    {
+        var appearance = Read<AppearanceState>("reader-appearance-state.json");
+
+        Assert.Equal((14, 24, 0.5), (appearance.MinFontSize, appearance.MaxFontSize, appearance.FontSizeStep));
+        Assert.Equal(Enum.GetValues<ReaderFont>(), appearance.Fonts);
+    }
+
+    [Fact]
+    public void Reads_the_versions_the_bridge_writes()
+    {
+        var state = Read<VersionsState>("bible-versions-state.json");
+
+        Assert.Equal((VersionsStatus.Loaded, "nvj"), (state.Status, state.SearchQuery));
+        var group = Assert.Single(state.Groups);
+        Assert.Equal("pt-BR", group.Language);
+        Assert.Equal(
+            [
+                new VersionState("NVI", "A version", true, false, true, new(DownloadStatus.Downloaded, 0, ""), 4_300_000),
+                new VersionState("NAA", "Another version", false, true, false, new(DownloadStatus.Downloading, 0.25, "25"), null),
+            ],
+            group.Versions);
+        Assert.Equal([new VersionFilterState(null, true), new VersionFilterState("pt-BR", false)], state.Filters);
+        Assert.Equal(new DeleteVersionState(true), Read<DeleteVersionState>("delete-version-state.json"));
+        Assert.Equal(
+            new PendingUpdateState("NVI", "A version", 4_300_000, true),
+            Assert.Single(Read<PendingUpdatesState>("pending-bible-updates-state.json").Versions));
+    }
+
+    [Fact]
+    public void Writes_the_reader_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "reader-events.jsonl",
+            ReaderEvents.Back,
+            ReaderEvents.Retry,
+            ReaderEvents.ToggleRead("GEN", 2),
+            ReaderEvents.OpenPrevious,
+            ReaderEvents.OpenNext,
+            ReaderEvents.OpenAppearance,
+            ReaderEvents.OpenVersions,
+            ReaderEvents.Download,
+            ReaderEvents.ShowChapter("GEN", 2),
+            ReaderEvents.ReachStart,
+            ReaderEvents.ReachEnd,
+            ReaderEvents.FinishFocus);
+        AssertWrites(
+            "reader-appearance-events.jsonl",
+            AppearanceEvents.ChangeFontSize(18.5),
+            AppearanceEvents.CommitFontSize(18.5),
+            AppearanceEvents.SelectFont(ReaderFont.NUNITO),
+            AppearanceEvents.SetVerticalReading(true),
+            AppearanceEvents.Dismiss);
+    }
+
+    [Fact]
+    public void Writes_the_versions_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "bible-versions-events.jsonl",
+            VersionsEvents.Select("NVI"),
+            VersionsEvents.Download("NVI"),
+            VersionsEvents.Pause("NVI"),
+            VersionsEvents.Resume("NVI"),
+            VersionsEvents.Update("NVI"),
+            VersionsEvents.Delete("NVI"),
+            VersionsEvents.Search("nv"),
+            VersionsEvents.SelectSuggestion("NAA"),
+            VersionsEvents.OpenFilters,
+            VersionsEvents.DismissFilters,
+            VersionsEvents.ToggleFilter(null),
+            VersionsEvents.ToggleFilter("pt-BR"),
+            VersionsEvents.ClearFilters,
+            VersionsEvents.Retry,
+            VersionsEvents.Back);
+        AssertWrites(
+            "pending-bible-updates-events.jsonl",
+            PendingUpdatesEvents.Toggle("NVI"),
+            PendingUpdatesEvents.Update,
+            PendingUpdatesEvents.Dismiss);
     }
 
     [Fact]

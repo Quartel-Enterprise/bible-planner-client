@@ -29,4 +29,6 @@ public static class BookDetailsEvents
     public static readonly object ConfirmUnmarkAll = new { type = "confirmUnmarkAll" };
     public static readonly object DismissUnmarkAll = new { type = "dismissUnmarkAll" };
     public static readonly object Back = new { type = "back" };
+
+    public static object OpenChapter(int chapterNumber) => new { type = "openChapter", chapterNumber };
 }

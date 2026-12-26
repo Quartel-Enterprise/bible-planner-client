@@ -57,6 +57,8 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
 
     public Task TogglePassageAsync(PassageModel passage) => send(DayEvents.TogglePassageRead(passage.Index));
 
+    public Task OpenPassageAsync(PassageModel passage) => send(DayEvents.OpenPassage(passage.Index));
+
     public Task ToggleDayAsync() => send(DayEvents.ToggleDayRead);
 
     public Task EditDateAsync() => send(DayEvents.EditDate);

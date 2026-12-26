@@ -13,10 +13,15 @@ public static class Visible
 
     public static Visibility WithItems(int count) => When(count > 0);
 
+    public static Visibility WhenNot(bool value) => When(!value);
+
     public static bool Not(bool value) => !value;
 
     /// <summary>Undo on what is read, a check on what isn't.</summary>
     public static string ToggleGlyph(bool isRead) => isRead ? "\uE7A7" : "\uE73E";
+
+    /// <summary>A filled check on what is read, a plain one on what can be marked.</summary>
+    public static string ReadGlyph(bool isRead) => isRead ? "\uE930" : "\uE73E";
 
     public static string HeartGlyph(bool isFavorite) => isFavorite ? "\uEB52" : "\uEB51";
 

@@ -1,0 +1,5 @@
+{"type":"changeFontSize","fontSize":18.5}
+{"type":"commitFontSize","fontSize":18.5}
+{"type":"selectFont","font":"NUNITO"}
+{"type":"setVerticalReading","isEnabled":true}
+{"type":"dismiss"}

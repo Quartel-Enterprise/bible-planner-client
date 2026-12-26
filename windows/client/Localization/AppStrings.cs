@@ -48,8 +48,11 @@ public sealed partial class AppStrings
 
     private string Format(string text, object[] arguments) => arguments.Length == 0
         ? text
-        : Placeholder().Replace(text, match => Convert.ToString(
-            arguments[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) - 1], Culture) ?? "");
+        : Placeholder().Replace(text, match => match.Value == "%%"
+            ? "%"
+            : Convert.ToString(
+                arguments[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) - 1],
+                Culture) ?? "");
 
     private void Load(string folder)
     {
@@ -77,6 +80,6 @@ public sealed partial class AppStrings
         .Replace("\\\"", "\"", StringComparison.Ordinal)
         .Replace("\\n", "\n", StringComparison.Ordinal);
 
-    [GeneratedRegex(@"%(\d+)\$[ds]")]
+    [GeneratedRegex(@"%(\d+)\$[ds]|%%")]
     private static partial Regex Placeholder();
 }

@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
     xmlns:books="using:BiblePlanner.Client.Books"
-    xmlns:local="using:BiblePlanner.App.Books">
+    xmlns:local="using:BiblePlanner.App.Books"
+    xmlns:search="using:BiblePlanner.App.Search">
     <UserControl.Resources>
         <DataTemplate x:Key="RowTemplate" x:DataType="books:BookModel">
             <Border Padding="4" Style="{StaticResource CardStyle}">
@@ -151,11 +152,49 @@
             </StackPanel>
         </DataTemplate>
 
-        <DataTemplate x:Key="SuggestionTemplate" x:DataType="books:SearchSuggestionState">
-            <Button
-                Click="OnSuggestionClick"
-                Content="{x:Bind Name}"
-                Tag="{x:Bind}" />
+        <DataTemplate x:Key="PassageTemplate" x:DataType="books:PassageItem">
+            <Border
+                Margin="0,0,0,8"
+                Padding="4"
+                Style="{StaticResource CardStyle}">
+                <Button
+                    Padding="12,8"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind OpenName}"
+                    Click="OnPassageClick"
+                    Style="{StaticResource RowButtonStyle}"
+                    Tag="{x:Bind}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                            <TextBlock
+                                MaxLines="3"
+                                Style="{StaticResource SecondaryTextStyle}"
+                                Text="{x:Bind Detail}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind app:Visible.WithText(Detail)}" />
+                        </StackPanel>
+                        <FontIcon
+                            Grid.Column="1"
+                            FontSize="16"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Glyph="&#xE73E;"
+                            Visibility="{x:Bind app:Visible.When(IsRead)}" />
+                        <FontIcon
+                            Grid.Column="2"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
@@ -185,6 +224,7 @@
                     <AutoSuggestBox
                         x:Name="SearchBox"
                         QueryIcon="Find"
+                        QuerySubmitted="OnSearchSubmitted"
                         TextChanged="OnSearchChanged">
                         <AutoSuggestBox.KeyboardAccelerators>
                             <KeyboardAccelerator
@@ -246,50 +286,52 @@
             </StackPanel>
 
             <ScrollViewer x:Name="Scroller" Grid.Row="1">
-                <StackPanel MaxWidth="1200" Padding="24,0,24,24">
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        AutomationProperties.LiveSetting="Polite"
-                        Text="{x:Bind Model.Correction, Mode=OneWay}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind app:Visible.WithText(Model.Correction), Mode=OneWay}" />
-                    <StackPanel
-                        x:Name="SuggestionsPanel"
-                        Margin="0,0,0,16"
-                        Spacing="8"
-                        Visibility="{x:Bind app:Visible.WithItems(Model.Suggestions.Count), Mode=OneWay}">
-                        <TextBlock x:Name="SuggestionsTitle" Style="{StaticResource SecondaryTextStyle}" />
-                        <ItemsRepeater ItemTemplate="{StaticResource SuggestionTemplate}" ItemsSource="{x:Bind Model.Suggestions, Mode=OneWay}">
-                            <ItemsRepeater.Layout>
-                                <StackLayout Orientation="Horizontal" Spacing="8" />
-                            </ItemsRepeater.Layout>
-                        </ItemsRepeater>
-                    </StackPanel>
-                    <TextBlock
-                        Margin="0,0,0,16"
-                        AutomationProperties.LiveSetting="Polite"
-                        Text="{x:Bind Model.Notice, Mode=OneWay}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind app:Visible.WithText(Model.Notice), Mode=OneWay}" />
-                    <StackPanel
-                        Margin="0,64,0,0"
-                        Spacing="8"
-                        Visibility="{x:Bind app:Visible.When(Model.IsEmpty), Mode=OneWay}">
+                <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+                <Grid>
+                    <StackPanel MaxWidth="1200" Padding="24,0,24,24">
+                        <search:CorrectionPanel
+                            x:Name="Correction"
+                            Suggestions="{x:Bind Model.Suggestions, Mode=OneWay}"
+                            Text="{x:Bind Model.Correction, Mode=OneWay}" />
+                        <StackPanel
+                            Margin="0,0,0,12"
+                            Spacing="8"
+                            Visibility="{x:Bind app:Visible.WithItems(Model.Passages.Count), Mode=OneWay}">
+                            <TextBlock
+                                x:Name="PassagesTitle"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource KickerStyle}" />
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource PassageTemplate}"
+                                ItemsSource="{x:Bind Model.Passages, Mode=OneWay}" />
+                        </StackPanel>
                         <TextBlock
-                            x:Name="EmptyTitle"
-                            HorizontalAlignment="Center"
-                            Style="{StaticResource SubtitleTextBlockStyle}" />
-                        <TextBlock
-                            x:Name="EmptyMessage"
-                            HorizontalTextAlignment="Center"
-                            Style="{StaticResource SecondaryTextStyle}"
-                            TextWrapping="Wrap" />
+                            Margin="0,0,0,16"
+                            AutomationProperties.LiveSetting="Polite"
+                            Text="{x:Bind Model.Notice, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind app:Visible.WithText(Model.Notice), Mode=OneWay}" />
+                        <StackPanel
+                            Margin="0,64,0,0"
+                            Spacing="8"
+                            Visibility="{x:Bind app:Visible.When(Model.IsEmpty), Mode=OneWay}">
+                            <TextBlock
+                                x:Name="EmptyTitle"
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock
+                                x:Name="EmptyMessage"
+                                HorizontalTextAlignment="Center"
+                                Style="{StaticResource SecondaryTextStyle}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ItemsControl
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource SectionTemplate}"
+                            ItemsSource="{x:Bind Model.Sections}" />
                     </StackPanel>
-                    <ItemsControl
-                        IsTabStop="False"
-                        ItemTemplate="{StaticResource SectionTemplate}"
-                        ItemsSource="{x:Bind Model.Sections}" />
-                </StackPanel>
+                </Grid>
             </ScrollViewer>
         </Grid>
     </Grid>

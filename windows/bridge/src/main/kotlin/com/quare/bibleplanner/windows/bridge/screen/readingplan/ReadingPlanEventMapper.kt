@@ -25,6 +25,11 @@ internal class ReadingPlanEventMapper {
             weekNumber = event.weekNumber,
         )
 
+        is ReadingPlanEvent.ResumeReading -> ReadingPlanUiEvent.OnResumeReadingClick(
+            weekNumber = event.weekNumber,
+            dayNumber = event.dayNumber,
+        )
+
         ReadingPlanEvent.OpenOptions -> ReadingPlanUiEvent.OnOverflowClick
 
         ReadingPlanEvent.DismissOptions -> ReadingPlanUiEvent.OnOverflowDismiss

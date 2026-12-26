@@ -7,6 +7,7 @@ public static class BooksEvents
     public static readonly object DismissFilters = new { type = "dismissFilters" };
     public static readonly object OpenSort = new { type = "openSort" };
     public static readonly object DismissSort = new { type = "dismissSort" };
+    public static readonly object SubmitSearch = new { type = "submitSearch" };
 
     public static object Search(string query) => new { type = "search", query };
 
@@ -21,6 +22,8 @@ public static class BooksEvents
     public static object SelectLayout(BookLayout layout) => new { type = "selectLayout", layout };
 
     public static object OpenBook(string bookId) => new { type = "openBook", bookId };
+
+    public static object OpenPassage(string title) => new { type = "openPassage", title };
 
     public static object ToggleFavorite(string bookId) => new { type = "toggleFavorite", bookId };
 }

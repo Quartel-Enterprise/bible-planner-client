@@ -28,5 +28,10 @@
   <ItemGroup>
     <ProjectReference Include="../client/BiblePlanner.Client.csproj" />
     <Content Update="Assets/AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The reader's fonts are Android's files, linked as the texts are. -->
+    <Content
+      Include="../../android/designsystem/src/main/res/font/lora.ttf;../../android/designsystem/src/main/res/font/literata.ttf;../../android/designsystem/src/main/res/font/eb_garamond.ttf;../../android/designsystem/src/main/res/font/crimson_pro.ttf;../../android/designsystem/src/main/res/font/bitter.ttf;../../android/designsystem/src/main/res/font/nunito_sans.ttf;../../android/designsystem/src/main/res/font/atkinson_hyperlegible.ttf;../../android/designsystem/src/main/res/font/open_dyslexic.otf"
+      Link="Assets/Fonts/%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

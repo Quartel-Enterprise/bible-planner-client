@@ -1,19 +1,24 @@
 namespace BiblePlanner.Client.Navigation;
 
-/// <summary>What the back stack puts on screen: one page, and a dialog over it when one is on top.</summary>
-public sealed record RouteStack(RouteState? Page, RouteState? Dialog)
+/// <summary>What the back stack puts over the main screen: its pages, the last one in view, and a dialog on top of it.</summary>
+public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Dialog)
 {
-    public static readonly RouteStack Empty = new(null, null);
+    public static readonly RouteStack Empty = new([], null);
 
-    /// <summary>Page is null on the app's main screen.</summary>
     public static RouteStack From(NavigationState state)
     {
-        var page = state.Routes.LastOrDefault(route => !IsDialog(route.Kind));
         var top = state.Routes.LastOrDefault();
         return new RouteStack(
-            page?.Kind == RouteKind.Main ? null : page,
+            [.. state.Routes.Where(route => route.Kind != RouteKind.Main && !IsDialog(route.Kind))],
             top is not null && IsDialog(top.Kind) ? top : null);
     }
 
-    private static bool IsDialog(RouteKind kind) => kind is not (RouteKind.Main or RouteKind.Day or RouteKind.BookDetails);
+    private static bool IsDialog(RouteKind kind) => kind
+        is RouteKind.DeleteNotes
+        or RouteKind.EditPlanStartDate
+        or RouteKind.DeleteAllProgress
+        or RouteKind.AddNotesFreeWarning
+        or RouteKind.ReaderAppearance
+        or RouteKind.DeleteVersion
+        or RouteKind.PendingBibleUpdates;
 }

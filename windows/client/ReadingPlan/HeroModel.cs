@@ -10,6 +10,7 @@ public sealed record HeroModel(
     string DayText,
     string Note,
     string SkipToToday,
+    string ReadText,
     PlanDayRefState? Day)
 {
     internal static HeroModel? Create(PlanStatusState status, AppTexts texts)
@@ -25,6 +26,7 @@ public sealed record HeroModel(
         DayText: texts.Strings.GetPlural("reading_plan_done_subtitle", status.TotalDays),
         Note: "",
         SkipToToday: "",
+        ReadText: "",
         Day: null);
 
     private static HeroModel CreateReading(PlanStatusState status, PlanDayRefState day, AppTexts texts)
@@ -63,6 +65,14 @@ public sealed record HeroModel(
             SkipToToday: status is { Mode: PlanMode.Behind, TodayDay: { } today }
                 ? strings.Get("reading_plan_hero_skip_to_today", today.GlobalIndex, texts.Reading(today.Passages))
                 : "",
+            ReadText: strings.Get(status.Mode switch
+            {
+                PlanMode.New => "reading_plan_hero_primary_start",
+                PlanMode.CaughtUp => "reading_plan_hero_primary_read_ahead",
+                PlanMode.Ahead => "reading_plan_hero_primary_continue",
+                PlanMode.Behind => "reading_plan_hero_primary_resume",
+                _ => "reading_plan_hero_primary_read_now",
+            }),
             Day: day);
     }
 }

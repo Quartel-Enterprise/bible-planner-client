@@ -12,6 +12,8 @@ public static class DayEvents
 
     public static object TogglePassageRead(int index) => new { type = "togglePassageRead", index };
 
+    public static object OpenPassage(int index) => new { type = "openPassage", index };
+
     public static object SaveDate(DateOnly date, TimeOnly time) =>
         new { type = "saveDate", date, hour = time.Hour, minute = time.Minute };
 

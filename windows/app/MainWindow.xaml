@@ -53,7 +53,7 @@
                 <!-- Both stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
                 <books:BooksPage x:Name="BooksPage" Visibility="Collapsed" />
-                <ContentPresenter x:Name="PageHost" />
+                <Grid x:Name="PageHost" />
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"

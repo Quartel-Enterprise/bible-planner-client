@@ -11,7 +11,7 @@ internal class ObserveNavigationState(
     private val routeRegistry: RouteRegistry,
 ) {
     /*
-     * Why: the shared code opens routes this app doesn't draw yet (the reader, the login nudge after a day is marked).
+     * Why: the shared code opens routes this app doesn't draw yet (such as the login nudge after a day is marked).
      * One of those leaves the stack at once, or it would cover the screen below with nothing to close it.
      */
     operator fun invoke(): Flow<NavigationState> = backStack.entries.mapNotNull { routes ->

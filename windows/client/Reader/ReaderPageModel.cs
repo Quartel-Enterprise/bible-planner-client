@@ -1,0 +1,216 @@
+using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Versions;
+
+namespace BiblePlanner.Client.Reader;
+
+/// <summary>The reader: draws nothing, only turns the shared state into what the page binds to.</summary>
+public sealed class ReaderPageModel(Func<object, Task> send) : Observable
+{
+    private readonly LeaveOnce _leave = new(send, ReaderEvents.Back, TimeProvider.System);
+    private ReaderState? _state;
+    private AppTexts? _texts;
+    private ChapterLinkState? _visible;
+    private ChapterLinkState? _startReachedAt;
+    private ChapterLinkState? _endReachedAt;
+    private bool _isLoading = true;
+    private bool _isLoaded;
+    private bool _isRead;
+    private bool _hasReadButton;
+    private bool _hasLinks;
+    private bool _isLoadingPrevious;
+    private bool _isLoadingNext;
+    private string _title = "";
+    private string _version = "";
+    private string _versionName = "";
+    private string _readText = "";
+    private string _previous = "";
+    private string _next = "";
+    private string _error = "";
+    private string _downloadStatus = "";
+    private string _downloadText = "";
+    private double _downloadProgress;
+    private bool _isMissing;
+
+    public ReaderStyle Style { get; } = new();
+    public ObservableCollection<ReaderChapterModel> Chapters { get; } = [];
+    public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
+    public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
+
+    /// <summary>The chapter at the top of the text.</summary>
+    public string Title { get => _title; private set => Set(ref _title, value); }
+
+    /// <summary>The Bible version's abbreviation, empty while it loads.</summary>
+    public string Version { get => _version; private set => Set(ref _version, value); }
+
+    /// <summary>What a screen reader says for the button that changes the version.</summary>
+    public string VersionName { get => _versionName; private set => Set(ref _versionName, value); }
+
+    public bool IsRead { get => _isRead; private set => Set(ref _isRead, value); }
+    public string ReadText { get => _readText; private set => Set(ref _readText, value); }
+
+    /// <summary>Not while reading vertically, where each chapter ends with its own.</summary>
+    public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
+
+    /// <summary>Whether to name the chapters around this one under the text.</summary>
+    public bool HasLinks { get => _hasLinks; private set => Set(ref _hasLinks, value); }
+
+    /// <summary>The chapter before, empty at the Bible's start.</summary>
+    public string Previous { get => _previous; private set => Set(ref _previous, value); }
+
+    /// <summary>The chapter after, empty at the Bible's end.</summary>
+    public string Next { get => _next; private set => Set(ref _next, value); }
+
+    public bool IsLoadingPrevious { get => _isLoadingPrevious; private set => Set(ref _isLoadingPrevious, value); }
+    public bool IsLoadingNext { get => _isLoadingNext; private set => Set(ref _isLoadingNext, value); }
+
+    /// <summary>Why there is no text; empty when there is, or while it loads.</summary>
+    public string Error { get => _error; private set => Set(ref _error, value); }
+
+    /// <summary>Whether what is wrong is that the chapter isn't on this device.</summary>
+    public bool IsMissing { get => _isMissing; private set => Set(ref _isMissing, value); }
+
+    /// <summary>How the version's download goes, empty when none is in progress.</summary>
+    public string DownloadStatus { get => _downloadStatus; private set => Set(ref _downloadStatus, value); }
+
+    /// <summary>From 0 to 100.</summary>
+    public double DownloadProgress { get => _downloadProgress; private set => Set(ref _downloadProgress, value); }
+
+    /// <summary>What starts or resumes the download, empty while it goes.</summary>
+    public string DownloadText { get => _downloadText; private set => Set(ref _downloadText, value); }
+
+    /// <summary>The verses to scroll to; <see cref="FinishFocusAsync"/> once they were shown.</summary>
+    public VerseFocusState? Focus => IsLoaded ? _state?.Focus : null;
+
+    public void UpdateTexts(AppTexts texts)
+    {
+        _texts = texts;
+        Draw();
+    }
+
+    public void Update(ReaderState state)
+    {
+        _state = state;
+        Draw();
+    }
+
+    /// <summary>The chapter now at the top of the text.</summary>
+    public Task ShowChapterAsync(ReaderChapterModel chapter)
+    {
+        if (chapter.Chapter == _visible) return Task.CompletedTask;
+        _visible = chapter.Chapter;
+        Title = chapter.Title;
+        return send(ReaderEvents.ShowChapter(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber));
+    }
+
+    /// <summary>The text is near its start, where vertical reading adds the chapter before; asked once per chapter.</summary>
+    public Task ReachStartAsync()
+    {
+        if (!CanGrow || Chapters[0].Chapter == _startReachedAt) return Task.CompletedTask;
+        _startReachedAt = Chapters[0].Chapter;
+        return send(ReaderEvents.ReachStart);
+    }
+
+    /// <summary>The text is near its end, where vertical reading adds the chapter after; asked once per chapter.</summary>
+    public Task ReachEndAsync()
+    {
+        if (!CanGrow || Chapters[^1].Chapter == _endReachedAt) return Task.CompletedTask;
+        _endReachedAt = Chapters[^1].Chapter;
+        return send(ReaderEvents.ReachEnd);
+    }
+
+    public Task ToggleReadAsync() => _state is { } state
+        ? send(ReaderEvents.ToggleRead(state.BookId, state.ChapterNumber))
+        : Task.CompletedTask;
+
+    public Task ToggleReadAsync(ReaderChapterModel chapter) =>
+        send(ReaderEvents.ToggleRead(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber));
+
+    public Task OpenPreviousAsync() => send(ReaderEvents.OpenPrevious);
+
+    public Task OpenNextAsync() => send(ReaderEvents.OpenNext);
+
+    public Task OpenAppearanceAsync() => send(ReaderEvents.OpenAppearance);
+
+    public Task OpenVersionsAsync() => send(ReaderEvents.OpenVersions);
+
+    public Task DownloadAsync() => send(ReaderEvents.Download);
+
+    public Task RetryAsync() => send(ReaderEvents.Retry);
+
+    public Task FinishFocusAsync() => send(ReaderEvents.FinishFocus);
+
+    public Task GoBackAsync() => _leave.LeaveAsync();
+
+    /// <summary>Marks the verses a link led to for a moment.</summary>
+    public static void Flash(IEnumerable<VerseModel> verses, bool isFlashing)
+    {
+        foreach (var verse in verses) verse.IsFlashing = isFlashing;
+    }
+
+    private bool CanGrow => IsLoaded && Chapters.Count > 0 && _state?.Settings.IsVerticalReadingEnabled == true;
+
+    private void Draw()
+    {
+        if (_state is not { } state || _texts is not { } texts) return;
+        var strings = texts.Strings;
+        var isVertical = state.Settings.IsVerticalReadingEnabled;
+        Style.Update(state.Settings);
+        Version = state.VersionAbbreviation ?? "";
+        VersionName = Version == ""
+            ? strings.Get("read_change_bible_version")
+            : $"{strings.Get("read_change_bible_version")}, {Version}";
+        IsRead = state.IsChapterRead;
+        ReadText = strings.Get(state.IsChapterRead ? "read_status_read" : "read_mark_as_read");
+        HasReadButton = !isVertical && state.Content == ReaderContent.Loaded;
+        Previous = NameOf(state.Previous, texts);
+        Next = NameOf(state.Next, texts);
+        HasLinks = !isVertical && state.Content == ReaderContent.Loaded;
+        IsLoadingPrevious = state.IsLoadingPreviousChapter;
+        IsLoadingNext = state.IsLoadingNextChapter;
+        DrawChapters(state, isVertical, texts);
+        DrawError(state, texts);
+        IsLoading = state.Content == ReaderContent.Loading;
+        IsLoaded = state.Content == ReaderContent.Loaded;
+        // The chapters added are gone with it, so their neighbors can be asked for again.
+        if (!CanGrow) (_startReachedAt, _endReachedAt) = (null, null);
+        Title = Chapters.FirstOrDefault(chapter => chapter.Chapter == _visible)?.Title
+                ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
+    }
+
+    private void DrawChapters(ReaderState state, bool isVertical, AppTexts texts)
+    {
+        Chapters.Match(
+            [.. state.Chapters.Select(chapter => new ChapterLinkState(chapter.BookId, chapter.ChapterNumber))],
+            chapter => chapter.Chapter,
+            chapter => new ReaderChapterModel(chapter, Style));
+        for (var i = 0; i < state.Chapters.Count; i++) Chapters[i].Update(state.Chapters[i], isVertical, texts);
+    }
+
+    private void DrawError(ReaderState state, AppTexts texts)
+    {
+        var strings = texts.Strings;
+        var missing = state.MissingChapter;
+        IsMissing = missing is not null;
+        Error = missing is not null
+            ? strings.Get(
+                "read_chapter_not_downloaded_error",
+                texts.BookName(state.BookId),
+                state.ChapterNumber,
+                missing.VersionName)
+            : state.Content == ReaderContent.Failed ? strings.Get("read_unknown_error_occurred") : "";
+        DownloadStatus = missing is null ? "" : DownloadTexts.Progress(missing.Download, missing.SizeInBytes, strings);
+        DownloadProgress = (missing?.Download.Progress ?? 0) * 100;
+        DownloadText = missing switch
+        {
+            null or { Download.Status: Versions.DownloadStatus.Downloading } => "",
+            { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("read_resume_download"),
+            { SizeInBytes: { } size } => strings.Get("read_download_version_with_size", DownloadTexts.Size(size, strings)),
+            _ => strings.Get("read_download_version"),
+        };
+    }
+
+    private static string NameOf(ChapterLinkState? chapter, AppTexts texts) => chapter is null
+        ? ""
+        : $"{texts.BookName(chapter.BookId)} {chapter.ChapterNumber}";
+}

@@ -13,6 +13,12 @@ internal sealed interface DayEvent {
     ) : DayEvent
 
     @Serializable
+    @SerialName("openPassage")
+    data class OpenPassage(
+        val index: Int,
+    ) : DayEvent
+
+    @Serializable
     @SerialName("toggleDayRead")
     data object ToggleDayRead : DayEvent
 

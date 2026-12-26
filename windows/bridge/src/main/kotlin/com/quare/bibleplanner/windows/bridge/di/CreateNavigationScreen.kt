@@ -26,6 +26,7 @@ internal fun createNavigationScreen(
         backStack = backStack,
         navigator = koin.get(),
         trackDestination = koin.get(),
+        shouldShowBibleUpdatePrompt = koin.get(),
     )
     val observeNavigationState = ObserveNavigationState(
         backStack = backStack,

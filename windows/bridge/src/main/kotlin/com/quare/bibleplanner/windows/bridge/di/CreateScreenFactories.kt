@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
 import kotlinx.serialization.json.Json
@@ -53,6 +55,38 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<DayNavRoute>(route),
+            )
+        },
+        "reader" to { route ->
+            createReaderScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ReadNavRoute>(route),
+            )
+        },
+        "readerAppearance" to {
+            createReaderAppearanceScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "bibleVersions" to {
+            createVersionsScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "deleteVersion" to { route ->
+            createDeleteVersionScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<DeleteVersionNavRoute>(route),
+            )
+        },
+        "pendingBibleUpdates" to {
+            createPendingUpdatesScreen(
+                koin = koin,
+                json = json,
             )
         },
         "editPlanStartDate" to {

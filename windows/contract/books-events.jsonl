@@ -10,3 +10,5 @@
 {"type":"selectLayout","layout":"List"}
 {"type":"openBook","bookId":"GEN"}
 {"type":"toggleFavorite","bookId":"GEN"}
+{"type":"openPassage","title":"Genesis 1:3"}
+{"type":"submitSearch"}
