@@ -75,6 +75,16 @@ public sealed class ReadingPlanModel(Func<object, Task> send) : Observable
 
     public Task ToggleDayReadAsync(DayModel day) => send(ReadingPlanEvents.ToggleDayRead(day.WeekNumber, day.Number));
 
+    public Task OpenDayAsync(DayModel day) => send(ReadingPlanEvents.OpenDay(day.WeekNumber, day.Number));
+
+    public Task OpenOptionsAsync() => send(ReadingPlanEvents.OpenOptions);
+
+    public Task DismissOptionsAsync() => send(ReadingPlanEvents.DismissOptions);
+
+    public Task EditStartDateAsync() => send(ReadingPlanEvents.EditStartDate);
+
+    public Task DeleteProgressAsync() => send(ReadingPlanEvents.DeleteProgress);
+
     public Task MarkHeroReadAsync()
     {
         // The hero's day is a toggle: a second click before the state moves on would mark the day unread again.

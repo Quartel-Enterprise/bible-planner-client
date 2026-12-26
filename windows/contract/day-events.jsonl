@@ -1,0 +1,9 @@
+{"type":"togglePassageRead","index":1}
+{"type":"toggleDayRead"}
+{"type":"editDate"}
+{"type":"dismissDate"}
+{"type":"saveDate","date":"2026-12-26","hour":7,"minute":5}
+{"type":"changeNotes","notes":"A note"}
+{"type":"focusNotes"}
+{"type":"clearNotes"}
+{"type":"back"}

@@ -15,7 +15,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TitleBar x:Name="AppTitleBar" Title="Bible Planner">
+        <TitleBar
+            x:Name="AppTitleBar"
+            Title="Bible Planner"
+            BackRequested="OnBackRequested"
+            IsBackButtonVisible="False">
             <TitleBar.IconSource>
                 <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon.ico" />
             </TitleBar.IconSource>
@@ -28,6 +32,7 @@
             CompactModeThresholdWidth="0"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
+            ItemInvoked="OnMenuItemInvoked"
             OpenPaneLength="220"
             Visibility="Collapsed">
             <NavigationView.MenuItems>
@@ -37,7 +42,31 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-            <plan:ReadingPlanPage x:Name="PlanPage" />
+            <Grid>
+                <!-- Stays under the page over it, so it keeps its scroll position. -->
+                <plan:ReadingPlanPage x:Name="PlanPage" />
+                <ContentPresenter x:Name="PageHost" />
+                <InfoBar
+                    x:Name="Notice"
+                    MaxWidth="560"
+                    Margin="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom">
+                    <!-- Solid, since the bar's own colors let the page under it show through. -->
+                    <InfoBar.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </InfoBar.Resources>
+                </InfoBar>
+            </Grid>
         </NavigationView>
 
         <ProgressRing

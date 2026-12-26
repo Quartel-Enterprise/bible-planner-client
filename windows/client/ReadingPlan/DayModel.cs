@@ -8,6 +8,7 @@ public sealed class DayModel(int weekNumber, int number) : Observable
     private string _month = "";
     private string _badge = "";
     private string _checkName = "";
+    private string _openName = "";
     private bool _isRead;
     private bool _isActive;
     private bool _isNext;
@@ -22,6 +23,9 @@ public sealed class DayModel(int weekNumber, int number) : Observable
 
     /// <summary>"Today", "Overdue" or empty.</summary>
     public string Badge { get => _badge; private set => Set(ref _badge, value); }
+
+    /// <summary>What a screen reader says for the row that opens the day.</summary>
+    public string OpenName { get => _openName; private set => Set(ref _openName, value); }
 
     /// <summary>What a screen reader says for the checkbox.</summary>
     public string CheckName { get => _checkName; private set => Set(ref _checkName, value); }
@@ -48,6 +52,7 @@ public sealed class DayModel(int weekNumber, int number) : Observable
             _ => "",
         };
         CheckName = $"{strings.Get("reading_plan_day_read", day.GlobalIndex)}, {Reading}";
+        OpenName = string.Join(", ", new[] { Title, Badge, Reading }.Where(text => text != ""));
         IsRead = day.IsRead;
         IsActive = day.IsActive;
         IsNext = day is { IsAccented: true, IsRead: false };

@@ -7,15 +7,16 @@ import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
-import com.quare.bibleplanner.windows.bridge.di.createAppScreen
-import com.quare.bibleplanner.windows.bridge.di.createReadingPlanScreen
+import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
+import com.quare.bibleplanner.windows.bridge.session.ClosingSaves
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -31,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private val lastSavesDelay: Duration = 1.seconds
 private val readMarksTimeout: Duration = 15.seconds
+private val closingSavesTimeout: Duration = 15.seconds
 
 fun main() {
     // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
@@ -72,21 +74,13 @@ private fun runBridge() {
             applyLocale = koin.get(),
         )
         val appHolder = ViewModelHolder(AppViewModel::class) { koin.get() }
+        val closingSaves = ClosingSaves(koin.get<ApplicationScope>())
         val session = BridgeSession(
-            screenFactories = mapOf(
-                "app" to {
-                    createAppScreen(
-                        koin = koin,
-                        json = json,
-                    )
-                },
-                "readingPlan" to {
-                    createReadingPlanScreen(
-                        koin = koin,
-                        json = json,
-                    )
-                },
+            screenFactories = createScreenFactories(
+                koin = koin,
+                json = json,
             ),
+            closingSaves = closingSaves,
             onForegroundChange = { isForeground ->
                 if (isForeground) {
                     appHolder.viewModel.onAppForegrounded()
@@ -106,6 +100,7 @@ private fun runBridge() {
         delay(lastSavesDelay)
         withTimeoutOrNull(readMarksTimeout) { koin.get<ReadStatusUpdateLock>().mutex.withLock {} }
         session.closeAll()
+        withTimeoutOrNull(closingSavesTimeout) { closingSaves.joinAll() }
         appHolder.clear()
     }
 }

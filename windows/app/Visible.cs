@@ -11,5 +11,10 @@ public static class Visible
 
     public static Visibility With(object? value) => When(value is not null);
 
+    public static bool Not(bool value) => !value;
+
+    /// <summary>Undo on what is read, a check on what isn't.</summary>
+    public static string ToggleGlyph(bool isRead) => isRead ? "\uE7A7" : "\uE73E";
+
     public static double DimWhen(bool isRead) => isRead ? 0.6 : 1;
 }

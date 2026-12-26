@@ -10,7 +10,7 @@ internal class BridgeRequestTest {
     @Test
     fun `GIVEN an open line WHEN decoding THEN gets the id and the screen`() {
         // Given
-        val line = """{"type":"open","id":1,"screen":"readingPlan"}"""
+        val line = """{"type":"open","id":1,"screen":"readingPlan","route":null}"""
 
         // When
         val request = decode(line)
@@ -20,6 +20,26 @@ internal class BridgeRequestTest {
             BridgeRequest.Open(
                 id = 1,
                 screen = "readingPlan",
+                route = null,
+            ),
+            request,
+        )
+    }
+
+    @Test
+    fun `GIVEN an open line with a route WHEN decoding THEN gets the id of the route`() {
+        // Given
+        val line = """{"type":"open","id":4,"screen":"day","route":2}"""
+
+        // When
+        val request = decode(line)
+
+        // Then
+        assertEquals(
+            BridgeRequest.Open(
+                id = 4,
+                screen = "day",
+                route = 2,
             ),
             request,
         )

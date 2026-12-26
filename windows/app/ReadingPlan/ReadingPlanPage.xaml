@@ -6,22 +6,6 @@
     xmlns:app="using:BiblePlanner.App"
     xmlns:plan="using:BiblePlanner.Client.ReadingPlan">
     <UserControl.Resources>
-        <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="20" />
-        </Style>
-        <Style x:Key="SecondaryTextStyle" BasedOn="{StaticResource BodyTextBlockStyle}" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="KickerStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
-            <Setter Property="CharacterSpacing" Value="50" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Style>
-
         <DataTemplate x:Key="DayTemplate" x:DataType="plan:DayModel">
             <Grid
                 MinHeight="52"
@@ -59,40 +43,64 @@
                     Click="OnDayClick"
                     IsChecked="{x:Bind IsRead, Mode=OneWay}"
                     Tag="{x:Bind}" />
-                <StackPanel
+                <Button
                     Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{x:Bind DayOfMonth, Mode=OneWay}" />
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind Month, Mode=OneWay}" />
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="{x:Bind Title, Mode=OneWay}" />
-                        <Border
-                            Padding="6,0"
+                    Grid.ColumnSpan="2"
+                    Margin="-6,0"
+                    Padding="6"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind OpenName, Mode=OneWay}"
+                    Click="OnDayOpen"
+                    Style="{StaticResource RowButtonStyle}"
+                    Tag="{x:Bind}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="56" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Column="0"
                             VerticalAlignment="Center"
-                            Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Visibility="{x:Bind app:Visible.WithText(Badge), Mode=OneWay}">
-                            <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Badge, Mode=OneWay}" />
-                        </Border>
-                    </StackPanel>
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind Reading, Mode=OneWay}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
+                            Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind DayOfMonth, Mode=OneWay}" />
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Month, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{x:Bind Title, Mode=OneWay}" />
+                                <Border
+                                    Padding="6,0"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{x:Bind app:Visible.WithText(Badge), Mode=OneWay}">
+                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Badge, Mode=OneWay}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Reading, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <FontIcon
+                            Grid.Column="2"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE76C;" />
+                    </Grid>
+                </Button>
             </Grid>
         </DataTemplate>
 
@@ -164,13 +172,36 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel x:Name="Overview" VerticalAlignment="Top" Spacing="16">
-                <RadioButtons
-                    x:Name="OrderPicker"
-                    MaxColumns="2"
-                    SelectionChanged="OnOrderChanged">
-                    <RadioButton x:Name="ChronologicalOption" />
-                    <RadioButton x:Name="BooksOption" />
-                </RadioButtons>
+                <Grid>
+                    <RadioButtons
+                        x:Name="OrderPicker"
+                        MaxColumns="2"
+                        SelectionChanged="OnOrderChanged">
+                        <RadioButton x:Name="ChronologicalOption" />
+                        <RadioButton x:Name="BooksOption" />
+                    </RadioButtons>
+                    <Button
+                        x:Name="OptionsButton"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Style="{StaticResource RowButtonStyle}">
+                        <FontIcon FontSize="16" Glyph="&#xE712;" />
+                        <Button.Flyout>
+                            <MenuFlyout Closed="OnOptionsClosed" Opened="OnOptionsOpened" Placement="BottomEdgeAlignedRight">
+                                <MenuFlyoutItem x:Name="StartDateItem" Click="OnStartDateClick">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE787;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="DeleteProgressItem" Click="OnDeleteProgressClick">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE74D;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
 
                 <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.With(Model.Hero), Mode=OneWay}">
                     <StackPanel Spacing="4">

@@ -1,4 +1,5 @@
 using BiblePlanner.Client.ReadingPlan;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,6 +15,7 @@ public sealed partial class ReadingPlanPage : UserControl
 
     // How long a day "skip to today" jumped to stays highlighted, as on the other apps.
     private readonly DispatcherTimer _flash = new() { Interval = TimeSpan.FromMilliseconds(1200) };
+    private bool _hasPickedOption;
     private Func<object, Task> _send = _ => Task.CompletedTask;
 
     public ReadingPlanPage()
@@ -54,6 +56,11 @@ public sealed partial class ReadingPlanPage : UserControl
         BooksOption.Content = strings.Get("reading_plan_book_order");
         MarkAsReadText.Text = strings.Get("reading_plan_mark_as_read");
         AutomationProperties.SetName(MarkAsReadButton, MarkAsReadText.Text);
+        var options = strings.Get("reading_plan_more_options");
+        AutomationProperties.SetName(OptionsButton, options);
+        ToolTipService.SetToolTip(OptionsButton, options);
+        StartDateItem.Text = strings.Get("reading_plan_edit_plan_start_day");
+        DeleteProgressItem.Text = strings.Get("reading_plan_delete_progress_option");
         ProgressTitle.Text = strings.Get("reading_plan_progress_title");
         AutomationProperties.SetName(PlanProgressBar, ProgressTitle.Text);
         Model.UpdateTexts(texts);
@@ -99,6 +106,37 @@ public sealed partial class ReadingPlanPage : UserControl
         // The click already flipped the box; the shared state decides what it shows.
         box.IsChecked = day.IsRead;
         await Model.ToggleDayReadAsync(day);
+    }
+
+    private async void OnDayOpen(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: DayModel day }) await Model.OpenDayAsync(day);
+    }
+
+    private async void OnOptionsOpened(object? sender, object e)
+    {
+        _hasPickedOption = false;
+        await Model.OpenOptionsAsync();
+    }
+
+    // The menu closes before the click of the option that closed it, so whether one was picked is known after both.
+    private void OnOptionsClosed(object? sender, object e) => DispatcherQueue.TryEnqueue(
+        DispatcherQueuePriority.Low,
+        async () =>
+        {
+            if (!_hasPickedOption) await Model.DismissOptionsAsync();
+        });
+
+    private async void OnStartDateClick(object sender, RoutedEventArgs e)
+    {
+        _hasPickedOption = true;
+        await Model.EditStartDateAsync();
+    }
+
+    private async void OnDeleteProgressClick(object sender, RoutedEventArgs e)
+    {
+        _hasPickedOption = true;
+        await Model.DeleteProgressAsync();
     }
 
     private async void OnWeekExpanding(Expander sender, ExpanderExpandingEventArgs args) => await SyncWeekAsync(sender);

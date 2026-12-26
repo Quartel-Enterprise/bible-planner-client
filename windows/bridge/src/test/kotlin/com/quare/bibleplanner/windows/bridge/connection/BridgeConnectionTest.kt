@@ -46,7 +46,7 @@ internal class BridgeConnectionTest {
     fun `GIVEN several requests WHEN running THEN each reaches the callback in order`() = runTest {
         // Given
         prepareScenario(
-            input = "{\"type\":\"open\",\"id\":1,\"screen\":\"readingPlan\"}\n" +
+            input = "{\"type\":\"open\",\"id\":1,\"screen\":\"readingPlan\",\"route\":null}\n" +
                 "{\"type\":\"foreground\",\"isForeground\":true}\n" +
                 "{\"type\":\"close\",\"id\":1}\n",
         )
@@ -60,6 +60,7 @@ internal class BridgeConnectionTest {
                 BridgeRequest.Open(
                     id = 1,
                     screen = "readingPlan",
+                    route = null,
                 ),
                 BridgeRequest.Foreground(isForeground = true),
                 BridgeRequest.Close(id = 1),

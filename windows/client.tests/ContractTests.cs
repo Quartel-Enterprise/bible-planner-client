@@ -1,6 +1,9 @@
 using System.Text.Json;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Days;
+using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.ReadingPlan;
 using Xunit;
 
@@ -46,11 +49,83 @@ public sealed class ContractTests
             ReadingPlanEvents.SkipToToday,
             ReadingPlanEvents.ScrollToWeekCompleted,
             ReadingPlanEvents.FlashCompleted,
+            ReadingPlanEvents.OpenDay(weekNumber: 1, dayNumber: 2),
+            ReadingPlanEvents.OpenOptions,
+            ReadingPlanEvents.DismissOptions,
+            ReadingPlanEvents.EditStartDate,
+            ReadingPlanEvents.DeleteProgress,
         ];
 
-        var lines = events.Select(screenEvent => JsonSerializer.Serialize(screenEvent, BridgeJson.Options));
+        AssertWrites("reading-plan-events.jsonl", events);
+    }
 
-        Assert.Equal(File.ReadAllLines(PathOf("reading-plan-events.jsonl")), lines);
+    [Fact]
+    public void Reads_the_day_the_bridge_writes()
+    {
+        var day = Read<DayScreenState>("day-state.json").Loaded!;
+
+        Assert.Equal((9, 2, true), (day.DayIndex, day.WeekNumber, day.IsRead));
+        Assert.Equal(new DateOnly(2026, 12, 25), day.PlannedReadDate);
+        Assert.Equal(new DateTime(2026, 12, 26, 7, 5, 0), day.ReadDate);
+        Assert.Equal("A note", day.Notes);
+        Assert.Equal(
+            [new PassageRowState("GEN", 3, 1, 17, true), new PassageRowState("OBA", null, null, null, false)],
+            day.Passages);
+        Assert.Equal(new DatePickerState(new(2026, 12, 26), 7, 5, new(2026, 12, 27)), day.DatePicker);
+    }
+
+    [Fact]
+    public void Reads_the_actions_the_bridge_writes()
+    {
+        Assert.Equal(
+            [
+                new DayAction("message", Key: "NOTHING_TO_DELETE"),
+                new DayAction("text", Text: "Something went wrong"),
+                new DayAction("clearFocus"),
+            ],
+            ReadLines<DayAction>("day-actions.jsonl"));
+        Assert.Equal(
+            [new ReadingPlanAction(ReadingPlanAction.NoProgressToDelete)],
+            ReadLines<ReadingPlanAction>("reading-plan-actions.jsonl"));
+        Assert.Equal([new DialogAction(DialogAction.Error)], ReadLines<DialogAction>("delete-progress-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_the_back_stack_the_bridge_writes()
+    {
+        Assert.Equal(
+            [new RouteState(1, RouteKind.Main), new RouteState(2, RouteKind.Day), new RouteState(3, RouteKind.DeleteNotes)],
+            Read<NavigationState>("navigation-state.json").Routes);
+    }
+
+    [Fact]
+    public void Reads_the_dialogs_the_bridge_writes()
+    {
+        Assert.Equal(new StartDateState(new(2026, 12, 25)), Read<StartDateState>("start-date-state.json"));
+        Assert.Equal(
+            new DeleteProgressState(DeleteProgressStatus.Asking, IsSignedIn: true),
+            Read<DeleteProgressState>("delete-progress-state.json"));
+        Assert.Equal(new NotesLimitState(3, NotesLimitType.DAY), Read<NotesLimitState>("notes-limit-state.json"));
+    }
+
+    [Fact]
+    public void Writes_the_day_and_dialog_events_the_bridge_reads()
+    {
+        var date = new DateOnly(2026, 12, 26);
+        AssertWrites(
+            "day-events.jsonl",
+            DayEvents.TogglePassageRead(1),
+            DayEvents.ToggleDayRead,
+            DayEvents.EditDate,
+            DayEvents.DismissDate,
+            DayEvents.SaveDate(date, new TimeOnly(7, 5)),
+            DayEvents.ChangeNotes("A note"),
+            DayEvents.FocusNotes,
+            DayEvents.ClearNotes,
+            DayEvents.Back);
+        AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
+        AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
+        AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
     }
 
     [Fact]
@@ -59,6 +134,13 @@ public sealed class ContractTests
         Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<AppState>("""{"theme":"DARK","locale":"en"}""", BridgeJson.Options));
     }
+
+    private static void AssertWrites(string file, params object[] events) => Assert.Equal(
+        File.ReadAllLines(PathOf(file)),
+        events.Select(screenEvent => JsonSerializer.Serialize(screenEvent, BridgeJson.Options)));
+
+    private static IEnumerable<T> ReadLines<T>(string file) => File.ReadAllLines(PathOf(file))
+        .Select(line => JsonSerializer.Deserialize<T>(line, BridgeJson.Options)!);
 
     private static T Read<T>(string file) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(PathOf(file)), BridgeJson.Options)!;

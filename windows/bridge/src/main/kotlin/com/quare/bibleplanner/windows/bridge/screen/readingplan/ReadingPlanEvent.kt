@@ -39,6 +39,29 @@ internal sealed interface ReadingPlanEvent {
     data object SkipToToday : ReadingPlanEvent
 
     @Serializable
+    @SerialName("openDay")
+    data class OpenDay(
+        val weekNumber: Int,
+        val dayNumber: Int,
+    ) : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("openOptions")
+    data object OpenOptions : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("dismissOptions")
+    data object DismissOptions : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("editStartDate")
+    data object EditStartDate : ReadingPlanEvent
+
+    @Serializable
+    @SerialName("deleteProgress")
+    data object DeleteProgress : ReadingPlanEvent
+
+    @Serializable
     @SerialName("scrollToWeekCompleted")
     data object ScrollToWeekCompleted : ReadingPlanEvent
 

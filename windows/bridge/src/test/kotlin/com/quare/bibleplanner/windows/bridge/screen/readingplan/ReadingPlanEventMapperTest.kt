@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.readingplan
 
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.feature.readingplan.presentation.model.OverflowOption
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +25,14 @@ internal class ReadingPlanEventMapperTest {
             ReadingPlanEvent.SkipToToday,
             ReadingPlanEvent.ScrollToWeekCompleted,
             ReadingPlanEvent.FlashCompleted,
+            ReadingPlanEvent.OpenDay(
+                weekNumber = 1,
+                dayNumber = 2,
+            ),
+            ReadingPlanEvent.OpenOptions,
+            ReadingPlanEvent.DismissOptions,
+            ReadingPlanEvent.EditStartDate,
+            ReadingPlanEvent.DeleteProgress,
         )
 
         // When
@@ -44,6 +53,14 @@ internal class ReadingPlanEventMapperTest {
                 ReadingPlanUiEvent.OnSkipToTodayClick,
                 ReadingPlanUiEvent.OnScrollToWeekCompleted,
                 ReadingPlanUiEvent.OnFlashCompleted,
+                ReadingPlanUiEvent.OnDayClick(
+                    dayNumber = 2,
+                    weekNumber = 1,
+                ),
+                ReadingPlanUiEvent.OnOverflowClick,
+                ReadingPlanUiEvent.OnOverflowDismiss,
+                ReadingPlanUiEvent.OnOverflowOptionClick(OverflowOption.EDIT_START_DAY),
+                ReadingPlanUiEvent.OnOverflowOptionClick(OverflowOption.DELETE_PROGRESS),
             ),
             uiEvents,
         )

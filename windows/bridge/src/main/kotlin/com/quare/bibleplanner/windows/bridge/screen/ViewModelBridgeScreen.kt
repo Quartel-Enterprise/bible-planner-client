@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonElement
 internal class ViewModelBridgeScreen<State : Any>(
     private val stateWatcher: FlowWatcher<State>,
     private val encodeState: (State) -> JsonElement,
+    private val watchActions: (onAction: (JsonElement) -> Unit) -> Unit,
     private val handleEvent: (JsonElement) -> Unit,
     private val clear: () -> Unit,
 ) : BridgeScreen {
@@ -22,6 +23,10 @@ internal class ViewModelBridgeScreen<State : Any>(
                 onError(exception)
             }
         }
+    }
+
+    override fun observeActions(onAction: (JsonElement) -> Unit) {
+        watchActions(onAction)
     }
 
     override fun send(event: JsonElement) {

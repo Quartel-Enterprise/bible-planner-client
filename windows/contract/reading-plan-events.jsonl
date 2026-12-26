@@ -7,3 +7,8 @@
 {"type":"skipToToday"}
 {"type":"scrollToWeekCompleted"}
 {"type":"flashCompleted"}
+{"type":"openDay","weekNumber":1,"dayNumber":2}
+{"type":"openOptions"}
+{"type":"dismissOptions"}
+{"type":"editStartDate"}
+{"type":"deleteProgress"}

@@ -9,6 +9,8 @@ internal interface BridgeScreen {
         onError: (Throwable) -> Unit,
     )
 
+    fun observeActions(onAction: (JsonElement) -> Unit)
+
     fun send(event: JsonElement)
 
     fun close()

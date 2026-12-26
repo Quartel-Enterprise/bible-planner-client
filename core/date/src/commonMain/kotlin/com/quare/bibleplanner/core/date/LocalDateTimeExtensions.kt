@@ -6,6 +6,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 fun LocalDateTime.toLocalDate(): LocalDate = LocalDate(
     year = year,
@@ -14,6 +16,8 @@ fun LocalDateTime.toLocalDate(): LocalDate = LocalDate(
 )
 
 fun LocalDate.toTimestampUTC(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+
+fun Long.toUtcDate(): LocalDate = Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
 
 /*
  * Why: a time a daylight saving change skips or repeats is read as if the clocks had not moved yet

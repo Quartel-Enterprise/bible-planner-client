@@ -32,6 +32,14 @@ internal class ReadingPlanEventTest {
                 ReadingPlanEvent.SkipToToday,
                 ReadingPlanEvent.ScrollToWeekCompleted,
                 ReadingPlanEvent.FlashCompleted,
+                ReadingPlanEvent.OpenDay(
+                    weekNumber = 1,
+                    dayNumber = 2,
+                ),
+                ReadingPlanEvent.OpenOptions,
+                ReadingPlanEvent.DismissOptions,
+                ReadingPlanEvent.EditStartDate,
+                ReadingPlanEvent.DeleteProgress,
             ),
             events,
         )

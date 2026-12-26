@@ -37,5 +37,5 @@ public sealed class PlanTexts(AppStrings strings, IReadOnlyDictionary<string, st
         },
         Strings.Culture);
 
-    private string BookName(string bookId) => bookNames.GetValueOrDefault(bookId, bookId);
+    public string BookName(string bookId) => bookNames.GetValueOrDefault(bookId, bookId);
 }

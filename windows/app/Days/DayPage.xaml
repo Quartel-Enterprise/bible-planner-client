@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Days.DayPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:days="using:BiblePlanner.Client.Days">
+    <UserControl.Resources>
+        <!-- A row opens nothing until the reader is here, so the whole of it marks the passage. -->
+        <DataTemplate x:Key="PassageTemplate" x:DataType="days:PassageModel">
+            <CheckBox
+                Margin="0,4"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                Click="OnPassageClick"
+                IsChecked="{x:Bind IsRead, Mode=OneWay}"
+                Tag="{x:Bind}">
+                <StackPanel Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
+                    <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextWrapping="Wrap" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Verses, Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.WithText(Verses), Mode=OneWay}" />
+                </StackPanel>
+            </CheckBox>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ProgressRing
+            x:Name="LoadingRing"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{x:Bind app:Visible.Not(Model.IsLoaded), Mode=OneWay}" />
+        <ScrollViewer Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
+            <Grid
+                x:Name="Layout"
+                MaxWidth="1200"
+                Padding="24"
+                ColumnSpacing="24"
+                RowSpacing="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="DatesColumn" Width="0" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.ColumnSpan="2" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Week, Mode=OneWay}" />
+                        <TextBlock
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind Model.Title, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress, Mode=OneWay}" />
+                    </StackPanel>
+                    <Button
+                        x:Name="ToggleDayButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Bottom"
+                        AutomationProperties.Name="{x:Bind Model.ToggleText, Mode=OneWay}"
+                        Click="OnToggleDayClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ToggleGlyph(Model.IsRead), Mode=OneWay}" />
+                            <TextBlock Text="{x:Bind Model.ToggleText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            x:Name="PassagesTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ItemsControl
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource PassageTemplate}"
+                            ItemsSource="{x:Bind Model.Passages}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel
+                    x:Name="Dates"
+                    Grid.Row="2"
+                    VerticalAlignment="Top"
+                    Spacing="16">
+                    <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.WithText(Model.PlannedDate), Mode=OneWay}">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="PlannedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                Style="{StaticResource SecondaryTextStyle}"
+                                Text="{x:Bind Model.PlannedDate, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind app:Visible.WithText(Model.CompletedDate), Mode=OneWay}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="CompletedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.CompletedDate, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button
+                                x:Name="EditDateButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Click="OnEditDateClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <Border x:Name="NotesCard" Grid.Row="3" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <TextBlock
+                                x:Name="NotesTitle"
+                                VerticalAlignment="Center"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Button
+                                x:Name="ClearNotesButton"
+                                HorizontalAlignment="Right"
+                                Click="OnClearNotesClick"
+                                Style="{StaticResource RowButtonStyle}">
+                                <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                            </Button>
+                        </Grid>
+                        <TextBox
+                            x:Name="NotesBox"
+                            MinHeight="120"
+                            AcceptsReturn="True"
+                            GotFocus="OnNotesFocus"
+                            TextChanged="OnNotesChanged"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

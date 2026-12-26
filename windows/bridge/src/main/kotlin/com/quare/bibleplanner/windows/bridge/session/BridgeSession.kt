@@ -7,7 +7,8 @@ import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 
 // Why: called on the main thread only, as the ViewModels expect, so the screens need no lock.
 internal class BridgeSession(
-    private val screenFactories: Map<String, () -> BridgeScreen>,
+    private val screenFactories: Map<String, (route: Int?) -> BridgeScreen>,
+    private val closingSaves: ClosingSaves,
     private val onForegroundChange: (Boolean) -> Unit,
     private val emit: (BridgeMessage) -> Unit,
 ) {
@@ -27,7 +28,9 @@ internal class BridgeSession(
 
     fun closeAll() {
         screens.values.forEach { screen ->
-            runCatching(screen::close).onFailure { error -> Logger.w(error) { "A screen failed to close" } }
+            runCatching { closingSaves.track(screen::close) }.onFailure { error ->
+                Logger.w(error) { "A screen failed to close" }
+            }
         }
         screens.clear()
     }
@@ -41,7 +44,7 @@ internal class BridgeSession(
             is BridgeRequest.Close -> {
                 val screen = requireScreen(request.id)
                 screens.remove(request.id)
-                screen.close()
+                closingSaves.track(screen::close)
             }
 
             is BridgeRequest.Foreground -> onForegroundChange(request.isForeground)
@@ -51,9 +54,17 @@ internal class BridgeSession(
     private fun open(request: BridgeRequest.Open) {
         require(request.id !in screens) { "The screen ${request.id} is already open" }
         val createScreen = requireNotNull(screenFactories[request.screen]) { "There is no screen ${request.screen}" }
-        val screen = createScreen()
+        val screen = createScreen(request.route)
         screens[request.id] = screen
         runCatching {
+            screen.observeActions { action ->
+                emit(
+                    BridgeMessage.Action(
+                        id = request.id,
+                        action = action,
+                    ),
+                )
+            }
             screen.observeState(
                 onChange = { state ->
                     emit(
@@ -73,7 +84,7 @@ internal class BridgeSession(
         }.onFailure { error ->
             // Why: the app takes the failure for a screen that never opened, so its id has to be free again.
             screens.remove(request.id)
-            screen.close()
+            closingSaves.track(screen::close)
             throw error
         }
     }

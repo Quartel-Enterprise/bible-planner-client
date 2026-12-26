@@ -1,0 +1,21 @@
+namespace BiblePlanner.Client.Navigation;
+
+/// <summary>The back stack of the shared code, from the bottom to what is on top.</summary>
+public sealed record NavigationState(IReadOnlyList<RouteState> Routes);
+
+public sealed record RouteState(int Id, RouteKind Kind);
+
+public enum RouteKind
+{
+    Main,
+    Day,
+    DeleteNotes,
+    EditPlanStartDate,
+    DeleteAllProgress,
+    AddNotesFreeWarning,
+}
+
+public static class NavigationEvents
+{
+    public static object Close(int route) => new { type = "close", route };
+}
