@@ -10,8 +10,10 @@ internal class CompletedDayRegistry {
     private val days = mutableListOf<PlanDayLocationModel>()
 
     fun getId(day: PlanDayLocationModel): Int {
-        if (day !in days) days += day
-        return days.indexOf(day)
+        val id = days.indexOf(day)
+        if (id >= 0) return id
+        days += day
+        return days.lastIndex
     }
 
     fun requireDay(id: Int?): PlanDayLocationModel = requireNotNull(id?.let(days::getOrNull)) {

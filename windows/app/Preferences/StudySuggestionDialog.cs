@@ -17,6 +17,9 @@ public sealed partial class StudySuggestionDialog : RouteDialog
     private readonly RadioButtons _modes;
     private readonly SyncSwitch _sync;
     private StudySuggestionState? _state;
+    // What was asked for and the shared state doesn't say yet.
+    private bool? _wantedEnabled;
+    private StudySuggestionMode? _wantedMode;
 
     public StudySuggestionDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -44,21 +47,27 @@ public sealed partial class StudySuggestionDialog : RouteDialog
                 },
             },
         };
+        // Also raised when the shared state sets them, and a second change may come before the state of the first one.
         _switch.Toggled += async (_, _) =>
         {
-            // Also raised when the shared state sets it.
-            if (_state?.IsEnabled is { } isEnabled && _switch.IsOn != isEnabled) await send(StudySuggestionEvents.SetEnabled(_switch.IsOn));
+            if ((_wantedEnabled ?? _state?.IsEnabled) is not { } shown || _switch.IsOn == shown) return;
+            _wantedEnabled = _switch.IsOn;
+            await send(StudySuggestionEvents.SetEnabled(_switch.IsOn));
         };
         _modes.SelectionChanged += async (_, _) =>
         {
-            if (_modes.SelectedIndex < 0 || Modes[_modes.SelectedIndex] == _state?.Mode) return;
-            await send(StudySuggestionEvents.Select(Modes[_modes.SelectedIndex]));
+            if (_modes.SelectedIndex < 0) return;
+            var mode = Modes[_modes.SelectedIndex];
+            if (mode == (_wantedMode ?? _state?.Mode)) return;
+            _wantedMode = mode;
+            await send(StudySuggestionEvents.Select(mode));
         };
     }
 
     public void Update(StudySuggestionState state)
     {
         _state = state;
+        (_wantedEnabled, _wantedMode) = (null, null);
         _switch.IsOn = state.IsEnabled == true;
         _modes.IsEnabled = state.IsEnabled == true;
         _modes.SelectedIndex = state.Mode is { } mode ? Array.IndexOf(Modes, mode) : -1;

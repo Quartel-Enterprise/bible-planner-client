@@ -1,5 +1,5 @@
-using BiblePlanner.Client.App;
 using BiblePlanner.App.Completion;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -43,6 +43,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
         _flash.Tick += (_, _) => EndFlash();
+        // The banner stands over the end of the text, which grows by its height so the links past it can still be reached.
+        var padding = Column.Padding;
+        BannerHost.SizeChanged += (_, size) => Column.Padding = padding with { Bottom = padding.Bottom + size.NewSize.Height };
     }
 
     public ReaderPageModel Model { get; }

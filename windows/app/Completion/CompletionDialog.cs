@@ -21,6 +21,8 @@ public sealed partial class CompletionDialog : RouteDialog
         _model = new CompletionModel(send);
         _model.UpdateTexts(texts);
         CloseButtonText = texts.Strings.Get("sheet_close");
+        // Until a study is offered, which may never be: Update only sets it again when the button's text changes.
+        DefaultButton = ContentDialogButton.Close;
         // A third button in the row would have no room for its text.
         var neverShow = new HyperlinkButton
         {

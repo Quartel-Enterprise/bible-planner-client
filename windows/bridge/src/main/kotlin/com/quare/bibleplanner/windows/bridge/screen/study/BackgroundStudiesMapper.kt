@@ -7,7 +7,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyBackgr
 
 internal class BackgroundStudiesMapper {
     fun mapState(state: DayStudyBackgroundGenerationUiState): BackgroundStudiesState = BackgroundStudiesState(
-        studies = state.getVisibleJobs().map { job ->
+        studies = state.visibleJobs.map { job ->
             BackgroundStudyState(
                 key = job.key,
                 reading = job.label,
@@ -24,7 +24,7 @@ internal class BackgroundStudiesMapper {
     ): DayStudyBackgroundGenerationUiEvent? = when (event) {
         is BackgroundStudiesEvent.Open ->
             state
-                .getVisibleJobs()
+                .visibleJobs
                 .find { job -> job.key == event.key }
                 ?.let(DayStudyBackgroundGenerationUiEvent::OnOpenClick)
 
@@ -32,6 +32,6 @@ internal class BackgroundStudiesMapper {
     }
 
     // Why: the state keeps the last jobs once it hides, for the UIs that animate it out.
-    private fun DayStudyBackgroundGenerationUiState.getVisibleJobs(): List<DayStudyGenerationJob> =
-        jobs.takeIf { isVisible }.orEmpty()
+    private val DayStudyBackgroundGenerationUiState.visibleJobs: List<DayStudyGenerationJob>
+        get() = jobs.takeIf { isVisible }.orEmpty()
 }
