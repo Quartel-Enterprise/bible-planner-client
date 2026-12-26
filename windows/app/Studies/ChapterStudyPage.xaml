@@ -81,6 +81,16 @@
                 AutomationProperties.HeadingLevel="Level1"
                 Style="{StaticResource TitleTextBlockStyle}" />
             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Chapter, Mode=OneWay}" />
+            <Button
+                x:Name="AskAiButton"
+                Margin="0,8,0,0"
+                Click="OnAskAiClick"
+                Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="16" Glyph="&#xE8F2;" />
+                    <TextBlock x:Name="AskAiText" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <ProgressRing

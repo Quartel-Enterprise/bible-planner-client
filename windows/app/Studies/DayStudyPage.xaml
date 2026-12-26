@@ -161,6 +161,12 @@
                             x:Name="Questions"
                             IsTabStop="False"
                             ItemTemplate="{StaticResource EntryTemplate}" />
+                        <Button x:Name="AskAiButton" Click="OnAskAiClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="&#xE8F2;" />
+                                <TextBlock x:Name="AskAiText" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <TextBlock
                         x:Name="Disclaimer"

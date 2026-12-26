@@ -113,6 +113,9 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/chapter_study/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>chapter_study/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/chat/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>chat/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/paywall_teaser/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>paywall_teaser/%(Folder)</LogicalName>
     </EmbeddedResource>

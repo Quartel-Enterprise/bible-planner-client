@@ -61,6 +61,8 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
 
     public Task ToggleDayAsync() => send(DayEvents.ToggleDayRead);
 
+    public Task AskAiAsync() => send(DayEvents.AskAi);
+
     public Task EditDateAsync() => send(DayEvents.EditDate);
 
     public Task DismissDateAsync() => send(DayEvents.DismissDate);

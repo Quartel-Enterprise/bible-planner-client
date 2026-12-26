@@ -20,6 +20,7 @@ internal class DayStudyEventTest {
                 DayStudyEvent.Open,
                 DayStudyEvent.Retry,
                 DayStudyEvent.Back,
+                DayStudyEvent.AskAi,
             ),
             events,
         )

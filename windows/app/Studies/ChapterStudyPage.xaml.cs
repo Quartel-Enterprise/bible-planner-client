@@ -37,6 +37,8 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         ReferencesTitle.Text = strings.Get("chapter_study_section_cross_references");
         QuestionsTitle.Text = strings.Get("chapter_study_section_reflection");
         ShareButton.Content = strings.Get("chapter_study_share");
+        AskAiText.Text = strings.Get("chapter_study_chat");
+        AutomationProperties.SetName(AskAiButton, AskAiText.Text);
         Disclaimer.Text = strings.Get("study_ai_disclaimer");
         _pending.ApplyTexts(strings);
         Model.UpdateTexts(texts);
@@ -75,4 +77,6 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         await Model.OpenReferenceAsync((StudyLinkModel)((Button)sender).Tag);
 
     private async void OnShareClick(object sender, RoutedEventArgs e) => await Model.ShareKeyVerseAsync();
+
+    private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();
 }

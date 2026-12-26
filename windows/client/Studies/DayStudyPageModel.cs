@@ -45,6 +45,8 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
 
     public Task RetryAsync() => send(StudyEvents.Retry);
 
+    public Task AskAiAsync() => send(StudyEvents.AskAi);
+
     public Task GoBackAsync() => _leave.LeaveAsync();
 
     private void Draw()

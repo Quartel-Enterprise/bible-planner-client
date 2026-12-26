@@ -2,6 +2,7 @@ using System.Text.Json;
 using BiblePlanner.App.Account;
 using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
+using BiblePlanner.App.Chat;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
@@ -16,6 +17,7 @@ using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
@@ -268,6 +270,16 @@ public sealed class RouteHost(
                 screen = bridge.OpenAsync<ChapterStudyState>("chapterStudy", route.Id, chapterStudy.Model.Update, _ => { }, Fail);
                 view = chapterStudy;
                 break;
+            case RouteKind.Chat:
+                var chat = new ChatPage(Send, dialogs, texts);
+                screen = bridge.OpenAsync<ChatState>(
+                    "chat",
+                    route.Id,
+                    chat.Model.Update,
+                    action => chat.Handle(action.Deserialize<ChatAction>(BridgeJson.Options)!),
+                    Fail);
+                view = chat;
+                break;
             case RouteKind.ShareVerseImage:
                 var image = new ShareImagePage(Send, window, showNotice, texts);
                 screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
@@ -484,7 +496,8 @@ public sealed class RouteHost(
                     strings.Get("rename_device_name_label"),
                     strings.Get("rename_device_save"),
                     strings.Get("rename_device_cancel"),
-                    Send);
+                    newName => Send(NameEvents.Save(newName)),
+                    () => Send(NameEvents.Cancel));
                 screen = bridge.OpenAsync<RenameDeviceState>("renameDevice", route.Id, state =>
                 {
                     rename.Start(state.Name);
@@ -498,7 +511,8 @@ public sealed class RouteHost(
                     strings.Get("edit_profile_name_placeholder"),
                     strings.Get("edit_profile_save"),
                     strings.Get("edit_profile_cancel"),
-                    Send,
+                    newName => Send(NameEvents.Save(newName)),
+                    () => Send(NameEvents.Cancel),
                     LongestProfileName);
                 screen = bridge.OpenAsync<EditNameState>("editName", route.Id, state =>
                 {

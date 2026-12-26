@@ -51,6 +51,8 @@ internal class DayMapper {
 
             DayEvent.ClearNotes -> listOf(DayUiEvent.OnNotesClear)
 
+            DayEvent.AskAi -> listOf(DayUiEvent.OnAskAiClick)
+
             DayEvent.Back -> listOf(DayUiEvent.OnBackClick)
         }
     }

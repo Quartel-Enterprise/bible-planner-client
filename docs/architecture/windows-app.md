@@ -121,6 +121,14 @@ failed) for the card and for both study pages, which only differ in the prefix o
 exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
 the backend), so studies are generated here too.
 
+### The AI chat
+
+The whole thread crosses with every word of an answer, so `ChatPageModel` only replaces what changed: the message being written,
+and not the conversations or the suggestions. `send` carries its text and the ViewModel clears the draft at once, so the state
+that would repeat it may never come: the model remembers what it sent to empty the box. The app opens the list of conversations,
+and asks for a new name or a confirmation, by itself, and tells the ViewModel the answer as the steps it knows. The page keeps the
+end in view until the person scrolls up.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -150,11 +158,11 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so there is no chat about a day or a study, no
+`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so there is no
 suggestion of the day's study when its reading is done, nor a notice of a study that got ready while its page was closed, a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
 reader has no audio or reading ruler, and its study opens over the text, never beside it. What needs Pro waits for the paywall: a
-study past the free limit only says so, the colors a free user can't pick are left
+study or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
 profile has only the rows whose screens are here, its photo doesn't open enlarged, the legal texts open on the site, and a
 note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the

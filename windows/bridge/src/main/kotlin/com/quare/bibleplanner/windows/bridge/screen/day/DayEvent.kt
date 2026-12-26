@@ -54,6 +54,10 @@ internal sealed interface DayEvent {
     data object ClearNotes : DayEvent
 
     @Serializable
+    @SerialName("askAi")
+    data object AskAi : DayEvent
+
+    @Serializable
     @SerialName("back")
     data object Back : DayEvent
 }

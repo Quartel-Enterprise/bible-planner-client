@@ -426,6 +426,7 @@ internal class DayMapperTest {
             DayEvent.ChangeNotes("A note"),
             DayEvent.FocusNotes,
             DayEvent.ClearNotes,
+            DayEvent.AskAi,
             DayEvent.Back,
         )
 
@@ -446,6 +447,7 @@ internal class DayMapperTest {
                 DayUiEvent.OnNotesChanged("A note"),
                 DayUiEvent.OnNotesFocus,
                 DayUiEvent.OnNotesClear,
+                DayUiEvent.OnAskAiClick,
                 DayUiEvent.OnBackClick,
             ).map { event -> listOf(event) },
             events,

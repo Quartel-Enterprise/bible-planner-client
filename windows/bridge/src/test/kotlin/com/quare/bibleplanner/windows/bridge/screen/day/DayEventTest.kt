@@ -37,6 +37,7 @@ internal class DayEventTest {
                 DayEvent.ClearNotes,
                 DayEvent.Back,
                 DayEvent.OpenPassage(index = 1),
+                DayEvent.AskAi,
             ),
             events,
         )

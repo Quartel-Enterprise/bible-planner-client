@@ -13,6 +13,10 @@ internal sealed interface ChapterStudyEvent {
     @SerialName("retry")
     data object Retry : ChapterStudyEvent
 
+    @Serializable
+    @SerialName("askAi")
+    data object AskAi : ChapterStudyEvent
+
     // Why: a section and a reference go by their place in the study's lists.
     @Serializable
     @SerialName("openSection")

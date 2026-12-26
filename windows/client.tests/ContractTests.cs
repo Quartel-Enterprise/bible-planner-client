@@ -4,6 +4,7 @@ using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
@@ -138,7 +139,8 @@ public sealed class ContractTests
             DayEvents.FocusNotes,
             DayEvents.ClearNotes,
             DayEvents.Back,
-            DayEvents.OpenPassage(1));
+            DayEvents.OpenPassage(1),
+            DayEvents.AskAi);
         AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
         AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
         AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
@@ -632,7 +634,7 @@ public sealed class ContractTests
     public void Writes_the_study_events_the_bridge_reads()
     {
         AssertWrites("day-study-card-events.jsonl", StudyEvents.Open);
-        AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back);
+        AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back, StudyEvents.AskAi);
         AssertWrites(
             "chapter-study-events.jsonl",
             StudyEvents.Generate,
@@ -640,7 +642,49 @@ public sealed class ContractTests
             StudyEvents.OpenSection(1),
             StudyEvents.OpenReference(2),
             StudyEvents.ShareKeyVerse,
-            StudyEvents.Back);
+            StudyEvents.Back,
+            StudyEvents.AskAi);
+    }
+
+    [Fact]
+    public void Reads_the_chat_the_bridge_writes()
+    {
+        var state = Read<ChatState>("chat-state.json");
+
+        Assert.Equal(("c1", "Genesis 1-3", "Another question"), (state.ConversationId, state.ContextLabel, state.PendingQuestion));
+        Assert.Equal(new ChatMessageState("m1", "A question", state.Messages[0].Quotes, true, false, false), state.Messages[0]);
+        Assert.Equal(new ChatMessageState("m2", "It says In the beginning", state.Messages[1].Quotes, false, true, true), state.Messages[1]);
+        Assert.Equal(new ChatQuoteState(8, 24), Assert.Single(state.Messages[1].Quotes));
+        Assert.Equal(("A suggestion", "A draft"), (Assert.Single(state.Suggestions), state.Input));
+        Assert.Equal((ChatInputMode.COOLDOWN, 12, 3), (state.InputMode, state.CooldownSeconds, state.RemainingFree));
+        Assert.Equal((true, true, ChatFailure.RateLimited), (state.IsThinking, state.IsAnswering, state.Failure));
+        Assert.Equal(("gen", true), (state.Query, state.HasConversations));
+        Assert.Equal(ConversationGroupKind.Today, state.ConversationGroups[0].Kind);
+        Assert.Equal(
+            new ConversationState("c1", "A title", "A preview", new RelativeTimeState(RelativeTimeKind.HoursAgo, 2, null), true),
+            Assert.Single(state.ConversationGroups[0].Conversations));
+        var month = state.ConversationGroups[1];
+        Assert.Equal((ConversationGroupKind.Month, 11, 2025), (month.Kind, month.Month, month.Year));
+        Assert.Null(Assert.Single(month.Conversations).Preview);
+        Assert.Equal([new ChatAction(ChatAction.ScrollToEnd)], ReadLines<ChatAction>("chat-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Writes_the_chat_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "chat-events.jsonl",
+            ChatEvents.ChangeInput("A draft"),
+            ChatEvents.Send("A question"),
+            ChatEvents.AskSuggestion("A suggestion"),
+            ChatEvents.Retry,
+            ChatEvents.OpenHistory,
+            ChatEvents.Search("gen"),
+            ChatEvents.StartConversation,
+            ChatEvents.OpenConversation("c1"),
+            ChatEvents.RenameConversation("c1", "A title"),
+            ChatEvents.DeleteConversation("c1"),
+            ChatEvents.Back);
     }
 
     [Fact]

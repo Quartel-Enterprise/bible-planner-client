@@ -49,6 +49,8 @@ public sealed partial class DayPage : UserControl, IRoutePage
         _texts = texts;
         var strings = texts.Strings;
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
+        AskAiText.Text = strings.Get("day_ask_ai");
+        AutomationProperties.SetName(AskAiButton, AskAiText.Text);
         PassagesTitle.Text = strings.Get("day_passages");
         PlannedTitle.Text = strings.Get("day_planned_read_date");
         CompletedTitle.Text = strings.Get("day_completed_date");
@@ -116,6 +118,8 @@ public sealed partial class DayPage : UserControl, IRoutePage
     private async void OnToggleDayClick(object sender, RoutedEventArgs e) => await Model.ToggleDayAsync();
 
     private async void OnStudyClick(object sender, RoutedEventArgs e) => await Study.OpenAsync();
+
+    private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();
 
     private async void OnEditDateClick(object sender, RoutedEventArgs e) => await Model.EditDateAsync();
 

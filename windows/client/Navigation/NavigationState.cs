@@ -40,6 +40,7 @@ public enum RouteKind
     DayStudy,
     ChapterStudy,
     StudyLimit,
+    Chat,
 }
 
 public static class NavigationEvents
