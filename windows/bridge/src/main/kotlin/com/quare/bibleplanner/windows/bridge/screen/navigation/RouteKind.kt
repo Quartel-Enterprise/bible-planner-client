@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
+import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
@@ -71,6 +72,7 @@ internal enum class RouteKind {
     DayStudy,
     ChapterStudy,
     StudyLimit,
+    Chat,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -137,6 +139,8 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is DayStudyNavRoute -> RouteKind.DayStudy
 
     is ChapterStudyNavRoute -> RouteKind.ChapterStudy
+
+    is ChatNavRoute -> RouteKind.Chat
 
     // Why: the other reasons are of screens this app doesn't have yet.
     is PaywallTeaserNavRoute -> RouteKind.StudyLimit.takeIf { reason == PaywallTeaserReason.CHAPTER_STUDY_LIMIT }

@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
+import com.quare.bibleplanner.core.model.route.ChatEntrySource
+import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
@@ -126,6 +128,14 @@ internal class RouteKindTest {
                 isCompanion = false,
             ),
             PaywallTeaserNavRoute(PaywallTeaserReason.CHAPTER_STUDY_LIMIT),
+            ChatNavRoute(
+                source = ChatEntrySource.DAY_FAB,
+                dayNumber = 2,
+                weekNumber = 1,
+                readingPlanType = "BOOKS",
+                bookId = null,
+                chapterNumber = null,
+            ),
         )
 
         // When
@@ -167,6 +177,7 @@ internal class RouteKindTest {
                 RouteKind.DayStudy,
                 RouteKind.ChapterStudy,
                 RouteKind.StudyLimit,
+                RouteKind.Chat,
             ),
             kinds,
         )

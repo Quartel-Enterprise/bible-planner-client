@@ -75,9 +75,10 @@
                         <ColumnDefinition x:Name="DatesColumn" Width="0" />
                     </Grid.ColumnDefinitions>
 
-                    <Grid Grid.ColumnSpan="2" ColumnSpacing="16">
+                    <Grid Grid.ColumnSpan="2" ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2">
@@ -89,8 +90,18 @@
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress, Mode=OneWay}" />
                         </StackPanel>
                         <Button
-                            x:Name="ToggleDayButton"
+                            x:Name="AskAiButton"
                             Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Click="OnAskAiClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="&#xE8F2;" />
+                                <TextBlock x:Name="AskAiText" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="ToggleDayButton"
+                            Grid.Column="2"
                             VerticalAlignment="Bottom"
                             AutomationProperties.Name="{x:Bind Model.ToggleText, Mode=OneWay}"
                             Click="OnToggleDayClick">

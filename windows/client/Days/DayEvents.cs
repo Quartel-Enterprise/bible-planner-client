@@ -8,6 +8,7 @@ public static class DayEvents
     public static readonly object DismissDate = new { type = "dismissDate" };
     public static readonly object FocusNotes = new { type = "focusNotes" };
     public static readonly object ClearNotes = new { type = "clearNotes" };
+    public static readonly object AskAi = new { type = "askAi" };
     public static readonly object Back = new { type = "back" };
 
     public static object TogglePassageRead(int index) => new { type = "togglePassageRead", index };

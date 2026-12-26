@@ -429,6 +429,7 @@ internal class StudyMapperTest {
         val events = listOf(
             DayStudyEvent.Open,
             DayStudyEvent.Retry,
+            DayStudyEvent.AskAi,
             DayStudyEvent.Back,
         )
 
@@ -440,6 +441,7 @@ internal class StudyMapperTest {
             listOf(
                 DayStudyRouteUiEvent.OnCardClick,
                 DayStudyRouteUiEvent.OnRetryClick,
+                DayStudyRouteUiEvent.OnAskAiClick,
                 null,
             ),
             uiEvents,
@@ -801,6 +803,29 @@ internal class StudyMapperTest {
 
         // Then
         assertEquals(emptyList(), uiEvents)
+    }
+
+    @Test
+    fun `GIVEN every content of the chapter WHEN asking the AI THEN each sends the click`() {
+        // Given
+        val states = listOf(
+            ChapterStudyContentUiState.Loading,
+            notGenerated(quota = chapterQuota()),
+            ChapterStudyContentUiState.Generating(currentPhaseIndex = 0),
+            ChapterStudyContentUiState.Failed(isOffline = false),
+            loadedChapter,
+        ).map(::chapterState)
+
+        // When
+        val uiEvents = states.map { state ->
+            mapper.mapChapterStudyEventOrNull(
+                event = ChapterStudyEvent.AskAi,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(states.map { ChapterStudyUiEvent.OnAskAiClick }, uiEvents)
     }
 
     private fun openEvents(index: Int): List<ChapterStudyEvent> = listOf(

@@ -1,0 +1,11 @@
+{"type":"changeInput","text":"A draft"}
+{"type":"send","text":"A question"}
+{"type":"askSuggestion","text":"A suggestion"}
+{"type":"retry"}
+{"type":"openHistory"}
+{"type":"search","query":"gen"}
+{"type":"startConversation"}
+{"type":"openConversation","id":"c1"}
+{"type":"renameConversation","id":"c1","title":"A title"}
+{"type":"deleteConversation","id":"c1"}
+{"type":"back"}

@@ -58,6 +58,7 @@ internal class StudyMapper {
     fun mapDayStudyEventOrNull(event: DayStudyEvent): DayStudyRouteUiEvent? = when (event) {
         DayStudyEvent.Open -> DayStudyRouteUiEvent.OnCardClick
         DayStudyEvent.Retry -> DayStudyRouteUiEvent.OnRetryClick
+        DayStudyEvent.AskAi -> DayStudyRouteUiEvent.OnAskAiClick
         DayStudyEvent.Back -> null
     }
 
@@ -97,6 +98,8 @@ internal class StudyMapper {
             ChapterStudyEvent.Generate -> ChapterStudyUiEvent.OnGenerateClick
 
             ChapterStudyEvent.Retry -> ChapterStudyUiEvent.OnRetryClick
+
+            ChapterStudyEvent.AskAi -> ChapterStudyUiEvent.OnAskAiClick
 
             is ChapterStudyEvent.OpenSection ->
                 study?.outline?.getOrNull(event.index)?.let(ChapterStudyUiEvent::OnOutlineSectionClick)

@@ -1,6 +1,7 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Studies;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
@@ -40,6 +41,8 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         TakeawaysTitle.Text = _strings.Get("day_study_summary_takeaways");
         ContextTitle.Text = _strings.Get("day_study_context_title");
         QuestionsTitle.Text = _strings.Get("day_study_questions_title");
+        AskAiText.Text = _strings.Get("day_study_chat_entry_title");
+        AutomationProperties.SetName(AskAiButton, AskAiText.Text);
         Disclaimer.Text = _strings.Get("study_ai_disclaimer");
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
@@ -70,6 +73,8 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         Questions.ItemsSource = study.Questions;
         Tabs.SelectedItem = SummaryTab;
     }
+
+    private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();
 
     private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {

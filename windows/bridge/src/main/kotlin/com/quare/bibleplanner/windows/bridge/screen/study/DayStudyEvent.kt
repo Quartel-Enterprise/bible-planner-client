@@ -15,6 +15,10 @@ internal sealed interface DayStudyEvent {
     data object Retry : DayStudyEvent
 
     @Serializable
+    @SerialName("askAi")
+    data object AskAi : DayStudyEvent
+
+    @Serializable
     @SerialName("back")
     data object Back : DayStudyEvent
 }

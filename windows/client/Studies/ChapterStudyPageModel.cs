@@ -58,6 +58,8 @@ public sealed class ChapterStudyPageModel(Func<object, Task> send) : Observable
 
     public Task RetryAsync() => send(StudyEvents.Retry);
 
+    public Task AskAiAsync() => send(StudyEvents.AskAi);
+
     public Task OpenSectionAsync(StudyLinkModel section) => send(StudyEvents.OpenSection(section.Index));
 
     public Task OpenReferenceAsync(StudyLinkModel reference) => send(StudyEvents.OpenReference(reference.Index));

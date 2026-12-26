@@ -21,6 +21,7 @@ dependencies {
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
     implementation(projects.feature.accountDetails)
     implementation(projects.feature.chapterStudy)
+    implementation(projects.feature.chat)
     implementation(projects.feature.dayStudy)
     implementation(projects.feature.deleteNotes)
     implementation(projects.feature.deleteVersion)

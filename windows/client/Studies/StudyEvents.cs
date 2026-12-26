@@ -13,6 +13,9 @@ public static class StudyEvents
     public static readonly object ShareKeyVerse = new { type = "shareKeyVerse" };
     public static readonly object Back = new { type = "back" };
 
+    /// <summary>Opens the chat about the study.</summary>
+    public static readonly object AskAi = new { type = "askAi" };
+
     public static object OpenSection(int index) => new { type = "openSection", index };
 
     public static object OpenReference(int index) => new { type = "openReference", index };

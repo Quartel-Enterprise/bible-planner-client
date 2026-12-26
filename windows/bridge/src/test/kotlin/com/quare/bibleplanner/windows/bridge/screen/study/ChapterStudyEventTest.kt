@@ -23,6 +23,7 @@ internal class ChapterStudyEventTest {
                 ChapterStudyEvent.OpenReference(index = 2),
                 ChapterStudyEvent.ShareKeyVerse,
                 ChapterStudyEvent.Back,
+                ChapterStudyEvent.AskAi,
             ),
             events,
         )
