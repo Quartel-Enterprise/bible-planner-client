@@ -1,3 +1,5 @@
+using BiblePlanner.Client.App;
+
 namespace BiblePlanner.Client.ReadingPlan;
 
 /// <summary>Today's reading, or where to pick up; without a day once the plan is done. An empty text isn't shown.</summary>
@@ -10,13 +12,13 @@ public sealed record HeroModel(
     string SkipToToday,
     PlanDayRefState? Day)
 {
-    internal static HeroModel? Create(PlanStatusState status, PlanTexts texts)
+    internal static HeroModel? Create(PlanStatusState status, AppTexts texts)
     {
         if (status.Mode == PlanMode.Done) return CreateDone(status, texts);
         return status.NextDay is { } day ? CreateReading(status, day, texts) : null;
     }
 
-    private static HeroModel CreateDone(PlanStatusState status, PlanTexts texts) => new(
+    private static HeroModel CreateDone(PlanStatusState status, AppTexts texts) => new(
         Kicker: "",
         Title: texts.Strings.Get("reading_plan_done_title"),
         Date: "",
@@ -25,7 +27,7 @@ public sealed record HeroModel(
         SkipToToday: "",
         Day: null);
 
-    private static HeroModel CreateReading(PlanStatusState status, PlanDayRefState day, PlanTexts texts)
+    private static HeroModel CreateReading(PlanStatusState status, PlanDayRefState day, AppTexts texts)
     {
         var strings = texts.Strings;
         var date = texts.ShortDate(day.PlannedReadDate);

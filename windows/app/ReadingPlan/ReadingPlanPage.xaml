@@ -187,7 +187,7 @@
                         Style="{StaticResource RowButtonStyle}">
                         <FontIcon FontSize="16" Glyph="&#xE712;" />
                         <Button.Flyout>
-                            <MenuFlyout Closed="OnOptionsClosed" Opened="OnOptionsOpened" Placement="BottomEdgeAlignedRight">
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <MenuFlyoutItem x:Name="StartDateItem" Click="OnStartDateClick">
                                     <MenuFlyoutItem.Icon>
                                         <FontIcon Glyph="&#xE787;" />

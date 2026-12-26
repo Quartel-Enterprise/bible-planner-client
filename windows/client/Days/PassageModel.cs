@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.ReadingPlan;
 
 namespace BiblePlanner.Client.Days;
@@ -20,7 +21,7 @@ public sealed class PassageModel(int index) : Observable
 
     public bool IsRead { get => _isRead; private set => Set(ref _isRead, value); }
 
-    internal void Update(PassageRowState row, PlanTexts texts)
+    internal void Update(PassageRowState row, AppTexts texts)
     {
         var book = texts.BookName(row.BookId);
         Title = row.ChapterNumber is { } chapter ? $"{book} {chapter}" : book;

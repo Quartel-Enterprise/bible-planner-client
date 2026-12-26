@@ -1,0 +1,15 @@
+package com.quare.bibleplanner.windows.bridge.screen.books
+
+import kotlinx.serialization.Serializable
+
+// Why: progress is the read share from 0 to 1, and the two texts are the ones every UI shows ("3 / 50", "6%").
+@Serializable
+internal data class BookState(
+    val id: String,
+    val name: String,
+    val chapterProgressText: String,
+    val progress: Float,
+    val percentageText: String,
+    val isCompleted: Boolean,
+    val isFavorite: Boolean,
+)

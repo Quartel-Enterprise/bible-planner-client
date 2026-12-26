@@ -1,3 +1,5 @@
+using BiblePlanner.Client.App;
+
 namespace BiblePlanner.Client.ReadingPlan;
 
 /// <summary>How much is read, the streak or the lapse, and a line of motivation. Value goes from 0 to 100.</summary>
@@ -9,7 +11,7 @@ public sealed record ProgressModel(
     string Streak,
     string Motivation)
 {
-    internal static ProgressModel Create(LoadedPlanState plan, PlanTexts texts)
+    internal static ProgressModel Create(LoadedPlanState plan, AppTexts texts)
     {
         var strings = texts.Strings;
         return new ProgressModel(

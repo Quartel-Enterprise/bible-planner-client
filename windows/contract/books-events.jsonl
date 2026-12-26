@@ -1,0 +1,12 @@
+{"type":"search","query":"gen"}
+{"type":"selectSuggestion","bookId":"JOB"}
+{"type":"selectTestament","testament":"NewTestament"}
+{"type":"openFilters"}
+{"type":"dismissFilters"}
+{"type":"toggleFilter","filter":"OnlyUnread"}
+{"type":"openSort"}
+{"type":"dismissSort"}
+{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}
+{"type":"selectLayout","layout":"List"}
+{"type":"openBook","bookId":"GEN"}
+{"type":"toggleFavorite","bookId":"GEN"}

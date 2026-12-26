@@ -1,3 +1,5 @@
+using BiblePlanner.Client.App;
+
 namespace BiblePlanner.Client.ReadingPlan;
 
 public sealed class DayModel(int weekNumber, int number) : Observable
@@ -38,7 +40,7 @@ public sealed class DayModel(int weekNumber, int number) : Observable
 
     public bool IsFlashing { get => _isFlashing; private set => Set(ref _isFlashing, value); }
 
-    internal void Update(DayState day, int flashTarget, PlanTexts texts)
+    internal void Update(DayState day, int flashTarget, AppTexts texts)
     {
         var (strings, culture) = (texts.Strings, texts.Strings.Culture);
         Title = strings.Get("reading_plan_day_number", day.GlobalIndex);

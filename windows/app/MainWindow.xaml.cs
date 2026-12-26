@@ -1,9 +1,8 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
@@ -31,6 +30,8 @@ public sealed partial class MainWindow : Window
     private BridgeClient? _bridge;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
+    // Opened the first time the tab is, so starting the app doesn't wait for it.
+    private Task<BridgeScreen>? _booksScreen;
     private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
@@ -107,15 +108,15 @@ public sealed partial class MainWindow : Window
         try
         {
             bridge = new BridgeClient(
-                BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), LogFile()),
+                BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log")),
                 action => DispatcherQueue.TryEnqueue(() => action()));
             _bridge = bridge;
             bridge.Stopped += async exception =>
             {
-                Debug.WriteLine(exception);
+                AppLog.Write(exception.ToString());
                 await ShowStoppedAsync(bridge);
             };
-            bridge.Failed += message => Debug.WriteLine($"The bridge refused a request: {message}");
+            bridge.Failed += message => AppLog.Write($"The bridge refused a request: {message}");
             await bridge.StartAsync().WaitAsync(StartTimeout);
             // Without either of its two screens there is nothing to show.
             void OnOpenFailed(string message) => _ = ShowStoppedAsync(bridge);
@@ -143,11 +144,13 @@ public sealed partial class MainWindow : Window
                 isPlanLoaded = state.Loaded is not null;
                 ShowWhenReady();
             }, ShowPlanAction, OnOpenFailed);
+            // After a restart, the tab that was open.
+            ShowTab();
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
         {
-            Debug.WriteLine(exception);
+            AppLog.Write(exception.ToString());
             await ShowStoppedAsync(bridge);
         }
     }
@@ -162,17 +165,40 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ShowPage(DayPage? page)
+    private void ShowPage(IRoutePage? page)
     {
         if (page is not null) _focusedBeforePage ??= FocusManager.GetFocusedElement(Root.XamlRoot) as Control;
         PageHost.Content = page;
-        PlanPage.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        ShowTab();
         AppTitleBar.IsBackButtonVisible = page is not null;
         if (page is not null) return;
         // Back where the page was opened from, instead of at the top of the window.
-        PlanPage.UpdateLayout();
+        Navigation.UpdateLayout();
         _focusedBeforePage?.Focus(FocusState.Programmatic);
         _focusedBeforePage = null;
+    }
+
+    private void ShowTab()
+    {
+        var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
+        var hasPage = PageHost.Content is not null;
+        PlanPage.Visibility = !isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
+        BooksPage.Visibility = isBooks && !hasPage ? Visibility.Visible : Visibility.Collapsed;
+        if (isBooks) OpenBooks();
+    }
+
+    private void OpenBooks()
+    {
+        if (_bridge is not { } bridge || _booksScreen is not null) return;
+        Task<BridgeScreen>? screen = null;
+        var books = BooksPage.Connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
+        _booksScreen = screen = bridge.OpenAsync<BooksState>(
+            "books",
+            null,
+            books.Update,
+            action => BooksPage.Handle(action.Deserialize<BooksAction>(BridgeJson.Options)!),
+            // Without its screen the tab would load forever, so the app offers to start over.
+            message => _ = ShowStoppedAsync(bridge));
     }
 
     private void ShowNotice(string message)
@@ -217,6 +243,8 @@ public sealed partial class MainWindow : Window
 
     private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) => _routes.GoBack();
 
+    private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) => ShowTab();
+
     private void ApplyAppState(AppState state)
     {
         Root.RequestedTheme = state.Theme switch
@@ -238,14 +266,16 @@ public sealed partial class MainWindow : Window
             _strings = new AppStrings(state.Locale);
             ApplyStrings();
         }
-        var texts = new PlanTexts(_strings, state.BookNames);
+        var texts = new AppTexts(_strings, state);
         PlanPage.ApplyTexts(texts);
+        BooksPage.ApplyTexts(texts);
         _routes.ApplyTexts(texts);
     }
 
     private void ApplyStrings()
     {
         PlansItem.Content = _strings.Get("main_plans");
+        BooksItem.Content = _strings.Get("main_books");
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
@@ -259,6 +289,7 @@ public sealed partial class MainWindow : Window
         _bridge = null;
         _planScreen = null;
         _navigationScreen = null;
+        _booksScreen = null;
         _isForeground = null;
         _routes.Connect(null);
         CloseNotice();
@@ -301,7 +332,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         (_isWantedAgain, _isClosing) = (false, false);
-        (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
+        (_bridge, _planScreen, _navigationScreen, _booksScreen, _isForeground) = (null, null, null, null, null);
         _routes.Connect(null);
         CloseNotice();
         Navigation.Visibility = Visibility.Collapsed;
@@ -316,12 +347,6 @@ public sealed partial class MainWindow : Window
         { TwoLetterISOLanguageName: "es" } => "es",
         _ => "en",
     };
-
-    private static string LogFile() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "com.quare.bibleplanner",
-        "Logs",
-        "bridge.log");
 
     private static RectInt32? ReadTestArea()
     {

@@ -11,10 +11,17 @@ public static class Visible
 
     public static Visibility With(object? value) => When(value is not null);
 
+    public static Visibility WithItems(int count) => When(count > 0);
+
     public static bool Not(bool value) => !value;
 
     /// <summary>Undo on what is read, a check on what isn't.</summary>
     public static string ToggleGlyph(bool isRead) => isRead ? "\uE7A7" : "\uE73E";
+
+    public static string HeartGlyph(bool isFavorite) => isFavorite ? "\uEB52" : "\uEB51";
+
+    /// <summary>Every line when expanded, or the first few.</summary>
+    public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;
 
     public static double DimWhen(bool isRead) => isRead ? 0.6 : 1;
 }

@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.app
 
+import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -49,6 +51,8 @@ internal class ObserveAppStateTest {
             themes = flowOf(Theme.DARK),
             languages = flow { throw IllegalStateException("boom") },
             getBookNames = { emptyMap() },
+            getBookGroupTitles = { emptyMap() },
+            getTestamentTitles = { emptyMap() },
         )
 
         // When
@@ -62,5 +66,7 @@ internal class ObserveAppStateTest {
         themes = flowOf(Theme.DARK),
         languages = flowOf(*languages),
         getBookNames = { language -> mapOf(BookId.GEN to "GEN in $language") },
+        getBookGroupTitles = { language -> mapOf(BookGroup.Pentateuch to "Pentateuch in $language") },
+        getTestamentTitles = { language -> mapOf(BookTestament.OldTestament to "OldTestament in $language") },
     )
 }

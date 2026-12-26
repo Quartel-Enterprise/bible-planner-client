@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Localization;
@@ -194,6 +195,10 @@ public sealed class DayPageModelTests
 
     private void Show(LoadedDayState day) => _model.Update(new DayScreenState(day));
 
-    private static PlanTexts TextsIn(string locale) =>
-        new(new AppStrings(locale), new Dictionary<string, string> { ["GEN"] = "Genesis" });
+    private static AppTexts TextsIn(string locale) =>
+        new(
+            new AppStrings(locale),
+            new Dictionary<string, string> { ["GEN"] = "Genesis" },
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
 }

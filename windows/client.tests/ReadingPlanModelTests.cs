@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.ReadingPlan;
 using Xunit;
@@ -256,9 +257,11 @@ public sealed class ReadingPlanModelTests
         Assert.Equal(expected, new AppStrings(locale).GetPlural("reading_plan_streak_days_label", count));
     }
 
-    private static PlanTexts Texts(string locale) => new(
+    private static AppTexts Texts(string locale) => new(
         new AppStrings(locale),
-        new Dictionary<string, string> { ["GEN"] = "Genesis", ["REV"] = "Revelation" });
+        new Dictionary<string, string> { ["GEN"] = "Genesis", ["REV"] = "Revelation" },
+        new Dictionary<string, string>(),
+        new Dictionary<string, string>());
 
     private static ReadingPlanState State(
         PlanMode mode = PlanMode.OnTrack,

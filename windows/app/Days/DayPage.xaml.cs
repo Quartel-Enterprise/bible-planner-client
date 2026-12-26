@@ -1,4 +1,5 @@
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.ReadingPlan;
 using Microsoft.UI.Xaml;
@@ -8,17 +9,17 @@ using Microsoft.UI.Xaml.Controls;
 namespace BiblePlanner.App.Days;
 
 /// <summary>A day of the plan: its passages and notes, with its dates under them or beside them.</summary>
-public sealed partial class DayPage : UserControl
+public sealed partial class DayPage : UserControl, IRoutePage
 {
     private const double TwoColumnWidth = 860;
     private const double DatesWidth = 320;
 
     private readonly DialogQueue _dialogs;
     private readonly Action<string> _showNotice;
-    private PlanTexts _texts;
+    private AppTexts _texts;
     private ReadDateDialog? _dateDialog;
 
-    public DayPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, PlanTexts texts)
+    public DayPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
     {
         (_dialogs, _showNotice, _texts) = (dialogs, showNotice, texts);
         Model = new DayPageModel(send);
@@ -35,7 +36,7 @@ public sealed partial class DayPage : UserControl
 
     public DayPageModel Model { get; }
 
-    public void ApplyTexts(PlanTexts texts)
+    public void ApplyTexts(AppTexts texts)
     {
         _texts = texts;
         var strings = texts.Strings;
@@ -60,8 +61,9 @@ public sealed partial class DayPage : UserControl
         else if (Model.MessageOf(action) is { } message) _showNotice(message);
     }
 
-    /// <summary>The page is leaving the screen, and what it had open goes with it.</summary>
     public void Leave() => ShowDatePicker(null);
+
+    public Task GoBackAsync() => Model.GoBackAsync();
 
     private void ShowDatePicker(DatePickerState? picker)
     {

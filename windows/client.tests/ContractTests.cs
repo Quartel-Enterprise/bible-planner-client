@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
@@ -33,6 +34,8 @@ public sealed class ContractTests
         Assert.Equal(AppTheme.DARK, state.Theme);
         Assert.Equal("pt-BR", state.Locale);
         Assert.Equal("GEN in PORTUGUESE_BRAZIL", state.BookNames["GEN"]);
+        Assert.Equal("Pentateuch in PORTUGUESE_BRAZIL", state.BookGroupTitles["pentateuch"]);
+        Assert.Equal("OldTestament in PORTUGUESE_BRAZIL", state.TestamentTitles["OldTestament"]);
     }
 
     [Fact]
@@ -126,6 +129,62 @@ public sealed class ContractTests
         AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
         AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
         AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
+    }
+
+    [Fact]
+    public void Reads_the_books_the_bridge_writes()
+    {
+        var books = Read<BooksState>("books-state.json").Loaded!;
+
+        Assert.Equal((TestamentFilter.All, "genese", "Genesis"), (books.Testament, books.SearchQuery, books.HighlightQuery));
+        Assert.Equal(new SearchSuggestionState("JOB", "Job"), Assert.Single(books.SearchCorrection!.Suggestions));
+        Assert.Equal(new ReferenceNoticeState("Genesis", 1, 99, 31), books.ReferenceNotice);
+        var group = Assert.Single(books.Groups);
+        Assert.Equal("pentateuch", group.Key);
+        Assert.Equal(new BookState("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true), Assert.Single(group.Books));
+        Assert.Equal("OBA", Assert.Single(books.FilteredBooks).Id);
+        Assert.Equal([BookFilter.OnlyRead, BookFilter.Favorites], books.Filters);
+        Assert.Equal((NameSortOrder.AlphabeticalDescending, BookLayout.GridMedium), (books.SortOrder, books.Layout));
+        Assert.Equal([new BooksAction(BooksAction.ScrollToTop)], ReadLines<BooksAction>("books-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_the_book_the_bridge_writes()
+    {
+        var book = Read<BookDetailsState>("book-details-state.json").Loaded!;
+
+        Assert.Equal(("OBA", "minor_prophets", "A synopsis"), (book.BookId, book.GroupKey, book.Synopsis));
+        Assert.Equal(new ChapterState(1, true), Assert.Single(book.Chapters));
+        Assert.Equal((1, 100, 1), (book.Progress, book.ReadPercentage, book.ReadChaptersCount));
+        Assert.Equal((true, true), (book.AreAllChaptersRead, book.IsFavorite));
+        Assert.Equal((false, true), (book.IsSynopsisExpanded, book.IsConfirmingUnmarkAll));
+    }
+
+    [Fact]
+    public void Writes_the_books_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "books-events.jsonl",
+            BooksEvents.Search("gen"),
+            BooksEvents.SelectSuggestion("JOB"),
+            BooksEvents.SelectTestament(TestamentFilter.NewTestament),
+            BooksEvents.OpenFilters,
+            BooksEvents.DismissFilters,
+            BooksEvents.ToggleFilter(BookFilter.OnlyUnread),
+            BooksEvents.OpenSort,
+            BooksEvents.DismissSort,
+            BooksEvents.SelectSortOrder(NameSortOrder.AlphabeticalAscending),
+            BooksEvents.SelectLayout(BookLayout.List),
+            BooksEvents.OpenBook("GEN"),
+            BooksEvents.ToggleFavorite("GEN"));
+        AssertWrites(
+            "book-details-events.jsonl",
+            BookDetailsEvents.ToggleFavorite,
+            BookDetailsEvents.ToggleSynopsis,
+            BookDetailsEvents.ToggleAllChapters,
+            BookDetailsEvents.ConfirmUnmarkAll,
+            BookDetailsEvents.DismissUnmarkAll,
+            BookDetailsEvents.Back);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 ## The Windows app
 
-A WinUI 3 app in C# draws the screens: the reading plan and its days for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
+A WinUI 3 app in C# draws the screens: the reading plan with its days, and the books, for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
 a JVM process the app starts, `:windows:bridge`. Why this way, and the options left out, are in
 [the native UI migration](native-ui-migration.md#the-windows-app).
 
@@ -39,8 +39,8 @@ dotnet run --project app/BiblePlanner.App.csproj -p:Platform=x64
 ```
 
 `dotnet test --project client.tests/BiblePlanner.Client.Tests.csproj`, from `windows`, runs the client's tests. The
-app keeps its data in `%APPDATA%\com.quare.bibleplanner` and the bridge's log in
-`%LOCALAPPDATA%\com.quare.bibleplanner\Logs\bridge.log`. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
+app keeps its data in `%APPDATA%\com.quare.bibleplanner` and its logs in
+`%LOCALAPPDATA%\com.quare.bibleplanner\Logs`: `bridge.log` from the process, `app.log` with what went wrong in the app. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
 in physical pixels) keeps the window inside that area and opens it without taking the focus.
 
 ### The bridge
@@ -77,6 +77,9 @@ a kind (`RouteKind`), and `RouteHost` in the app opens the screen of what joins 
 main screen, and a `ContentDialog` over both. A dialog's answer goes to its ViewModel, and the dialog closes when its entry
 leaves the stack, never by itself.
 
+The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
+the plan, which the app starts on.
+
 The shared code also opens routes this app doesn't draw yet, such as the login nudge after a day is marked. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
@@ -87,7 +90,8 @@ leaves the stack at once (`ObserveNavigationState`). Don't draw a button that on
 2. Add a `create<Name>Screen` to `di/` that builds a `ViewModelBridgeScreen` on a `ViewModelHolder`, and register it by name
    in `CreateScreenFactories.kt`. Behavior goes in the mappers: coverage skips `di`.
 3. Add the state's and the events' JSON to `windows/contract`, and a test on each side that reads it.
-4. A screen of the back stack also needs its route in `RouteKind`, on both sides, and its page or dialog in `RouteHost`.
+4. A screen of the back stack also needs its route in `RouteKind`, on both sides, and its page (an `IRoutePage`) or dialog
+   in `RouteHost`.
 
 ### Starting fast
 
@@ -109,5 +113,6 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so nothing
-opens the reader, a day has no study card and no chat, and the notes limit has no "See Plans". The app follows the theme but not the
+opens the reader (a day's passage, a book's chapter, a passage the books' search names), a day has no study card and no chat, a
+book has no series of episodes, the notes limit has no "See Plans", and the books can't be searched by voice. The app follows the theme but not the
 app's medium and high contrast settings; Windows' own contrast themes work.

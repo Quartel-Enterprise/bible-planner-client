@@ -1,7 +1,9 @@
-using System.Diagnostics;
 using System.Text.Json;
+using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
@@ -12,13 +14,13 @@ using BiblePlanner.Client.ReadingPlan;
 namespace BiblePlanner.App;
 
 /// <summary>Draws the back stack of the shared code over the main screen: opens what joins it and closes what leaves.</summary>
-public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Action<string> showNotice)
+public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage, Action<string> showNotice)
 {
     private BridgeClient? _bridge;
-    private PlanTexts? _texts;
+    private AppTexts? _texts;
     private NavigationState? _state;
     private RouteStack _shown = RouteStack.Empty;
-    private DayPage? _page;
+    private IRoutePage? _page;
     private Task<BridgeScreen>? _pageScreen;
     private RouteDialog? _dialog;
     private Task<BridgeScreen>? _dialogScreen;
@@ -34,7 +36,7 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
         LeaveDialog();
     }
 
-    public void ApplyTexts(PlanTexts texts)
+    public void ApplyTexts(AppTexts texts)
     {
         _texts = texts;
         _page?.ApplyTexts(texts);
@@ -51,7 +53,7 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
     public bool GoBack()
     {
         if (_page is null) return false;
-        _ = _page.Model.GoBackAsync();
+        _ = _page.GoBackAsync();
         return true;
     }
 
@@ -75,18 +77,33 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
         if (next.Dialog != previous.Dialog && next.Dialog is { } dialog) OpenDialog(bridge, dialog, texts.Strings);
     }
 
-    private void OpenPage(BridgeClient bridge, RouteState route, PlanTexts texts)
+    private void OpenPage(BridgeClient bridge, RouteState route, AppTexts texts)
     {
         Task<BridgeScreen>? screen = null;
-        var page = new DayPage(screenEvent => SendAsync(screen, screenEvent), dialogs, showNotice, texts);
-        screen = bridge.OpenAsync<DayScreenState>(
-            "day",
-            route.Id,
-            page.Model.Update,
-            action => page.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
-            message => OnOpenFailed(bridge, route, message));
-        (_page, _pageScreen) = (page, screen);
-        showPage(page);
+        Task Send(object screenEvent) => SendAsync(screen, screenEvent);
+        void Fail(string message) => OnOpenFailed(bridge, route, message);
+        switch (route.Kind)
+        {
+            case RouteKind.BookDetails:
+                var book = new BookPage(Send, dialogs, texts);
+                screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
+                _page = book;
+                break;
+            case RouteKind.Day:
+                var day = new DayPage(Send, dialogs, showNotice, texts);
+                screen = bridge.OpenAsync<DayScreenState>(
+                    "day",
+                    route.Id,
+                    day.Model.Update,
+                    action => day.Handle(action.Deserialize<DayAction>(BridgeJson.Options)!),
+                    Fail);
+                _page = day;
+                break;
+            default:
+                throw new InvalidOperationException($"{route.Kind} has no page");
+        }
+        _pageScreen = screen;
+        showPage(_page);
     }
 
     private void OpenDialog(BridgeClient bridge, RouteState route, AppStrings strings)
@@ -129,7 +146,8 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
                     strings.Get("delete_notes_message"),
                     strings.Get("delete_notes_confirm"),
                     strings.Get("delete_notes_cancel"),
-                    Send)), _ => { }, Fail);
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
             case RouteKind.AddNotesFreeWarning:
                 // No "See Plans" until the paywall is here: it would only close the dialog.
@@ -142,7 +160,8 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
                         limit.MaxFreeNotesAmount),
                     confirm: null,
                     strings.Get("add_notes_free_warning_cancel"),
-                    Send)), _ => { }, Fail);
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
         }
         _dialogScreen = screen;
@@ -151,7 +170,7 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
     // What can't open leaves the stack, or it would stay over a screen with nothing to close it.
     private void OnOpenFailed(BridgeClient bridge, RouteState route, string message)
     {
-        Debug.WriteLine($"A screen didn't open: {message}");
+        AppLog.Write($"A screen didn't open: {message}");
         if (bridge == _bridge) CloseRequested?.Invoke(route.Id);
     }
 
@@ -172,7 +191,8 @@ public sealed class RouteHost(DialogQueue dialogs, Action<DayPage?> showPage, Ac
         _dialog = null;
     }
 
-    private static async Task SendAsync(Task<BridgeScreen>? screen, object screenEvent)
+    /// <summary>Sends to a screen still opening once it has opened.</summary>
+    internal static async Task SendAsync(Task<BridgeScreen>? screen, object screenEvent)
     {
         if (screen is not null) await (await screen).SendAsync(screenEvent);
     }

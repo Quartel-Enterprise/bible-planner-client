@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 
 namespace BiblePlanner.App.Dialogs;
@@ -24,7 +23,7 @@ public sealed class DialogQueue(FrameworkElement root)
         catch (Exception exception)
         {
             // Or the queue would fail every dialog after this one without showing any.
-            Debug.WriteLine($"A dialog didn't show: {exception}");
+            AppLog.Write($"A dialog didn't show: {exception}");
         }
     }
 }

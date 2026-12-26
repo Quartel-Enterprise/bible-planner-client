@@ -3,6 +3,7 @@
     x:Class="BiblePlanner.App.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:books="using:BiblePlanner.App.Books"
     xmlns:plan="using:BiblePlanner.App.ReadingPlan"
     Title="Bible Planner">
     <Window.SystemBackdrop>
@@ -25,7 +26,7 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Books, Episodes and Profile join as their screens do: an item that opens nothing is worse than none. -->
+        <!-- Episodes and Profile join as their screens do: an item that opens nothing is worse than none. -->
         <NavigationView
             x:Name="Navigation"
             Grid.Row="1"
@@ -33,6 +34,7 @@
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             ItemInvoked="OnMenuItemInvoked"
+            SelectionChanged="OnTabChanged"
             OpenPaneLength="220"
             Visibility="Collapsed">
             <NavigationView.MenuItems>
@@ -41,10 +43,16 @@
                         <FontIcon Glyph="&#xE787;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="BooksItem">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE82D;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
             <Grid>
-                <!-- Stays under the page over it, so it keeps its scroll position. -->
+                <!-- Both stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
+                <books:BooksPage x:Name="BooksPage" Visibility="Collapsed" />
                 <ContentPresenter x:Name="PageHost" />
                 <InfoBar
                     x:Name="Notice"

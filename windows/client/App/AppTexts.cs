@@ -1,10 +1,20 @@
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.ReadingPlan;
 
-namespace BiblePlanner.Client.ReadingPlan;
+namespace BiblePlanner.Client.App;
 
-/// <summary>What the Plans screen says, as the other apps say it.</summary>
-public sealed class PlanTexts(AppStrings strings, IReadOnlyDictionary<string, string> bookNames)
+/// <summary>What the screens say in the app's language, as the other apps say it.</summary>
+public sealed class AppTexts(
+    AppStrings strings,
+    IReadOnlyDictionary<string, string> bookNames,
+    IReadOnlyDictionary<string, string> bookGroupTitles,
+    IReadOnlyDictionary<string, string> testamentTitles)
 {
+    public AppTexts(AppStrings strings, AppState state)
+        : this(strings, state.BookNames, state.BookGroupTitles, state.TestamentTitles)
+    {
+    }
+
     public AppStrings Strings { get; } = strings;
 
     /// <summary>The passages of a day, such as "Genesis 1-3, Psalms 1".</summary>
@@ -38,4 +48,8 @@ public sealed class PlanTexts(AppStrings strings, IReadOnlyDictionary<string, st
         Strings.Culture);
 
     public string BookName(string bookId) => bookNames.GetValueOrDefault(bookId, bookId);
+
+    public string BookGroupTitle(string key) => bookGroupTitles.GetValueOrDefault(key, key);
+
+    public string TestamentTitle(string testament) => testamentTitles.GetValueOrDefault(testament, testament);
 }
