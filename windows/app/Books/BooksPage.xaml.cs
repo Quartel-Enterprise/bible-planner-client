@@ -124,7 +124,7 @@ public sealed partial class BooksPage : UserControl
 
     private async void OnLayoutClick(object sender, RoutedEventArgs e)
     {
-        _viewMenu.Pick();
+        // Not a pick for the menu: a layout leaves the shared sort menu open, which only its dismissal closes.
         ShowOptions();
         await Model.SelectLayoutAsync((BookLayout)((FrameworkElement)sender).Tag);
     }

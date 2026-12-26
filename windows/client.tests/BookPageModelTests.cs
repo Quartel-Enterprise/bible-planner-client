@@ -91,5 +91,19 @@ public sealed class BookPageModelTests
         Assert.Equal(["""{"type":"back"}"""], _sent);
     }
 
+    [Fact]
+    public async Task Goes_back_again_after_a_back_that_failed_to_send()
+    {
+        var attempts = 0;
+        var model = new BookPageModel(_ => ++attempts == 1
+            ? Task.FromException(new IOException("The bridge is gone"))
+            : Task.CompletedTask);
+
+        await Assert.ThrowsAsync<IOException>(model.GoBackAsync);
+        await model.GoBackAsync();
+
+        Assert.Equal(2, attempts);
+    }
+
     private void Show(LoadedBookDetailsState book) => _model.Update(new BookDetailsState(book));
 }

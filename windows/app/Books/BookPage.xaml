@@ -11,7 +11,6 @@
         <DataTemplate x:Key="ChapterTemplate" x:DataType="books:ChapterModel">
             <Grid
                 Height="48"
-                AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
                 Background="{ThemeResource ControlFillColorSecondaryBrush}"
                 CornerRadius="6">
                 <Border

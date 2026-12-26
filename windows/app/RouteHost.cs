@@ -188,7 +188,8 @@ public sealed class RouteHost(DialogQueue dialogs, Action<IRoutePage?> showPage,
         _dialog = null;
     }
 
-    private static async Task SendAsync(Task<BridgeScreen>? screen, object screenEvent)
+    /// <summary>Sends to a screen still opening once it has opened.</summary>
+    internal static async Task SendAsync(Task<BridgeScreen>? screen, object screenEvent)
     {
         if (screen is not null) await (await screen).SendAsync(screenEvent);
     }

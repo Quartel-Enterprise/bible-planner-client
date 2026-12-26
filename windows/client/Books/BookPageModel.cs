@@ -65,12 +65,21 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
 
     public Task DismissUnmarkAllAsync() => send(BookDetailsEvents.DismissUnmarkAll);
 
-    public Task GoBackAsync()
+    public async Task GoBackAsync()
     {
         // The page leaves once the shared code answers, and a second back meanwhile would leave the screen below too.
-        if (_isLeaving) return Task.CompletedTask;
+        if (_isLeaving) return;
         _isLeaving = true;
-        return send(BookDetailsEvents.Back);
+        try
+        {
+            await send(BookDetailsEvents.Back);
+        }
+        catch
+        {
+            // A back that never reached the shared code mustn't leave the page without one.
+            _isLeaving = false;
+            throw;
+        }
     }
 
     private string UnmarkQuestion() => _state is { } book && _texts is { } texts

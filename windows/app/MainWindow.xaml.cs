@@ -191,10 +191,7 @@ public sealed partial class MainWindow : Window
     {
         if (_bridge is not { } bridge || _booksScreen is not null) return;
         Task<BridgeScreen>? screen = null;
-        var books = BooksPage.Connect(async screenEvent =>
-        {
-            if (screen is not null) await (await screen).SendAsync(screenEvent);
-        });
+        var books = BooksPage.Connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
         _booksScreen = screen = bridge.OpenAsync<BooksState>(
             "books",
             null,
