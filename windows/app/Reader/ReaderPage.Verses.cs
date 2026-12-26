@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using BiblePlanner.App.Verses;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -34,6 +35,13 @@ public sealed partial class ReaderPage
     }
 
     public static string NoteGlyph(NoteIcon icon) => icon == NoteIcon.Handwritten ? "\uED63" : "\uE70B";
+
+    private async void OnAnnotationsClick(object sender, RoutedEventArgs e)
+    {
+        // The verses selected here would stay selected under another chapter opened from the list.
+        if (_panel is VersePanel panel) await panel.Model.CloseAsync();
+        await Model.OpenAnnotationsAsync();
+    }
 
     private void PlacePanel()
     {

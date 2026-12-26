@@ -1,13 +1,18 @@
 package com.quare.bibleplanner.windows.bridge.di
 
+import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.verse.addnote.presentation.VerseNoteViewModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.VerseSelectionViewModel
 import com.quare.bibleplanner.feature.verse.share.presentation.ShareVerseViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageEvent
+import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageMapper
+import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageState
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareVerseAction
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareVerseEvent
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareVerseState
@@ -22,6 +27,7 @@ import org.koin.core.Koin
 import org.koin.core.parameter.parametersOf
 
 private val mapper = VersesMapper()
+private val imageMapper = ShareImageMapper()
 
 // Why: clearing its ViewModel also clears the selection, as leaving the panel does on the other UIs.
 internal fun createVerseSelectionScreen(
@@ -91,6 +97,35 @@ internal fun createShareVerseScreen(
         },
         handleEvent = { event ->
             viewModel.onEvent(mapper.mapShareEvent(json.decodeFromJsonElement(ShareVerseEvent.serializer(), event)))
+        },
+        clear = holder::clear,
+    )
+}
+
+// Why: the composer keeps a ViewModel of its own, apart from the one of the choice it was opened from.
+internal fun createShareImageScreen(
+    koin: Koin,
+    json: Json,
+    route: ShareVerseImageNavRoute,
+): BridgeScreen {
+    val holder = ViewModelHolder(ShareVerseViewModel::class) { koin.get { parametersOf(route.toShareVerseRoute()) } }
+    val viewModel = holder.viewModel
+    return ViewModelBridgeScreen(
+        stateWatcher = viewModel.stateWatcher,
+        encodeState = { state ->
+            json.encodeToJsonElement(
+                ShareImageState.serializer(),
+                imageMapper.mapState(
+                    state = state,
+                    fileName = viewModel.imageFileName,
+                ),
+            )
+        },
+        watchActions = {},
+        handleEvent = { event ->
+            imageMapper
+                .mapEventOrNull(json.decodeFromJsonElement(ShareImageEvent.serializer(), event))
+                ?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

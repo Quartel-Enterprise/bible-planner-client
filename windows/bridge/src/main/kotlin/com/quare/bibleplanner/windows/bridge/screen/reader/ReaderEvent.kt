@@ -38,6 +38,10 @@ internal sealed interface ReaderEvent {
     data object OpenVersions : ReaderEvent
 
     @Serializable
+    @SerialName("openAnnotations")
+    data object OpenAnnotations : ReaderEvent
+
+    @Serializable
     @SerialName("download")
     data object Download : ReaderEvent
 

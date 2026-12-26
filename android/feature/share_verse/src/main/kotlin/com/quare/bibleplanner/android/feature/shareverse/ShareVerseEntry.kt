@@ -19,6 +19,7 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.getSheetPane
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 import com.quare.bibleplanner.core.utils.shareContent
 import com.quare.bibleplanner.feature.verse.share.presentation.ShareVerseViewModel
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ImageSaveResult
@@ -66,14 +67,7 @@ internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     metadata = getSheetPane(),
 ) {
     val viewModel = koinViewModel<ShareVerseViewModel> {
-        parametersOf(
-            ShareVerseNavRoute(
-                bookId = bookId,
-                chapterNumber = chapterNumber,
-                verseNumbers = verseNumbers,
-                phraseQuote = phraseQuote,
-            ),
-        )
+        parametersOf(toShareVerseRoute())
     }
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

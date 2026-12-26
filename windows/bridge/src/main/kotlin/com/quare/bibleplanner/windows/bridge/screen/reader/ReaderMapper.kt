@@ -14,6 +14,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.windows.bridge.screen.verses.toState
@@ -75,6 +76,8 @@ internal class ReaderMapper {
             ReaderEvent.OpenAppearance -> ReadUiEvent.OnAppearanceClick
 
             ReaderEvent.OpenVersions -> ReadUiEvent.ManageBibleVersions
+
+            ReaderEvent.OpenAnnotations -> ReadUiEvent.OnMoreOptionSelect(ReaderMoreOption.ANNOTATIONS)
 
             ReaderEvent.Download -> ReadUiEvent.OnDownloadSelectedVersionClick
 

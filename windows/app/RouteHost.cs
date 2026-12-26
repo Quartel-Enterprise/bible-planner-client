@@ -1,10 +1,12 @@
 using System.Text.Json;
+using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
+using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
@@ -199,6 +201,26 @@ public sealed class RouteHost(
                 screen = bridge.OpenAsync<VersionsState>("bibleVersions", route.Id, versions.Model.Update, _ => { }, Fail);
                 view = versions;
                 break;
+            case RouteKind.Annotations:
+                var annotations = new AnnotationsPage(Send, dialogs, showNotice, texts);
+                screen = bridge.OpenAsync<AnnotationsState>(
+                    "annotations",
+                    route.Id,
+                    annotations.Model.Update,
+                    action => annotations.Handle(action.Deserialize<AnnotationsAction>(BridgeJson.Options)!),
+                    Fail);
+                view = annotations;
+                break;
+            case RouteKind.ShareVerseImage:
+                var image = new ShareImagePage(Send, window, showNotice, texts);
+                screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
+                view = image;
+                // The choice it was opened from has been made, and would ask again on the way back.
+                foreach (var choice in _state!.Routes.Where(entry => entry.Kind == RouteKind.ShareVerse))
+                {
+                    CloseRequested?.Invoke(choice.Id);
+                }
+                break;
             default:
                 throw new InvalidOperationException($"{route.Kind} has no page");
         }
@@ -286,15 +308,17 @@ public sealed class RouteHost(
                 }, _ => { }, Fail);
                 break;
             case RouteKind.ShareVerse:
-                var share = new VerseShare(window, strings.Get("share_verse_app_name"), Send, Copy);
+                var share = new ShareDialog(strings, Send, text =>
+                {
+                    if (!WindowsShare.TryShow(window, strings.Get("share_verse_app_name"), data => data.SetText(text))) Copy(text);
+                });
                 screen = bridge.OpenAsync<ShareVerseState>(
                     "shareVerse",
                     route.Id,
                     share.Update,
                     action => share.Handle(action.Deserialize<ShareVerseAction>(BridgeJson.Options)!),
                     Fail);
-                _overlay = share;
-                share.LeaveIfNeverReady();
+                Show(share);
                 break;
             case RouteKind.DeleteVersion:
                 screen = bridge.OpenAsync<DeleteVersionState>("deleteVersion", route.Id, state =>

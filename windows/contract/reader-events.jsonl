@@ -5,6 +5,7 @@
 {"type":"openNext"}
 {"type":"openAppearance"}
 {"type":"openVersions"}
+{"type":"openAnnotations"}
 {"type":"download"}
 {"type":"showChapter","bookId":"GEN","chapterNumber":2}
 {"type":"reachStart"}

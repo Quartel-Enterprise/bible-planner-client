@@ -18,6 +18,7 @@ dependencies {
     implementation(projects.feature.deleteNotes)
     implementation(projects.feature.deleteVersion)
     implementation(projects.feature.verse.addNote)
+    implementation(projects.feature.verse.annotations)
 
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.core)

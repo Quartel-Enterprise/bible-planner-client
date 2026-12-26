@@ -52,6 +52,7 @@ import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.model.route.WideDialogNavRoute
+import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 
 /*
  * Why: a JsRoute's id tells React's entries apart, so it can't come from toString(): a plain object route
@@ -147,12 +148,4 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     cropPhoto = (this as? CropPhotoNavRoute)?.let(::JsCropPhotoRoute),
     episodeSeries = (this as? EpisodeSeriesNavRoute)?.let(::JsEpisodeSeriesRoute),
     episodePlayer = (this as? EpisodePlayerNavRoute)?.let(::JsEpisodePlayerRoute),
-)
-
-// Why: the image composer builds its ShareVerseViewModel from the share route's arguments, as its Compose entry does.
-private fun ShareVerseImageNavRoute.toShareVerseRoute(): ShareVerseNavRoute = ShareVerseNavRoute(
-    bookId = bookId,
-    chapterNumber = chapterNumber,
-    verseNumbers = verseNumbers,
-    phraseQuote = phraseQuote,
 )

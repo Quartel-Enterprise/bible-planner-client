@@ -52,20 +52,21 @@ internal class ReadShortcutsHandlerTest {
     }
 
     @Test
-    fun `GIVEN the menu WHEN selecting annotations THEN opens the annotations screen`() = runTest {
-        // Given
-        prepareScenario()
+    fun `GIVEN the menu WHEN selecting annotations THEN opens them or goes back to the ones under the chapter`() =
+        runTest {
+            // Given
+            prepareScenario()
 
-        // When
-        handler.select(ReaderMoreOption.ANNOTATIONS)
-        runCurrent()
+            // When
+            handler.select(ReaderMoreOption.ANNOTATIONS)
+            runCurrent()
 
-        // Then
-        assertEquals(
-            expected = listOf<NavigationCommand>(NavigationCommand.Navigate(AnnotationsNavRoute)),
-            actual = commands,
-        )
-    }
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(NavigationCommand.NavigateOrPopTo(AnnotationsNavRoute)),
+                actual = commands,
+            )
+        }
 
     @Test
     fun `GIVEN the menu WHEN selecting annotations THEN tracks only the selection and writes no setting`() = runTest {

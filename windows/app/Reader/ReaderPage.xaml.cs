@@ -56,6 +56,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var appearance = strings.Get("read_reader_appearance");
         AutomationProperties.SetName(AppearanceButton, appearance);
         ToolTipService.SetToolTip(AppearanceButton, appearance);
+        var annotations = strings.Get("annotations_title");
+        AutomationProperties.SetName(AnnotationsButton, annotations);
+        ToolTipService.SetToolTip(AnnotationsButton, annotations);
         ManageButton.Content = strings.Get("read_manage_bible_versions");
         RetryButton.Content = strings.Get("read_retry");
         PreviousLabel.Text = strings.Get("read_previous_chapter");

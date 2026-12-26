@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem that kept the Annotations option of the reading menu from working in a chapter opened from your annotations.",
+        "pt": "Corrigimos um problema que fazia a opção Marcações do menu da leitura não funcionar em um capítulo aberto a partir das suas marcações.",
+        "es": "Corregimos un problema que hacía que la opción Anotaciones del menú de lectura no funcionara en un capítulo abierto desde tus anotaciones."
+      }
+    }
+  ]
+}

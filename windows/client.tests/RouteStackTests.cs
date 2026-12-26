@@ -45,6 +45,8 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.BookDetails, false)]
     [InlineData(RouteKind.Reader, false)]
     [InlineData(RouteKind.BibleVersions, false)]
+    [InlineData(RouteKind.Annotations, false)]
+    [InlineData(RouteKind.ShareVerseImage, false)]
     [InlineData(RouteKind.ReaderAppearance, true)]
     [InlineData(RouteKind.DeleteVersion, true)]
     [InlineData(RouteKind.PendingBibleUpdates, true)]

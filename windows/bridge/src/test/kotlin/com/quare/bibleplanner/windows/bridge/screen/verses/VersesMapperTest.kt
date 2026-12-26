@@ -313,19 +313,42 @@ internal class VersesMapperTest {
         val shares = states.map(mapper::mapShare)
 
         // Then
-        assertEquals(listOf(ShareVerseState(isReady = false), ShareVerseState(isReady = true)), shares)
+        assertEquals(
+            listOf(
+                ShareVerseState(
+                    reference = "Genesis 2:4",
+                    isReady = false,
+                ),
+                ShareVerseState(
+                    reference = "Genesis 2:4",
+                    isReady = true,
+                ),
+            ),
+            shares,
+        )
     }
 
     @Test
     fun `GIVEN every share event WHEN mapping THEN each becomes the one of the shared ViewModel`() {
         // Given
-        val shareEvents = listOf(ShareVerseEvent.ShareText, ShareVerseEvent.Dismiss)
+        val shareEvents = listOf(
+            ShareVerseEvent.ShareText,
+            ShareVerseEvent.ShareImage,
+            ShareVerseEvent.Dismiss,
+        )
 
         // When
         val events = shareEvents.map(mapper::mapShareEvent)
 
         // Then
-        assertEquals(listOf(ShareVerseUiEvent.OnShareAsTextClick, ShareVerseUiEvent.OnDismiss), events)
+        assertEquals(
+            listOf(
+                ShareVerseUiEvent.OnShareAsTextClick,
+                ShareVerseUiEvent.OnShareAsImageClick,
+                ShareVerseUiEvent.OnDismiss,
+            ),
+            events,
+        )
     }
 
     @Test

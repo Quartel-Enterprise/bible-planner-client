@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
+import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -13,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -24,6 +26,8 @@ internal enum class RouteKind {
     BookDetails,
     Reader,
     BibleVersions,
+    Annotations,
+    ShareVerseImage,
     ReaderAppearance,
     VerseSelection,
     VerseNote,
@@ -42,6 +46,8 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is BookDetailsNavRoute -> RouteKind.BookDetails
     is ReadNavRoute -> RouteKind.Reader
     is BibleVersionSelectorRoute -> RouteKind.BibleVersions
+    is AnnotationsNavRoute -> RouteKind.Annotations
+    is ShareVerseImageNavRoute -> RouteKind.ShareVerseImage
     is ReaderAppearanceNavRoute -> RouteKind.ReaderAppearance
     is VerseSelectionNavRoute -> RouteKind.VerseSelection
     is VerseNoteNavRoute -> RouteKind.VerseNote

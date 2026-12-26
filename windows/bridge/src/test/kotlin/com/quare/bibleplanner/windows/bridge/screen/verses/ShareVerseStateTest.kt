@@ -9,7 +9,10 @@ internal class ShareVerseStateTest {
     @Test
     fun `GIVEN a passage ready to share WHEN encoding it THEN writes the names the app reads`() {
         // Given
-        val state = ShareVerseState(isReady = true)
+        val state = ShareVerseState(
+            reference = "Genesis 2:4",
+            isReady = true,
+        )
 
         // When
         val json = Json.encodeToString(ShareVerseState.serializer(), state)

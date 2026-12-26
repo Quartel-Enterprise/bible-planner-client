@@ -1102,7 +1102,7 @@ internal class ReadViewModelTest {
 
             // Then
             assertEquals(
-                expected = listOf<NavigationCommand>(NavigationCommand.Navigate(AnnotationsNavRoute)),
+                expected = listOf<NavigationCommand>(NavigationCommand.NavigateOrPopTo(AnnotationsNavRoute)),
                 actual = commands,
             )
             assertEquals(

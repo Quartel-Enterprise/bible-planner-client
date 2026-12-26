@@ -33,5 +33,14 @@
       Include="../../android/designsystem/src/main/res/font/lora.ttf;../../android/designsystem/src/main/res/font/literata.ttf;../../android/designsystem/src/main/res/font/eb_garamond.ttf;../../android/designsystem/src/main/res/font/crimson_pro.ttf;../../android/designsystem/src/main/res/font/bitter.ttf;../../android/designsystem/src/main/res/font/nunito_sans.ttf;../../android/designsystem/src/main/res/font/atkinson_hyperlegible.ttf;../../android/designsystem/src/main/res/font/open_dyslexic.otf"
       Link="Assets/Fonts/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
+    <!-- The logo and the other fonts of the card a passage is shared as. -->
+    <Content
+      Include="../../android/designsystem/src/main/res/font/playfair_display.ttf;../../android/designsystem/src/main/res/font/dm_serif_display.ttf;../../android/designsystem/src/main/res/font/caveat.ttf;../../android/designsystem/src/main/res/font/montserrat.ttf"
+      Link="Assets/Fonts/%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
+    <Content
+      Include="../../feature/verse/share/src/commonMain/bundledFiles/bible_planner_logo.png"
+      Link="Assets/%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

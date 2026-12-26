@@ -27,5 +27,6 @@ public static class VerseNoteEvents
 public static class ShareVerseEvents
 {
     public static readonly object ShareText = new { type = "shareText" };
+    public static readonly object ShareImage = new { type = "shareImage" };
     public static readonly object Dismiss = new { type = "dismiss" };
 }
