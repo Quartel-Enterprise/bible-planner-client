@@ -17,6 +17,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -42,6 +43,7 @@ internal class CropPhotoViewModelConfirmTest {
     private lateinit var cropCalls: MutableList<Pair<ByteArray, CropParams>>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var actions: Channel<CropPhotoUiAction>
+    private lateinit var exits: MutableList<Any>
 
     @BeforeTest
     fun setUp() {
@@ -94,6 +96,25 @@ internal class CropPhotoViewModelConfirmTest {
         }
 
     @Test
+    fun `GIVEN a loaded photo WHEN confirming the crop THEN notifies before going back`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(cropper = { _, _ -> byteArrayOf(9) })
+
+        // When
+        viewModel.onEvent(CropPhotoUiEvent.OnConfirmClick)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(
+            listOf(
+                CropPhotoUiAction.ShowSnackbar(EditProfileMessage.PHOTO_UPDATED),
+                NavigationCommand.NavigateBack,
+            ),
+            exits,
+        )
+    }
+
+    @Test
     fun `GIVEN a cropper failure WHEN confirming the crop THEN warns without saving`() = runTest(testDispatcher) {
         // Given
         prepareScenario(cropper = { _, _ -> error("boom") })
@@ -118,7 +139,13 @@ internal class CropPhotoViewModelConfirmTest {
         cropCalls = mutableListOf()
         commands = mutableListOf()
         actions = Channel(Channel.UNLIMITED)
-        backgroundScope.launch { navigator.commands.collect(commands::add) }
+        exits = mutableListOf()
+        backgroundScope.launch {
+            navigator.commands.collect { command ->
+                commands += command
+                exits += command
+            }
+        }
         viewModel = CropPhotoViewModel(
             route = CropPhotoNavRoute(PlatformFile(photoFile)),
             cropImage = { source, params ->
@@ -142,6 +169,11 @@ internal class CropPhotoViewModelConfirmTest {
             },
             trackEvent = { _, _ -> },
         )
-        backgroundScope.launch { viewModel.uiAction.collect(actions::send) }
+        backgroundScope.launch {
+            viewModel.uiAction.collect { action ->
+                exits += action
+                actions.send(action)
+            }
+        }
     }
 }

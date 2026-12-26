@@ -100,6 +100,12 @@ session closes the login entry, wherever it is in the stack. Closing the dialog 
 ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferences, which Windows has in the registry
 (`HKCU\Software\JavaSoft\Prefs`), not in `APPDATA`: a run pointed at another folder still shares it.
 
+### The profile's photo
+
+Java reads neither WebP nor HEIC, nor how a phone was held (the EXIF turn), so `PhotoFile` reads the picked photo with Windows and
+writes an upright JPEG in the temporary folder, whose path is what crosses the bridge. The crop page deletes it. A photo not
+uploaded yet has no address: it crosses as a `data:` one, with its bytes.
+
 ### Sharing as an image
 
 The app draws the card itself (`ShareCard`), from the texts and colors the `shareVerseImage` screen sends, with the sizes of
@@ -140,6 +146,6 @@ The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
 reader has no study, audio or reading ruler. What needs Pro waits for the paywall: the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here, the account can't be edited or deleted, the legal texts open on the site, and a
+profile has only the rows whose screens are here, its photo doesn't open enlarged, the legal texts open on the site, and a
 note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the
 theme dialog leaves out; Windows' own contrast themes work.

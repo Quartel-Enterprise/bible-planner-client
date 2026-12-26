@@ -18,4 +18,12 @@ internal sealed interface ProfileEvent {
     @Serializable
     @SerialName("logout")
     data object Logout : ProfileEvent
+
+    @Serializable
+    @SerialName("openAccount")
+    data object OpenAccount : ProfileEvent
+
+    @Serializable
+    @SerialName("edit")
+    data object Edit : ProfileEvent
 }

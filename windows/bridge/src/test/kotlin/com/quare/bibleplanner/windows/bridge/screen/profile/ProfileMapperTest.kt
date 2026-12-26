@@ -189,10 +189,10 @@ internal class ProfileMapperTest {
     }
 
     @Test
-    fun `GIVEN a photo pending to upload or none WHEN mapping the account THEN there is no address`() {
+    fun `GIVEN a photo pending to upload or none WHEN mapping the account THEN has its bytes or no address`() {
         // Given
         val accounts = listOf(
-            AvatarSource.Pending(byteArrayOf(1)),
+            AvatarSource.Pending(byteArrayOf(1, 2, 3)),
             AvatarSource.None,
         ).map { avatar -> loggedIn(avatar = avatar) }
 
@@ -200,7 +200,7 @@ internal class ProfileMapperTest {
         val urls = accounts.map { account -> mapAccount(account).photoUrl }
 
         // Then
-        assertEquals(listOf<String?>(null, null), urls)
+        assertEquals(listOf("data:image/jpeg;base64,AQID", null), urls)
     }
 
     @Test
@@ -220,6 +220,7 @@ internal class ProfileMapperTest {
                 ProfileItem.BibleVersion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BIBLE_VERSION),
                 ProfileItem.StartDate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.EDIT_PLAN_START_DAY),
                 ProfileItem.DeleteProgress to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_PROGRESS),
+                ProfileItem.DeleteAccount to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_ACCOUNT),
                 ProfileItem.Instagram to ProfileUiEvent.OnItemClick(ProfileOptionItemType.INSTAGRAM),
             ),
             events,
@@ -236,6 +237,21 @@ internal class ProfileMapperTest {
 
         // Then
         assertEquals(listOf<ProfileUiEvent>(ProfileUiEvent.OnLoginClick, ProfileUiEvent.OnLogoutClick), mapped)
+    }
+
+    @Test
+    fun `GIVEN the account and its edition WHEN mapping their events THEN each opens its own`() {
+        // Given
+        val events = listOf(ProfileEvent.OpenAccount, ProfileEvent.Edit)
+
+        // When
+        val mapped = events.map(mapper::mapEvent)
+
+        // Then
+        assertEquals(
+            listOf<ProfileUiEvent>(ProfileUiEvent.OnAccountCardClick, ProfileUiEvent.OnEditProfileClick),
+            mapped,
+        )
     }
 
     @Test
@@ -257,6 +273,7 @@ internal class ProfileMapperTest {
             ProfileUiAction.ShowNoProgressToDelete,
             ProfileUiAction.ShowSnackbar(ProfileMessage.LOGIN_REQUIRES_INTERNET),
             ProfileUiAction.ShowSnackbar(ProfileMessage.LOGOUT_REQUIRES_INTERNET),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET),
         )
 
         // When
@@ -268,6 +285,7 @@ internal class ProfileMapperTest {
                 ProfileAction.Notify(ProfileNotice.NoProgressToDelete),
                 ProfileAction.Notify(ProfileNotice.LoginRequiresInternet),
                 ProfileAction.Notify(ProfileNotice.LogoutRequiresInternet),
+                ProfileAction.Notify(ProfileNotice.DeleteAccountRequiresInternet),
             ),
             mapped,
         )
@@ -277,7 +295,6 @@ internal class ProfileMapperTest {
     fun `GIVEN the actions of rows this app does not have WHEN mapping them THEN give nothing`() {
         // Given
         val actions = listOf(
-            ProfileUiAction.ShowSnackbar(ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET),
             ProfileUiAction.ShowSnackbar(ProfileMessage.UP_TO_DATE),
             ProfileUiAction.ShowSnackbar(ProfileMessage.UPDATE_CHECK_FAILED),
             ProfileUiAction.Copy("2.17.0"),

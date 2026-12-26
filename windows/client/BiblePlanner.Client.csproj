@@ -95,5 +95,17 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/app_language/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>app_language/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/account_details/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>account_details/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/rename_device/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>rename_device/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_account/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>delete_account/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/edit_profile/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>edit_profile/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

@@ -83,8 +83,9 @@ class EditNameViewModel internal constructor(
                 return@launch
             }
             updateDisplayName(trimmed)
-            navigateBack()
+            // Why: once the dialog closes, a UI may no longer listen to it (the Windows app doesn't).
             uiAction.emit(EditNameUiAction.NotifyNameUpdated)
+            navigateBack()
         }
     }
 

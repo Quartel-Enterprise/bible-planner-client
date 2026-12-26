@@ -1,10 +1,12 @@
 using System.Text.Json;
+using BiblePlanner.Client.Account;
 using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Profile;
@@ -457,11 +459,94 @@ public sealed class ContractTests
     }
 
     [Fact]
+    public void Reads_the_account_the_bridge_writes()
+    {
+        var account = Read<AccountDetailsState>("account-details-state.json");
+
+        Assert.Equal(("Ana", "ana@example.com", "https://example.com/ana.png", true), (account.Name, account.Email, account.PhotoUrl, account.IsDevicesExpanded));
+        Assert.Equal(
+            new AccountInfoState(LoginMethod.GOOGLE, new(RelativeTimeKind.Today, null, null), new TimeOnly(14, 5), new DateOnly(2026, 1, 5)),
+            account.Info);
+        Assert.Equal(
+            [
+                new DeviceState("1", "PC", DeviceFormFactor.COMPUTER, true, "Recife, Brazil", new(RelativeTimeKind.MinutesAgo, 3, null), false),
+                new DeviceState("2", "Phone", DeviceFormFactor.PHONE, false, null, new(RelativeTimeKind.OnDate, null, new DateOnly(2026, 12, 1)), true),
+            ],
+            account.Devices!);
+        Assert.Equal(
+            [new AccountDetailsAction("notify", AccountDetailsMessage.DEVICE_SIGNED_OUT)],
+            ReadLines<AccountDetailsAction>("account-details-actions.jsonl"));
+        Assert.Equal(new RenameDeviceState("PC"), Read<RenameDeviceState>("rename-device-state.json"));
+        Assert.Equal(
+            new DeleteAccountState(DeleteAccountStatus.Asking, "DELETE", true, true, PurchaseStore.PLAY_STORE),
+            Read<DeleteAccountState>("delete-account-state.json"));
+        Assert.Equal(
+            [new DeleteAccountAction(DeleteAccountAction.Error), new DeleteAccountAction(DeleteAccountAction.Deleted)],
+            ReadLines<DeleteAccountAction>("delete-account-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_the_profile_being_edited_the_bridge_writes()
+    {
+        Assert.Equal(new EditNameState(true, "Ana"), Read<EditNameState>("edit-name-state.json"));
+        Assert.Equal([new EditNameAction("saved")], ReadLines<EditNameAction>("edit-name-actions.jsonl"));
+        Assert.Equal(new PhotoSourceState(true, true), Read<PhotoSourceState>("photo-source-state.json"));
+        Assert.Equal([new PhotoAction("notify", EditProfileMessage.PHOTO_REMOVED)], ReadLines<PhotoAction>("photo-actions.jsonl"));
+        Assert.Equal(
+            new CropPhotoState("C:/photo.jpg", 800, 600, 1.5, 1, 3, 10.5, -4, 90, -1, 1),
+            Read<CropPhotoState>("crop-photo-state.json"));
+    }
+
+    [Fact]
+    public void Writes_the_events_of_the_account_the_bridge_reads()
+    {
+        AssertWrites(
+            "account-details-events.jsonl",
+            AccountDetailsEvents.ToggleDevices,
+            AccountDetailsEvents.RenameDevice("1"),
+            AccountDetailsEvents.SignOutDevice("2"),
+            AccountDetailsEvents.Logout,
+            AccountDetailsEvents.Close);
+        AssertWrites("rename-device-events.jsonl", NameEvents.Save("My PC"), NameEvents.Cancel);
+        AssertWrites("edit-name-events.jsonl", NameEvents.Save("Ana Maria"), NameEvents.Cancel);
+        AssertWrites(
+            "delete-account-events.jsonl",
+            DeleteAccountEvents.ChangeText("DELETE"),
+            DeleteAccountEvents.Confirm,
+            DeleteAccountEvents.Cancel);
+        AssertWrites("edit-profile-events.jsonl", EditProfileEvents.ChangeName, EditProfileEvents.ChangePhoto, EditProfileEvents.Close);
+        AssertWrites(
+            "photo-source-events.jsonl",
+            PhotoSourceEvents.UseProvider,
+            PhotoSourceEvents.Remove,
+            PhotoSourceEvents.OpenPicker,
+            PhotoSourceEvents.Pick("C:/photo.jpg"),
+            PhotoSourceEvents.Close);
+        AssertWrites(
+            "crop-photo-events.jsonl",
+            CropPhotoEvents.Measure(320),
+            CropPhotoEvents.Move(3.5, -2, 1),
+            CropPhotoEvents.Zoom(2.5),
+            CropPhotoEvents.FlipHorizontal,
+            CropPhotoEvents.FlipVertical,
+            CropPhotoEvents.Rotate,
+            CropPhotoEvents.FailToDecode,
+            CropPhotoEvents.Confirm,
+            CropPhotoEvents.Cancel);
+    }
+
+    [Fact]
     public void Writes_the_events_of_the_profile_the_bridge_reads()
     {
         AssertWrites(
             "profile-events.jsonl",
-            [.. Enum.GetValues<ProfileItem>().Select(ProfileEvents.Open), ProfileEvents.Login, ProfileEvents.Logout]);
+            [
+                .. Enum.GetValues<ProfileItem>().Select(ProfileEvents.Open),
+                ProfileEvents.Login,
+                ProfileEvents.Logout,
+                ProfileEvents.OpenAccount,
+                ProfileEvents.Edit,
+            ]);
         AssertWrites(
             "theme-events.jsonl",
             PreferenceEvents.SelectTheme(AppTheme.SYSTEM),

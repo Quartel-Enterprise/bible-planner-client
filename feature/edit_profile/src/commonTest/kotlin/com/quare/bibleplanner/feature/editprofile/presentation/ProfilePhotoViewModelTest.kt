@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.feature.editprofile.presentation.model.EditProfileMessage
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiAction
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiEvent
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.ProfilePhotoViewModel
@@ -41,22 +42,34 @@ class ProfilePhotoViewModelTest {
     }
 
     @Test
-    fun `GIVEN the photo sheet WHEN removing the photo THEN removes it and closes the sheet`() = runTest {
+    fun `GIVEN the photo sheet WHEN removing the photo THEN removes it and notifies before closing`() = runTest {
         // When
         val actions = actionsAfter(ProfilePhotoUiEvent.OnRemovePhotoClick)
 
         // Then
-        assertEquals(ProfilePhotoUiAction.PhotoChanged, actions.first())
+        assertEquals(
+            listOf(
+                ProfilePhotoUiAction.ShowSnackbar(EditProfileMessage.PHOTO_REMOVED),
+                ProfilePhotoUiAction.PhotoChanged,
+            ),
+            actions,
+        )
         assertEquals(1, removePhotoCalls)
     }
 
     @Test
-    fun `GIVEN the photo sheet WHEN using the provider photo THEN falls back to it and closes the sheet`() = runTest {
+    fun `GIVEN the photo sheet WHEN using the provider photo THEN falls back and notifies before closing`() = runTest {
         // When
         val actions = actionsAfter(ProfilePhotoUiEvent.OnUseProviderPhotoClick)
 
         // Then
-        assertEquals(ProfilePhotoUiAction.PhotoChanged, actions.first())
+        assertEquals(
+            listOf(
+                ProfilePhotoUiAction.ShowSnackbar(EditProfileMessage.PHOTO_SYNCED),
+                ProfilePhotoUiAction.PhotoChanged,
+            ),
+            actions,
+        )
         assertEquals(1, useProviderPhotoCalls)
     }
 

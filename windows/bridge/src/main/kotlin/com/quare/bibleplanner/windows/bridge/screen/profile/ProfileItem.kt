@@ -11,5 +11,6 @@ internal enum class ProfileItem {
     BibleVersion,
     StartDate,
     DeleteProgress,
+    DeleteAccount,
     Instagram,
 }

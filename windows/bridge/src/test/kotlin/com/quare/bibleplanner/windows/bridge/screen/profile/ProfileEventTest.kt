@@ -23,9 +23,12 @@ internal class ProfileEventTest {
                 ProfileEvent.Open(item = ProfileItem.BibleVersion),
                 ProfileEvent.Open(item = ProfileItem.StartDate),
                 ProfileEvent.Open(item = ProfileItem.DeleteProgress),
+                ProfileEvent.Open(item = ProfileItem.DeleteAccount),
                 ProfileEvent.Open(item = ProfileItem.Instagram),
                 ProfileEvent.Login,
                 ProfileEvent.Logout,
+                ProfileEvent.OpenAccount,
+                ProfileEvent.Edit,
             ),
             events,
         )

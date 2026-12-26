@@ -21,7 +21,9 @@ public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Pan
         or RouteKind.Reader
         or RouteKind.BibleVersions
         or RouteKind.Annotations
-        or RouteKind.ShareVerseImage;
+        or RouteKind.ShareVerseImage
+        or RouteKind.AccountDetails
+        or RouteKind.CropPhoto;
 
     private static bool IsDialog(RouteKind kind) =>
         !IsPage(kind) && kind is not (RouteKind.Main or RouteKind.VerseSelection);

@@ -4,7 +4,6 @@ using BiblePlanner.Client.Profile;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace BiblePlanner.App.Profile;
 
@@ -20,7 +19,7 @@ public sealed partial class ProfilePage : UserControl
         InitializeComponent();
         Model.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(Model.PhotoUrl)) ShowPhoto();
+            if (change.PropertyName == nameof(Model.PhotoUrl)) PhotoLoader.Show(Picture, Model.PhotoUrl);
         };
     }
 
@@ -43,7 +42,10 @@ public sealed partial class ProfilePage : UserControl
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
         PageTitle.Text = strings.Get("main_profile");
         LoginButton.Content = strings.Get("profile_login_card_button");
-        LogoutButton.Content = strings.Get("profile_logout_button");
+        LogoutRow.Title = strings.Get("profile_logout_button");
+        EditButton.Content = strings.Get("profile_edit_profile_action");
+        DeleteAccountRow.Title = strings.Get("profile_delete_account_option");
+        DeleteAccountRow.Subtitle = strings.Get("profile_delete_account_option_subtitle");
         AnnotationsRow.Title = strings.Get("profile_annotations_option");
         PreferencesTitle.Text = strings.Get("profile_preferences");
         ThemeRow.Title = strings.Get("profile_theme_option");
@@ -66,17 +68,15 @@ public sealed partial class ProfilePage : UserControl
         if (action.Notice is { } notice && _strings is { } strings) Notified?.Invoke(ProfileModel.NoticeText(notice, strings));
     }
 
-    // The initials stay until the photo loads, and for one that doesn't.
-    private void ShowPhoto() => Picture.ProfilePicture =
-        Uri.TryCreate(Model.PhotoUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
-            ? new BitmapImage(url) { DecodePixelWidth = 112 }
-            : null;
-
     private async void OnOpened(ProfileItem item) => await Model.OpenAsync(item);
 
     private async void OnLoginClick(object sender, RoutedEventArgs e) => await Model.LoginAsync();
 
-    private async void OnLogoutClick(object sender, RoutedEventArgs e) => await Model.LogoutAsync();
+    private async void OnAccountClick(object sender, RoutedEventArgs e) => await Model.OpenAccountAsync();
+
+    private async void OnEditClick(object sender, RoutedEventArgs e) => await Model.EditAsync();
+
+    private async void OnLogoutOpened(ProfileItem item) => await Model.LogoutAsync();
 
     private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.PrivacyUrl);
 

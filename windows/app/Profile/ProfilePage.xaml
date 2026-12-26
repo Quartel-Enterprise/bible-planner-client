@@ -59,10 +59,20 @@
                                 Click="OnLoginClick"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Visibility="{x:Bind app:Visible.When(Model.CanLogin), Mode=OneWay}" />
+                            <!-- Over the account, so all of it opens the details; the button beside it stays on top. -->
                             <Button
-                                x:Name="LogoutButton"
+                                Grid.ColumnSpan="2"
+                                Margin="-16"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                AutomationProperties.Name="{x:Bind Model.AccountName, Mode=OneWay}"
+                                Click="OnAccountClick"
+                                Style="{StaticResource RowButtonStyle}"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                            <Button
+                                x:Name="EditButton"
                                 Grid.Column="2"
-                                Click="OnLogoutClick"
+                                Click="OnEditClick"
                                 Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                         </Grid>
                     </Border>
@@ -108,10 +118,22 @@
                         AutomationProperties.HeadingLevel="Level2"
                         Style="{StaticResource KickerStyle}" />
                     <local:ProfileRow
+                        x:Name="LogoutRow"
+                        Glyph="&#xF3B1;"
+                        Opened="OnLogoutOpened"
+                        Subtitle="{x:Bind Model.Email, Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="DeleteProgressRow"
                         Glyph="&#xE74D;"
                         Item="DeleteProgress"
                         Opened="OnOpened" />
+                    <local:ProfileRow
+                        x:Name="DeleteAccountRow"
+                        Glyph="&#xE8F8;"
+                        Item="DeleteAccount"
+                        Opened="OnOpened"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                     <StackPanel
                         Margin="0,16,0,0"
                         Spacing="8"

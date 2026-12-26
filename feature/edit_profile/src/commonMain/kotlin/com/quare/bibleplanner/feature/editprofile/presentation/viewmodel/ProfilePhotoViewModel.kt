@@ -100,8 +100,9 @@ class ProfilePhotoViewModel internal constructor(
     }
 
     private suspend fun finishWith(message: EditProfileMessage) {
-        uiAction.emit(ProfilePhotoUiAction.PhotoChanged)
+        // Why: PhotoChanged closes the sheet, and a UI may no longer listen to it then (the Windows app doesn't).
         uiAction.emit(ProfilePhotoUiAction.ShowSnackbar(message))
+        uiAction.emit(ProfilePhotoUiAction.PhotoChanged)
     }
 
     private suspend fun showSnackbar(message: EditProfileMessage) {

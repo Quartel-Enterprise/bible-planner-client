@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Profile;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
@@ -29,11 +30,13 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly RouteHost _routes;
     private readonly DialogQueue _dialogs;
+    // What stands for an account without a photo, and for no account.
+    private readonly IconElement _profileIcon;
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
-    // Opened the first time their tab is, so starting the app doesn't wait for them.
+    // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
     private Task<BridgeScreen>? _booksScreen;
     private Task<BridgeScreen>? _profileScreen;
     private Control? _focusedBeforePage;
@@ -58,6 +61,11 @@ public sealed partial class MainWindow : Window
             ShowNotice);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
+        _profileIcon = ProfileItem.Icon;
+        ProfilePage.Model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(ProfileModel.PhotoUrl)) ShowProfilePhoto();
+        };
         AddBackKeys();
         ApplyStrings();
         Root.Loaded += OnLoaded;
@@ -156,6 +164,8 @@ public sealed partial class MainWindow : Window
             }, ShowPlanAction, OnOpenFailed);
             // After a restart, the tab that was open.
             ShowTab();
+            // Its tab has the account's photo in the menu, whichever is open.
+            OpenProfile();
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
@@ -230,6 +240,25 @@ public sealed partial class MainWindow : Window
         var update = connect(screenEvent => RouteHost.SendAsync(screen, screenEvent));
         // Without its screen the tab would load forever, so the app offers to start over.
         return screen = bridge.OpenAsync(name, null, update, onAction, message => _ = ShowStoppedAsync(bridge));
+    }
+
+    private async void ShowProfilePhoto()
+    {
+        var address = ProfilePage.Model.PhotoUrl;
+        var photo = await PhotoLoader.LoadAsync(address);
+        // Another one took its place while it was read.
+        if (address != ProfilePage.Model.PhotoUrl) return;
+        if (photo is null)
+        {
+            ProfileItem.Icon = _profileIcon;
+            return;
+        }
+        var icon = PhotoIcon.Create(photo);
+        photo.ImageFailed += (_, _) =>
+        {
+            if (ProfileItem.Icon == icon) ProfileItem.Icon = _profileIcon;
+        };
+        ProfileItem.Icon = icon;
     }
 
     private void ShowNotice(string message)

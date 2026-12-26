@@ -170,8 +170,9 @@ class CropPhotoViewModel internal constructor(
 
     private suspend fun finishWith(message: EditProfileMessage) {
         isFinishing = true
-        navigator.navigateBack()
+        // Why: once the screen closes, a UI may no longer listen to it (the Windows app doesn't).
         uiAction.emit(CropPhotoUiAction.ShowSnackbar(message))
+        navigator.navigateBack()
     }
 
     private fun CropPhotoUiState.clamp(): CropPhotoUiState {

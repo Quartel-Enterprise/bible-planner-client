@@ -61,6 +61,13 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.LoginWarning, true)]
     [InlineData(RouteKind.LoginNudge, true)]
     [InlineData(RouteKind.Logout, true)]
+    [InlineData(RouteKind.AccountDetails, false)]
+    [InlineData(RouteKind.CropPhoto, false)]
+    [InlineData(RouteKind.RenameDevice, true)]
+    [InlineData(RouteKind.DeleteAccount, true)]
+    [InlineData(RouteKind.EditProfile, true)]
+    [InlineData(RouteKind.EditName, true)]
+    [InlineData(RouteKind.PhotoSource, true)]
     public void Tells_the_pages_from_the_dialogs(RouteKind kind, bool isDialog)
     {
         var route = new RouteState(9, kind);

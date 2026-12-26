@@ -2,12 +2,14 @@ package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
@@ -160,6 +162,50 @@ internal fun createScreenFactories(
             createLogoutScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "accountDetails" to {
+            createAccountDetailsScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "renameDevice" to { route ->
+            createRenameDeviceScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<RenameDeviceNavRoute>(route),
+            )
+        },
+        "deleteAccount" to {
+            createDeleteAccountScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "editProfile" to {
+            createEditProfileScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "editName" to {
+            createEditNameScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "photoSource" to {
+            createPhotoSourceScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "cropPhoto" to { route ->
+            createCropPhotoScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<CropPhotoNavRoute>(route),
             )
         },
         "bibleVersions" to {

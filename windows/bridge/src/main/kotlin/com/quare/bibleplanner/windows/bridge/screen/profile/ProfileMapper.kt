@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
 import com.quare.bibleplanner.core.model.legal.LegalUrl
-import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
@@ -33,6 +32,8 @@ internal class ProfileMapper {
         is ProfileEvent.Open -> ProfileUiEvent.OnItemClick(event.item.toOption())
         ProfileEvent.Login -> ProfileUiEvent.OnLoginClick
         ProfileEvent.Logout -> ProfileUiEvent.OnLogoutClick
+        ProfileEvent.OpenAccount -> ProfileUiEvent.OnAccountCardClick
+        ProfileEvent.Edit -> ProfileUiEvent.OnEditProfileClick
     }
 
     // Why: null for what comes from a row this app doesn't have yet.
@@ -54,7 +55,7 @@ internal class ProfileMapper {
             },
             name = profile?.displayNameOrNull,
             email = profile?.email,
-            photoUrl = (profile?.avatar as? AvatarSource.Remote)?.url,
+            photoUrl = profile?.avatar?.toPhotoUrl(),
         )
     }
 
@@ -77,6 +78,7 @@ internal class ProfileMapper {
         ProfileItem.BibleVersion -> ProfileOptionItemType.BIBLE_VERSION
         ProfileItem.StartDate -> ProfileOptionItemType.EDIT_PLAN_START_DAY
         ProfileItem.DeleteProgress -> ProfileOptionItemType.DELETE_PROGRESS
+        ProfileItem.DeleteAccount -> ProfileOptionItemType.DELETE_ACCOUNT
         ProfileItem.Instagram -> ProfileOptionItemType.INSTAGRAM
     }
 
@@ -85,7 +87,8 @@ internal class ProfileMapper {
 
         ProfileMessage.LOGOUT_REQUIRES_INTERNET -> ProfileNotice.LogoutRequiresInternet
 
-        ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET,
+        ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET -> ProfileNotice.DeleteAccountRequiresInternet
+
         ProfileMessage.UP_TO_DATE,
         ProfileMessage.UPDATE_CHECK_FAILED,
         -> null

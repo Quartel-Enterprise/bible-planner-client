@@ -1,16 +1,22 @@
 package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EditNameNavRoute
+import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
+import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -19,6 +25,7 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
@@ -50,6 +57,13 @@ internal enum class RouteKind {
     LoginWarning,
     LoginNudge,
     Logout,
+    AccountDetails,
+    RenameDevice,
+    DeleteAccount,
+    EditProfile,
+    EditName,
+    PhotoSource,
+    CropPhoto,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -76,5 +90,12 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is LoginWarningNavRoute -> RouteKind.LoginWarning
     is LoginSyncNudgeNavRoute -> RouteKind.LoginNudge
     is LogoutNavRoute -> RouteKind.Logout
+    is AccountDetailsNavRoute -> RouteKind.AccountDetails
+    is RenameDeviceNavRoute -> RouteKind.RenameDevice
+    is DeleteAccountNavRoute -> RouteKind.DeleteAccount
+    is EditProfileNavRoute -> RouteKind.EditProfile
+    is EditNameNavRoute -> RouteKind.EditName
+    is EditPhotoSourceNavRoute -> RouteKind.PhotoSource
+    is CropPhotoNavRoute -> RouteKind.CropPhoto
     else -> null
 }

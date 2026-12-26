@@ -30,6 +30,13 @@ public enum RouteKind
     LoginWarning,
     LoginNudge,
     Logout,
+    AccountDetails,
+    RenameDevice,
+    DeleteAccount,
+    EditProfile,
+    EditName,
+    PhotoSource,
+    CropPhoto,
 }
 
 public static class NavigationEvents
