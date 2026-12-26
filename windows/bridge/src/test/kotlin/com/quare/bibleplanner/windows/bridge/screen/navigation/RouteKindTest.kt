@@ -3,14 +3,19 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
+import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -19,6 +24,7 @@ import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import kotlin.test.Test
@@ -80,6 +86,12 @@ internal class RouteKindTest {
                 maxFreeNotesAmount = 3,
                 type = AddNotesFreeWarningType.DAY,
             ),
+            ThemeNavRoute,
+            AppLanguageNavRoute,
+            LoginNavRoute(notifyResultViaSnackbar = false),
+            LoginWarningNavRoute(reason = "preferences_theme"),
+            LoginSyncNudgeNavRoute,
+            LogoutNavRoute,
         )
 
         // When
@@ -105,16 +117,22 @@ internal class RouteKindTest {
                 RouteKind.EditPlanStartDate,
                 RouteKind.DeleteAllProgress,
                 RouteKind.AddNotesFreeWarning,
+                RouteKind.Theme,
+                RouteKind.Language,
+                RouteKind.Login,
+                RouteKind.LoginWarning,
+                RouteKind.LoginNudge,
+                RouteKind.Logout,
             ),
             kinds,
         )
     }
 
     @Test
-    fun `GIVEN the login and the paywall WHEN getting their kind THEN there is none`() {
+    fun `GIVEN the donation and the paywall WHEN getting their kind THEN there is none`() {
         // Given
         val routes = listOf(
-            LoginNavRoute(notifyResultViaSnackbar = false),
+            DonationNavRoute,
             PaywallNavRoute(PaywallEntrySource.DAY_STUDY),
         )
 

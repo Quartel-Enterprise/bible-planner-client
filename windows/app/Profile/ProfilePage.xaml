@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Profile.ProfilePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:local="using:BiblePlanner.App.Profile">
+    <Grid>
+        <ProgressRing
+            x:Name="LoadingRing"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{x:Bind app:Visible.Not(Model.IsLoaded), Mode=OneWay}" />
+        <ScrollViewer Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
+            <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+            <Grid>
+                <StackPanel
+                    MaxWidth="900"
+                    Padding="24"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="PageTitle"
+                        Margin="0,0,0,8"
+                        AutomationProperties.HeadingLevel="Level1"
+                        Style="{StaticResource TitleTextBlockStyle}" />
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <PersonPicture
+                                x:Name="Picture"
+                                Width="56"
+                                Height="56"
+                                AutomationProperties.AccessibilityView="Raw"
+                                DisplayName="{x:Bind Model.Name, Mode=OneWay}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Model.AccountTitle, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap" />
+                                <TextBlock
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.AccountSubtitle, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    Visibility="{x:Bind app:Visible.WithText(Model.AccountSubtitle), Mode=OneWay}" />
+                                <ProgressBar
+                                    MaxWidth="160"
+                                    HorizontalAlignment="Left"
+                                    IsIndeterminate="True"
+                                    Visibility="{x:Bind app:Visible.When(Model.IsAccountLoading), Mode=OneWay}" />
+                            </StackPanel>
+                            <Button
+                                x:Name="LoginButton"
+                                Grid.Column="2"
+                                Click="OnLoginClick"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Visibility="{x:Bind app:Visible.When(Model.CanLogin), Mode=OneWay}" />
+                            <Button
+                                x:Name="LogoutButton"
+                                Grid.Column="2"
+                                Click="OnLogoutClick"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+                    <local:ProfileRow
+                        x:Name="AnnotationsRow"
+                        Glyph="&#xE7E6;"
+                        Item="Annotations"
+                        Note="{x:Bind Model.OtherVersions, Mode=OneWay}"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.Annotations, Mode=OneWay}" />
+                    <TextBlock
+                        x:Name="PreferencesTitle"
+                        Margin="0,16,0,0"
+                        AutomationProperties.HeadingLevel="Level2"
+                        Style="{StaticResource KickerStyle}" />
+                    <local:ProfileRow
+                        x:Name="ThemeRow"
+                        Glyph="&#xE790;"
+                        Item="Theme"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.Theme, Mode=OneWay}" />
+                    <local:ProfileRow
+                        x:Name="LanguageRow"
+                        Glyph="&#xF2B7;"
+                        Item="Language"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.Language, Mode=OneWay}" />
+                    <local:ProfileRow
+                        x:Name="BibleVersionRow"
+                        Glyph="&#xE82D;"
+                        Item="BibleVersion"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.BibleVersion, Mode=OneWay}" />
+                    <local:ProfileRow
+                        x:Name="StartDateRow"
+                        Glyph="&#xE787;"
+                        Item="StartDate"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.StartDate, Mode=OneWay}" />
+                    <TextBlock
+                        x:Name="DataTitle"
+                        Margin="0,16,0,0"
+                        AutomationProperties.HeadingLevel="Level2"
+                        Style="{StaticResource KickerStyle}" />
+                    <local:ProfileRow
+                        x:Name="DeleteProgressRow"
+                        Glyph="&#xE74D;"
+                        Item="DeleteProgress"
+                        Opened="OnOpened" />
+                    <StackPanel
+                        Margin="0,16,0,0"
+                        Spacing="8"
+                        Visibility="{x:Bind app:Visible.When(Model.HasInstagram), Mode=OneWay}">
+                        <TextBlock
+                            x:Name="SocialTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <local:ProfileRow
+                            x:Name="InstagramRow"
+                            Glyph="&#xE722;"
+                            IsLink="True"
+                            Item="Instagram"
+                            Opened="OnOpened" />
+                    </StackPanel>
+                    <StackPanel
+                        Margin="0,16,0,0"
+                        HorizontalAlignment="Center"
+                        Orientation="Horizontal">
+                        <HyperlinkButton x:Name="PrivacyButton" Click="OnPrivacyClick" />
+                        <HyperlinkButton x:Name="TermsButton" Click="OnTermsClick" />
+                    </StackPanel>
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Model.Version, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

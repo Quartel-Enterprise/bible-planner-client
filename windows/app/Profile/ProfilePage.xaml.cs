@@ -1,0 +1,84 @@
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Profile;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+
+namespace BiblePlanner.App.Profile;
+
+/// <summary>The Profile tab: the account, the annotations, the preferences and the account's data.</summary>
+public sealed partial class ProfilePage : UserControl
+{
+    private Func<object, Task> _send = _ => Task.CompletedTask;
+    private AppStrings? _strings;
+
+    public ProfilePage()
+    {
+        Model = new ProfileModel(screenEvent => _send(screenEvent));
+        InitializeComponent();
+        Model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(Model.PhotoUrl)) ShowPhoto();
+        };
+    }
+
+    public ProfileModel Model { get; }
+
+    /// <summary>What the page says once, such as that there is no progress to delete.</summary>
+    public event Action<string>? Notified;
+
+    /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>
+    public ProfileModel Connect(Func<object, Task> send)
+    {
+        _send = send;
+        Model.Reset();
+        return Model;
+    }
+
+    public void ApplyTexts(AppTexts texts)
+    {
+        var strings = _strings = texts.Strings;
+        AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
+        PageTitle.Text = strings.Get("main_profile");
+        LoginButton.Content = strings.Get("profile_login_card_button");
+        LogoutButton.Content = strings.Get("profile_logout_button");
+        AnnotationsRow.Title = strings.Get("profile_annotations_option");
+        PreferencesTitle.Text = strings.Get("profile_preferences");
+        ThemeRow.Title = strings.Get("profile_theme_option");
+        LanguageRow.Title = strings.Get("profile_app_language_option");
+        BibleVersionRow.Title = strings.Get("profile_bible_version_option");
+        StartDateRow.Title = strings.Get("profile_start_date");
+        DataTitle.Text = strings.Get("profile_account_data_section");
+        DeleteProgressRow.Title = strings.Get("profile_delete_progress_option");
+        DeleteProgressRow.Subtitle = strings.Get("profile_delete_progress_option_subtitle");
+        SocialTitle.Text = strings.Get("profile_social_section");
+        InstagramRow.Title = strings.Get("profile_instagram");
+        PrivacyButton.Content = strings.Get("profile_privacy_policy");
+        TermsButton.Content = strings.Get("profile_terms_of_service");
+        Model.UpdateTexts(texts);
+    }
+
+    public async void Handle(ProfileAction action)
+    {
+        if (action.Url is { } url) await Browser.OpenAsync(url);
+        if (action.Notice is { } notice && _strings is { } strings) Notified?.Invoke(ProfileModel.NoticeText(notice, strings));
+    }
+
+    // The initials stay until the photo loads, and for one that doesn't.
+    private void ShowPhoto() => Picture.ProfilePicture =
+        Uri.TryCreate(Model.PhotoUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+            ? new BitmapImage(url) { DecodePixelWidth = 112 }
+            : null;
+
+    private async void OnOpened(ProfileItem item) => await Model.OpenAsync(item);
+
+    private async void OnLoginClick(object sender, RoutedEventArgs e) => await Model.LoginAsync();
+
+    private async void OnLogoutClick(object sender, RoutedEventArgs e) => await Model.LogoutAsync();
+
+    private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.PrivacyUrl);
+
+    private async void OnTermsClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.TermsUrl);
+}

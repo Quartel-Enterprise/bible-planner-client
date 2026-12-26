@@ -1,0 +1,344 @@
+package com.quare.bibleplanner.windows.bridge.screen.profile
+
+import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
+import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
+import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
+import com.quare.bibleplanner.feature.profile.presentation.model.OtherVersionAnnotationCountModel
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileMessage
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
+import kotlinx.datetime.LocalDate
+import software.quare.loadable.Loadable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class ProfileMapperTest {
+    private val mapper = ProfileMapper()
+    private val today = LocalDate.parse("2026-12-26")
+    private val startDate = LocalDate.parse("2026-01-05")
+    private val photoUrl = "https://example.com/ana.png"
+
+    @Test
+    fun `GIVEN a profile that loads WHEN mapping the state THEN each value is null and there is no Instagram`() {
+        // Given
+        val state = state()
+
+        // When
+        val mapped = mapper.mapState(state)
+
+        // Then
+        assertEquals(
+            ProfileState(
+                account = accountWithoutProfile(AccountStatus.Loading),
+                annotations = null,
+                theme = null,
+                locale = null,
+                bibleVersion = null,
+                downloadProgress = null,
+                startDate = null,
+                today = today,
+                hasInstagram = false,
+                appVersion = "2.17.0",
+                privacyUrl = "https://www.bibleplanner.app/privacy",
+                termsUrl = "https://www.bibleplanner.app/terms",
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN a loaded profile WHEN mapping the state THEN has each value`() {
+        // Given
+        val state = state().copy(
+            annotationsSummary = Loadable.Loaded(
+                AnnotationsSummaryModel(
+                    highlightCount = 2,
+                    savedCount = 1,
+                    noteCount = 3,
+                    otherVersions = listOf(
+                        OtherVersionAnnotationCountModel(
+                            versionAbbreviation = "NAA",
+                            count = 4,
+                        ),
+                    ),
+                ),
+            ),
+            theme = Loadable.Loaded(Theme.DARK),
+            selectedLanguage = Loadable.Loaded(Language.PORTUGUESE_BRAZIL),
+            bibleVersionName = Loadable.Loaded("A version"),
+            bibleDownloadProgress = Loadable.Loaded(0.5f),
+            planStartDate = Loadable.Loaded(startDate),
+            isInstagramLinkVisible = Loadable.Loaded(true),
+        )
+
+        // When
+        val mapped = mapper.mapState(state)
+
+        // Then
+        assertEquals(
+            ProfileState(
+                account = accountWithoutProfile(AccountStatus.Loading),
+                annotations = AnnotationsSummaryState(
+                    highlightCount = 2,
+                    savedCount = 1,
+                    noteCount = 3,
+                    otherVersions = listOf(
+                        OtherVersionCountState(
+                            abbreviation = "NAA",
+                            count = 4,
+                        ),
+                    ),
+                ),
+                theme = Theme.DARK,
+                locale = "pt-BR",
+                bibleVersion = "A version",
+                downloadProgress = 0.5f,
+                startDate = startDate,
+                today = today,
+                hasInstagram = true,
+                appVersion = "2.17.0",
+                privacyUrl = "https://www.bibleplanner.app/privacy",
+                termsUrl = "https://www.bibleplanner.app/terms",
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN no download running WHEN mapping the state THEN there is no progress`() {
+        // Given
+        val state = state().copy(bibleDownloadProgress = Loadable.Loaded(null))
+
+        // When
+        val progress = mapper.mapState(state).downloadProgress
+
+        // Then
+        assertEquals(null, progress)
+    }
+
+    @Test
+    fun `GIVEN Instagram known to be hidden WHEN mapping the state THEN it is not shown`() {
+        // Given
+        val state = state().copy(isInstagramLinkVisible = Loadable.Loaded(false))
+
+        // When
+        val hasInstagram = mapper.mapState(state).hasInstagram
+
+        // Then
+        assertEquals(false, hasInstagram)
+    }
+
+    @Test
+    fun `GIVEN nobody logged in WHEN mapping the account THEN has only its status`() {
+        // Given
+        val accounts = listOf(
+            AccountStatusModel.Loading,
+            AccountStatusModel.LoggedOut,
+            AccountStatusModel.Error,
+        )
+
+        // When
+        val mapped = accounts.map(::mapAccount)
+
+        // Then
+        assertEquals(
+            listOf(
+                accountWithoutProfile(AccountStatus.Loading),
+                accountWithoutProfile(AccountStatus.LoggedOut),
+                accountWithoutProfile(AccountStatus.Error),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN someone logged in WHEN mapping the account THEN has their name and email and photo`() {
+        // Given
+        val account = loggedIn()
+
+        // When
+        val mapped = mapAccount(account)
+
+        // Then
+        assertEquals(
+            AccountState(
+                status = AccountStatus.LoggedIn,
+                name = "Ana",
+                email = "ana@example.com",
+                photoUrl = photoUrl,
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN a missing or blank name WHEN mapping the account THEN there is no name`() {
+        // Given
+        val accounts = listOf(null, "", "  ").map { name -> loggedIn(displayName = name) }
+
+        // When
+        val names = accounts.map { account -> mapAccount(account).name }
+
+        // Then
+        assertEquals(listOf<String?>(null, null, null), names)
+    }
+
+    @Test
+    fun `GIVEN a photo pending to upload or none WHEN mapping the account THEN there is no address`() {
+        // Given
+        val accounts = listOf(
+            AvatarSource.Pending(byteArrayOf(1)),
+            AvatarSource.None,
+        ).map { avatar -> loggedIn(avatar = avatar) }
+
+        // When
+        val urls = accounts.map { account -> mapAccount(account).photoUrl }
+
+        // Then
+        assertEquals(listOf<String?>(null, null), urls)
+    }
+
+    @Test
+    fun `GIVEN every row WHEN mapping its event THEN opens the matching option`() {
+        // Given
+        val items = ProfileItem.entries
+
+        // When
+        val events = items.associateWith { item -> mapper.mapEvent(ProfileEvent.Open(item)) }
+
+        // Then
+        assertEquals(
+            mapOf<ProfileItem, ProfileUiEvent>(
+                ProfileItem.Annotations to ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS),
+                ProfileItem.Theme to ProfileUiEvent.OnItemClick(ProfileOptionItemType.THEME),
+                ProfileItem.Language to ProfileUiEvent.OnItemClick(ProfileOptionItemType.APP_LANGUAGE),
+                ProfileItem.BibleVersion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BIBLE_VERSION),
+                ProfileItem.StartDate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.EDIT_PLAN_START_DAY),
+                ProfileItem.DeleteProgress to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_PROGRESS),
+                ProfileItem.Instagram to ProfileUiEvent.OnItemClick(ProfileOptionItemType.INSTAGRAM),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN the login and the logout WHEN mapping their events THEN each asks for its own`() {
+        // Given
+        val events = listOf(ProfileEvent.Login, ProfileEvent.Logout)
+
+        // When
+        val mapped = events.map(mapper::mapEvent)
+
+        // Then
+        assertEquals(listOf<ProfileUiEvent>(ProfileUiEvent.OnLoginClick, ProfileUiEvent.OnLogoutClick), mapped)
+    }
+
+    @Test
+    fun `GIVEN a link WHEN mapping the action THEN crosses with its address`() {
+        // Given
+        val action = ProfileUiAction.OpenLink("https://example.com")
+
+        // When
+        val mapped = mapper.mapActionOrNull(action)
+
+        // Then
+        assertEquals(ProfileAction.OpenLink("https://example.com"), mapped)
+    }
+
+    @Test
+    fun `GIVEN the messages of the rows this app has WHEN mapping the actions THEN cross as notices`() {
+        // Given
+        val actions = listOf(
+            ProfileUiAction.ShowNoProgressToDelete,
+            ProfileUiAction.ShowSnackbar(ProfileMessage.LOGIN_REQUIRES_INTERNET),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.LOGOUT_REQUIRES_INTERNET),
+        )
+
+        // When
+        val mapped = actions.map(mapper::mapActionOrNull)
+
+        // Then
+        assertEquals(
+            listOf<ProfileAction?>(
+                ProfileAction.Notify(ProfileNotice.NoProgressToDelete),
+                ProfileAction.Notify(ProfileNotice.LoginRequiresInternet),
+                ProfileAction.Notify(ProfileNotice.LogoutRequiresInternet),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN the actions of rows this app does not have WHEN mapping them THEN give nothing`() {
+        // Given
+        val actions = listOf(
+            ProfileUiAction.ShowSnackbar(ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.UP_TO_DATE),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.UPDATE_CHECK_FAILED),
+            ProfileUiAction.Copy("2.17.0"),
+        )
+
+        // When
+        val mapped = actions.mapNotNull(mapper::mapActionOrNull)
+
+        // Then
+        assertEquals(emptyList(), mapped)
+    }
+
+    private fun mapAccount(account: AccountStatusModel): AccountState =
+        mapper.mapState(state(accountStatusModel = account)).account
+
+    private fun accountWithoutProfile(status: AccountStatus): AccountState = AccountState(
+        status = status,
+        name = null,
+        email = null,
+        photoUrl = null,
+    )
+
+    private fun loggedIn(
+        displayName: String? = "Ana",
+        avatar: AvatarSource = AvatarSource.Remote(photoUrl),
+    ): AccountStatusModel = AccountStatusModel.LoggedIn(
+        UserProfile(
+            userId = "user-1",
+            displayName = displayName,
+            email = "ana@example.com",
+            avatar = avatar,
+            hasVisiblePhoto = avatar != AvatarSource.None,
+            hasProviderPhoto = false,
+            isUsingProviderPhoto = false,
+            provider = "google",
+        ),
+    )
+
+    private fun state(accountStatusModel: AccountStatusModel = AccountStatusModel.Loading): ProfileUiState =
+        ProfileUiState(
+            accountStatusModel = accountStatusModel,
+            subscriptionStatus = Loadable.Loading,
+            isProCardVisible = Loadable.Loading,
+            shouldShowDonateOption = Loadable.Loading,
+            isInstagramLinkVisible = Loadable.Loading,
+            theme = Loadable.Loading,
+            colorScheme = Loadable.Loading,
+            selectedLanguage = Loadable.Loading,
+            bibleVersionName = Loadable.Loading,
+            bibleDownloadProgress = Loadable.Loading,
+            planStartDate = Loadable.Loading,
+            readingReminder = Loadable.Loading,
+            isReadingReminderRowVisible = false,
+            studySuggestion = Loadable.Loading,
+            annotationsSummary = Loadable.Loading,
+            currentDate = today,
+            appVersion = "2.17.0",
+            isUpdateRowVisible = false,
+            isCheckingForUpdate = false,
+            isPrivacyOptionsVisible = false,
+            isRatingStoreChooserVisible = false,
+            isMobileAppRowVisible = false,
+        )
+}

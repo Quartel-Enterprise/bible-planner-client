@@ -6,6 +6,13 @@ namespace BiblePlanner.App.Dialogs;
 public sealed class DialogQueue(FrameworkElement root)
 {
     private Task _last = Task.CompletedTask;
+    private RouteDialog? _shown;
+
+    /// <summary>Gives the open dialog the app's theme, which may be what it changes.</summary>
+    public void ApplyTheme()
+    {
+        if (_shown is not null) _shown.RequestedTheme = root.RequestedTheme;
+    }
 
     public void Show(RouteDialog dialog) => _last = ShowAfterAsync(_last, dialog);
 
@@ -16,6 +23,7 @@ public sealed class DialogQueue(FrameworkElement root)
         dialog.XamlRoot = root.XamlRoot;
         // A dialog is outside the window's content, so it doesn't inherit the app's theme.
         dialog.RequestedTheme = root.RequestedTheme;
+        _shown = dialog;
         try
         {
             await dialog.ShowAsync();
@@ -24,6 +32,10 @@ public sealed class DialogQueue(FrameworkElement root)
         {
             // Or the queue would fail every dialog after this one without showing any.
             AppLog.Write($"A dialog didn't show: {exception}");
+        }
+        finally
+        {
+            _shown = null;
         }
     }
 }

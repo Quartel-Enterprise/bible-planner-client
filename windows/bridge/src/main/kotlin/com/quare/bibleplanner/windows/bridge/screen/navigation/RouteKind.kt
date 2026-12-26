@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
+import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -10,12 +11,17 @@ import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 
@@ -38,6 +44,12 @@ internal enum class RouteKind {
     EditPlanStartDate,
     DeleteAllProgress,
     AddNotesFreeWarning,
+    Theme,
+    Language,
+    Login,
+    LoginWarning,
+    LoginNudge,
+    Logout,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -58,5 +70,11 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is EditPlanStartDateNavRoute -> RouteKind.EditPlanStartDate
     is DeleteAllProgressNavRoute -> RouteKind.DeleteAllProgress
     is AddNotesFreeWarningNavRoute -> RouteKind.AddNotesFreeWarning
+    is ThemeNavRoute -> RouteKind.Theme
+    is AppLanguageNavRoute -> RouteKind.Language
+    is LoginNavRoute -> RouteKind.Login
+    is LoginWarningNavRoute -> RouteKind.LoginWarning
+    is LoginSyncNudgeNavRoute -> RouteKind.LoginNudge
+    is LogoutNavRoute -> RouteKind.Logout
     else -> null
 }

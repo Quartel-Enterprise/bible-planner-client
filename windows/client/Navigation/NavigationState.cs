@@ -24,6 +24,12 @@ public enum RouteKind
     EditPlanStartDate,
     DeleteAllProgress,
     AddNotesFreeWarning,
+    Theme,
+    Language,
+    Login,
+    LoginWarning,
+    LoginNudge,
+    Logout,
 }
 
 public static class NavigationEvents
