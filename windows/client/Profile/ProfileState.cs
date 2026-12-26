@@ -33,10 +33,19 @@ public sealed record ProfileState(
     double? DownloadProgress,
     DateOnly? StartDate,
     DateOnly Today,
+    StudySuggestionSummary? StudySuggestion,
     bool HasInstagram,
     string AppVersion,
     string PrivacyUrl,
     string TermsUrl);
+
+/// <summary>How the app suggests the study of a day that was just read.</summary>
+public enum StudySuggestionSummary
+{
+    Dialog,
+    Banner,
+    Off,
+}
 
 /// <summary>A row of the profile that opens something.</summary>
 public enum ProfileItem
@@ -46,6 +55,7 @@ public enum ProfileItem
     Language,
     BibleVersion,
     StartDate,
+    StudySuggestion,
     DeleteProgress,
     DeleteAccount,
     Instagram,

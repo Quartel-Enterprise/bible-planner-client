@@ -121,6 +121,12 @@ failed) for the card and for both study pages, which only differ in the prefix o
 exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
 the backend), so studies are generated here too.
 
+A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
+(`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
+(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
+the studies whose own page was left, except the one of a day whose page is still under the page in view: that day's card has it,
+and the shared code leaves it out, as on the other apps.
+
 ### The AI chat
 
 The whole thread crosses with every word of an answer, so `ChatPageModel` only replaces what changed: the message being written,
@@ -158,8 +164,7 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so there is no
-suggestion of the day's study when its reading is done, nor a notice of a study that got ready while its page was closed, a
+`-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
 reader has no audio or reading ruler, and its study opens over the text, never beside it. What needs Pro waits for the paywall: a
 study or a question past the free limit only says so, the colors a free user can't pick are left

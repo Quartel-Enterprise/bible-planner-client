@@ -1,3 +1,4 @@
+using BiblePlanner.App.Completion;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
@@ -42,6 +43,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
         _flash.Tick += (_, _) => EndFlash();
+        // The banner stands over the end of the text, which grows by its height so the links past it can still be reached.
+        var padding = Column.Padding;
+        BannerHost.SizeChanged += (_, size) => Column.Padding = padding with { Bottom = padding.Bottom + size.NewSize.Height };
     }
 
     public ReaderPageModel Model { get; }
@@ -67,6 +71,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         PreviousLabel.Text = strings.Get("read_previous_chapter");
         NextLabel.Text = strings.Get("read_next_chapter");
         Model.UpdateTexts(texts);
+        (BannerHost.Content as CompletionBanner)?.ApplyTexts(texts);
         AutomationProperties.SetName(PreviousButton, $"{PreviousLabel.Text}, {Model.Previous}");
         AutomationProperties.SetName(NextButton, $"{NextLabel.Text}, {Model.Next}");
     }
@@ -84,6 +89,11 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         // A short text has its ends in view with no scroll to say so.
         DispatcherQueue.TryEnqueue(Follow);
     }
+
+    public double BannerHeight => BannerHost.ActualHeight;
+
+    /// <summary>Suggests something under the text, or nothing anymore.</summary>
+    public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
 
     public void Leave() => EndFlash();
 

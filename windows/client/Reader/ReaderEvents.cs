@@ -24,6 +24,7 @@ public static class ReaderEvents
     public static readonly object ReachStart = new { type = "reachStart" };
     public static readonly object ReachEnd = new { type = "reachEnd" };
     public static readonly object FinishFocus = new { type = "finishFocus" };
+    public static readonly object DismissCompletion = new { type = "dismissCompletion" };
 
     public static object ToggleRead(string bookId, int chapterNumber) =>
         new { type = "toggleRead", bookId, chapterNumber };

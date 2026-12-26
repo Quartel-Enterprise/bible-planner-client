@@ -267,4 +267,26 @@ public sealed class StudyModelTests
             Assert.NotNull(new StudyNotice("wait", 2).Text(strings));
         }
     }
+
+    [Fact]
+    public async Task Follows_the_studies_whose_page_was_left()
+    {
+        var studies = new BackgroundStudiesModel();
+        studies.UpdateTexts(Recorder.Texts().Strings);
+        studies.Connect(_shared.SendAsync);
+        studies.Update(new BackgroundStudiesState([new("a", "Genesis 1-3", 1, false)]));
+        var study = Assert.Single(studies.Studies);
+        Assert.Equal(("Generating study — Genesis 1-3", "Summarizing each chapter"), (study.Title, study.Subtitle));
+
+        studies.Update(new BackgroundStudiesState([new("a", "Genesis 1-3", 3, true)]));
+        await studies.OpenAsync(study);
+        await studies.DismissAsync(study);
+
+        Assert.Same(study, Assert.Single(studies.Studies));
+        Assert.Equal((true, "Study ready — Genesis 1-3", "Your analysis is ready."), (study.IsReady, study.Title, study.Subtitle));
+        Assert.Equal(["""{"type":"open","key":"a"}""", """{"type":"dismiss","key":"a"}"""], _shared.Sent);
+
+        studies.Connect(_shared.SendAsync);
+        Assert.Empty(studies.Studies);
+    }
 }

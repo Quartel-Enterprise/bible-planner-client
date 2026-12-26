@@ -116,6 +116,12 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/chat/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>chat/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/day_reading_complete/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>day_reading_complete/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/study_suggestion/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>study_suggestion/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/paywall_teaser/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>paywall_teaser/%(Folder)</LogicalName>
     </EmbeddedResource>

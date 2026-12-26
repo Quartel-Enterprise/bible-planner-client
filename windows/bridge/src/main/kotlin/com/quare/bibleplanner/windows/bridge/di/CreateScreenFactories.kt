@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
@@ -18,7 +19,9 @@ import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.completion.CompletedDayRegistry
 import com.quare.bibleplanner.windows.bridge.screen.navigation.RouteRegistry
+import com.quare.bibleplanner.windows.bridge.screen.reader.ReaderMapper
 import com.quare.bibleplanner.windows.bridge.screen.signin.SignInPages
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
@@ -34,6 +37,8 @@ internal fun createScreenFactories(
 ): Map<String, (route: Int?) -> BridgeScreen> {
     val routeRegistry = RouteRegistry()
     val signInPages = SignInPages()
+    val completedDays = CompletedDayRegistry()
+    val readerMapper = ReaderMapper(getDayId = completedDays::getId)
     koin
         .get<SupabaseClient>()
         .auth.config.urlLauncher = signInPages
@@ -116,12 +121,14 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<ReadNavRoute>(route),
+                mapper = readerMapper,
             )
         },
         "readerAppearance" to {
             createReaderAppearanceScreen(
                 koin = koin,
                 json = json,
+                mapper = readerMapper,
             )
         },
         "verseSelection" to {
@@ -159,6 +166,32 @@ internal fun createScreenFactories(
         },
         "profile" to {
             createProfileScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "completion" to { route ->
+            createCompletionScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<DayReadingCompleteNavRoute>(route),
+            )
+        },
+        "completionBanner" to { day ->
+            createCompletionBannerScreen(
+                koin = koin,
+                json = json,
+                day = completedDays.requireDay(day),
+            )
+        },
+        "backgroundStudies" to {
+            createBackgroundStudiesScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "studySuggestion" to {
+            createStudySuggestionScreen(
                 koin = koin,
                 json = json,
             )

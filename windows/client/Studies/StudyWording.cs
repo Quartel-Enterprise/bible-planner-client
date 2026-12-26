@@ -16,4 +16,7 @@ public sealed record StudyWording(string Prefix, string Title, string Generating
         ["phase_reading", "phase_summary", "phase_context", "phase_questions"]);
 
     public string Name(string text) => $"{Prefix}_{text}";
+
+    /// <summary>The text of a step, from 0; past the last one it stays there, since the study is about to show.</summary>
+    public string PhaseName(int phase) => Name(Phases[Math.Clamp(phase, 0, Phases.Count - 1)]);
 }

@@ -90,6 +90,7 @@ internal class ReaderStateTest {
                 chapterNumber = 2,
                 verseNumbers = listOf(4, 5),
             ),
+            completedDay = 4,
         )
 
         // When
@@ -130,6 +131,7 @@ internal class ReaderStateTest {
             isLoadingNextChapter = false,
             isOpeningStudy = false,
             focus = null,
+            completedDay = null,
         )
 
         // When

@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -33,6 +34,7 @@ import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
+import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -73,6 +75,8 @@ internal enum class RouteKind {
     ChapterStudy,
     StudyLimit,
     Chat,
+    Completion,
+    StudySuggestion,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -141,6 +145,10 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is ChapterStudyNavRoute -> RouteKind.ChapterStudy
 
     is ChatNavRoute -> RouteKind.Chat
+
+    is DayReadingCompleteNavRoute -> RouteKind.Completion
+
+    is StudySuggestionNavRoute -> RouteKind.StudySuggestion
 
     // Why: the other reasons are of screens this app doesn't have yet.
     is PaywallTeaserNavRoute -> RouteKind.StudyLimit.takeIf { reason == PaywallTeaserReason.CHAPTER_STUDY_LIMIT }

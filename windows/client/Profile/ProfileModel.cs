@@ -26,6 +26,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _language = "";
     private string _bibleVersion = "";
     private string _startDate = "";
+    private string _studySuggestion = "";
     private string _version = "";
 
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
@@ -54,6 +55,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public string Language { get => _language; private set => Set(ref _language, value); }
     public string BibleVersion { get => _bibleVersion; private set => Set(ref _bibleVersion, value); }
     public string StartDate { get => _startDate; private set => Set(ref _startDate, value); }
+    public string StudySuggestion { get => _studySuggestion; private set => Set(ref _studySuggestion, value); }
     public string Version { get => _version; private set => Set(ref _version, value); }
 
     /// <summary>The site's pages with the legal texts, null until the state is there.</summary>
@@ -112,6 +114,13 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         StartDate = state.StartDate is not { } date ? ""
             : date == state.Today ? $"{texts.DateWithYear(date)} ({strings.Get("date_today")})"
             : texts.DateWithYear(date);
+        StudySuggestion = state.StudySuggestion switch
+        {
+            StudySuggestionSummary.Dialog => strings.Get("profile_study_suggestion_enabled_dialog"),
+            StudySuggestionSummary.Banner => strings.Get("profile_study_suggestion_enabled_banner"),
+            StudySuggestionSummary.Off => strings.Get("profile_study_suggestion_disabled"),
+            _ => "",
+        };
         HasInstagram = state.HasInstagram;
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
         IsLoaded = true;

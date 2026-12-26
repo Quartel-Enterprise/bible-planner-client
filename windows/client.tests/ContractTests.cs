@@ -5,6 +5,7 @@ using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
+using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
@@ -287,7 +288,8 @@ public sealed class ContractTests
             ReaderEvents.HoldWord("GEN", 2, new WordPosition(4, 3)),
             ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
             ReaderEvents.OpenNote("GEN", 2, 4),
-            ReaderEvents.OpenStudy("GEN", 2, StudyEntry.CHAPTER_END));
+            ReaderEvents.OpenStudy("GEN", 2, StudyEntry.CHAPTER_END),
+            ReaderEvents.DismissCompletion);
         AssertWrites(
             "reader-appearance-events.jsonl",
             AppearanceEvents.ChangeFontSize(18.5),
@@ -644,6 +646,50 @@ public sealed class ContractTests
             StudyEvents.ShareKeyVerse,
             StudyEvents.Back,
             StudyEvents.AskAi);
+    }
+
+    [Fact]
+    public void Reads_the_completed_day_the_bridge_writes()
+    {
+        Assert.Equal(
+            new CompletionState(new CompletedDayState(
+                DayTiming.OVERDUE,
+                new DateOnly(2026, 12, 25),
+                "Genesis 1-3",
+                ChapterCount: 3,
+                new CompletedStudyState(CompletedStudyKind.Free, 2, 3))),
+            Read<CompletionState>("completion-state.json"));
+        Assert.Equal(
+            [
+                new CompletionAction("notify", CompletionMessage.OFFLINE),
+                new CompletionAction("notify", CompletionMessage.NEVER_SHOW_CONFIRMATION),
+                new CompletionAction(CompletionAction.Dismiss),
+            ],
+            ReadLines<CompletionAction>("completion-actions.jsonl"));
+        Assert.Equal(
+            new StudySuggestionState(true, StudySuggestionMode.BANNER, true),
+            Read<StudySuggestionState>("study-suggestion-state.json"));
+        Assert.Equal(
+            [new BackgroundStudyState("a", "Genesis 1-3", 2, false), new BackgroundStudyState("b", "Genesis 4-6", 0, true)],
+            Read<BackgroundStudiesState>("background-studies-state.json").Studies);
+        Assert.Equal(4, Read<ReaderState>("reader-state.json").CompletedDay);
+    }
+
+    [Fact]
+    public void Writes_the_completed_day_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "completion-events.jsonl",
+            CompletionEvents.OpenStudy,
+            CompletionEvents.NeverShowAgain,
+            CompletionEvents.Close);
+        AssertWrites("background-studies-events.jsonl", BackgroundStudiesEvents.Open("a"), BackgroundStudiesEvents.Dismiss("a"));
+        AssertWrites(
+            "study-suggestion-events.jsonl",
+            StudySuggestionEvents.SetEnabled(false),
+            StudySuggestionEvents.Select(StudySuggestionMode.DIALOG),
+            PreferenceEvents.SetSync(true),
+            PreferenceEvents.Dismiss);
     }
 
     [Fact]

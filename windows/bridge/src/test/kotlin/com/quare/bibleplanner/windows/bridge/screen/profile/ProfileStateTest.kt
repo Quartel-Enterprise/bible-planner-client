@@ -35,6 +35,7 @@ internal class ProfileStateTest {
             downloadProgress = 0.5f,
             startDate = LocalDate.parse("2026-01-05"),
             today = LocalDate.parse("2026-12-26"),
+            studySuggestion = StudySuggestionSummary.Banner,
             hasInstagram = true,
             appVersion = "2.17.0",
             privacyUrl = "https://www.bibleplanner.app/privacy",

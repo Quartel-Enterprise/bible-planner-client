@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
@@ -35,7 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class ReaderMapperTest {
-    private val mapper = ReaderMapper()
+    private val mapper = ReaderMapper(getDayId = { day -> day.dayNumber })
     private val exodus40 = ReadNavigationSuggestionModel(
         bookId = BookId.EXO,
         chapterNumber = 40,
@@ -388,6 +390,25 @@ internal class ReaderMapperTest {
     }
 
     @Test
+    fun `GIVEN a reader with the banner of a day and one without WHEN mapping the state THEN only one has its id`() {
+        // Given
+        val states = listOf(
+            PlanDayLocationModel(
+                weekNumber = 1,
+                dayNumber = 4,
+                readingPlanType = ReadingPlanType.BOOKS,
+            ),
+            null,
+        ).map { day -> state(dayCompletionBanner = day) }
+
+        // When
+        val completedDays = states.map { state -> mapper.mapState(state).completedDay }
+
+        // Then
+        assertEquals(listOf(4, null), completedDays)
+    }
+
+    @Test
     fun `GIVEN chapters around this one WHEN opening them THEN each sends the suggestion of the state`() {
         // Given
         val state = state(
@@ -589,6 +610,7 @@ internal class ReaderMapperTest {
             ReaderEvent.ReachStart,
             ReaderEvent.ReachEnd,
             ReaderEvent.FinishFocus,
+            ReaderEvent.DismissCompletion,
         )
 
         // When
@@ -610,6 +632,7 @@ internal class ReaderMapperTest {
                 ReadUiEvent.OnReachedStart,
                 ReadUiEvent.OnReachedEnd,
                 ReadUiEvent.OnVerseFocusShown,
+                ReadUiEvent.OnDayCompletionBannerDismissed,
             ),
             events,
         )
@@ -1222,6 +1245,7 @@ internal class ReaderMapperTest {
         settings: ReaderSettingsModel = settings(),
         isLoadingPreviousChapter: Boolean = false,
         isLoadingNextChapter: Boolean = false,
+        dayCompletionBanner: PlanDayLocationModel? = null,
         verseFocus: VerseFocusUiModel? = null,
         isOpeningChapterStudy: Boolean = false,
     ): ReadUiState = ReadUiState(
@@ -1239,7 +1263,7 @@ internal class ReaderMapperTest {
         settings = settings,
         isLoadingPreviousChapter = isLoadingPreviousChapter,
         isLoadingNextChapter = isLoadingNextChapter,
-        dayCompletionBanner = null,
+        dayCompletionBanner = dayCompletionBanner,
         verseFocus = verseFocus,
         isOpeningChapterStudy = isOpeningChapterStudy,
         isChapterStudyBeside = false,

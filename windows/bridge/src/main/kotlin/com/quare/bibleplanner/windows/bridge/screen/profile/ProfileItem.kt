@@ -10,6 +10,7 @@ internal enum class ProfileItem {
     Language,
     BibleVersion,
     StartDate,
+    StudySuggestion,
     DeleteProgress,
     DeleteAccount,
     Instagram,

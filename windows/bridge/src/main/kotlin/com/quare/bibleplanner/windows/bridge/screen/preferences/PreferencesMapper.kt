@@ -4,8 +4,11 @@ import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiEvent
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiState
+import com.quare.bibleplanner.feature.studysuggestion.presentation.model.StudySuggestionUiEvent
+import com.quare.bibleplanner.feature.studysuggestion.presentation.model.StudySuggestionUiState
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiEvent
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiState
+import software.quare.loadable.valueOrNull
 
 // Why: logged out, turning the sync on asks to log in first instead, as on the other UIs.
 internal class PreferencesMapper {
@@ -50,5 +53,31 @@ internal class PreferencesMapper {
         }
 
         LanguageEvent.Dismiss -> AppLanguageUiEvent.OnDismiss
+    }
+
+    fun mapStudySuggestion(state: StudySuggestionUiState): StudySuggestionState {
+        val settings = state.settings.valueOrNull()
+        return StudySuggestionState(
+            isEnabled = settings?.isEnabled,
+            mode = settings?.mode,
+            isSyncOn = state.isLoggedIn && state.isSyncEnabled,
+        )
+    }
+
+    fun mapStudySuggestionEvent(
+        event: StudySuggestionEvent,
+        state: StudySuggestionUiState,
+    ): StudySuggestionUiEvent = when (event) {
+        is StudySuggestionEvent.SetEnabled -> StudySuggestionUiEvent.OnToggleClick(event.isOn)
+
+        is StudySuggestionEvent.Select -> StudySuggestionUiEvent.OnModeClick(event.mode)
+
+        is StudySuggestionEvent.SetSync -> if (state.isLoggedIn) {
+            StudySuggestionUiEvent.SyncToggleClicked(event.isOn)
+        } else {
+            StudySuggestionUiEvent.SyncToggleBlockedClicked
+        }
+
+        StudySuggestionEvent.Dismiss -> StudySuggestionUiEvent.OnDismiss
     }
 }
