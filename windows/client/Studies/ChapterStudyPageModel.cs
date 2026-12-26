@@ -32,6 +32,8 @@ public sealed class ChapterStudyPageModel(Func<object, Task> send) : Observable
     private bool _isLoading = true;
     private string _chapter = "";
     private ChapterStudyContent? _study;
+    private ChapterStudyContentState? _shownStudy;
+    private AppTexts? _shownTexts;
 
     public PendingStudyModel Pending { get; } = new(StudyWording.Chapter);
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
@@ -69,9 +71,20 @@ public sealed class ChapterStudyPageModel(Func<object, Task> send) : Observable
         if (_state is not { } state || _texts is not { } texts) return;
         Chapter = $"{texts.BookName(state.BookId)} {state.ChapterNumber}";
         Pending.Update(state.Offer, state.Phase, state.Error, state.IsStarting, texts.Strings, Chapter);
-        Study = state.Study is { } study ? ContentOf(study, state, texts) : null;
+        // The same one comes again with other states, and drawing it anew would take the focus out of its lists.
+        if (state.Study is not { } study) Study = null;
+        else if (Study is null || texts != _shownTexts || !IsSame(study, _shownStudy)) Study = ContentOf(study, state, texts);
+        (_shownStudy, _shownTexts) = (state.Study, texts);
         IsLoading = state is { Offer: null, Phase: null, Error: null, Study: null };
     }
+
+    private static bool IsSame(ChapterStudyContentState study, ChapterStudyContentState? shown) =>
+        shown is not null
+        && (study.Summary, study.Context, study.KeyVerse) == (shown.Summary, shown.Context, shown.KeyVerse)
+        && study.Outline.SequenceEqual(shown.Outline)
+        && study.PeopleAndPlaces.SequenceEqual(shown.PeopleAndPlaces)
+        && study.References.SequenceEqual(shown.References)
+        && study.Questions.SequenceEqual(shown.Questions);
 
     private static ChapterStudyContent ContentOf(ChapterStudyContentState study, ChapterStudyState state, AppTexts texts)
     {

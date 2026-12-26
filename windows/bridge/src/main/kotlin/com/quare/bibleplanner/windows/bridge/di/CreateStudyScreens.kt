@@ -94,11 +94,10 @@ internal fun createDayStudyScreen(
                 onAction(json.encodeToJsonElement(StudyNotice.serializer(), mapper.mapDayStudyAction(action)))
             }
         },
-        handleEvent = { event ->
-            mapper
-                .mapDayStudyEventOrNull(json.decodeFromJsonElement(DayStudyEvent.serializer(), event))
-                ?.let(viewModel::onEvent)
-                ?: navigator.navigateBackFrom(route)
+        handleEvent = { payload ->
+            val event = json.decodeFromJsonElement(DayStudyEvent.serializer(), payload)
+            if (event == DayStudyEvent.Back) navigator.navigateBackFrom(route)
+            mapper.mapDayStudyEventOrNull(event)?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

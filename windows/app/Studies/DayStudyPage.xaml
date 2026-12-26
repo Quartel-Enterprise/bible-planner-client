@@ -78,7 +78,8 @@
                 Margin="-12,4,0,0"
                 SelectionChanged="OnTabChanged"
                 Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
-                <SelectorBarItem x:Name="SummaryTab" IsSelected="True" />
+                <!-- Selected once the study shows, since the page's panels don't exist yet while this one loads. -->
+                <SelectorBarItem x:Name="SummaryTab" />
                 <SelectorBarItem x:Name="ContextTab" />
                 <SelectorBarItem x:Name="QuestionsTab" />
             </SelectorBar>
