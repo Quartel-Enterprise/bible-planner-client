@@ -119,7 +119,7 @@ internal class SavedReleaseNotesMapperTest {
     }
 
     @Test
-    fun `GIVEN Windows WHEN mapping the feed THEN keeps the notes for all and for mac`() {
+    fun `GIVEN Windows WHEN mapping the feed THEN keeps only the notes for all`() {
         // Given
         prepareScenario(platform = Platform.Desktop.Windows)
 
@@ -131,7 +131,7 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // Then
-        assertEquals(listOf("all note", "mac note"), entities.single().orderedTexts())
+        assertEquals(listOf("all note"), entities.single().orderedTexts())
     }
 
     @Test

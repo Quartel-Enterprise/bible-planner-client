@@ -2,9 +2,26 @@ using Windows.System;
 
 namespace BiblePlanner.App;
 
-/// <summary>Opens a page in the person's browser.</summary>
+/// <summary>Opens a page in the person's browser, or a message in their email app.</summary>
 internal static class Browser
 {
+    /// <summary>Whether an email app opened with it.</summary>
+    /// <param name="url">An address with the message in it.</param>
+    public static async Task<bool> WriteEmailAsync(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var message) || message.Scheme != Uri.UriSchemeMailto) return false;
+        try
+        {
+            return await Launcher.LaunchUriAsync(message);
+        }
+        catch (Exception exception)
+        {
+            // Without the address, which has the person's email in it.
+            AppLog.Write($"No email app opened: {exception.Message}");
+            return false;
+        }
+    }
+
     public static async Task OpenAsync(string? url)
     {
         // Only pages: Windows would start any program registered for another kind of address.

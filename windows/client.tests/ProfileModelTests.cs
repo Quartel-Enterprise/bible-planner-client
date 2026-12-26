@@ -18,9 +18,7 @@ public sealed class ProfileModelTests
         new DateOnly(2026, 12, 26),
         StudySuggestionSummary.Banner,
         HasInstagram: true,
-        "2.17.0",
-        "https://example.com/privacy",
-        "https://example.com/terms");
+        "2.17.0");
 
     private readonly Recorder _shared = new();
     private readonly ProfileModel _model;

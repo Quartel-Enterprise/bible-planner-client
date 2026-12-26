@@ -7,6 +7,12 @@
 {"type":"open","item":"DeleteProgress"}
 {"type":"open","item":"DeleteAccount"}
 {"type":"open","item":"Instagram"}
+{"type":"open","item":"Watch"}
+{"type":"open","item":"MobileApp"}
+{"type":"open","item":"Support"}
+{"type":"open","item":"ReleaseNotes"}
+{"type":"open","item":"Privacy"}
+{"type":"open","item":"Terms"}
 {"type":"login"}
 {"type":"logout"}
 {"type":"openAccount"}

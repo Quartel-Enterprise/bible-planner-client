@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.navigation
 
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
@@ -11,6 +12,8 @@ import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -24,11 +27,13 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -36,6 +41,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
@@ -146,6 +152,14 @@ internal class RouteKindTest {
             ),
             StudySuggestionNavRoute,
             ChapterListeningPlayerNavRoute,
+            ReleaseNotesNavRoute,
+            LegalDocumentNavRoute(
+                page = LegalPage.PRIVACY_POLICY,
+                anchor = null,
+            ),
+            ContactSupportNavRoute,
+            ConnectWatchNavRoute,
+            MobileAppNavRoute,
         )
 
         // When
@@ -191,6 +205,11 @@ internal class RouteKindTest {
                 RouteKind.Completion,
                 RouteKind.StudySuggestion,
                 RouteKind.Player,
+                RouteKind.ReleaseNotes,
+                RouteKind.Legal,
+                RouteKind.Support,
+                RouteKind.Watch,
+                RouteKind.MobileApp,
             ),
             kinds,
         )

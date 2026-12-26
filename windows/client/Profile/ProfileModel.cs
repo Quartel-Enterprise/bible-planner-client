@@ -58,11 +58,6 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public string StudySuggestion { get => _studySuggestion; private set => Set(ref _studySuggestion, value); }
     public string Version { get => _version; private set => Set(ref _version, value); }
 
-    /// <summary>The site's pages with the legal texts, null until the state is there.</summary>
-    public string? PrivacyUrl => _state?.PrivacyUrl;
-
-    public string? TermsUrl => _state?.TermsUrl;
-
     /// <summary>Starts over on another process, which hasn't told anything yet.</summary>
     public void Reset()
     {

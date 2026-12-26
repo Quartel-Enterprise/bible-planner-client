@@ -7,9 +7,12 @@ using BiblePlanner.App.Completion;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
+using BiblePlanner.App.Help;
+using BiblePlanner.App.Legal;
 using BiblePlanner.App.Listening;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
+using BiblePlanner.App.ReleaseNotes;
 using BiblePlanner.App.SignIn;
 using BiblePlanner.App.Studies;
 using BiblePlanner.App.Verses;
@@ -24,11 +27,14 @@ using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
+using BiblePlanner.Client.Help;
+using BiblePlanner.Client.Legal;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.ReleaseNotes;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Verses;
@@ -37,7 +43,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Windows.ApplicationModel.DataTransfer;
 
 namespace BiblePlanner.App;
 
@@ -311,6 +316,21 @@ public sealed class RouteHost(
                     Fail);
                 view = chat;
                 break;
+            case RouteKind.ReleaseNotes:
+                var notes = new ReleaseNotesPage(Send, texts);
+                screen = bridge.OpenAsync<ReleaseNotesState>("releaseNotes", route.Id, notes.Model.Update, OpenLink, Fail);
+                view = notes;
+                break;
+            case RouteKind.Legal:
+                var legal = new LegalPage(Send, texts);
+                screen = bridge.OpenAsync<LegalState>(
+                    "legal",
+                    route.Id,
+                    legal.Model.Update,
+                    action => legal.Handle(action.Deserialize<LegalAction>(BridgeJson.Options)!),
+                    Fail);
+                view = legal;
+                break;
             case RouteKind.Player:
                 var player = new PlayerPage(Send, texts);
                 screen = bridge.OpenAsync<PlayerState>("player", route.Id, player.Model.Update, _ => { }, Fail);
@@ -359,6 +379,9 @@ public sealed class RouteHost(
         if (_texts is { } texts && action.Text(texts.Strings) is { } text) showNotice(text);
     }
 
+    private static async void OpenLink(JsonElement action) =>
+        await Browser.OpenAsync(action.Deserialize<LinkAction>(BridgeJson.Options)!.Url);
+
     private void ShowPhotoNotice(JsonElement action)
     {
         if (_texts is { } texts) showNotice(action.Deserialize<PhotoAction>(BridgeJson.Options)!.Text(texts.Strings));
@@ -388,28 +411,8 @@ public sealed class RouteHost(
 
     private void Copy(string text)
     {
-        var content = new DataPackage();
-        content.SetText(text);
-        try
-        {
-            Clipboard.SetContent(content);
-        }
-        catch (Exception exception)
-        {
-            // Another program holds the clipboard: nothing was copied, and nothing says it was.
-            AppLog.Write($"The verses weren't copied: {exception}");
-            return;
-        }
-        try
-        {
-            // So it can still be pasted once the app closed.
-            Clipboard.Flush();
-        }
-        catch (Exception exception)
-        {
-            AppLog.Write($"The copied verses go with the app: {exception}");
-        }
-        if (_texts is { } texts) showNotice(texts.Strings.Get("verse_selection_copied_to_clipboard"));
+        // Nothing says it was when it wasn't.
+        if (Copying.TryCopy(text) && _texts is { } texts) showNotice(texts.Strings.Get("verse_selection_copied_to_clipboard"));
     }
 
     private void OpenDialog(BridgeClient bridge, RouteState route, AppTexts texts)
@@ -582,6 +585,32 @@ public sealed class RouteHost(
                     name.Start(state.Name ?? "");
                     Show(name);
                 }, _ => showNotice(strings.Get("edit_profile_name_updated")), Fail);
+                break;
+            case RouteKind.Support:
+                var support = new SupportDialog(texts, Send);
+                screen = bridge.OpenAsync<SupportState>("support", route.Id, state =>
+                {
+                    support.Update(state);
+                    Show(support);
+                }, action => support.Handle(action.Deserialize<SupportAction>(BridgeJson.Options)!), Fail);
+                break;
+            case RouteKind.Watch:
+                var watch = new WatchDialog(strings, Send);
+                screen = bridge.OpenAsync<WatchState>("watch", route.Id, state =>
+                {
+                    watch.Update(state);
+                    Show(watch);
+                }, action => showNotice(strings.Get(
+                    "connect_watch_connected",
+                    action.Deserialize<WatchAction>(BridgeJson.Options)!.DeviceName)), Fail);
+                break;
+            case RouteKind.MobileApp:
+                var mobileApp = new MobileAppDialog(strings, Send);
+                screen = bridge.OpenAsync<MobileAppState>("mobileApp", route.Id, state =>
+                {
+                    mobileApp.Update(state);
+                    Show(mobileApp);
+                }, OpenLink, Fail);
                 break;
             case RouteKind.EditProfile:
                 screen = bridge.OpenAsync<EmptyState>(

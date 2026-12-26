@@ -47,8 +47,6 @@ internal class ProfileMapperTest {
                 studySuggestion = null,
                 hasInstagram = false,
                 appVersion = "2.17.0",
-                privacyUrl = "https://www.bibleplanner.app/privacy",
-                termsUrl = "https://www.bibleplanner.app/terms",
             ),
             mapped,
         )
@@ -112,8 +110,6 @@ internal class ProfileMapperTest {
                 studySuggestion = StudySuggestionSummary.Dialog,
                 hasInstagram = true,
                 appVersion = "2.17.0",
-                privacyUrl = "https://www.bibleplanner.app/privacy",
-                termsUrl = "https://www.bibleplanner.app/terms",
             ),
             mapped,
         )
@@ -267,6 +263,12 @@ internal class ProfileMapperTest {
                 ProfileItem.DeleteProgress to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_PROGRESS),
                 ProfileItem.DeleteAccount to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_ACCOUNT),
                 ProfileItem.Instagram to ProfileUiEvent.OnItemClick(ProfileOptionItemType.INSTAGRAM),
+                ProfileItem.Watch to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECT_WATCH),
+                ProfileItem.MobileApp to ProfileUiEvent.OnItemClick(ProfileOptionItemType.GET_MOBILE_APP),
+                ProfileItem.Support to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONTACT_SUPPORT),
+                ProfileItem.ReleaseNotes to ProfileUiEvent.OnItemClick(ProfileOptionItemType.RELEASE_NOTES),
+                ProfileItem.Privacy to ProfileUiEvent.OnItemClick(ProfileOptionItemType.PRIVACY_POLICY),
+                ProfileItem.Terms to ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS),
             ),
             events,
         )

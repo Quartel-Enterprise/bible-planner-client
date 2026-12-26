@@ -38,8 +38,6 @@ internal class ProfileStateTest {
             studySuggestion = StudySuggestionSummary.Banner,
             hasInstagram = true,
             appVersion = "2.17.0",
-            privacyUrl = "https://www.bibleplanner.app/privacy",
-            termsUrl = "https://www.bibleplanner.app/terms",
         )
 
         // When

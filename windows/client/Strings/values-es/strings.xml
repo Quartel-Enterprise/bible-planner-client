@@ -18,4 +18,10 @@
     <string name="windows_range_end">Hasta (opcional)</string>
     <string name="windows_login_in_browser">Termina de iniciar sesión en el navegador y vuelve aquí.</string>
     <string name="windows_zoom">Zoom</string>
+    <string name="windows_mobile_app_option">Descargar la app en el teléfono</string>
+    <string name="windows_mobile_app_platforms">Android y iPhone</string>
+    <string name="windows_mobile_app_title">Descarga la app en tu teléfono</string>
+    <string name="windows_mobile_app_description">Tu plan, tus notas y tus resaltados te acompañan al iniciar sesión.</string>
+    <string name="windows_mobile_app_code">Código QR para descargar Planner Bíblico</string>
+    <string name="windows_mobile_app_instruction">Apunta la cámara de tu teléfono al código para abrir la tienda.</string>
 </resources>

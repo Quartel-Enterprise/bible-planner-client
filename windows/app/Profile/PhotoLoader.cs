@@ -31,21 +31,29 @@ internal static class PhotoLoader
                 ? new BitmapImage(url) { DecodePixelWidth = DecodedWidth }
                 : null;
         }
+        return await DecodeAsync(address[DataPrefix.Length..], DecodedWidth);
+    }
+
+    /// <summary>Reads an image given whole, null for one that can't be read.</summary>
+    /// <param name="base64">The image's file.</param>
+    /// <param name="width">How wide to keep it, 0 for as it is.</param>
+    public static async Task<BitmapImage?> DecodeAsync(string base64, int width = 0)
+    {
         try
         {
             using var stream = new InMemoryRandomAccessStream();
             using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
             {
-                writer.WriteBytes(Convert.FromBase64String(address[DataPrefix.Length..]));
+                writer.WriteBytes(Convert.FromBase64String(base64));
                 await writer.StoreAsync();
             }
-            var photo = new BitmapImage { DecodePixelWidth = DecodedWidth };
-            await photo.SetSourceAsync(stream);
-            return photo;
+            var image = new BitmapImage { DecodePixelWidth = width };
+            await image.SetSourceAsync(stream);
+            return image;
         }
         catch (Exception exception)
         {
-            AppLog.Write($"The new photo didn't show: {exception.Message}");
+            AppLog.Write($"The image didn't show: {exception.Message}");
             return null;
         }
     }

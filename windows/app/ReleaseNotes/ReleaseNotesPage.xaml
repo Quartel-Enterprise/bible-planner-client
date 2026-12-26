@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.ReleaseNotes.ReleaseNotesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:notes="using:BiblePlanner.Client.ReleaseNotes">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ChangeTemplate" x:DataType="x:String">
+            <Grid Margin="0,0,0,6" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock AutomationProperties.AccessibilityView="Raw" Text="•" />
+                <TextBlock
+                    Grid.Column="1"
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ReleaseTemplate" x:DataType="notes:ReleaseModel">
+            <Border Margin="0,0,0,12" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SubtitleTextBlockStyle}"
+                                Text="{x:Bind Version}" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Date}"
+                                Visibility="{x:Bind app:Visible.WithText(Date)}" />
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Style="{StaticResource KickerStyle}"
+                            Text="{x:Bind Tag}" />
+                        <Button
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind OpenName}"
+                            Click="OnOpenClick"
+                            Style="{StaticResource RowButtonStyle}"
+                            Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind OpenName}"
+                            Visibility="{x:Bind app:Visible.WithText(OpenName)}">
+                            <FontIcon FontSize="16" Glyph="&#xE8A7;" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl
+                        IsTabStop="False"
+                        ItemTemplate="{StaticResource ChangeTemplate}"
+                        ItemsSource="{x:Bind Changes}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <ProgressRing
+            x:Name="LoadingRing"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{x:Bind Model.IsLoading, Mode=OneWay}" />
+        <ScrollViewer x:Name="Scroller">
+            <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+            <Grid>
+                <StackPanel MaxWidth="800" Padding="24">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="PageTitle"
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}" />
+                        <Button
+                            x:Name="AllButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Click="OnAllClick" />
+                    </Grid>
+                    <SelectorBar
+                        x:Name="TabBar"
+                        Margin="-12,8,0,12"
+                        SelectionChanged="OnTabChanged" />
+                    <TextBlock
+                        Style="{StaticResource SecondaryTextStyle}"
+                        Text="{x:Bind Model.Error, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind app:Visible.WithText(Model.Error), Mode=OneWay}" />
+                    <ItemsRepeater ItemTemplate="{StaticResource ReleaseTemplate}" ItemsSource="{x:Bind Model.Releases, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

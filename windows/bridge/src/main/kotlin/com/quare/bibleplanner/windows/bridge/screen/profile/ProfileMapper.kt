@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
-import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
@@ -27,8 +26,6 @@ internal class ProfileMapper {
         studySuggestion = state.studySuggestion.valueOrNull()?.let(::mapStudySuggestion),
         hasInstagram = state.isInstagramLinkVisible.valueOrNull() == true,
         appVersion = state.appVersion,
-        privacyUrl = LegalUrl.PRIVACY_POLICY,
-        termsUrl = LegalUrl.TERMS_OF_SERVICE,
     )
 
     fun mapEvent(event: ProfileEvent): ProfileUiEvent = when (event) {
@@ -90,6 +87,12 @@ internal class ProfileMapper {
         ProfileItem.DeleteProgress -> ProfileOptionItemType.DELETE_PROGRESS
         ProfileItem.DeleteAccount -> ProfileOptionItemType.DELETE_ACCOUNT
         ProfileItem.Instagram -> ProfileOptionItemType.INSTAGRAM
+        ProfileItem.Watch -> ProfileOptionItemType.CONNECT_WATCH
+        ProfileItem.MobileApp -> ProfileOptionItemType.GET_MOBILE_APP
+        ProfileItem.Support -> ProfileOptionItemType.CONTACT_SUPPORT
+        ProfileItem.ReleaseNotes -> ProfileOptionItemType.RELEASE_NOTES
+        ProfileItem.Privacy -> ProfileOptionItemType.PRIVACY_POLICY
+        ProfileItem.Terms -> ProfileOptionItemType.TERMS
     }
 
     private fun ProfileMessage.toNoticeOrNull(): ProfileNotice? = when (this) {

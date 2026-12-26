@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -22,16 +24,19 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
@@ -79,6 +84,11 @@ internal enum class RouteKind {
     Completion,
     StudySuggestion,
     Player,
+    ReleaseNotes,
+    Legal,
+    Support,
+    Watch,
+    MobileApp,
 }
 
 // Why: what the others offer is left out of this app, which has no way to subscribe yet.
@@ -133,5 +143,10 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is StudySuggestionNavRoute -> RouteKind.StudySuggestion
     is PaywallTeaserNavRoute -> RouteKind.ProLimit.takeIf { reason.hasScreen }
     is ChapterListeningPlayerNavRoute -> RouteKind.Player
+    is ReleaseNotesNavRoute -> RouteKind.ReleaseNotes
+    is LegalDocumentNavRoute -> RouteKind.Legal
+    is ContactSupportNavRoute -> RouteKind.Support
+    is ConnectWatchNavRoute -> RouteKind.Watch
+    is MobileAppNavRoute -> RouteKind.MobileApp
     else -> null
 }

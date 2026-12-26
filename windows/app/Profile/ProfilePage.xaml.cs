@@ -56,6 +56,13 @@ public sealed partial class ProfilePage : UserControl
         DataTitle.Text = strings.Get("profile_account_data_section");
         DeleteProgressRow.Title = strings.Get("profile_delete_progress_option");
         DeleteProgressRow.Subtitle = strings.Get("profile_delete_progress_option_subtitle");
+        WatchRow.Title = strings.Get("profile_connect_watch_option");
+        SupportTitle.Text = strings.Get("profile_support_comments_section");
+        SupportRow.Title = strings.Get("profile_contact_support_option");
+        ReleaseNotesRow.Title = strings.Get("profile_release_notes_option");
+        ReleaseNotesRow.Subtitle = strings.Get("profile_release_notes_subtitle");
+        MobileAppRow.Title = strings.Get("windows_mobile_app_option");
+        MobileAppRow.Subtitle = strings.Get("windows_mobile_app_platforms");
         SocialTitle.Text = strings.Get("profile_social_section");
         InstagramRow.Title = strings.Get("profile_instagram");
         PrivacyButton.Content = strings.Get("profile_privacy_policy");
@@ -79,7 +86,7 @@ public sealed partial class ProfilePage : UserControl
 
     private async void OnLogoutOpened(ProfileItem item) => await Model.LogoutAsync();
 
-    private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.PrivacyUrl);
+    private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Model.OpenAsync(ProfileItem.Privacy);
 
-    private async void OnTermsClick(object sender, RoutedEventArgs e) => await Browser.OpenAsync(Model.TermsUrl);
+    private async void OnTermsClick(object sender, RoutedEventArgs e) => await Model.OpenAsync(ProfileItem.Terms);
 }

@@ -9,12 +9,15 @@ using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
+using BiblePlanner.Client.Help;
+using BiblePlanner.Client.Legal;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.ReleaseNotes;
 using BiblePlanner.Client.Search;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
@@ -430,7 +433,6 @@ public sealed class ContractTests
         Assert.Equal((AppTheme.DARK, "pt-BR", "A version", 0.5), (profile.Theme, profile.Locale, profile.BibleVersion, profile.DownloadProgress));
         Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 26)), (profile.StartDate!.Value, profile.Today));
         Assert.Equal((true, "2.17.0"), (profile.HasInstagram, profile.AppVersion));
-        Assert.Equal(("https://www.bibleplanner.app/privacy", "https://www.bibleplanner.app/terms"), (profile.PrivacyUrl, profile.TermsUrl));
         Assert.Equal(
             [
                 new ProfileAction("openLink", Url: "https://example.com"),
@@ -802,6 +804,74 @@ public sealed class ContractTests
         Assert.StartsWith("Free listening comes back tomorrow.", strings.Get(limit.TextNames.Body), StringComparison.Ordinal);
         Assert.Equal("paywall_teaser_chapter_listening_limit_dismiss", limit.TextNames.Dismiss);
         Assert.All(Enum.GetValues<ProLimitReason>(), reason => Assert.Equal("Not now", strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
+    }
+
+    [Fact]
+    public void Reads_the_release_notes_the_bridge_writes()
+    {
+        var notes = Read<ReleaseNotesState>("release-notes-state.json");
+
+        Assert.Equal((ReleaseNotesContent.Loaded, ReleaseNotesTab.LATEST), (notes.Content, notes.Tab));
+        Assert.Equal([ReleaseNotesTab.PAST_VERSIONS, ReleaseNotesTab.LATEST, ReleaseNotesTab.UPCOMING], notes.Tabs);
+        var release = Assert.Single(notes.Releases);
+        Assert.Equal(("2.18.0", ReleaseType.LATEST, true), (release.Version, release.Type, release.HasPage));
+        Assert.Equal(new RelativeTimeState(RelativeTimeKind.DaysAgo, 3, null), release.Date);
+        Assert.Equal(["A change", "Another change"], release.Changes);
+        Assert.Equal([new LinkAction("openLink", "https://example.com")], ReadLines<LinkAction>("link-actions.jsonl"));
+        AssertWrites(
+            "release-notes-events.jsonl",
+            ReleaseNotesEvents.SelectTab(ReleaseNotesTab.UPCOMING),
+            ReleaseNotesEvents.OpenRelease("2.18.0"),
+            ReleaseNotesEvents.OpenAll,
+            ReleaseNotesEvents.Back);
+    }
+
+    [Fact]
+    public void Reads_the_legal_text_the_bridge_writes()
+    {
+        var legal = Read<LegalState>("legal-state.json");
+        var link = new LegalLinkState(null, LegalPageKind.TERMS_OF_SERVICE, "keep");
+
+        Assert.Equal((LegalPageKind.PRIVACY_POLICY, "Privacy Policy", new DateOnly(2026, 11, 5)), (legal.Page, legal.Title, legal.Updated));
+        Assert.Equal((0, false), (legal.Focus, legal.HasFailed));
+        Assert.Equal(
+            [LegalBlockKind.Section, LegalBlockKind.Paragraph, LegalBlockKind.Bullets, LegalBlockKind.Callout, LegalBlockKind.Table],
+            legal.Blocks.Select(block => block.Kind));
+        Assert.Equal([new LegalSpanState("See the ", false, null), new LegalSpanState("terms", true, link)], legal.Blocks[1].Text);
+        Assert.Equal("An item", Assert.Single(Assert.Single(legal.Blocks[2].Lines)).Text);
+        Assert.Equal((LegalBlockKind.Heading, "Summary"), (Assert.Single(legal.Blocks[3].Blocks).Kind, legal.Blocks[3].Text[0].Text));
+        Assert.Equal(["Purpose", "Data", "Sync", "Email"], legal.Blocks[4].Rows.SelectMany(row => row).Select(cell => cell[0].Text));
+        Assert.Equal(
+            [new LegalAction("openLink", "https://example.com"), new LegalAction(LegalAction.ScrollTo, Block: 2), new LegalAction(LegalAction.ScrollTo)],
+            ReadLines<LegalAction>("legal-actions.jsonl"));
+        AssertWrites(
+            "legal-events.jsonl",
+            LegalEvents.OpenLink(new LegalLinkState("https://example.com", null, null)),
+            LegalEvents.OpenLink(link),
+            LegalEvents.OpenLink(new LegalLinkState(null, null, "keep")),
+            LegalEvents.Retry,
+            LegalEvents.Back);
+    }
+
+    [Fact]
+    public void Reads_the_help_the_bridge_writes()
+    {
+        Assert.Equal(
+            new SupportState("support@example.com", "2.18.0", "pt-BR", "ana@example.com", true),
+            Read<SupportState>("support-state.json"));
+        Assert.Equal(
+            [new SupportAction("write", Url: "mailto:support@example.com"), new SupportAction("copy", Text: "support@example.com")],
+            ReadLines<SupportAction>("support-actions.jsonl"));
+        AssertWrites("support-events.jsonl", HelpEvents.WriteToSupport, HelpEvents.CopySupportEmail, HelpEvents.Cancel);
+        Assert.Equal(new WatchState("K7M2QD", WatchStatus.INVALID_CODE, true, false), Read<WatchState>("watch-state.json"));
+        Assert.Equal([new WatchAction("connected", "A watch")], ReadLines<WatchAction>("watch-actions.jsonl"));
+        AssertWrites("watch-events.jsonl", HelpEvents.ChangeWatchCode("k7m 2qd"), HelpEvents.ConnectWatch, HelpEvents.Cancel);
+        Assert.Equal(new MobileAppState("AAEC"), Read<MobileAppState>("mobile-app-state.json"));
+        AssertWrites(
+            "mobile-app-events.jsonl",
+            HelpEvents.OpenStore(MobileStore.PLAY_STORE),
+            HelpEvents.OpenStore(MobileStore.APP_STORE),
+            HelpEvents.Cancel);
     }
 
     [Fact]
