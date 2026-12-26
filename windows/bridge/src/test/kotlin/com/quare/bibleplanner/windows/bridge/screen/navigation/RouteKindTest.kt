@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
+import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -16,6 +17,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -42,6 +44,13 @@ internal class RouteKindTest {
                 targetVerseNumbers = emptyList(),
             ),
             BibleVersionSelectorRoute,
+            AnnotationsNavRoute,
+            ShareVerseImageNavRoute(
+                bookId = "GEN",
+                chapterNumber = 1,
+                verseNumbers = listOf(1),
+                phraseQuote = null,
+            ),
             ReaderAppearanceNavRoute,
             VerseSelectionNavRoute,
             VerseNoteNavRoute(
@@ -84,6 +93,8 @@ internal class RouteKindTest {
                 RouteKind.BookDetails,
                 RouteKind.Reader,
                 RouteKind.BibleVersions,
+                RouteKind.Annotations,
+                RouteKind.ShareVerseImage,
                 RouteKind.ReaderAppearance,
                 RouteKind.VerseSelection,
                 RouteKind.VerseNote,

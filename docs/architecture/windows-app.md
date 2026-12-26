@@ -1,6 +1,6 @@
 ## The Windows app
 
-A WinUI 3 app in C# draws the screens: the reading plan with its days, the books and the reader, for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
+A WinUI 3 app in C# draws the screens: the reading plan with its days, the books, the reader and the annotations, for now. The shared Kotlin (ViewModels, Room, DataStore, Supabase) runs in
 a JVM process the app starts, `:windows:bridge`. Why this way, and the options left out, are in
 [the native UI migration](native-ui-migration.md#the-windows-app).
 
@@ -92,6 +92,13 @@ the plan, which the app starts on.
 The shared code also opens routes this app doesn't draw yet, such as the login nudge after a day is marked. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
+### Sharing as an image
+
+The app draws the card itself (`ShareCard`), from the texts and colors the `shareVerseImage` screen sends, with the sizes of
+Android's `ShareVerseCard`: change both together. The page has the card twice, a small preview and one in its own size out of
+sight, which `RenderTargetBitmap` turns into the PNG. The image never crosses the bridge: the ViewModel is only told it was
+shared or saved.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -123,6 +130,7 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. Sign-in and the other screens aren't in the bridge either, so a day has no study card and no chat, a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
-reader has no study, audio or reading ruler. The selected verses have no custom color picker and no sharing as an image, the
-colors that need Pro are left out for a free user, a note written by hand only shows its text, and there is no list of annotations. The app follows the theme but not the
+reader has no study, audio or reading ruler. What needs Pro waits for the paywall: the colors a free user can't pick are left
+out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
+annotations open from the reader only, without the profile, and a note written by hand only shows its text. The app follows the theme but not the
 app's medium and high contrast settings; Windows' own contrast themes work.

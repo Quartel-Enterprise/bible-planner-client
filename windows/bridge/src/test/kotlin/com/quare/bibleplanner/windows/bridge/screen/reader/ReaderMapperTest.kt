@@ -18,6 +18,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
@@ -540,6 +541,7 @@ internal class ReaderMapperTest {
             ReaderEvent.Back,
             ReaderEvent.OpenAppearance,
             ReaderEvent.OpenVersions,
+            ReaderEvent.OpenAnnotations,
             ReaderEvent.Download,
             ReaderEvent.ReachStart,
             ReaderEvent.ReachEnd,
@@ -560,6 +562,7 @@ internal class ReaderMapperTest {
                 ReadUiEvent.OnArrowBackClick,
                 ReadUiEvent.OnAppearanceClick,
                 ReadUiEvent.ManageBibleVersions,
+                ReadUiEvent.OnMoreOptionSelect(ReaderMoreOption.ANNOTATIONS),
                 ReadUiEvent.OnDownloadSelectedVersionClick,
                 ReadUiEvent.OnReachedStart,
                 ReadUiEvent.OnReachedEnd,

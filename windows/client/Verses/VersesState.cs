@@ -31,7 +31,8 @@ public sealed record VerseNoteState(
     bool IsExisting,
     bool IsConfirmingDelete);
 
-public sealed record ShareVerseState(bool IsReady);
+/// <param name="Reference">Empty until the passage loads.</param>
+public sealed record ShareVerseState(string Reference, bool IsReady);
 
 /// <param name="Text">What there is to share.</param>
 public sealed record ShareVerseAction(string Type, string Text);

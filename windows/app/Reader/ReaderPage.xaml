@@ -139,6 +139,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock
                 VerticalAlignment="Center"
@@ -166,8 +167,14 @@
                 Content="{x:Bind Model.Version, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind Model.VersionName, Mode=OneWay}" />
             <Button
-                x:Name="AppearanceButton"
+                x:Name="AnnotationsButton"
                 Grid.Column="3"
+                Click="OnAnnotationsClick">
+                <FontIcon FontSize="16" Glyph="&#xE7E6;" />
+            </Button>
+            <Button
+                x:Name="AppearanceButton"
+                Grid.Column="4"
                 Click="OnAppearanceClick"
                 Content="Aa" />
         </Grid>

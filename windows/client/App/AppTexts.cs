@@ -47,6 +47,16 @@ public sealed class AppTexts(
         },
         Strings.Culture);
 
+    /// <summary>A date with its year, like "Jan 5, 2026".</summary>
+    public string DateWithYear(DateOnly date) => date.ToString(
+        Strings.Culture.TwoLetterISOLanguageName switch
+        {
+            "en" => "MMM d, yyyy",
+            "pt" => "d 'de' MMM 'de' yyyy",
+            _ => "d MMM yyyy",
+        },
+        Strings.Culture);
+
     public string BookName(string bookId) => bookNames.GetValueOrDefault(bookId, bookId);
 
     /// <summary>A passage, like "Genesis 1:1-3".</summary>

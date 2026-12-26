@@ -18,6 +18,7 @@ internal class ShareVerseEventTest {
         assertEquals(
             listOf(
                 ShareVerseEvent.ShareText,
+                ShareVerseEvent.ShareImage,
                 ShareVerseEvent.Dismiss,
             ),
             events,

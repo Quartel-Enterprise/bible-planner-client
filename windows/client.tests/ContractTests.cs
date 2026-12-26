@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
@@ -267,6 +268,7 @@ public sealed class ContractTests
             ReaderEvents.OpenNext,
             ReaderEvents.OpenAppearance,
             ReaderEvents.OpenVersions,
+            ReaderEvents.OpenAnnotations,
             ReaderEvents.Download,
             ReaderEvents.ShowChapter("GEN", 2),
             ReaderEvents.ReachStart,
@@ -327,7 +329,7 @@ public sealed class ContractTests
         Assert.Equal(
             new VerseNoteState("GEN", 2, "4-5", "A verse", true, "A note", true, true, false),
             Read<VerseNoteState>("verse-note-state.json"));
-        Assert.Equal(new ShareVerseState(true), Read<ShareVerseState>("share-verse-state.json"));
+        Assert.Equal(new ShareVerseState("Genesis 2:4", true), Read<ShareVerseState>("share-verse-state.json"));
         Assert.Equal([new ShareVerseAction("shareText", "A verse")], ReadLines<ShareVerseAction>("share-verse-actions.jsonl"));
     }
 
@@ -351,7 +353,88 @@ public sealed class ContractTests
             VerseNoteEvents.ConfirmDelete,
             VerseNoteEvents.CancelDelete,
             VerseNoteEvents.Dismiss);
-        AssertWrites("share-verse-events.jsonl", ShareVerseEvents.ShareText, ShareVerseEvents.Dismiss);
+        AssertWrites("share-verse-events.jsonl", ShareVerseEvents.ShareText, ShareVerseEvents.ShareImage, ShareVerseEvents.Dismiss);
+        AssertWrites(
+            "share-image-events.jsonl",
+            ShareImageEvents.SelectBackground("VIOLET"),
+            ShareImageEvents.SelectFont(ShareCardFont.DM_SERIF),
+            ShareImageEvents.ToggleStreak,
+            ShareImageEvents.Shared,
+            ShareImageEvents.Saved,
+            ShareImageEvents.Dismiss);
+    }
+
+    [Fact]
+    public void Reads_the_image_of_the_verses_the_bridge_writes()
+    {
+        var image = Read<ShareImageState>("share-image-state.json");
+
+        var colors = new CardColorsState(0xFF4D5C96, 0xFFA4699E, 0xFFFFFFFF, 0xB8FFFFFF);
+        Assert.Equal(
+            ("A verse", "Genesis 2:4", "NVI", "bible_planner_gen_2_4.png"),
+            (image.Quote, image.Reference, image.VersionAbbreviation, image.FileName));
+        Assert.Equal(colors, image.Colors);
+        Assert.Equal([new CardBackgroundState("VIOLET", colors, true)], image.Backgrounds);
+        Assert.Equal([ShareCardFont.LORA, ShareCardFont.DM_SERIF], image.Fonts);
+        Assert.Equal((ShareCardFont.LORA, true, 7, true), (image.Font, image.HasStreak, image.StreakDays, image.HasWatermark));
+    }
+
+    [Fact]
+    public void Reads_the_annotations_the_bridge_writes()
+    {
+        var state = Read<AnnotationsState>("annotations-state.json");
+        var content = state.Content!;
+
+        Assert.Equal(("light", true, new PendingRemovalState("GEN", 1, "3")), (state.SearchQuery, state.IsRangePickerOpen, state.PendingRemoval));
+        Assert.Equal((4, 1, true), (content.TotalCount, content.ShownCount, content.HasActiveFilters));
+        Assert.Equal([new TypeFilterState(AnnotationTypeFilter.ALL, true)], content.Types);
+        Assert.Equal([new ColorFilterState(new HighlightColorState("teal", null, null, null), 2, false)], content.Colors);
+        Assert.Equal([new BookFilterState(null, 4, true), new BookFilterState("GEN", 3, false)], content.Books);
+        Assert.Equal([new PeriodFilterState(AnnotationPeriod.LAST_7_DAYS, 1, true)], content.Periods);
+        Assert.Equal(
+            (new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 26)),
+            (content.RangeStart!.Value, content.RangeEnd!.Value, content.Today));
+        Assert.Equal([new OtherVersionState("NAA", "NAA", 2)], content.OtherVersions);
+        var group = Assert.Single(content.Groups);
+        Assert.Equal((AnnotationGroupKind.Month, 9, 2025), (group.Kind, group.Month, group.Year));
+        var item = Assert.Single(group.Items);
+        Assert.Equal(("NVI-GEN-1-3", "3-4, 6", "A verse", true), (item.Key, item.VerseNumbers, item.Text, item.IsSaved));
+        Assert.Equal(("A note", true), (item.Note, item.IsHandwritten));
+        Assert.Equal(new HighlightColorState("c:200:60", 200, 80, 60), item.Color);
+        Assert.Equal([new AnnotationPhraseState("A phrase", new HighlightColorState("yellow", null, null, null))], item.Phrases);
+        Assert.Equal([new AnnotationsAction(AnnotationsAction.Removed)], ReadLines<AnnotationsAction>("annotations-actions.jsonl"));
+    }
+
+    [Fact]
+    public void Writes_the_events_of_the_annotations_the_bridge_reads()
+    {
+        const string key = "NVI-GEN-1-3";
+        AssertWrites(
+            "annotations-events.jsonl",
+            AnnotationsEvents.Back,
+            AnnotationsEvents.Search("light"),
+            AnnotationsEvents.SelectType(AnnotationTypeFilter.NOTES),
+            AnnotationsEvents.SelectColor("teal"),
+            AnnotationsEvents.OpenBooks,
+            AnnotationsEvents.SelectBook(null),
+            AnnotationsEvents.SelectBook("GEN"),
+            AnnotationsEvents.OpenPeriods,
+            AnnotationsEvents.SelectPeriod(AnnotationPeriod.LAST_7_DAYS),
+            AnnotationsEvents.DismissMenu,
+            AnnotationsEvents.ApplyRange(new DateOnly(2026, 12, 1), null),
+            AnnotationsEvents.ApplyRange(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5)),
+            AnnotationsEvents.DismissRange,
+            AnnotationsEvents.ClearFilters,
+            AnnotationsEvents.Open(key),
+            AnnotationsEvents.OpenItemMenu(key),
+            AnnotationsEvents.DismissItemMenu,
+            AnnotationsEvents.OpenInChapter(key),
+            AnnotationsEvents.OpenNote(key),
+            AnnotationsEvents.Share(key),
+            AnnotationsEvents.Remove(key),
+            AnnotationsEvents.ConfirmRemoval,
+            AnnotationsEvents.CancelRemoval,
+            AnnotationsEvents.UseVersion("NAA"));
     }
 
     [Fact]

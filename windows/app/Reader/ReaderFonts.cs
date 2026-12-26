@@ -1,4 +1,5 @@
 using BiblePlanner.Client.Reader;
+using BiblePlanner.Client.Verses;
 using Microsoft.UI.Xaml.Media;
 
 namespace BiblePlanner.App.Reader;
@@ -7,6 +8,7 @@ namespace BiblePlanner.App.Reader;
 public static class ReaderFonts
 {
     private static readonly Dictionary<ReaderFont, FontFamily> Families = [];
+    private static readonly Dictionary<ShareCardFont, FontFamily> CardFamilies = [];
 
     /// <summary>The font of the chapters' titles, whichever the text has, as on the other apps.</summary>
     public static FontFamily Title => Of(ReaderFont.LORA);
@@ -16,6 +18,23 @@ public static class ReaderFonts
         if (!Families.TryGetValue(font, out var family)) Families[font] = family = new FontFamily(SourceOf(font));
         return family;
     }
+
+    /// <summary>A font of the card a passage is shared as.</summary>
+    public static FontFamily Of(ShareCardFont font)
+    {
+        if (!CardFamilies.TryGetValue(font, out var family)) CardFamilies[font] = family = new FontFamily(SourceOf(font));
+        return family;
+    }
+
+    private static string SourceOf(ShareCardFont font) => font switch
+    {
+        ShareCardFont.PLAYFAIR => FileOf("playfair_display.ttf", "Playfair Display"),
+        ShareCardFont.DM_SERIF => FileOf("dm_serif_display.ttf", "DM Serif Display"),
+        ShareCardFont.GARAMOND => SourceOf(ReaderFont.GARAMOND),
+        ShareCardFont.CAVEAT => FileOf("caveat.ttf", "Caveat"),
+        ShareCardFont.MONTSERRAT => FileOf("montserrat.ttf", "Montserrat Thin"),
+        _ => SourceOf(ReaderFont.LORA),
+    };
 
     private static string SourceOf(ReaderFont font) => font switch
     {

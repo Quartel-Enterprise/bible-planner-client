@@ -150,6 +150,8 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     public Task OpenVersionsAsync() => send(ReaderEvents.OpenVersions);
 
+    public Task OpenAnnotationsAsync() => send(ReaderEvents.OpenAnnotations);
+
     public Task DownloadAsync() => send(ReaderEvents.Download);
 
     public Task RetryAsync() => send(ReaderEvents.Retry);

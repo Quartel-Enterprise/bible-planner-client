@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
@@ -90,6 +91,19 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<ShareVerseNavRoute>(route),
+            )
+        },
+        "shareVerseImage" to { route ->
+            createShareImageScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ShareVerseImageNavRoute>(route),
+            )
+        },
+        "annotations" to {
+            createAnnotationsScreen(
+                koin = koin,
+                json = json,
             )
         },
         "bibleVersions" to {

@@ -28,6 +28,7 @@ internal class ReaderEventTest {
                 ReaderEvent.OpenNext,
                 ReaderEvent.OpenAppearance,
                 ReaderEvent.OpenVersions,
+                ReaderEvent.OpenAnnotations,
                 ReaderEvent.Download,
                 ReaderEvent.ShowChapter(
                     bookId = BookId.GEN,

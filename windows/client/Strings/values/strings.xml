@@ -6,4 +6,14 @@
     <string name="windows_try_again">Try again</string>
     <string name="windows_loading">Loading</string>
     <string name="windows_view_options">View options</string>
+    <string name="windows_card_background_violet">Violet</string>
+    <string name="windows_card_background_midnight">Midnight</string>
+    <string name="windows_card_background_parchment">Parchment</string>
+    <string name="windows_card_background_forest">Forest</string>
+    <string name="windows_card_background_wine">Wine</string>
+    <string name="windows_card_background_sunset">Sunset</string>
+    <string name="windows_card_background_sky">Sky</string>
+    <string name="windows_card_background_graphite">Graphite</string>
+    <string name="windows_range_start">From</string>
+    <string name="windows_range_end">To (optional)</string>
 </resources>

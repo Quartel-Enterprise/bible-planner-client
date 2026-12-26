@@ -19,7 +19,9 @@ public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Pan
         is RouteKind.Day
         or RouteKind.BookDetails
         or RouteKind.Reader
-        or RouteKind.BibleVersions;
+        or RouteKind.BibleVersions
+        or RouteKind.Annotations
+        or RouteKind.ShareVerseImage;
 
     private static bool IsDialog(RouteKind kind) =>
         !IsPage(kind) && kind is not (RouteKind.Main or RouteKind.VerseSelection);

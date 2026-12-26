@@ -46,7 +46,8 @@ internal class ReadShortcutsHandler(
                 navigator.navigate(ReaderAppearanceNavRoute)
             }
 
-            ReaderMoreOption.ANNOTATIONS -> navigator.navigate(AnnotationsNavRoute)
+            // Why: a chapter opened from the annotations has them under it, which navigate would leave hidden.
+            ReaderMoreOption.ANNOTATIONS -> navigator.navigateOrPopTo(AnnotationsNavRoute)
 
             ReaderMoreOption.BIBLE_VERSIONS -> {
                 trackEvent(

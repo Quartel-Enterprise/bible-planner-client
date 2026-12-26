@@ -12,6 +12,7 @@ public static class ReaderEvents
     public static readonly object OpenNext = new { type = "openNext" };
     public static readonly object OpenAppearance = new { type = "openAppearance" };
     public static readonly object OpenVersions = new { type = "openVersions" };
+    public static readonly object OpenAnnotations = new { type = "openAnnotations" };
     public static readonly object Download = new { type = "download" };
     public static readonly object ReachStart = new { type = "reachStart" };
     public static readonly object ReachEnd = new { type = "reachEnd" };

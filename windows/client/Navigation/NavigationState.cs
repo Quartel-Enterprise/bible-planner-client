@@ -12,6 +12,8 @@ public enum RouteKind
     BookDetails,
     Reader,
     BibleVersions,
+    Annotations,
+    ShareVerseImage,
     ReaderAppearance,
     VerseSelection,
     VerseNote,

@@ -76,14 +76,18 @@ internal class VersesMapper {
         VerseNoteEvent.Dismiss -> VerseNoteUiEvent.OnDismiss
     }
 
-    fun mapShare(state: ShareVerseUiState): ShareVerseState = ShareVerseState(isReady = state.isReady)
+    fun mapShare(state: ShareVerseUiState): ShareVerseState = ShareVerseState(
+        reference = state.reference,
+        isReady = state.isReady,
+    )
 
     fun mapShareEvent(event: ShareVerseEvent): ShareVerseUiEvent = when (event) {
         ShareVerseEvent.ShareText -> ShareVerseUiEvent.OnShareAsTextClick
+        ShareVerseEvent.ShareImage -> ShareVerseUiEvent.OnShareAsImageClick
         ShareVerseEvent.Dismiss -> ShareVerseUiEvent.OnDismiss
     }
 
-    // Why: null for what the image composer does, which this app doesn't have yet.
+    // Why: null for what the image composer does, which is another screen.
     fun mapShareActionOrNull(action: ShareVerseUiAction): ShareVerseAction? =
         (action as? ShareVerseUiAction.ShareText)?.let { shared ->
             ShareVerseAction.ShareText(shared.content.shareText)

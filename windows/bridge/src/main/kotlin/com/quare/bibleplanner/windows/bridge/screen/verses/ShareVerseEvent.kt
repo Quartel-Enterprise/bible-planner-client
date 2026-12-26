@@ -10,6 +10,10 @@ internal sealed interface ShareVerseEvent {
     data object ShareText : ShareVerseEvent
 
     @Serializable
+    @SerialName("shareImage")
+    data object ShareImage : ShareVerseEvent
+
+    @Serializable
     @SerialName("dismiss")
     data object Dismiss : ShareVerseEvent
 }
