@@ -219,6 +219,16 @@ for (const sourceSet of NOT_APPLE) {
   });
 }
 
+test("the Windows app and its bridge, build script included, ask for no Mac", () => {
+  const changed = ["windows/bridge/build.gradle.kts", "windows/bridge/src/main/kotlin/Main.kt", "windows/app/App.xaml.cs"];
+
+  assert.deepEqual(reach(changed), NOTHING);
+});
+
+test("a change to the Windows app doesn't hide one to a module's build script", () => {
+  assert.deepEqual(reach(["windows/bridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
+});
+
 test("Markdown inside a module asks for no Mac", () => {
   assert.deepEqual(reach(["core/image/README.md"]), NOTHING);
 });
