@@ -1,3 +1,4 @@
+using BiblePlanner.Client;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
@@ -19,12 +20,15 @@ public sealed partial class AppearanceMenu : IRouteOverlay
     private readonly ComboBox _fonts;
     private readonly ToggleSwitch _vertical;
     private readonly DispatcherTimer _commit = new() { Interval = CommitDelay };
+    private readonly LeaveOnce _dismiss;
+    private FrameworkElement? _anchor;
     private bool _isDismissed;
     private bool _isUpdating;
 
     public AppearanceMenu(AppStrings strings, Func<object, Task> send)
     {
         (_strings, _send) = (strings, send);
+        _dismiss = new LeaveOnce(send, AppearanceEvents.Dismiss, TimeProvider.System);
         _size = new Slider { Header = strings.Get("reader_appearance_text_size"), Width = 280 };
         _fonts = new ComboBox
         {
@@ -87,24 +91,26 @@ public sealed partial class AppearanceMenu : IRouteOverlay
         _flyout.Closed += async (_, _) =>
         {
             if (_commit.IsEnabled) await CommitSizeAsync();
-            if (!_isDismissed) await _send(AppearanceEvents.Dismiss);
+            if (!_isDismissed) await _dismiss.LeaveAsync();
         };
     }
 
-    public void ShowAt(FrameworkElement anchor) => _flyout.ShowAt(anchor);
+    /// <summary>Opens it at the anchor once its first state is there, so it never shows an empty slider and list.</summary>
+    public void ShowAt(FrameworkElement anchor) => _anchor = anchor;
 
     public bool Close()
     {
-        // Closing it tells the shared code, which takes it off the stack. One already closed tells it again, or an entry
-        // that stayed there would hold every way back.
+        // Closing it tells the shared code, which takes it off the stack. One already closed tells it again after a while,
+        // or an entry that stayed there would hold every way back; right away, a second one would close the reader too.
         if (_flyout.IsOpen) _flyout.Hide();
-        else _ = _send(AppearanceEvents.Dismiss);
+        else _ = _dismiss.LeaveAsync();
         return true;
     }
 
     public void Dismiss()
     {
         _isDismissed = true;
+        _anchor = null;
         _flyout.Hide();
     }
 
@@ -132,6 +138,9 @@ public sealed partial class AppearanceMenu : IRouteOverlay
                                                                   && font == state.Settings.Font);
         _vertical.IsOn = state.Settings.IsVerticalReadingEnabled;
         _isUpdating = false;
+        if (_anchor is not { } anchor) return;
+        _anchor = null;
+        _flyout.ShowAt(anchor);
     }
 
     private Task CommitSizeAsync()

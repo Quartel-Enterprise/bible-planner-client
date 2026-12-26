@@ -93,6 +93,9 @@ public sealed class RouteHost(Panel pages, DialogQueue dialogs, Action<bool> onP
         {
             if (_pages.All(page => page.Route != route)) Open(bridge, route, texts);
         }
+        // In the stack's order, since an entry can be replaced where it sits and its page opens last.
+        var order = routes.Select((route, index) => (route, index)).ToDictionary(entry => entry.route, entry => entry.index);
+        _pages.Sort((first, second) => order[first.Route].CompareTo(order[second.Route]));
         if (_pages.LastOrDefault() != top) ShowTopPage();
     }
 

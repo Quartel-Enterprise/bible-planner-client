@@ -189,8 +189,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (child is StackPanel { Tag: { } tag } element)
             {
                 if (tag == model) return element;
-                // Another chapter, unless it has the verse.
-                if (tag is ReaderChapterModel chapter && model is VerseModel verse && !chapter.Verses.Contains(verse)) continue;
+                // Neither another verse nor another chapter holds it, unless that chapter has the verse: each scroll asks.
+                if (tag is VerseModel) continue;
+                if (tag is ReaderChapterModel chapter && !(model is VerseModel verse && chapter.Verses.Contains(verse))) continue;
             }
             if (Find(child, model) is { } found) return found;
         }

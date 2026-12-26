@@ -4,7 +4,7 @@ namespace BiblePlanner.Client;
 /// Sends a page's way back once: the page leaves when the shared code answers, and a second one meanwhile would leave the
 /// screen below too. A page still there after a while can be left again, since something over it may have left instead.
 /// </summary>
-internal sealed class LeaveOnce(Func<object, Task> send, object leaveEvent, TimeProvider time)
+public sealed class LeaveOnce(Func<object, Task> send, object leaveEvent, TimeProvider time)
 {
     // Far longer than an answer takes.
     private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(1);
