@@ -203,10 +203,14 @@ public sealed partial class MainWindow : Window
         }
         // Or the window would show the keys as a tooltip.
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
-        Root.PointerPressed += (_, args) =>
-        {
-            if (args.GetCurrentPoint(Root).Properties.IsXButton1Pressed) args.Handled = _routes.GoBack();
-        };
+        // Also when a control under the pointer (a text box, a list) already handled the press.
+        Root.AddHandler(
+            UIElement.PointerPressedEvent,
+            new PointerEventHandler((_, args) =>
+            {
+                if (args.GetCurrentPoint(Root).Properties.IsXButton1Pressed) args.Handled = _routes.GoBack();
+            }),
+            handledEventsToo: true);
     }
 
     private void OnBackRequested(TitleBar sender, object args) => _routes.GoBack();

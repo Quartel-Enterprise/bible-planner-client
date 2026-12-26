@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 
 namespace BiblePlanner.App.Dialogs;
@@ -16,6 +17,14 @@ public sealed class DialogQueue(FrameworkElement root)
         dialog.XamlRoot = root.XamlRoot;
         // A dialog is outside the window's content, so it doesn't inherit the app's theme.
         dialog.RequestedTheme = root.RequestedTheme;
-        await dialog.ShowAsync();
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception)
+        {
+            // Or the queue would fail every dialog after this one without showing any.
+            Debug.WriteLine($"A dialog didn't show: {exception}");
+        }
     }
 }
