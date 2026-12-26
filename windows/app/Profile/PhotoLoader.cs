@@ -4,26 +4,32 @@ using Windows.Storage.Streams;
 
 namespace BiblePlanner.App.Profile;
 
-/// <summary>Puts a photo in a picture, whose initials stay until it loads and for one that doesn't.</summary>
+/// <summary>Reads the photo of an account by the address the shared code gives.</summary>
 internal static class PhotoLoader
 {
     private const string DataPrefix = "data:image/jpeg;base64,";
     // Twice the largest picture, for a display with that scale.
     private const int DecodedWidth = 160;
 
-    /// <param name="address">A page's, or a data address with the photo itself, for one not uploaded yet.</param>
+    /// <summary>Puts it in a picture, whose initials stay until it loads and for one that doesn't.</summary>
     public static async void Show(PersonPicture picture, string? address)
     {
         picture.ProfilePicture = null;
         // Which photo it is for: another one may be asked for while this one is read.
         picture.Tag = address;
+        var photo = await LoadAsync(address);
+        if (ReferenceEquals(picture.Tag, address)) picture.ProfilePicture = photo;
+    }
+
+    /// <summary>Null for no photo. One of a page goes on loading once it is shown, and may still fail.</summary>
+    /// <param name="address">A page's, or a data address with the photo itself, for one not uploaded yet.</param>
+    public static async Task<BitmapImage?> LoadAsync(string? address)
+    {
         if (address?.StartsWith(DataPrefix, StringComparison.Ordinal) != true)
         {
-            if (Uri.TryCreate(address, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps)
-            {
-                picture.ProfilePicture = new BitmapImage(url) { DecodePixelWidth = DecodedWidth };
-            }
-            return;
+            return Uri.TryCreate(address, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+                ? new BitmapImage(url) { DecodePixelWidth = DecodedWidth }
+                : null;
         }
         try
         {
@@ -35,11 +41,12 @@ internal static class PhotoLoader
             }
             var photo = new BitmapImage { DecodePixelWidth = DecodedWidth };
             await photo.SetSourceAsync(stream);
-            if (ReferenceEquals(picture.Tag, address)) picture.ProfilePicture = photo;
+            return photo;
         }
         catch (Exception exception)
         {
             AppLog.Write($"The new photo didn't show: {exception.Message}");
+            return null;
         }
     }
 }
