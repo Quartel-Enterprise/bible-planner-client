@@ -9,6 +9,9 @@ public sealed class ChatMessageModel(string id) : Observable
     private IReadOnlyList<ChatSegment> _segments = [];
     private bool _isFromUser;
     private bool _isHidden;
+    private ChatMessageState? _state;
+    private bool _isLast;
+    private string? _failure;
 
     public string Id { get; } = id;
     public IReadOnlyList<ChatSegment> Segments { get => _segments; private set => Set(ref _segments, value); }
@@ -20,6 +23,9 @@ public sealed class ChatMessageModel(string id) : Observable
     /// <param name="failure">What stands for an answer that never came.</param>
     internal void Update(ChatMessageState state, bool isLast, string failure)
     {
+        // The whole thread comes again with every word of an answer, and only the one being written changed.
+        if (_state is { } last && isLast == _isLast && failure == _failure && IsSame(last, state)) return;
+        (_state, _isLast, _failure) = (state, isLast, failure);
         IsFromUser = state.IsFromUser;
         IsHidden = state.IsFailed && isLast;
         var segments = state.IsFailed ? [new ChatSegment(failure, false)] : Cut(state.Text, state.Quotes);
@@ -27,6 +33,10 @@ public sealed class ChatMessageModel(string id) : Observable
         if (state.IsStreaming) segments.Add(new ChatSegment("▌", false));
         if (!_segments.SequenceEqual(segments)) Segments = segments;
     }
+
+    // The quotes are a new list in every state, which a record compares by reference.
+    private static bool IsSame(ChatMessageState first, ChatMessageState second) =>
+        first with { Quotes = second.Quotes } == second && first.Quotes.SequenceEqual(second.Quotes);
 
     /// <param name="quotes">Sorted, apart from each other and inside the text.</param>
     private static List<ChatSegment> Cut(string text, IReadOnlyList<ChatQuoteState> quotes)

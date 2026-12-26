@@ -18,6 +18,8 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     private readonly EchoedText _echoedInput = new();
     // The draft on its way, until a state says it was taken.
     private string? _sent;
+    // The last search told, which a state may not have caught up with yet.
+    private string _query = "";
     private ChatState? _state;
     private AppTexts? _texts;
     private IReadOnlyList<ConversationGroupState> _groupStates = [];
@@ -139,7 +141,12 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
 
     public Task OpenHistoryAsync() => send(ChatEvents.OpenHistory);
 
-    public Task SearchAsync(string query) => query == _state?.Query ? Task.CompletedTask : send(ChatEvents.Search(query));
+    public Task SearchAsync(string query)
+    {
+        if (query == _query) return Task.CompletedTask;
+        _query = query;
+        return send(ChatEvents.Search(query));
+    }
 
     public Task StartConversationAsync() => send(ChatEvents.StartConversation);
 
