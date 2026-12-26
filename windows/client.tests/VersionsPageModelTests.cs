@@ -66,6 +66,18 @@ public sealed class VersionsPageModelTests
     }
 
     [Fact]
+    public void Names_the_buttons_in_the_language_the_app_changes_to()
+    {
+        _model.Update(Loaded);
+        var version = _model.Groups[0].Versions[0];
+        Assert.Equal(("Delete", "Pause"), (version.DeleteText, version.PauseText));
+
+        _model.UpdateTexts(Recorder.Texts("pt-BR"));
+
+        Assert.Equal(("Excluir", "Pausar"), (version.DeleteText, version.PauseText));
+    }
+
+    [Fact]
     public void Says_what_to_do_with_a_version_of_unknown_size()
     {
         _model.Update(With(Nvi with { SizeInBytes = null, Download = new(DownloadStatus.NotStarted, 0, "") }));

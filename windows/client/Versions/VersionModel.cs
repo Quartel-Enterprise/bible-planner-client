@@ -8,6 +8,11 @@ public sealed class VersionModel(string id) : Observable
     private string _status = "";
     private string _waiting = "";
     private string _selectName = "";
+    private string _deleteText = "";
+    private string _downloadText = "";
+    private string _pauseText = "";
+    private string _resumeText = "";
+    private string _updateText = "";
     private double _progress;
     private bool _isSelected;
     private bool _isInProgress;
@@ -31,6 +36,13 @@ public sealed class VersionModel(string id) : Observable
     /// <summary>What a screen reader says for the choice of this version.</summary>
     public string SelectName { get => _selectName; private set => Set(ref _selectName, value); }
 
+    // What each of its buttons says.
+    public string DeleteText { get => _deleteText; private set => Set(ref _deleteText, value); }
+    public string DownloadText { get => _downloadText; private set => Set(ref _downloadText, value); }
+    public string PauseText { get => _pauseText; private set => Set(ref _pauseText, value); }
+    public string ResumeText { get => _resumeText; private set => Set(ref _resumeText, value); }
+    public string UpdateText { get => _updateText; private set => Set(ref _updateText, value); }
+
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
 
@@ -51,6 +63,11 @@ public sealed class VersionModel(string id) : Observable
         Status = DownloadTexts.Status(version, strings);
         Waiting = version.IsWaitingForDownload ? strings.Get("bible_version_waiting_for_download") : "";
         SelectName = string.Join(", ", new[] { Name, Status, Waiting }.Where(text => text != ""));
+        DeleteText = strings.Get("bible_version_delete");
+        DownloadText = strings.Get("bible_version_download");
+        PauseText = strings.Get("bible_version_pause");
+        ResumeText = strings.Get("bible_version_resume");
+        UpdateText = strings.Get("bible_version_update");
         Progress = version.Download.Progress * 100;
         IsSelected = version.IsSelected;
         IsInProgress = download is DownloadStatus.Downloading or DownloadStatus.Paused;

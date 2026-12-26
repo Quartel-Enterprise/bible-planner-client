@@ -52,11 +52,11 @@ public sealed partial class VersionsPage : UserControl, IRoutePage
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
-    private void SetLabel(object control, string name)
+    private void SetLabel(DependencyObject control, string name)
     {
         var label = _strings.Get(name);
-        AutomationProperties.SetName((DependencyObject)control, label);
-        ToolTipService.SetToolTip((DependencyObject)control, label);
+        AutomationProperties.SetName(control, label);
+        ToolTipService.SetToolTip(control, label);
     }
 
     private void ShowFilters()
@@ -78,16 +78,6 @@ public sealed partial class VersionsPage : UserControl, IRoutePage
     }
 
     private static VersionModel VersionOf(object sender) => (VersionModel)((FrameworkElement)sender).Tag;
-
-    private void OnDeleteLoaded(object sender, RoutedEventArgs e) => SetLabel(sender, "bible_version_delete");
-
-    private void OnDownloadLoaded(object sender, RoutedEventArgs e) => SetLabel(sender, "bible_version_download");
-
-    private void OnPauseLoaded(object sender, RoutedEventArgs e) => SetLabel(sender, "bible_version_pause");
-
-    private void OnResumeLoaded(object sender, RoutedEventArgs e) => SetLabel(sender, "bible_version_resume");
-
-    private void OnUpdateLoaded(object sender, RoutedEventArgs e) => SetLabel(sender, "bible_version_update");
 
     private async void OnSelectClick(object sender, RoutedEventArgs e)
     {

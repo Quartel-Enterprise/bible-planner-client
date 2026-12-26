@@ -65,42 +65,47 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
                         <Button
+                            AutomationProperties.Name="{x:Bind DeleteText, Mode=OneWay}"
                             Click="OnDeleteClick"
-                            Loaded="OnDeleteLoaded"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind DeleteText, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.When(CanDelete), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE74D;" />
                         </Button>
                         <Button
+                            AutomationProperties.Name="{x:Bind DownloadText, Mode=OneWay}"
                             Click="OnDownloadClick"
-                            Loaded="OnDownloadLoaded"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind DownloadText, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.When(CanDownload), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE896;" />
                         </Button>
                         <Button
+                            AutomationProperties.Name="{x:Bind PauseText, Mode=OneWay}"
                             Click="OnPauseClick"
-                            Loaded="OnPauseLoaded"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind PauseText, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.When(CanPause), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE769;" />
                         </Button>
                         <Button
+                            AutomationProperties.Name="{x:Bind ResumeText, Mode=OneWay}"
                             Click="OnResumeClick"
-                            Loaded="OnResumeLoaded"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind ResumeText, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.When(IsPaused), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE768;" />
                         </Button>
                         <Button
+                            AutomationProperties.Name="{x:Bind UpdateText, Mode=OneWay}"
                             Click="OnUpdateClick"
-                            Loaded="OnUpdateLoaded"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"
+                            ToolTipService.ToolTip="{x:Bind UpdateText, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.When(CanUpdate), Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE72C;" />
                         </Button>
