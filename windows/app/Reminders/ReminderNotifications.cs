@@ -18,6 +18,9 @@ internal sealed class ReminderNotifications
     // One plan at a time and off the window's thread, since each one is some sixty calls to Windows.
     private readonly SemaphoreSlim _planning = new(1);
     private readonly Lazy<ToastNotifier?> _notifier = new(CreateNotifier);
+    // What the last plan gave Windows, kept under _planning: a change of theme, or the second state of a plan of the
+    // shared code, which only adds the unread dates, has nothing new to plan.
+    private IReadOnlyList<ReminderNotification>? _planned;
 
     /// <summary>Whether Windows shows this app's notifications.</summary>
     public bool IsAllowed
@@ -34,6 +37,12 @@ internal sealed class ReminderNotifications
                 // Windows doesn't know an app that never showed one ("Element not found"), which nobody could have turned off.
                 return true;
             }
+            catch (Exception exception)
+            {
+                // Asked while the app starts and on every return to it, where a failure would stop or crash it.
+                AppLog.Write($"Whether notifications show wasn't known: {exception.Message}");
+                return true;
+            }
         }
     }
 
@@ -45,7 +54,12 @@ internal sealed class ReminderNotifications
         {
             await Task.Run(() =>
             {
-                Replace(reminders);
+                if (_planned is null || !_planned.SequenceEqual(reminders))
+                {
+                    _planned = null;
+                    Replace(reminders);
+                    _planned = reminders;
+                }
                 if (unreadDates is not null) DismissShownExcept(unreadDates);
             });
         }

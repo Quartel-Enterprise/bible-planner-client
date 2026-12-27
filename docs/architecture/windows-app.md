@@ -165,7 +165,7 @@ Windows shows a planned notification with the app closed, so the shared `Planned
 `strings.xml`. A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
 or not. A day read on another device keeps its notification until the app opens, as on the iPhone.
 
-Without a package the app names itself to Windows in the registry, on its first run (`AppUserModelId` and the address). The
+Without a package the app names itself to Windows in the registry, every time it starts (`AppUserModelId` and the address). The
 MSIX package will say both, and `CreateToastNotifier` then takes no name.
 
 Windows keeps one list of them for the app, so a run on another data folder, or an automated one
