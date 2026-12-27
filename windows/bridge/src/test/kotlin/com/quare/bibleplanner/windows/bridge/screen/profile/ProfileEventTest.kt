@@ -37,6 +37,7 @@ internal class ProfileEventTest {
                 ProfileEvent.Logout,
                 ProfileEvent.OpenAccount,
                 ProfileEvent.Edit,
+                ProfileEvent.OpenPhoto,
             ),
             events,
         )

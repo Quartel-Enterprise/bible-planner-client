@@ -87,6 +87,8 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
 
     public Task OpenAccountAsync() => send(ProfileEvents.OpenAccount);
 
+    public Task OpenPhotoAsync() => send(ProfileEvents.OpenPhoto);
+
     public Task EditAsync() => send(ProfileEvents.Edit);
 
     public static string NoticeText(ProfileNotice notice, AppStrings strings) => strings.Get(notice switch

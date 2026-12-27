@@ -24,6 +24,10 @@ internal sealed interface ProfileEvent {
     data object OpenAccount : ProfileEvent
 
     @Serializable
+    @SerialName("openPhoto")
+    data object OpenPhoto : ProfileEvent
+
+    @Serializable
     @SerialName("edit")
     data object Edit : ProfileEvent
 }

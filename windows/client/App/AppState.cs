@@ -7,8 +7,17 @@ public enum AppTheme
     SYSTEM,
 }
 
+/// <summary>The app's own, over what Windows' contrast themes give.</summary>
+public enum AppContrast
+{
+    Standard,
+    Medium,
+    High,
+}
+
 public sealed record AppState(
     AppTheme Theme,
+    AppContrast Contrast,
     string Locale,
     IReadOnlyDictionary<string, string> BookNames,
     IReadOnlyDictionary<string, string> BookGroupTitles,

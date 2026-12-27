@@ -170,6 +170,10 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     public Task OpenAppearanceAsync() => send(ReaderEvents.OpenAppearance);
 
+    public Task StepRulerAsync(int delta) => send(ReaderEvents.StepRuler(delta));
+
+    public Task DismissRulerAsync() => send(ReaderEvents.DismissRuler);
+
     public Task OpenVersionsAsync() => send(ReaderEvents.OpenVersions);
 
     public Task OpenAnnotationsAsync() => send(ReaderEvents.OpenAnnotations);

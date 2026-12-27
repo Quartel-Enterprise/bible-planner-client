@@ -50,6 +50,7 @@ internal class PreferencesMapperTest {
             ThemeState(
                 theme = null,
                 themes = emptyList(),
+                contrast = ContrastType.Standard,
                 isSyncOn = true,
             ),
             mapped,
@@ -69,10 +70,23 @@ internal class PreferencesMapperTest {
             ThemeState(
                 theme = Theme.DARK,
                 themes = listOf(Theme.LIGHT, Theme.DARK, Theme.SYSTEM),
+                contrast = ContrastType.Standard,
                 isSyncOn = true,
             ),
             mapped,
         )
+    }
+
+    @Test
+    fun `GIVEN each contrast selected WHEN mapping the theme THEN has that one`() {
+        // Given
+        val states = ContrastType.entries.map { contrast -> themeState(selectedContrast = contrast) }
+
+        // When
+        val contrasts = states.map { state -> mapper.mapTheme(state).contrast }
+
+        // Then
+        assertEquals(listOf(ContrastType.Standard, ContrastType.Medium, ContrastType.High), contrasts)
     }
 
     @Test
@@ -98,6 +112,7 @@ internal class PreferencesMapperTest {
         val state = themeState(isLoggedIn = true)
         val events = listOf(
             ThemeEvent.Select(Theme.LIGHT),
+            ThemeEvent.SelectContrast(ContrastType.High),
             ThemeEvent.SetSync(isOn = true),
             ThemeEvent.SetSync(isOn = false),
             ThemeEvent.Dismiss,
@@ -115,6 +130,7 @@ internal class PreferencesMapperTest {
         assertEquals(
             listOf<ThemeSelectionUiEvent>(
                 ThemeSelectionUiEvent.OnThemeSelected(Theme.LIGHT),
+                ThemeSelectionUiEvent.OnContrastSelected(ContrastType.High),
                 ThemeSelectionUiEvent.SyncToggleClicked(isNewValueOn = true),
                 ThemeSelectionUiEvent.SyncToggleClicked(isNewValueOn = false),
                 ThemeSelectionUiEvent.OnDismiss,
@@ -129,6 +145,7 @@ internal class PreferencesMapperTest {
         val state = themeState(isLoggedIn = false)
         val events = listOf(
             ThemeEvent.Select(Theme.LIGHT),
+            ThemeEvent.SelectContrast(ContrastType.High),
             ThemeEvent.SetSync(isOn = true),
             ThemeEvent.SetSync(isOn = false),
             ThemeEvent.Dismiss,
@@ -146,6 +163,7 @@ internal class PreferencesMapperTest {
         assertEquals(
             listOf(
                 ThemeSelectionUiEvent.OnThemeSelected(Theme.LIGHT),
+                ThemeSelectionUiEvent.OnContrastSelected(ContrastType.High),
                 ThemeSelectionUiEvent.SyncToggleBlockedClicked,
                 ThemeSelectionUiEvent.SyncToggleBlockedClicked,
                 ThemeSelectionUiEvent.OnDismiss,
@@ -430,12 +448,13 @@ internal class PreferencesMapperTest {
                 isActive = theme == Theme.DARK,
             )
         },
+        selectedContrast: ContrastType = ContrastType.Standard,
         isLoggedIn: Boolean = true,
         isSyncEnabled: Boolean = true,
     ): ThemeSelectionUiState = ThemeSelectionUiState(
         isMaterialYouToggleOn = null,
         options = options,
-        selectedContrast = ContrastType.Standard,
+        selectedContrast = selectedContrast,
         isSyncEnabled = isSyncEnabled,
         isLoggedIn = isLoggedIn,
     )

@@ -3,7 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
-import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
+import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
@@ -177,9 +177,11 @@ internal fun createEditNameScreen(
     )
 }
 
+// Why: route is the choice of a photo or the photo enlarged, which offers the same.
 internal fun createPhotoSourceScreen(
     koin: Koin,
     json: Json,
+    route: NavRoute,
 ): BridgeScreen {
     val holder = ViewModelHolder(ProfilePhotoViewModel::class) { koin.get() }
     val viewModel = holder.viewModel
@@ -189,7 +191,10 @@ internal fun createPhotoSourceScreen(
         encodeState = { state -> json.encodeToJsonElement(PhotoSourceState.serializer(), editMapper.mapPhoto(state)) },
         watchActions = { onAction ->
             viewModel.actionWatcher.observe { action ->
-                navigator.follow(action)
+                navigator.follow(
+                    action = action,
+                    current = route,
+                )
                 editMapper.mapPhotoActionOrNull(action)?.let { shown ->
                     onAction(json.encodeToJsonElement(PhotoAction.serializer(), shown))
                 }
@@ -198,7 +203,7 @@ internal fun createPhotoSourceScreen(
         handleEvent = { event ->
             val photoEvent = json.decodeFromJsonElement(PhotoSourceEvent.serializer(), event)
             editMapper.mapPhotoEventOrNull(photoEvent)?.let(viewModel::onEvent)
-                ?: navigator.navigateBackFrom(EditPhotoSourceNavRoute)
+                ?: navigator.navigateBackFrom(route)
         },
         clear = holder::clear,
     )

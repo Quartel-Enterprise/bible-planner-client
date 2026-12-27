@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.preferences
 
+import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
@@ -13,6 +14,7 @@ internal class ThemeStateTest {
         val state = ThemeState(
             theme = Theme.DARK,
             themes = listOf(Theme.LIGHT, Theme.DARK, Theme.SYSTEM),
+            contrast = ContrastType.Medium,
             isSyncOn = true,
         )
 

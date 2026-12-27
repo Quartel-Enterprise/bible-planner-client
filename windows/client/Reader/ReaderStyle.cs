@@ -8,6 +8,7 @@ public sealed class ReaderStyle : Observable
     private const double NumberScale = 0.65;
     private double _fontSize = 17.5;
     private ReaderFont _font;
+    private RulerState? _ruler;
 
     public double FontSize
     {
@@ -28,9 +29,13 @@ public sealed class ReaderStyle : Observable
 
     public ReaderFont Font { get => _font; private set => Set(ref _font, value); }
 
+    /// <summary>Null while the reading ruler is off.</summary>
+    public RulerState? Ruler { get => _ruler; private set => Set(ref _ruler, value); }
+
     internal void Update(ReaderSettingsState settings)
     {
         FontSize = settings.FontSize;
         Font = settings.Font;
+        Ruler = settings.Ruler;
     }
 }

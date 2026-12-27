@@ -340,6 +340,8 @@
             IsActive="{x:Bind Model.IsLoadingPrevious, Mode=OneWay}"
             Visibility="{x:Bind app:Visible.When(Model.IsLoadingPrevious), Mode=OneWay}" />
 
+        <local:ReadingRuler x:Name="Ruler" Grid.Row="1" />
+
         <!-- Over the end of the text: the way back to the voice, and what is suggested once a chapter or a day ends. -->
         <StackPanel
             x:Name="BottomStack"

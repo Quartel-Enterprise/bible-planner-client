@@ -1,6 +1,7 @@
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Preferences;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace BiblePlanner.App.Preferences;
@@ -25,7 +26,8 @@ public sealed partial class ChoiceDialog<T> : RouteDialog
         Func<T, string> nameOf,
         Func<T, object> select,
         Func<object, Task> send,
-        string confirm = "")
+        string confirm = "",
+        UIElement? more = null)
     {
         (_send, _nameOf, _select) = (send, nameOf, select);
         PrimaryButtonText = confirm;
@@ -33,7 +35,10 @@ public sealed partial class ChoiceDialog<T> : RouteDialog
         Title = title;
         CloseButtonText = strings.Get("sheet_close");
         _sync = new SyncSwitch(strings, syncDescription, send);
-        Content = new StackPanel { Spacing = 20, MinWidth = 320, Children = { _options, _sync } };
+        var content = new StackPanel { Spacing = 20, MinWidth = 320, Children = { _options } };
+        if (more is not null) content.Children.Add(more);
+        content.Children.Add(_sync);
+        Content = content;
         _options.SelectionChanged += async (_, _) =>
         {
             // Also raised when the shared state picks it.

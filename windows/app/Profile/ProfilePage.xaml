@@ -70,6 +70,16 @@
                                 Style="{StaticResource RowButtonStyle}"
                                 Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                             <Button
+                                x:Name="PhotoButton"
+                                Width="56"
+                                Height="56"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Click="OnPhotoClick"
+                                CornerRadius="28"
+                                Style="{StaticResource RowButtonStyle}"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                            <Button
                                 x:Name="EditButton"
                                 Grid.Column="2"
                                 Click="OnEditClick"

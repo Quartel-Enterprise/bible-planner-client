@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.map
 
 internal class ObserveAppState(
     private val themes: Flow<Theme>,
+    private val contrasts: Flow<ContrastType>,
     private val languages: Flow<Language>,
     private val getBookNames: (Language) -> Map<BookId, String>,
     private val getBookGroupTitles: (Language) -> Map<BookGroup, String>,
@@ -23,20 +25,23 @@ internal class ObserveAppState(
     // Why: whoever watches a flow only logs its error, so it comes as a value the app can be told about.
     operator fun invoke(): Flow<Result<AppState>> = combine(
         themes,
+        contrasts,
         languages,
-        ::Pair,
+        ::Triple,
     ).distinctUntilChanged()
         .mapToState()
         .map { state -> Result.success(state) }
         .catch { error -> emit(Result.failure(error)) }
 
-    private fun Flow<Pair<Theme, Language>>.mapToState(): Flow<AppState> = map { (theme, language) ->
-        AppState(
-            theme = theme.name,
-            locale = language.toLocaleTag(),
-            bookNames = getBookNames(language).mapKeys { (bookId, _) -> bookId.name },
-            bookGroupTitles = getBookGroupTitles(language).mapKeys { (group, _) -> group.key },
-            testamentTitles = getTestamentTitles(language).mapKeys { (testament, _) -> testament.name },
-        )
-    }
+    private fun Flow<Triple<Theme, ContrastType, Language>>.mapToState(): Flow<AppState> =
+        map { (theme, contrast, language) ->
+            AppState(
+                theme = theme.name,
+                contrast = contrast,
+                locale = language.toLocaleTag(),
+                bookNames = getBookNames(language).mapKeys { (bookId, _) -> bookId.name },
+                bookGroupTitles = getBookGroupTitles(language).mapKeys { (group, _) -> group.key },
+                testamentTitles = getTestamentTitles(language).mapKeys { (testament, _) -> testament.name },
+            )
+        }
 }

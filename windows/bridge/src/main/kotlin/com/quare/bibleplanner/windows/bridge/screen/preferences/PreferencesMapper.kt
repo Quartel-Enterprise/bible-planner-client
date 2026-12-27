@@ -15,6 +15,7 @@ internal class PreferencesMapper {
     fun mapTheme(state: ThemeSelectionUiState): ThemeState = ThemeState(
         theme = state.options.find { option -> option.isActive }?.preference,
         themes = state.options.map { option -> option.preference },
+        contrast = state.selectedContrast,
         isSyncOn = state.isLoggedIn && state.isSyncEnabled,
     )
 
@@ -23,6 +24,8 @@ internal class PreferencesMapper {
         state: ThemeSelectionUiState,
     ): ThemeSelectionUiEvent = when (event) {
         is ThemeEvent.Select -> ThemeSelectionUiEvent.OnThemeSelected(event.theme)
+
+        is ThemeEvent.SelectContrast -> ThemeSelectionUiEvent.OnContrastSelected(event.contrast)
 
         is ThemeEvent.SetSync -> if (state.isLoggedIn) {
             ThemeSelectionUiEvent.SyncToggleClicked(event.isOn)

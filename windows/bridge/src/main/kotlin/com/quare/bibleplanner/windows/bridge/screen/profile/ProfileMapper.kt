@@ -39,6 +39,7 @@ internal class ProfileMapper {
         ProfileEvent.Login -> ProfileUiEvent.OnLoginClick
         ProfileEvent.Logout -> ProfileUiEvent.OnLogoutClick
         ProfileEvent.OpenAccount -> ProfileUiEvent.OnAccountCardClick
+        ProfileEvent.OpenPhoto -> ProfileUiEvent.OnAvatarClick
         ProfileEvent.Edit -> ProfileUiEvent.OnEditProfileClick
     }
 

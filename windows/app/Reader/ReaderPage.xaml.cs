@@ -2,9 +2,11 @@ using BiblePlanner.App.Completion;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Reader;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
@@ -19,6 +21,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private const double VisibleChapterOffset = 120;
     private static readonly TimeSpan FlashTime = TimeSpan.FromSeconds(2);
 
+    // Past the ruler's handle.
+    private const double RulerSide = 40;
+    private readonly Thickness _padding;
     private readonly DispatcherTimer _flash = new() { Interval = FlashTime };
     private IReadOnlyList<VerseModel> _flashing = [];
     private bool _isFocusShown;
@@ -34,6 +39,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model = new ReaderPageModel(send);
         Listening = new ReaderListeningModel(Model, sendListening);
         InitializeComponent();
+        // Before anything adds to it.
+        _padding = Column.Padding;
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();
@@ -41,6 +48,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
+            if (change.PropertyName == nameof(Model.IsLoaded)) ApplyStyle();
             // Which chapter the button is for.
             if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
         };
@@ -63,9 +71,25 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
         _flash.Tick += (_, _) => EndFlash();
-        // What stands over the end of the text, which grows by its height so the links past it can still be reached.
-        var padding = Column.Padding;
-        BottomStack.SizeChanged += (_, size) => Column.Padding = padding with { Bottom = padding.Bottom + size.NewSize.Height };
+        BottomStack.SizeChanged += (_, size) =>
+        {
+            Ruler.Lift(size.NewSize.Height);
+            PadText();
+        };
+        Ruler.ReserveChanged += PadText;
+        Scroller.SizeChanged += (_, _) => PadText();
+        Ruler.Stepped += async delta => await Model.StepRulerAsync(delta);
+        Ruler.Closed += async () => await Model.DismissRulerAsync();
+        // A finger scrolls the text with the same move, so only a mouse leads the ruler; also over what handles it.
+        Scroller.AddHandler(
+            PointerMovedEvent,
+            new PointerEventHandler((_, e) =>
+            {
+                // Nor one that is choosing a phrase or holding the scroll bar.
+                if (e.Pointer.PointerDeviceType != PointerDeviceType.Mouse || e.Pointer.IsInContact) return;
+                Ruler.Follow(e.GetCurrentPoint(Scroller).Position.Y);
+            }),
+            handledEventsToo: true);
     }
 
     public ReaderPageModel Model { get; }
@@ -96,6 +120,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var dismiss = strings.Get("read_listening_dismiss");
         AutomationProperties.SetName(FinishedDismissButton, dismiss);
         ToolTipService.SetToolTip(FinishedDismissButton, dismiss);
+        Ruler.ApplyTexts(strings);
         Model.UpdateTexts(texts);
         Listening.UpdateTexts(texts);
         (BannerHost.Content as CompletionBanner)?.ApplyTexts(texts);
@@ -132,6 +157,22 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     {
         ChapterList.FontSize = Model.Style.FontSize;
         ChapterList.FontFamily = ReaderFonts.Of(Model.Style.Font);
+        // Over a text only: there is nothing to light while it loads.
+        Ruler.Show(Model.IsLoaded ? Model.Style.Ruler : null, Model.Style);
+        PadText();
+    }
+
+    // What stands over the end of the text makes it longer, so the links past it can still be reached, and the ruler's
+    // handle makes it start further in where the window has no room beside it.
+    private void PadText()
+    {
+        var hasHandle = Ruler.Visibility == Visibility.Visible;
+        var side = hasHandle && Scroller.ActualWidth < Column.MaxWidth + _padding.Left ? RulerSide : _padding.Left;
+        Column.Padding = new Thickness(
+            side,
+            _padding.Top,
+            side,
+            _padding.Bottom + BottomStack.ActualHeight + Ruler.Reserve);
     }
 
     private void ApplyReadButton() => ReadButton.Style = (Style)Application.Current.Resources[

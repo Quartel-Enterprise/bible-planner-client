@@ -110,7 +110,7 @@ internal class EditProfileMapperTest {
     }
 
     @Test
-    fun `GIVEN a profile that loads or is missing WHEN mapping the photo THEN offers nothing`() {
+    fun `GIVEN a profile that loads or is missing WHEN mapping the photo THEN there is nothing in it`() {
         // Given
         val profiles = listOf(Loadable.Loading, Loadable.Loaded(null))
 
@@ -119,10 +119,40 @@ internal class EditProfileMapperTest {
 
         // Then
         val nothing = PhotoSourceState(
+            name = null,
+            photoUrl = null,
             canUseProvider = false,
             canRemove = false,
         )
         assertEquals(listOf(nothing, nothing), mapped)
+    }
+
+    @Test
+    fun `GIVEN a photo uploaded or pending or missing WHEN mapping it THEN has its address or bytes or none`() {
+        // Given
+        val profiles = listOf(
+            AvatarSource.Remote("https://example.com/ana.jpg"),
+            AvatarSource.Pending(byteArrayOf(1, 2, 3)),
+            AvatarSource.None,
+        ).map { avatar -> profile(avatar = avatar) }
+
+        // When
+        val urls = profiles.map { profile -> mapPhoto(Loadable.Loaded(profile)).photoUrl }
+
+        // Then
+        assertEquals(listOf("https://example.com/ana.jpg", "data:image/jpeg;base64,AQID", null), urls)
+    }
+
+    @Test
+    fun `GIVEN people with a name and a blank one and none WHEN mapping the photo THEN only one has it`() {
+        // Given
+        val profiles = listOf("Ana", "  ", null).map { name -> profile(displayName = name) }
+
+        // When
+        val names = profiles.map { profile -> mapPhoto(Loadable.Loaded(profile)).name }
+
+        // Then
+        assertEquals(listOf("Ana", null, null), names)
     }
 
     @Test
@@ -363,14 +393,16 @@ internal class EditProfileMapperTest {
     )
 
     private fun profile(
+        displayName: String? = "Ana",
+        avatar: AvatarSource = AvatarSource.None,
         hasVisiblePhoto: Boolean = true,
         hasProviderPhoto: Boolean = false,
         isUsingProviderPhoto: Boolean = false,
     ): UserProfile = UserProfile(
         userId = "user-1",
-        displayName = "Ana",
+        displayName = displayName,
         email = "ana@example.com",
-        avatar = AvatarSource.None,
+        avatar = avatar,
         hasVisiblePhoto = hasVisiblePhoto,
         hasProviderPhoto = hasProviderPhoto,
         isUsingProviderPhoto = isUsingProviderPhoto,

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.preferences
 
+import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -10,6 +11,12 @@ internal sealed interface ThemeEvent {
     @SerialName("select")
     data class Select(
         val theme: Theme,
+    ) : ThemeEvent
+
+    @Serializable
+    @SerialName("selectContrast")
+    data class SelectContrast(
+        val contrast: ContrastType,
     ) : ThemeEvent
 
     @Serializable

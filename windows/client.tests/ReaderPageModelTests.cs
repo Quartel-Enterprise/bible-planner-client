@@ -17,7 +17,7 @@ public sealed class ReaderPageModelTests
         ReaderContent.Loaded,
         Chapters: [Chapter(2)],
         MissingChapter: null,
-        new ReaderSettingsState(20, ReaderFont.LORA, IsVerticalReadingEnabled: false, IsNoteIconEnabled: true),
+        new ReaderSettingsState(20, ReaderFont.LORA, IsVerticalReadingEnabled: false, IsNoteIconEnabled: true, Ruler: null),
         IsLoadingPreviousChapter: false,
         IsLoadingNextChapter: false,
         IsOpeningStudy: false,

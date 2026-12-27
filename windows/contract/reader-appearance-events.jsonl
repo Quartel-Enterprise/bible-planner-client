@@ -4,3 +4,4 @@
 {"type":"setVerticalReading","isEnabled":true}
 {"type":"dismiss"}
 {"type":"setNoteIcon","isEnabled":true}
+{"type":"setRuler","isEnabled":true}

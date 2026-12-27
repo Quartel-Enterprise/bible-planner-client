@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import com.quare.bibleplanner.core.books.presentation.model.getBookGroupTitles
 import com.quare.bibleplanner.core.books.presentation.model.getBookTestamentTitles
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetContrastTypeFlow
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetThemeOptionFlow
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
@@ -25,6 +26,7 @@ internal fun createAppScreen(
     val applyLocale = koin.get<ApplyLocale>()
     val observeAppState = ObserveAppState(
         themes = koin.get<GetThemeOptionFlow>()(),
+        contrasts = koin.get<GetContrastTypeFlow>()(),
         // Why: applied before the app hears of it, so the strings its screens then read come in the new language.
         languages = koin.get<GetAppLanguageFlow>()().onEach(applyLocale::invoke),
         getBookNames = ::getBookNames,

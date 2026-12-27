@@ -157,6 +157,20 @@ The text goes along with the voice while its verse is in view. A scroll that lea
 An automated run (`BIBLE_PLANNER_TEST_AREA`) is muted and leaves the media controls alone. It still spends the account's free
 chapter: to look at the screens, put a made-up session in place of the bridge's.
 
+### The reading ruler
+
+`ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,
+which goes with the mouse, or by a handle that the arrow keys move too. The shades take no click, so a dimmed verse can
+still be selected. `RulerBand`, in the client, is where the band is, never past the text nor under its own buttons. It is
+turned on in the reader's appearance menu and off there or from its buttons; the lines are the shared code's to count.
+
+### The contrast
+
+`ContrastColors` gives the app's medium and high contrast by changing the color of a few brushes, which every control
+drawn with them then takes at once. Windows locks its own, so App.xaml has them again in a dictionary after Windows'. What
+the inside of Windows' controls names by itself, such as a button's text, keeps Windows' colors. Windows' contrast themes
+come first: they never read these brushes.
+
 ### The episodes
 
 The Episodes tab, a series' page (`EpisodesPage`, `SeriesPage`) and the card of a book's series on its page
@@ -235,10 +249,8 @@ The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `
 `-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. The episode
 player has no theater mode, no small video over the other pages and no way to change its keys, and there is no list of
 every download. The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
-reader has no reading ruler, and its study and its player open over the text, never beside it. While the voice reads a chapter's
+reader's study and its player open over the text, never beside it. While the voice reads a chapter's
 title or a verse's heading, no word is marked. What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here, and its photo doesn't open enlarged. A note written by hand only shows
-its text. The app follows the theme but not the app's medium and high contrast settings, which the theme dialog leaves
-out; Windows' own contrast themes work.
+profile has only the rows whose screens are here. A note written by hand only shows its text.

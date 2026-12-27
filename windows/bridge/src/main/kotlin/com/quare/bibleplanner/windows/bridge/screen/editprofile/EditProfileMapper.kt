@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.editprofile
 
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
 import com.quare.bibleplanner.feature.editprofile.presentation.model.CropPhotoUiAction
 import com.quare.bibleplanner.feature.editprofile.presentation.model.CropPhotoUiEvent
 import com.quare.bibleplanner.feature.editprofile.presentation.model.CropPhotoUiState
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.feature.editprofile.presentation.model.ImageResult
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiAction
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiEvent
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiState
+import com.quare.bibleplanner.windows.bridge.screen.profile.toPhotoUrl
 import io.github.vinceglb.filekit.PlatformFile
 import software.quare.loadable.Loadable
 import software.quare.loadable.valueOrNull
@@ -41,6 +43,8 @@ internal class EditProfileMapper {
     fun mapPhoto(state: ProfilePhotoUiState): PhotoSourceState {
         val profile: UserProfile? = state.profile.valueOrNull()
         return PhotoSourceState(
+            name = profile?.displayNameOrNull,
+            photoUrl = profile?.avatar?.toPhotoUrl(),
             canUseProvider = profile != null && profile.hasProviderPhoto && !profile.isUsingProviderPhoto,
             canRemove = profile?.hasVisiblePhoto == true,
         )

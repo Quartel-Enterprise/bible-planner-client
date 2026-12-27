@@ -24,6 +24,7 @@ internal class AppearanceEventTest {
                 AppearanceEvent.SetVerticalReading(isEnabled = true),
                 AppearanceEvent.Dismiss,
                 AppearanceEvent.SetNoteIcon(isEnabled = true),
+                AppearanceEvent.SetRuler(isEnabled = true),
             ),
             events,
         )

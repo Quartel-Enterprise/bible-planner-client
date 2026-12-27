@@ -18,3 +18,4 @@
 {"type":"logout"}
 {"type":"openAccount"}
 {"type":"edit"}
+{"type":"openPhoto"}

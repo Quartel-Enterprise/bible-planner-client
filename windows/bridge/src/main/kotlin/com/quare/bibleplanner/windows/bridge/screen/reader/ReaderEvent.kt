@@ -114,6 +114,17 @@ internal sealed interface ReaderEvent {
         val end: WordPosition,
     ) : ReaderEvent
 
+    // Why: one line less or more, so two clicks close together both count.
+    @Serializable
+    @SerialName("stepRuler")
+    data class StepRuler(
+        val delta: Int,
+    ) : ReaderEvent
+
+    @Serializable
+    @SerialName("dismissRuler")
+    data object DismissRuler : ReaderEvent
+
     @Serializable
     @SerialName("openStudy")
     data class OpenStudy(
