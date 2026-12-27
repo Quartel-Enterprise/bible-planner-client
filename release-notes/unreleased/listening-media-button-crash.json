@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On Android 11 and earlier, pressing play on your headphones with no chapter open to listen to no longer closes the app.",
+        "pt": "No Android 11 e anteriores, apertar o play do fone sem nenhum capítulo para ouvir não fecha mais o app.",
+        "es": "En Android 11 y versiones anteriores, presionar reproducir en los audífonos sin ningún capítulo para escuchar ya no cierra la app."
+      }
+    }
+  ]
+}

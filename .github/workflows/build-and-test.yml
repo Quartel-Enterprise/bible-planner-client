@@ -230,6 +230,10 @@ jobs:
       - name: Run the Android app's unit tests
         run: ./gradlew :androidApp:testDebugUnitTest
 
+      # The listening service, started under Robolectric as the headset's keys start it: jvmTest can't reach androidMain.
+      - name: Run the listening service's tests
+        run: ./gradlew :core:chapter_listening:testAndroidHostTest --tests '*ChapterListeningServiceTest'
+
       # The Wear OS app (docs/architecture/wear-app.md), with R8 for the same reason. Its release build also fails when
       # the ads, the store billing or a phone screen reach it. A step of its own, after the phone's R8: two at once
       # don't fit the runner's memory.

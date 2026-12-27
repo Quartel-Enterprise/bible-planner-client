@@ -4,6 +4,10 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
@@ -12,6 +16,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import co.touchlab.kermit.Logger
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.R
@@ -72,6 +77,26 @@ internal class ChapterListeningService :
         player.addListener(buttonsListener)
     }
 
+    /*
+     * Why: up to Android 11 the system keeps this service as the receiver of the headset's keys even after the process
+     * dies, and a key starts it with startForegroundService. Media3 only moves it to the foreground once something
+     * plays, so with nothing to play Android would crash the app for the missing startForeground.
+     */
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        val hasNothingToPlay = player.playbackState == Player.STATE_IDLE
+        if (intent?.action != Intent.ACTION_MEDIA_BUTTON || !hasNothingToPlay) {
+            return super.onStartCommand(intent, flags, startId)
+        }
+        passThroughForeground()
+        // Why: a key sends its press and its release; stopping before the last start arrives would crash the same way.
+        stopSelf(startId)
+        return START_NOT_STICKY
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onConnect(
@@ -113,6 +138,25 @@ internal class ChapterListeningService :
         mediaSession?.release()
         mediaSession = null
         super.onDestroy()
+    }
+
+    private fun passThroughForeground() {
+        val channel = NotificationChannelCompat
+            .Builder(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+            .setName(getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID))
+            .build()
+        NotificationManagerCompat.from(this).createNotificationChannel(channel)
+        val notification = NotificationCompat
+            .Builder(this, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_listening_notification)
+            .build()
+        try {
+            startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, notification)
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (exception: IllegalStateException) {
+            // Why: the service is exported, so another app may start it when Android 12+ allows no foreground.
+            Logger.w(exception) { "Could not move the idle listening service to the foreground" }
+        }
     }
 
     private fun createButtons(): List<CommandButton> {
