@@ -16,13 +16,13 @@ internal static class PhotoFile
     private static readonly TimeSpan KeptTime = TimeSpan.FromDays(1);
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "BiblePlanner", "photos");
 
-    // The last one made, which is the only one that can still be needed.
-    private static string? _prepared;
-
     // The kinds the picker offers.
     private static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
 
-    /// <summary>Null when none was picked. Throws for a file that isn't a photo Windows can read.</summary>
+    /// <summary>
+    /// Null when none was picked, or a file that whoever asked for it deletes. Throws for one that isn't a photo Windows can
+    /// read.
+    /// </summary>
     public static async Task<string?> PickAsync(nint window)
     {
         var picker = new FileOpenPicker(Win32Interop.GetWindowIdFromWindow(window))
@@ -61,21 +61,14 @@ internal static class PhotoFile
         }
         var path = Path.Combine(Folder, $"{Guid.NewGuid():N}.jpg");
         await using var file = File.Create(path);
-        DeletePrepared();
-        _prepared = path;
         await stream.GetInputStreamAt(0).AsStreamForRead().CopyToAsync(file);
         return path;
     }
 
-    /// <summary>Deletes the last photo this made, once nothing shows it.</summary>
-    public static void DeletePrepared()
+    /// <summary>Deletes a photo this made, once nothing shows it, and never another file.</summary>
+    public static void Delete(string path)
     {
-        if (_prepared is { } prepared) Delete(prepared);
-        _prepared = null;
-    }
-
-    private static void Delete(string path)
-    {
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase)) return;
         try
         {
             File.Delete(path);

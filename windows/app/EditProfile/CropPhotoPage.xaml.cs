@@ -73,7 +73,7 @@ public sealed partial class CropPhotoPage : UserControl, IRoutePage
         _zooming.Stop();
         // Or the file couldn't be deleted.
         Photo.Source = null;
-        PhotoFile.DeletePrepared();
+        if (_state is { } state) PhotoFile.Delete(state.Path);
     }
 
     public Task GoBackAsync() => _leave.LeaveAsync();

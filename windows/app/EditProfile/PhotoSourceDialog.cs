@@ -17,6 +17,7 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     private readonly Func<object, Task> _send;
     private readonly AppStrings _strings;
     private readonly nint _window;
+    private string? _pickedPath;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
     private readonly Button _provider;
     private readonly Button _remove;
@@ -58,7 +59,8 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     /// <summary>A photo the shared code refused, which leaves the dialog open for another one.</summary>
     public void ShowError(EditProfileMessage message)
     {
-        PhotoFile.DeletePrepared();
+        if (_pickedPath is { } refused) PhotoFile.Delete(refused);
+        _pickedPath = null;
         _error.Message = PhotoAction.TextOf(message, _strings);
         _error.IsOpen = true;
         SetEnabled(true);
@@ -85,7 +87,8 @@ public sealed partial class PhotoSourceDialog : RouteDialog
             if (await PhotoFile.PickAsync(_window) is { } photo)
             {
                 // Closed meanwhile, with no one left to frame it. The crop page deletes the others.
-                if (IsDismissed) PhotoFile.DeletePrepared();
+                _pickedPath = photo;
+                if (IsDismissed) PhotoFile.Delete(photo);
                 else await _send(PhotoSourceEvents.Pick(photo));
                 return;
             }

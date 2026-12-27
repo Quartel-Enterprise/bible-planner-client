@@ -30,6 +30,8 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private readonly LeaveOnce _leave;
     private AppStrings _strings;
     private ShareImageState? _state;
+    // Kept until the page leaves, since a new one that fails leaves the card with the one before it.
+    private readonly List<string> _picked = [];
     private bool _isBusy;
     private readonly Echoed<PickedColor> _color = new(default);
     private string? _photoPath;
@@ -99,7 +101,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     public void Leave()
     {
         _isLeft = true;
-        PhotoFile.DeletePrepared();
+        foreach (var photo in _picked) PhotoFile.Delete(photo);
     }
 
     public Task GoBackAsync() => _leave.LeaveAsync();
@@ -136,21 +138,40 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         Card.ShowPhoto(photo);
         ImageCard.ShowPhoto(photo);
         if (path is null || photo is not null) return true;
-        await _send(ShareImageEvents.FailPhoto);
+        try
+        {
+            await _send(ShareImageEvents.FailPhoto);
+        }
+        catch (Exception exception)
+        {
+            // Or every later share would fail with it, whatever the card had by then.
+            AppLog.Write($"The card keeps a photo it can't show: {exception.Message}");
+        }
         return false;
+    }
+
+    // Windows opens one window at a time, so what opens another one waits for it.
+    private void SetBusy(bool isBusy)
+    {
+        _isBusy = isBusy;
+        PhotoButton.IsEnabled = !isBusy;
     }
 
     private async Task PickPhotoAsync()
     {
-        // One at a time, as with sharing and saving.
         if (_isBusy) return;
-        _isBusy = true;
+        SetBusy(true);
         try
         {
             if (await PhotoFile.PickAsync(_window) is not { } photo) return;
             // Left meanwhile, with no card left to show it.
-            if (_isLeft) PhotoFile.DeletePrepared();
-            else await _send(ShareImageEvents.PickPhoto(photo));
+            if (_isLeft)
+            {
+                PhotoFile.Delete(photo);
+                return;
+            }
+            _picked.Add(photo);
+            await _send(ShareImageEvents.PickPhoto(photo));
         }
         catch (Exception exception)
         {
@@ -159,7 +180,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         }
         finally
         {
-            _isBusy = false;
+            SetBusy(false);
         }
     }
 
@@ -328,7 +349,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private async Task RunAsync(Func<ShareImageState, byte[], Task> use)
     {
         if (_isBusy) return;
-        _isBusy = true;
+        SetBusy(true);
         try
         {
             // The state after it, since the card may have changed meanwhile. One that failed has said so already.
@@ -345,7 +366,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         }
         finally
         {
-            _isBusy = false;
+            SetBusy(false);
         }
     }
 }
