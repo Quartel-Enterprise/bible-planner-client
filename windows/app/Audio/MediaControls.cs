@@ -24,10 +24,11 @@ internal sealed class MediaControls(Action<MediaButton> onPress)
         // One still loading has no time to show, nor the time of the one before.
         var total = playing.IsLoaded ? TimeSpan.FromMilliseconds(playing.Total) : TimeSpan.Zero;
         var elapsed = TimeSpan.FromMilliseconds(playing.Elapsed);
+        // The time counts at the chosen speed, not the file's, and no seek is taken: the bar only shows it.
         controls.UpdateTimelineProperties(new SystemMediaTransportControlsTimelineProperties
         {
             EndTime = total,
-            MaxSeekTime = total,
+            MaxSeekTime = TimeSpan.Zero,
             Position = elapsed < total ? elapsed : total,
         });
     }
@@ -44,8 +45,8 @@ internal sealed class MediaControls(Action<MediaButton> onPress)
 
     private void ShowTexts(SystemMediaTransportControlsDisplayUpdater display, AudioCommand playing)
     {
-        // Without what follows the address, a permission that is renewed.
-        var texts = (playing.Title, playing.Subtitle, playing.ArtworkUrl?.Split('?')[0]);
+        // By the picture's key, since its address changes with each renewed permission.
+        var texts = (playing.Title, playing.Subtitle, playing.ArtworkKey);
         if (texts == _shown) return;
         _shown = texts;
         display.Type = MediaPlaybackType.Music;

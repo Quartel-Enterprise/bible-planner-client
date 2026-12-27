@@ -40,6 +40,7 @@ internal class AudioCommandTest {
                 title = "Genesis 1",
                 subtitle = "NVI",
                 artworkUrl = "https://example.com/cover.webp",
+                artworkKey = "cover",
                 canSkip = true,
                 elapsed = 5000,
                 total = 60000,

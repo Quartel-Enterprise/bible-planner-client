@@ -921,6 +921,7 @@ public sealed class ContractTests
                     Title: "Genesis 1",
                     Subtitle: "NVI",
                     ArtworkUrl: "https://example.com/cover.webp",
+                    ArtworkKey: "cover",
                     CanSkip: true,
                     Elapsed: 5000,
                     Total: 60000,

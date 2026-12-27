@@ -29,6 +29,7 @@ internal class WindowsMediaSession(
                 title = nowPlaying.chapterTitle,
                 subtitle = nowPlaying.subtitle,
                 artworkUrl = nowPlaying.artwork?.url,
+                artworkKey = nowPlaying.artwork?.cacheKey,
                 canSkip = nowPlaying.navigation is NowPlayingNavigationModel.Skip,
                 elapsed = nowPlaying.time.elapsed.inWholeMilliseconds,
                 total = nowPlaying.time.total.inWholeMilliseconds,

@@ -4,5 +4,5 @@
 {"type":"setSpeed","take":10,"speed":1.5}
 {"type":"pause","take":11}
 {"type":"release"}
-{"type":"show","title":"Genesis 1","subtitle":"NVI","artworkUrl":"https://example.com/cover.webp","canSkip":true,"elapsed":5000,"total":60000,"isLoaded":true,"isPlaying":false}
+{"type":"show","title":"Genesis 1","subtitle":"NVI","artworkUrl":"https://example.com/cover.webp","artworkKey":"cover","canSkip":true,"elapsed":5000,"total":60000,"isLoaded":true,"isPlaying":false}
 {"type":"hide"}

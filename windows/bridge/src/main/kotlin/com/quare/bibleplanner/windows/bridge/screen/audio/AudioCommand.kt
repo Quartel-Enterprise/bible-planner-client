@@ -45,13 +45,17 @@ internal sealed interface AudioCommand {
     @SerialName("release")
     data object Release : AudioCommand
 
-    // Why: for Windows' own media controls. canSkip is true for an episode, whose buttons go back and forth in time.
+    /*
+     * Why: for Windows' own media controls. canSkip is true for an episode, whose buttons go back and forth in time.
+     * artworkKey names the picture, whose address changes with each renewed grant.
+     */
     @Serializable
     @SerialName("show")
     data class Show(
         val title: String,
         val subtitle: String,
         val artworkUrl: String?,
+        val artworkKey: String?,
         val canSkip: Boolean,
         val elapsed: Long,
         val total: Long,

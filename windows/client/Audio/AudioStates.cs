@@ -4,6 +4,7 @@ namespace BiblePlanner.Client.Audio;
 /// <param name="Take">Counts every start, seek, pause and speed; what is reported repeats it.</param>
 /// <param name="File">What play plays, when it is on this PC.</param>
 /// <param name="Url">What play plays, when it streams.</param>
+/// <param name="ArtworkKey">Names the picture of show, whose address changes with each renewed permission.</param>
 /// <param name="CanSkip">Whether show is of an episode, whose buttons go back and forth in time.</param>
 public sealed record AudioCommand(
     string Type,
@@ -16,6 +17,7 @@ public sealed record AudioCommand(
     string Title = "",
     string Subtitle = "",
     string? ArtworkUrl = null,
+    string? ArtworkKey = null,
     bool CanSkip = false,
     long Elapsed = 0,
     long Total = 0,
