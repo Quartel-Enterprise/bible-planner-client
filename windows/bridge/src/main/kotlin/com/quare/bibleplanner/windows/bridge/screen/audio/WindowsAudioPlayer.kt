@@ -29,6 +29,7 @@ internal class WindowsAudioPlayer(
 
     // Why: reports stop when the app hangs, and a voice nobody hears must not go on.
     private val longestSilence: Duration = 1.seconds
+    private var hasSource = false
     private var take = 0
     private var speed = 1f
     private var reportedPosition = Duration.ZERO
@@ -47,6 +48,7 @@ internal class WindowsAudioPlayer(
         playbackId: Int,
     ) {
         this.speed = speed
+        hasSource = true
         stand(position)
         queue.send(
             AudioCommand.Play(
@@ -61,6 +63,7 @@ internal class WindowsAudioPlayer(
     }
 
     override fun seekTo(position: Duration) {
+        if (!hasSource) return
         stand(position)
         queue.send(
             AudioCommand.Seek(
@@ -88,6 +91,7 @@ internal class WindowsAudioPlayer(
     }
 
     override fun release() {
+        hasSource = false
         stand(Duration.ZERO)
         queue.send(AudioCommand.Release)
     }

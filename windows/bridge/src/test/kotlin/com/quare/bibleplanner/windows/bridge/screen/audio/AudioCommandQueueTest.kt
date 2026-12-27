@@ -16,7 +16,7 @@ internal class AudioCommandQueueTest {
     @Test
     fun `GIVEN commands sent before anyone listens WHEN listening THEN gets them all in order`() = runTest {
         // Given
-        val sent = List(100) { index -> AudioCommand.Pause(take = index) }
+        val sent = List(64) { index -> AudioCommand.Pause(take = index) }
         sent.forEach(queue::send)
 
         // When
@@ -24,6 +24,19 @@ internal class AudioCommandQueueTest {
 
         // Then
         assertEquals<List<AudioCommand>>(sent, received)
+    }
+
+    @Test
+    fun `GIVEN a thousand commands nobody took WHEN listening THEN only the last ones waited`() = runTest {
+        // Given
+        val sent = List(1000) { index -> AudioCommand.Pause(take = index) }
+        sent.forEach(queue::send)
+
+        // When
+        val received = queue.commands.take(64).toList()
+
+        // Then
+        assertEquals<List<AudioCommand>>(sent.takeLast(64), received)
     }
 
     @Test

@@ -17,6 +17,7 @@ internal sealed class WindowsAudio
     private static readonly TimeSpan NearPlace = TimeSpan.FromMilliseconds(500);
     // In milliseconds. One that never says it ended must not hold the position for good.
     private const long LongestSeek = 3000;
+    private const long NextSeekWait = 300;
 
     private readonly Func<object, Task> _send;
     private readonly DispatcherQueue _queue;
@@ -26,6 +27,7 @@ internal sealed class WindowsAudio
     // Made on the first sound, so opening the app never waits for it.
     private MediaPlayer? _player;
     private string? _source;
+    private bool _isFile;
     private bool _isOpened;
     private bool _isWanted;
     private int _playbackId;
@@ -46,6 +48,20 @@ internal sealed class WindowsAudio
     }
 
     public void Handle(AudioCommand command)
+    {
+        try
+        {
+            Run(command);
+        }
+        catch (Exception exception)
+        {
+            // One sound that doesn't play is told as such, and never stops the app.
+            AppLog.Write($"The audio didn't {command.Type}: {exception}");
+            if (command.Type is not (AudioCommand.Show or AudioCommand.Hide) && _source is not null) Fail(isFileUnreadable: false);
+        }
+    }
+
+    private void Run(AudioCommand command)
     {
         switch (command.Type)
         {
@@ -68,6 +84,8 @@ internal sealed class WindowsAudio
                 _isWanted = false;
                 _player?.Pause();
                 _reports.Stop();
+                // Where it really stopped, which is where it goes on from.
+                Report();
                 break;
             case AudioCommand.Release:
                 Release();
@@ -104,16 +122,22 @@ internal sealed class WindowsAudio
             Fail(isFileUnreadable: true);
             return;
         }
-        if (!Uri.TryCreate(source, UriKind.Absolute, out var address))
+        Uri? address = null;
+        if (command.File is null && !Uri.TryCreate(source, UriKind.Absolute, out address))
         {
             Fail(isFileUnreadable: false);
             return;
         }
         _target = position;
         if (source == _source) return;
-        (_source, _isOpened) = (source, false);
-        Load(MediaSource.CreateFromUri(address));
+        (_source, _isFile, _isOpened) = (source, command.File is not null, false);
+        Load(address is null ? OpenFile(source!) : MediaSource.CreateFromUri(address));
     }
+
+    // Opened here, since a path read as an address breaks on a percent sign. Whoever drops the file from the cache still can.
+    private static MediaSource OpenFile(string path) => MediaSource.CreateFromStream(
+        new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete).AsRandomAccessStream(),
+        Path.GetExtension(path).Equals(".mp3", StringComparison.OrdinalIgnoreCase) ? "audio/mpeg" : "audio/mp4");
 
     // Without the one before, or its file stays in use and the cache couldn't drop it.
     private void Load(MediaSource? source)
@@ -170,6 +194,8 @@ internal sealed class WindowsAudio
         if (_target is not { } target || _player is not { } player) return;
         var isThere = (player.PlaybackSession.Position - target).Duration() < NearPlace;
         if (isThere || Environment.TickCount64 - _soughtAt > LongestSeek) _target = null;
+        // Of the one before, or of this one and not where it was asked to go: the next one, if any, comes shortly.
+        else _soughtAt = Math.Min(_soughtAt, Environment.TickCount64 - LongestSeek + NextSeekWait);
     }
 
     // While a seek is on its way the player still says where it was.
@@ -223,8 +249,9 @@ internal sealed class WindowsAudio
         player.MediaFailed += (sender, args) => On(sender.Source, () =>
         {
             AppLog.Write($"The audio didn't play: {args.Error} {args.ExtendedErrorCode?.HResult:X8}");
-            var isBroken = args.Error is MediaPlayerError.DecodingError or MediaPlayerError.SourceNotSupported;
-            Fail(isBroken && new Uri(_source!).IsFile);
+            // A cut file fails in more than one way, and downloading it again is what may solve any of them.
+            var isBroken = args.Error is not (MediaPlayerError.NetworkError or MediaPlayerError.Aborted);
+            Fail(isBroken && _isFile);
         });
         player.PlaybackSession.SeekCompleted += (_, _) => On(player.Source, () =>
         {

@@ -366,6 +366,20 @@ internal class WindowsAudioPlayerTest {
     }
 
     @Test
+    fun `GIVEN a released player WHEN seeking THEN asks for nothing and stays at zero`() = runTest {
+        // Given
+        prepareScenario()
+        play()
+        player.release()
+
+        // When
+        player.seekTo(30.seconds)
+
+        // Then
+        assertEquals(AudioCommand.Release to Duration.ZERO, commands.last() to player.position)
+    }
+
+    @Test
     fun `GIVEN a released player WHEN a late report arrives THEN stays at zero`() = runTest {
         // Given
         prepareScenario()
