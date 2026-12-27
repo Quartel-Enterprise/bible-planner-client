@@ -38,10 +38,10 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
         planned.update { state -> state?.copy(unreadDates = dates.sorted()) }
     }
 
-    private fun mapReminder(planned: PlannedReadingReminderModel): PlannedReminderState {
-        val reminder = planned.reminder
+    private fun mapReminder(plannedReminder: PlannedReadingReminderModel): PlannedReminderState {
+        val reminder = plannedReminder.reminder
         return PlannedReminderState(
-            date = planned.date,
+            date = plannedReminder.date,
             plan = reminder.location.readingPlanType,
             weekNumber = reminder.location.weekNumber,
             dayNumber = reminder.location.dayNumber,

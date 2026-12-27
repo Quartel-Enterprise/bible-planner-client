@@ -1,23 +1,30 @@
 package com.quare.bibleplanner.windows.bridge.screen.reminder
 
 import com.quare.bibleplanner.core.provider.platform.notification.NotificationPermissionStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class WindowsNotificationPermissionTest {
     private lateinit var permission: WindowsNotificationPermission
 
     @Test
-    fun `GIVEN an app that said nothing yet WHEN getting the status THEN it is granted`() = runTest {
+    fun `GIVEN an app that said nothing yet WHEN getting the status THEN waits for its answer`() = runTest {
         // Given
         prepareScenario(answers = emptyList())
+        val status = async { permission() }
+        runCurrent()
+        val isWaiting = status.isActive
 
         // When
-        val status = permission()
+        permission.setAllowed(false)
 
         // Then
-        assertEquals(NotificationPermissionStatus.GRANTED, status)
+        assertEquals(true to NotificationPermissionStatus.BLOCKED, isWaiting to status.await())
     }
 
     @Test

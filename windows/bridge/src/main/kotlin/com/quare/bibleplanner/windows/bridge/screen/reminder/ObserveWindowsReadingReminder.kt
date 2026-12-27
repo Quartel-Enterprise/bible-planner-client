@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveReading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 
 /*
  * Why: the other platforms ask for the permission again when the app comes back to the foreground. Here the window
@@ -17,6 +18,6 @@ internal class ObserveWindowsReadingReminder(
 ) : ObserveActiveReadingReminder {
     override fun invoke(): Flow<ReadingReminderSettingsModel> = combine(
         observeReadingReminderSettings(),
-        permission.status,
+        permission.status.filterNotNull(),
     ) { settings, status -> settings.copy(isEnabled = settings.isReminding(status)) }.distinctUntilChanged()
 }

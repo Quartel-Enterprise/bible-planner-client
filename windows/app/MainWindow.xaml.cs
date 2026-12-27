@@ -486,13 +486,13 @@ public sealed partial class MainWindow : Window
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_isClosing || _bridge is not { } bridge) return;
+        if (_isClosing || (_bridge is null && _notifications is null)) return;
         _isClosing = true;
         // The window goes at once, and the app after it, once the shared code saved what was on screen.
         args.Cancel = true;
         sender.Hide();
-        await bridge.DisposeAsync();
-        // Or a plan cut halfway would leave days without their reminder.
+        if (_bridge is { } bridge) await bridge.DisposeAsync();
+        // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
         if (!_isWantedAgain)
         {

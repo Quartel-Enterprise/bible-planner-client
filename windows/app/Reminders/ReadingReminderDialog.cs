@@ -9,7 +9,8 @@ namespace BiblePlanner.App.Reminders;
 /// <summary>Whether the app reminds of the day's reading, and at what time.</summary>
 public sealed partial class ReadingReminderDialog : RouteDialog
 {
-    private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(1);
+    // Longer than a slow disk takes to save it, or the switch would go back and forth.
+    private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(4);
 
     private readonly Func<object, Task> _send;
     private readonly ToggleSwitch _switch;

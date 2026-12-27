@@ -14,6 +14,7 @@ import com.quare.bibleplanner.windows.bridge.screen.reminder.ReminderMapper
 import com.quare.bibleplanner.windows.bridge.screen.reminder.RemindersEvent
 import com.quare.bibleplanner.windows.bridge.screen.reminder.RemindersState
 import com.quare.bibleplanner.windows.bridge.screen.reminder.WindowsReadingNotifications
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.mapNotNull
@@ -43,7 +44,8 @@ internal fun createRemindersScreen(
         watchActions = {},
         handleEvent = { payload ->
             val event = json.decodeFromJsonElement(RemindersEvent.serializer(), payload)
-            scope.launch { handleRemindersEvent(event) }
+            // Why: undispatched, so the dialog's next event already finds the permission this one tells.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { handleRemindersEvent(event) }
         },
         clear = scope::cancel,
     )

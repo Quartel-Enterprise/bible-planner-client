@@ -22,14 +22,19 @@ internal sealed class ReminderNotifications
     // shared code, which only adds the unread dates, has nothing new to plan.
     private IReadOnlyList<ReminderNotification>? _planned;
 
+    // Registering the app takes a while, so it starts before anyone asks, away from the window's thread.
+    public ReminderNotifications() => Task.Run(() => _notifier.Value);
+
     /// <summary>Whether Windows shows this app's notifications.</summary>
     public bool IsAllowed
     {
         get
         {
+            // Nothing could be planned, so a reminder shown as on would never come.
+            if (_notifier.Value is not { } notifier) return false;
             try
             {
-                return _notifier.Value?.Setting is not (NotificationSetting.DisabledForApplication or NotificationSetting.DisabledForUser
+                return notifier.Setting is not (NotificationSetting.DisabledForApplication or NotificationSetting.DisabledForUser
                     or NotificationSetting.DisabledByGroupPolicy);
             }
             catch (COMException)

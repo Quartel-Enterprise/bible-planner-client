@@ -22,7 +22,7 @@ internal class ObserveWindowsReadingReminderTest {
             ),
         ),
     )
-    private val permission = WindowsNotificationPermission()
+    private val permission = WindowsNotificationPermission().apply { setAllowed(true) }
     private val observeReminder = ObserveWindowsReadingReminder(
         observeReadingReminderSettings = { settings },
         permission = permission,
