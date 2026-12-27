@@ -49,6 +49,7 @@ public enum RouteKind
     Support,
     Watch,
     MobileApp,
+    ReadingReminder,
 }
 
 public static class NavigationEvents

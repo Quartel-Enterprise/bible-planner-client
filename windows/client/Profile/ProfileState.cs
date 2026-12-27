@@ -33,9 +33,12 @@ public sealed record ProfileState(
     double? DownloadProgress,
     DateOnly? StartDate,
     DateOnly Today,
+    ReminderSummaryState? ReadingReminder,
     StudySuggestionSummary? StudySuggestion,
     bool HasInstagram,
     string AppVersion);
+
+public sealed record ReminderSummaryState(bool IsOn, TimeOnly Time);
 
 /// <summary>How the app suggests the study of a day that was just read.</summary>
 public enum StudySuggestionSummary
@@ -54,6 +57,7 @@ public enum ProfileItem
     BibleVersion,
     StartDate,
     StudySuggestion,
+    ReadingReminder,
     DeleteProgress,
     DeleteAccount,
     Instagram,

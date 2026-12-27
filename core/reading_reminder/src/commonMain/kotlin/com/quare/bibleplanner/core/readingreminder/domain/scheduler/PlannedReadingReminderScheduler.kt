@@ -29,7 +29,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /*
- * Why: the reminder on a platform that shows a notification at its hour without waking the app (iOS), so the rule
+ * Why: the reminder on a platform that shows a notification at its hour without waking the app (iOS, Windows), so the rule
  * can't be asked then. The days still unread are planned ahead instead, one notification each, and planned again
  * whenever what they were made from changes: the read marks, the plan, its start date, the settings or the language.
  * On this phone those only change while the app runs, or in the button of the notification, which plans again by

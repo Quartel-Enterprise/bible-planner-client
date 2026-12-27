@@ -1,0 +1,53 @@
+package com.quare.bibleplanner.windows.bridge.screen.reminder
+
+import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.windows.bridge.screen.readingplan.toState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/*
+ * Why: the app plans them with Windows, which shows them with the app closed. Here is only what they have to be, null
+ * until the scheduler says it, so the app never drops the ones there are before. It writes the texts itself, in the
+ * language it shows.
+ */
+internal class WindowsReadingNotifications : PlannedReadingNotifications {
+    private val planned = MutableStateFlow<RemindersState?>(null)
+
+    val state: Flow<RemindersState> = planned.filterNotNull()
+
+    override suspend fun replacePlanned(
+        reminders: List<PlannedReadingReminderModel>,
+        time: LocalTime,
+        language: Language,
+    ) {
+        planned.value = RemindersState(
+            time = time,
+            planned = reminders.map(::mapReminder),
+            unreadDates = null,
+        )
+    }
+
+    override suspend fun dismissShownExcept(dates: Set<LocalDate>) {
+        planned.update { state -> state?.copy(unreadDates = dates.sorted()) }
+    }
+
+    private fun mapReminder(plannedReminder: PlannedReadingReminderModel): PlannedReminderState {
+        val reminder = plannedReminder.reminder
+        return PlannedReminderState(
+            date = plannedReminder.date,
+            plan = reminder.location.readingPlanType,
+            weekNumber = reminder.location.weekNumber,
+            dayNumber = reminder.location.dayNumber,
+            passages = reminder.passages.map(PassageModel::toState),
+            dayIndex = reminder.dayIndex,
+            dayCount = reminder.totalDays,
+        )
+    }
+}

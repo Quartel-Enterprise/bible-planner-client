@@ -18,6 +18,7 @@ using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReadingPlan;
 using BiblePlanner.Client.ReleaseNotes;
+using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.Search;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
@@ -872,6 +873,35 @@ public sealed class ContractTests
             HelpEvents.OpenStore(MobileStore.PLAY_STORE),
             HelpEvents.OpenStore(MobileStore.APP_STORE),
             HelpEvents.Cancel);
+    }
+
+    [Fact]
+    public void Reads_the_reminders_the_bridge_writes()
+    {
+        var reminders = Read<RemindersState>("reminders-state.json");
+
+        Assert.Equal(new TimeOnly(8, 30), reminders.Time);
+        Assert.Equal([new DateOnly(2026, 12, 26), new DateOnly(2026, 12, 27)], reminders.UnreadDates!);
+        var planned = Assert.Single(reminders.Planned);
+        Assert.Equal((new DateOnly(2026, 12, 27), ReadingPlanType.BOOKS), (planned.Date, planned.Plan));
+        Assert.Equal((1, 3, 3, 364), (planned.WeekNumber, planned.DayNumber, planned.DayIndex, planned.DayCount));
+        Assert.Equal([new PassageState("GEN", "7-9")], planned.Passages);
+        AssertWrites(
+            "reminders-events.jsonl",
+            ReminderEvents.SetAllowed(true),
+            ReminderEvents.OpenDay(new ReminderLink(ReadingPlanType.BOOKS, 1, 3)));
+
+        Assert.Equal(new ReadingReminderState(true, new TimeOnly(8, 30), false), Read<ReadingReminderState>("reading-reminder-state.json"));
+        Assert.Equal(
+            [new ReadingReminderAction(ReadingReminderAction.OpenSettings)],
+            ReadLines<ReadingReminderAction>("reading-reminder-actions.jsonl"));
+        AssertWrites(
+            "reading-reminder-events.jsonl",
+            ReminderEvents.SetOn(true),
+            ReminderEvents.SetTime(new TimeOnly(21, 5)),
+            ReminderEvents.OpenSettings,
+            ReminderEvents.Resume,
+            ReminderEvents.Dismiss);
     }
 
     [Fact]

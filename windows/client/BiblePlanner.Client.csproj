@@ -119,6 +119,13 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/listening_player/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>listening_player/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <!-- The words of the notifications. -->
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/../../androidApp/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>androidApp/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/reading_reminder/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>reading_reminder/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/release_notes/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>release_notes/%(Folder)</LogicalName>
     </EmbeddedResource>

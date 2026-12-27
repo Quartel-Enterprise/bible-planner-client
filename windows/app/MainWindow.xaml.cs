@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Profile;
+using BiblePlanner.App.Reminders;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
@@ -10,6 +11,7 @@ using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.ReadingPlan;
+using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.Studies;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -44,6 +46,15 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _profileScreen;
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
+    private Task<BridgeScreen>? _remindersScreen;
+    // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
+    // which would take the place of the person's own: Windows keeps one list for the app.
+    private readonly ReminderNotifications? _notifications;
+    private RemindersState? _reminders;
+    private AppTexts? _texts;
+    // The day to open once there is a process to ask it to.
+    private ReminderLink? _wantedDay;
+    private bool _wasAllowed;
     private Control? _focusedBeforePage;
     private bool _isClosing;
     private bool _isWantedAgain;
@@ -74,6 +85,8 @@ public sealed partial class MainWindow : Window
         AddBackKeys();
         ApplyStrings();
         Root.Loaded += OnLoaded;
+        if (TestArea is null && HasOwnData) _notifications = new ReminderNotifications();
+        Activated += OnActivated;
         AppWindow.Changed += OnWindowChanged;
         AppWindow.Closing += OnClosing;
     }
@@ -82,6 +95,12 @@ public sealed partial class MainWindow : Window
     /// The work area (x,y,width,height in physical pixels) an automated run stays in, from BIBLE_PLANNER_TEST_AREA.
     /// </summary>
     public RectInt32? TestArea { get; } = ReadTestArea();
+
+    // Whether the data is the person's: a development run sets the variable to another folder.
+    private static bool HasOwnData => string.Equals(
+        Environment.GetEnvironmentVariable("APPDATA"),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The app was opened again: brings the window back, once more after one that was closing.</summary>
     public void ShowAgain()
@@ -185,6 +204,7 @@ public sealed partial class MainWindow : Window
                 MiniPlayer.Model.Update,
                 ShowMiniPlayerAction,
                 message => AppLog.Write($"The player's bar didn't open: {message}"));
+            OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
         catch (Exception exception)
@@ -192,6 +212,51 @@ public sealed partial class MainWindow : Window
             AppLog.Write(exception.ToString());
             await ShowStoppedAsync(bridge);
         }
+    }
+
+    /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
+    public void Open(Uri? address)
+    {
+        if (ReminderLink.From(address) is not { } day) return;
+        _wantedDay = day;
+        OpenWantedDay();
+    }
+
+    private void OpenReminders(BridgeClient bridge)
+    {
+        _remindersScreen = bridge.OpenAsync<RemindersState>("reminders", null, state =>
+        {
+            _reminders = state;
+            PlanReminders();
+        }, _ => { }, message => AppLog.Write($"The reminders didn't open: {message}"));
+        _wasAllowed = _notifications?.IsAllowed ?? true;
+        _ = RouteHost.SendAsync(_remindersScreen, ReminderEvents.SetAllowed(_wasAllowed));
+        OpenWantedDay();
+    }
+
+    private void OpenWantedDay()
+    {
+        // One closing has a process that no longer listens; the day opens with the next one.
+        if (_wantedDay is not { } day || _remindersScreen is null || _isClosing) return;
+        _wantedDay = null;
+        _ = RouteHost.SendAsync(_remindersScreen, ReminderEvents.OpenDay(day));
+    }
+
+    // Again in another language, which the ones already planned were not written in.
+    private void PlanReminders()
+    {
+        if (_reminders is not { } reminders || _texts is not { } texts) return;
+        _ = _notifications?.PlanAsync(ReminderNotification.From(reminders, texts, DateTimeOffset.Now), reminders.UnreadDates);
+    }
+
+    // Windows doesn't tell when notifications are turned on or off, which is done in its settings, so it is asked on return.
+    private async void OnActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated || _remindersScreen is null) return;
+        var isAllowed = _notifications?.IsAllowed ?? true;
+        if (isAllowed != _wasAllowed) await RouteHost.SendAsync(_remindersScreen, ReminderEvents.SetAllowed(isAllowed));
+        _wasAllowed = isAllowed;
+        await _routes.ResumeAsync();
     }
 
     private Task SendToPlanAsync(object screenEvent) => _planScreen?.SendAsync(screenEvent) ?? Task.CompletedTask;
@@ -373,6 +438,8 @@ public sealed partial class MainWindow : Window
         MiniPlayer.ApplyTexts(texts);
         _dialogs.ApplyTheme();
         _routes.ApplyTexts(texts);
+        _texts = texts;
+        PlanReminders();
     }
 
     private void ApplyStrings()
@@ -419,12 +486,14 @@ public sealed partial class MainWindow : Window
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_isClosing || _bridge is not { } bridge) return;
+        if (_isClosing || (_bridge is null && _notifications is null)) return;
         _isClosing = true;
         // The window goes at once, and the app after it, once the shared code saved what was on screen.
         args.Cancel = true;
         sender.Hide();
-        await bridge.DisposeAsync();
+        if (_bridge is { } bridge) await bridge.DisposeAsync();
+        // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
+        if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
         if (!_isWantedAgain)
         {
             Close();
@@ -442,6 +511,7 @@ public sealed partial class MainWindow : Window
     {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
         (_booksScreen, _profileScreen, _studiesScreen, _miniPlayerScreen) = (null, null, null, null);
+        (_remindersScreen, _reminders) = (null, null);
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);

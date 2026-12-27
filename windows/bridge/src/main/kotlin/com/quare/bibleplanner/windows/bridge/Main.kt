@@ -14,6 +14,7 @@ import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
+import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
 import com.quare.bibleplanner.windows.bridge.session.ClosingSaves
@@ -56,6 +57,7 @@ private fun runBridge() {
             jvmLanguageProviderModule,
             jvmLoginModule,
             languageProviderModule,
+            windowsRemindersModule,
         ),
         databaseBuilder = ::getDatabaseBuilder,
         isDebug = System.getProperty("bibleplanner.debug").toBoolean(),

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using Windows.ApplicationModel.Activation;
 
 namespace BiblePlanner.App;
 
@@ -30,7 +31,15 @@ public static class Program
             var queue = DispatcherQueue.GetForCurrentThread();
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
             var app = new App();
-            instance.Activated += (_, _) => queue.TryEnqueue(app.ShowAgain);
+            instance.Activated += (_, launch) =>
+            {
+                var address = AddressOf(launch);
+                queue.TryEnqueue(() => app.ShowAgain(address));
+            };
         });
     }
+
+    /// <summary>The address the app was opened with, as a clicked notification has, or null.</summary>
+    internal static Uri? AddressOf(AppActivationArguments launch) =>
+        launch.Kind == ExtendedActivationKind.Protocol ? (launch.Data as IProtocolActivatedEventArgs)?.Uri : null;
 }

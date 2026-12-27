@@ -72,6 +72,7 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.Support, true)]
     [InlineData(RouteKind.Watch, true)]
     [InlineData(RouteKind.MobileApp, true)]
+    [InlineData(RouteKind.ReadingReminder, true)]
     [InlineData(RouteKind.ProLimit, true)]
     [InlineData(RouteKind.Completion, true)]
     [InlineData(RouteKind.StudySuggestion, true)]

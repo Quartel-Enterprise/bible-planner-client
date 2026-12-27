@@ -24,4 +24,5 @@
     <string name="windows_mobile_app_description">Seu plano, suas anotações e seus destaques acompanham você quando você entra na sua conta.</string>
     <string name="windows_mobile_app_code">QR Code para baixar o Planner Bíblico</string>
     <string name="windows_mobile_app_instruction">Aponte a câmera do celular para o código e abra a loja.</string>
+    <string name="windows_reading_reminder_description">Só avisa se a leitura de hoje ainda não estiver marcada, mesmo com o app fechado.</string>
 </resources>

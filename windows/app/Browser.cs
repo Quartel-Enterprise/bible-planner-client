@@ -5,6 +5,19 @@ namespace BiblePlanner.App;
 /// <summary>Opens a page in the person's browser, or a message in their email app.</summary>
 internal static class Browser
 {
+    /// <summary>Opens Windows' own settings of the notifications.</summary>
+    public static async Task OpenNotificationSettingsAsync()
+    {
+        try
+        {
+            await Launcher.LaunchUriAsync(new Uri("ms-settings:notifications"));
+        }
+        catch (Exception exception)
+        {
+            AppLog.Write($"The settings didn't open: {exception.Message}");
+        }
+    }
+
     /// <summary>Whether an email app opened with it.</summary>
     /// <param name="url">An address with the message in it.</param>
     public static async Task<bool> WriteEmailAsync(string url)

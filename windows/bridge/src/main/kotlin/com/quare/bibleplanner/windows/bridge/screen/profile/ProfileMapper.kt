@@ -23,6 +23,12 @@ internal class ProfileMapper {
         downloadProgress = state.bibleDownloadProgress.valueOrNull(),
         startDate = state.planStartDate.valueOrNull(),
         today = state.currentDate,
+        readingReminder = state.readingReminder.valueOrNull()?.let { settings ->
+            ReminderSummaryState(
+                isOn = settings.isEnabled,
+                time = settings.time,
+            )
+        },
         studySuggestion = state.studySuggestion.valueOrNull()?.let(::mapStudySuggestion),
         hasInstagram = state.isInstagramLinkVisible.valueOrNull() == true,
         appVersion = state.appVersion,
@@ -84,6 +90,7 @@ internal class ProfileMapper {
         ProfileItem.BibleVersion -> ProfileOptionItemType.BIBLE_VERSION
         ProfileItem.StartDate -> ProfileOptionItemType.EDIT_PLAN_START_DAY
         ProfileItem.StudySuggestion -> ProfileOptionItemType.STUDY_SUGGESTION
+        ProfileItem.ReadingReminder -> ProfileOptionItemType.READING_REMINDER
         ProfileItem.DeleteProgress -> ProfileOptionItemType.DELETE_PROGRESS
         ProfileItem.DeleteAccount -> ProfileOptionItemType.DELETE_ACCOUNT
         ProfileItem.Instagram -> ProfileOptionItemType.INSTAGRAM

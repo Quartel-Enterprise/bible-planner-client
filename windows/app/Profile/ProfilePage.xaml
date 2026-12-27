@@ -113,6 +113,12 @@
                         Opened="OnOpened"
                         Subtitle="{x:Bind Model.StartDate, Mode=OneWay}" />
                     <local:ProfileRow
+                        x:Name="ReadingReminderRow"
+                        Glyph="&#xEA8F;"
+                        Item="ReadingReminder"
+                        Opened="OnOpened"
+                        Subtitle="{x:Bind Model.ReadingReminder, Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="StudySuggestionRow"
                         Glyph="&#xE945;"
                         Item="StudySuggestion"

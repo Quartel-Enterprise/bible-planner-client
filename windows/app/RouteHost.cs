@@ -13,6 +13,7 @@ using BiblePlanner.App.Listening;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.ReleaseNotes;
+using BiblePlanner.App.Reminders;
 using BiblePlanner.App.SignIn;
 using BiblePlanner.App.Studies;
 using BiblePlanner.App.Verses;
@@ -35,6 +36,7 @@ using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReleaseNotes;
+using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Verses;
@@ -93,6 +95,9 @@ public sealed class RouteHost(
         _state = state;
         Draw();
     }
+
+    /// <summary>The window is in front again, perhaps back from Windows' settings.</summary>
+    public Task ResumeAsync() => (_overlay as ReadingReminderDialog)?.ResumeAsync() ?? Task.CompletedTask;
 
     /// <summary>Whether there was a menu or a page over the main screen to go back from.</summary>
     public bool GoBack()
@@ -688,6 +693,18 @@ public sealed class RouteHost(
                     var notice = action.Deserialize<CompletionAction>(BridgeJson.Options)!;
                     if (notice.Message == CompletionMessage.OFFLINE) completion.Retry();
                     ShowCompletionNotice(notice);
+                }, Fail);
+                break;
+            case RouteKind.ReadingReminder:
+                var reminder = new ReadingReminderDialog(strings, Send);
+                screen = bridge.OpenAsync<ReadingReminderState>("readingReminder", route.Id, state =>
+                {
+                    reminder.Update(state);
+                    Show(reminder);
+                }, action =>
+                {
+                    var asked = action.Deserialize<ReadingReminderAction>(BridgeJson.Options)!.Type;
+                    if (asked == ReadingReminderAction.OpenSettings) _ = Browser.OpenNotificationSettingsAsync();
                 }, Fail);
                 break;
             case RouteKind.StudySuggestion:
