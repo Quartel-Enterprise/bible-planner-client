@@ -36,4 +36,13 @@ internal sealed interface BridgeRequest {
     data class Foreground(
         val isForeground: Boolean,
     ) : BridgeRequest
+
+    // Why: the app's own failures, which only this process has where to report.
+    @Serializable
+    @SerialName("appFailure")
+    data class AppFailure(
+        val name: String,
+        val message: String,
+        val frames: List<AppFailureFrame>,
+    ) : BridgeRequest
 }

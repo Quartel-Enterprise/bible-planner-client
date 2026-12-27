@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.session
 
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeRequest
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
@@ -21,6 +24,7 @@ internal class BridgeSessionTest {
     private val createdScreens = mutableListOf<FakeBridgeScreen>()
     private val otherScreens = mutableListOf<FakeBridgeScreen>()
     private val foregroundChanges = mutableListOf<Boolean>()
+    private val appFailures = mutableListOf<BridgeRequest.AppFailure>()
     private val messages = mutableListOf<BridgeMessage>()
     private lateinit var session: BridgeSession
 
@@ -370,6 +374,38 @@ internal class BridgeSessionTest {
     }
 
     @Test
+    fun `GIVEN a screen that throws WHEN sending it an event THEN the error is logged for the crash reports`() {
+        // Given
+        val error = IllegalStateException("boom")
+        prepareScenario(sendError = error)
+        openScreen(id = 1)
+        val loggedErrors = mutableListOf<Throwable?>()
+        val originalLogWriters = Logger.config.logWriterList
+        Logger.setLogWriters(
+            object : LogWriter() {
+                override fun log(
+                    severity: Severity,
+                    message: String,
+                    tag: String,
+                    throwable: Throwable?,
+                ) {
+                    if (severity == Severity.Error) loggedErrors += throwable
+                }
+            },
+        )
+
+        // When
+        try {
+            sendEvent(id = 1)
+        } finally {
+            Logger.setLogWriters(originalLogWriters)
+        }
+
+        // Then
+        assertEquals(listOf<Throwable?>(error), loggedErrors)
+    }
+
+    @Test
     fun `GIVEN a foreground change that throws WHEN handling it THEN emits a failure without an id`() {
         // Given
         prepareScenario(foregroundError = IllegalStateException("boom"))
@@ -556,6 +592,24 @@ internal class BridgeSessionTest {
         )
     }
 
+    @Test
+    fun `GIVEN a session WHEN the app reports a failure THEN it is handed over and nothing is emitted`() {
+        // Given
+        prepareScenario()
+        val failure = BridgeRequest.AppFailure(
+            name = "System.InvalidOperationException",
+            message = "boom",
+            frames = emptyList(),
+        )
+
+        // When
+        session.handle(failure)
+
+        // Then
+        assertEquals(listOf(failure), appFailures)
+        assertEquals(emptyList(), messages)
+    }
+
     private fun openScreen(
         id: Int,
         name: String = SCREEN,
@@ -615,6 +669,7 @@ internal class BridgeSessionTest {
                 foregroundError?.let { error -> throw error }
                 foregroundChanges += isForeground
             },
+            onAppFailure = appFailures::add,
             emit = messages::add,
         )
     }

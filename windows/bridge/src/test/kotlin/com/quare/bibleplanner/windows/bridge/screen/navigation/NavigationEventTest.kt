@@ -16,7 +16,11 @@ internal class NavigationEventTest {
 
         // Then
         assertEquals(
-            listOf<NavigationEvent>(NavigationEvent.Close(route = 2)),
+            listOf(
+                NavigationEvent.Close(route = 2),
+                NavigationEvent.ShowTab(MainTab.Books),
+                NavigationEvent.ClickTab(MainTab.Profile),
+            ),
             events,
         )
     }

@@ -10,7 +10,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_, args) => AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
+        UnhandledException += (_, args) =>
+        {
+            AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
+            _window?.ReportCrash(args.Exception);
+        };
     }
 
     /// <summary>The app was opened again while this one runs.</summary>

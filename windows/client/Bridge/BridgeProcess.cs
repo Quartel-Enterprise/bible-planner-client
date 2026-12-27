@@ -45,8 +45,8 @@ public sealed class BridgeProcess : IBridgeTransport
 
     public async Task WriteLineAsync(string line)
     {
-        await _process.StandardInput.WriteAsync(line + "\n");
-        await _process.StandardInput.FlushAsync();
+        await _process.StandardInput.WriteAsync(line + "\n").ConfigureAwait(false);
+        await _process.StandardInput.FlushAsync().ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()

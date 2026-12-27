@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsSe
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-// Why: the JVM target only runs tests and tools; agent-cli binds its own recording service to check events.
+// Why: for tests and tools. The Windows app's bridge and agent-cli each bind a service of their own over it.
 internal actual val platformAnalyticsModule: Module = module {
     single<AnalyticsService> { SilentAnalyticsService }
 }

@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.windows.bridge.screen.navigation
 
+import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -15,9 +17,13 @@ internal class HandleNavigationEventTest {
     )
     private val backStack = AppBackStack()
     private val routeRegistry = RouteRegistry()
+    private val shownDestinations = mutableListOf<NavKey>()
+    private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
     private val handleNavigationEvent = HandleNavigationEvent(
         backStack = backStack,
         routeRegistry = routeRegistry,
+        trackDestination = shownDestinations::add,
+        trackEvent = { name, params -> trackedEvents += name to params },
     )
 
     @Test
@@ -58,5 +64,44 @@ internal class HandleNavigationEventTest {
 
         // Then
         assertEquals(listOf(MainNavRoute, DeleteAllProgressNavRoute), backStack.entries.value)
+    }
+
+    @Test
+    fun `GIVEN the four tabs WHEN each is shown THEN tracks their destinations and no click`() {
+        // Given
+        val tabs = listOf(MainTab.Plans, MainTab.Books, MainTab.Episodes, MainTab.Profile)
+
+        // When
+        tabs.forEach { tab -> handleNavigationEvent(NavigationEvent.ShowTab(tab)) }
+
+        // Then
+        assertEquals(
+            listOf<NavKey>(
+                MainNavRouteDestination.Plans,
+                MainNavRouteDestination.Books,
+                MainNavRouteDestination.Episodes,
+                MainNavRouteDestination.Profile,
+            ),
+            shownDestinations,
+        )
+        assertEquals(emptyList(), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN the four tabs WHEN each is clicked THEN sends their clicks and tracks no destination`() {
+        // Given
+        val tabs = listOf(MainTab.Plans, MainTab.Books, MainTab.Episodes, MainTab.Profile)
+
+        // When
+        tabs.forEach { tab -> handleNavigationEvent(NavigationEvent.ClickTab(tab)) }
+
+        // Then
+        assertEquals(
+            listOf("plans", "books", "episodes", "profile").map { tab ->
+                "bottom_tab_clicked" to mapOf<String, Any>("tab" to tab)
+            },
+            trackedEvents,
+        )
+        assertEquals(emptyList(), shownDestinations)
     }
 }

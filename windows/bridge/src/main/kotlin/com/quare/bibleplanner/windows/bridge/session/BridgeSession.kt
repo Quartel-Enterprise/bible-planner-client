@@ -10,6 +10,7 @@ internal class BridgeSession(
     private val screenFactories: Map<String, (route: Int?) -> BridgeScreen>,
     private val closingSaves: ClosingSaves,
     private val onForegroundChange: (Boolean) -> Unit,
+    private val onAppFailure: (BridgeRequest.AppFailure) -> Unit,
     private val emit: (BridgeMessage) -> Unit,
 ) {
     private val screens = mutableMapOf<Int, BridgeScreen>()
@@ -48,6 +49,8 @@ internal class BridgeSession(
             }
 
             is BridgeRequest.Foreground -> onForegroundChange(request.isForeground)
+
+            is BridgeRequest.AppFailure -> onAppFailure(request)
         }
     }
 
@@ -93,6 +96,8 @@ internal class BridgeSession(
         id: Int?,
         error: Throwable,
     ) {
+        // Why: only its text crosses to the app, so this is where its stack gets to the crash reports.
+        Logger.e(error) { "The screen ${id ?: "of no id"} failed" }
         emit(
             BridgeMessage.Failure(
                 id = id,
@@ -107,6 +112,6 @@ internal class BridgeSession(
         is BridgeRequest.Open -> id
         is BridgeRequest.Send -> id
         is BridgeRequest.Close -> id
-        is BridgeRequest.Foreground -> null
+        is BridgeRequest.Foreground, is BridgeRequest.AppFailure -> null
     }
 }
