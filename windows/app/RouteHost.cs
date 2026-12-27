@@ -770,10 +770,10 @@ public sealed class RouteHost(
                 screen = bridge.OpenAsync<EmptyState>("congrats", route.Id, _ => Show(new QuestionDialog(
                     strings.Get("congrats_title"),
                     strings.Get("congrats_message"),
-                    confirm: null,
                     strings.Get("congrats_button"),
+                    cancel: null,
                     () => Send(DialogEvents.Confirm),
-                    () => Send(DialogEvents.Confirm))), _ => { }, Fail);
+                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
             case RouteKind.AddNotesFreeWarning:
                 screen = bridge.OpenAsync<NotesLimitState>("addNotesFreeWarning", route.Id, limit => Show(new QuestionDialog(

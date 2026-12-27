@@ -34,7 +34,7 @@
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
                     AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
-                    Click="OnPlanClick"
+                    Checked="OnPlanChecked"
                     GroupName="PaywallPlans"
                     IsChecked="{x:Bind IsSelected, Mode=OneWay}"
                     Tag="{x:Bind}">

@@ -78,8 +78,11 @@ public sealed partial class PaywallPage : UserControl, IRoutePage
         Grid.SetRowSpan(FeatureList, isWide ? 2 : 1);
     }
 
-    private async void OnPlanClick(object sender, RoutedEventArgs e) =>
-        await Model.SelectAsync((PaywallPlanModel)((RadioButton)sender).Tag);
+    // Not its click, which the keyboard may do without. The one the shared code chose is checked before it has its plan.
+    private async void OnPlanChecked(object sender, RoutedEventArgs e)
+    {
+        if (((RadioButton)sender).Tag is PaywallPlanModel plan) await Model.SelectAsync(plan);
+    }
 
     private async void OnSubscribeClick(object sender, RoutedEventArgs e) => await Model.SubscribeAsync();
 

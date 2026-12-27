@@ -32,12 +32,8 @@ public sealed class BridgeProcess : IBridgeTransport
             StandardErrorEncoding = Encoding.UTF8,
         };
         start.ArgumentList.Add("-Djava.awt.headless=true");
-        if (runtime.AppCheckDebugFile is { } debugFile)
-        {
-            start.ArgumentList.Add($"-Dbibleplanner.appCheckDebug={debugFile}");
-            // Only a development build has that file, and what is bought in one is never charged.
-            start.ArgumentList.Add("-Dbibleplanner.debug=true");
-        }
+        if (runtime.AppCheckDebugFile is { } debugFile) start.ArgumentList.Add($"-Dbibleplanner.appCheckDebug={debugFile}");
+        if (runtime.IsDevelopment) start.ArgumentList.Add("-Dbibleplanner.debug=true");
         start.ArgumentList.Add("@" + argumentFile);
         start.ArgumentList.Add("com.quare.bibleplanner.windows.bridge.MainKt");
         var process = Process.Start(start) ?? throw new InvalidOperationException("The JVM didn't start");

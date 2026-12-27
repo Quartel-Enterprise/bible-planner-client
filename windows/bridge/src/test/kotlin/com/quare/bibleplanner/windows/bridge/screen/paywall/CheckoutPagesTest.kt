@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 internal class CheckoutPagesTest {
     private val checkoutPages = CheckoutPages()
@@ -24,17 +25,18 @@ internal class CheckoutPagesTest {
     }
 
     @Test
-    fun `GIVEN checkouts opened with no paywall on screen WHEN the next one opens THEN gets only its own`() = runTest {
-        // Given
-        repeat(3) { checkoutPages("https://example.com/old") }
-        val pages = watch()
+    fun `GIVEN a checkout that failed with no paywall on screen WHEN the next one opens THEN gets only its own`() =
+        runTest {
+            // Given
+            assertFailsWith<IllegalStateException> { checkoutPages("https://example.com/old") }
+            val pages = watch()
 
-        // When
-        checkoutPages("https://example.com/new")
+            // When
+            checkoutPages("https://example.com/new")
 
-        // Then
-        assertEquals(listOf(PaywallAction.OpenLink(url = "https://example.com/new")), pages)
-    }
+            // Then
+            assertEquals(listOf(PaywallAction.OpenLink(url = "https://example.com/new")), pages)
+        }
 
     private fun TestScope.watch(): List<PaywallAction.OpenLink> =
         mutableListOf<PaywallAction.OpenLink>().also { pages ->

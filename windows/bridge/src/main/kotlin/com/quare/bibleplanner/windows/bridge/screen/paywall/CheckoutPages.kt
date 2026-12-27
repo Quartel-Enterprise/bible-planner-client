@@ -10,6 +10,9 @@ internal class CheckoutPages : OpenUrl {
         field = MutableSharedFlow<PaywallAction.OpenLink>(extraBufferCapacity = 1)
 
     override fun invoke(url: String) {
-        pages.tryEmit(PaywallAction.OpenLink(url))
+        // Why: a flow nobody watches takes the address and loses it, and the purchase would wait for a page never opened.
+        check(pages.subscriptionCount.value > 0 && pages.tryEmit(PaywallAction.OpenLink(url))) {
+            "No paywall is there to open the checkout"
+        }
     }
 }
