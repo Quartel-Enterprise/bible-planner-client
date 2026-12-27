@@ -242,6 +242,8 @@ public sealed class EpisodePlayerModelTests
 
         Assert.Equal((false, false, false, false), (_model.IsBuffering, _model.HasNext, _model.HasPrevious, _model.IsShortcutListOpen));
         Assert.Equal((0, "", null), (_model.Position, _model.Subtitle, _model.CelebratedCount));
+        Assert.Empty(_model.Transcript);
+        Assert.Empty(_model.Episodes);
         Assert.Null(_model.Settings);
 
         // The next one starts from its own place, however short it is.
@@ -333,6 +335,21 @@ public sealed class EpisodePlayerModelTests
     }
 
     [Fact]
+    public async Task Keeps_the_last_tab_picked_over_an_older_answer()
+    {
+        Show(Fall);
+        await _model.ShowTranscriptAsync(isOpen: true);
+        await _model.ShowTranscriptAsync(isOpen: false);
+        Show(Fall with { IsTranscriptOpen = true });
+        Assert.False(_model.IsTranscriptOpen);
+        Show(Fall);
+        Show(Fall with { IsTranscriptOpen = true });
+
+        Assert.True(_model.IsTranscriptOpen);
+        Assert.Equal(2, _recorder.Sent.Count);
+    }
+
+    [Fact]
     public async Task Marks_the_episode_and_votes_on_it()
     {
         Show(Fall with { IsFinished = true, Vote = EpisodeVote.LIKE });
@@ -366,11 +383,10 @@ public sealed class EpisodePlayerModelTests
         StageElementState Verse(string text) =>
             new(StageElementKind.Grid, null, text, null, [new("Day 1", [new("Light", null)])], [1], [new("An item", null)]);
 
-        Assert.True(StageElements.AreSame([Verse("A")], [Verse("A")]));
-        Assert.False(StageElements.AreSame([Verse("A")], [Verse("B")]));
-        Assert.False(StageElements.AreSame([Verse("A")], []));
-        Assert.False(StageElements.AreSame([Verse("A")], [Verse("A") with { HighlightedColumns = [2] }]));
-        Assert.False(StageElements.AreSame([Verse("A")], [Verse("A") with { Rows = [new("Day 1", [new("Sky", null)])] }]));
+        Assert.True(StageElements.AreSame(Verse("A"), Verse("A")));
+        Assert.False(StageElements.AreSame(Verse("A"), Verse("B")));
+        Assert.False(StageElements.AreSame(Verse("A"), Verse("A") with { HighlightedColumns = [2] }));
+        Assert.False(StageElements.AreSame(Verse("A"), Verse("A") with { Rows = [new("Day 1", [new("Sky", null)])] }));
     }
 
     private void Show(LoadedEpisodePlayerState state) => _model.Update(new EpisodePlayerState(null, state));

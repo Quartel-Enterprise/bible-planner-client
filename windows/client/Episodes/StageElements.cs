@@ -1,12 +1,9 @@
 namespace BiblePlanner.Client.Episodes;
 
-/// <summary>Whether two frames have the same over the picture, which then stays as it was drawn.</summary>
+/// <summary>Whether two frames have the same words over the picture, which then stay as they were drawn.</summary>
 public static class StageElements
 {
-    public static bool AreSame(IReadOnlyList<StageElementState> first, IReadOnlyList<StageElementState> second) =>
-        first.Count == second.Count && first.Zip(second).All(pair => AreSame(pair.First, pair.Second));
-
-    private static bool AreSame(StageElementState first, StageElementState second) =>
+    public static bool AreSame(StageElementState first, StageElementState second) =>
         (first.Kind, first.Kicker, first.Text, first.Reference) == (second.Kind, second.Kicker, second.Text, second.Reference)
         && first.HighlightedColumns.SequenceEqual(second.HighlightedColumns)
         && first.Items.SequenceEqual(second.Items)

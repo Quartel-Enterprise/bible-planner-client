@@ -45,7 +45,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
-    private void Celebrate() => _own.Set(PageDialog.Celebration, Visibility == Visibility.Visible && Model.CelebratedCount is { } count
+    private void Celebrate() => _own.Follow(PageDialog.Celebration, Visibility == Visibility.Visible && Model.CelebratedCount is { } count
         ? () => SeriesDialogs.CreateCelebration(
             Model.Title,
             count,
@@ -64,10 +64,10 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
     private async void OnDownloadToggled(EpisodeModel episode)
     {
         if (!await Model.ToggleDownloadAsync(episode)) return;
-        _own.Set(PageDialog.Removal, () => SeriesDialogs.CreateRemoval(
+        _own.Show(PageDialog.Removal, () => SeriesDialogs.CreateRemoval(
             episode.Number,
             _texts.Strings,
             () => _own.CloseThenAsync(PageDialog.Removal, () => Model.DeleteDownloadAsync(episode)),
-            () => _own.CloseThenAsync(PageDialog.Removal, () => Task.CompletedTask)));
+            () => _own.CloseThenAsync(PageDialog.Removal)));
     }
 }

@@ -17,31 +17,48 @@ public enum PageDialog
 public sealed class PageDialogs(DialogQueue dialogs)
 {
     private readonly Dictionary<PageDialog, RouteDialog> _open = [];
+    // The ones the shared state still asks for, since it hasn't heard the answer.
+    private readonly HashSet<PageDialog> _answered = [];
 
-    /// <summary>Opens one, unless it is open already, or closes it for null.</summary>
-    public void Set(PageDialog kind, Func<RouteDialog>? create)
+    /// <summary>Opens one the person asked for, unless it is open already.</summary>
+    public void Show(PageDialog kind, Func<RouteDialog> create)
     {
-        if (create is null)
-        {
-            if (_open.Remove(kind, out var closed)) closed.Dismiss();
-            return;
-        }
         if (_open.ContainsKey(kind)) return;
         var dialog = _open[kind] = create();
         dialogs.Show(dialog);
     }
 
+    /// <summary>Opens one the shared state asks for, or closes it for null. One answered waits for the state to say so.</summary>
+    public void Follow(PageDialog kind, Func<RouteDialog>? create)
+    {
+        if (create is null)
+        {
+            _answered.Remove(kind);
+            Dismiss(kind);
+        }
+        else if (!_answered.Contains(kind))
+        {
+            Show(kind, create);
+        }
+    }
+
     /// <summary>For an answer, which a dialog can't close while it is still giving.</summary>
-    public async Task CloseThenAsync(PageDialog kind, Func<Task> then)
+    public async Task CloseThenAsync(PageDialog kind, Func<Task>? then = null)
     {
         await Task.Yield();
-        Set(kind, null);
-        await then();
+        _answered.Add(kind);
+        Dismiss(kind);
+        if (then is not null) await then();
     }
 
     public void Close()
     {
         foreach (var dialog in _open.Values) dialog.Dismiss();
         _open.Clear();
+    }
+
+    private void Dismiss(PageDialog kind)
+    {
+        if (_open.Remove(kind, out var dialog)) dialog.Dismiss();
     }
 }

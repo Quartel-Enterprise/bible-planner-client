@@ -66,8 +66,8 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         AutomationProperties.SetName(SleepBox, SleepLabel.Text);
         AutomationProperties.SetName(AutoNextSwitch, AutoNextLabel.Text);
         AutomationProperties.SetName(HighlightSwitch, HighlightLabel.Text);
-        Label(PreviousVerseButton, strings.Get("listening_player_previous_verse"));
-        Label(NextVerseButton, strings.Get("listening_player_next_verse"));
+        Labels.Set(PreviousVerseButton, strings.Get("listening_player_previous_verse"));
+        Labels.Set(NextVerseButton, strings.Get("listening_player_next_verse"));
         Model.UpdateTexts(texts);
         NameChapters();
     }
@@ -76,16 +76,10 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
-    private static void Label(Button button, string name)
-    {
-        AutomationProperties.SetName(button, name);
-        ToolTipService.SetToolTip(button, name);
-    }
-
     private void NameChapters()
     {
-        Label(PreviousChapterButton, NameOf("read_previous_chapter", Model.Previous));
-        Label(NextChapterButton, NameOf("read_next_chapter", Model.Next));
+        Labels.Set(PreviousChapterButton, NameOf("read_previous_chapter", Model.Previous));
+        Labels.Set(NextChapterButton, NameOf("read_next_chapter", Model.Next));
     }
 
     private string NameOf(string button, string chapter) => chapter == ""

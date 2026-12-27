@@ -853,17 +853,15 @@ public sealed class ContractTests
         Assert.Equal((new StageSubtitleState("A line", "Ana"), "https://example.com/e/gen/2?t=12"), (frame.Subtitle, frame.ShareLinkAtPosition));
         Assert.Equal(new StageSceneState("a.webp@10.0", "https://example.com/a.webp", SceneMotion.ZOOM_IN, 0.25), Assert.Single(frame.Scenes));
         Assert.True(StageElements.AreSame(
-            frame.Elements,
-            [
-                new(
-                    StageElementKind.Quote,
-                    "A kicker",
-                    "A verse",
-                    "Genesis 3:1",
-                    [new("Day 1", [new("Light", "Morning")])],
-                    [1],
-                    [new("An item", null)]),
-            ]));
+            Assert.Single(frame.Elements),
+            new(
+                StageElementKind.Quote,
+                "A kicker",
+                "A verse",
+                "Genesis 3:1",
+                [new("Day 1", [new("Light", "Morning")])],
+                [1],
+                [new("An item", null)])));
         Assert.Equal(new EpisodeNotice(EpisodeNotice.DownloadFailed, true), actions[1].Notice);
     }
 

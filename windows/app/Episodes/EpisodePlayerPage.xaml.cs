@@ -62,14 +62,14 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         _texts = texts;
         var strings = texts.Strings;
         AutomationProperties.SetName(ProgressSlider, strings.Get("episode_player_position"));
-        Label(PreviousButton, strings.Get("episode_player_previous_episode"));
-        Label(BackwardButton, strings.Get("episode_player_skip_backward"));
-        Label(ForwardButton, strings.Get("episode_player_skip_forward"));
-        Label(NextButton, strings.Get("episode_player_next_episode"));
-        Label(SettingsButton, strings.Get("episode_player_settings"));
-        Label(ShareButton, strings.Get("episode_player_share"));
-        Label(LikeButton, strings.Get("episode_player_like"));
-        Label(DislikeButton, strings.Get("episode_player_dislike"));
+        Labels.Set(PreviousButton, strings.Get("episode_player_previous_episode"));
+        Labels.Set(BackwardButton, strings.Get("episode_player_skip_backward"));
+        Labels.Set(ForwardButton, strings.Get("episode_player_skip_forward"));
+        Labels.Set(NextButton, strings.Get("episode_player_next_episode"));
+        Labels.Set(SettingsButton, strings.Get("episode_player_settings"));
+        Labels.Set(ShareButton, strings.Get("episode_player_share"));
+        Labels.Set(LikeButton, strings.Get("episode_player_like"));
+        Labels.Set(DislikeButton, strings.Get("episode_player_dislike"));
         CopyItem.Text = strings.Get("windows_copy_link");
         PartsExpander.Header = strings.Get("episode_player_parts");
         AutomationProperties.SetName(PartsList, strings.Get("episode_player_parts"));
@@ -97,23 +97,16 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
-    /// <summary>Whether it had the whole screen to leave.</summary>
-    public bool LeaveFullScreen()
+    public bool LeaveInner()
     {
         if (!IsFullScreen) return false;
         SetFullScreen(false);
         return true;
     }
 
-    private static void Label(Control control, string name)
-    {
-        AutomationProperties.SetName(control, name);
-        ToolTipService.SetToolTip(control, name);
-    }
-
     private void LabelFullScreen()
     {
-        Label(FullScreenButton, _texts.Strings.Get(IsFullScreen ? "episode_player_exit_full_screen" : "episode_player_full_screen"));
+        Labels.Set(FullScreenButton, _texts.Strings.Get(IsFullScreen ? "episode_player_exit_full_screen" : "episode_player_full_screen"));
         FullScreenIcon.Glyph = IsFullScreen ? "\uE73F" : "\uE740";
     }
 
@@ -192,14 +185,14 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private void ShowOwnDialogs()
     {
         var isShown = Visibility == Visibility.Visible;
-        _own.Set(PageDialog.Celebration, isShown && Model.CelebratedCount is { } count
+        _own.Follow(PageDialog.Celebration, isShown && Model.CelebratedCount is { } count
             ? () => SeriesDialogs.CreateCelebration(
                 Model.BookName,
                 count,
                 _texts.Strings,
                 () => _own.CloseThenAsync(PageDialog.Celebration, () => Model.FinishCelebrationAsync(count)))
             : null);
-        _own.Set(PageDialog.Shortcuts, isShown && Model.IsShortcutListOpen
+        _own.Follow(PageDialog.Shortcuts, isShown && Model.IsShortcutListOpen
             ? () => new ShortcutsDialog(
                 Model.ShortcutRows,
                 _texts.Strings,
@@ -214,9 +207,8 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         var isWide = Layout.ActualWidth >= WidePage;
         SideColumn.Width = new GridLength(isWide && !IsFullScreen ? SideWidth : 0);
         // Not only narrowed, or the keyboard would still reach what is out of view.
-        SideBeside.Visibility = Visible.WhenNot(IsFullScreen);
+        SideBeside.Visibility = SideUnder.Visibility = Details.Visibility = Visible.When(Model.IsLoaded && !IsFullScreen);
         MoveSide(isWide ? SideBeside : SideUnder);
-        SideUnder.Visibility = Details.Visibility = Visible.When(Model.IsLoaded && !IsFullScreen);
         Side.Height = isWide ? double.NaN : SideUnderHeight;
         Player.Padding = new Thickness(IsFullScreen ? 0 : 24);
         Controls.Padding = IsFullScreen ? new Thickness(24, 0, 24, 12) : default;
@@ -385,11 +377,11 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     {
         var number = Model.EpisodeNumber;
         if (!await Model.ToggleDownloadAsync()) return;
-        _own.Set(PageDialog.Removal, () => SeriesDialogs.CreateRemoval(
+        _own.Show(PageDialog.Removal, () => SeriesDialogs.CreateRemoval(
             number,
             _texts.Strings,
             () => _own.CloseThenAsync(PageDialog.Removal, () => Model.DeleteDownloadAsync(number)),
-            () => _own.CloseThenAsync(PageDialog.Removal, () => Task.CompletedTask)));
+            () => _own.CloseThenAsync(PageDialog.Removal)));
     }
 
     private async void OnSideChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) =>

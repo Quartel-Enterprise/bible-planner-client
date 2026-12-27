@@ -11,9 +11,30 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerS
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 
 internal class EpisodePlayerMapper {
+    // Why: the state comes ten times a second with the same lists, which the shared mapper keeps too.
+    private val transcript = LastMappedList<EpisodeTranscriptLineUiModel, TranscriptLineState> { line ->
+        TranscriptLineState(
+            number = line.number,
+            speakerName = line.speakerName,
+            startSeconds = line.start.inWholeMilliseconds / MILLIS_PER_SECOND,
+            text = line.text,
+        )
+    }
+    private val parts = LastMappedList<EpisodeTimelinePartUiModel, EpisodePartState> { part ->
+        EpisodePartState(
+            lineNumber = part.lineNumber,
+            title = part.title,
+            startSeconds = part.start.inWholeMilliseconds / MILLIS_PER_SECOND,
+        )
+    }
+    private val episodes = LastMappedList(EpisodeRowUiModel::toState)
+
     fun mapState(state: EpisodePlayerUiState): EpisodePlayerState = EpisodePlayerState(
         stopped = (state as? EpisodePlayerUiState.Stopped)?.let { stopped ->
             StoppedEpisodeState(
@@ -163,22 +184,9 @@ internal class EpisodePlayerMapper {
         durationSeconds = state.duration.inWholeMilliseconds / MILLIS_PER_SECOND,
         isAudioOnly = state.isAudioOnly,
         isTranscriptOpen = state.isTranscriptOpen,
-        transcript = state.transcript.map { line ->
-            TranscriptLineState(
-                number = line.number,
-                speakerName = line.speakerName,
-                startSeconds = line.start.inWholeMilliseconds / MILLIS_PER_SECOND,
-                text = line.text,
-            )
-        },
-        parts = state.timelineParts.map { part ->
-            EpisodePartState(
-                lineNumber = part.lineNumber,
-                title = part.title,
-                startSeconds = part.start.inWholeMilliseconds / MILLIS_PER_SECOND,
-            )
-        },
-        episodes = state.episodes.map { row -> row.toState() },
+        transcript = transcript.getMapped(state.transcript),
+        parts = parts.getMapped(state.timelineParts),
+        episodes = episodes.getMapped(state.episodes),
         isFinished = state.isFinished,
         vote = state.vote,
         download = state.download.toStatus(),

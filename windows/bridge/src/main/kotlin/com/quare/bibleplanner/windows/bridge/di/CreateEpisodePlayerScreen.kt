@@ -18,8 +18,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 import org.koin.core.parameter.parametersOf
 
-private val mapper = EpisodePlayerMapper()
-
 internal fun createEpisodePlayerScreen(
     koin: Koin,
     json: Json,
@@ -27,6 +25,7 @@ internal fun createEpisodePlayerScreen(
 ): BridgeScreen {
     val holder = ViewModelHolder(EpisodePlayerViewModel::class) { koin.get { parametersOf(route) } }
     val viewModel = holder.viewModel
+    val mapper = EpisodePlayerMapper()
     val frames = FlowWatcher(
         flow = viewModel.uiState.mapNotNull(mapper::mapFrameOrNull).distinctUntilChanged(),
         scope = viewModel.viewModelScope,

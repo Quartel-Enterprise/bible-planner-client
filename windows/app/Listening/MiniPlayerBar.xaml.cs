@@ -18,18 +18,12 @@ public sealed partial class MiniPlayerBar : UserControl
         ToolTipService.SetToolTip(OpenButton, texts.Strings.Get("read_listening_open_player"));
         // Its name is the chapter, so what the button does goes after it.
         AutomationProperties.SetHelpText(OpenButton, texts.Strings.Get("read_listening_open_player"));
-        Label(NextButton, texts.Strings.Get("read_listening_next_verse"));
-        Label(CloseButton, texts.Strings.Get("read_listening_close"));
+        Labels.Set(NextButton, texts.Strings.Get("read_listening_next_verse"));
+        Labels.Set(CloseButton, texts.Strings.Get("read_listening_close"));
         Model.UpdateTexts(texts);
         Model.PropertyChanged -= OnModelChanged;
         Model.PropertyChanged += OnModelChanged;
         NameOpenButton();
-    }
-
-    private static void Label(Button button, string name)
-    {
-        AutomationProperties.SetName(button, name);
-        ToolTipService.SetToolTip(button, name);
     }
 
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs change)

@@ -61,8 +61,8 @@ public sealed partial class EpisodesPage : UserControl
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
         SearchBox.PlaceholderText = strings.Get("episodes_search");
         AutomationProperties.SetName(SearchBox, strings.Get("episodes_search_icon"));
-        SetLabel(FilterButton, strings.Get("search_filter"));
-        SetLabel(SortButton, strings.Get("windows_view_options"));
+        Labels.Set(FilterButton, strings.Get("search_filter"));
+        Labels.Set(SortButton, strings.Get("windows_view_options"));
         OldItem.Text = strings.Get("episodes_filter_old_testament");
         NewItem.Text = strings.Get("episodes_filter_new_testament");
         NotStartedItem.Text = strings.Get("episodes_filter_not_started");
@@ -84,12 +84,6 @@ public sealed partial class EpisodesPage : UserControl
     public void Handle(EpisodeNotice notice)
     {
         if (Texts is { } texts) Notified?.Invoke(notice.TextOf(texts.Strings));
-    }
-
-    private static void SetLabel(Control control, string label)
-    {
-        AutomationProperties.SetName(control, label);
-        ToolTipService.SetToolTip(control, label);
     }
 
     private void ShowOptions()

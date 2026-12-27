@@ -50,8 +50,8 @@ public sealed partial class BooksPage : UserControl
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
         SearchBox.PlaceholderText = strings.Get("books_search");
         AutomationProperties.SetName(SearchBox, strings.Get("books_search_icon"));
-        SetLabel(FilterButton, strings.Get("search_filter"));
-        SetLabel(ViewButton, strings.Get("windows_view_options"));
+        Labels.Set(FilterButton, strings.Get("search_filter"));
+        Labels.Set(ViewButton, strings.Get("windows_view_options"));
         ReadItem.Text = strings.Get("books_filter_read");
         UnreadItem.Text = strings.Get("books_filter_unread");
         FavoritesItem.Text = strings.Get("books_filter_favorites");
@@ -74,12 +74,6 @@ public sealed partial class BooksPage : UserControl
     public void Handle(BooksAction action)
     {
         if (action.Type == BooksAction.ScrollToTop) Scroller.ChangeView(null, 0, null, disableAnimation: true);
-    }
-
-    private static void SetLabel(Control control, string label)
-    {
-        AutomationProperties.SetName(control, label);
-        ToolTipService.SetToolTip(control, label);
     }
 
     private void ShowOptions()

@@ -133,12 +133,12 @@ public sealed class RouteHost(
     }
 
     /// <summary>
-    /// Whether something stood beside the page in view, which leaves the selection it is about, or a picture had the
-    /// whole screen.
+    /// Whether something stood beside the page in view, which leaves the selection it is about, or the page had
+    /// something of its own to leave.
     /// </summary>
     public bool ClosePanel()
     {
-        if (_shown.Dialog is null && (_pages.LastOrDefault()?.Page as EpisodePlayerPage)?.LeaveFullScreen() == true) return true;
+        if (_shown.Dialog is null && _pages.LastOrDefault()?.Page.LeaveInner() == true) return true;
         // Closing it leaves whatever is on top of the stack, so one under something else goes by its id.
         if (_panel is null || _shown.Dialog is not null || _pages.LastOrDefault()?.Page is not ReaderPage) return false;
         if (_state?.Routes.LastOrDefault() == _shown.Panel) _ = _panel.Model.CloseAsync();

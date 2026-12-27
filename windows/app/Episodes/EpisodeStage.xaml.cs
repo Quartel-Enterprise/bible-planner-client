@@ -67,9 +67,7 @@ public sealed partial class EpisodeStage : UserControl
             _scenes[scene.Key] = (image, scene);
             Place(image, scene);
         }
-        if (StageElements.AreSame(_elements, frame.Elements)) return;
-        _elements = frame.Elements;
-        DrawElements();
+        DrawElements(frame.Elements);
     }
 
     private Image? AddScene(StageSceneState scene)
@@ -128,46 +126,66 @@ public sealed partial class EpisodeStage : UserControl
         (CoverDismiss.Content, CoverDismiss.Visibility) = (cover.Dismiss, Visible.WithText(cover.Dismiss));
     }
 
+    // All of them, for another size or language.
     private void DrawElements()
     {
-        Elements.Children.Clear();
-        // The words grow with the picture, from a small window to the full screen.
-        var scale = Math.Clamp(Picture.ActualWidth / 800, 0.75, 2);
-        foreach (var element in _elements)
-        {
-            switch (element.Kind)
-            {
-                case StageElementKind.Title:
-                    Add(element.Kicker?.ToUpper(_texts.Strings.Culture), 14 * scale, Accent);
-                    Add(element.Text, 28 * scale, isSerif: true);
-                    AddReference(element.Reference, scale);
-                    break;
-                case StageElementKind.Quote:
-                    Add(_texts.Strings.Get("episode_player_quote", element.Text ?? ""), 22 * scale, isSerif: true, isItalic: true);
-                    AddReference(element.Reference, scale);
-                    break;
-                case StageElementKind.Grid:
-                    Elements.Children.Add(CreateGrid(element, scale));
-                    break;
-                case StageElementKind.List:
-                    Add(element.Text, 18 * scale, isSerif: true);
-                    foreach (var item in element.Items)
-                    {
-                        Add(_texts.Strings.Get("episode_player_list_item", item.Text), 15 * scale);
-                        Add(item.Caption, 13 * scale, Muted);
-                    }
-                    break;
-                case StageElementKind.EndCard:
-                    Add(element.Text, 24 * scale, isSerif: true);
-                    Add(element.Kicker, 15 * scale, Muted);
-                    break;
-            }
-        }
+        var elements = _elements;
+        _elements = [];
+        DrawElements(elements);
     }
 
-    private void Add(string? text, double size, Brush? color = null, bool isSerif = false, bool isItalic = false)
+    // Only the ones that changed, or a list that grows would take the focus from a reference beside it.
+    private void DrawElements(IReadOnlyList<StageElementState> elements)
     {
-        if (!string.IsNullOrEmpty(text)) Elements.Children.Add(CreateText(text, size, color, isSerif, isItalic));
+        for (var i = 0; i < elements.Count; i++)
+        {
+            if (i < _elements.Count && StageElements.AreSame(_elements[i], elements[i])) continue;
+            var words = CreateElement(elements[i]);
+            if (i < Elements.Children.Count) Elements.Children[i] = words;
+            else Elements.Children.Add(words);
+        }
+        while (Elements.Children.Count > elements.Count) Elements.Children.RemoveAt(Elements.Children.Count - 1);
+        _elements = elements;
+    }
+
+    private StackPanel CreateElement(StageElementState element)
+    {
+        var words = new StackPanel { Spacing = 12 };
+        // The words grow with the picture, from a small window to the full screen.
+        var scale = Math.Clamp(Picture.ActualWidth / 800, 0.75, 2);
+        switch (element.Kind)
+        {
+            case StageElementKind.Title:
+                Add(element.Kicker?.ToUpper(_texts.Strings.Culture), 14 * scale, Accent);
+                Add(element.Text, 28 * scale, isSerif: true);
+                AddReference(words, element.Reference, scale);
+                break;
+            case StageElementKind.Quote:
+                Add(_texts.Strings.Get("episode_player_quote", element.Text ?? ""), 22 * scale, isSerif: true, isItalic: true);
+                AddReference(words, element.Reference, scale);
+                break;
+            case StageElementKind.Grid:
+                words.Children.Add(CreateGrid(element, scale));
+                break;
+            case StageElementKind.List:
+                Add(element.Text, 18 * scale, isSerif: true);
+                foreach (var item in element.Items)
+                {
+                    Add(_texts.Strings.Get("episode_player_list_item", item.Text), 15 * scale);
+                    Add(item.Caption, 13 * scale, Muted);
+                }
+                break;
+            case StageElementKind.EndCard:
+                Add(element.Text, 24 * scale, isSerif: true);
+                Add(element.Kicker, 15 * scale, Muted);
+                break;
+        }
+        return words;
+
+        void Add(string? text, double size, Brush? color = null, bool isSerif = false, bool isItalic = false)
+        {
+            if (!string.IsNullOrEmpty(text)) words.Children.Add(CreateText(text, size, color, isSerif, isItalic));
+        }
     }
 
     private static TextBlock CreateText(string text, double size, Brush? color = null, bool isSerif = false, bool isItalic = false)
@@ -187,7 +205,7 @@ public sealed partial class EpisodeStage : UserControl
     }
 
     // Opens the reader there, in the person's own version.
-    private void AddReference(string? reference, double scale)
+    private void AddReference(StackPanel words, string? reference, double scale)
     {
         if (string.IsNullOrEmpty(reference)) return;
         var button = new HyperlinkButton
@@ -199,7 +217,7 @@ public sealed partial class EpisodeStage : UserControl
         };
         AutomationProperties.SetName(button, _texts.Strings.Get("episode_player_open_reference", reference));
         button.Click += async (_, _) => await Model.OpenReferenceAsync(reference);
-        Elements.Children.Add(button);
+        words.Children.Add(button);
     }
 
     private static Grid CreateGrid(StageElementState element, double scale)

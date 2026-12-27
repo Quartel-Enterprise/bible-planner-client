@@ -11,4 +11,7 @@ public interface IRoutePage
     void Leave();
 
     Task GoBackAsync();
+
+    /// <summary>Whether the page had something of its own to leave first, such as the full screen.</summary>
+    bool LeaveInner() => false;
 }

@@ -41,6 +41,7 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
     private bool _hasPrevious;
     private bool _hasNext;
     private bool _isTranscriptOpen;
+    private bool? _requestedTranscript;
     private bool _isAudioOnly;
     private bool _isFinished;
     private bool _isLiked;
@@ -194,9 +195,13 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
 
     public Task OpenReferenceAsync(string reference) => send(EpisodePlayerEvents.OpenReference(reference));
 
-    public Task ShowTranscriptAsync(bool isOpen) => isOpen == IsTranscriptOpen
-        ? Task.CompletedTask
-        : send(EpisodePlayerEvents.SetTranscriptOpen(isOpen));
+    public Task ShowTranscriptAsync(bool isOpen)
+    {
+        if (isOpen == IsTranscriptOpen) return Task.CompletedTask;
+        _requestedTranscript = isOpen;
+        IsTranscriptOpen = isOpen;
+        return send(EpisodePlayerEvents.SetTranscriptOpen(isOpen));
+    }
 
     public Task SendAsync(object screenEvent) => send(screenEvent);
 
@@ -293,7 +298,12 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         Duration = Math.Max(1, loaded.DurationSeconds);
         HasPrevious = loaded.HasPrevious;
         HasNext = loaded.Next is not null;
-        IsTranscriptOpen = loaded.IsTranscriptOpen;
+        // An answer to an earlier pick must not undo the last one.
+        if (_requestedTranscript is null || _requestedTranscript == loaded.IsTranscriptOpen)
+        {
+            _requestedTranscript = null;
+            IsTranscriptOpen = loaded.IsTranscriptOpen;
+        }
         IsAudioOnly = loaded.IsAudioOnly;
         Settings = loaded.Settings;
         IsShortcutListOpen = loaded.IsShortcutListOpen;
@@ -313,6 +323,10 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
     private void Clear()
     {
         _frame = null;
+        _requestedTranscript = null;
+        (_drawnTranscript, _drawnParts) = ([], []);
+        (Transcript, Parts, CurrentLine) = ([], [], null);
+        Episodes.Clear();
         Title = _state?.Stopped?.Title ?? "";
         (IsPlaying, IsBuffering, CanPlay, HasPrevious, HasNext) = (false, false, false, false, false);
         (Position, Time, Subtitle, Speaker) = (0, "", "", "");
