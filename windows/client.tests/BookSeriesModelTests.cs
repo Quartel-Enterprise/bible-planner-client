@@ -23,6 +23,15 @@ public sealed class BookSeriesModelTests
     }
 
     [Fact]
+    public void Holds_its_place_while_the_series_loads()
+    {
+        _model.Update(new BookSeriesState(true, false, null));
+
+        Assert.Equal((true, false, ""), (_model.IsShown, _model.CanOpen, _model.ContinueText));
+        Assert.Equal(Recorder.Texts().Strings.Get("windows_loading"), _model.OpenName);
+    }
+
+    [Fact]
     public void Says_the_series_is_on_its_way()
     {
         _model.Update(new BookSeriesState(true, true, null));

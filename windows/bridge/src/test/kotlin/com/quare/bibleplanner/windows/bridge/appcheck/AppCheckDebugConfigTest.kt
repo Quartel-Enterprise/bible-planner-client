@@ -95,6 +95,18 @@ internal class AppCheckDebugConfigTest {
         assertEquals(emptyList(), configs)
     }
 
+    @Test
+    fun `GIVEN a file with a broken escape WHEN reading THEN there is no config`() {
+        // Given
+        val file = File(folder, "broken.properties").apply { writeText("appId=\\u12") }
+
+        // When
+        val config = AppCheckDebugConfig.readOrNull(file.path)
+
+        // Then
+        assertNull(config)
+    }
+
     private fun writeFile(values: Map<String, String>): String {
         val file = createTempFile(folder.toPath()).toFile()
         file.writer().use { writer -> Properties().apply { putAll(values) }.store(writer, null) }

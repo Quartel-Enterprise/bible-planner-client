@@ -20,6 +20,4 @@ public static class EpisodeItem
 
     public static string DownloadGlyph(bool isDownloading, bool isDownloaded) =>
         isDownloading ? "\uE711" : isDownloaded ? "\uE74D" : "\uE896";
-
-    public static double DimWhen(bool isComingSoon) => isComingSoon ? 0.5 : 1;
 }

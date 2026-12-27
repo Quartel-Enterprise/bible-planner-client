@@ -35,7 +35,7 @@ public sealed class BookSeriesModel(Func<object, Task> send) : Observable
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
 
-    public string OpenName => $"{Title}, {Details}";
+    public string OpenName => Details == "" ? Title : $"{Title}, {Details}";
 
     public void UpdateTexts(AppTexts texts)
     {
@@ -64,10 +64,10 @@ public sealed class BookSeriesModel(Func<object, Task> send) : Observable
         Progress = state.Loaded?.Percent ?? 0;
         Title = state.Loaded is { } counted
             ? strings.GetPlural("book_details_episodes_series", counted.EpisodeCount)
-            : strings.Get("episode_series_coming_soon");
+            : strings.Get(state.IsComingSoon ? "episode_series_coming_soon" : "windows_loading");
         Details = state.Loaded is { } series
             ? EpisodeTexts.ProgressOf(series.FinishedCount, series.EpisodeCount, series.Percent, series.IsFinished, strings)
-            : strings.Get("episode_series_coming_soon_body");
+            : state.IsComingSoon ? strings.Get("episode_series_coming_soon_body") : "";
         ContinueText = state.Loaded?.ContinueAction is { } action
             ? EpisodeTexts.ContinueOf(action.Kind, action.EpisodeNumber, strings)
             : "";

@@ -12,7 +12,7 @@ internal class BookSeriesMapperTest {
     private val mapper = EpisodesMapper()
 
     @Test
-    fun `GIVEN the sections without a series WHEN mapping them THEN only the coming soon one is visible`() {
+    fun `GIVEN the sections without a series WHEN mapping them THEN only the hidden one takes no place`() {
         // Given
         val states = listOf(
             BookEpisodesSectionUiState.Hidden,
@@ -25,9 +25,9 @@ internal class BookSeriesMapperTest {
 
         // Then
         assertEquals(
-            listOf(false, false, true).map { isComingSoon ->
+            listOf(false to false, true to false, true to true).map { (isVisible, isComingSoon) ->
                 BookSeriesState(
-                    isVisible = isComingSoon,
+                    isVisible = isVisible,
                     isComingSoon = isComingSoon,
                     loaded = null,
                 )

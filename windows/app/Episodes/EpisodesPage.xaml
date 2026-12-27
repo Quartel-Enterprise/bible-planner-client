@@ -25,7 +25,7 @@
                     IsEnabled="{x:Bind app:Visible.Not(IsComingSoon), Mode=OneWay}"
                     Style="{StaticResource RowButtonStyle}"
                     Tag="{x:Bind}">
-                    <Grid ColumnSpacing="12" Opacity="{x:Bind local:EpisodeItem.DimWhen(IsComingSoon), Mode=OneWay}">
+                    <Grid ColumnSpacing="12" Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />

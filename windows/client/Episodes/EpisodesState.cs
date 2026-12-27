@@ -124,7 +124,7 @@ public sealed record ContinueActionState(int EpisodeNumber, ContinueEpisodeKind 
 /// <param name="Title">Only when the series names its parts.</param>
 public sealed record SeriesPartState(bool IsIntroduction, string? Title, IReadOnlyList<EpisodeState> Episodes);
 
-/// <summary>The series of a book's page.</summary>
+/// <summary>The series of a book's page: one that is visible, but neither coming soon nor loaded, is still loading.</summary>
 public sealed record BookSeriesState(bool IsVisible, bool IsComingSoon, LoadedBookSeriesState? Loaded);
 
 /// <param name="IsStarting">While the episode asked for is on its way.</param>

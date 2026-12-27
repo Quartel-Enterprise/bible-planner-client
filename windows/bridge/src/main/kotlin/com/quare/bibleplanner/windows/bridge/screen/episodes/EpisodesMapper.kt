@@ -144,7 +144,7 @@ internal class EpisodesMapper {
     }
 
     fun mapBookSeries(state: BookEpisodesSectionUiState): BookSeriesState = BookSeriesState(
-        isVisible = state != BookEpisodesSectionUiState.Hidden && state != BookEpisodesSectionUiState.Loading,
+        isVisible = state != BookEpisodesSectionUiState.Hidden,
         isComingSoon = state == BookEpisodesSectionUiState.ComingSoon,
         loaded = (state as? BookEpisodesSectionUiState.Loaded)?.let { series ->
             LoadedBookSeriesState(
