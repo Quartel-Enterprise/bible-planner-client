@@ -66,13 +66,15 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
 
     private async void OnDownloadsClick(object sender, RoutedEventArgs e)
     {
-        _own.Show(PageDialog.Downloads, () => _downloads = new DownloadsDialog(
-            Model,
-            _texts.Strings,
-            () => CloseDownloadsThenAsync(AskToRemoveAll),
-            () => CloseDownloadsThenAsync()));
+        ShowDownloads();
         await Model.ReportDownloadsOpenedAsync();
     }
+
+    private void ShowDownloads() => _own.Show(PageDialog.Downloads, () => _downloads = new DownloadsDialog(
+        Model,
+        _texts.Strings,
+        () => CloseDownloadsThenAsync(AskToRemoveAll),
+        () => CloseDownloadsThenAsync()));
 
     // A closed list is drawn no more.
     private Task CloseDownloadsThenAsync(Func<Task>? then = null)
@@ -90,8 +92,15 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
             strings.Get("episodes_download_remove"),
             strings.Get("episodes_download_keep"),
             () => _own.CloseThenAsync(PageDialog.Removal, Model.DeleteAllDownloadsAsync),
-            () => _own.CloseThenAsync(PageDialog.Removal)));
+            () => _own.CloseThenAsync(PageDialog.Removal, BackToDownloads)));
         return Task.CompletedTask;
+
+        // Two dialogs can't be open at once, so the list that asked is opened again.
+        Task BackToDownloads()
+        {
+            ShowDownloads();
+            return Task.CompletedTask;
+        }
     }
 
     private async void OnEpisodeOpened(EpisodeModel episode) => await Model.OpenEpisodeAsync(episode);

@@ -202,7 +202,7 @@ public sealed class RouteHost(
         foreach (var page in _pages)
         {
             var isTop = page == top;
-            if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusedIn(page.View);
+            if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusWithin.Find(page.View);
             page.View.Visibility = isTop ? Visibility.Visible : Visibility.Collapsed;
         }
         onPageChanged(top is not null);
@@ -211,16 +211,6 @@ public sealed class RouteHost(
         pages.UpdateLayout();
         focused.Focus(FocusState.Programmatic);
         top.Focused = null;
-    }
-
-    private Control? FocusedIn(FrameworkElement view)
-    {
-        var focused = FocusManager.GetFocusedElement(pages.XamlRoot) as Control;
-        for (DependencyObject? parent = focused; parent is not null; parent = VisualTreeHelper.GetParent(parent))
-        {
-            if (parent == view) return focused;
-        }
-        return null;
     }
 
     private void Open(BridgeClient bridge, RouteState route, AppTexts texts)

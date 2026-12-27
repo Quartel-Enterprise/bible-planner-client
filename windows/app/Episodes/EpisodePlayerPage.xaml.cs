@@ -251,21 +251,10 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     {
         if (place.Child is not null) return;
         // It loses the focus on its way, and the keys of the player only arrive while the page has it.
-        var hadFocus = HasFocus(Side);
+        var hadFocus = FocusWithin.Find(Side) is not null;
         (SideBeside.Child, SideUnder.Child) = (null, null);
         place.Child = Side;
         if (hadFocus) PlayButton.Focus(FocusState.Programmatic);
-    }
-
-    private bool HasFocus(FrameworkElement element)
-    {
-        // Out of the window, nothing in it has the focus.
-        if (XamlRoot is null) return false;
-        for (var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; focused is not null; focused = VisualTreeHelper.GetParent(focused))
-        {
-            if (focused == element) return true;
-        }
-        return false;
     }
 
     private void SetFullScreen(bool isOn)

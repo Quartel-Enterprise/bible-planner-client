@@ -9,6 +9,8 @@ namespace BiblePlanner.App.Episodes;
 /// <summary>Every episode on this PC, of any series, each to remove, or all of them.</summary>
 public sealed partial class DownloadsDialog : RouteDialog
 {
+    // Long enough for a file to go.
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
     private readonly SeriesPageModel _model;
     private readonly AppStrings _strings;
     private readonly Func<Task> _onRemoveAll;
@@ -98,9 +100,11 @@ public sealed partial class DownloadsDialog : RouteDialog
         remove.Click += async (_, _) =>
         {
             MoveFocusFrom(row);
-            // Once: the row goes when the shared code says it is gone.
+            // Once: the row goes when the shared code says it is gone, and one that is still here wasn't removed.
             remove.IsEnabled = false;
             await _model.DeleteListedDownloadAsync(row);
+            await Task.Delay(RetryDelay);
+            remove.IsEnabled = true;
         };
         Grid.SetColumn(remove, 1);
         grid.Children.Add(remove);
