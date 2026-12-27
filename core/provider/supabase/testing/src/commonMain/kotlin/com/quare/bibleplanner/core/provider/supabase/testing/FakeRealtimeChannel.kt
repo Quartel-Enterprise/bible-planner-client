@@ -39,7 +39,7 @@ internal class FakeRealtimeChannel(
 
     override suspend fun updateAuth(jwt: String?) = error("unused")
 
-    override suspend fun unsubscribe() = error("unused")
+    override suspend fun unsubscribe() {}
 
     override suspend fun broadcast(
         event: String,
