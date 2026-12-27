@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -34,7 +35,6 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
@@ -97,12 +97,13 @@ internal enum class RouteKind {
     MobileApp,
     ReadingReminder,
     Series,
-    ProEpisode,
+    Paywall,
+    Congrats,
     EpisodePlayer,
     ExpandedPhoto,
 }
 
-// Why: what the others offer is left out of this app, which has no way to subscribe yet.
+// Why: the custom colors and the card's own style, which the others offer, aren't in this app yet.
 private val PaywallTeaserReason.hasScreen: Boolean
     get() = when (this) {
         PaywallTeaserReason.CHAPTER_STUDY_LIMIT,
@@ -118,99 +119,52 @@ private val PaywallTeaserReason.hasScreen: Boolean
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is MainNavRoute -> RouteKind.Main
-
     is DayNavRoute -> RouteKind.Day
-
     is BookDetailsNavRoute -> RouteKind.BookDetails
-
     is ReadNavRoute -> RouteKind.Reader
-
     is BibleVersionSelectorRoute -> RouteKind.BibleVersions
-
     is AnnotationsNavRoute -> RouteKind.Annotations
-
     is ShareVerseImageNavRoute -> RouteKind.ShareVerseImage
-
     is ReaderAppearanceNavRoute -> RouteKind.ReaderAppearance
-
     is VerseSelectionNavRoute -> RouteKind.VerseSelection
-
     is VerseNoteNavRoute -> RouteKind.VerseNote
-
     is ShareVerseNavRoute -> RouteKind.ShareVerse
-
     is DeleteVersionNavRoute -> RouteKind.DeleteVersion
-
     is PendingBibleUpdatesNavRoute -> RouteKind.PendingBibleUpdates
-
     is DeleteNotesRoute -> RouteKind.DeleteNotes
-
     is EditPlanStartDateNavRoute -> RouteKind.EditPlanStartDate
-
     is DeleteAllProgressNavRoute -> RouteKind.DeleteAllProgress
-
     is AddNotesFreeWarningNavRoute -> RouteKind.AddNotesFreeWarning
-
     is ThemeNavRoute -> RouteKind.Theme
-
     is AppLanguageNavRoute -> RouteKind.Language
-
     is LoginNavRoute -> RouteKind.Login
-
     is LoginWarningNavRoute -> RouteKind.LoginWarning
-
     is LoginSyncNudgeNavRoute -> RouteKind.LoginNudge
-
     is LogoutNavRoute -> RouteKind.Logout
-
     is AccountDetailsNavRoute -> RouteKind.AccountDetails
-
     is RenameDeviceNavRoute -> RouteKind.RenameDevice
-
     is DeleteAccountNavRoute -> RouteKind.DeleteAccount
-
     is EditProfileNavRoute -> RouteKind.EditProfile
-
     is EditNameNavRoute -> RouteKind.EditName
-
     is EditPhotoSourceNavRoute -> RouteKind.PhotoSource
-
     is CropPhotoNavRoute -> RouteKind.CropPhoto
-
     is DayStudyNavRoute -> RouteKind.DayStudy
-
     is ChapterStudyNavRoute -> RouteKind.ChapterStudy
-
     is ChatNavRoute -> RouteKind.Chat
-
     is DayReadingCompleteNavRoute -> RouteKind.Completion
-
     is StudySuggestionNavRoute -> RouteKind.StudySuggestion
-
     is PaywallTeaserNavRoute -> RouteKind.ProLimit.takeIf { reason.hasScreen }
-
     is ChapterListeningPlayerNavRoute -> RouteKind.Player
-
     is ReleaseNotesNavRoute -> RouteKind.ReleaseNotes
-
     is LegalDocumentNavRoute -> RouteKind.Legal
-
     is ContactSupportNavRoute -> RouteKind.Support
-
     is ConnectWatchNavRoute -> RouteKind.Watch
-
     is MobileAppNavRoute -> RouteKind.MobileApp
-
     is ReadingReminderNavRoute -> RouteKind.ReadingReminder
-
     is EpisodeSeriesNavRoute -> RouteKind.Series
-
     is EpisodePlayerNavRoute -> RouteKind.EpisodePlayer
-
     is ExpandedPhotoNavRoute -> RouteKind.ExpandedPhoto
-
-    // Why: the paywall isn't here yet, and an episode that didn't play has to say why.
-    is PaywallNavRoute -> RouteKind.ProEpisode.takeIf { source == PaywallEntrySource.EPISODES }
-
+    is PaywallNavRoute -> RouteKind.Paywall
+    is CongratsNavRoute -> RouteKind.Congrats
     else -> null
 }

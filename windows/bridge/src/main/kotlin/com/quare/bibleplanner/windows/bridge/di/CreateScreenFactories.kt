@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.NavRoute
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
@@ -112,8 +113,15 @@ internal fun createScreenFactories(
                 json = json,
             )
         },
-        "proEpisode" to {
-            createProEpisodeScreen(
+        "paywall" to { route ->
+            createPaywallScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<PaywallNavRoute>(route),
+            )
+        },
+        "congrats" to {
+            createCongratsScreen(
                 koin = koin,
                 json = json,
             )

@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 // Why: the rows this app has a screen for. The others join as theirs do.
 @Serializable
 internal enum class ProfileItem {
+    BecomePro,
     Annotations,
     Theme,
     Language,

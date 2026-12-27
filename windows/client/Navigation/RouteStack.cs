@@ -31,6 +31,7 @@ public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Pan
         or RouteKind.ReleaseNotes
         or RouteKind.Legal
         or RouteKind.Series
+        or RouteKind.Paywall
         or RouteKind.EpisodePlayer;
 
     private static bool IsDialog(RouteKind kind) =>

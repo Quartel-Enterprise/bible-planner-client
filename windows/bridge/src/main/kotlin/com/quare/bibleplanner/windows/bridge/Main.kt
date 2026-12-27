@@ -16,6 +16,7 @@ import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule
+import com.quare.bibleplanner.windows.bridge.di.createWindowsBillingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
@@ -52,6 +53,7 @@ fun main() {
 }
 
 private fun runBridge() {
+    val isDevelopment = System.getProperty("bibleplanner.debug").toBoolean()
     // Why: stdout carries only the bridge's messages; the app's own logging would corrupt them.
     val output = FileOutputStream(FileDescriptor.out).bufferedWriter()
     System.setOut(System.err)
@@ -64,12 +66,13 @@ private fun runBridge() {
             createWindowsAppCheckModule(
                 AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
             ),
+            createWindowsBillingModule(isDevelopment),
             windowsAudioModule,
             windowsEpisodesModule,
             windowsRemindersModule,
         ),
         databaseBuilder = ::getDatabaseBuilder,
-        isDebug = System.getProperty("bibleplanner.debug").toBoolean(),
+        isDebug = isDevelopment,
     )
     val koin = GlobalContext.get()
     val json = Json

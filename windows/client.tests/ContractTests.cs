@@ -15,6 +15,7 @@ using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Legal;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Paywall;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.Reader;
@@ -439,7 +440,7 @@ public sealed class ContractTests
         Assert.Equal([new OtherVersionCountState("NAA", 4)], profile.Annotations.OtherVersions);
         Assert.Equal((AppTheme.DARK, "pt-BR", "A version", 0.5), (profile.Theme, profile.Locale, profile.BibleVersion, profile.DownloadProgress));
         Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 26)), (profile.StartDate!.Value, profile.Today));
-        Assert.Equal((true, "2.17.0"), (profile.HasInstagram, profile.AppVersion));
+        Assert.Equal((true, true, "2.17.0"), (profile.CanBecomePro, profile.HasInstagram, profile.AppVersion));
         Assert.Equal(
             [
                 new ProfileAction("openLink", Url: "https://example.com"),
@@ -741,6 +742,7 @@ public sealed class ContractTests
             ChatEvents.Send("A question"),
             ChatEvents.AskSuggestion("A suggestion"),
             ChatEvents.Retry,
+            ChatEvents.Subscribe,
             ChatEvents.OpenHistory,
             ChatEvents.Search("gen"),
             ChatEvents.StartConversation,
@@ -799,7 +801,31 @@ public sealed class ContractTests
         Assert.Equal(
             new EpisodePlayingState("The creation", "Genesis", 1, EpisodePlayerStatus.PLAYING, 12.5f),
             Read<EpisodeBarState>("episode-bar-state.json").Playing);
-        Assert.True(Read<ProEpisodeState>("pro-episode-state.json").IsPro);
+    }
+
+    [Fact]
+    public void Reads_and_writes_the_paywall_as_the_bridge_does()
+    {
+        var state = Read<PaywallState>("paywall-state.json");
+
+        Assert.Equal((PaywallContent.Loaded, 3, PaywallOperation.PURCHASE, "Stripe"), (state.Content, state.MaxFreeNotes, state.Operation, state.StoreName));
+        Assert.Equal([new(PaywallPlan.Annual, "$29.99", 37, true), new(PaywallPlan.Monthly, "$3.99", null, false)], state.Plans);
+        Assert.Equal(Enum.GetValues<PaywallFeature>(), state.Features);
+        Assert.Equal(
+            [
+                new PaywallAction("openLink", Url: "https://example.com/checkout"),
+                new PaywallAction("showError", Error: PaywallError.BROWSER_CHECKOUT_NOT_CONFIRMED, StoreName: "Stripe"),
+            ],
+            ReadLines<PaywallAction>("paywall-actions.jsonl"));
+        AssertWrites(
+            "paywall-events.jsonl",
+            PaywallEvents.SelectPlan(PaywallPlan.Monthly),
+            PaywallEvents.Subscribe,
+            PaywallEvents.ReopenCheckout,
+            PaywallEvents.Restore,
+            PaywallEvents.Retry,
+            PaywallEvents.OpenLegal(PaywallLegalLink.PRIVACY_POLICY),
+            PaywallEvents.Back);
     }
 
     [Fact]

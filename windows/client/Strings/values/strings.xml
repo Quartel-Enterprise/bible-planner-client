@@ -25,8 +25,8 @@
     <string name="windows_mobile_app_code">QR code to download Bible Planner</string>
     <string name="windows_mobile_app_instruction">Point your phone\'s camera at the code to open its store.</string>
     <string name="windows_reading_reminder_description">It only reminds you if today\u2019s reading isn\u2019t marked yet, even with the app closed.</string>
-    <string name="windows_pro_episode_title">Part of Pro</string>
-    <string name="windows_pro_episode_message">Pro episodes, and downloading any episode, need a subscription.</string>
+    <string name="windows_checkout_waiting">Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.</string>
+    <string name="windows_checkout_reopen">Open again</string>
     <string name="windows_copy_link">Copy link</string>
     <string name="windows_copy_link_at">Copy link at %1$s</string>
 </resources>

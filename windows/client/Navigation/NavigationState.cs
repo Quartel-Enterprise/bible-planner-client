@@ -51,7 +51,8 @@ public enum RouteKind
     MobileApp,
     ReadingReminder,
     Series,
-    ProEpisode,
+    Paywall,
+    Congrats,
     EpisodePlayer,
     ExpandedPhoto,
 }

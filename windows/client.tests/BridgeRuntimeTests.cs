@@ -16,9 +16,10 @@ public sealed class BridgeRuntimeTests : IDisposable
         var java = Directory.CreateDirectory(Path.Combine(_folder, "runtime", "bin")).FullName;
         File.WriteAllText(Path.Combine(java, "java.exe"), "");
 
-        Assert.Equal(
-            new BridgeRuntime(Path.Combine(java, "java.exe"), Path.Combine(_folder, "bridge")),
-            BridgeRuntime.Find(_folder));
+        var runtime = BridgeRuntime.Find(_folder);
+
+        Assert.Equal(new BridgeRuntime(Path.Combine(java, "java.exe"), Path.Combine(_folder, "bridge")), runtime);
+        Assert.False(runtime.IsDevelopment);
     }
 
     [Fact]
@@ -32,6 +33,7 @@ public sealed class BridgeRuntimeTests : IDisposable
 
         Assert.Equal(Path.Combine(build, "bridge-runtime"), runtime.JarFolder);
         Assert.Equal(Path.Combine(build, "app-check-debug.properties"), runtime.AppCheckDebugFile);
+        Assert.True(runtime.IsDevelopment);
     }
 
     [Fact]

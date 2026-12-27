@@ -7,10 +7,10 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.viewmodel.AddNotesFreeWarningViewModel
+import com.quare.bibleplanner.feature.congrats.presentation.viewmodel.CongratsViewModel
 import com.quare.bibleplanner.feature.deletenotes.presentation.viewmodel.DeleteNotesViewModel
 import com.quare.bibleplanner.feature.deleteprogress.presentation.viewmodel.DeleteAllProgressViewModel
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel.EditPlanStartDateViewModel
-import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
@@ -138,8 +138,32 @@ internal fun createProLimitScreen(
             )
         },
         watchActions = {},
-        // Why: it only closes until the paywall is here, so any answer dismisses it.
-        handleEvent = { holder.viewModel.onEvent(PaywallTeaserUiEvent.OnDismiss) },
+        handleEvent = { event ->
+            holder.viewModel.onEvent(
+                mapper.mapProLimitEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
+            )
+        },
+        clear = holder::clear,
+    )
+}
+
+internal fun createCongratsScreen(
+    koin: Koin,
+    json: Json,
+): BridgeScreen {
+    val holder = ViewModelHolder(CongratsViewModel::class) { koin.get() }
+    return ViewModelBridgeScreen(
+        stateWatcher = FlowWatcher(
+            flow = flowOf(Unit),
+            scope = holder.viewModel.viewModelScope,
+        ),
+        encodeState = { JsonObject(emptyMap()) },
+        watchActions = {},
+        handleEvent = { event ->
+            holder.viewModel.onEvent(
+                mapper.mapCongratsEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
+            )
+        },
         clear = holder::clear,
     )
 }

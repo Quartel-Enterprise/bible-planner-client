@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
+import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
@@ -26,6 +28,15 @@ internal class ProfileMapperTest {
     private val today = LocalDate.parse("2026-12-26")
     private val startDate = LocalDate.parse("2026-01-05")
     private val photoUrl = "https://example.com/ana.png"
+    private val proStatus = SubscriptionStatus.Pro(
+        planType = ProPlanType.ANNUAL,
+        productIdentifier = "pro_annual",
+        purchaseTimestamp = null,
+        expirationTimestamp = null,
+        willRenew = true,
+        store = null,
+        managementUrl = null,
+    )
 
     @Test
     fun `GIVEN a profile that loads WHEN mapping the state THEN each value is null and there is no Instagram`() {
@@ -39,6 +50,7 @@ internal class ProfileMapperTest {
         assertEquals(
             ProfileState(
                 account = accountWithoutProfile(AccountStatus.Loading),
+                canBecomePro = false,
                 annotations = null,
                 theme = null,
                 locale = null,
@@ -59,6 +71,8 @@ internal class ProfileMapperTest {
     fun `GIVEN a loaded profile WHEN mapping the state THEN has each value`() {
         // Given
         val state = state().copy(
+            subscriptionStatus = Loadable.Loaded(SubscriptionStatus.Free),
+            isProCardVisible = Loadable.Loaded(true),
             annotationsSummary = Loadable.Loaded(
                 AnnotationsSummaryModel(
                     highlightCount = 2,
@@ -99,6 +113,7 @@ internal class ProfileMapperTest {
         assertEquals(
             ProfileState(
                 account = accountWithoutProfile(AccountStatus.Loading),
+                canBecomePro = true,
                 annotations = AnnotationsSummaryState(
                     highlightCount = 2,
                     savedCount = 1,
@@ -126,6 +141,45 @@ internal class ProfileMapperTest {
             ),
             mapped,
         )
+    }
+
+    @Test
+    fun `GIVEN the Pro card shown WHEN mapping each subscription THEN only one known to be free can become Pro`() {
+        // Given
+        val states = listOf(
+            Loadable.Loaded(SubscriptionStatus.Free),
+            Loadable.Loaded(proStatus),
+            Loadable.Loaded(null),
+            Loadable.Loading,
+        ).map { subscriptionStatus ->
+            state().copy(
+                subscriptionStatus = subscriptionStatus,
+                isProCardVisible = Loadable.Loaded(true),
+            )
+        }
+
+        // When
+        val canBecomePro = states.map { state -> mapper.mapState(state).canBecomePro }
+
+        // Then
+        assertEquals(listOf(true, false, false, false), canBecomePro)
+    }
+
+    @Test
+    fun `GIVEN a free subscription WHEN mapping a Pro card hidden or that loads THEN can not become Pro`() {
+        // Given
+        val states = listOf(Loadable.Loaded(false), Loadable.Loading).map { isProCardVisible ->
+            state().copy(
+                subscriptionStatus = Loadable.Loaded(SubscriptionStatus.Free),
+                isProCardVisible = isProCardVisible,
+            )
+        }
+
+        // When
+        val canBecomePro = states.map { state -> mapper.mapState(state).canBecomePro }
+
+        // Then
+        assertEquals(listOf(false, false), canBecomePro)
     }
 
     @Test
@@ -292,6 +346,7 @@ internal class ProfileMapperTest {
         // Then
         assertEquals(
             mapOf<ProfileItem, ProfileUiEvent>(
+                ProfileItem.BecomePro to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO),
                 ProfileItem.Annotations to ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS),
                 ProfileItem.Theme to ProfileUiEvent.OnItemClick(ProfileOptionItemType.THEME),
                 ProfileItem.Language to ProfileUiEvent.OnItemClick(ProfileOptionItemType.APP_LANGUAGE),

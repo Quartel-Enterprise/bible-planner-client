@@ -19,6 +19,7 @@ internal class ProfileStateTest {
                 email = "ana@example.com",
                 photoUrl = "https://example.com/ana.png",
             ),
+            canBecomePro = true,
             annotations = AnnotationsSummaryState(
                 highlightCount = 2,
                 savedCount = 1,

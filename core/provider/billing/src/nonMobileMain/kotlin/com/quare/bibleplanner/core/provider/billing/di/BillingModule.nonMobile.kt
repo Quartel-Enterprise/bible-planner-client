@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.data.repository.DesktopBillingRepositoryImpl
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
+import com.quare.bibleplanner.core.provider.billing.domain.model.BrowserCheckoutApp
 import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.AwaitProEntitlementUseCase
@@ -76,7 +77,14 @@ actual val billingProviderModule = module {
         UndoSubscriptionPlanChange { Result.failure(UnsupportedOperationException("The website schedules no change")) }
     }
     factory { ObservePendingPlanChange { flowOf(null) } }
-    single { DesktopBillingConfigProvider(isDebugBuild = get<IsDebugBuild>()()).getConfig() }
+    // Why: the Windows app replaces it with its own.
+    single { BrowserCheckoutApp.WEB }
+    single {
+        DesktopBillingConfigProvider(
+            isDebugBuild = get<IsDebugBuild>()(),
+            checkoutApp = get(),
+        ).getConfig()
+    }
     singleOf(::AnonymousAppUserIdProvider).bind<GetAnonymousAppUserId>()
     singleOf(::AppUserIdProvider).bind<GetAppUserId>()
     single<RevenueCatRestDataSource> {

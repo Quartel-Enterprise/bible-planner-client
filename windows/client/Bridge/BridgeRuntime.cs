@@ -2,7 +2,12 @@ namespace BiblePlanner.Client.Bridge;
 
 /// <summary>The java and the jars the shared code runs with.</summary>
 /// <param name="AppCheckDebugFile">What a development build proves itself to the server with. An installed app has none.</param>
-public sealed record BridgeRuntime(string JavaExecutable, string JarFolder, string? AppCheckDebugFile = null)
+/// <param name="IsDevelopment">Whether the app runs from a checkout, where what is bought is never charged.</param>
+public sealed record BridgeRuntime(
+    string JavaExecutable,
+    string JarFolder,
+    string? AppCheckDebugFile = null,
+    bool IsDevelopment = false)
 {
     /// <summary>The classpath as java's argument files take it, where a backslash escapes the next character.</summary>
     public string ClasspathArgument
@@ -27,7 +32,11 @@ public sealed record BridgeRuntime(string JavaExecutable, string JarFolder, stri
             var build = Path.Combine(folder.FullName, "windows", "bridge", "build");
             var jars = Path.Combine(build, "bridge-runtime");
             if (!Directory.Exists(jars)) continue;
-            return new BridgeRuntime(FindDeveloperJava(), jars, Path.Combine(build, "app-check-debug.properties"));
+            return new BridgeRuntime(
+                FindDeveloperJava(),
+                jars,
+                Path.Combine(build, "app-check-debug.properties"),
+                IsDevelopment: true);
         }
         throw new FileNotFoundException("The bridge isn't built. Run: gradlew :windows:bridge:bridgeRuntime");
     }

@@ -25,7 +25,7 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
     public string StudyTitle { get => _studyTitle; private set => Set(ref _studyTitle, value); }
     public string StudySubtitle { get => _studySubtitle; private set => Set(ref _studySubtitle, value); }
 
-    /// <summary>Empty while it loads, and past the free limit until the paywall is here.</summary>
+    /// <summary>Empty while it loads; past the free limit it leads to the paywall.</summary>
     public string Button { get => _button; private set => Set(ref _button, value); }
 
     /// <summary>What is left for free, or that nothing is; empty when it doesn't count.</summary>
@@ -91,6 +91,7 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
         {
             CompletedStudyKind.Free => strings.Get($"day_reading_complete_cta_generate_{day}"),
             CompletedStudyKind.Pro => strings.Get($"day_reading_complete_cta_view_{day}"),
+            CompletedStudyKind.Exhausted => strings.Get("day_reading_complete_cta_subscribe"),
             _ => "",
         };
         Hint = study switch

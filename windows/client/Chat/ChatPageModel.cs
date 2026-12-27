@@ -41,6 +41,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     private bool _isInputEnabled;
     private bool _canSend;
     private string _status = "";
+    private string _subscribe = "";
     private IReadOnlyList<ConversationGroupModel> _groups = [];
     private string _emptyTitle = "";
     private string _emptyText = "";
@@ -85,6 +86,9 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
 
     /// <summary>What is left for free, or how long to wait; empty for nothing to say.</summary>
     public string Status { get => _status; private set => Set(ref _status, value); }
+
+    /// <summary>What leads to the paywall, empty while there are questions left.</summary>
+    public string Subscribe { get => _subscribe; private set => Set(ref _subscribe, value); }
 
     public IReadOnlyList<ConversationGroupModel> Groups { get => _groups; private set => Set(ref _groups, value); }
 
@@ -139,6 +143,8 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
         : Task.CompletedTask;
 
     public Task RetryAsync() => send(ChatEvents.Retry);
+
+    public Task SubscribeAsync() => send(ChatEvents.Subscribe);
 
     public Task OpenHistoryAsync() => send(ChatEvents.OpenHistory);
 
@@ -227,11 +233,11 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
         Status = state switch
         {
             { InputMode: ChatInputMode.COOLDOWN } => strings.Get("chat_cooldown_input", state.CooldownSeconds),
-            // No way to subscribe until the paywall is here, so it only says there are none left.
             { InputMode: ChatInputMode.LOCKED } => strings.GetPlural("chat_free_questions_left", 0),
             { RemainingFree: { } remaining } => strings.GetPlural("chat_free_questions_left", remaining),
             _ => "",
         };
+        Subscribe = state.InputMode == ChatInputMode.LOCKED ? strings.Get("chat_locked_input") : "";
         DrawSend();
     }
 

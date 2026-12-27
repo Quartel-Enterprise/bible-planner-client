@@ -32,9 +32,8 @@ internal class StudyMapper {
     fun mapCardActionOrNull(action: DayStudyUiAction): StudyNotice? = when (action) {
         DayStudyUiAction.NavigateToStudy,
         DayStudyUiAction.NavigateToLoginWarning,
+        DayStudyUiAction.NavigateToPaywall,
         -> null
-
-        DayStudyUiAction.NavigateToPaywall -> StudyNotice.LimitReached
 
         DayStudyUiAction.ShowOffline -> StudyNotice.Offline
 

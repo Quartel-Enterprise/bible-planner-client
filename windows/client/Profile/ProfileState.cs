@@ -23,9 +23,11 @@ public sealed record AnnotationsSummaryState(
     IReadOnlyList<OtherVersionCountState> OtherVersions);
 
 /// <summary>Each value is null while it loads.</summary>
+/// <param name="CanBecomePro">Only once the account is known to have no subscription.</param>
 /// <param name="DownloadProgress">From 0 to 1, null while no download runs.</param>
 public sealed record ProfileState(
     AccountState Account,
+    bool CanBecomePro,
     AnnotationsSummaryState? Annotations,
     AppTheme? Theme,
     string? Locale,
@@ -51,6 +53,7 @@ public enum StudySuggestionSummary
 /// <summary>A row of the profile that opens something.</summary>
 public enum ProfileItem
 {
+    BecomePro,
     Annotations,
     Theme,
     Language,

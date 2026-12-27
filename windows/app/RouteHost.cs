@@ -11,6 +11,7 @@ using BiblePlanner.App.Episodes;
 using BiblePlanner.App.Help;
 using BiblePlanner.App.Legal;
 using BiblePlanner.App.Listening;
+using BiblePlanner.App.Paywall;
 using BiblePlanner.App.Preferences;
 using BiblePlanner.App.Reader;
 using BiblePlanner.App.ReleaseNotes;
@@ -35,6 +36,7 @@ using BiblePlanner.Client.Legal;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
+using BiblePlanner.Client.Paywall;
 using BiblePlanner.Client.Preferences;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.ReleaseNotes;
@@ -351,6 +353,16 @@ public sealed class RouteHost(
                 var notes = new ReleaseNotesPage(Send, texts);
                 screen = bridge.OpenAsync<ReleaseNotesState>("releaseNotes", route.Id, notes.Model.Update, OpenLink, Fail);
                 view = notes;
+                break;
+            case RouteKind.Paywall:
+                var paywall = new PaywallPage(Send, showNotice, texts);
+                screen = bridge.OpenAsync<PaywallState>(
+                    "paywall",
+                    route.Id,
+                    paywall.Model.Update,
+                    action => paywall.Handle(action.Deserialize<PaywallAction>(BridgeJson.Options)!),
+                    Fail);
+                view = paywall;
                 break;
             case RouteKind.Legal:
                 var legal = new LegalPage(Send, texts);
@@ -746,37 +758,24 @@ public sealed class RouteHost(
                 }, _ => { }, Fail);
                 break;
             case RouteKind.ProLimit:
-                // No way to subscribe until the paywall is here.
                 screen = bridge.OpenAsync<ProLimitState>("proLimit", route.Id, limit => Show(new QuestionDialog(
                     strings.Get(limit.TextNames.Title),
                     strings.Get(limit.TextNames.Body),
-                    confirm: null,
+                    strings.Get("paywall_teaser_subscribe"),
                     strings.Get(limit.TextNames.Dismiss),
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
-            case RouteKind.ProEpisode:
-                // No way to subscribe until the paywall is here. It has nothing to answer, so it goes by its id.
-                Task LeaveProEpisode()
-                {
-                    CloseRequested?.Invoke(route.Id);
-                    return Task.CompletedTask;
-                }
-                var proEpisode = new QuestionDialog(
-                    strings.Get("windows_pro_episode_title"),
-                    strings.Get("windows_pro_episode_message"),
-                    confirm: null,
-                    strings.Get("read_phrase_hint_dismiss"),
-                    LeaveProEpisode,
-                    LeaveProEpisode);
-                screen = bridge.OpenAsync<ProEpisodeState>("proEpisode", route.Id, state =>
-                {
-                    if (state.IsPro) LeaveProEpisode();
-                    else Show(proEpisode);
-                }, _ => { }, Fail);
+            case RouteKind.Congrats:
+                screen = bridge.OpenAsync<EmptyState>("congrats", route.Id, _ => Show(new QuestionDialog(
+                    strings.Get("congrats_title"),
+                    strings.Get("congrats_message"),
+                    strings.Get("congrats_button"),
+                    cancel: null,
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
                 break;
             case RouteKind.AddNotesFreeWarning:
-                // No "See Plans" until the paywall is here: it would only close the dialog.
                 screen = bridge.OpenAsync<NotesLimitState>("addNotesFreeWarning", route.Id, limit => Show(new QuestionDialog(
                     strings.Get("add_notes_free_warning_title"),
                     strings.Get(
@@ -784,7 +783,7 @@ public sealed class RouteHost(
                             ? "add_notes_free_warning_day_message"
                             : "add_notes_free_warning_verse_message",
                         limit.MaxFreeNotesAmount),
-                    confirm: null,
+                    strings.Get("add_notes_free_warning_see_plans"),
                     strings.Get("add_notes_free_warning_cancel"),
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);

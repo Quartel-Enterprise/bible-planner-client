@@ -163,6 +163,3 @@ public enum EpisodePlayerStatus
     ENDED,
     FAILED,
 }
-
-/// <summary>An episode only Pro hears. Someone who turns out to be Pro has nothing to be told.</summary>
-public sealed record ProEpisodeState(bool IsPro);

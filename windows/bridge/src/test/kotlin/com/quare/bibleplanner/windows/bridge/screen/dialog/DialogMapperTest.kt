@@ -3,12 +3,14 @@ package com.quare.bibleplanner.windows.bridge.screen.dialog
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningType
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.model.AddNotesFreeWarningUiEvent
+import com.quare.bibleplanner.feature.congrats.presentation.model.CongratsUiEvent
 import com.quare.bibleplanner.feature.deletenotes.presentation.model.DeleteNotesUiEvent
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiAction
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiEvent
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiState
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiEvent
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiState
+import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -152,6 +154,30 @@ internal class DialogMapperTest {
 
         // Then
         assertEquals(listOf(AddNotesFreeWarningUiEvent.OnSubscribeToPro, AddNotesFreeWarningUiEvent.OnCancel), uiEvents)
+    }
+
+    @Test
+    fun `GIVEN a confirm and a cancel WHEN mapping the answer about the Pro limit THEN subscribes and dismisses`() {
+        // Given
+        val events = listOf(ConfirmationEvent.Confirm, ConfirmationEvent.Cancel)
+
+        // When
+        val uiEvents = events.map(mapper::mapProLimitEvent)
+
+        // Then
+        assertEquals(listOf(PaywallTeaserUiEvent.OnSubscribeClick, PaywallTeaserUiEvent.OnDismiss), uiEvents)
+    }
+
+    @Test
+    fun `GIVEN a confirm and a cancel WHEN mapping the answer to the congrats THEN starts exploring and dismisses`() {
+        // Given
+        val events = listOf(ConfirmationEvent.Confirm, ConfirmationEvent.Cancel)
+
+        // When
+        val uiEvents = events.map(mapper::mapCongratsEvent)
+
+        // Then
+        assertEquals(listOf(CongratsUiEvent.OnStartExploring, CongratsUiEvent.OnDismiss), uiEvents)
     }
 
     @Test

@@ -11,7 +11,10 @@ internal class WebPurchaseLinkBuilder(
         packageIdentifier: String,
     ): String {
         val baseUrl = config.purchaseLink.trimEnd(PATH_SEPARATOR)
-        return "$baseUrl$PATH_SEPARATOR${appUserId.encode()}?$PACKAGE_ID_PARAM=${packageIdentifier.encode()}"
+        val platform = config.checkoutPlatform
+            ?.let { platform -> "&${PLATFORM_PARAM.encode()}=${platform.encode()}" }
+            .orEmpty()
+        return "$baseUrl$PATH_SEPARATOR${appUserId.encode()}?$PACKAGE_ID_PARAM=${packageIdentifier.encode()}$platform"
     }
 
     private fun String.encode(): String = encodeURLParameter()
@@ -19,5 +22,6 @@ internal class WebPurchaseLinkBuilder(
     private companion object {
         const val PATH_SEPARATOR = '/'
         const val PACKAGE_ID_PARAM = "package_id"
+        const val PLATFORM_PARAM = "metadata[platform]"
     }
 }

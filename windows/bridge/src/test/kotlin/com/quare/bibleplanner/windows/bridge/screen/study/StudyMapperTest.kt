@@ -268,7 +268,6 @@ internal class StudyMapperTest {
     fun `GIVEN the actions the app is told of WHEN mapping them THEN each becomes its notice`() {
         // Given
         val actions = listOf(
-            DayStudyUiAction.NavigateToPaywall,
             DayStudyUiAction.ShowOffline,
             DayStudyUiAction.ShowWaitForGenerations(count = 2),
         )
@@ -279,7 +278,6 @@ internal class StudyMapperTest {
         // Then
         assertEquals(
             listOf<StudyNotice?>(
-                StudyNotice.LimitReached,
                 StudyNotice.Offline,
                 StudyNotice.Wait(count = 2),
             ),
@@ -293,6 +291,7 @@ internal class StudyMapperTest {
         val actions = listOf(
             DayStudyUiAction.NavigateToStudy,
             DayStudyUiAction.NavigateToLoginWarning,
+            DayStudyUiAction.NavigateToPaywall,
         )
 
         // When

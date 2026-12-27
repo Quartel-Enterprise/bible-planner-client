@@ -145,10 +145,10 @@ public sealed class ChatPageModelTests
 
         _model.Update(Empty with { InputMode = ChatInputMode.LOCKED, RemainingFree = 0 });
         Assert.Equal(("0 free questions left", false), (_model.Status, _model.IsInputEnabled));
-        Assert.Equal("", _model.FailureTitle);
+        Assert.Equal(("", "Subscribe to keep asking"), (_model.FailureTitle, _model.Subscribe));
 
         _model.Update(Empty with { Failure = ChatFailure.Offline });
-        Assert.Equal(("No connection", true), (_model.FailureTitle, _model.CanRetry));
+        Assert.Equal(("No connection", true, ""), (_model.FailureTitle, _model.CanRetry, _model.Subscribe));
     }
 
     [Fact]

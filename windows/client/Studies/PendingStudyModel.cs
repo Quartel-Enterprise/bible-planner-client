@@ -34,7 +34,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     /// <summary>What is left for free, or why it isn't counted; empty for nothing to say.</summary>
     public string Badge { get => _badge; private set => Set(ref _badge, value); }
 
-    /// <summary>Empty when there is nothing to do: a locked study waits for the paywall, which isn't in this app.</summary>
+    /// <summary>What it does: a locked study leads to the paywall.</summary>
     public string Button { get => _button; private set => Set(ref _button, value); }
 
     /// <summary>Why it failed; empty when it didn't.</summary>
@@ -101,7 +101,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         Button = offer.Kind switch
         {
             StudyOfferKind.View => strings.Get(wording.Name("view")),
-            StudyOfferKind.Locked => "",
+            StudyOfferKind.Locked => strings.Get(wording.Name("subscribe")),
             _ => strings.Get(wording.Name("generate")),
         };
     }

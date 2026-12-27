@@ -32,6 +32,7 @@ dependencies {
     implementation(projects.core.proStatus)
     implementation(projects.core.profile)
     implementation(projects.core.provider.appCheck)
+    implementation(projects.core.provider.billing)
     implementation(projects.core.utils)
     implementation(projects.core.user)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.

@@ -177,6 +177,8 @@ public sealed partial class ChatPage : UserControl, IRoutePage
 
     private async void OnRetryClick(object sender, RoutedEventArgs e) => await Model.RetryAsync();
 
+    private async void OnSubscribeClick(object sender, RoutedEventArgs e) => await Model.SubscribeAsync();
+
     private async void OnNewClick(object sender, RoutedEventArgs e)
     {
         CloseOverlay();

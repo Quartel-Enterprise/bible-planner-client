@@ -14,6 +14,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private bool _canLogin;
     private bool _isAccountLoading;
     private bool _hasInstagram;
+    private bool _canBecomePro;
     private string _accountTitle = "";
     private string _accountSubtitle = "";
     private string _accountName = "";
@@ -35,6 +36,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public bool CanLogin { get => _canLogin; private set => Set(ref _canLogin, value); }
     public bool IsAccountLoading { get => _isAccountLoading; private set => Set(ref _isAccountLoading, value); }
     public bool HasInstagram { get => _hasInstagram; private set => Set(ref _hasInstagram, value); }
+    public bool CanBecomePro { get => _canBecomePro; private set => Set(ref _canBecomePro, value); }
     public string AccountTitle { get => _accountTitle; private set => Set(ref _accountTitle, value); }
     public string AccountSubtitle { get => _accountSubtitle; private set => Set(ref _accountSubtitle, value); }
 
@@ -127,6 +129,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
             _ => "",
         };
         HasInstagram = state.HasInstagram;
+        CanBecomePro = state.CanBecomePro;
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
         IsLoaded = true;
     }

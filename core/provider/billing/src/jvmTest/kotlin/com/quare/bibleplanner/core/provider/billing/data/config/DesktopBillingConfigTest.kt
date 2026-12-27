@@ -15,6 +15,8 @@ internal class DesktopBillingConfigTest {
         val config = DesktopBillingConfig(
             apiKey = apiKey,
             purchaseLink = purchaseLink,
+            offeringId = null,
+            checkoutPlatform = null,
         )
 
         // Then
@@ -32,6 +34,8 @@ internal class DesktopBillingConfigTest {
         val config = DesktopBillingConfig(
             apiKey = apiKey,
             purchaseLink = purchaseLink,
+            offeringId = null,
+            checkoutPlatform = null,
         )
 
         // Then
@@ -49,6 +53,8 @@ internal class DesktopBillingConfigTest {
         val config = DesktopBillingConfig(
             apiKey = apiKey,
             purchaseLink = purchaseLink,
+            offeringId = null,
+            checkoutPlatform = null,
         )
 
         // Then
