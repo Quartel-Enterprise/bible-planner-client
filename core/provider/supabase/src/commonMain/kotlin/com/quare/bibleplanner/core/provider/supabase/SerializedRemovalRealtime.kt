@@ -26,8 +26,7 @@ internal class SerializedRemovalRealtime(
         removalMutex.withLock {
             // Why: a channel already gone (or replaced under its topic) would only schedule another disconnect.
             if (delegate.subscriptions[channel.topic] === channel) {
-                // Why: a leave that can't go out (the socket is down) must not keep the channel, to be rejoined later.
-                suspendRunCatching { channel.unsubscribe() }
+                leave(channel)
                 delegate.removeChannel(channel)
             }
         }
@@ -37,8 +36,13 @@ internal class SerializedRemovalRealtime(
         removalMutex.withLock {
             delegate.subscriptions.values
                 .toList()
-                .forEach { channel -> channel.unsubscribe() }
+                .forEach { channel -> leave(channel) }
             delegate.removeAllChannels()
         }
+    }
+
+    // Why: a leave that can't go out (the socket is down) must not keep the channel, to be rejoined later.
+    private suspend fun leave(channel: RealtimeChannel) {
+        suspendRunCatching { channel.unsubscribe() }
     }
 }
