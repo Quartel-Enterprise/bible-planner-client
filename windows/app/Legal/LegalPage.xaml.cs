@@ -39,8 +39,9 @@ public sealed partial class LegalPage : UserControl, IRoutePage
     public async void Handle(LegalAction action)
     {
         if (action.Type == LegalAction.ScrollTo) ScrollTo(action.Block, disableAnimation: false);
-        // An address to write to, or a page.
-        else if (action.Url is not { } url || !await Browser.WriteEmailAsync(url)) await Browser.OpenAsync(action.Url);
+        // An address to write to, which no browser opens, or a page.
+        else if (action.Url is { } url && url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) await Browser.WriteEmailAsync(url);
+        else await Browser.OpenAsync(action.Url);
     }
 
     public void Leave()

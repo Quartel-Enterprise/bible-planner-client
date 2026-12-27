@@ -97,6 +97,21 @@ public sealed class HelpModelTests
     }
 
     [Fact]
+    public void Keeps_the_drawn_legal_text_when_the_same_one_comes_again()
+    {
+        _legal.Update(Policy);
+        var changes = new List<string?>();
+        _legal.PropertyChanged += (_, change) => changes.Add(change.PropertyName);
+
+        _legal.Update(Policy with { Blocks = [.. Policy.Blocks.Select(block => block with { Text = [.. block.Text] })] });
+        Assert.DoesNotContain(nameof(LegalPageModel.Blocks), changes);
+        Assert.Same(Policy.Blocks, _legal.Blocks);
+
+        _legal.Update(Policy with { Blocks = [Policy.Blocks[0] with { Text = [new LegalSpanState("Another text", false, null)] }] });
+        Assert.Contains(nameof(LegalPageModel.Blocks), changes);
+    }
+
+    [Fact]
     public async Task Offers_to_try_again_without_a_legal_text()
     {
         _legal.Update(new LegalState(LegalPageKind.TERMS_OF_SERVICE, null, null, [], null, HasFailed: true));

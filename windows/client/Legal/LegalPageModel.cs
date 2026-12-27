@@ -53,6 +53,18 @@ public sealed class LegalPageModel(Func<object, Task> send) : Observable
         Updated = state.Updated is { } date ? strings.Get("legal_last_updated", texts.DateWithYear(date)) : "";
         HasFailed = state.HasFailed;
         IsLoading = state.Title is null && !state.HasFailed;
-        Blocks = state.Blocks;
+        // Every state brings its blocks anew, the same text too (a download that failed under the saved one): drawing
+        // them again would take the reader's selection and focus.
+        if (!AreSame(Blocks, state.Blocks, IsSame)) Blocks = state.Blocks;
     }
+
+    private static bool IsSame(LegalBlockState block, LegalBlockState other) =>
+        block.Kind == other.Kind
+        && block.Text.SequenceEqual(other.Text)
+        && AreSame(block.Lines, other.Lines, (line, otherLine) => line.SequenceEqual(otherLine))
+        && AreSame(block.Blocks, other.Blocks, IsSame)
+        && AreSame(block.Rows, other.Rows, (row, otherRow) => AreSame(row, otherRow, (cell, otherCell) => cell.SequenceEqual(otherCell)));
+
+    private static bool AreSame<T>(IReadOnlyList<T> items, IReadOnlyList<T> others, Func<T, T, bool> isSame) =>
+        items.Count == others.Count && items.Zip(others).All(pair => isSame(pair.First, pair.Second));
 }

@@ -193,5 +193,6 @@ title or a verse's heading, no word is marked. The keyboard's media keys and
 Windows' own media controls don't reach the audio (`DesktopListeningMediaSession` does nothing). What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here, and its photo doesn't open enlarged. A note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the
-theme dialog leaves out; Windows' own contrast themes work.
+profile has only the rows whose screens are here, and its photo doesn't open enlarged. A note written by hand only shows
+its text. The app follows the theme but not the app's medium and high contrast settings, which the theme dialog leaves
+out; Windows' own contrast themes work.

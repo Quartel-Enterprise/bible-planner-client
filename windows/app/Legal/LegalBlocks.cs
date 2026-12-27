@@ -73,7 +73,8 @@ internal static class LegalBlocks
     private static Border CreateTable(LegalBlockState block, Action<LegalLinkState> onLink)
     {
         var table = new Grid { ColumnSpacing = 16, RowSpacing = Gap };
-        for (var column = 0; column < block.Rows.Max(row => row.Count); column++) table.ColumnDefinitions.Add(new ColumnDefinition());
+        var columns = block.Rows.Select(row => row.Count).DefaultIfEmpty(0).Max();
+        for (var column = 0; column < columns; column++) table.ColumnDefinitions.Add(new ColumnDefinition());
         for (var row = 0; row < block.Rows.Count; row++)
         {
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
