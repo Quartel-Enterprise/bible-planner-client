@@ -9,6 +9,7 @@ public sealed class ProfileModelTests
 {
     private static readonly ProfileState Loaded = new(
         new AccountState(AccountStatus.LoggedOut, null, null, null),
+        CanBecomePro: true,
         new AnnotationsSummaryState(2, 1, 0, []),
         AppTheme.DARK,
         "pt-BR",
@@ -39,6 +40,7 @@ public sealed class ProfileModelTests
         Assert.Equal("Enabled · discreet banner", _model.StudySuggestion);
         Assert.Equal(("Dark", "Portuguese (Brazil)", "A version"), (_model.Theme, _model.Language, _model.BibleVersion));
         Assert.Equal(("Jan 5, 2026", "Version 2.17.0", true), (_model.StartDate, _model.Version, _model.HasInstagram));
+        Assert.True(_model.CanBecomePro);
     }
 
     [Fact]

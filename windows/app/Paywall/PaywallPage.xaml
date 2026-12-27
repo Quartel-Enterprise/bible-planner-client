@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Paywall.PaywallPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:paywall="using:BiblePlanner.Client.Paywall">
+    <UserControl.Resources>
+        <DataTemplate x:Key="FeatureTemplate" x:DataType="paywall:PaywallFeatureModel">
+            <Grid Margin="0,0,0,16" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    Margin="0,2,0,0"
+                    VerticalAlignment="Top"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="16"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Glyph="&#xE73E;" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Description}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="PlanTemplate" x:DataType="paywall:PaywallPlanModel">
+            <Border
+                Margin="0,0,0,8"
+                Padding="16,8"
+                Style="{StaticResource CardStyle}">
+                <RadioButton
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                    Click="OnPlanClick"
+                    GroupName="PaywallPlans"
+                    IsChecked="{x:Bind IsSelected, Mode=OneWay}"
+                    Tag="{x:Bind}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title, Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Style="{StaticResource KickerStyle}"
+                                Text="{x:Bind Saving, Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WithText(Saving), Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Description, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Price, Mode=OneWay}" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Period, Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                </RadioButton>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <ProgressRing
+            x:Name="LoadingRing"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{x:Bind Model.IsLoading, Mode=OneWay}" />
+        <ScrollViewer>
+            <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
+            <Grid>
+                <Grid
+                    x:Name="Columns"
+                    MaxWidth="1040"
+                    Padding="24"
+                    ColumnSpacing="48"
+                    RowSpacing="24"
+                    SizeChanged="OnSizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="SideColumn" Width="0" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            x:Name="PageTitle"
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}" />
+                        <TextBlock x:Name="PageSubtitle" Style="{StaticResource SecondaryTextStyle}" />
+                        <StackPanel
+                            Margin="0,16,0,0"
+                            Spacing="12"
+                            Visibility="{x:Bind app:Visible.WithText(Model.Error), Mode=OneWay}">
+                            <TextBlock
+                                AutomationProperties.LiveSetting="Polite"
+                                Text="{x:Bind Model.Error, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <Button x:Name="RetryButton" Click="OnRetryClick" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Border
+                        x:Name="PurchaseCard"
+                        Grid.Row="1"
+                        VerticalAlignment="Top"
+                        Style="{StaticResource CardStyle}"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                x:Name="PlansTitle"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <ItemsControl
+                                IsEnabled="{x:Bind Model.CanBuy, Mode=OneWay}"
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource PlanTemplate}"
+                                ItemsSource="{x:Bind Model.Plans}" />
+                            <Button
+                                x:Name="SubscribeButton"
+                                HorizontalAlignment="Stretch"
+                                AllowFocusWhenDisabled="True"
+                                Click="OnSubscribeClick"
+                                Content="{x:Bind Model.Subscribe, Mode=OneWay}"
+                                IsEnabled="{x:Bind Model.CanBuy, Mode=OneWay}"
+                                Style="{StaticResource AccentButtonStyle}" />
+                            <Grid ColumnSpacing="12" Visibility="{x:Bind app:Visible.When(Model.IsWaiting), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ProgressRing
+                                    Width="20"
+                                    Height="20"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    IsActive="{x:Bind Model.IsWaiting, Mode=OneWay}" />
+                                <TextBlock
+                                    x:Name="WaitingText"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Style="{StaticResource CaptionTextBlockStyle}" />
+                                <Button
+                                    x:Name="ReopenButton"
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Click="OnReopenClick" />
+                            </Grid>
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock
+                                    x:Name="RestoreQuestion"
+                                    HorizontalAlignment="Center"
+                                    Style="{StaticResource SecondaryTextStyle}" />
+                                <HyperlinkButton
+                                    x:Name="RestoreButton"
+                                    HorizontalAlignment="Center"
+                                    AllowFocusWhenDisabled="True"
+                                    Click="OnRestoreClick"
+                                    IsEnabled="{x:Bind Model.CanBuy, Mode=OneWay}" />
+                            </StackPanel>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Model.Terms, Mode=OneWay}" />
+                            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                                <HyperlinkButton x:Name="TermsButton" Click="OnTermsClick" />
+                                <HyperlinkButton x:Name="PrivacyButton" Click="OnPrivacyClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel
+                        x:Name="FeatureList"
+                        Grid.Row="2"
+                        Spacing="16"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
+                        <TextBlock
+                            x:Name="FeaturesTitle"
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource KickerStyle}" />
+                        <ItemsControl
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource FeatureTemplate}"
+                            ItemsSource="{x:Bind Model.Features, Mode=OneWay}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

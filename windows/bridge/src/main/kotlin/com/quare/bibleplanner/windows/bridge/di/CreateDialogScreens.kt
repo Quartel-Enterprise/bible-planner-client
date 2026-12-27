@@ -10,7 +10,6 @@ import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.viewmodel
 import com.quare.bibleplanner.feature.deletenotes.presentation.viewmodel.DeleteNotesViewModel
 import com.quare.bibleplanner.feature.deleteprogress.presentation.viewmodel.DeleteAllProgressViewModel
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel.EditPlanStartDateViewModel
-import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
@@ -138,8 +137,11 @@ internal fun createProLimitScreen(
             )
         },
         watchActions = {},
-        // Why: it only closes until the paywall is here, so any answer dismisses it.
-        handleEvent = { holder.viewModel.onEvent(PaywallTeaserUiEvent.OnDismiss) },
+        handleEvent = { event ->
+            holder.viewModel.onEvent(
+                mapper.mapProLimitEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
+            )
+        },
         clear = holder::clear,
     )
 }

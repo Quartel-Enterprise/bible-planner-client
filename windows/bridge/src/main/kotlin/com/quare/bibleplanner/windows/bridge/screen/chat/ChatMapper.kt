@@ -57,6 +57,8 @@ internal class ChatMapper {
 
         ChatEvent.Retry -> listOf(ChatUiEvent.OnRetryClick)
 
+        ChatEvent.Subscribe -> listOf(ChatUiEvent.OnSubscribeClick)
+
         ChatEvent.OpenHistory -> listOf(
             ChatUiEvent.OnHistoryClick,
             ChatUiEvent.OnHistoryDismiss,

@@ -11,7 +11,7 @@ internal class ObserveNavigationState(
     private val routeRegistry: RouteRegistry,
 ) {
     /*
-     * Why: the shared code opens routes this app doesn't draw yet (such as the paywall).
+     * Why: the shared code opens routes this app doesn't draw yet (such as the details of a subscription).
      * One of those leaves the stack at once, or it would cover the screen below with nothing to close it.
      */
     operator fun invoke(): Flow<NavigationState> = backStack.entries.mapNotNull { routes ->

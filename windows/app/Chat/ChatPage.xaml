@@ -299,6 +299,12 @@
                         <FontIcon FontSize="16" Glyph="&#xE724;" />
                     </Button>
                 </Grid>
+                <Button
+                    HorizontalAlignment="Center"
+                    Click="OnSubscribeClick"
+                    Content="{x:Bind Model.Subscribe, Mode=OneWay}"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Visibility="{x:Bind app:Visible.WithText(Model.Subscribe), Mode=OneWay}" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"

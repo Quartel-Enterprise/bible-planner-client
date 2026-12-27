@@ -47,6 +47,8 @@ public sealed partial class ProfilePage : UserControl
         Labels.Set(PhotoButton, strings.Get("edit_profile_photo_title"));
         DeleteAccountRow.Title = strings.Get("profile_delete_account_option");
         DeleteAccountRow.Subtitle = strings.Get("profile_delete_account_option_subtitle");
+        ProRow.Title = $"{strings.Get("profile_become_pro_part_1")} {strings.Get("profile_become_pro_part_2")}";
+        ProRow.Subtitle = strings.Get("profile_become_pro_subtitle");
         AnnotationsRow.Title = strings.Get("profile_annotations_option");
         PreferencesTitle.Text = strings.Get("profile_preferences");
         ThemeRow.Title = strings.Get("profile_theme_option");

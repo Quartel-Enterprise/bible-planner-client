@@ -4,12 +4,14 @@ import com.quare.bibleplanner.core.date.toTimestampUTC
 import com.quare.bibleplanner.core.date.toUtcDate
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.model.AddNotesFreeWarningUiEvent
+import com.quare.bibleplanner.feature.congrats.presentation.model.CongratsUiEvent
 import com.quare.bibleplanner.feature.deletenotes.presentation.model.DeleteNotesUiEvent
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiAction
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiEvent
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiState
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiEvent
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiState
+import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 
 internal class DialogMapper {
     fun mapStartDate(state: EditPlanStartDateUiState): StartDateState = StartDateState(
@@ -43,6 +45,16 @@ internal class DialogMapper {
     fun mapNotesLimitEvent(event: ConfirmationEvent): AddNotesFreeWarningUiEvent = when (event) {
         ConfirmationEvent.Confirm -> AddNotesFreeWarningUiEvent.OnSubscribeToPro
         ConfirmationEvent.Cancel -> AddNotesFreeWarningUiEvent.OnCancel
+    }
+
+    fun mapProLimitEvent(event: ConfirmationEvent): PaywallTeaserUiEvent = when (event) {
+        ConfirmationEvent.Confirm -> PaywallTeaserUiEvent.OnSubscribeClick
+        ConfirmationEvent.Cancel -> PaywallTeaserUiEvent.OnDismiss
+    }
+
+    fun mapCongratsEvent(event: ConfirmationEvent): CongratsUiEvent = when (event) {
+        ConfirmationEvent.Confirm -> CongratsUiEvent.OnStartExploring
+        ConfirmationEvent.Cancel -> CongratsUiEvent.OnDismiss
     }
 
     fun mapDeleteProgress(state: DeleteAllProgressUiState): DeleteProgressState = DeleteProgressState(

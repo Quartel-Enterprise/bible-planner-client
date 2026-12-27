@@ -28,6 +28,10 @@ internal sealed interface ChatEvent {
     @SerialName("retry")
     data object Retry : ChatEvent
 
+    @Serializable
+    @SerialName("subscribe")
+    data object Subscribe : ChatEvent
+
     // Why: the app opens and closes the list of conversations by itself, and only says it did.
     @Serializable
     @SerialName("openHistory")

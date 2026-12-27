@@ -22,6 +22,8 @@ REVENUECAT_WEB_BILLING_API_KEY=your_web_billing_key_here
 REVENUECAT_WEB_PURCHASE_LINK=https://pay.rev.cat/your_web_purchase_link_token
 REVENUECAT_WEB_BILLING_SANDBOX_API_KEY=your_web_billing_sandbox_key_here
 REVENUECAT_WEB_PURCHASE_LINK_SANDBOX=https://pay.rev.cat/sandbox/your_sandbox_token
+REVENUECAT_WINDOWS_PURCHASE_LINK=https://pay.rev.cat/your_windows_purchase_link_token
+REVENUECAT_WINDOWS_PURCHASE_LINK_SANDBOX=https://pay.rev.cat/sandbox/your_windows_sandbox_token
 ```
 
 3.  Save the file.
@@ -60,7 +62,7 @@ subscription status); Swift only translates RevenueCat's types.
 
 `purchases-kmp` has no web target, so the web app (`nonMobileMain` of `:core:provider:billing`) talks
 to RevenueCat over its public REST API and delegates the checkout to a Web Purchase Link opened in the browser
-(the `jvm` target, which only tests and the agent CLI run, shares this path):
+(the `jvm` target, which the Windows app, the tests and the agent CLI run, shares this path):
 
 | Concern | How the web solves it |
 |---|---|
@@ -77,10 +79,19 @@ Where the values come from:
   `default` offering — copy only the part before the app user id (e.g. `https://pay.rev.cat/abc123`).
 - `REVENUECAT_WEB_BILLING_SANDBOX_API_KEY` / `REVENUECAT_WEB_PURCHASE_LINK_SANDBOX`: the sandbox
   counterparts, from the same two screens ("Show Sandbox URL" in the share dialog).
+- `REVENUECAT_WINDOWS_PURCHASE_LINK` / `REVENUECAT_WINDOWS_PURCHASE_LINK_SANDBOX`: the same two URLs of the link
+  created for the `windows` offering. The API keys are the website's.
+
+**The Windows app has an offering of its own.** `windows` has the same products as `default` and a purchase link of its
+own, so the dashboard shows its revenue and subscribers apart from the website's: a chart filters by offering, and the
+link's page has its own totals. The app never falls back to `default`: without a `windows` offering its paywall shows
+the error. The link also carries `metadata[platform]=windows`, which RevenueCat hands to its webhooks and to the Stripe
+customer. Change a plan or a price in both offerings. `BrowserCheckoutApp` says which app is running.
 
 **The app picks the pair for you:** a debug build uses the sandbox pair and a release build the production
 one (`isDebugBuild()`), so a local run can never charge a real card and a shipped build never points at
-sandbox.
+sandbox. The Windows app is a debug build when it runs from a checkout (`-Dbibleplanner.debug`, which `BridgeProcess`
+only passes there).
 
 The app appends `?package_id=` with the package **lookup key** (`$rc_monthly` / `$rc_annual`) so the plan
 picked on the paywall opens straight at checkout — the internal `pkge…` id does *not* work there.

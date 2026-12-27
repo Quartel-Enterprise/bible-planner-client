@@ -89,7 +89,7 @@ leaves the stack, never by itself.
 The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
 the plan, which the app starts on.
 
-The shared code also opens routes this app doesn't draw yet, such as the paywall. One of those
+The shared code also opens routes this app doesn't draw yet, such as the subscription's details. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Signing in
@@ -175,9 +175,7 @@ come first: they never read these brushes.
 
 The Episodes tab, a series' page (`EpisodesPage`, `SeriesPage`) and the card of a book's series on its page
 (`BookSeriesCard`, whose screen opens beside the book's) draw the shared ViewModels. `mapSeriesEventOrNull` sends what an
-episode is to become, which is what the shared toggle takes. A Pro episode asks for the paywall, which isn't here yet:
-`RouteKind.ProEpisode` draws a dialog in its place, that closes by itself for someone who turns out to be Pro after
-signing in.
+episode is to become, which is what the shared toggle takes. A Pro episode asks for the paywall.
 
 An episode opens in its player (`EpisodePlayerPage`), which `windowsEpisodesModule` tells the shared code there is one of:
 `isEpisodePlayerScreenDrawn` stays false on the JVM. The shared state moves ten times a second and holds the whole
@@ -194,6 +192,15 @@ development build passes with the project's debug token: `:windows:bridge:bridge
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
 `DebugAppCheckTokenProvider` trades it for a real token. The file is beside the runtime and not in it, so an installer
 never takes it. Without it, and in any installed app, no token goes and the tab says it couldn't verify the app.
+
+### The subscription
+
+The paywall (`PaywallPage`) is paid for in the browser, as on the website, and not through the Microsoft Store.
+`createWindowsBillingModule` tells the shared billing that this app sells the `windows` offering through its own purchase
+link (see [setup_revenuecat.md](../setup_revenuecat.md#5-web-billing)). The bridge is headless, so `CheckoutPages` hands
+the checkout's address to the paywall on screen, which opens it and waits. The shared code asks RevenueCat until the
+subscription is there and then puts the congratulations in the paywall's place. A run from a checkout pays in the
+sandbox, with a test card; an installed app pays for real.
 
 ### The profile's help
 
@@ -248,9 +255,9 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. The episode
 player has no small video over the other pages and no way to change its keys.
-The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
+The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
-title or a verse's heading, no word is marked. What needs Pro waits for the
-paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
+title or a verse's heading, no word is marked. The colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here. A note written by hand only shows its text.
+profile has only the rows whose screens are here: neither the details of a subscription nor the donations. A note
+written by hand only shows its text.

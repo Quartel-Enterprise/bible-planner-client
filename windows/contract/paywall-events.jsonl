@@ -1,0 +1,7 @@
+{"type":"selectPlan","plan":"Monthly"}
+{"type":"subscribe"}
+{"type":"reopenCheckout"}
+{"type":"restore"}
+{"type":"retry"}
+{"type":"openLegal","link":"PRIVACY_POLICY"}
+{"type":"back"}

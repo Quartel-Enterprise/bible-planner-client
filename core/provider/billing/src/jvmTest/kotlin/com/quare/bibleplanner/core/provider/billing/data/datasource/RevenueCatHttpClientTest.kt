@@ -27,6 +27,8 @@ class RevenueCatHttpClientTest {
             config = DesktopBillingConfig(
                 apiKey = "rc-web-key",
                 purchaseLink = "",
+                offeringId = null,
+                checkoutPlatform = null,
             ),
             engine = createBillingHttpEngine(),
         )

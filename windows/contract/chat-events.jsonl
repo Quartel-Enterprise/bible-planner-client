@@ -2,6 +2,7 @@
 {"type":"send","text":"A question"}
 {"type":"askSuggestion","text":"A suggestion"}
 {"type":"retry"}
+{"type":"subscribe"}
 {"type":"openHistory"}
 {"type":"search","query":"gen"}
 {"type":"startConversation"}

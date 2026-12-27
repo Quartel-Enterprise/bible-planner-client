@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.profile
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
+import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
@@ -16,6 +17,8 @@ import software.quare.loadable.valueOrNull
 internal class ProfileMapper {
     fun mapState(state: ProfileUiState): ProfileState = ProfileState(
         account = mapAccount(state.accountStatusModel),
+        canBecomePro = state.isProCardVisible.valueOrNull() == true &&
+            state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Free,
         annotations = state.annotationsSummary.valueOrNull()?.let(::mapAnnotations),
         theme = state.theme.valueOrNull(),
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),
@@ -85,6 +88,7 @@ internal class ProfileMapper {
     }
 
     private fun ProfileItem.toOption(): ProfileOptionItemType = when (this) {
+        ProfileItem.BecomePro -> ProfileOptionItemType.BECOME_PRO
         ProfileItem.Annotations -> ProfileOptionItemType.ANNOTATIONS
         ProfileItem.Theme -> ProfileOptionItemType.THEME
         ProfileItem.Language -> ProfileOptionItemType.APP_LANGUAGE

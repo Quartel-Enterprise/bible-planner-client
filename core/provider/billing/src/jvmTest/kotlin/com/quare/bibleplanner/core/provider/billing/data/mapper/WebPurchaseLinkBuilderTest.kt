@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfig
+import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -61,11 +62,41 @@ internal class WebPurchaseLinkBuilderTest {
         )
     }
 
-    private fun prepareScenario(purchaseLink: String) {
+    @Test
+    fun `GIVEN a checkout platform WHEN building THEN names it in a valid URI`() {
+        // Given
+        prepareScenario(
+            purchaseLink = "https://pay.rev.cat/token",
+            checkoutPlatform = "windows",
+        )
+
+        // When
+        val url = builder.build(
+            appUserId = "user-1",
+            packageIdentifier = $$"$rc_annual",
+        )
+
+        // Then
+        assertEquals(
+            expected = "https://pay.rev.cat/token/user-1?package_id=%24rc_annual&metadata%5Bplatform%5D=windows",
+            actual = url,
+        )
+        assertEquals(
+            expected = $$"package_id=$rc_annual&metadata[platform]=windows",
+            actual = URI(url).query,
+        )
+    }
+
+    private fun prepareScenario(
+        purchaseLink: String,
+        checkoutPlatform: String? = null,
+    ) {
         builder = WebPurchaseLinkBuilder(
             DesktopBillingConfig(
                 apiKey = "rcb_test",
                 purchaseLink = purchaseLink,
+                offeringId = null,
+                checkoutPlatform = checkoutPlatform,
             ),
         )
     }

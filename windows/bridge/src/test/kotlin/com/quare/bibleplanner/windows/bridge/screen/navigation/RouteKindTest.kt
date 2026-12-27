@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -166,7 +167,8 @@ internal class RouteKindTest {
             MobileAppNavRoute,
             ReadingReminderNavRoute,
             EpisodeSeriesNavRoute(bookId = "GEN"),
-            PaywallNavRoute(PaywallEntrySource.EPISODES),
+            PaywallNavRoute(PaywallEntrySource.PROFILE_MENU),
+            CongratsNavRoute,
             EpisodePlayerNavRoute(
                 bookId = "GEN",
                 episodeNumber = 2,
@@ -224,7 +226,8 @@ internal class RouteKindTest {
                 RouteKind.MobileApp,
                 RouteKind.ReadingReminder,
                 RouteKind.Series,
-                RouteKind.ProEpisode,
+                RouteKind.Paywall,
+                RouteKind.Congrats,
                 RouteKind.EpisodePlayer,
                 RouteKind.ExpandedPhoto,
             ),
@@ -233,18 +236,27 @@ internal class RouteKindTest {
     }
 
     @Test
-    fun `GIVEN the donation and the paywalls of no episode WHEN getting their kind THEN there is none`() {
+    fun `GIVEN the donation WHEN getting its kind THEN there is none`() {
         // Given
-        val paywalls = PaywallEntrySource.entries
-            .filter { source -> source != PaywallEntrySource.EPISODES }
-            .map(::PaywallNavRoute)
-        val routes = paywalls + DonationNavRoute
+        val route = DonationNavRoute
 
         // When
-        val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }
+        val kind = route.toRouteKindOrNull()
 
         // Then
-        assertEquals(emptyList(), kinds)
+        assertEquals(null, kind)
+    }
+
+    @Test
+    fun `GIVEN the paywall from every source WHEN getting its kind THEN each is the paywall`() {
+        // Given
+        val routes = PaywallEntrySource.entries.map(::PaywallNavRoute)
+
+        // When
+        val kinds = routes.map { route -> route.toRouteKindOrNull() }
+
+        // Then
+        assertEquals(List<RouteKind?>(routes.size) { RouteKind.Paywall }, kinds)
     }
 
     @Test

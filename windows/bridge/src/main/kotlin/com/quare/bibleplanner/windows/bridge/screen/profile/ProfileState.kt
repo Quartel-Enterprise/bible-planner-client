@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class ProfileState(
     val account: AccountState,
+    val canBecomePro: Boolean,
     val annotations: AnnotationsSummaryState?,
     val theme: Theme?,
     val locale: String?,

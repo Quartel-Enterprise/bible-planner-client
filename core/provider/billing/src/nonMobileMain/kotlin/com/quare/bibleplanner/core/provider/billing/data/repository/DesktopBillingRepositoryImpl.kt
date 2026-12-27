@@ -71,8 +71,10 @@ internal class DesktopBillingRepositoryImpl(
 
     private suspend fun getCurrentPackages(): List<PackageDto> {
         val offerings = revenueCatRestDataSource.getOfferings()
+        // Why: an app with an offering of its own never sells the current one, whose prices its purchase link may not have.
+        val offeringId = config.offeringId ?: offerings.currentOfferingId
         return offerings.offerings
-            .firstOrNull { offering -> offering.identifier == offerings.currentOfferingId }
+            .firstOrNull { offering -> offering.identifier == offeringId }
             ?.packages
             .orEmpty()
     }

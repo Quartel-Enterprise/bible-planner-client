@@ -64,11 +64,10 @@ public sealed class CompletionModelTests
         _model.Update(new CompletionState(Today with { Study = null }));
         await _model.OpenStudyAsync();
         Assert.Equal(("", ""), (_model.Button, _model.Hint));
+        Assert.Empty(_shared.Sent);
 
         _model.Update(new CompletionState(Today with { Study = new CompletedStudyState(CompletedStudyKind.Exhausted, null, 3) }));
-        await _model.OpenStudyAsync();
-        Assert.Equal(("", "Your 3 free analyses are used up"), (_model.Button, _model.Hint));
-        Assert.Empty(_shared.Sent);
+        Assert.Equal(("Subscribe to Pro", "Your 3 free analyses are used up"), (_model.Button, _model.Hint));
 
         _model.Update(new CompletionState(Today with { Study = new CompletedStudyState(CompletedStudyKind.Pro, null, null) }));
         await _model.OpenStudyAsync();

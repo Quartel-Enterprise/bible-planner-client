@@ -58,7 +58,7 @@ public sealed record PlayerCover(
     private static PlayerCover Loading(AppStrings strings) =>
         new(true, "", "", strings.Get("episode_player_loading"), "", "", null, null);
 
-    // A Pro one only says so once it is asked for, as there is no paywall yet.
+    // A Pro one never starts by itself: its button leads to the paywall.
     private static PlayerCover Ended(LoadedEpisodePlayerState state, AppStrings strings)
     {
         var again = strings.Get("episode_listen_again");

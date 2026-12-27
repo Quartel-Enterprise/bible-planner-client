@@ -52,7 +52,7 @@ public sealed class StudyModelTests
         Assert.Equal(("Generated", "View", false), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
 
         _card.Update(new DayStudyCardState(Locked, null, false));
-        Assert.Equal(("PRO", "", true), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
+        Assert.Equal(("PRO", "Subscribe", true), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
         Assert.Equal("You have used your 3 free analyses", _card.Study.Subtitle);
 
         _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));

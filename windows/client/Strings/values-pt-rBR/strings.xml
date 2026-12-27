@@ -25,8 +25,8 @@
     <string name="windows_mobile_app_code">QR Code para baixar o Planner Bíblico</string>
     <string name="windows_mobile_app_instruction">Aponte a câmera do celular para o código e abra a loja.</string>
     <string name="windows_reading_reminder_description">Só avisa se a leitura de hoje ainda não estiver marcada, mesmo com o app fechado.</string>
-    <string name="windows_pro_episode_title">Faz parte do Pro</string>
-    <string name="windows_pro_episode_message">Os episódios Pro, e baixar qualquer episódio, pedem uma assinatura.</string>
+    <string name="windows_checkout_waiting">Conclua o pagamento na aba que abriu no navegador. O Pro é liberado aqui sozinho.</string>
+    <string name="windows_checkout_reopen">Abrir de novo</string>
     <string name="windows_copy_link">Copiar link</string>
     <string name="windows_copy_link_at">Copiar link em %1$s</string>
 </resources>

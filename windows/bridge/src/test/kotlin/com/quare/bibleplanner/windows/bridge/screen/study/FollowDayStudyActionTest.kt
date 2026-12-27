@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -72,11 +74,32 @@ internal class FollowDayStudyActionTest {
         }
 
     @Test
-    fun `GIVEN the paywall and the notices WHEN following the actions THEN navigates nowhere`() = runTest {
+    fun `GIVEN a study only Pro can generate WHEN following the action THEN goes to the paywall of the day study`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            navigator.follow(
+                action = DayStudyUiAction.NavigateToPaywall,
+                route = dayRoute,
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.DAY_STUDY)),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the notices WHEN following the actions THEN navigates nowhere`() = runTest {
         // Given
         prepareScenario()
         val actions = listOf(
-            DayStudyUiAction.NavigateToPaywall,
             DayStudyUiAction.ShowOffline,
             DayStudyUiAction.ShowWaitForGenerations(count = 2),
         )

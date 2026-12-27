@@ -17,6 +17,7 @@ internal class ProfileEventTest {
         // Then
         assertEquals(
             listOf(
+                ProfileEvent.Open(item = ProfileItem.BecomePro),
                 ProfileEvent.Open(item = ProfileItem.Annotations),
                 ProfileEvent.Open(item = ProfileItem.Theme),
                 ProfileEvent.Open(item = ProfileItem.Language),

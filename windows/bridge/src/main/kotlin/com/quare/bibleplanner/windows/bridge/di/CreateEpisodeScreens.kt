@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
-import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
@@ -20,12 +19,8 @@ import com.quare.bibleplanner.windows.bridge.screen.episodes.EpisodeNotice
 import com.quare.bibleplanner.windows.bridge.screen.episodes.EpisodesEvent
 import com.quare.bibleplanner.windows.bridge.screen.episodes.EpisodesMapper
 import com.quare.bibleplanner.windows.bridge.screen.episodes.EpisodesState
-import com.quare.bibleplanner.windows.bridge.screen.episodes.ObserveProEpisode
-import com.quare.bibleplanner.windows.bridge.screen.episodes.ProEpisodeState
 import com.quare.bibleplanner.windows.bridge.screen.episodes.SeriesEvent
 import com.quare.bibleplanner.windows.bridge.screen.episodes.SeriesState
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -127,23 +122,5 @@ internal fun createEpisodeBarScreen(
             viewModel.onEvent(mapper.mapBarEvent(json.decodeFromJsonElement(EpisodeBarEvent.serializer(), event)))
         },
         clear = holder::clear,
-    )
-}
-
-// Why: in place of the paywall until it is here. The app closes it by its entry of the back stack.
-internal fun createProEpisodeScreen(
-    koin: Koin,
-    json: Json,
-): BridgeScreen {
-    val scope = MainScope()
-    return ViewModelBridgeScreen(
-        stateWatcher = FlowWatcher(
-            flow = ObserveProEpisode(koin.get<ObserveIsProUser>())(),
-            scope = scope,
-        ),
-        encodeState = { state -> json.encodeToJsonElement(ProEpisodeState.serializer(), state) },
-        watchActions = {},
-        handleEvent = { error("This dialog has no events") },
-        clear = scope::cancel,
     )
 }

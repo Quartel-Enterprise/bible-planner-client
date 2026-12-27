@@ -35,6 +35,10 @@ private const val MONTHLY_PRODUCT_ID = "prod_web_1"
 private const val ANNUAL_PRODUCT_ID = "prod_web_1_yearly"
 
 internal class DesktopBillingRepositoryImplTest {
+    private val ownAnnualPackage = PackageDto(
+        identifier = OWN_PACKAGE_IDENTIFIER,
+        platformProductIdentifier = ANNUAL_PRODUCT_ID,
+    )
     private lateinit var repository: DesktopBillingRepositoryImpl
     private lateinit var revenueCatRestDataSource: FakeRevenueCatRestDataSource
 
@@ -91,6 +95,61 @@ internal class DesktopBillingRepositoryImplTest {
             actual = storePackages,
         )
     }
+
+    @Test
+    fun `GIVEN an offering of its own WHEN getting the store packages THEN lists its packages only`() = runTest {
+        // Given
+        prepareScenario(
+            offeringId = OWN_OFFERING_ID,
+            ownOfferingPackages = listOf(ownAnnualPackage),
+        )
+
+        // When
+        val storePackages = repository.getStorePackages()
+
+        // Then
+        assertEquals(
+            expected = listOf(OWN_PACKAGE_IDENTIFIER),
+            actual = storePackages.map { storePackage -> storePackage.identifier },
+        )
+    }
+
+    @Test
+    fun `GIVEN an offering of its own that is missing WHEN getting the store packages THEN lists none`() = runTest {
+        // Given
+        prepareScenario(
+            offeringId = OWN_OFFERING_ID,
+            ownOfferingPackages = null,
+        )
+
+        // When
+        val storePackages = repository.getStorePackages()
+
+        // Then
+        assertEquals(
+            expected = emptyList(),
+            actual = storePackages,
+        )
+    }
+
+    @Test
+    fun `GIVEN no offering of its own WHEN getting the store packages THEN leaves out the ones of other offerings`() =
+        runTest {
+            // Given
+            prepareScenario(
+                offeringId = null,
+                ownOfferingPackages = listOf(ownAnnualPackage),
+            )
+
+            // When
+            val storePackages = repository.getStorePackages()
+
+            // Then
+            assertEquals(
+                expected = listOf(MONTHLY_PACKAGE_IDENTIFIER, ANNUAL_PACKAGE_IDENTIFIER),
+                actual = storePackages.map { storePackage -> storePackage.identifier },
+            )
+        }
 
     @Test
     fun `GIVEN a missing purchase link WHEN getting the store packages THEN fails as billing unavailable`() = runTest {
@@ -206,15 +265,27 @@ internal class DesktopBillingRepositoryImplTest {
         apiKey: String = "rcb_test",
         purchaseLink: String = PURCHASE_LINK,
         subscriber: SubscriberResponseDto? = freeSubscriberResponse(),
+        offeringId: String? = null,
+        ownOfferingPackages: List<PackageDto>? = null,
     ) {
         val config = DesktopBillingConfig(
             apiKey = apiKey,
             purchaseLink = purchaseLink,
+            offeringId = offeringId,
+            checkoutPlatform = null,
         )
         revenueCatRestDataSource = FakeRevenueCatRestDataSource(
             currentOfferingId = currentOfferingId,
             availableProductIds = availableProductIds,
             subscriber = subscriber,
+            otherOfferings = listOfNotNull(
+                ownOfferingPackages?.let { packages ->
+                    OfferingDto(
+                        identifier = OWN_OFFERING_ID,
+                        packages = packages,
+                    )
+                },
+            ),
         )
         repository = DesktopBillingRepositoryImpl(
             revenueCatRestDataSource = revenueCatRestDataSource,
@@ -233,6 +304,8 @@ internal class DesktopBillingRepositoryImplTest {
 
     private companion object {
         const val PURCHASE_LINK = "https://pay.rev.cat/token"
+        const val OWN_OFFERING_ID = "windows"
+        const val OWN_PACKAGE_IDENTIFIER = "windows_annual"
     }
 }
 
@@ -240,6 +313,7 @@ private class FakeRevenueCatRestDataSource(
     private val currentOfferingId: String,
     private val availableProductIds: List<String>,
     var subscriber: SubscriberResponseDto?,
+    private val otherOfferings: List<OfferingDto>,
 ) : RevenueCatRestDataSource {
     override suspend fun getSubscriber(): SubscriberResponseDto = subscriber
         ?: error("subscriber unavailable")
@@ -260,7 +334,7 @@ private class FakeRevenueCatRestDataSource(
                     ),
                 ),
             ),
-        ),
+        ) + otherOfferings,
     )
 
     override suspend fun getProducts(productIds: List<String>): ProductsResponseDto = ProductsResponseDto(

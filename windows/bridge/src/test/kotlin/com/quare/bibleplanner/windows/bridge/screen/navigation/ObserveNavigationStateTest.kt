@@ -7,8 +7,8 @@ import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallEntrySource
-import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -30,7 +30,7 @@ internal class ObserveNavigationStateTest {
         day = 2,
     )
     private val donationRoute = DonationNavRoute
-    private val paywallRoute = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT)
+    private val teaserRoute = PaywallTeaserNavRoute(PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR)
     private val states = mutableListOf<NavigationState>()
     private lateinit var backStack: AppBackStack
     private lateinit var routeRegistry: RouteRegistry
@@ -108,7 +108,7 @@ internal class ObserveNavigationStateTest {
     @Test
     fun `GIVEN undrawn routes piled on top WHEN observing THEN all of them leave`() = runTest {
         // Given
-        prepareScenario(routes = listOf(MainNavRoute, donationRoute, paywallRoute))
+        prepareScenario(routes = listOf(MainNavRoute, donationRoute, teaserRoute))
 
         // When
         runCurrent()

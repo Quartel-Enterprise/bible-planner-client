@@ -25,6 +25,8 @@ buildkonfig {
             "REVENUECAT_WEB_PURCHASE_LINK",
             "REVENUECAT_WEB_BILLING_SANDBOX_API_KEY",
             "REVENUECAT_WEB_PURCHASE_LINK_SANDBOX",
+            "REVENUECAT_WINDOWS_PURCHASE_LINK",
+            "REVENUECAT_WINDOWS_PURCHASE_LINK_SANDBOX",
         )
         revenueKeys.forEach { name ->
             buildConfigField(

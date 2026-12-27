@@ -21,6 +21,7 @@ internal class ChatEventTest {
                 ChatEvent.Send(text = "A question"),
                 ChatEvent.AskSuggestion(text = "A suggestion"),
                 ChatEvent.Retry,
+                ChatEvent.Subscribe,
                 ChatEvent.OpenHistory,
                 ChatEvent.Search(query = "gen"),
                 ChatEvent.StartConversation,

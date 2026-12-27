@@ -13,7 +13,7 @@ import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseU
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiState
 
 internal class VersesMapper {
-    // Why: the presets that need Pro are left out for a free user, since this app has no paywall to lead to yet.
+    // Why: the presets that need Pro are left out for a free user, as the custom colors are, until this app has them.
     fun mapSelection(state: VerseSelectionUiState): VerseSelectionState = VerseSelectionState(
         bookId = state.chapter.bookId.name,
         chapterNumber = state.chapter.chapterNumber,

@@ -87,6 +87,12 @@
                         </Grid>
                     </Border>
                     <local:ProfileRow
+                        x:Name="ProRow"
+                        Glyph="&#xE734;"
+                        Item="BecomePro"
+                        Opened="OnOpened"
+                        Visibility="{x:Bind app:Visible.When(Model.CanBecomePro), Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="AnnotationsRow"
                         Glyph="&#xE7E6;"
                         Item="Annotations"
