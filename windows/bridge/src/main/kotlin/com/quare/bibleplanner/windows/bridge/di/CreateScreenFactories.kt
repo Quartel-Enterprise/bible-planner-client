@@ -120,6 +120,24 @@ internal fun createScreenFactories(
                 route = routeRegistry.requireRouteOf<PaywallNavRoute>(route),
             )
         },
+        "subscription" to {
+            createSubscriptionScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "donation" to {
+            createDonationScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "pixQr" to {
+            createPixQrScreen(
+                koin = koin,
+                json = json,
+            )
+        },
         "congrats" to {
             createCongratsScreen(
                 koin = koin,

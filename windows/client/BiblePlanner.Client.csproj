@@ -156,5 +156,14 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/congrats/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>congrats/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/subscription_details/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>subscription_details/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/donation/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>donation/%(Folder)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/pix_qr/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>pix_qr/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

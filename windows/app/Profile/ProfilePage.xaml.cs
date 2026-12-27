@@ -49,6 +49,10 @@ public sealed partial class ProfilePage : UserControl
         DeleteAccountRow.Subtitle = strings.Get("profile_delete_account_option_subtitle");
         ProRow.Title = $"{strings.Get("profile_become_pro_part_1")} {strings.Get("profile_become_pro_part_2")}";
         ProRow.Subtitle = strings.Get("profile_become_pro_subtitle");
+        SubscriptionRow.Title = strings.Get("profile_you_re_pro");
+        SubscriptionRow.Subtitle = strings.Get("profile_pro_description_simple");
+        DonateRow.Title = strings.Get("profile_donate_option");
+        DonateRow.Subtitle = strings.Get("profile_donate_subtitle");
         AnnotationsRow.Title = strings.Get("profile_annotations_option");
         PreferencesTitle.Text = strings.Get("profile_preferences");
         ThemeRow.Title = strings.Get("profile_theme_option");
@@ -91,6 +95,8 @@ public sealed partial class ProfilePage : UserControl
     private async void OnEditClick(object sender, RoutedEventArgs e) => await Model.EditAsync();
 
     private async void OnLogoutOpened(ProfileItem item) => await Model.LogoutAsync();
+
+    private async void OnSubscriptionOpened(ProfileItem item) => await Model.OpenSubscriptionAsync();
 
     private async void OnPrivacyClick(object sender, RoutedEventArgs e) => await Model.OpenAsync(ProfileItem.Privacy);
 

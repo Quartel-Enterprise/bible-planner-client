@@ -18,6 +18,7 @@ internal class ProfileEventTest {
         assertEquals(
             listOf(
                 ProfileEvent.Open(item = ProfileItem.BecomePro),
+                ProfileEvent.Open(item = ProfileItem.Donate),
                 ProfileEvent.Open(item = ProfileItem.Annotations),
                 ProfileEvent.Open(item = ProfileItem.Theme),
                 ProfileEvent.Open(item = ProfileItem.Language),
@@ -39,6 +40,7 @@ internal class ProfileEventTest {
                 ProfileEvent.OpenAccount,
                 ProfileEvent.Edit,
                 ProfileEvent.OpenPhoto,
+                ProfileEvent.OpenSubscription,
             ),
             events,
         )

@@ -20,6 +20,8 @@ internal class ProfileStateTest {
                 photoUrl = "https://example.com/ana.png",
             ),
             canBecomePro = true,
+            isPro = true,
+            canDonate = true,
             annotations = AnnotationsSummaryState(
                 highlightCount = 2,
                 savedCount = 1,

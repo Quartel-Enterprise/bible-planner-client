@@ -53,6 +53,9 @@ public enum RouteKind
     Series,
     Paywall,
     Congrats,
+    Subscription,
+    Donation,
+    PixQr,
     EpisodePlayer,
     ExpandedPhoto,
 }

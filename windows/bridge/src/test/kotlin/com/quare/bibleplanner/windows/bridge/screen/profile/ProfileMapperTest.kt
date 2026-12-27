@@ -51,6 +51,8 @@ internal class ProfileMapperTest {
             ProfileState(
                 account = accountWithoutProfile(AccountStatus.Loading),
                 canBecomePro = false,
+                isPro = false,
+                canDonate = false,
                 annotations = null,
                 theme = null,
                 locale = null,
@@ -103,6 +105,7 @@ internal class ProfileMapperTest {
                     mode = StudySuggestionMode.DIALOG,
                 ),
             ),
+            shouldShowDonateOption = Loadable.Loaded(true),
             isInstagramLinkVisible = Loadable.Loaded(true),
         )
 
@@ -114,6 +117,8 @@ internal class ProfileMapperTest {
             ProfileState(
                 account = accountWithoutProfile(AccountStatus.Loading),
                 canBecomePro = true,
+                isPro = false,
+                canDonate = true,
                 annotations = AnnotationsSummaryState(
                     highlightCount = 2,
                     savedCount = 1,
@@ -180,6 +185,61 @@ internal class ProfileMapperTest {
 
         // Then
         assertEquals(listOf(false, false), canBecomePro)
+    }
+
+    @Test
+    fun `GIVEN the Pro card shown WHEN mapping each subscription THEN only one known to be Pro is Pro`() {
+        // Given
+        val states = listOf(
+            Loadable.Loaded(proStatus),
+            Loadable.Loaded(SubscriptionStatus.Free),
+            Loadable.Loaded(null),
+            Loadable.Loading,
+        ).map { subscriptionStatus ->
+            state().copy(
+                subscriptionStatus = subscriptionStatus,
+                isProCardVisible = Loadable.Loaded(true),
+            )
+        }
+
+        // When
+        val isPro = states.map { state -> mapper.mapState(state).isPro }
+
+        // Then
+        assertEquals(listOf(true, false, false, false), isPro)
+    }
+
+    @Test
+    fun `GIVEN a Pro subscription WHEN mapping a Pro card hidden or that loads THEN is not Pro`() {
+        // Given
+        val states = listOf(Loadable.Loaded(false), Loadable.Loading).map { isProCardVisible ->
+            state().copy(
+                subscriptionStatus = Loadable.Loaded(proStatus),
+                isProCardVisible = isProCardVisible,
+            )
+        }
+
+        // When
+        val isPro = states.map { state -> mapper.mapState(state).isPro }
+
+        // Then
+        assertEquals(listOf(false, false), isPro)
+    }
+
+    @Test
+    fun `GIVEN the donations shown and hidden and loading WHEN mapping the state THEN can donate only when shown`() {
+        // Given
+        val states = listOf(
+            Loadable.Loaded(true),
+            Loadable.Loaded(false),
+            Loadable.Loading,
+        ).map { shouldShowDonateOption -> state().copy(shouldShowDonateOption = shouldShowDonateOption) }
+
+        // When
+        val canDonate = states.map { state -> mapper.mapState(state).canDonate }
+
+        // Then
+        assertEquals(listOf(true, false, false), canDonate)
     }
 
     @Test
@@ -347,6 +407,7 @@ internal class ProfileMapperTest {
         assertEquals(
             mapOf<ProfileItem, ProfileUiEvent>(
                 ProfileItem.BecomePro to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO),
+                ProfileItem.Donate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DONATE),
                 ProfileItem.Annotations to ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS),
                 ProfileItem.Theme to ProfileUiEvent.OnItemClick(ProfileOptionItemType.THEME),
                 ProfileItem.Language to ProfileUiEvent.OnItemClick(ProfileOptionItemType.APP_LANGUAGE),
@@ -397,6 +458,18 @@ internal class ProfileMapperTest {
             ),
             mapped,
         )
+    }
+
+    @Test
+    fun `GIVEN the subscription WHEN mapping its event THEN is a click on the Pro card`() {
+        // Given
+        val event = ProfileEvent.OpenSubscription
+
+        // When
+        val mapped = mapper.mapEvent(event)
+
+        // Then
+        assertEquals(ProfileUiEvent.OnProCardClick, mapped)
     }
 
     @Test

@@ -89,7 +89,7 @@ leaves the stack, never by itself.
 The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
 the plan, which the app starts on.
 
-The shared code also opens routes this app doesn't draw yet, such as the subscription's details. One of those
+The shared code also opens routes this app doesn't draw yet, such as the picker of a custom color. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Signing in
@@ -202,6 +202,11 @@ the checkout's address to the paywall on screen, which opens it and waits. The s
 subscription is there and then puts the congratulations in the paywall's place. A run from a checkout pays in the
 sandbox, with a test card; an installed app pays for real.
 
+The profile opens the subscription's page (`SubscriptionPage`). A plan is only changed and canceled in RevenueCat's
+subscriber portal here, so `SubscriptionMapper` leaves out what a store's app does: a change that waits for the renewal,
+one on its way and Apple's subscriptions. The donations (`DonationDialog`) and the Pix code over them are dialogs. Only
+the dialog on top is open, so coming back from the code opens the donations anew, with every way closed.
+
 ### The profile's help
 
 The release notes and the legal texts are pages, and support, connecting a watch and the phone app are dialogs. The bridge
@@ -259,5 +264,4 @@ The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
 title or a verse's heading, no word is marked. The colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here: neither the details of a subscription nor the donations. A note
-written by hand only shows its text.
+profile has only the rows whose screens are here. A note written by hand only shows its text.

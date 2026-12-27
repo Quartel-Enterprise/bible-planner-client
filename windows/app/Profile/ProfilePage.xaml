@@ -93,6 +93,11 @@
                         Opened="OnOpened"
                         Visibility="{x:Bind app:Visible.When(Model.CanBecomePro), Mode=OneWay}" />
                     <local:ProfileRow
+                        x:Name="SubscriptionRow"
+                        Glyph="&#xE735;"
+                        Opened="OnSubscriptionOpened"
+                        Visibility="{x:Bind app:Visible.When(Model.IsPro), Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="AnnotationsRow"
                         Glyph="&#xE7E6;"
                         Item="Annotations"
@@ -156,6 +161,12 @@
                         Glyph="&#xE715;"
                         Item="Support"
                         Opened="OnOpened" />
+                    <local:ProfileRow
+                        x:Name="DonateRow"
+                        Glyph="&#xEB51;"
+                        Item="Donate"
+                        Opened="OnOpened"
+                        Visibility="{x:Bind app:Visible.When(Model.CanDonate), Mode=OneWay}" />
                     <local:ProfileRow
                         x:Name="ReleaseNotesRow"
                         Glyph="&#xE8A1;"

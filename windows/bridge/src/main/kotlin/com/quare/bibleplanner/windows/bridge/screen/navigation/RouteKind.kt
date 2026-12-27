@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
@@ -39,6 +40,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
+import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
@@ -47,6 +49,7 @@ import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -99,6 +102,9 @@ internal enum class RouteKind {
     Series,
     Paywall,
     Congrats,
+    Subscription,
+    Donation,
+    PixQr,
     EpisodePlayer,
     ExpandedPhoto,
 }
@@ -166,5 +172,8 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is ExpandedPhotoNavRoute -> RouteKind.ExpandedPhoto
     is PaywallNavRoute -> RouteKind.Paywall
     is CongratsNavRoute -> RouteKind.Congrats
+    is SubscriptionDetailsNavRoute -> RouteKind.Subscription
+    is DonationNavRoute -> RouteKind.Donation
+    is PixQrNavRoute -> RouteKind.PixQr
     else -> null
 }

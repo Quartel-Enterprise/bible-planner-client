@@ -1,0 +1,4 @@
+{"type":"toggle","section":"BITCOIN"}
+{"type":"copy","address":"BTC_LIGHTNING"}
+{"type":"openPixQr"}
+{"type":"close"}

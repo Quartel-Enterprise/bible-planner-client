@@ -10,6 +10,8 @@ public sealed class ProfileModelTests
     private static readonly ProfileState Loaded = new(
         new AccountState(AccountStatus.LoggedOut, null, null, null),
         CanBecomePro: true,
+        IsPro: false,
+        CanDonate: true,
         new AnnotationsSummaryState(2, 1, 0, []),
         AppTheme.DARK,
         "pt-BR",
@@ -40,7 +42,9 @@ public sealed class ProfileModelTests
         Assert.Equal("Enabled · discreet banner", _model.StudySuggestion);
         Assert.Equal(("Dark", "Portuguese (Brazil)", "A version"), (_model.Theme, _model.Language, _model.BibleVersion));
         Assert.Equal(("Jan 5, 2026", "Version 2.17.0", true), (_model.StartDate, _model.Version, _model.HasInstagram));
-        Assert.True(_model.CanBecomePro);
+        Assert.Equal((true, false, true), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
+        _model.Update(Loaded with { CanBecomePro = false, IsPro = true, CanDonate = false });
+        Assert.Equal((false, true, false), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
     }
 
     [Fact]

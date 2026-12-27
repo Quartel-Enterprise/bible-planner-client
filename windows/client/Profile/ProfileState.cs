@@ -24,10 +24,13 @@ public sealed record AnnotationsSummaryState(
 
 /// <summary>Each value is null while it loads.</summary>
 /// <param name="CanBecomePro">Only once the account is known to have no subscription.</param>
+/// <param name="IsPro">Only once the account is known to have one.</param>
 /// <param name="DownloadProgress">From 0 to 1, null while no download runs.</param>
 public sealed record ProfileState(
     AccountState Account,
     bool CanBecomePro,
+    bool IsPro,
+    bool CanDonate,
     AnnotationsSummaryState? Annotations,
     AppTheme? Theme,
     string? Locale,
@@ -54,6 +57,7 @@ public enum StudySuggestionSummary
 public enum ProfileItem
 {
     BecomePro,
+    Donate,
     Annotations,
     Theme,
     Language,
@@ -91,6 +95,7 @@ public static class ProfileEvents
     public static readonly object OpenAccount = new { type = "openAccount" };
     public static readonly object OpenPhoto = new { type = "openPhoto" };
     public static readonly object Edit = new { type = "edit" };
+    public static readonly object OpenSubscription = new { type = "openSubscription" };
 
     public static object Open(ProfileItem item) => new { type = "open", item };
 }

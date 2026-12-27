@@ -6,6 +6,7 @@ using BiblePlanner.App.Chat;
 using BiblePlanner.App.Completion;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Donation;
 using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Episodes;
 using BiblePlanner.App.Help;
@@ -18,6 +19,7 @@ using BiblePlanner.App.ReleaseNotes;
 using BiblePlanner.App.Reminders;
 using BiblePlanner.App.SignIn;
 using BiblePlanner.App.Studies;
+using BiblePlanner.App.Subscription;
 using BiblePlanner.App.Verses;
 using BiblePlanner.App.Versions;
 using BiblePlanner.Client.Account;
@@ -29,6 +31,7 @@ using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.Donation;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Help;
@@ -43,6 +46,7 @@ using BiblePlanner.Client.ReleaseNotes;
 using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
+using BiblePlanner.Client.Subscription;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Microsoft.UI.Xaml;
@@ -364,6 +368,11 @@ public sealed class RouteHost(
                     Fail);
                 view = paywall;
                 break;
+            case RouteKind.Subscription:
+                var subscription = new SubscriptionPage(Send, dialogs, texts);
+                screen = bridge.OpenAsync<SubscriptionState>("subscription", route.Id, subscription.Model.Update, OpenLink, Fail);
+                view = subscription;
+                break;
             case RouteKind.Legal:
                 var legal = new LegalPage(Send, texts);
                 screen = bridge.OpenAsync<LegalState>(
@@ -657,6 +666,22 @@ public sealed class RouteHost(
                     mobileApp.Update(state);
                     Show(mobileApp);
                 }, OpenLink, Fail);
+                break;
+            case RouteKind.Donation:
+                var donation = new DonationDialog(strings, Send);
+                screen = bridge.OpenAsync<DonationState>("donation", route.Id, state =>
+                {
+                    donation.Update(state);
+                    Show(donation);
+                }, action => donation.Handle(action.Deserialize<DonationAction>(BridgeJson.Options)!), Fail);
+                break;
+            case RouteKind.PixQr:
+                var pixQr = new PixQrDialog(strings, Send);
+                screen = bridge.OpenAsync<PixQrState>("pixQr", route.Id, state =>
+                {
+                    pixQr.Update(state);
+                    Show(pixQr);
+                }, _ => { }, Fail);
                 break;
             case RouteKind.EditProfile:
                 screen = bridge.OpenAsync<EmptyState>(
