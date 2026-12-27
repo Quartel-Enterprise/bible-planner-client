@@ -82,7 +82,8 @@ public sealed partial class MainWindow : Window
             _dialogs,
             WindowNative.GetWindowHandle(this),
             OnPageChanged,
-            ShowNotice);
+            ShowNotice,
+            SetFullScreen);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
@@ -317,6 +318,14 @@ public sealed partial class MainWindow : Window
         Navigation.UpdateLayout();
         _focusedBeforePage?.Focus(FocusState.Programmatic);
         _focusedBeforePage = null;
+    }
+
+    // The page has the whole screen, with nothing of the app around it.
+    private void SetFullScreen(bool isOn)
+    {
+        AppWindow.SetPresenter(isOn ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Default);
+        AppTitleBar.Visibility = BiblePlanner.App.Visible.WhenNot(isOn);
+        Navigation.IsPaneVisible = !isOn;
     }
 
     private void ShowTab()

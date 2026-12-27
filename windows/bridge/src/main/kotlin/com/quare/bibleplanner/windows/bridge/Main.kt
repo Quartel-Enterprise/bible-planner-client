@@ -17,6 +17,7 @@ import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
+import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
@@ -64,6 +65,7 @@ private fun runBridge() {
                 AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
             ),
             windowsAudioModule,
+            windowsEpisodesModule,
             windowsRemindersModule,
         ),
         databaseBuilder = ::getDatabaseBuilder,

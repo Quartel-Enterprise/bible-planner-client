@@ -3,7 +3,6 @@ using BiblePlanner.Client.Listening;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 
@@ -12,15 +11,8 @@ namespace BiblePlanner.App.Listening;
 /// <summary>All of the player: where the voice is, and how it reads.</summary>
 public sealed partial class PlayerPage : UserControl, IRoutePage
 {
-    private static readonly TimeSpan SeekDelay = TimeSpan.FromMilliseconds(200);
-
-    // Dragging tells every point it goes through, and only where it stops is worth playing from.
-    private readonly DispatcherTimer _seek = new() { Interval = SeekDelay };
-    private bool _isDrawing;
+    private readonly SeekSlider _seek;
     private bool _hasFocused;
-    // While the slider is held, a pause in the drag is not where it stops.
-    private bool _isHeld;
-    private bool _isSeekPending;
     private AppTexts _texts;
 
     public PlayerPage(Func<object, Task> send, AppTexts texts)
@@ -28,13 +20,14 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         _texts = texts;
         Model = new PlayerPageModel(send);
         InitializeComponent();
+        _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
         {
             switch (change.PropertyName)
             {
                 case nameof(Model.Progress):
-                    DrawProgress();
+                    _seek.Draw(Model.Progress);
                     break;
                 case nameof(Model.CanPlay) when Model.CanPlay && !_hasFocused:
                     // Not before, since a disabled button takes no focus; and once, so it is never taken from elsewhere.
@@ -56,11 +49,6 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
             }
         };
         AutomationProperties.SetLabeledBy(ProgressSlider, VerseLabel);
-        // The slider handles the pointer itself, so these listen to what it handled too.
-        ProgressSlider.AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => _isHeld = true), true);
-        ProgressSlider.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnProgressReleased), true);
-        ProgressSlider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(OnProgressReleased), true);
-        _seek.Tick += OnSeek;
     }
 
     public PlayerPageModel Model { get; }
@@ -111,32 +99,6 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         box.SelectedIndex = index;
     }
 
-    private void DrawProgress()
-    {
-        // Not from under the hand of whoever is moving it.
-        if (_seek.IsEnabled || _isHeld || _isSeekPending) return;
-        _isDrawing = true;
-        ProgressSlider.Value = Model.Progress;
-        _isDrawing = false;
-    }
-
-    private void OnProgressChanged(object sender, RangeBaseValueChangedEventArgs e)
-    {
-        if (_isDrawing) return;
-        _isSeekPending = true;
-        _seek.Stop();
-        _seek.Start();
-    }
-
-    private void OnProgressReleased(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_isHeld) return;
-        _isHeld = false;
-        if (!_isSeekPending) return;
-        _seek.Stop();
-        _seek.Start();
-    }
-
     // The voice only starts from a verse, so a step of the slider's own could land on the same one again.
     private async void OnProgressKey(object sender, KeyRoutedEventArgs e)
     {
@@ -144,15 +106,6 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         e.Handled = true;
         if (e.Key is VirtualKey.Left or VirtualKey.Down) await Model.PreviousVerseAsync();
         else await Model.NextVerseAsync();
-    }
-
-    private async void OnSeek(object? sender, object e)
-    {
-        _seek.Stop();
-        // Once it is let go, which starts the wait again.
-        if (_isHeld) return;
-        _isSeekPending = false;
-        await Model.SeekAsync(ProgressSlider.Value);
     }
 
     private async void OnActionClick(object sender, RoutedEventArgs e) => await Model.ActAsync();

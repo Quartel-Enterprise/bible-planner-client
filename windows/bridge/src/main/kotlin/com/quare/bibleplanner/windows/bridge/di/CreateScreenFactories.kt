@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
@@ -95,6 +96,13 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<BookDetailsNavRoute>(route),
+            )
+        },
+        "episodePlayer" to { route ->
+            createEpisodePlayerScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<EpisodePlayerNavRoute>(route),
             )
         },
         "episodeBar" to {

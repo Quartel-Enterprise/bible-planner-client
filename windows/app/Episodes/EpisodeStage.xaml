@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Episodes.EpisodeStage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:reader="using:BiblePlanner.App.Reader"
+    IsTabStop="False">
+    <!-- Artwork, dark in the light theme too, so what is over it has the dark theme's colors. -->
+    <Grid
+        x:Name="Picture"
+        Background="#0C0E16"
+        RequestedTheme="Dark"
+        SizeChanged="OnSizeChanged">
+        <Grid x:Name="Scenes" AutomationProperties.AccessibilityView="Raw" />
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush RadiusX="0.71" RadiusY="0.71">
+                    <GradientStop Offset="0.55" Color="Transparent" />
+                    <GradientStop Offset="1" Color="#8C000000" />
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <StackPanel
+            x:Name="Elements"
+            Padding="24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12" />
+        <Grid x:Name="Captions">
+            <Border
+                Margin="12"
+                Padding="10,4"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Background="#73000000"
+                CornerRadius="12"
+                Visibility="{x:Bind app:Visible.WithText(Model.Speaker), Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.Name="{x:Bind Model.SpeakerName, Mode=OneWay}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Model.Speaker, Mode=OneWay}" />
+            </Border>
+            <Border
+                MaxWidth="900"
+                Margin="16,0,16,14"
+                Padding="10,4"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Background="#9E000000"
+                CornerRadius="6"
+                Visibility="{x:Bind app:Visible.WithText(Model.Subtitle), Mode=OneWay}">
+                <TextBlock
+                    x:Name="SubtitleText"
+                    HorizontalTextAlignment="Center"
+                    TextWrapping="Wrap">
+                    <Run FontWeight="Bold" Text="{x:Bind Model.SubtitleSpeaker, Mode=OneWay}" />
+                    <Run Text="{x:Bind Model.Subtitle, Mode=OneWay}" />
+                </TextBlock>
+            </Border>
+        </Grid>
+        <ProgressRing
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.AccessibilityView="Raw"
+            IsActive="{x:Bind Model.IsBuffering, Mode=OneWay}" />
+
+        <Grid x:Name="CoverPanel" Background="#D911131B">
+            <StackPanel
+                MaxWidth="480"
+                Padding="24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10">
+                <ProgressRing x:Name="CoverRing" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock
+                    x:Name="CoverKicker"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource KickerStyle}" />
+                <TextBlock
+                    x:Name="CoverTitle"
+                    AutomationProperties.LiveSetting="Polite"
+                    FontFamily="{x:Bind reader:ReaderFonts.Title}"
+                    HorizontalTextAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    x:Name="CoverBody"
+                    HorizontalTextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="CoverAccept"
+                        Click="OnCoverAccept"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button x:Name="CoverDismiss" Click="OnCoverDismiss" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -56,7 +56,8 @@ public sealed class RouteHost(
     DialogQueue dialogs,
     nint window,
     Action<bool> onPageChanged,
-    Action<string> showNotice)
+    Action<string> showNotice,
+    Action<bool> setFullScreen)
 {
     // As long as the other apps take.
     private const int LongestProfileName = 50;
@@ -131,9 +132,13 @@ public sealed class RouteHost(
         return true;
     }
 
-    /// <summary>Whether something stood beside the page in view, which leaves the selection it is about.</summary>
+    /// <summary>
+    /// Whether something stood beside the page in view, which leaves the selection it is about, or a picture had the
+    /// whole screen.
+    /// </summary>
     public bool ClosePanel()
     {
+        if (_shown.Dialog is null && (_pages.LastOrDefault()?.Page as EpisodePlayerPage)?.LeaveFullScreen() == true) return true;
         // Closing it leaves whatever is on top of the stack, so one under something else goes by its id.
         if (_panel is null || _shown.Dialog is not null || _pages.LastOrDefault()?.Page is not ReaderPage) return false;
         if (_state?.Routes.LastOrDefault() == _shown.Panel) _ = _panel.Model.CloseAsync();
@@ -341,6 +346,16 @@ public sealed class RouteHost(
                     action => series.Handle(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!),
                     Fail);
                 view = series;
+                break;
+            case RouteKind.EpisodePlayer:
+                var episode = new EpisodePlayerPage(Send, dialogs, showNotice, setFullScreen, texts);
+                screen = bridge.OpenAsync<EpisodePlayerState>(
+                    "episodePlayer",
+                    route.Id,
+                    episode.Model.Update,
+                    action => episode.Handle(action.Deserialize<EpisodePlayerAction>(BridgeJson.Options)!),
+                    Fail);
+                view = episode;
                 break;
             case RouteKind.ReleaseNotes:
                 var notes = new ReleaseNotesPage(Send, texts);

@@ -57,6 +57,7 @@ public static class BookSeriesEvents
 /// <summary>What the bar of the episode playing sends the shared code.</summary>
 public static class EpisodeBarEvents
 {
+    public static readonly object Open = new { type = "open" };
     public static readonly object PlayPause = new { type = "playPause" };
     public static readonly object Close = new { type = "close" };
 }

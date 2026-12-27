@@ -19,8 +19,13 @@ public sealed partial class EpisodeBar : UserControl
         AutomationProperties.SetName(EpisodeProgress, strings.Get("episode_player_position"));
         AutomationProperties.SetName(CloseButton, strings.Get("episode_mini_player_stop"));
         ToolTipService.SetToolTip(CloseButton, strings.Get("episode_mini_player_stop"));
+        // Its name is the episode, so what the button does goes after it.
+        AutomationProperties.SetHelpText(OpenButton, strings.Get("episode_mini_player_open"));
+        ToolTipService.SetToolTip(OpenButton, strings.Get("episode_mini_player_open"));
         Model.UpdateTexts(texts);
     }
+
+    private async void OnOpenClick(object sender, RoutedEventArgs e) => await Model.OpenAsync();
 
     private async void OnPlayClick(object sender, RoutedEventArgs e) => await Model.PlayPauseAsync();
 

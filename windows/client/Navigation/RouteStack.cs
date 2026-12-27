@@ -30,7 +30,8 @@ public sealed record RouteStack(IReadOnlyList<RouteState> Pages, RouteState? Pan
         or RouteKind.Player
         or RouteKind.ReleaseNotes
         or RouteKind.Legal
-        or RouteKind.Series;
+        or RouteKind.Series
+        or RouteKind.EpisodePlayer;
 
     private static bool IsDialog(RouteKind kind) =>
         !IsPage(kind) && kind is not (RouteKind.Main or RouteKind.VerseSelection);
