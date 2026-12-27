@@ -32,6 +32,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private AppTexts _texts;
     private XamlRoot? _root;
     private bool _isInView = true;
+    private bool _isArranging;
 
     public EpisodePlayerPage(
         Func<object, Task> send,
@@ -157,7 +158,8 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
                 break;
             case nameof(Model.IsTheaterOn):
                 LabelTheater();
-                Arrange();
+                // Arrange itself tells the model the room it has, and goes on with what that changed.
+                if (!_isArranging) Arrange();
                 break;
             case nameof(Model.IsTranscriptOpen):
                 SideBar.SelectedItem = Model.IsTranscriptOpen ? TranscriptItem : EpisodesItem;
@@ -219,7 +221,9 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     {
         var hasRoom = Layout.ActualWidth >= WidePage;
         // A narrow page already is what the button asks for, and so is the full screen.
+        _isArranging = true;
         Model.SetTheaterRoom(hasRoom && !IsFullScreen);
+        _isArranging = false;
         var isWide = hasRoom && !Model.IsTheaterOn;
         SideColumn.Width = new GridLength(isWide && !IsFullScreen ? SideWidth : 0);
         // Not only narrowed, or the keyboard would still reach what is out of view.
@@ -238,7 +242,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
             StageHost.Height = Math.Max(0, Layout.ActualHeight - Controls.ActualHeight - Player.Spacing);
             return;
         }
-        var height = Math.Min(width * 9 / 16, Layout.ActualHeight * (hasRoom && !isWide ? TallestInTheater : TallestPicture));
+        var height = Math.Min(width * 9 / 16, Layout.ActualHeight * (Model.IsTheaterOn ? TallestInTheater : TallestPicture));
         StageHost.Height = Math.Max(0, height);
         StageHost.Width = StageHost.Height * 16 / 9;
     }
@@ -255,6 +259,8 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
 
     private bool HasFocus(FrameworkElement element)
     {
+        // Out of the window, nothing in it has the focus.
+        if (XamlRoot is null) return false;
         for (var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; focused is not null; focused = VisualTreeHelper.GetParent(focused))
         {
             if (focused == element) return true;

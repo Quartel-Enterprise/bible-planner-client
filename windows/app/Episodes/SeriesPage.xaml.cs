@@ -44,7 +44,11 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
 
     public void Handle(EpisodeNotice notice) => _showNotice(notice.TextOf(_texts.Strings));
 
-    public void Leave() => _own.Close();
+    public void Leave()
+    {
+        _downloads = null;
+        _own.Close();
+    }
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
@@ -65,9 +69,16 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
         _own.Show(PageDialog.Downloads, () => _downloads = new DownloadsDialog(
             Model,
             _texts.Strings,
-            () => _own.CloseThenAsync(PageDialog.Downloads, AskToRemoveAll),
-            () => _own.CloseThenAsync(PageDialog.Downloads)));
+            () => CloseDownloadsThenAsync(AskToRemoveAll),
+            () => CloseDownloadsThenAsync()));
         await Model.ReportDownloadsOpenedAsync();
+    }
+
+    // A closed list is drawn no more.
+    private Task CloseDownloadsThenAsync(Func<Task>? then = null)
+    {
+        _downloads = null;
+        return _own.CloseThenAsync(PageDialog.Downloads, then);
     }
 
     private Task AskToRemoveAll()

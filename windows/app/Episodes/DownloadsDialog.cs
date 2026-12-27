@@ -44,10 +44,17 @@ public sealed partial class DownloadsDialog : RouteDialog
         {
             var row = _model.Downloads[i];
             if (i < _shown.Count && _shown[i].Row == row) continue;
-            var (view, remove) = CreateRow(row);
+            // One that moved is moved, not shown twice.
+            var moved = _shown.FindIndex(i, shown => shown.Row == row);
+            var entry = moved >= 0 ? _shown[moved] : CreateEntry(row);
+            if (moved >= 0)
+            {
+                _shown.RemoveAt(moved);
+                _rows.Children.Remove(entry.View);
+            }
             // The total is the first one.
-            _rows.Children.Insert(i + 1, view);
-            _shown.Insert(i, (row, view, remove));
+            _rows.Children.Insert(i + 1, entry.View);
+            _shown.Insert(i, entry);
         }
     }
 
@@ -63,7 +70,7 @@ public sealed partial class DownloadsDialog : RouteDialog
         if (next >= 0) _shown[next].Remove.Focus(FocusState.Programmatic);
     }
 
-    private (Grid View, Button Remove) CreateRow(DownloadedEpisodeRow row)
+    private (DownloadedEpisodeRow Row, Grid View, Button Remove) CreateEntry(DownloadedEpisodeRow row)
     {
         var grid = new Grid { ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -97,6 +104,6 @@ public sealed partial class DownloadsDialog : RouteDialog
         };
         Grid.SetColumn(remove, 1);
         grid.Children.Add(remove);
-        return (grid, remove);
+        return (row, grid, remove);
     }
 }
