@@ -46,13 +46,6 @@ internal class ChapterListeningServiceTest {
             exoPlayer = exoPlayer,
         )
         startKoin { modules(module { single { player } }) }
-        controller = Robolectric.buildService(
-            ChapterListeningService::class.java,
-            Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(
-                Intent.EXTRA_KEY_EVENT,
-                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY),
-            ),
-        )
     }
 
     @AfterTest
@@ -102,7 +95,17 @@ internal class ChapterListeningServiceTest {
         // Then
         val service = shadowOf(controller.get())
         assertTrue(service.lastForegroundNotificationId != 0)
+        assertTrue(service.isForegroundStopped)
         assertTrue(service.isStoppedBySelf)
+    }
+
+    @Test
+    fun `GIVEN nothing to play WHEN a start other than a media button reaches the service THEN keeps running`() {
+        // When
+        startService(intent = Intent())
+
+        // Then
+        assertFalse(shadowOf(controller.get()).isStoppedBySelf)
     }
 
     private fun createNowPlaying(): NowPlayingModel = NowPlayingModel(
@@ -119,7 +122,16 @@ internal class ChapterListeningServiceTest {
         isPlaying = true,
     )
 
-    private fun startService() {
+    private fun createMediaButtonIntent(): Intent = Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(
+        Intent.EXTRA_KEY_EVENT,
+        KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY),
+    )
+
+    private fun startService(intent: Intent = createMediaButtonIntent()) {
+        controller = Robolectric.buildService(
+            ChapterListeningService::class.java,
+            intent,
+        )
         controller.create().startCommand(
             0,
             START_ID,
