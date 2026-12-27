@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.addnotesfreewarning.presentation.viewmodel.AddNotesFreeWarningViewModel
+import com.quare.bibleplanner.feature.congrats.presentation.viewmodel.CongratsViewModel
 import com.quare.bibleplanner.feature.deletenotes.presentation.viewmodel.DeleteNotesViewModel
 import com.quare.bibleplanner.feature.deleteprogress.presentation.viewmodel.DeleteAllProgressViewModel
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel.EditPlanStartDateViewModel
@@ -140,6 +141,27 @@ internal fun createProLimitScreen(
         handleEvent = { event ->
             holder.viewModel.onEvent(
                 mapper.mapProLimitEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
+            )
+        },
+        clear = holder::clear,
+    )
+}
+
+internal fun createCongratsScreen(
+    koin: Koin,
+    json: Json,
+): BridgeScreen {
+    val holder = ViewModelHolder(CongratsViewModel::class) { koin.get() }
+    return ViewModelBridgeScreen(
+        stateWatcher = FlowWatcher(
+            flow = flowOf(Unit),
+            scope = holder.viewModel.viewModelScope,
+        ),
+        encodeState = { JsonObject(emptyMap()) },
+        watchActions = {},
+        handleEvent = { event ->
+            holder.viewModel.onEvent(
+                mapper.mapCongratsEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
             )
         },
         clear = holder::clear,

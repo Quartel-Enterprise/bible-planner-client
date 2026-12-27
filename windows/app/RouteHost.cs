@@ -360,12 +360,7 @@ public sealed class RouteHost(
                     "paywall",
                     route.Id,
                     paywall.Model.Update,
-                    action =>
-                    {
-                        // One under another page hears of the other's checkout too, which would open twice.
-                        if (_pages.LastOrDefault()?.Page is PaywallPage top && top != paywall) return;
-                        paywall.Handle(action.Deserialize<PaywallAction>(BridgeJson.Options)!);
-                    },
+                    action => paywall.Handle(action.Deserialize<PaywallAction>(BridgeJson.Options)!),
                     Fail);
                 view = paywall;
                 break;
