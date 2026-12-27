@@ -212,6 +212,17 @@ public sealed class EpisodePlayerModelTests
         Assert.Null(await _model.PressAsync("f", isRepeat: true));
     }
 
+    [Fact]
+    public async Task Goes_to_a_point_once_for_a_held_digit()
+    {
+        Show(Fall);
+
+        await _model.PressAsync("3", isRepeat: false);
+        await _model.PressAsync("3", isRepeat: true);
+
+        Assert.Equal(["""{"type":"pressPercent","percent":30}"""], _recorder.Sent);
+    }
+
     [Theory]
     [InlineData(' ', false, "space")]
     [InlineData('N', true, "shift+n")]
@@ -231,6 +242,7 @@ public sealed class EpisodePlayerModelTests
 
         Assert.Equal((false, false, false, false), (_model.IsBuffering, _model.HasNext, _model.HasPrevious, _model.IsShortcutListOpen));
         Assert.Equal((0, "", null), (_model.Position, _model.Subtitle, _model.CelebratedCount));
+        Assert.Null(_model.Settings);
 
         // The next one starts from its own place, however short it is.
         Show(Fall with { DurationSeconds = 30 });

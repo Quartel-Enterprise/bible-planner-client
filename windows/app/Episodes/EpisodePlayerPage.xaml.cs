@@ -124,6 +124,8 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         _root.Changed += OnRootChanged;
         PlayButton.Focus(FocusState.Programmatic);
         await TellShownAsync();
+        // Opened in a window already minimized, which no change tells.
+        await TellVisibleAsync(_root);
     }
 
     // With another page over it, the bar under the pages takes its place.
@@ -137,10 +139,12 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     }
 
     // A minimized window has no one looking, while the sound goes on.
-    private async void OnRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    private async void OnRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => await TellVisibleAsync(sender);
+
+    private async Task TellVisibleAsync(XamlRoot root)
     {
-        if (sender.IsHostVisible == _isInView) return;
-        _isInView = sender.IsHostVisible;
+        if (root.IsHostVisible == _isInView) return;
+        _isInView = root.IsHostVisible;
         await Model.SetVisibleAsync(_isInView);
     }
 

@@ -230,7 +230,8 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         if (FindShortcut(key) is not { } shortcut) return null;
         if (shortcut == PlayerShortcut.SEEK_TO_PERCENT)
         {
-            await send(EpisodePlayerEvents.PressPercent(int.Parse(key, CultureInfo.InvariantCulture) * 10));
+            // A held digit would go back to the same place over and over, which the shared code doesn't repeat either.
+            if (!isRepeat) await send(EpisodePlayerEvents.PressPercent(int.Parse(key, CultureInfo.InvariantCulture) * 10));
             return null;
         }
         // Counted there too, though only the page can do it.
@@ -315,6 +316,7 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         Title = _state?.Stopped?.Title ?? "";
         (IsPlaying, IsBuffering, CanPlay, HasPrevious, HasNext) = (false, false, false, false, false);
         (Position, Time, Subtitle, Speaker) = (0, "", "", "");
+        (SubtitleSpeaker, SpeakerName, Settings) = ("", "", null);
         (IsShortcutListOpen, CelebratedCount) = (false, null);
     }
 
