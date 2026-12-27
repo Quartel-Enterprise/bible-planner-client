@@ -2,6 +2,7 @@ using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Reader;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -82,7 +83,12 @@ public sealed partial class ReadingRuler : UserControl
 
     private void ShowLines()
     {
-        if (_state is { } state) LinesText.Text = _strings?.GetPlural("read_ruler_lines", state.Lines) ?? "";
+        if (_state is not { } state) return;
+        var text = _strings?.GetPlural("read_ruler_lines", state.Lines) ?? "";
+        if (text == LinesText.Text) return;
+        LinesText.Text = text;
+        // A live region is only read when told it changed.
+        FrameworkElementAutomationPeer.FromElement(LinesText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void Place()
