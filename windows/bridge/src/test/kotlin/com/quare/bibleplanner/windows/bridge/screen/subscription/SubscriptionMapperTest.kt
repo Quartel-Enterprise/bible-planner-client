@@ -203,7 +203,12 @@ internal class SubscriptionMapperTest {
         )
 
         // When
-        val uiEvents = events.map(mapper::mapEvent)
+        val uiEvents = events.map { event ->
+            mapper.mapEvent(
+                event = event,
+                state = webSubscription,
+            )
+        }
 
         // Then
         assertEquals(
@@ -217,6 +222,31 @@ internal class SubscriptionMapperTest {
                 SubscriptionDetailsUiEvent.OnDialogDismiss,
                 SubscriptionDetailsUiEvent.OnSeeProClick,
                 SubscriptionDetailsUiEvent.Dismiss,
+            ),
+            uiEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN a subscription that went offline WHEN answering its questions THEN closes them`() {
+        // Given
+        val offline = webSubscription.copy(isOffline = true)
+        val events = listOf(SubscriptionEvent.ConfirmSwitch, SubscriptionEvent.ConfirmCancel, SubscriptionEvent.KeepPro)
+
+        // When
+        val uiEvents = events.map { event ->
+            mapper.mapEvent(
+                event = event,
+                state = offline,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf(
+                SubscriptionDetailsUiEvent.OnDialogDismiss,
+                SubscriptionDetailsUiEvent.OnDialogDismiss,
+                SubscriptionDetailsUiEvent.OnKeepProClick,
             ),
             uiEvents,
         )

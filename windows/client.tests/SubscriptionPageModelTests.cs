@@ -92,19 +92,11 @@ public sealed class SubscriptionPageModelTests
     }
 
     [Fact]
-    public async Task Waits_for_a_connection_to_change_anything()
+    public void Waits_for_a_connection_to_change_anything()
     {
-        Show(Monthly with { IsOffline = true, Dialog = SubscriptionDialog.CONFIRM_CANCEL });
-        await _model.ConfirmCancelAsync();
-        await _model.ConfirmSwitchAsync();
+        Show(Monthly with { IsOffline = true });
 
         Assert.Equal((true, false), (_model.IsOffline, _model.CanAct));
-        Assert.Equal(["""{"type":"dismissDialog"}""", """{"type":"dismissDialog"}"""], _shared.Sent);
-
-        Show(Monthly);
-        await _model.ConfirmCancelAsync();
-        await _model.ConfirmSwitchAsync();
-        Assert.Equal(["""{"type":"confirmCancel"}""", """{"type":"confirmSwitch"}"""], _shared.Sent[2..]);
     }
 
     [Fact]

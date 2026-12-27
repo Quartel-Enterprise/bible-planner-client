@@ -30,7 +30,12 @@ internal fun createSubscriptionScreen(
             }
         },
         handleEvent = { event ->
-            viewModel.onEvent(mapper.mapEvent(json.decodeFromJsonElement(SubscriptionEvent.serializer(), event)))
+            viewModel.onEvent(
+                mapper.mapEvent(
+                    event = json.decodeFromJsonElement(SubscriptionEvent.serializer(), event),
+                    state = viewModel.uiState.value,
+                ),
+            )
         },
         clear = holder::clear,
     )

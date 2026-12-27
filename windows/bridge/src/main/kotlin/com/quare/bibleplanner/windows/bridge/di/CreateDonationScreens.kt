@@ -35,7 +35,11 @@ internal fun createDonationScreen(
             }
         },
         handleEvent = { event ->
-            viewModel.onEvent(mapper.mapEvent(json.decodeFromJsonElement(DonationEvent.serializer(), event)))
+            mapper
+                .mapEventOrNull(
+                    event = json.decodeFromJsonElement(DonationEvent.serializer(), event),
+                    state = viewModel.uiState.value,
+                )?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

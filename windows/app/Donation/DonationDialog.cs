@@ -14,7 +14,6 @@ public sealed partial class DonationDialog : RouteDialog
     private readonly AppStrings _strings;
     private readonly Func<object, Task> _send;
     private readonly StackPanel _sections = new() { Spacing = 8 };
-    private readonly Dictionary<DonationSection, Expander> _expanders = [];
     private readonly Dictionary<DonationType, FontIcon> _copyIcons = [];
     private readonly TextBlock _copied = new()
     {
@@ -50,14 +49,10 @@ public sealed partial class DonationDialog : RouteDialog
     public void Update(DonationState state)
     {
         _state = state;
-        // They never change while it is open, only what is expanded and copied does.
+        // Drawn once: only the person expands them, and a late answer would undo what they did since.
         if (_sections.Children.Count == 0)
         {
             foreach (var section in state.Sections) _sections.Children.Add(CreateSection(section));
-        }
-        foreach (var section in state.Sections)
-        {
-            if (_expanders.TryGetValue(section.Kind, out var expander)) expander.IsExpanded = section.IsExpanded;
         }
         if (state.Copied is null) _hasCopied = false;
         DrawCopied();
@@ -115,7 +110,7 @@ public sealed partial class DonationDialog : RouteDialog
                 Padding = new Thickness(16, 0, 16, 0),
             };
             AutomationProperties.SetName(link, name);
-            link.Click += async (_, _) => await _send(DonationEvents.Toggle(section.Kind));
+            link.Click += async (_, _) => await _send(DonationEvents.OpenSponsors);
             return link;
         }
         var content = new StackPanel { Spacing = 12 };
@@ -126,24 +121,19 @@ public sealed partial class DonationDialog : RouteDialog
             code.Click += async (_, _) => await _send(DonationEvents.OpenPixQr);
             content.Children.Add(code);
         }
-        var expander = _expanders[section.Kind] = new Expander
+        var expander = new Expander
         {
             Header = header,
             Content = content,
+            IsExpanded = section.IsExpanded,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
         AutomationProperties.SetName(expander, name);
-        // Only what the person did: the shared state expands it too.
-        expander.Expanding += async (_, _) => await ToggleAsync(section.Kind, isExpanded: true);
-        expander.Collapsed += async (_, _) => await ToggleAsync(section.Kind, isExpanded: false);
+        expander.Expanding += async (_, _) => await _send(DonationEvents.SetExpanded(section.Kind, true));
+        expander.Collapsed += async (_, _) => await _send(DonationEvents.SetExpanded(section.Kind, false));
         return expander;
     }
-
-    private Task ToggleAsync(DonationSection kind, bool isExpanded) =>
-        _state?.Sections.FirstOrDefault(section => section.Kind == kind)?.IsExpanded == isExpanded
-            ? Task.CompletedTask
-            : _send(DonationEvents.Toggle(kind));
 
     private Grid CreateAddress(DonationAddressState address)
     {

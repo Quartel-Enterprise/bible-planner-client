@@ -19,7 +19,11 @@ internal class DonationEventTest {
         // Then
         assertEquals(
             listOf(
-                DonationEvent.Toggle(section = DonationSection.BITCOIN),
+                DonationEvent.SetExpanded(
+                    section = DonationSection.BITCOIN,
+                    isExpanded = true,
+                ),
+                DonationEvent.OpenSponsors,
                 DonationEvent.Copy(address = DonationType.BTC_LIGHTNING),
                 DonationEvent.OpenPixQr,
                 DonationEvent.Close,

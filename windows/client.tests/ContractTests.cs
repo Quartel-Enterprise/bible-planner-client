@@ -850,7 +850,8 @@ public sealed class ContractTests
         Assert.Equal("cXI=", Read<PixQrState>("pix-qr-state.json").Picture);
         AssertWrites(
             "donation-events.jsonl",
-            DonationEvents.Toggle(DonationSection.BITCOIN),
+            DonationEvents.SetExpanded(DonationSection.BITCOIN, true),
+            DonationEvents.OpenSponsors,
             DonationEvents.Copy(DonationType.BTC_LIGHTNING),
             DonationEvents.OpenPixQr,
             DonationEvents.Close);

@@ -63,8 +63,9 @@ public static class DonationEvents
     public static readonly object OpenPixQr = new { type = "openPixQr" };
     public static readonly object Close = new { type = "close" };
 
-    /// <summary>Shows a way's addresses or hides them again, and opens GitHub's page.</summary>
-    public static object Toggle(DonationSection section) => new { type = "toggle", section };
+    public static readonly object OpenSponsors = new { type = "openSponsors" };
+
+    public static object SetExpanded(DonationSection section, bool isExpanded) => new { type = "setExpanded", section, isExpanded };
 
     public static object Copy(DonationType address) => new { type = "copy", address };
 }

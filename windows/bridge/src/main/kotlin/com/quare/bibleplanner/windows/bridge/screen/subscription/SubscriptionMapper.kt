@@ -16,7 +16,26 @@ internal class SubscriptionMapper {
         loaded = (state as? SubscriptionDetailsUiState.Loaded)?.let(::mapLoaded),
     )
 
-    fun mapEvent(event: SubscriptionEvent): SubscriptionDetailsUiEvent = when (event) {
+    /*
+     * Why: the app closes a question as it is answered. Offline the ViewModel takes no answer and keeps it open, so
+     * asking again would change nothing on screen: it is dismissed instead.
+     */
+    fun mapEvent(
+        event: SubscriptionEvent,
+        state: SubscriptionDetailsUiState,
+    ): SubscriptionDetailsUiEvent = if (event.isConfirmation && state.isOffline) {
+        SubscriptionDetailsUiEvent.OnDialogDismiss
+    } else {
+        mapEvent(event)
+    }
+
+    private val SubscriptionEvent.isConfirmation: Boolean
+        get() = this == SubscriptionEvent.ConfirmSwitch || this == SubscriptionEvent.ConfirmCancel
+
+    private val SubscriptionDetailsUiState.isOffline: Boolean
+        get() = (this as? SubscriptionDetailsUiState.Loaded)?.isOffline == true
+
+    private fun mapEvent(event: SubscriptionEvent): SubscriptionDetailsUiEvent = when (event) {
         SubscriptionEvent.Manage -> SubscriptionDetailsUiEvent.OnManageSubscriptionClick
         SubscriptionEvent.SwitchPlan -> SubscriptionDetailsUiEvent.OnSwitchPlanClick
         SubscriptionEvent.ConfirmSwitch -> SubscriptionDetailsUiEvent.OnConfirmPlanSwitch

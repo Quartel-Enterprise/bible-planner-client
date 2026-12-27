@@ -7,12 +7,17 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal sealed interface DonationEvent {
-    // Why: shows a way's addresses or hides them again, and opens GitHub's page.
+    // Why: says what the person sees, since a second click may come before the first one was answered.
     @Serializable
-    @SerialName("toggle")
-    data class Toggle(
+    @SerialName("setExpanded")
+    data class SetExpanded(
         val section: DonationSection,
+        val isExpanded: Boolean,
     ) : DonationEvent
+
+    @Serializable
+    @SerialName("openSponsors")
+    data object OpenSponsors : DonationEvent
 
     @Serializable
     @SerialName("copy")

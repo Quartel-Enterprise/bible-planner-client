@@ -16,12 +16,7 @@ internal class DonationMapper {
         sections = state.sections.map { section ->
             DonationSectionState(
                 kind = section,
-                isExpanded = when (section) {
-                    DonationSection.BITCOIN -> state.isBitcoinExpanded
-                    DonationSection.USDT -> state.isUsdtExpanded
-                    DonationSection.PIX -> state.isPixExpanded
-                    DonationSection.GITHUB -> false
-                },
+                isExpanded = state.isExpanded(section),
                 addresses = section.toTypes().map { type ->
                     DonationAddressState(
                         type = type,
@@ -33,13 +28,16 @@ internal class DonationMapper {
         copied = state.copiedType,
     )
 
-    fun mapEvent(event: DonationEvent): DonationUiEvent = when (event) {
-        is DonationEvent.Toggle -> when (event.section) {
-            DonationSection.BITCOIN -> DonationUiEvent.ToggleBitcoin
-            DonationSection.USDT -> DonationUiEvent.ToggleUsdt
-            DonationSection.PIX -> DonationUiEvent.TogglePix
-            DonationSection.GITHUB -> DonationUiEvent.OpenGitHubSponsors
+    // Why: null for a section that is already as it is asked to be, which the shared toggle would turn around.
+    fun mapEventOrNull(
+        event: DonationEvent,
+        state: DonationUiState,
+    ): DonationUiEvent? = when (event) {
+        is DonationEvent.SetExpanded -> event.section.toToggleOrNull().takeIf {
+            state.isExpanded(event.section) != event.isExpanded
         }
+
+        DonationEvent.OpenSponsors -> DonationUiEvent.OpenGitHubSponsors
 
         is DonationEvent.Copy -> DonationUiEvent.Copy(event.address)
 
@@ -60,6 +58,20 @@ internal class DonationMapper {
     // Why: the dialog only closes, whatever the answer.
     fun mapPixQrEvent(event: ConfirmationEvent): PixQrUiEvent = when (event) {
         ConfirmationEvent.Confirm, ConfirmationEvent.Cancel -> PixQrUiEvent.Dismiss
+    }
+
+    private fun DonationUiState.isExpanded(section: DonationSection): Boolean = when (section) {
+        DonationSection.BITCOIN -> isBitcoinExpanded
+        DonationSection.USDT -> isUsdtExpanded
+        DonationSection.PIX -> isPixExpanded
+        DonationSection.GITHUB -> false
+    }
+
+    private fun DonationSection.toToggleOrNull(): DonationUiEvent? = when (this) {
+        DonationSection.BITCOIN -> DonationUiEvent.ToggleBitcoin
+        DonationSection.USDT -> DonationUiEvent.ToggleUsdt
+        DonationSection.PIX -> DonationUiEvent.TogglePix
+        DonationSection.GITHUB -> null
     }
 
     private fun DonationSection.toTypes(): List<DonationType> = when (this) {

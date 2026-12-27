@@ -110,15 +110,11 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
 
     public Task SwitchPlanAsync() => send(SubscriptionEvents.SwitchPlan);
 
-    /// <summary>
-    /// Offline it only closes the question: the shared code would take no answer, and still have it open when asked again.
-    /// </summary>
-    public Task ConfirmSwitchAsync() => CanAct ? send(SubscriptionEvents.ConfirmSwitch) : DismissDialogAsync();
+    public Task ConfirmSwitchAsync() => send(SubscriptionEvents.ConfirmSwitch);
 
     public Task CancelAsync() => send(SubscriptionEvents.CancelSubscription);
 
-    /// <summary>Offline it only closes the question, as with the plan's.</summary>
-    public Task ConfirmCancelAsync() => CanAct ? send(SubscriptionEvents.ConfirmCancel) : DismissDialogAsync();
+    public Task ConfirmCancelAsync() => send(SubscriptionEvents.ConfirmCancel);
 
     public Task KeepProAsync() => send(SubscriptionEvents.KeepPro);
 

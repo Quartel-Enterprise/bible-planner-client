@@ -123,22 +123,31 @@ internal class DonationMapperTest {
     }
 
     @Test
-    fun `GIVEN each section WHEN mapping its toggle THEN expands its own and GitHub opens its page`() {
+    fun `GIVEN sections collapsed and expanded WHEN asking for each THEN toggles only the ones that are not so`() {
         // Given
         val sections = DonationSection.entries
+        val toggles = listOf(DonationUiEvent.ToggleBitcoin, DonationUiEvent.ToggleUsdt, DonationUiEvent.TogglePix, null)
 
         // When
-        val uiEvents = sections.associateWith { section -> mapper.mapEvent(DonationEvent.Toggle(section)) }
+        val mapped = listOf(true, false).associateWith { isExpanded ->
+            listOf(true, false).associateWith { wanted ->
+                sections.map { section ->
+                    mapOrNull(
+                        event = DonationEvent.SetExpanded(
+                            section = section,
+                            isExpanded = wanted,
+                        ),
+                        isExpanded = isExpanded,
+                    )
+                }
+            }
+        }
 
         // Then
+        assertEquals(listOf(toggles, toggles), listOf(mapped[true]?.get(false), mapped[false]?.get(true)))
         assertEquals(
-            mapOf<DonationSection, DonationUiEvent>(
-                DonationSection.BITCOIN to DonationUiEvent.ToggleBitcoin,
-                DonationSection.USDT to DonationUiEvent.ToggleUsdt,
-                DonationSection.PIX to DonationUiEvent.TogglePix,
-                DonationSection.GITHUB to DonationUiEvent.OpenGitHubSponsors,
-            ),
-            uiEvents,
+            List(2) { List(sections.size) { null } },
+            listOf(mapped[true]?.get(true), mapped[false]?.get(false)),
         )
     }
 
@@ -148,23 +157,44 @@ internal class DonationMapperTest {
         val types = DonationType.entries
 
         // When
-        val uiEvents = types.map { type -> mapper.mapEvent(DonationEvent.Copy(type)) }
+        val uiEvents = types.map { type -> mapOrNull(DonationEvent.Copy(type)) }
 
         // Then
-        assertEquals(types.map<DonationType, DonationUiEvent>(DonationUiEvent::Copy), uiEvents)
+        assertEquals(types.map<DonationType, DonationUiEvent?>(DonationUiEvent::Copy), uiEvents)
     }
 
     @Test
     fun `GIVEN the QR code and the close WHEN mapping their events THEN each becomes its own`() {
         // Given
-        val events = listOf(DonationEvent.OpenPixQr, DonationEvent.Close)
+        val events = listOf(DonationEvent.OpenPixQr, DonationEvent.OpenSponsors, DonationEvent.Close)
 
         // When
-        val uiEvents = events.map(mapper::mapEvent)
+        val uiEvents = events.map(::mapOrNull)
 
         // Then
-        assertEquals(listOf<DonationUiEvent>(DonationUiEvent.OpenPixQr, DonationUiEvent.Dismiss), uiEvents)
+        assertEquals(
+            listOf<DonationUiEvent?>(
+                DonationUiEvent.OpenPixQr,
+                DonationUiEvent.OpenGitHubSponsors,
+                DonationUiEvent.Dismiss,
+            ),
+            uiEvents,
+        )
     }
+
+    private fun mapOrNull(
+        event: DonationEvent,
+        isExpanded: Boolean = false,
+    ): DonationUiEvent? = mapper.mapEventOrNull(
+        event = event,
+        state = DonationUiState(
+            isBitcoinExpanded = isExpanded,
+            isUsdtExpanded = isExpanded,
+            isPixExpanded = isExpanded,
+            copiedType = null,
+            sections = DonationSection.entries,
+        ),
+    )
 
     @Test
     fun `GIVEN a copy and a link WHEN mapping the actions THEN each keeps its value`() {

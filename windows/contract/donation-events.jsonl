@@ -1,4 +1,5 @@
-{"type":"toggle","section":"BITCOIN"}
+{"type":"setExpanded","section":"BITCOIN","isExpanded":true}
+{"type":"openSponsors"}
 {"type":"copy","address":"BTC_LIGHTNING"}
 {"type":"openPixQr"}
 {"type":"close"}
