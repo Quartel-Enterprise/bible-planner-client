@@ -70,9 +70,9 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   needed Kotlin 2.5). When Kotlin stays behind, keep such a library on its old release too, and
   check with `./gradlew :shared:dependencyInsight --configuration jsCompileClasspath --dependency
   org.jetbrains.kotlin:kotlin-stdlib` that the stdlib matches `kotlin`.
-- **`androidx-lifecycle`** points only at JetBrains' multiplatform `org.jetbrains.androidx.lifecycle`
-  artifacts, which ship after Google's `androidx.lifecycle`: the script already reads the JetBrains
-  group, so trust its answer over Google's release notes.
+- **`androidx-lifecycle`** points only at Google's `androidx.lifecycle` artifacts, which publish every target the
+  app builds. Don't move an entry back to JetBrains' `org.jetbrains.androidx.lifecycle`: it ships later, so a
+  version both groups share breaks on the next bump, and it has no `watchosDeviceArm64`, the 64-bit Apple Watch.
 - **`androidx-compose-bom`** sets every androidx Compose artifact, the test ones included. Compare
   `./gradlew :androidApp:dependencies --configuration releaseRuntimeClasspath` before and after.
 - **`android-compileSdk`** follows Compose: a new Compose release can require a newer `compileSdk`
