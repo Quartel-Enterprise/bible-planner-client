@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.RealtimeChannel
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +26,8 @@ internal class SerializedRemovalRealtime(
         removalMutex.withLock {
             // Why: a channel already gone (or replaced under its topic) would only schedule another disconnect.
             if (delegate.subscriptions[channel.topic] === channel) {
-                channel.unsubscribe()
+                // Why: a leave that can't go out (the socket is down) must not keep the channel, to be rejoined later.
+                suspendRunCatching { channel.unsubscribe() }
                 delegate.removeChannel(channel)
             }
         }

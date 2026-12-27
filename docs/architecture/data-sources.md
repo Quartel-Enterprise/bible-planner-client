@@ -83,10 +83,11 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   Remote stores take the injected `Realtime`, never `supabaseClient.realtime`: Koin binds it to
   `SerializedRemovalRealtime`, which removes channels one at a time to work around supabase-kt#1414 (concurrent
   removals leave stray disconnects that kill live channels) and unsubscribes each one first, so a channel waiting to
-  rejoin doesn't add itself back. `observeUserRows` gives each collection a topic of its own, since supabase-kt hands
-  out the existing channel for a topic it knows, and a joined one takes no more `postgresChangeFlow`. Enforced by the custom ktlint rule
+  rejoin doesn't add itself back. The injected `Realtime` is enforced by the custom ktlint rule
   `quare:injected-realtime`, which flags the `io.github.jan.supabase.realtime.realtime` import and
   `getPlugin(Realtime)` outside `SupabaseModule`, tests and the `:testing` fake modules.
+  `observeUserRows` gives each collection a topic of its own, since supabase-kt hands out the existing channel for a
+  topic it knows, and a joined one takes no more `postgresChangeFlow`.
 - Every remote write goes through `applyRemote`, which only overwrites rows that are strictly older **and** not
   pending, so a local change made offline is never lost to an older server value.
 
