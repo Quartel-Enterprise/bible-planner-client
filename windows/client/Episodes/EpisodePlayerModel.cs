@@ -43,6 +43,9 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
     private bool _isTranscriptOpen;
     private bool? _requestedTranscript;
     private bool _isAudioOnly;
+    private bool _isTheaterOn;
+    private bool _canBeTheater;
+    private bool _hasTheaterRoom;
     private bool _isFinished;
     private bool _isLiked;
     private bool _isDisliked;
@@ -107,6 +110,12 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
     /// <summary>The episode's named parts; none when its files name none.</summary>
     public IReadOnlyList<PlayerLineModel> Parts { get => _parts; private set => Set(ref _parts, value); }
 
+    /// <summary>Whether the picture has the page's whole width, with the series and the transcript under it.</summary>
+    public bool IsTheaterOn { get => _isTheaterOn; private set => Set(ref _isTheaterOn, value); }
+
+    /// <summary>Whether there is a picture to widen and room to do it, without which neither its button nor its key is.</summary>
+    public bool CanBeTheater { get => _canBeTheater; private set => Set(ref _canBeTheater, value); }
+
     /// <summary>Whether the transcript is in view beside the picture, and not the series.</summary>
     public bool IsTranscriptOpen { get => _isTranscriptOpen; private set => Set(ref _isTranscriptOpen, value); }
 
@@ -139,9 +148,19 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
 
     public int EpisodeNumber => _state?.Loaded?.EpisodeNumber ?? 0;
 
-    public IReadOnlyList<ShortcutRow> ShortcutRows => _state?.Loaded is { } loaded && _texts is { } texts
-        ? PlayerShortcuts.RowsOf(loaded.Shortcuts, texts.Strings)
+    public IReadOnlyList<ShortcutRow> ShortcutRows => _texts is { } texts
+        ? PlayerShortcuts.RowsOf(OfferedShortcuts, texts.Strings)
         : [];
+
+    private IReadOnlyList<PlayerShortcutState> OfferedShortcuts =>
+        [.. (_state?.Loaded?.Shortcuts ?? []).Where(shortcut => CanBeTheater || shortcut.Shortcut != PlayerShortcut.THEATER_MODE)];
+
+    /// <summary>Whether the page has room beside the picture now, which a narrow window and the full screen don't.</summary>
+    public void SetTheaterRoom(bool hasRoom)
+    {
+        _hasTheaterRoom = hasRoom;
+        DrawTheater();
+    }
 
     public void UpdateTexts(AppTexts texts)
     {
@@ -203,6 +222,8 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         return send(EpisodePlayerEvents.SetTranscriptOpen(isOpen));
     }
 
+    public Task ToggleTheaterAsync() => send(EpisodePlayerEvents.SetTheater(!IsTheaterOn));
+
     public Task SendAsync(object screenEvent) => send(screenEvent);
 
     /// <summary>A second time on the same one takes it back, as the shared code decides.</summary>
@@ -244,8 +265,7 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         return shortcut is PlayerShortcut.FULL_SCREEN or PlayerShortcut.MINIMIZE && !isRepeat ? shortcut : null;
     }
 
-    public PlayerShortcut? FindShortcut(string key) =>
-        _state?.Loaded is { } loaded ? PlayerShortcuts.Find(loaded.Shortcuts, key) : null;
+    public PlayerShortcut? FindShortcut(string key) => PlayerShortcuts.Find(OfferedShortcuts, key);
 
     public Task DismissShortcutListAsync() => send(EpisodePlayerEvents.DismissShortcutList);
 
@@ -279,6 +299,7 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         if (_texts is not { } texts) return;
         var strings = texts.Strings;
         Cover = PlayerCover.From(_state, strings);
+        DrawTheater();
         IsLoaded = _state?.Loaded is not null;
         PlayText = strings.Get(_state?.Loaded?.Status switch
         {
@@ -317,6 +338,13 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
         for (var i = 0; i < loaded.Episodes.Count; i++) Episodes[i].Update(loaded.Episodes[i], loaded.BookName, false, strings);
         CelebratedCount = loaded.CelebratedCount;
         DrawFrame();
+    }
+
+    // With its audio alone there is nothing to widen; what the person picked is back with the video.
+    private void DrawTheater()
+    {
+        CanBeTheater = _hasTheaterRoom && _state?.Loaded?.IsAudioOnly != true;
+        IsTheaterOn = CanBeTheater && _state?.IsTheaterOn == true;
     }
 
     // Nothing of an episode that is gone, whose place could be taken for the next one's.

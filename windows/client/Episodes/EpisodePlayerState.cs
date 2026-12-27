@@ -3,7 +3,8 @@ using BiblePlanner.Client.Listening;
 namespace BiblePlanner.Client.Episodes;
 
 /// <summary>Both are null while the player loads. What moves with the episode comes in <see cref="PlayerFrameState"/>.</summary>
-public sealed record EpisodePlayerState(StoppedEpisodeState? Stopped, LoadedEpisodePlayerState? Loaded);
+/// <param name="IsTheaterOn">Whether the picture has the page's whole width, with nothing beside it.</param>
+public sealed record EpisodePlayerState(StoppedEpisodeState? Stopped, LoadedEpisodePlayerState? Loaded, bool IsTheaterOn);
 
 /// <summary>An episode that no longer plays.</summary>
 /// <param name="Title">Null until its series loads.</param>

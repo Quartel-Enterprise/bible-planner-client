@@ -44,6 +44,14 @@ public static class SeriesEvents
 
     public static object DeleteDownload(int episodeNumber) => new { type = "deleteDownload", episodeNumber };
 
+    /// <summary>The list of them opened, which is the page's to do.</summary>
+    public static readonly object OpenDownloads = new { type = "openDownloads" };
+    public static readonly object DeleteAllDownloads = new { type = "deleteAllDownloads" };
+
+    /// <summary>One of the list of them, of any series.</summary>
+    public static object DeleteListedDownload(string bookId, int episodeNumber, string language) =>
+        new { type = "deleteListedDownload", bookId, episodeNumber, language };
+
     public static object Celebrated(int episodeCount) => new { type = "celebrated", episodeCount };
 }
 

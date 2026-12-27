@@ -7,4 +7,5 @@ import kotlinx.serialization.Serializable
 internal data class EpisodePlayerState(
     val stopped: StoppedEpisodeState?,
     val loaded: LoadedEpisodePlayerState?,
+    val isTheaterOn: Boolean,
 )

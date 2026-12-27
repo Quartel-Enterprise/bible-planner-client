@@ -13,6 +13,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
     private readonly PageDialogs _own;
     private readonly Action<string> _showNotice;
     private AppTexts _texts;
+    private DownloadsDialog? _downloads;
 
     public SeriesPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
     {
@@ -24,6 +25,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.CelebratedCount)) Celebrate();
+            if (change.PropertyName == nameof(Model.Downloads)) _downloads?.Update();
         };
         // Finished while another page was over it, it waits for this one to be back in view.
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => Celebrate());
@@ -36,6 +38,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
         _texts = texts;
         AutomationProperties.SetName(LoadingRing, texts.Strings.Get("windows_loading"));
         Failure.RetryText = texts.Strings.Get("episodes_retry");
+        Labels.Set(DownloadsButton, texts.Strings.Get("episodes_downloads"));
         Model.UpdateTexts(texts);
     }
 
@@ -56,6 +59,29 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => Cover.Fit(e.NewSize.Width, widest: 240);
 
     private async void OnContinueClick(object sender, RoutedEventArgs e) => await Model.ContinueAsync();
+
+    private async void OnDownloadsClick(object sender, RoutedEventArgs e)
+    {
+        _own.Show(PageDialog.Downloads, () => _downloads = new DownloadsDialog(
+            Model,
+            _texts.Strings,
+            () => _own.CloseThenAsync(PageDialog.Downloads, AskToRemoveAll),
+            () => _own.CloseThenAsync(PageDialog.Downloads)));
+        await Model.ReportDownloadsOpenedAsync();
+    }
+
+    private Task AskToRemoveAll()
+    {
+        var strings = _texts.Strings;
+        _own.Show(PageDialog.Removal, () => new QuestionDialog(
+            strings.Get("episodes_downloads_remove_all_title"),
+            strings.Get("episodes_downloads_remove_all_message"),
+            strings.Get("episodes_download_remove"),
+            strings.Get("episodes_download_keep"),
+            () => _own.CloseThenAsync(PageDialog.Removal, Model.DeleteAllDownloadsAsync),
+            () => _own.CloseThenAsync(PageDialog.Removal)));
+        return Task.CompletedTask;
+    }
 
     private async void OnEpisodeOpened(EpisodeModel episode) => await Model.OpenEpisodeAsync(episode);
 

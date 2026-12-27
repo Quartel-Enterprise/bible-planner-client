@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
 using Windows.UI.Core;
 
@@ -21,6 +22,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private const double SideUnderHeight = 480;
     // Leaves the title in view under the picture.
     private const double TallestPicture = 0.68;
+    private const double TallestInTheater = 0.8;
 
     private readonly Action<string> _showNotice;
     private readonly Action<bool> _setFullScreen;
@@ -77,6 +79,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         TranscriptItem.Text = strings.Get("episode_player_transcript");
         AutomationProperties.SetName(TranscriptList, strings.Get("episode_player_transcript"));
         LabelFullScreen();
+        LabelTheater();
         _stage.ApplyTexts(texts);
         Model.UpdateTexts(texts);
     }
@@ -152,6 +155,10 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
             case nameof(Model.IsLoaded):
                 Arrange();
                 break;
+            case nameof(Model.IsTheaterOn):
+                LabelTheater();
+                Arrange();
+                break;
             case nameof(Model.IsTranscriptOpen):
                 SideBar.SelectedItem = Model.IsTranscriptOpen ? TranscriptItem : EpisodesItem;
                 FollowLine();
@@ -200,11 +207,20 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
             : null);
     }
 
+    private void LabelTheater()
+    {
+        Labels.Set(TheaterButton, _texts.Strings.Get(Model.IsTheaterOn ? "episode_player_default_view" : "episode_player_theater_mode"));
+        TheaterIcon.Glyph = Model.IsTheaterOn ? "\uE73F" : "\uE799";
+    }
+
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => Arrange();
 
     private void Arrange()
     {
-        var isWide = Layout.ActualWidth >= WidePage;
+        var hasRoom = Layout.ActualWidth >= WidePage;
+        // A narrow page already is what the button asks for, and so is the full screen.
+        Model.SetTheaterRoom(hasRoom && !IsFullScreen);
+        var isWide = hasRoom && !Model.IsTheaterOn;
         SideColumn.Width = new GridLength(isWide && !IsFullScreen ? SideWidth : 0);
         // Not only narrowed, or the keyboard would still reach what is out of view.
         SideBeside.Visibility = SideUnder.Visibility = Details.Visibility = Visible.When(Model.IsLoaded && !IsFullScreen);
@@ -222,7 +238,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
             StageHost.Height = Math.Max(0, Layout.ActualHeight - Controls.ActualHeight - Player.Spacing);
             return;
         }
-        var height = Math.Min(width * 9 / 16, Layout.ActualHeight * TallestPicture);
+        var height = Math.Min(width * 9 / 16, Layout.ActualHeight * (hasRoom && !isWide ? TallestInTheater : TallestPicture));
         StageHost.Height = Math.Max(0, height);
         StageHost.Width = StageHost.Height * 16 / 9;
     }
@@ -230,8 +246,20 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private void MoveSide(Border place)
     {
         if (place.Child is not null) return;
+        // It loses the focus on its way, and the keys of the player only arrive while the page has it.
+        var hadFocus = HasFocus(Side);
         (SideBeside.Child, SideUnder.Child) = (null, null);
         place.Child = Side;
+        if (hadFocus) PlayButton.Focus(FocusState.Programmatic);
+    }
+
+    private bool HasFocus(FrameworkElement element)
+    {
+        for (var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; focused is not null; focused = VisualTreeHelper.GetParent(focused))
+        {
+            if (focused == element) return true;
+        }
+        return false;
     }
 
     private void SetFullScreen(bool isOn)
@@ -414,6 +442,8 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private async void OnPreviousClick(object sender, RoutedEventArgs e) => await Model.PreviousEpisodeAsync();
 
     private async void OnNextClick(object sender, RoutedEventArgs e) => await Model.NextEpisodeAsync();
+
+    private async void OnTheaterClick(object sender, RoutedEventArgs e) => await Model.ToggleTheaterAsync();
 
     private void OnFullScreenClick(object sender, RoutedEventArgs e) => SetFullScreen(!IsFullScreen);
 }

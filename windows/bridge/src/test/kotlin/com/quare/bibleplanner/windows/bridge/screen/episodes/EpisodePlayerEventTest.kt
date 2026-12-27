@@ -67,6 +67,7 @@ internal class EpisodePlayerEventTest {
                 EpisodePlayerEvent.SetShown(true),
                 EpisodePlayerEvent.SetVisible(false),
                 EpisodePlayerEvent.Back,
+                EpisodePlayerEvent.SetTheater(true),
             ),
             events,
         )

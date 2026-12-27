@@ -45,6 +45,7 @@ internal class EpisodePlayerStateMapperTest {
             EpisodePlayerState(
                 stopped = null,
                 loaded = null,
+                isTheaterOn = false,
             ),
             mapped,
         )
@@ -76,10 +77,34 @@ internal class EpisodePlayerStateMapperTest {
                         title = title,
                     ),
                     loaded = null,
+                    isTheaterOn = false,
                 )
             },
             mapped,
         )
+    }
+
+    @Test
+    fun `GIVEN the theater on and off in every state WHEN mapping THEN each says whether it is on`() {
+        // Given
+        val states = listOf(true, false).flatMap { isOn ->
+            listOf(
+                EpisodePlayerUiState.Loading(isTheaterModeEnabled = isOn),
+                EpisodePlayerUiState.Stopped(
+                    bookName = "Genesis",
+                    episodeNumber = 3,
+                    title = null,
+                    isTheaterModeEnabled = isOn,
+                ),
+                loaded.copy(isTheaterModeEnabled = isOn),
+            )
+        }
+
+        // When
+        val mapped = states.map { state -> mapper.mapState(state).isTheaterOn }
+
+        // Then
+        assertEquals(listOf(true, true, true, false, false, false), mapped)
     }
 
     @Test
@@ -246,6 +271,7 @@ internal class EpisodePlayerStateMapperTest {
                     ),
                     isShortcutListOpen = true,
                 ),
+                isTheaterOn = false,
             ),
             mapped,
         )

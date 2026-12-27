@@ -8,6 +8,7 @@ public enum PageDialog
     Removal,
     Celebration,
     Shortcuts,
+    Downloads,
 }
 
 /// <summary>

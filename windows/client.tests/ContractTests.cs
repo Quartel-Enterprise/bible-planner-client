@@ -787,6 +787,8 @@ public sealed class ContractTests
         Assert.Equal(("GEN", "Genesis", "https://example.com/gen.webp"), (series.BookId, series.Name, series.ImageUrl));
         Assert.Equal((2, 2, 100, true, 2), (series.FinishedCount, series.EpisodeCount, series.Percent, series.IsFinished, series.CelebratedCount));
         Assert.Equal(new ContinueActionState(1, ContinueEpisodeKind.LISTEN_AGAIN), series.ContinueAction);
+        Assert.Equal(12_582_912, series.Downloads!.TotalBytes);
+        Assert.Equal(new("EXO", "Exodus", 3, "pt-BR", 12_582_912), Assert.Single(series.Downloads.Episodes));
         Assert.Equal([(true, null), (false, "The beginnings")], series.Parts.Select(part => (part.IsIntroduction, part.Title)));
         Assert.Equal(
             new(1, "Introduction to Genesis", "https://example.com/1.webp", null, null, 8, 100, true, false, EpisodePlayback.PLAYING, EpisodeDownload.Downloaded, 0),
@@ -828,7 +830,10 @@ public sealed class ContractTests
             SeriesEvents.DeleteDownload(2),
             SeriesEvents.Celebrated(4),
             SeriesEvents.Retry,
-            SeriesEvents.Back);
+            SeriesEvents.Back,
+            SeriesEvents.DeleteListedDownload("EXO", 3, "pt-BR"),
+            SeriesEvents.DeleteAllDownloads,
+            SeriesEvents.OpenDownloads);
         AssertWrites("book-series-events.jsonl", BookSeriesEvents.Open, BookSeriesEvents.Continue);
         AssertWrites("episode-bar-events.jsonl", EpisodeBarEvents.Open, EpisodeBarEvents.PlayPause, EpisodeBarEvents.Close);
     }
@@ -839,6 +844,7 @@ public sealed class ContractTests
         var state = Read<EpisodePlayerState>("episode-player-state.json");
         var player = state.Loaded!;
 
+        Assert.True(state.IsTheaterOn);
         Assert.Equal(new StoppedEpisodeState("Genesis", 3, "The flood"), state.Stopped);
         Assert.Equal(("Genesis", 2, 16, "The fall", 3, 5), (player.BookName, player.EpisodeNumber, player.EpisodeCount, player.Title, player.FirstChapter, player.LastChapter));
         Assert.Equal((EpisodePlayerStatus.ENDED, true, true, 900.5), (player.Status, player.IsOffline, player.HasPicture, player.DurationSeconds));
@@ -911,7 +917,8 @@ public sealed class ContractTests
         EpisodePlayerEvents.Celebrated(16),
         EpisodePlayerEvents.SetShown(true),
         EpisodePlayerEvents.SetVisible(false),
-        EpisodePlayerEvents.Back);
+        EpisodePlayerEvents.Back,
+        EpisodePlayerEvents.SetTheater(true));
 
     [Fact]
     public void Reads_the_audio_the_bridge_writes()

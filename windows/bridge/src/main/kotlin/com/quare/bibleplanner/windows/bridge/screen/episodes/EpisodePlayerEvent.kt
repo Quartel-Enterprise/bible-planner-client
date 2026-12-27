@@ -102,6 +102,12 @@ internal sealed interface EpisodePlayerEvent {
     ) : EpisodePlayerEvent
 
     @Serializable
+    @SerialName("setTheater")
+    data class SetTheater(
+        val isOn: Boolean,
+    ) : EpisodePlayerEvent
+
+    @Serializable
     @SerialName("selectLanguage")
     data class SelectLanguage(
         val locale: String,

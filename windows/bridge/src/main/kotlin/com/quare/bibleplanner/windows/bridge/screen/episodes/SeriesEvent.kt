@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
+import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -39,6 +40,23 @@ internal sealed interface SeriesEvent {
     data class DeleteDownload(
         val episodeNumber: Int,
     ) : SeriesEvent
+
+    // Why: the app opens the list by itself, so this only counts it.
+    @Serializable
+    @SerialName("openDownloads")
+    data object OpenDownloads : SeriesEvent
+
+    @Serializable
+    @SerialName("deleteListedDownload")
+    data class DeleteListedDownload(
+        val bookId: BookId,
+        val episodeNumber: Int,
+        val language: String,
+    ) : SeriesEvent
+
+    @Serializable
+    @SerialName("deleteAllDownloads")
+    data object DeleteAllDownloads : SeriesEvent
 
     @Serializable
     @SerialName("celebrated")

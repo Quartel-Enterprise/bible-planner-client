@@ -2,6 +2,9 @@ package com.quare.bibleplanner.windows.bridge.screen.episodes
 
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadsUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
@@ -13,6 +16,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class EpisodeSeriesMapperTest {
@@ -132,6 +136,7 @@ internal class EpisodeSeriesMapperTest {
                             episodes = listOf(mappedRow),
                         ),
                     ),
+                    downloads = null,
                 ),
             ),
             mapped,
@@ -236,6 +241,138 @@ internal class EpisodeSeriesMapperTest {
     }
 
     @Test
+    fun `GIVEN downloads of several series WHEN mapping the series THEN lists each with its language and size`() {
+        // Given
+        val state = series.copy(
+            downloads = EpisodeDownloadsUiModel(
+                items = listOf(
+                    EpisodeDownloadItemUiModel(
+                        bookId = BookId.GEN,
+                        bookName = "Genesis",
+                        episodeNumber = 1,
+                        language = Language.ENGLISH,
+                        sizeBytes = 1_000,
+                    ),
+                    EpisodeDownloadItemUiModel(
+                        bookId = BookId.EXO,
+                        bookName = "Exodus",
+                        episodeNumber = 3,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        sizeBytes = 3_000_000_000,
+                    ),
+                ),
+                totalBytes = 3_000_001_000,
+            ),
+        )
+
+        // When
+        val downloads = mapper.mapSeries(state).loaded?.downloads
+
+        // Then
+        assertEquals(
+            EpisodeDownloadsState(
+                episodes = listOf(
+                    DownloadedEpisodeState(
+                        bookId = "GEN",
+                        bookName = "Genesis",
+                        episodeNumber = 1,
+                        language = "en",
+                        bytes = 1_000,
+                    ),
+                    DownloadedEpisodeState(
+                        bookId = "EXO",
+                        bookName = "Exodus",
+                        episodeNumber = 3,
+                        language = "pt-BR",
+                        bytes = 3_000_000_000,
+                    ),
+                ),
+                totalBytes = 3_000_001_000,
+            ),
+            downloads,
+        )
+    }
+
+    @Test
+    fun `GIVEN no episode downloaded WHEN mapping the series THEN the list is empty`() {
+        // Given
+        val state = series.copy(
+            downloads = EpisodeDownloadsUiModel(
+                items = emptyList(),
+                totalBytes = 0,
+            ),
+        )
+
+        // When
+        val downloads = mapper.mapSeries(state).loaded?.downloads
+
+        // Then
+        assertEquals(
+            EpisodeDownloadsState(
+                episodes = emptyList(),
+                totalBytes = 0,
+            ),
+            downloads,
+        )
+    }
+
+    @Test
+    fun `GIVEN a platform that keeps no downloads WHEN mapping the series THEN has no list of them`() {
+        // Given
+        val state = series.copy(downloads = null)
+
+        // When
+        val loaded = mapper.mapSeries(state).loaded
+
+        // Then
+        assertNotNull(loaded)
+        assertNull(loaded.downloads)
+    }
+
+    @Test
+    fun `GIVEN a listed download in each language WHEN mapping its delete THEN deletes that one`() {
+        // Given
+        val events = listOf("en", "pt-BR", "es").map { tag ->
+            SeriesEvent.DeleteListedDownload(
+                bookId = BookId.EXO,
+                episodeNumber = 3,
+                language = tag,
+            )
+        }
+
+        // When
+        val mapped = events.map(mapper::mapSeriesEventOrNull)
+
+        // Then
+        assertEquals(
+            listOf(Language.ENGLISH, Language.PORTUGUESE_BRAZIL, Language.SPANISH).map { language ->
+                EpisodeSeriesUiEvent.OnDeleteListedDownloadClick(
+                    bookId = BookId.EXO,
+                    episodeNumber = 3,
+                    language = language,
+                )
+            },
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN a language the app does not have WHEN mapping the delete of a listed download THEN is nothing`() {
+        // Given
+        val event = SeriesEvent.DeleteListedDownload(
+            bookId = BookId.EXO,
+            episodeNumber = 3,
+            language = "fr",
+        )
+
+        // When
+        val mapped = mapper.mapSeriesEventOrNull(event)
+
+        // Then
+        assertNull(mapped)
+    }
+
+    @Test
     fun `GIVEN an episode to become finished WHEN mapping the event THEN it is marked as listened`() {
         // Given
         val event = SeriesEvent.SetFinished(
@@ -244,7 +381,7 @@ internal class EpisodeSeriesMapperTest {
         )
 
         // When
-        val mapped = mapper.mapSeriesEvent(event)
+        val mapped = mapper.mapSeriesEventOrNull(event)
 
         // Then
         assertEquals(
@@ -265,7 +402,7 @@ internal class EpisodeSeriesMapperTest {
         )
 
         // When
-        val mapped = mapper.mapSeriesEvent(event)
+        val mapped = mapper.mapSeriesEventOrNull(event)
 
         // Then
         assertEquals(
@@ -286,13 +423,15 @@ internal class EpisodeSeriesMapperTest {
             SeriesEvent.Download(2),
             SeriesEvent.CancelDownload(3),
             SeriesEvent.DeleteDownload(4),
+            SeriesEvent.DeleteAllDownloads,
+            SeriesEvent.OpenDownloads,
             SeriesEvent.Celebrated(5),
             SeriesEvent.Retry,
             SeriesEvent.Back,
         )
 
         // When
-        val mapped = events.map(mapper::mapSeriesEvent)
+        val mapped = events.map(mapper::mapSeriesEventOrNull)
 
         // Then
         assertEquals(
@@ -302,6 +441,8 @@ internal class EpisodeSeriesMapperTest {
                 EpisodeSeriesUiEvent.OnDownloadClick(2),
                 EpisodeSeriesUiEvent.OnCancelDownloadClick(3),
                 EpisodeSeriesUiEvent.OnDeleteDownloadClick(4),
+                EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick,
+                EpisodeSeriesUiEvent.OnManageDownloadsClick,
                 EpisodeSeriesUiEvent.OnSeriesCompletedShown(5),
                 EpisodeSeriesUiEvent.OnRetryClick,
                 EpisodeSeriesUiEvent.OnBackClick,

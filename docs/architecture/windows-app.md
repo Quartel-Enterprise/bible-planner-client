@@ -174,7 +174,7 @@ come first: they never read these brushes.
 ### The episodes
 
 The Episodes tab, a series' page (`EpisodesPage`, `SeriesPage`) and the card of a book's series on its page
-(`BookSeriesCard`, whose screen opens beside the book's) draw the shared ViewModels. `mapSeriesEvent` sends what an
+(`BookSeriesCard`, whose screen opens beside the book's) draw the shared ViewModels. `mapSeriesEventOrNull` sends what an
 episode is to become, which is what the shared toggle takes. A Pro episode asks for the paywall, which isn't here yet:
 `RouteKind.ProEpisode` draws a dialog in its place, that closes by itself for someone who turns out to be Pro after
 signing in.
@@ -247,8 +247,8 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
 `-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. The episode
-player has no theater mode, no small video over the other pages and no way to change its keys, and there is no list of
-every download. The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
+player has no small video over the other pages and no way to change its keys.
+The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
 title or a verse's heading, no word is marked. What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left

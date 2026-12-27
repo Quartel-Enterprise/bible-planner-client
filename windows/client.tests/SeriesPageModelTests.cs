@@ -17,7 +17,8 @@ public sealed class SeriesPageModelTests
         IsFinished: false,
         CelebratedCount: null,
         ContinueAction: new ContinueActionState(2, ContinueEpisodeKind.CONTINUE),
-        Parts: [new SeriesPartState(true, null, [First])]);
+        Parts: [new SeriesPartState(true, null, [First])],
+        Downloads: null);
 
     private readonly Recorder _recorder = new();
     private readonly SeriesPageModel _model;
@@ -124,6 +125,38 @@ public sealed class SeriesPageModelTests
         Assert.Empty(_recorder.Sent);
         await _model.DeleteDownloadAsync(episode);
         Assert.Equal(["""{"type":"deleteDownload","episodeNumber":1}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public async Task Lists_every_download_and_removes_them()
+    {
+        var exodus = new DownloadedEpisodeState("EXO", "Exodus", 3, "pt-BR", 12_582_912);
+        Show(Genesis with { Downloads = new([exodus], 12_582_912) });
+        var row = Assert.Single(_model.Downloads);
+        await _model.DeleteListedDownloadAsync(row);
+        await _model.DeleteAllDownloadsAsync();
+
+        Assert.Equal((true, "12.5 MB in total"), (_model.KeepsDownloads, _model.DownloadsTotal));
+        Assert.Equal(("Exodus · Ep. 3", "Portuguese (Brazil) · 12.5 MB", "Remove Exodus, episode 3"), (row.Name, row.Details, row.RemoveName));
+        Assert.Equal(
+            [
+                """{"type":"deleteListedDownload","bookId":"EXO","episodeNumber":3,"language":"pt-BR"}""",
+                """{"type":"deleteAllDownloads"}""",
+            ],
+            _recorder.Sent);
+    }
+
+    [Fact]
+    public void Keeps_the_list_of_downloads_while_it_stays_the_same()
+    {
+        EpisodeDownloadsState Downloads() => new([new("EXO", "Exodus", 3, "en", 1)], 1);
+        Show(Genesis with { Downloads = Downloads() });
+        var rows = _model.Downloads;
+        Show(Genesis with { Percent = 50, Downloads = Downloads() });
+        Assert.Same(rows, _model.Downloads);
+
+        Show(Genesis);
+        Assert.Equal((false, 0), (_model.KeepsDownloads, _model.Downloads.Count));
     }
 
     [Fact]
