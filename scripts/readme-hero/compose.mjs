@@ -33,13 +33,20 @@ const DEVICES = {
 }
 // The watches' screens are dark in either theme.
 const DARK_ONLY = ['wear', 'watch']
+// Versioned here, and not among the captures: only Windows can make them (capture-windows.ps1).
+const WINDOWS = join(import.meta.dirname, 'windows')
+
+function captureOf(platform, theme) {
+  if (platform === 'windows') return join(WINDOWS, `${theme}.png`)
+  return join(captures, `${platform}-${DARK_ONLY.includes(platform) ? 'dark' : theme}.png`)
+}
 
 async function missingDevices(theme) {
   const missing = []
   for (const [platform, device] of Object.entries(DEVICES)) {
-    const file = `${platform}-${DARK_ONLY.includes(platform) ? 'dark' : theme}.png`
+    const file = captureOf(platform, theme)
     try {
-      await access(join(captures, file))
+      await access(file)
     } catch {
       console.warn(`No ${file}: the ${platform} device is left out`)
       missing.push(`.${device}`)
@@ -57,6 +64,7 @@ try {
     const slots = {
       theme,
       captures: pathToFileURL(captures).href,
+      windows: pathToFileURL(WINDOWS).href,
       favicon: favicon.href,
       missing: missing.length === 0 ? '' : `${missing.join(', ')} { display: none; }`,
     }

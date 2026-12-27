@@ -26,7 +26,6 @@ kotlin.sourceSets.main {
             implementation(projects.core.mobileApp)
             implementation(projects.core.studyUnlock)
             implementation(projects.core.provider.supabase.testing)
-            implementation(libs.ktor.client.mock)
         }
     } else {
         kotlin.srcDir("src/storeScreenshotsOff/kotlin")

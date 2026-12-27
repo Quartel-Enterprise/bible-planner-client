@@ -41,6 +41,11 @@ LIGHT="reading_plan_light"
 
 wanted() { [[ ",$WANTED," == *",$1,"* ]]; }
 
+if wanted windows; then
+    echo "Windows is captured on Windows, by $HERE/capture-windows.ps1: leave it out of READMEHERO_CAPTURES" >&2
+    exit 1
+fi
+
 mkdir -p "$CAPTURES" "$IMAGES"
 
 if wanted android; then
@@ -114,8 +119,12 @@ if wanted web; then
     "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -q
 fi
 
-cp "$HERE/windows/dark.png" "$CAPTURES/windows-dark.png"
-cp "$HERE/windows/light.png" "$CAPTURES/windows-light.png"
+for theme in dark light; do
+    if [ ! -s "$HERE/windows/$theme.png" ]; then
+        echo "No $theme.png in $HERE/windows: capture Windows first, on Windows (capture-windows.ps1)" >&2
+        exit 1
+    fi
+done
 
 for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light wear-dark watch-dark; do
     if [ ! -s "$CAPTURES/$capture.png" ]; then

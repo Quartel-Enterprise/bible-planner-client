@@ -41,16 +41,25 @@ function Invoke-Gradle([string[]]$Arguments) {
 function Save-Window([IntPtr]$Window, [string]$Path) {
     $full = New-Object HeroWindow+Rect
     $seen = New-Object HeroWindow+Rect
-    [void][HeroWindow]::GetWindowRect($Window, [ref]$full)
-    [void][HeroWindow]::DwmGetWindowAttribute($Window, 9, [ref]$seen, 16)
-    $bitmap = New-Object Drawing.Bitmap ($full.Right - $full.Left), ($full.Bottom - $full.Top)
-    $graphics = [Drawing.Graphics]::FromImage($bitmap)
-    $target = $graphics.GetHdc()
-    [void][HeroWindow]::PrintWindow($Window, $target, 2)
-    $graphics.ReleaseHdc($target)
+    if (-not [HeroWindow]::GetWindowRect($Window, [ref]$full)) { throw "The window's place wasn't read" }
+    if ([HeroWindow]::DwmGetWindowAttribute($Window, 9, [ref]$seen, 16) -ne 0) { throw "The window's edge wasn't read" }
     $line = [int][Math]::Ceiling($scale)
     $crop = New-Object Drawing.Rectangle ($seen.Left - $full.Left + $line), ($seen.Top - $full.Top + $line), ($seen.Right - $seen.Left - 2 * $line), ($seen.Bottom - $seen.Top - 2 * $line)
-    $bitmap.Clone($crop, $bitmap.PixelFormat).Save($Path, [Drawing.Imaging.ImageFormat]::Png)
+    $bitmap = New-Object Drawing.Bitmap ($full.Right - $full.Left), ($full.Bottom - $full.Top)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $image = $null
+    try {
+        $target = $graphics.GetHdc()
+        $isDrawn = [HeroWindow]::PrintWindow($Window, $target, 2)
+        $graphics.ReleaseHdc($target)
+        if (-not $isDrawn) { throw "The window wasn't photographed" }
+        $image = $bitmap.Clone($crop, $bitmap.PixelFormat)
+        $image.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        if ($image) { $image.Dispose() }
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
 }
 
 # Waits for a day of the plan, which has a check box, since the seed is written before the app has anything to show.
@@ -72,8 +81,8 @@ function Save-Plan([string]$Theme) {
     $data = "$root\build\readme-hero\windows-data-$Theme"
     if (Test-Path $data) { Remove-Item -Recurse -Force $data }
     [void](New-Item -ItemType Directory -Force "$data\roaming", "$data\local")
-    # What tells the seed that this folder is no one's own (CreateSampleReadingOrNull.kt).
-    [void](New-Item -ItemType File "$data\roaming\sample-reading")
+    # What tells the seed that these folders are no one's own (CreateSampleReadingOrNull.kt).
+    [void](New-Item -ItemType File "$data\roaming\sample-reading", "$data\local\sample-reading")
     $env:APPDATA = "$data\roaming"
     $env:LOCALAPPDATA = "$data\local"
     $env:BIBLE_PLANNER_TEST_AREA = $area
@@ -88,7 +97,8 @@ function Save-Plan([string]$Theme) {
     } finally {
         if (-not $process.HasExited) {
             [void]$process.CloseMainWindow()
-            if (-not $process.WaitForExit(40000)) { $process.Kill() }
+            # With the bridge it started, which would keep the jars and the data open.
+            if (-not $process.WaitForExit(40000)) { & taskkill.exe /T /F /PID $process.Id | Out-Null }
         }
     }
 }
@@ -98,8 +108,8 @@ foreach ($name in 'APPDATA', 'LOCALAPPDATA', 'BIBLE_PLANNER_TEST_AREA', 'BIBLE_P
     $saved[$name] = [Environment]::GetEnvironmentVariable($name)
 }
 [void](New-Item -ItemType Directory -Force $output)
-Invoke-Gradle ':windows:bridge:bridgeRuntime', '-Pbibleplanner.storeScreenshots=true'
 try {
+    Invoke-Gradle ':windows:bridge:bridgeRuntime', '-Pbibleplanner.storeScreenshots=true'
     & dotnet build "$root\windows\app\BiblePlanner.App.csproj" -c Release -p:Platform=x64 "-p:OutputPath=$app/" -v q
     if ($LASTEXITCODE -ne 0) { throw 'The app did not build' }
     foreach ($theme in 'dark', 'light') { Save-Plan $theme }

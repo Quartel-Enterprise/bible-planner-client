@@ -21,7 +21,6 @@ private class InMemoryPreferences(
     name: String,
 ) : AbstractPreferences(parent, name) {
     private val values = mutableMapOf<String, String>()
-    private val children = mutableMapOf<String, InMemoryPreferences>()
 
     override fun putSpi(
         key: String,
@@ -42,14 +41,13 @@ private class InMemoryPreferences(
 
     override fun keysSpi(): Array<String> = values.keys.toTypedArray()
 
-    override fun childrenNamesSpi(): Array<String> = children.keys.toTypedArray()
+    // Why: AbstractPreferences keeps the children it asked for and forgets the removed ones, and none is stored elsewhere.
+    override fun childrenNamesSpi(): Array<String> = emptyArray()
 
-    override fun childSpi(name: String): AbstractPreferences = children.getOrPut(name) {
-        InMemoryPreferences(
-            parent = this,
-            name = name,
-        )
-    }
+    override fun childSpi(name: String): AbstractPreferences = InMemoryPreferences(
+        parent = this,
+        name = name,
+    )
 
     // Why: there is nothing to write them to.
     override fun syncSpi() {
