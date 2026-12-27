@@ -13,6 +13,25 @@ configureKotlinJvmTarget()
 
 configureCoverage()
 
+// Why: the reading of the README's image, compiled only for its capture (scripts/readme-hero/capture-windows.ps1). The
+// seed is the other apps' own files, so the image shows one reading.
+val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
+
+kotlin.sourceSets.main {
+    if (includesStoreScreenshots) {
+        kotlin.srcDir("src/storeScreenshots/kotlin")
+        kotlin.srcDir("../../shared/src/storeScreenshots/kotlin")
+        kotlin.srcDir("../../shared/src/storeScreenshotsReading/kotlin")
+        dependencies {
+            implementation(projects.core.mobileApp)
+            implementation(projects.core.studyUnlock)
+            implementation(projects.core.provider.supabase.testing)
+        }
+    } else {
+        kotlin.srcDir("src/storeScreenshotsOff/kotlin")
+    }
+}
+
 // Why: Windows' own player plays the audio, so the MP3 decoder of the JVM's, an LGPL library, never ships with the app.
 configurations.runtimeClasspath {
     exclude(
