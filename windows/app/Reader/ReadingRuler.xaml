@@ -19,12 +19,16 @@
         <Rectangle
             x:Name="Above"
             VerticalAlignment="Top"
-            Fill="#73000000"
+            Fill="{ThemeResource RulerShadeBrush}"
+            Stroke="{ThemeResource RulerEdgeBrush}"
+            StrokeThickness="2"
             IsHitTestVisible="False" />
         <Rectangle
             x:Name="Below"
             VerticalAlignment="Bottom"
-            Fill="#73000000"
+            Fill="{ThemeResource RulerShadeBrush}"
+            Stroke="{ThemeResource RulerEdgeBrush}"
+            StrokeThickness="2"
             IsHitTestVisible="False" />
         <Thumb
             x:Name="Handle"

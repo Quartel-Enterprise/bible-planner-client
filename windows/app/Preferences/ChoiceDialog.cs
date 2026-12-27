@@ -43,7 +43,9 @@ public sealed partial class ChoiceDialog<T> : RouteDialog
         {
             // Also raised when the shared state picks it.
             if (confirm != "" || _options.SelectedIndex < 0 || _options.SelectedIndex == _selected) return;
-            await send(select(_values[_options.SelectedIndex]));
+            // Before the state says so, or a click back to the one before would be taken for it.
+            _selected = _options.SelectedIndex;
+            await send(select(_values[_selected]));
         };
     }
 

@@ -44,7 +44,11 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();
-        Model.Style.PropertyChanged += (_, _) => ApplyStyle();
+        Model.Style.PropertyChanged += (_, change) =>
+        {
+            // One of the three that another size changes is enough.
+            if (change.PropertyName is nameof(ReaderStyle.LineHeight) or nameof(ReaderStyle.Font) or nameof(ReaderStyle.Ruler)) ApplyStyle();
+        };
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();

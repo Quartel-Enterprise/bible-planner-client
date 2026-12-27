@@ -61,6 +61,10 @@ public sealed partial class ReadingRuler : UserControl
         Visibility = Visible.With(state);
         if (state is null) return;
         ShowLines();
+        // One that is turned off takes the focus with it, to who knows where, so the other one gets it first.
+        (ShrinkButton.IsEnabled, GrowButton.IsEnabled) = (state.CanShrink || ShrinkButton.IsEnabled, state.CanGrow || GrowButton.IsEnabled);
+        if (!state.CanShrink && ShrinkButton.FocusState != FocusState.Unfocused) GrowButton.Focus(ShrinkButton.FocusState);
+        if (!state.CanGrow && GrowButton.FocusState != FocusState.Unfocused) ShrinkButton.Focus(GrowButton.FocusState);
         (ShrinkButton.IsEnabled, GrowButton.IsEnabled) = (state.CanShrink, state.CanGrow);
         Place();
     }

@@ -25,7 +25,9 @@ public sealed class ContrastOptions
         {
             // Also raised when the shared state picks it.
             if (View.SelectedIndex < 0 || View.SelectedIndex == _selected) return;
-            await send(PreferenceEvents.SelectContrast((AppContrast)View.SelectedIndex));
+            // Before the state says so, or a click back to the one before would be taken for it.
+            _selected = View.SelectedIndex;
+            await send(PreferenceEvents.SelectContrast((AppContrast)_selected));
         };
     }
 
