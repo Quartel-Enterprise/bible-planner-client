@@ -30,7 +30,6 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Episodes joins as its screen does: an item that opens nothing is worse than none. -->
         <NavigationView
             x:Name="Navigation"
             Grid.Row="1"

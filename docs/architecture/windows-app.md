@@ -161,11 +161,18 @@ chapter: to look at the screens, put a made-up session in place of the bridge's.
 
 The Episodes tab, a series' page (`EpisodesPage`, `SeriesPage`) and the card of a book's series on its page
 (`BookSeriesCard`, whose screen opens beside the book's) draw the shared ViewModels. `mapSeriesEvent` sends what an
-episode is to become, which is what the shared toggle takes. The episode plays in the bar under every page
-(`EpisodeBar`), fed by the shared mini player's ViewModel: the player with the scenes isn't here, so
-`isEpisodePlayerScreenDrawn` stays false on the JVM and playing never opens one. A Pro episode asks for the paywall,
-which isn't here either: `RouteKind.ProEpisode` draws a dialog in its place, that closes by itself for someone who turns
-out to be Pro after signing in.
+episode is to become, which is what the shared toggle takes. A Pro episode asks for the paywall, which isn't here yet:
+`RouteKind.ProEpisode` draws a dialog in its place, that closes by itself for someone who turns out to be Pro after
+signing in.
+
+An episode opens in its player (`EpisodePlayerPage`), which `windowsEpisodesModule` tells the shared code there is one of:
+`isEpisodePlayerScreenDrawn` stays false on the JVM. The shared state moves ten times a second and holds the whole
+transcript, so the bridge splits it: the screen's state (`EpisodePlayerState`) only changes with the episode, and what
+moves (the position, the scenes, the words over them, the subtitle) goes as `frame` actions. A new field that moves
+belongs in `PlayerFrameState`. `EpisodeStage` draws the frames, easing the zoom until the next one, and tells two scenes
+apart by a key that a renewed grant doesn't change. The page tells whether it is in view (`setShown`), so the bar under
+every page (`EpisodeBar`) steps aside, and whether its window is (`setVisible`), so nothing crosses while it is minimized.
+The keys go by the character they type, named as the shared `EpisodePlayerShortcut` does.
 
 The edge functions only give the episodes to an app that passes App Check, and Firebase has none for Windows. A
 development build passes with the project's debug token: `:windows:bridge:bridgeRuntime` also writes
@@ -225,9 +232,9 @@ For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another fo
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. An episode
-is only heard: its player with the scenes, the subtitles, the transcript and the speed isn't here, nor the list of every
-download. The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
+`-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. The episode
+player has no theater mode, no small video over the other pages and no way to change its keys, and there is no list of
+every download. The notes limit has no "See Plans", the books and the episodes can't be searched by voice, and the
 reader has no reading ruler, and its study and its player open over the text, never beside it. While the voice reads a chapter's
 title or a verse's heading, no word is marked. What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left

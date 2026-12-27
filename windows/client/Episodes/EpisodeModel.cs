@@ -83,12 +83,7 @@ public sealed class EpisodeModel(string bookId, int number) : Observable
         IsDownloading = state.Download == EpisodeDownload.Downloading;
         IsDownloaded = state.Download == EpisodeDownload.Downloaded;
         DownloadProgress = state.DownloadPercent;
-        DownloadName = state.Download switch
-        {
-            EpisodeDownload.Downloading => strings.Get("episodes_download_cancel", state.DownloadPercent),
-            EpisodeDownload.Downloaded => strings.Get("episodes_downloads_remove_item", seriesName, state.Number),
-            _ => strings.Get("episodes_download"),
-        };
+        DownloadName = EpisodeTexts.DownloadOf(state.Download, state.DownloadPercent, seriesName, state.Number, strings);
         FinishedName = strings.Get(state.IsFinished ? "episodes_mark_not_listened" : "episodes_mark_listened");
     }
 }

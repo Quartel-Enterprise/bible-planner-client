@@ -10,7 +10,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiEvent
@@ -108,7 +107,7 @@ internal class EpisodesMapper {
                     SeriesPartState(
                         isIntroduction = part.title == EpisodePartTitleModel.Introduction,
                         title = (part.title as? EpisodePartTitleModel.Named)?.title,
-                        episodes = part.rows.map(::mapEpisode),
+                        episodes = part.rows.map(EpisodeRowUiModel::toState),
                     )
                 },
             )
@@ -182,6 +181,7 @@ internal class EpisodesMapper {
     )
 
     fun mapBarEvent(event: EpisodeBarEvent): EpisodeMiniPlayerUiEvent = when (event) {
+        EpisodeBarEvent.Open -> EpisodeMiniPlayerUiEvent.OnClick
         EpisodeBarEvent.PlayPause -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
         EpisodeBarEvent.Close -> EpisodeMiniPlayerUiEvent.OnCloseClick
     }
@@ -208,7 +208,7 @@ internal class EpisodesMapper {
             FoundEpisodeState(
                 bookId = episode.bookId.name,
                 bookName = episode.bookName,
-                episode = mapEpisode(episode.row),
+                episode = episode.row.toState(),
             )
         },
         groups = state.groups.map { group ->
@@ -237,26 +237,6 @@ internal class EpisodesMapper {
     private fun mapContinue(action: SeriesContinueUiModel): ContinueActionState = ContinueActionState(
         episodeNumber = action.episodeNumber,
         kind = action.kind,
-    )
-
-    private fun mapEpisode(row: EpisodeRowUiModel): EpisodeState = EpisodeState(
-        number = row.number,
-        title = row.title,
-        imageUrl = row.thumbnailUrl,
-        firstChapter = row.firstChapter,
-        lastChapter = row.lastChapter,
-        minutes = row.durationMinutes,
-        percent = row.progressPercent,
-        isFinished = row.isFinished,
-        isLocked = row.isLocked,
-        playback = row.playback,
-        download = when (row.download) {
-            EpisodeRowDownload.Hidden -> EpisodeDownloadStatus.Unavailable
-            EpisodeRowDownload.NotDownloaded -> EpisodeDownloadStatus.None
-            is EpisodeRowDownload.Downloading -> EpisodeDownloadStatus.Downloading
-            EpisodeRowDownload.Downloaded -> EpisodeDownloadStatus.Downloaded
-        },
-        downloadPercent = (row.download as? EpisodeRowDownload.Downloading)?.percent ?: 0,
     )
 
     private companion object {

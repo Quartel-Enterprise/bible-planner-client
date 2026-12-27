@@ -49,6 +49,8 @@ public sealed class EpisodeBarModel : Observable
         Draw();
     }
 
+    public Task OpenAsync() => _send(EpisodeBarEvents.Open);
+
     public Task PlayPauseAsync() => _send(EpisodeBarEvents.PlayPause);
 
     public Task CloseAsync() => _send(EpisodeBarEvents.Close);

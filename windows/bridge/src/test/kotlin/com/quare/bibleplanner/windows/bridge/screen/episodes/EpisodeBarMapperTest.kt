@@ -93,7 +93,7 @@ internal class EpisodeBarMapperTest {
     @Test
     fun `GIVEN every event of the bar WHEN mapping THEN each becomes the shared one`() {
         // Given
-        val events = listOf(EpisodeBarEvent.PlayPause, EpisodeBarEvent.Close)
+        val events = listOf(EpisodeBarEvent.Open, EpisodeBarEvent.PlayPause, EpisodeBarEvent.Close)
 
         // When
         val mapped = events.map(mapper::mapBarEvent)
@@ -101,6 +101,7 @@ internal class EpisodeBarMapperTest {
         // Then
         assertEquals(
             listOf(
+                EpisodeMiniPlayerUiEvent.OnClick,
                 EpisodeMiniPlayerUiEvent.OnPlayPauseClick,
                 EpisodeMiniPlayerUiEvent.OnCloseClick,
             ),

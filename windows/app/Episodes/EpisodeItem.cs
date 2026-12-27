@@ -10,9 +10,11 @@ public static class EpisodeItem
     private const int DecodedWidth = 400;
 
     /// <summary>Null for no picture, which leaves the icon under it in view, as one that doesn't load does.</summary>
-    public static ImageSource? Picture(string? address) =>
+    public static ImageSource? Picture(string? address) => Picture(address, DecodedWidth);
+
+    public static ImageSource? Picture(string? address, int decodedWidth) =>
         Uri.TryCreate(address, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
-            ? new BitmapImage(url) { DecodePixelWidth = DecodedWidth }
+            ? new BitmapImage(url) { DecodePixelWidth = decodedWidth }
             : null;
 
     public static string StateGlyph(bool isPlaying, bool isLocked) =>

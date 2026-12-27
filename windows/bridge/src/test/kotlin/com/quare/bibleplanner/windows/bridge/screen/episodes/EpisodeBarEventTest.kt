@@ -17,6 +17,7 @@ internal class EpisodeBarEventTest {
         // Then
         assertEquals(
             listOf(
+                EpisodeBarEvent.Open,
                 EpisodeBarEvent.PlayPause,
                 EpisodeBarEvent.Close,
             ),

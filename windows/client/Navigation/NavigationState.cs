@@ -52,6 +52,7 @@ public enum RouteKind
     ReadingReminder,
     Series,
     ProEpisode,
+    EpisodePlayer,
 }
 
 public static class NavigationEvents

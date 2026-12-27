@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal sealed interface EpisodeBarEvent {
     @Serializable
+    @SerialName("open")
+    data object Open : EpisodeBarEvent
+
+    @Serializable
     @SerialName("playPause")
     data object PlayPause : EpisodeBarEvent
 

@@ -67,6 +67,8 @@ public sealed partial class MainWindow : Window
     private bool _isClosing;
     private bool _isWantedAgain;
     private bool? _isForeground;
+    // The window's own, back after the full screen with its minimum size and whether it was maximized.
+    private AppWindowPresenter? _windowedPresenter;
 
     public MainWindow()
     {
@@ -82,7 +84,8 @@ public sealed partial class MainWindow : Window
             _dialogs,
             WindowNative.GetWindowHandle(this),
             OnPageChanged,
-            ShowNotice);
+            ShowNotice,
+            SetFullScreen);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
@@ -317,6 +320,28 @@ public sealed partial class MainWindow : Window
         Navigation.UpdateLayout();
         _focusedBeforePage?.Focus(FocusState.Programmatic);
         _focusedBeforePage = null;
+    }
+
+    // The page has the whole screen, with nothing of the app around it.
+    private void SetFullScreen(bool isOn)
+    {
+        if (isOn)
+        {
+            _windowedPresenter = AppWindow.Presenter;
+            AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+        }
+        else if (_windowedPresenter is { } presenter)
+        {
+            // A presenter of the kind alone would be a new one, without the minimum size set as the window loaded.
+            AppWindow.SetPresenter(presenter);
+            _windowedPresenter = null;
+        }
+        else
+        {
+            AppWindow.SetPresenter(AppWindowPresenterKind.Default);
+        }
+        AppTitleBar.Visibility = BiblePlanner.App.Visible.WhenNot(isOn);
+        Navigation.IsPaneVisible = !isOn;
     }
 
     private void ShowTab()

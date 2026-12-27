@@ -821,8 +821,88 @@ public sealed class ContractTests
             SeriesEvents.Retry,
             SeriesEvents.Back);
         AssertWrites("book-series-events.jsonl", BookSeriesEvents.Open, BookSeriesEvents.Continue);
-        AssertWrites("episode-bar-events.jsonl", EpisodeBarEvents.PlayPause, EpisodeBarEvents.Close);
+        AssertWrites("episode-bar-events.jsonl", EpisodeBarEvents.Open, EpisodeBarEvents.PlayPause, EpisodeBarEvents.Close);
     }
+
+    [Fact]
+    public void Reads_the_episode_player_the_bridge_writes()
+    {
+        var state = Read<EpisodePlayerState>("episode-player-state.json");
+        var player = state.Loaded!;
+
+        Assert.Equal(new StoppedEpisodeState("Genesis", 3, "The flood"), state.Stopped);
+        Assert.Equal(("Genesis", 2, 16, "The fall", 3, 5), (player.BookName, player.EpisodeNumber, player.EpisodeCount, player.Title, player.FirstChapter, player.LastChapter));
+        Assert.Equal((EpisodePlayerStatus.ENDED, true, true, 900.5), (player.Status, player.IsOffline, player.HasPicture, player.DurationSeconds));
+        Assert.Equal((true, true, true, EpisodeVote.LIKE), (player.IsAudioOnly, player.IsTranscriptOpen, player.IsFinished, player.Vote));
+        Assert.Equal(new TranscriptLineState(7, "Ana", 12.5, "A line"), Assert.Single(player.Transcript));
+        Assert.Equal(new EpisodePartState(7, "The garden", 12.5), Assert.Single(player.Parts));
+        Assert.Equal(2, Assert.Single(player.Episodes).Number);
+        Assert.Equal((EpisodeDownload.Downloading, 30, "https://example.com/e/gen/2"), (player.Download, player.DownloadPercent, player.ShareLink));
+        Assert.Equal((true, new NextEpisodeState(3, "The flood", true), 5, 16), (player.HasPrevious, player.Next, player.CountdownSeconds, player.CelebratedCount));
+        var settings = player.Settings;
+        Assert.Equal((true, false, true, "pt-BR", 1.25f), (settings.AreSubtitlesOn, settings.AreSpeakerNamesOn, settings.IsAutoPlayOn, settings.Language, settings.Speed));
+        Assert.Equal(["pt-BR", "en"], settings.Languages);
+        Assert.Equal([1f, 1.25f], settings.Speeds);
+        Assert.Equal((SleepTimerOption.FIFTEEN_MINUTES, 2), (settings.SleepTimer, settings.SleepTimerOptions.Count));
+        var shortcut = Assert.Single(player.Shortcuts);
+        Assert.Equal((PlayerShortcut.PLAY_PAUSE, "space k", true), (shortcut.Shortcut, string.Join(' ', shortcut.Keys), player.IsShortcutListOpen));
+
+        var actions = ReadLines<EpisodePlayerAction>("episode-player-actions.jsonl").ToArray();
+        var frame = actions[0].Frame!;
+        Assert.Equal((12.5, "Ana", 7, 0, 899L), (frame.PositionSeconds, frame.SpeakerName, frame.LineNumber, frame.PartIndex, frame.SleepTimerSeconds));
+        Assert.Equal((new StageSubtitleState("A line", "Ana"), "https://example.com/e/gen/2?t=12"), (frame.Subtitle, frame.ShareLinkAtPosition));
+        Assert.Equal(new StageSceneState("a.webp@10.0", "https://example.com/a.webp", SceneMotion.ZOOM_IN, 0.25), Assert.Single(frame.Scenes));
+        Assert.True(StageElements.AreSame(
+            Assert.Single(frame.Elements),
+            new(
+                StageElementKind.Quote,
+                "A kicker",
+                "A verse",
+                "Genesis 3:1",
+                [new("Day 1", [new("Light", "Morning")])],
+                [1],
+                [new("An item", null)])));
+        Assert.Equal(new EpisodeNotice(EpisodeNotice.DownloadFailed, true), actions[1].Notice);
+    }
+
+    [Fact]
+    public void Writes_the_episode_player_events_the_bridge_reads() => AssertWrites(
+        "episode-player-events.jsonl",
+        EpisodePlayerEvents.PlayPause,
+        EpisodePlayerEvents.SkipBackward,
+        EpisodePlayerEvents.SkipForward,
+        EpisodePlayerEvents.Seek(12.5),
+        EpisodePlayerEvents.Retry,
+        EpisodePlayerEvents.Replay,
+        EpisodePlayerEvents.PreviousEpisode,
+        EpisodePlayerEvents.NextEpisode,
+        EpisodePlayerEvents.CancelCountdown,
+        EpisodePlayerEvents.OpenEpisode(2),
+        EpisodePlayerEvents.OpenLine(7),
+        EpisodePlayerEvents.OpenPart(7),
+        EpisodePlayerEvents.OpenReference("Genesis 3:1"),
+        EpisodePlayerEvents.SetAudioOnly(true),
+        EpisodePlayerEvents.SetTranscriptOpen(true),
+        EpisodePlayerEvents.SetSubtitles(false),
+        EpisodePlayerEvents.SetSpeakerNames(true),
+        EpisodePlayerEvents.SetAutoPlay(false),
+        EpisodePlayerEvents.SelectLanguage("pt-BR"),
+        EpisodePlayerEvents.SetSpeed(1.25f),
+        EpisodePlayerEvents.SetSleepTimer(SleepTimerOption.END_OF_CHAPTER),
+        EpisodePlayerEvents.Vote(EpisodeVote.DISLIKE),
+        EpisodePlayerEvents.SetFinished(2, true),
+        EpisodePlayerEvents.Download(2),
+        EpisodePlayerEvents.CancelDownload(2),
+        EpisodePlayerEvents.DeleteDownload(2),
+        EpisodePlayerEvents.LinkCopied(true),
+        EpisodePlayerEvents.PressShortcut(PlayerShortcut.SKIP_FORWARD, true),
+        EpisodePlayerEvents.PressPercent(30),
+        EpisodePlayerEvents.OpenShortcutList,
+        EpisodePlayerEvents.DismissShortcutList,
+        EpisodePlayerEvents.Celebrated(16),
+        EpisodePlayerEvents.SetShown(true),
+        EpisodePlayerEvents.SetVisible(false),
+        EpisodePlayerEvents.Back);
 
     [Fact]
     public void Reads_the_audio_the_bridge_writes()

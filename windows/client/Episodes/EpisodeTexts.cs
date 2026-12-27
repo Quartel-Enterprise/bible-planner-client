@@ -22,6 +22,15 @@ internal static class EpisodeTexts
     public static string PlaceOf(string seriesName, int episodeNumber, AppStrings strings) =>
         strings.Get("episodes_search_episode_label", seriesName, episodeNumber);
 
+    /// <summary>What the button of an episode's download does now.</summary>
+    public static string DownloadOf(EpisodeDownload download, int percent, string seriesName, int episodeNumber, AppStrings strings) =>
+        download switch
+        {
+            EpisodeDownload.Downloading => strings.Get("episodes_download_cancel", percent),
+            EpisodeDownload.Downloaded => strings.Get("episodes_downloads_remove_item", seriesName, episodeNumber),
+            _ => strings.Get("episodes_download"),
+        };
+
     /// <summary>What an episode is about, how long it is and how it stands.</summary>
     public static string DetailsOf(EpisodeState episode, AppStrings strings)
     {

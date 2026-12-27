@@ -82,8 +82,7 @@
                         LargeChange="10"
                         Maximum="100"
                         PreviewKeyDown="OnProgressKey"
-                        StepFrequency="0.1"
-                        ValueChanged="OnProgressChanged" />
+                        StepFrequency="0.1" />
                     <Grid>
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
