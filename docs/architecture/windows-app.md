@@ -149,6 +149,14 @@ The text goes along with the voice while its verse is in view. A scroll that lea
 A run of the app plays real sound and spends the account's free chapter: to look at the screens, put a made-up session in place
 of the bridge's.
 
+### The profile's help
+
+The release notes and the legal texts are pages, and support, connecting a watch and the phone app are dialogs. The bridge
+flattens a legal text's blocks in one shape (`LegalBlockState`), which `LegalBlocks` draws, and a link goes back to it as it
+came. The app opens the links, the email app and the clipboard itself. The login dialog's two legal links still open on the
+site, since a page would open under it. The release notes leave the Mac's own out (`PlatformReleaseNotesMapper`,
+`SavedReleaseNotesMapper`).
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -185,6 +193,6 @@ title or a verse's heading, no word is marked. The keyboard's media keys and
 Windows' own media controls don't reach the audio (`DesktopListeningMediaSession` does nothing). What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here, its photo doesn't open enlarged, the legal texts open on the site, and a
-note written by hand only shows its text. The app follows the theme but not the app's medium and high contrast settings, which the
-theme dialog leaves out; Windows' own contrast themes work.
+profile has only the rows whose screens are here, and its photo doesn't open enlarged. A note written by hand only shows
+its text. The app follows the theme but not the app's medium and high contrast settings, which the theme dialog leaves
+out; Windows' own contrast themes work.

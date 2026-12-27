@@ -18,6 +18,7 @@ internal class SavedReleaseNotesMapper(
     private val platformName: String = when (platform) {
         Platform.Android -> "android"
         Platform.Ios -> "ios"
+        Platform.Desktop.Windows -> "windows"
         is Platform.Desktop -> "mac"
         Platform.Web -> "web"
     }

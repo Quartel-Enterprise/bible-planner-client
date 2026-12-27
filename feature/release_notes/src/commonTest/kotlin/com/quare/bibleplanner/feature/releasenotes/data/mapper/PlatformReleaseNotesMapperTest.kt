@@ -77,7 +77,7 @@ internal class PlatformReleaseNotesMapperTest {
     }
 
     @Test
-    fun `GIVEN Windows WHEN mapping THEN keeps the common changes followed by the desktop ones`() {
+    fun `GIVEN Windows WHEN mapping THEN keeps only the common changes`() {
         // Given
         prepareScenario(platform = Platform.Desktop.Windows)
 
@@ -86,7 +86,7 @@ internal class PlatformReleaseNotesMapperTest {
 
         // Then
         assertEquals(
-            expected = mapOf("2.9.0" to listOf("common change", "desktop change")),
+            expected = mapOf("2.9.0" to listOf("common change")),
             actual = changes,
         )
     }

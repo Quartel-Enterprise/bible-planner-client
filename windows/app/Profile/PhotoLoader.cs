@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Storage.Streams;
 
 namespace BiblePlanner.App.Profile;
 
@@ -31,22 +30,6 @@ internal static class PhotoLoader
                 ? new BitmapImage(url) { DecodePixelWidth = DecodedWidth }
                 : null;
         }
-        try
-        {
-            using var stream = new InMemoryRandomAccessStream();
-            using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
-            {
-                writer.WriteBytes(Convert.FromBase64String(address[DataPrefix.Length..]));
-                await writer.StoreAsync();
-            }
-            var photo = new BitmapImage { DecodePixelWidth = DecodedWidth };
-            await photo.SetSourceAsync(stream);
-            return photo;
-        }
-        catch (Exception exception)
-        {
-            AppLog.Write($"The new photo didn't show: {exception.Message}");
-            return null;
-        }
+        return await ImageDecoder.DecodeAsync(address[DataPrefix.Length..], DecodedWidth);
     }
 }

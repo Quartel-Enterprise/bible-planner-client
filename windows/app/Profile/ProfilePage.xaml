@@ -118,6 +118,32 @@
                         Item="StudySuggestion"
                         Opened="OnOpened"
                         Subtitle="{x:Bind Model.StudySuggestion, Mode=OneWay}" />
+                    <local:ProfileRow
+                        x:Name="WatchRow"
+                        Glyph="&#xE916;"
+                        Item="Watch"
+                        Opened="OnOpened"
+                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                    <TextBlock
+                        x:Name="SupportTitle"
+                        Margin="0,16,0,0"
+                        AutomationProperties.HeadingLevel="Level2"
+                        Style="{StaticResource KickerStyle}" />
+                    <local:ProfileRow
+                        x:Name="SupportRow"
+                        Glyph="&#xE715;"
+                        Item="Support"
+                        Opened="OnOpened" />
+                    <local:ProfileRow
+                        x:Name="ReleaseNotesRow"
+                        Glyph="&#xE8A1;"
+                        Item="ReleaseNotes"
+                        Opened="OnOpened" />
+                    <local:ProfileRow
+                        x:Name="MobileAppRow"
+                        Glyph="&#xE8EA;"
+                        Item="MobileApp"
+                        Opened="OnOpened" />
                     <TextBlock
                         x:Name="DataTitle"
                         Margin="0,16,0,0"

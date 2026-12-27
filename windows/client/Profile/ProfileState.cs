@@ -35,9 +35,7 @@ public sealed record ProfileState(
     DateOnly Today,
     StudySuggestionSummary? StudySuggestion,
     bool HasInstagram,
-    string AppVersion,
-    string PrivacyUrl,
-    string TermsUrl);
+    string AppVersion);
 
 /// <summary>How the app suggests the study of a day that was just read.</summary>
 public enum StudySuggestionSummary
@@ -59,6 +57,12 @@ public enum ProfileItem
     DeleteProgress,
     DeleteAccount,
     Instagram,
+    Watch,
+    MobileApp,
+    Support,
+    ReleaseNotes,
+    Privacy,
+    Terms,
 }
 
 public enum ProfileNotice

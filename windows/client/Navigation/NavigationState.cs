@@ -44,6 +44,11 @@ public enum RouteKind
     Completion,
     StudySuggestion,
     Player,
+    ReleaseNotes,
+    Legal,
+    Support,
+    Watch,
+    MobileApp,
 }
 
 public static class NavigationEvents

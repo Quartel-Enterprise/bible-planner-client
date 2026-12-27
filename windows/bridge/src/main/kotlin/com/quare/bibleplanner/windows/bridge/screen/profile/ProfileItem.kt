@@ -14,4 +14,10 @@ internal enum class ProfileItem {
     DeleteProgress,
     DeleteAccount,
     Instagram,
+    Watch,
+    MobileApp,
+    Support,
+    ReleaseNotes,
+    Privacy,
+    Terms,
 }

@@ -18,4 +18,10 @@
     <string name="windows_range_end">To (optional)</string>
     <string name="windows_login_in_browser">Finish signing in in your browser, then come back here.</string>
     <string name="windows_zoom">Zoom</string>
+    <string name="windows_mobile_app_option">Get the phone app</string>
+    <string name="windows_mobile_app_platforms">Android and iPhone</string>
+    <string name="windows_mobile_app_title">Get the app on your phone</string>
+    <string name="windows_mobile_app_description">Your plan, notes and highlights go with you when you sign in.</string>
+    <string name="windows_mobile_app_code">QR code to download Bible Planner</string>
+    <string name="windows_mobile_app_instruction">Point your phone\'s camera at the code to open its store.</string>
 </resources>

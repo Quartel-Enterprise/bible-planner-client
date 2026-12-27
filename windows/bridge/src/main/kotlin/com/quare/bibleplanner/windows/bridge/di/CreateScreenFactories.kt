@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -266,6 +267,37 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<RenameDeviceNavRoute>(route),
+            )
+        },
+        "releaseNotes" to {
+            createReleaseNotesScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "legal" to { route ->
+            createLegalScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<LegalDocumentNavRoute>(route),
+            )
+        },
+        "support" to {
+            createSupportScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "watch" to {
+            createWatchScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "mobileApp" to {
+            createMobileAppScreen(
+                koin = koin,
+                json = json,
             )
         },
         "deleteAccount" to {

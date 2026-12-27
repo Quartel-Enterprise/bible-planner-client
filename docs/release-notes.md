@@ -94,6 +94,8 @@ own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who c
 | `mac` | `desktop` | The Mac app, the Mac App Store. The bucket keeps the name it had before the fragments |
 | `web` | `web` | The web app |
 
+The Windows app, not released yet, reads the notes for `all` alone: a `windows` platform joins when it has notes of its own.
+
 A note for two platforms is written into both buckets. Within a bucket the notes come in the order `new`, `improved`,
 `fixed`, and within a kind in the order of their fragments' names.
 [`scripts/check_release_notes.py`](../scripts/check_release_notes.py) checks the bundled files themselves (known

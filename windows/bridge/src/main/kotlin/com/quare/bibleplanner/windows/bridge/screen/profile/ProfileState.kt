@@ -4,10 +4,7 @@ import com.quare.bibleplanner.core.model.theme.Theme
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-/*
- * Why: each value is null while it loads, and downloadProgress, from 0 to 1, while no download runs. The legal texts are
- * the site's pages until this app draws them.
- */
+// Why: each value is null while it loads, and downloadProgress, from 0 to 1, while no download runs.
 @Serializable
 internal data class ProfileState(
     val account: AccountState,
@@ -21,6 +18,4 @@ internal data class ProfileState(
     val studySuggestion: StudySuggestionSummary?,
     val hasInstagram: Boolean,
     val appVersion: String,
-    val privacyUrl: String,
-    val termsUrl: String,
 )
