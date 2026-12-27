@@ -326,16 +326,20 @@ internal class ProfileMapperTest {
     }
 
     @Test
-    fun `GIVEN the account and its edition WHEN mapping their events THEN each opens its own`() {
+    fun `GIVEN the account and its edition and its photo WHEN mapping their events THEN each opens its own`() {
         // Given
-        val events = listOf(ProfileEvent.OpenAccount, ProfileEvent.Edit)
+        val events = listOf(ProfileEvent.OpenAccount, ProfileEvent.Edit, ProfileEvent.OpenPhoto)
 
         // When
         val mapped = events.map(mapper::mapEvent)
 
         // Then
         assertEquals(
-            listOf<ProfileUiEvent>(ProfileUiEvent.OnAccountCardClick, ProfileUiEvent.OnEditProfileClick),
+            listOf<ProfileUiEvent>(
+                ProfileUiEvent.OnAccountCardClick,
+                ProfileUiEvent.OnEditProfileClick,
+                ProfileUiEvent.OnAvatarClick,
+            ),
             mapped,
         )
     }

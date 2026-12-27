@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.preferences
 
+import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
@@ -21,6 +22,7 @@ internal class ThemeEventTest {
                 ThemeEvent.Select(theme = Theme.SYSTEM),
                 ThemeEvent.SetSync(isOn = true),
                 ThemeEvent.Dismiss,
+                ThemeEvent.SelectContrast(contrast = ContrastType.High),
             ),
             events,
         )

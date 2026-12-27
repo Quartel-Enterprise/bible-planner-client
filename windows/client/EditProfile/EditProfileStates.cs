@@ -7,7 +7,8 @@ public sealed record EditNameState(bool IsLoaded, string? Name);
 
 public sealed record EditNameAction(string Type);
 
-public sealed record PhotoSourceState(bool CanUseProvider, bool CanRemove);
+/// <param name="PhotoUrl">Null without a photo.</param>
+public sealed record PhotoSourceState(string? Name, string? PhotoUrl, bool CanUseProvider, bool CanRemove);
 
 public enum EditProfileMessage
 {

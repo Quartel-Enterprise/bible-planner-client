@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
+import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
@@ -298,8 +299,71 @@ internal class ReaderMapperTest {
                 font = ReaderFont.BITTER,
                 isVerticalReadingEnabled = true,
                 isNoteIconEnabled = true,
+                ruler = null,
             ),
             readerSettings,
+        )
+    }
+
+    @Test
+    fun `GIVEN the ruler off with any lines saved WHEN mapping the state THEN there is no ruler`() {
+        // Given
+        val states = (1..4).map { lines ->
+            state(
+                settings = settings(
+                    isRulerEnabled = false,
+                    rulerLines = lines,
+                ),
+            )
+        }
+
+        // When
+        val rulers = states.mapNotNull { state -> mapper.mapState(state).settings.ruler }
+
+        // Then
+        assertEquals(emptyList(), rulers)
+    }
+
+    @Test
+    fun `GIVEN the ruler on with each number of lines WHEN mapping the state THEN only its ends stop a step`() {
+        // Given
+        val states = (1..4).map { lines ->
+            state(
+                settings = settings(
+                    isRulerEnabled = true,
+                    rulerLines = lines,
+                ),
+            )
+        }
+
+        // When
+        val rulers = states.map { state -> mapper.mapState(state).settings.ruler }
+
+        // Then
+        assertEquals(
+            listOf<RulerState?>(
+                RulerState(
+                    lines = 1,
+                    canShrink = false,
+                    canGrow = true,
+                ),
+                RulerState(
+                    lines = 2,
+                    canShrink = true,
+                    canGrow = true,
+                ),
+                RulerState(
+                    lines = 3,
+                    canShrink = true,
+                    canGrow = true,
+                ),
+                RulerState(
+                    lines = 4,
+                    canShrink = true,
+                    canGrow = false,
+                ),
+            ),
+            rulers,
         )
     }
 
@@ -637,6 +701,9 @@ internal class ReaderMapperTest {
             ReaderEvent.ReachEnd,
             ReaderEvent.FinishFocus,
             ReaderEvent.DismissCompletion,
+            ReaderEvent.StepRuler(delta = -1),
+            ReaderEvent.StepRuler(delta = 1),
+            ReaderEvent.DismissRuler,
         )
 
         // When
@@ -659,6 +726,9 @@ internal class ReaderMapperTest {
                 ReadUiEvent.OnReachedEnd,
                 ReadUiEvent.OnVerseFocusShown,
                 ReadUiEvent.OnDayCompletionBannerDismissed,
+                ReadUiEvent.OnRulerLinesStep(delta = -1),
+                ReadUiEvent.OnRulerLinesStep(delta = 1),
+                ReadUiEvent.OnRulerDismissClick,
             ),
             events,
         )
@@ -673,6 +743,8 @@ internal class ReaderMapperTest {
                 font = ReaderFont.BITTER,
                 isVerticalReadingEnabled = true,
                 isNoteIconEnabled = true,
+                isRulerEnabled = true,
+                rulerLines = 2,
             ),
             isFontMenuExpanded = false,
         )
@@ -688,6 +760,11 @@ internal class ReaderMapperTest {
                     font = ReaderFont.BITTER,
                     isVerticalReadingEnabled = true,
                     isNoteIconEnabled = true,
+                    ruler = RulerState(
+                        lines = 2,
+                        canShrink = true,
+                        canGrow = true,
+                    ),
                 ),
                 minFontSize = 14f,
                 maxFontSize = 24f,
@@ -719,6 +796,8 @@ internal class ReaderMapperTest {
             AppearanceEvent.SetVerticalReading(isEnabled = false),
             AppearanceEvent.SetNoteIcon(isEnabled = true),
             AppearanceEvent.SetNoteIcon(isEnabled = false),
+            AppearanceEvent.SetRuler(isEnabled = true),
+            AppearanceEvent.SetRuler(isEnabled = false),
             AppearanceEvent.Dismiss,
         )
 
@@ -735,6 +814,8 @@ internal class ReaderMapperTest {
                 ReaderAppearanceUiEvent.OnVerticalReadingChange(false),
                 ReaderAppearanceUiEvent.OnNoteIconChange(true),
                 ReaderAppearanceUiEvent.OnNoteIconChange(false),
+                ReaderAppearanceUiEvent.OnFocusAidChange(ReaderFocusAid.RULER),
+                ReaderAppearanceUiEvent.OnFocusAidChange(ReaderFocusAid.NONE),
                 ReaderAppearanceUiEvent.OnDismiss,
             ),
             events,
@@ -1252,11 +1333,13 @@ internal class ReaderMapperTest {
         font: ReaderFont = ReaderFont.LORA,
         isVerticalReadingEnabled: Boolean = false,
         isNoteIconEnabled: Boolean = false,
+        isRulerEnabled: Boolean = false,
+        rulerLines: Int = 1,
     ): ReaderSettingsModel = ReaderSettingsModel(
         fontSizeSp = fontSizeSp,
         font = font,
-        isRulerEnabled = false,
-        rulerLines = 1,
+        isRulerEnabled = isRulerEnabled,
+        rulerLines = rulerLines,
         isFocusedVerseEnabled = false,
         isVerticalReadingEnabled = isVerticalReadingEnabled,
         isNoteIconEnabled = isNoteIconEnabled,

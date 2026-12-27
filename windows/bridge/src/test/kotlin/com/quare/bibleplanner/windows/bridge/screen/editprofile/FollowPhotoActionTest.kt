@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
+import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.feature.editprofile.presentation.model.EditProfileMessage
 import com.quare.bibleplanner.feature.editprofile.presentation.model.ProfilePhotoUiAction
 import io.github.vinceglb.filekit.PlatformFile
@@ -18,46 +19,66 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class FollowPhotoActionTest {
+    // Why: both offer the same choices, and each must only close or replace itself.
+    private val photoRoutes = listOf(EditPhotoSourceNavRoute, ExpandedPhotoNavRoute)
     private lateinit var navigator: Navigator
     private lateinit var commands: List<NavigationCommand>
 
     @Test
-    fun `GIVEN a photo that changed WHEN following the action THEN goes back`() = runTest {
+    fun `GIVEN a photo that changed WHEN following the action from each route THEN closes that one`() = runTest {
         // Given
         prepareScenario()
 
         // When
-        navigator.follow(ProfilePhotoUiAction.PhotoChanged)
-        runCurrent()
-
-        // Then
-        assertEquals(
-            listOf<NavigationCommand>(NavigationCommand.NavigateBackFrom(EditPhotoSourceNavRoute)),
-            commands,
-        )
-    }
-
-    @Test
-    fun `GIVEN a picked photo WHEN following the action THEN gives way to its crop`() = runTest {
-        // Given
-        prepareScenario()
-        val route = CropPhotoNavRoute(PlatformFile(File("C:/photo.jpg")))
-
-        // When
-        navigator.follow(ProfilePhotoUiAction.OpenCrop(route))
+        photoRoutes.forEach { current ->
+            navigator.follow(
+                action = ProfilePhotoUiAction.PhotoChanged,
+                current = current,
+            )
+        }
         runCurrent()
 
         // Then
         assertEquals(
             listOf<NavigationCommand>(
-                NavigationCommand.NavigateReplacing(
-                    current = EditPhotoSourceNavRoute,
-                    route = route,
-                ),
+                NavigationCommand.NavigateBackFrom(EditPhotoSourceNavRoute),
+                NavigationCommand.NavigateBackFrom(ExpandedPhotoNavRoute),
             ),
             commands,
         )
     }
+
+    @Test
+    fun `GIVEN a picked photo WHEN following the action from each route THEN that one gives way to the crop`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val route = CropPhotoNavRoute(PlatformFile(File("C:/photo.jpg")))
+
+            // When
+            photoRoutes.forEach { current ->
+                navigator.follow(
+                    action = ProfilePhotoUiAction.OpenCrop(route),
+                    current = current,
+                )
+            }
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.NavigateReplacing(
+                        current = EditPhotoSourceNavRoute,
+                        route = route,
+                    ),
+                    NavigationCommand.NavigateReplacing(
+                        current = ExpandedPhotoNavRoute,
+                        route = route,
+                    ),
+                ),
+                commands,
+            )
+        }
 
     @Test
     fun `GIVEN the pickers and a message WHEN following the actions THEN navigates nowhere`() = runTest {
@@ -70,7 +91,12 @@ internal class FollowPhotoActionTest {
         )
 
         // When
-        actions.forEach(navigator::follow)
+        actions.forEach { action ->
+            navigator.follow(
+                action = action,
+                current = ExpandedPhotoNavRoute,
+            )
+        }
         runCurrent()
 
         // Then

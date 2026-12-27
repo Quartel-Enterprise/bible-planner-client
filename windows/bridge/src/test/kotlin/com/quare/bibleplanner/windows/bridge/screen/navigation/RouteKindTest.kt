@@ -29,6 +29,7 @@ import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
+import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
@@ -170,6 +171,7 @@ internal class RouteKindTest {
                 bookId = "GEN",
                 episodeNumber = 2,
             ),
+            ExpandedPhotoNavRoute,
         )
 
         // When
@@ -224,6 +226,7 @@ internal class RouteKindTest {
                 RouteKind.Series,
                 RouteKind.ProEpisode,
                 RouteKind.EpisodePlayer,
+                RouteKind.ExpandedPhoto,
             ),
             kinds,
         )

@@ -485,6 +485,7 @@ public sealed partial class MainWindow : Window
             AppTheme.DARK => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
+        ContrastColors.Apply(state.Contrast);
         // The caption buttons are the system's, which follow Windows' theme unless told the app's.
         AppWindow.TitleBar.PreferredTheme = state.Theme switch
         {

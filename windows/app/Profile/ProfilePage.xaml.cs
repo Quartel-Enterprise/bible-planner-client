@@ -44,6 +44,7 @@ public sealed partial class ProfilePage : UserControl
         LoginButton.Content = strings.Get("profile_login_card_button");
         LogoutRow.Title = strings.Get("profile_logout_button");
         EditButton.Content = strings.Get("profile_edit_profile_action");
+        Labels.Set(PhotoButton, strings.Get("edit_profile_photo_title"));
         DeleteAccountRow.Title = strings.Get("profile_delete_account_option");
         DeleteAccountRow.Subtitle = strings.Get("profile_delete_account_option_subtitle");
         AnnotationsRow.Title = strings.Get("profile_annotations_option");
@@ -82,6 +83,8 @@ public sealed partial class ProfilePage : UserControl
     private async void OnLoginClick(object sender, RoutedEventArgs e) => await Model.LoginAsync();
 
     private async void OnAccountClick(object sender, RoutedEventArgs e) => await Model.OpenAccountAsync();
+
+    private async void OnPhotoClick(object sender, RoutedEventArgs e) => await Model.OpenPhotoAsync();
 
     private async void OnEditClick(object sender, RoutedEventArgs e) => await Model.EditAsync();
 

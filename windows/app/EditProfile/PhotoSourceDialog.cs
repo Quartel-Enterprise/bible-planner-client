@@ -1,14 +1,19 @@
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Profile;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Localization;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
 
 namespace BiblePlanner.App.EditProfile;
 
-/// <summary>Where the profile's photo comes from. A picked one goes on to be framed, on a page of its own.</summary>
+/// <summary>
+/// Where the profile's photo comes from, under the photo itself when that is what was clicked. A picked one goes on to be
+/// framed, on a page of its own.
+/// </summary>
 public sealed partial class PhotoSourceDialog : RouteDialog
 {
     private readonly Func<object, Task> _send;
@@ -18,9 +23,14 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     private readonly Button _provider;
     private readonly Button _remove;
     private readonly StackPanel _options;
+    private readonly PersonPicture _photo = new() { Width = 240, Height = 240, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly bool _isEnlarged;
+    private string? _shownPhoto;
 
-    public PhotoSourceDialog(AppStrings strings, nint window, Func<object, Task> send)
+    public PhotoSourceDialog(AppStrings strings, nint window, bool isEnlarged, Func<object, Task> send)
     {
+        _isEnlarged = isEnlarged;
+        _photo.Visibility = Visible.When(isEnlarged);
         (_send, _strings, _window) = (send, strings, window);
         Title = strings.Get("edit_profile_photo_title");
         CloseButtonText = strings.Get("edit_profile_cancel");
@@ -31,11 +41,18 @@ public sealed partial class PhotoSourceDialog : RouteDialog
             Spacing = 8,
             Children = { _provider, OptionButton.Create("\uE8B9", strings.Get("edit_profile_photo_gallery"), "", PickAsync), _remove },
         };
-        Content = new StackPanel { Spacing = 12, MinWidth = 320, Children = { _error, _options } };
+        Content = new StackPanel { Spacing = 12, MinWidth = 320, Children = { _photo, _error, _options } };
     }
 
     public void Update(PhotoSourceState state)
     {
+        _photo.DisplayName = state.Name ?? "";
+        AutomationProperties.SetName(_photo, state.Name ?? "");
+        if (_isEnlarged && _shownPhoto != state.PhotoUrl)
+        {
+            _shownPhoto = state.PhotoUrl;
+            PhotoLoader.Show(_photo, state.PhotoUrl, decodedWidth: 2 * (int)_photo.Width);
+        }
         _provider.Visibility = Visible.When(state.CanUseProvider);
         _remove.Visibility = Visible.When(state.CanRemove);
     }

@@ -6,7 +6,9 @@ import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
+import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
+import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
@@ -88,6 +90,10 @@ internal class ReaderMapper(
             ReaderEvent.OpenVersions -> ReadUiEvent.ManageBibleVersions
 
             ReaderEvent.OpenAnnotations -> ReadUiEvent.OnMoreOptionSelect(ReaderMoreOption.ANNOTATIONS)
+
+            is ReaderEvent.StepRuler -> ReadUiEvent.OnRulerLinesStep(event.delta)
+
+            ReaderEvent.DismissRuler -> ReadUiEvent.OnRulerDismissClick
 
             ReaderEvent.Download -> ReadUiEvent.OnDownloadSelectedVersionClick
 
@@ -176,6 +182,10 @@ internal class ReaderMapper(
         is AppearanceEvent.SetVerticalReading -> ReaderAppearanceUiEvent.OnVerticalReadingChange(event.isEnabled)
 
         is AppearanceEvent.SetNoteIcon -> ReaderAppearanceUiEvent.OnNoteIconChange(event.isEnabled)
+
+        is AppearanceEvent.SetRuler -> ReaderAppearanceUiEvent.OnFocusAidChange(
+            if (event.isEnabled) ReaderFocusAid.RULER else ReaderFocusAid.NONE,
+        )
 
         AppearanceEvent.Dismiss -> ReaderAppearanceUiEvent.OnDismiss
     }
@@ -273,5 +283,14 @@ internal class ReaderMapper(
         font = settings.font,
         isVerticalReadingEnabled = settings.isVerticalReadingEnabled,
         isNoteIconEnabled = settings.isNoteIconEnabled,
+        ruler = if (settings.isRulerEnabled) {
+            RulerState(
+                lines = settings.rulerLines,
+                canShrink = settings.rulerLines > ReaderRulerLines.MIN,
+                canGrow = settings.rulerLines < ReaderRulerLines.MAX,
+            )
+        } else {
+            null
+        },
     )
 }

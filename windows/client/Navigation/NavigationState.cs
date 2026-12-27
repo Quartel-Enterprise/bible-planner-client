@@ -53,6 +53,7 @@ public enum RouteKind
     Series,
     ProEpisode,
     EpisodePlayer,
+    ExpandedPhoto,
 }
 
 public static class NavigationEvents

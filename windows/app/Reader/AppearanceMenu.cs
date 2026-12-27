@@ -20,6 +20,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
     private readonly ComboBox _fonts;
     private readonly ToggleSwitch _vertical;
     private readonly ToggleSwitch _noteIcon;
+    private readonly ToggleSwitch _ruler;
     private readonly DispatcherTimer _commit = new() { Interval = CommitDelay };
     private readonly LeaveOnce _dismiss;
     private FrameworkElement? _anchor;
@@ -38,6 +39,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
         };
         _vertical = CreateSwitch("reader_appearance_vertical_reading");
         _noteIcon = CreateSwitch("reader_appearance_note_icon");
+        _ruler = CreateSwitch("reader_appearance_ruler");
         _flyout = new Flyout
         {
             Content = new StackPanel
@@ -48,6 +50,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
                 {
                     _size,
                     _fonts,
+                    Describe(_ruler, "reader_appearance_ruler_description_wide"),
                     Describe(_vertical, "reader_appearance_vertical_reading_description"),
                     Describe(_noteIcon, "reader_appearance_note_icon_description"),
                 },
@@ -74,6 +77,10 @@ public sealed partial class AppearanceMenu : IRouteOverlay
         _noteIcon.Toggled += async (_, _) =>
         {
             if (!_isUpdating) await _send(AppearanceEvents.SetNoteIcon(_noteIcon.IsOn));
+        };
+        _ruler.Toggled += async (_, _) =>
+        {
+            if (!_isUpdating) await _send(AppearanceEvents.SetRuler(_ruler.IsOn));
         };
         _commit.Tick += async (_, _) => await CommitSizeAsync();
         _flyout.Closed += async (_, _) =>
@@ -126,6 +133,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
                                                                   && font == state.Settings.Font);
         _vertical.IsOn = state.Settings.IsVerticalReadingEnabled;
         _noteIcon.IsOn = state.Settings.IsNoteIconEnabled;
+        _ruler.IsOn = state.Settings.Ruler is not null;
         _isUpdating = false;
         if (_anchor is not { } anchor) return;
         _anchor = null;

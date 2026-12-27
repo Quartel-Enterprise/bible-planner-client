@@ -50,6 +50,7 @@ public sealed class ContractTests
     public void Reads_the_app_state_the_bridge_writes()
     {
         var state = Read<AppState>("app-state.json");
+        Assert.Equal(AppContrast.High, state.Contrast);
 
         Assert.Equal(AppTheme.DARK, state.Theme);
         Assert.Equal("pt-BR", state.Locale);
@@ -233,7 +234,7 @@ public sealed class ContractTests
         Assert.Equal((5, null, false), (second.Number, second.Heading, second.IsSelected));
         Assert.Equal(new HighlightRangeState(0, 7, custom), Assert.Single(second.HighlightRanges));
         Assert.Equal(new PhraseSpanState(8, 13), second.SelectedPhrase);
-        Assert.Equal(new ReaderSettingsState(17.5, ReaderFont.LORA, true, true), reader.Settings);
+        Assert.Equal(new ReaderSettingsState(17.5, ReaderFont.LORA, true, true, new RulerState(4, true, false)), reader.Settings);
         Assert.Equal((false, true), (reader.IsLoadingPreviousChapter, reader.IsLoadingNextChapter));
         Assert.Equal([4, 5], reader.Focus!.VerseNumbers);
         var missing = Read<ReaderState>("reader-missing-state.json");
@@ -298,7 +299,9 @@ public sealed class ContractTests
             ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
             ReaderEvents.OpenNote("GEN", 2, 4),
             ReaderEvents.OpenStudy("GEN", 2, StudyEntry.CHAPTER_END),
-            ReaderEvents.DismissCompletion);
+            ReaderEvents.DismissCompletion,
+            ReaderEvents.StepRuler(-1),
+            ReaderEvents.DismissRuler);
         AssertWrites(
             "reader-appearance-events.jsonl",
             AppearanceEvents.ChangeFontSize(18.5),
@@ -306,7 +309,8 @@ public sealed class ContractTests
             AppearanceEvents.SelectFont(ReaderFont.NUNITO),
             AppearanceEvents.SetVerticalReading(true),
             AppearanceEvents.Dismiss,
-            AppearanceEvents.SetNoteIcon(true));
+            AppearanceEvents.SetNoteIcon(true),
+            AppearanceEvents.SetRuler(true));
     }
 
     [Fact]
@@ -448,6 +452,7 @@ public sealed class ContractTests
     public void Reads_the_preferences_the_bridge_writes()
     {
         var theme = Read<ThemeState>("theme-state.json");
+        Assert.Equal(AppContrast.Medium, theme.Contrast);
         var language = Read<LanguageState>("language-state.json");
 
         Assert.Equal((AppTheme.DARK, true), (theme.Theme, theme.IsSyncOn));
@@ -504,7 +509,9 @@ public sealed class ContractTests
     {
         Assert.Equal(new EditNameState(true, "Ana"), Read<EditNameState>("edit-name-state.json"));
         Assert.Equal([new EditNameAction("saved")], ReadLines<EditNameAction>("edit-name-actions.jsonl"));
-        Assert.Equal(new PhotoSourceState(true, true), Read<PhotoSourceState>("photo-source-state.json"));
+        Assert.Equal(
+            new PhotoSourceState("Ana", "https://example.com/ana.jpg", true, true),
+            Read<PhotoSourceState>("photo-source-state.json"));
         Assert.Equal([new PhotoAction("notify", EditProfileMessage.PHOTO_REMOVED)], ReadLines<PhotoAction>("photo-actions.jsonl"));
         Assert.Equal(
             new CropPhotoState("C:/photo.jpg", 800, 600, 1.5, 1, 3, 10.5, -4, 90, -1, 1),
@@ -560,12 +567,14 @@ public sealed class ContractTests
                 ProfileEvents.Logout,
                 ProfileEvents.OpenAccount,
                 ProfileEvents.Edit,
+                ProfileEvents.OpenPhoto,
             ]);
         AssertWrites(
             "theme-events.jsonl",
             PreferenceEvents.SelectTheme(AppTheme.SYSTEM),
             PreferenceEvents.SetSync(true),
-            PreferenceEvents.Dismiss);
+            PreferenceEvents.Dismiss,
+            PreferenceEvents.SelectContrast(AppContrast.High));
         AssertWrites(
             "language-events.jsonl",
             PreferenceEvents.SelectLanguage("es"),

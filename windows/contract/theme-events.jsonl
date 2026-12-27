@@ -1,3 +1,4 @@
 {"type":"select","theme":"SYSTEM"}
 {"type":"setSync","isOn":true}
 {"type":"dismiss"}
+{"type":"selectContrast","contrast":"High"}

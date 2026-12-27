@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.app
 
+import com.quare.bibleplanner.core.model.theme.ContrastType
 import kotlinx.serialization.Serializable
 
 /*
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class AppState(
     val theme: String,
+    val contrast: ContrastType,
     val locale: String,
     val bookNames: Map<String, String>,
     val bookGroupTitles: Map<String, String>,

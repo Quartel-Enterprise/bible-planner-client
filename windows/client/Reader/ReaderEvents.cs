@@ -25,6 +25,10 @@ public static class ReaderEvents
     public static readonly object ReachEnd = new { type = "reachEnd" };
     public static readonly object FinishFocus = new { type = "finishFocus" };
     public static readonly object DismissCompletion = new { type = "dismissCompletion" };
+    public static readonly object DismissRuler = new { type = "dismissRuler" };
+
+    /// <summary>One line less or more of the reading ruler.</summary>
+    public static object StepRuler(int delta) => new { type = "stepRuler", delta };
 
     public static object ToggleRead(string bookId, int chapterNumber) =>
         new { type = "toggleRead", bookId, chapterNumber };
@@ -74,4 +78,6 @@ public static class AppearanceEvents
     public static object SetVerticalReading(bool isEnabled) => new { type = "setVerticalReading", isEnabled };
 
     public static object SetNoteIcon(bool isEnabled) => new { type = "setNoteIcon", isEnabled };
+
+    public static object SetRuler(bool isEnabled) => new { type = "setRuler", isEnabled };
 }

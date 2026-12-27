@@ -72,11 +72,16 @@ public enum NoteIcon
 
 public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes);
 
+/// <param name="Ruler">Null while the reading ruler is off.</param>
 public sealed record ReaderSettingsState(
     double FontSize,
     ReaderFont Font,
     bool IsVerticalReadingEnabled,
-    bool IsNoteIconEnabled);
+    bool IsNoteIconEnabled,
+    RulerState? Ruler);
+
+/// <summary>How many lines the band lights, and whether it can take one less or one more.</summary>
+public sealed record RulerState(int Lines, bool CanShrink, bool CanGrow);
 
 public sealed record VerseFocusState(string BookId, int ChapterNumber, IReadOnlyList<int> VerseNumbers);
 

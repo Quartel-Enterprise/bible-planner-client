@@ -18,8 +18,8 @@ internal class AppearanceStateTest {
                 settings = ReaderSettingsModel(
                     fontSizeSp = 17.5f,
                     font = ReaderFont.LORA,
-                    isRulerEnabled = false,
-                    rulerLines = 1,
+                    isRulerEnabled = true,
+                    rulerLines = 4,
                     isFocusedVerseEnabled = false,
                     isVerticalReadingEnabled = true,
                     isNoteIconEnabled = true,

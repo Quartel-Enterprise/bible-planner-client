@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
@@ -377,10 +378,11 @@ internal fun createScreenFactories(
                 json = json,
             )
         },
-        "photoSource" to {
+        "photoSource" to { route ->
             createPhotoSourceScreen(
                 koin = koin,
                 json = json,
+                route = routeRegistry.requireRouteOf<NavRoute>(route),
             )
         },
         "cropPhoto" to { route ->

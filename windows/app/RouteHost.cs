@@ -524,17 +524,20 @@ public sealed class RouteHost(
                 }, _ => { }, Fail);
                 break;
             case RouteKind.Theme:
+                var contrast = new ContrastOptions(strings, Send);
                 var theme = new ChoiceDialog<AppTheme>(
                     strings,
                     strings.Get("theme_selection_title"),
                     strings.Get("theme_selection_sync_description"),
                     option => strings.Get($"theme_selection_{option.ToString().ToLowerInvariant()}"),
                     PreferenceEvents.SelectTheme,
-                    Send);
+                    Send,
+                    more: contrast.View);
                 screen = bridge.OpenAsync<ThemeState>("theme", route.Id, state =>
                 {
                     var selected = state.Themes.ToList().FindIndex(option => option == state.Theme);
                     theme.Update(state.Themes, selected, state.IsSyncOn);
+                    contrast.Update(state.Contrast);
                     if (selected >= 0) Show(theme);
                 }, _ => { }, Fail);
                 break;
@@ -661,8 +664,8 @@ public sealed class RouteHost(
                     _ => { },
                     Fail);
                 break;
-            case RouteKind.PhotoSource:
-                var photo = new PhotoSourceDialog(strings, window, Send);
+            case RouteKind.PhotoSource or RouteKind.ExpandedPhoto:
+                var photo = new PhotoSourceDialog(strings, window, route.Kind == RouteKind.ExpandedPhoto, Send);
                 screen = bridge.OpenAsync<PhotoSourceState>("photoSource", route.Id, state =>
                 {
                     photo.Update(state);

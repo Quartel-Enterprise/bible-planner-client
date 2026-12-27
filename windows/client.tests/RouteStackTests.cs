@@ -81,6 +81,7 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.EditProfile, true)]
     [InlineData(RouteKind.EditName, true)]
     [InlineData(RouteKind.PhotoSource, true)]
+    [InlineData(RouteKind.ExpandedPhoto, true)]
     public void Tells_the_pages_from_the_dialogs(RouteKind kind, bool isDialog)
     {
         var route = new RouteState(9, kind);

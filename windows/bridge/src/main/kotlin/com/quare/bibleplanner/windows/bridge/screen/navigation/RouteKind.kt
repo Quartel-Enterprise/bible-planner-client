@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
+import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
@@ -98,6 +99,7 @@ internal enum class RouteKind {
     Series,
     ProEpisode,
     EpisodePlayer,
+    ExpandedPhoto,
 }
 
 // Why: what the others offer is left out of this app, which has no way to subscribe yet.
@@ -204,6 +206,8 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is EpisodeSeriesNavRoute -> RouteKind.Series
 
     is EpisodePlayerNavRoute -> RouteKind.EpisodePlayer
+
+    is ExpandedPhotoNavRoute -> RouteKind.ExpandedPhoto
 
     // Why: the paywall isn't here yet, and an episode that didn't play has to say why.
     is PaywallNavRoute -> RouteKind.ProEpisode.takeIf { source == PaywallEntrySource.EPISODES }

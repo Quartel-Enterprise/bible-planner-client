@@ -10,6 +10,8 @@ internal class PhotoSourceStateTest {
     fun `GIVEN a photo that can be replaced and removed WHEN encoding it THEN writes the names the app reads`() {
         // Given
         val state = PhotoSourceState(
+            name = "Ana",
+            photoUrl = "https://example.com/ana.jpg",
             canUseProvider = true,
             canRemove = true,
         )

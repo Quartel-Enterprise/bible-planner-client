@@ -86,6 +86,7 @@ public static class ProfileEvents
     public static readonly object Login = new { type = "login" };
     public static readonly object Logout = new { type = "logout" };
     public static readonly object OpenAccount = new { type = "openAccount" };
+    public static readonly object OpenPhoto = new { type = "openPhoto" };
     public static readonly object Edit = new { type = "edit" };
 
     public static object Open(ProfileItem item) => new { type = "open", item };

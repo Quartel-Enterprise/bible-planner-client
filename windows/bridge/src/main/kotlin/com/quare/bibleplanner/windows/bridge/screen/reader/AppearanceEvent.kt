@@ -31,6 +31,12 @@ internal sealed interface AppearanceEvent {
     ) : AppearanceEvent
 
     @Serializable
+    @SerialName("setRuler")
+    data class SetRuler(
+        val isEnabled: Boolean,
+    ) : AppearanceEvent
+
+    @Serializable
     @SerialName("dismiss")
     data object Dismiss : AppearanceEvent
 

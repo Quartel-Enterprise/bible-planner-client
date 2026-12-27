@@ -86,6 +86,8 @@ internal class ReaderEventTest {
                     source = ChapterStudyEntrySource.CHAPTER_END,
                 ),
                 ReaderEvent.DismissCompletion,
+                ReaderEvent.StepRuler(delta = -1),
+                ReaderEvent.DismissRuler,
             ),
             events,
         )
