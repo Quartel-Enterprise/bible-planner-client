@@ -144,6 +144,9 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/study_suggestion/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>study_suggestion/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/episodes/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>episodes/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/paywall_teaser/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>paywall_teaser/%(Folder)</LogicalName>
     </EmbeddedResource>

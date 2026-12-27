@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
@@ -162,6 +163,8 @@ internal class RouteKindTest {
             ConnectWatchNavRoute,
             MobileAppNavRoute,
             ReadingReminderNavRoute,
+            EpisodeSeriesNavRoute(bookId = "GEN"),
+            PaywallNavRoute(PaywallEntrySource.EPISODES),
         )
 
         // When
@@ -213,18 +216,20 @@ internal class RouteKindTest {
                 RouteKind.Watch,
                 RouteKind.MobileApp,
                 RouteKind.ReadingReminder,
+                RouteKind.Series,
+                RouteKind.ProEpisode,
             ),
             kinds,
         )
     }
 
     @Test
-    fun `GIVEN the donation and the paywall WHEN getting their kind THEN there is none`() {
+    fun `GIVEN the donation and the paywalls of no episode WHEN getting their kind THEN there is none`() {
         // Given
-        val routes = listOf(
-            DonationNavRoute,
-            PaywallNavRoute(PaywallEntrySource.DAY_STUDY),
-        )
+        val paywalls = PaywallEntrySource.entries
+            .filter { source -> source != PaywallEntrySource.EPISODES }
+            .map(::PaywallNavRoute)
+        val routes = paywalls + DonationNavRoute
 
         // When
         val kinds = routes.mapNotNull { route -> route.toRouteKindOrNull() }

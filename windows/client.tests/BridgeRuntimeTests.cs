@@ -1,0 +1,40 @@
+using BiblePlanner.Client.Bridge;
+using Xunit;
+
+namespace BiblePlanner.Client.Tests;
+
+public sealed class BridgeRuntimeTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("bible-planner-tests").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void Gives_an_installed_app_no_debug_token()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "bridge"));
+        var java = Directory.CreateDirectory(Path.Combine(_folder, "runtime", "bin")).FullName;
+        File.WriteAllText(Path.Combine(java, "java.exe"), "");
+
+        Assert.Equal(
+            new BridgeRuntime(Path.Combine(java, "java.exe"), Path.Combine(_folder, "bridge")),
+            BridgeRuntime.Find(_folder));
+    }
+
+    [Fact]
+    public void Gives_a_development_build_the_token_beside_its_jars()
+    {
+        var build = Path.Combine(_folder, "windows", "bridge", "build");
+        Directory.CreateDirectory(Path.Combine(build, "bridge-runtime"));
+        var app = Directory.CreateDirectory(Path.Combine(_folder, "windows", "app", "bin")).FullName;
+
+        var runtime = BridgeRuntime.Find(app);
+
+        Assert.Equal(Path.Combine(build, "bridge-runtime"), runtime.JarFolder);
+        Assert.Equal(Path.Combine(build, "app-check-debug.properties"), runtime.AppCheckDebugFile);
+    }
+
+    [Fact]
+    public void Says_the_bridge_is_not_built() =>
+        Assert.Throws<FileNotFoundException>(() => BridgeRuntime.Find(_folder));
+}

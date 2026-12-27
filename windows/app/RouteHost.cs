@@ -7,6 +7,7 @@ using BiblePlanner.App.Completion;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
+using BiblePlanner.App.Episodes;
 using BiblePlanner.App.Help;
 using BiblePlanner.App.Legal;
 using BiblePlanner.App.Listening;
@@ -28,6 +29,7 @@ using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.EditProfile;
+using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Legal;
 using BiblePlanner.Client.Listening;
@@ -226,7 +228,16 @@ public sealed class RouteHost(
         switch (route.Kind)
         {
             case RouteKind.BookDetails:
-                var book = new BookPage(Send, dialogs, texts);
+                Task<BridgeScreen>? bookSeries = null;
+                var book = new BookPage(Send, seriesEvent => SendAsync(bookSeries, seriesEvent), dialogs, texts);
+                // Without it the book has no series, and is still a book.
+                extra = bookSeries = bridge.OpenAsync<BookSeriesState>(
+                    "bookSeries",
+                    route.Id,
+                    book.SeriesModel.Update,
+                    // In the app's language now, which may have changed since the page opened.
+                    action => showNotice(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!.TextOf((_texts ?? texts).Strings)),
+                    message => AppLog.Write($"The book's series didn't open: {message}"));
                 screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
                 view = book;
                 break;
@@ -320,6 +331,16 @@ public sealed class RouteHost(
                     action => chat.Handle(action.Deserialize<ChatAction>(BridgeJson.Options)!),
                     Fail);
                 view = chat;
+                break;
+            case RouteKind.Series:
+                var series = new SeriesPage(Send, dialogs, showNotice, texts);
+                screen = bridge.OpenAsync<SeriesState>(
+                    "series",
+                    route.Id,
+                    series.Model.Update,
+                    action => series.Handle(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!),
+                    Fail);
+                view = series;
                 break;
             case RouteKind.ReleaseNotes:
                 var notes = new ReleaseNotesPage(Send, texts);
@@ -725,6 +746,26 @@ public sealed class RouteHost(
                     strings.Get(limit.TextNames.Dismiss),
                     () => Send(DialogEvents.Confirm),
                     () => Send(DialogEvents.Cancel))), _ => { }, Fail);
+                break;
+            case RouteKind.ProEpisode:
+                // No way to subscribe until the paywall is here. It has nothing to answer, so it goes by its id.
+                Task LeaveProEpisode()
+                {
+                    CloseRequested?.Invoke(route.Id);
+                    return Task.CompletedTask;
+                }
+                var proEpisode = new QuestionDialog(
+                    strings.Get("windows_pro_episode_title"),
+                    strings.Get("windows_pro_episode_message"),
+                    confirm: null,
+                    strings.Get("read_phrase_hint_dismiss"),
+                    LeaveProEpisode,
+                    LeaveProEpisode);
+                screen = bridge.OpenAsync<ProEpisodeState>("proEpisode", route.Id, state =>
+                {
+                    if (state.IsPro) LeaveProEpisode();
+                    else Show(proEpisode);
+                }, _ => { }, Fail);
                 break;
             case RouteKind.AddNotesFreeWarning:
                 // No "See Plans" until the paywall is here: it would only close the dialog.

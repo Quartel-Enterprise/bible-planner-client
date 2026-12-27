@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Episodes.EpisodeRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:local="using:BiblePlanner.App.Episodes"
+    IsTabStop="False">
+    <Border Padding="4" Style="{StaticResource CardStyle}">
+        <Grid ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Grid.ColumnSpan="3"
+                Margin="-4"
+                Background="{ThemeResource FlashRowBrush}"
+                CornerRadius="8"
+                Visibility="{x:Bind app:Visible.When(Episode.IsActive), Mode=OneWay}" />
+            <Button
+                Padding="8"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind Episode.OpenName, Mode=OneWay}"
+                Click="OnOpenClick"
+                Style="{StaticResource RowButtonStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel
+                        Width="112"
+                        VerticalAlignment="Center"
+                        Spacing="4">
+                        <local:EpisodePicture Height="63" Address="{x:Bind Episode.ImageUrl, Mode=OneWay}" />
+                        <ProgressBar AutomationProperties.AccessibilityView="Raw" Value="{x:Bind Episode.Progress, Mode=OneWay}" />
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Episode.Place, Mode=OneWay}" />
+                        <TextBlock
+                            MaxLines="2"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Episode.Title, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Episode.Details, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ProgressRing
+                        Grid.Column="2"
+                        Width="16"
+                        Height="16"
+                        AutomationProperties.AccessibilityView="Raw"
+                        IsActive="{x:Bind Episode.IsLoading, Mode=OneWay}" />
+                    <FontIcon
+                        Grid.Column="2"
+                        FontSize="16"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="{x:Bind local:EpisodeItem.StateGlyph(Episode.IsPlaying, Episode.IsLocked), Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.WhenNot(Episode.IsLoading), Mode=OneWay}" />
+                </Grid>
+            </Button>
+            <Button
+                x:Name="DownloadButton"
+                Grid.Column="1"
+                Width="44"
+                Height="44"
+                Padding="0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{x:Bind Episode.DownloadName, Mode=OneWay}"
+                Click="OnDownloadClick"
+                Style="{StaticResource RowButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Episode.DownloadName, Mode=OneWay}"
+                Visibility="{x:Bind local:EpisodeRow.Both(HasActions, Episode.CanDownload), Mode=OneWay}">
+                <Grid>
+                    <ProgressRing
+                        Width="28"
+                        Height="28"
+                        AutomationProperties.AccessibilityView="Raw"
+                        IsActive="{x:Bind Episode.IsDownloading, Mode=OneWay}"
+                        IsIndeterminate="False"
+                        Value="{x:Bind Episode.DownloadProgress, Mode=OneWay}" />
+                    <FontIcon FontSize="14" Glyph="{x:Bind local:EpisodeItem.DownloadGlyph(Episode.IsDownloading, Episode.IsDownloaded), Mode=OneWay}" />
+                </Grid>
+            </Button>
+            <Button
+                Grid.Column="2"
+                Width="44"
+                Height="44"
+                Padding="0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{x:Bind Episode.FinishedName, Mode=OneWay}"
+                Click="OnFinishedClick"
+                Style="{StaticResource RowButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Episode.FinishedName, Mode=OneWay}"
+                Visibility="{x:Bind app:Visible.When(HasActions), Mode=OneWay}">
+                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Episode.IsFinished), Mode=OneWay}" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

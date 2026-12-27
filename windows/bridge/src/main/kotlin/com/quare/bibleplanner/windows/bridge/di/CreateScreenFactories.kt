@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -74,6 +75,38 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<BookDetailsNavRoute>(route),
+            )
+        },
+        "episodes" to {
+            createEpisodesScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "series" to { route ->
+            createSeriesScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<EpisodeSeriesNavRoute>(route),
+            )
+        },
+        "bookSeries" to { route ->
+            createBookSeriesScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<BookDetailsNavRoute>(route),
+            )
+        },
+        "episodeBar" to {
+            createEpisodeBarScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "proEpisode" to {
+            createProEpisodeScreen(
+                koin = koin,
+                json = json,
             )
         },
         "day" to { route ->

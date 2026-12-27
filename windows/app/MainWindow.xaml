@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:books="using:BiblePlanner.App.Books"
+    xmlns:episodes="using:BiblePlanner.App.Episodes"
     xmlns:listening="using:BiblePlanner.App.Listening"
     xmlns:plan="using:BiblePlanner.App.ReadingPlan"
     xmlns:profile="using:BiblePlanner.App.Profile"
@@ -51,6 +52,11 @@
                         <FontIcon Glyph="&#xE82D;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="EpisodesItem">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7F6;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem x:Name="ProfileItem">
@@ -68,6 +74,10 @@
                 <!-- They stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
                 <books:BooksPage x:Name="BooksPage" Visibility="Collapsed" />
+                <episodes:EpisodesPage
+                    x:Name="EpisodesPage"
+                    Notified="ShowNotice"
+                    Visibility="Collapsed" />
                 <profile:ProfilePage
                     x:Name="ProfilePage"
                     Notified="ShowNotice"
@@ -78,7 +88,9 @@
                     x:Name="BackgroundStudies"
                     Grid.Row="1"
                     HorizontalAlignment="Right" />
+                <!-- Only one of the two has something to play. -->
                 <listening:MiniPlayerBar x:Name="MiniPlayer" Grid.Row="2" />
+                <episodes:EpisodeBar x:Name="EpisodeBar" Grid.Row="2" />
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"

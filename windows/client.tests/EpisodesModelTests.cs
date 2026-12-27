@@ -1,0 +1,190 @@
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Episodes;
+using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Search;
+using Xunit;
+
+namespace BiblePlanner.Client.Tests;
+
+public sealed class EpisodesModelTests
+{
+    private static readonly SeriesCardState Genesis = new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false);
+    private static readonly SeriesCardState Obadiah = new("OBA", "Obadiah", null, 0, 0, 0, false, true);
+    private static readonly EpisodeState Creation =
+        new(1, "The creation", null, 1, 2, 12, 40, false, true, EpisodePlayback.PLAYING, EpisodeDownload.None, 0);
+    private static readonly LoadedEpisodesState Series = new(
+        SearchQuery: "",
+        SearchCorrection: null,
+        ReferenceNotice: null,
+        ContinueListening: null,
+        Episodes: [],
+        Groups: [new("pentateuch", [Genesis]), new("minor_prophets", [Obadiah])],
+        SortedSeries: [],
+        Filters: [],
+        SortOrder: null,
+        HasFailedSeries: false);
+
+    private readonly Recorder _recorder = new();
+    private readonly EpisodesModel _model;
+
+    public EpisodesModelTests()
+    {
+        _model = new EpisodesModel(_recorder.SendAsync);
+        _model.UpdateTexts(new AppTexts(
+            new AppStrings("en"),
+            new Dictionary<string, string>(),
+            new Dictionary<string, string> { ["pentateuch"] = "Pentateuch", ["minor_prophets"] = "Minor Prophets" },
+            new Dictionary<string, string>()));
+    }
+
+    [Fact]
+    public void Shows_only_that_it_loads_until_the_series_come()
+    {
+        _model.Update(new EpisodesState(EpisodesContent.Loading, null));
+
+        Assert.Equal((true, false, ""), (_model.IsLoading, _model.IsLoaded, _model.Failure));
+    }
+
+    [Theory]
+    [InlineData(EpisodesContent.Failed, "Couldn't load the episodes. Check your connection.")]
+    [InlineData(EpisodesContent.Refused, "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.")]
+    public async Task Says_why_there_is_no_series_and_tries_again(EpisodesContent content, string failure)
+    {
+        _model.Update(new EpisodesState(content, null));
+        await _model.RetryAsync();
+
+        Assert.Equal((false, false, failure), (_model.IsLoading, _model.IsLoaded, _model.Failure));
+        Assert.Equal(["""{"type":"retry"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public void Shows_the_series_under_their_group()
+    {
+        Show(Series);
+
+        Assert.Equal(["Pentateuch", "Minor Prophets"], _model.Sections.Select(section => section.Title));
+        var genesis = Assert.Single(_model.Sections[0].Series);
+        Assert.Equal(("Genesis, 1 / 4 completed · 25%", 25, false), (genesis.OpenName, genesis.Progress, genesis.IsComingSoon));
+        Assert.Equal((false, false), (_model.IsEmpty, _model.CanContinue));
+    }
+
+    [Fact]
+    public async Task Opens_a_series_but_not_one_still_to_come()
+    {
+        Show(Series);
+
+        await _model.OpenSeriesAsync(_model.Sections[0].Series[0]);
+        await _model.OpenSeriesAsync(_model.Sections[1].Series[0]);
+
+        Assert.Equal("Coming soon", _model.Sections[1].Series[0].Details);
+        Assert.Equal(["""{"type":"openSeries","bookId":"GEN"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public void Shows_the_series_by_name_without_groups()
+    {
+        Show(Series with { Groups = [], SortedSeries = [Obadiah, Genesis], SortOrder = NameSortOrder.AlphabeticalDescending });
+
+        var section = Assert.Single(_model.Sections);
+        Assert.Equal("", section.Title);
+        Assert.Equal(["Obadiah", "Genesis"], section.Series.Select(series => series.Name));
+        Assert.Equal(NameSortOrder.AlphabeticalDescending, _model.SortOrder);
+    }
+
+    [Theory]
+    [InlineData(ContinueEpisodeKind.CONTINUE, "Continue · Ep. 2")]
+    [InlineData(ContinueEpisodeKind.START, "Start · Ep. 2")]
+    [InlineData(ContinueEpisodeKind.LISTEN_AGAIN, "Listen again")]
+    public async Task Offers_the_episode_to_go_on_with(ContinueEpisodeKind kind, string text)
+    {
+        Show(Series with { ContinueListening = new("Genesis", 2, "The fall", null, 40, kind, true) });
+        await _model.ContinueAsync();
+
+        Assert.True(_model.CanContinue);
+        Assert.Equal(("The fall", "Genesis · Ep. 2", text), (_model.ContinueTitle, _model.ContinuePlace, _model.ContinueText));
+        Assert.Equal((40, true), (_model.ContinueProgress, _model.IsContinueLocked));
+        Assert.Equal(["""{"type":"continue"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public async Task Shows_the_episodes_a_searched_passage_is_in()
+    {
+        Show(Series with { Groups = [], Episodes = [new("GEN", "Genesis", Creation)] });
+        var episode = Assert.Single(_model.Episodes);
+        await _model.OpenEpisodeAsync(episode);
+
+        Assert.Equal((true, false), (_model.HasEpisodes, _model.IsEmpty));
+        Assert.Equal("Genesis · Ep. 1, The creation, Chapters 1–2 · 12 min · Pro episode · Playing", episode.OpenName);
+        Assert.Equal(["""{"type":"openEpisode","bookId":"GEN","episodeNumber":1}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public async Task Says_what_the_search_was_read_as()
+    {
+        var job = new SearchSuggestionState("JOB", "Job");
+        Show(Series with { SearchQuery = "genese", SearchCorrection = new("Genesis", "genese", [job]) });
+        await _model.SelectSuggestionAsync(job);
+
+        Assert.Contains("Genesis", _model.Correction);
+        Assert.Equal([job], _model.Suggestions);
+        Assert.Equal(["""{"type":"selectSuggestion","bookId":"JOB"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public void Says_the_searched_chapter_does_not_exist_instead_of_finding_nothing()
+    {
+        Show(Series with { Groups = [], ReferenceNotice = new("Genesis", 99, null, 50) });
+
+        Assert.Contains("50", _model.Notice);
+        Assert.False(_model.IsEmpty);
+    }
+
+    [Fact]
+    public void Says_nothing_was_found()
+    {
+        Show(Series with { Groups = [], Filters = [EpisodeFilter.Downloaded] });
+
+        Assert.True(_model.IsEmpty);
+        Assert.Equal([EpisodeFilter.Downloaded], _model.Filters);
+    }
+
+    [Fact]
+    public async Task Keeps_what_is_typed_over_an_older_answer()
+    {
+        Show(Series);
+        await _model.SearchAsync("ge");
+        await _model.SearchAsync("gen");
+        Show(Series with { SearchQuery = "ge" });
+
+        Assert.Equal("gen", _model.Search);
+        Assert.Equal(["""{"type":"search","query":"ge"}""", """{"type":"search","query":"gen"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public async Task Forgets_the_search_of_a_process_that_is_gone()
+    {
+        await _model.SearchAsync("gen");
+        _model.Reset();
+
+        Assert.Equal("", _model.Search);
+    }
+
+    [Fact]
+    public void Tells_that_some_series_did_not_load()
+    {
+        Show(Series with { HasFailedSeries = true });
+
+        Assert.True(_model.HasFailedSeries);
+        Assert.Equal("", _model.Failure);
+    }
+
+    [Theory]
+    [InlineData(EpisodeNotice.PlaybackFailed, false, "Couldn't play this episode.")]
+    [InlineData(EpisodeNotice.DownloadFailed, false, "Couldn't download the episode. Try again.")]
+    [InlineData(EpisodeNotice.DownloadFailed, true, "There isn't enough space to download the episode.")]
+    public void Says_what_went_wrong_with_an_episode(string type, bool isStorageFull, string expected) =>
+        Assert.Equal(expected, new EpisodeNotice(type, isStorageFull).TextOf(new AppStrings("en")));
+
+    private void Show(LoadedEpisodesState state) => _model.Update(new EpisodesState(EpisodesContent.Loaded, state));
+}

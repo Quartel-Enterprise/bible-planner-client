@@ -1,5 +1,7 @@
 import com.bibleplanner.buildlogic.configureCoverage
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.loadAppCheckDebugToken
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -27,7 +29,10 @@ dependencies {
     implementation(projects.core.dayStudy)
     implementation(projects.core.image)
     implementation(projects.core.legal)
+    implementation(projects.core.proStatus)
     implementation(projects.core.profile)
+    implementation(projects.core.provider.appCheck)
+    implementation(projects.core.utils)
     implementation(projects.core.user)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
     implementation(projects.feature.accountDetails)
@@ -48,6 +53,7 @@ dependencies {
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.filekit.core)
     implementation(libs.koin.core)
+    implementation(libs.ktor.client.core)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.room.runtime)
     implementation(libs.kermit)
@@ -60,6 +66,7 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
 }
 
 // Why: the JSON both sides of the bridge are tested against, the C# app's tests included. As a relative input, the build
@@ -83,10 +90,51 @@ tasks.test {
 }
 
 /*
+ * Why: App Check lets a development build through by the debug token of local.properties (docs/getting-started.md). It is
+ * beside the runtime and not in it, which is all an installer takes, so no app that ships ever has the token.
+ */
+abstract class AppCheckDebugTask : DefaultTask() {
+    @get:Internal
+    abstract val values: MapProperty<String, String>
+
+    @get:Internal
+    abstract val file: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val target = file.get().asFile
+        val written = values.get()
+        val isWhole = written.values.none(String::isBlank)
+        if (isWhole) {
+            target.writer().use { writer -> Properties().apply { putAll(written) }.store(writer, null) }
+        } else {
+            target.delete()
+        }
+    }
+}
+
+val appCheckDebug = tasks.register<AppCheckDebugTask>("appCheckDebug") {
+    group = "distribution"
+    description = "Writes what a development build proves itself to App Check with, out of the runtime that ships."
+    val local = Properties().apply {
+        providers
+            .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+            .asText
+            .orNull
+            ?.let { text -> load(text.reader()) }
+    }
+    values.put("appId", local.getProperty("APP_CHECK_WINDOWS_APP_ID").orEmpty())
+    values.put("apiKey", local.getProperty("APP_CHECK_WINDOWS_API_KEY").orEmpty())
+    values.put("debugToken", loadAppCheckDebugToken())
+    file.set(layout.buildDirectory.file("app-check-debug.properties"))
+}
+
+/*
  * Why: the modules keep unique jar names here, since :core:chapter_study and :feature:chapter_study both build
  * chapter_study-jvm.jar, and only jars (never class folders) can be in the class data archive that halves the start.
  */
 tasks.register<Sync>("bridgeRuntime") {
+    finalizedBy(appCheckDebug)
     group = "distribution"
     description = "Collects the jars the Windows app starts the bridge with into build/bridge-runtime."
     val jars = files(tasks.jar, configurations.runtimeClasspath)

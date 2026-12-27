@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
     xmlns:books="using:BiblePlanner.Client.Books"
+    xmlns:episodes="using:BiblePlanner.App.Episodes"
     xmlns:local="using:BiblePlanner.App.Books">
     <UserControl.Resources>
         <DataTemplate x:Key="ChapterTemplate" x:DataType="books:ChapterModel">
@@ -113,6 +114,8 @@
                                 Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
+
+                    <episodes:BookSeriesCard x:Name="Series" />
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">

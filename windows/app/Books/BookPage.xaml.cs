@@ -1,6 +1,7 @@
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Episodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -14,11 +15,12 @@ public sealed partial class BookPage : UserControl, IRoutePage
     private AppTexts _texts;
     private QuestionDialog? _question;
 
-    public BookPage(Func<object, Task> send, DialogQueue dialogs, AppTexts texts)
+    public BookPage(Func<object, Task> send, Func<object, Task> sendToSeries, DialogQueue dialogs, AppTexts texts)
     {
         (_dialogs, _texts) = (dialogs, texts);
         Model = new BookPageModel(send);
         InitializeComponent();
+        Series.Connect(sendToSeries);
         ApplyTexts(texts);
         Model.UnmarkQuestionChanged += ShowQuestion;
         Model.PropertyChanged += (_, change) =>
@@ -28,6 +30,8 @@ public sealed partial class BookPage : UserControl, IRoutePage
     }
 
     public BookPageModel Model { get; }
+
+    public BookSeriesModel SeriesModel => Series.Model;
 
     public void ApplyTexts(AppTexts texts)
     {
@@ -39,6 +43,7 @@ public sealed partial class BookPage : UserControl, IRoutePage
         AutomationProperties.SetName(BookProgress, ProgressTitle.Text);
         SynopsisTitle.Text = strings.Get("book_details_synopsis");
         ChaptersTitle.Text = strings.Get("book_details_chapters");
+        Series.Model.UpdateTexts(texts);
         Model.UpdateTexts(texts);
     }
 
