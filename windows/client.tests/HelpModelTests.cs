@@ -69,6 +69,32 @@ public sealed class HelpModelTests
     }
 
     [Fact]
+    public async Task Keeps_the_tab_picked_until_its_versions_come()
+    {
+        _notes.Update(Notes);
+
+        await _notes.SelectTabAsync(0);
+        await _notes.SelectTabAsync(2);
+        _notes.Update(Notes with { Tab = ReleaseNotesTab.PAST_VERSIONS });
+        Assert.Equal(2, _notes.TabIndex);
+
+        _notes.Update(Notes with { Tab = ReleaseNotesTab.UPCOMING });
+        _notes.Update(Notes);
+        Assert.Equal(1, _notes.TabIndex);
+    }
+
+    [Fact]
+    public async Task Leaves_a_tab_that_went_away()
+    {
+        _notes.Update(Notes);
+        await _notes.SelectTabAsync(2);
+
+        _notes.Update(Notes with { Tabs = [ReleaseNotesTab.PAST_VERSIONS, ReleaseNotesTab.LATEST] });
+
+        Assert.Equal(1, _notes.TabIndex);
+    }
+
+    [Fact]
     public async Task Sends_what_is_opened_from_the_versions()
     {
         _notes.Update(Notes);
@@ -145,7 +171,8 @@ public sealed class HelpModelTests
 
     [Theory]
     [InlineData("k7m 2qd", "", "K7M2QD")]
-    [InlineData("K7M2QDX", "K7M2QD", "K7M2QD")]
+    // The two of WatchCodeTest, the shared rule's own.
+    [InlineData("K7M2QDA", "K7M2QD", "K7M2QD")]
     [InlineData("K7M2QDabc 123", "K7M2QD", "ABC123")]
     [InlineData("K7M2Q", "K7M2QD", "K7M2Q")]
     [InlineData("ß-7é", "", "7")]

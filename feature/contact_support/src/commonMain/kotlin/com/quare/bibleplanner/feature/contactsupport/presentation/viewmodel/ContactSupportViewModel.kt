@@ -8,7 +8,6 @@ import com.quare.bibleplanner.core.presentation.observe
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportMailtoFactory
@@ -21,8 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import software.quare.loadable.Loadable
-import software.quare.loadable.loadedOrNull
 
 class ContactSupportViewModel internal constructor(
     private val mailtoFactory: ContactSupportMailtoFactory,
@@ -67,7 +64,7 @@ class ContactSupportViewModel internal constructor(
             name = AnalyticsEventNames.CONTACT_SUPPORT_EMAIL_OPENED,
             params = buildMap {
                 state.accountStatusModel.toIsLoggedIn()?.let { put(AnalyticsParams.IS_LOGGED_IN, it) }
-                state.subscriptionStatus.toIsPro()?.let { put(AnalyticsParams.IS_PRO, it) }
+                state.isPro?.let { put(AnalyticsParams.IS_PRO, it) }
             },
         )
         viewModelScope.launch {
@@ -81,9 +78,6 @@ class ContactSupportViewModel internal constructor(
         SupportAccountStatusModel.LoggedOut -> false
         SupportAccountStatusModel.Loading, SupportAccountStatusModel.Error -> null
     }
-
-    private fun Loadable<SubscriptionStatus?>.toIsPro(): Boolean? =
-        loadedOrNull()?.let { loaded -> loaded.value is SubscriptionStatus.Pro }
 
     private fun emitAction(action: ContactSupportUiAction) {
         viewModelScope.launch {

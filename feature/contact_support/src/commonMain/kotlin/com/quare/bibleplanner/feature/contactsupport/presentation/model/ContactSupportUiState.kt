@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
 import software.quare.loadable.Loadable
+import software.quare.loadable.loadedOrNull
 
 data class ContactSupportUiState(
     val accountStatusModel: SupportAccountStatusModel,
@@ -12,4 +13,8 @@ data class ContactSupportUiState(
     val selectedLanguage: Loadable<Language>,
     val appVersion: String,
     val platform: Platform,
-)
+) {
+    // Why: null while the subscription loads.
+    val isPro: Boolean?
+        get() = subscriptionStatus.loadedOrNull()?.let { loaded -> loaded.value is SubscriptionStatus.Pro }
+}

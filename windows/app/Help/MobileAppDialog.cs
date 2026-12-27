@@ -1,5 +1,4 @@
 using BiblePlanner.App.Dialogs;
-using BiblePlanner.App.Profile;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 using Microsoft.UI;
@@ -67,7 +66,7 @@ public sealed partial class MobileAppDialog : RouteDialog
 
     public async void Update(MobileAppState state)
     {
-        if (state.QrCode is not { } code || await PhotoLoader.DecodeAsync(code) is not { } image) return;
+        if (state.QrCode is not { } code || await ImageDecoder.DecodeAsync(code) is not { } image) return;
         _code.Source = image;
         _scan.Visibility = Visibility.Visible;
     }

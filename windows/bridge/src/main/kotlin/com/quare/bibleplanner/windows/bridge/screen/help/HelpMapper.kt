@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.windows.bridge.screen.help
 
-import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiAction
@@ -13,7 +12,6 @@ import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactS
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import com.quare.bibleplanner.feature.mobileapp.presentation.model.MobileAppUiAction
 import com.quare.bibleplanner.feature.mobileapp.presentation.model.MobileAppUiEvent
-import software.quare.loadable.loadedOrNull
 import software.quare.loadable.valueOrNull
 import kotlin.io.encoding.Base64
 
@@ -23,7 +21,7 @@ internal class HelpMapper {
         appVersion = state.appVersion,
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),
         accountEmail = (state.accountStatusModel as? SupportAccountStatusModel.LoggedIn)?.user?.email,
-        isPro = state.subscriptionStatus.loadedOrNull()?.let { loaded -> loaded.value is SubscriptionStatus.Pro },
+        isPro = state.isPro,
     )
 
     fun mapSupportEvent(event: SupportEvent): ContactSupportUiEvent = when (event) {

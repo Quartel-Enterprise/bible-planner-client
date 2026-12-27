@@ -12,7 +12,7 @@ fun String.toWatchCode(): String =
 
 /*
  * Why: the caret stays after the code, so one pasted over a full code arrives after it, and cutting the text at six
- * characters would keep the old code.
+ * characters would keep the old code. The Windows app's field has this rule too (WatchCode.cs), with the same tests.
  */
 fun String.toWatchCode(previousCode: String): String {
     val added = removePrefix(previousCode).toWatchCode()

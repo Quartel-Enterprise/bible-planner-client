@@ -1,6 +1,9 @@
 namespace BiblePlanner.Client.Help;
 
-/// <summary>Reads the code a watch shows from what is typed or pasted, as the shared code does.</summary>
+/// <summary>
+/// Reads the code a watch shows from what is typed or pasted. The shared code's rule (WatchCode.kt), with the same tests:
+/// the field shows the code before the bridge could answer with it.
+/// </summary>
 public static class WatchCode
 {
     private const int Length = 6;

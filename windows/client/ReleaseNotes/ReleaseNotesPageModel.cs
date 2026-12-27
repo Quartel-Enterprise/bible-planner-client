@@ -17,6 +17,8 @@ public sealed class ReleaseNotesPageModel(Func<object, Task> send) : Observable
     private string _error = "";
     private IReadOnlyList<string> _tabs = [];
     private int _tabIndex = -1;
+    // The one picked, until a state has it: one sent before would pick the previous tab again for a moment.
+    private ReleaseNotesTab? _asked;
     private IReadOnlyList<ReleaseModel> _releases = [];
 
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
@@ -40,9 +42,13 @@ public sealed class ReleaseNotesPageModel(Func<object, Task> send) : Observable
         Draw();
     }
 
-    public Task SelectTabAsync(int index) => index < 0 || index == TabIndex || _state is not { } state
-        ? Task.CompletedTask
-        : send(ReleaseNotesEvents.SelectTab(state.Tabs[index]));
+    public Task SelectTabAsync(int index)
+    {
+        if (index < 0 || index == TabIndex || _state is not { } state) return Task.CompletedTask;
+        _asked = state.Tabs[index];
+        TabIndex = index;
+        return send(ReleaseNotesEvents.SelectTab(state.Tabs[index]));
+    }
 
     public Task OpenAsync(ReleaseModel release) => send(ReleaseNotesEvents.OpenRelease(release.Version));
 
@@ -63,7 +69,9 @@ public sealed class ReleaseNotesPageModel(Func<object, Task> send) : Observable
             _ => "release_notes_tab_upcoming",
         }))];
         if (!tabs.SequenceEqual(Tabs)) Tabs = tabs;
-        TabIndex = state.Tab is { } selected ? state.Tabs.ToList().IndexOf(selected) : -1;
+        // One no longer there is never going to be the selected one.
+        if (_asked is { } asked && (asked == state.Tab || !state.Tabs.Contains(asked))) _asked = null;
+        TabIndex = (_asked ?? state.Tab) is { } selected ? state.Tabs.ToList().IndexOf(selected) : -1;
         Releases = [.. state.Releases.Select(release => new ReleaseModel(
             release.Version,
             release.Date is { } date ? RelativeTimeTexts.Of(date, texts) : "",
