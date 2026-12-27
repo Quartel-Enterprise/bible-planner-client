@@ -449,14 +449,14 @@ Things that bite:
 ## The README image
 
 The [README](../README.md) opens on one image, `docs/images/readme-hero-{dark,light}.webp`: the plan of the sample
-reading on Android, the iPhone, the Mac and the web, and its reading of the day on the Wear OS watch and the Apple Watch, each drawn by its
+reading on Android, the iPhone, the Mac, Windows and the web, and its reading of the day on the Wear OS watch and the Apple Watch, each drawn by its
 own native UI, side by side, in the theme of the reader's GitHub: two linked images, one with `#gh-light-mode-only` and
 one with `#gh-dark-mode-only`, so a click opens the image in the reader's theme, as in Blitz Split. It is versioned,
 since a reader has to see the app without running anything, and committing it again is part of a change that moves the
 plan screen or a watch's Today.
 
 ```bash
-./scripts/readme-hero/generate.sh                                   # capture all six, then draw the image (a Mac)
+./scripts/readme-hero/generate.sh                                   # capture all but Windows, then draw the image (a Mac)
 READMEHERO_CAPTURES=android,web ./scripts/readme-hero/generate.sh   # capture again only those, keep the others
 READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh          # draw the image again from the captures
 ```
@@ -485,18 +485,26 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   days read with the other devices' own code (`shared/src/storeScreenshotsReading`). Dark only, into `watch-dark.png`.
   Needs a Mac with Xcode, Node, `jq` and a watchOS simulator runtime.
 
+- **Windows**: `generate.sh` can't make it on a Mac, so it takes the two PNGs versioned in `scripts/readme-hero/windows`.
+  `capture-windows.ps1`, beside them, makes them again on Windows after a change to the app's plan: it builds the bridge
+  with `-Pbibleplanner.storeScreenshots=true`, which compiles the same seed into `:windows:bridge`
+  (`src/storeScreenshots`; every other build has the `storeScreenshotsOff` twin), and runs the app with
+  `BIBLE_PLANNER_SAMPLE_READING` set to the theme, in a data folder of its own, which it marks: the seed refuses any other,
+  so it never reaches the reading of whoever runs it. The window opens
+  for about half a minute without taking the focus.
+
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
-photographs it at 1280x680, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
+photographs it at 1280x850, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
 page in either theme. A layout change is a change to `hero.html` alone; `READMEHERO_CAPTURES=none` draws it again. Run
 by hand on a machine that can't make every capture (Linux: Android, the web and Wear OS), `node scripts/readme-hero/compose.mjs
 build/outputs/readme-hero docs/images` leaves out the devices it has no captures for, for a draft; `generate.sh`
 refuses to.
 
-The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain` and `jsMain` only with
-the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only parts (the run's own
+The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain`, `jsMain` and
+`:windows:bridge` only with the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only parts (the run's own
 Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`. The plan and its days read are in
 `shared/src/storeScreenshotsReading` and the Apple devices' storage in `shared/src/appleStoreScreenshotsStorage`:
-`:watchShared` compiles both too, under the same flag.
+`:watchShared` compiles both too, and `:windows:bridge` the first one, under the same flag.
 
 ## How they reach the stores
 

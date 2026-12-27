@@ -21,6 +21,7 @@ import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
+import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
 import com.quare.bibleplanner.windows.bridge.session.ClosingSaves
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,7 @@ private fun runBridge() {
     // Why: stdout carries only the bridge's messages; the app's own logging would corrupt them.
     val output = FileOutputStream(FileDescriptor.out).bufferedWriter()
     System.setOut(System.err)
+    val sampleReading = createSampleReadingOrNull()
     initializeInProcessKoin(
         platformModules = listOf(
             jvmAppLanguageModule,
@@ -73,6 +75,7 @@ private fun runBridge() {
         ),
         databaseBuilder = ::getDatabaseBuilder,
         isDebug = isDevelopment,
+        overrideModules = sampleReading?.modules.orEmpty(),
     )
     val koin = GlobalContext.get()
     val json = Json
@@ -83,6 +86,7 @@ private fun runBridge() {
         ioDispatcher = Dispatchers.IO,
     )
     runBlocking(Dispatchers.Main) {
+        sampleReading?.seed(koin)
         initAppLocale(
             getAppLanguageFlow = koin.get(),
             applyLocale = koin.get(),

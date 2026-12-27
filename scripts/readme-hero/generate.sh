@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Draws the README's opening image, docs/images/readme-hero-{dark,light}.webp: the sample reading plan of the store
-# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, the web and the two watches,
+# screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, Windows, the web and the two watches,
 # each drawn by its own native UI, side by side, in the dark theme and the light one. Every capture is a real screen of
 # the app, never a mockup, so running this again after a UI change brings the image up to date.
 #
@@ -21,6 +21,8 @@
 #   androidApp/google-services.json, which :wearApp needs.
 # - watch: the store screenshots' Today of the Apple Watch app, on a watchOS simulator (capture-watch.sh). Dark only too.
 #   Needs a Mac with Xcode and a watchOS simulator runtime.
+# - windows: never captured here, since only Windows can: the image takes the captures versioned in
+#   scripts/readme-hero/windows, which capture-windows.ps1 makes.
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 
@@ -111,6 +113,9 @@ if wanted web; then
     echo "Building the shared library again without the seed"
     "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -q
 fi
+
+cp "$HERE/windows/dark.png" "$CAPTURES/windows-dark.png"
+cp "$HERE/windows/light.png" "$CAPTURES/windows-light.png"
 
 for capture in android-dark android-light ios-dark ios-light mac-dark mac-light web-dark web-light wear-dark watch-dark; do
     if [ ! -s "$CAPTURES/$capture.png" ]; then

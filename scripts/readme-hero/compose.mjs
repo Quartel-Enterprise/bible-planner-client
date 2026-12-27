@@ -14,7 +14,7 @@ if (!captures || !output) {
 }
 // hero.html's size in CSS pixels, photographed at twice that: sharp on a Retina display at the README's width.
 const WIDTH = 1280
-const HEIGHT = 680
+const HEIGHT = 850
 const SCALE = 2
 const QUALITY = 90
 const template = await readFile(join(import.meta.dirname, 'hero.html'), 'utf8')
@@ -22,7 +22,15 @@ const favicon = pathToFileURL(resolve(import.meta.dirname, '../../shared/icons/b
 
 // The device each capture goes in (hero.html's classes). generate.sh refuses to draw without all of them; run by hand,
 // this leaves out a device whose captures aren't there, for a draft on a machine that can't make them all.
-const DEVICES = { android: 'android', ios: 'iphone', mac: 'mac', web: 'web', wear: 'wear', watch: 'applewatch' }
+const DEVICES = {
+  android: 'android',
+  ios: 'iphone',
+  mac: 'mac',
+  windows: 'windows',
+  web: 'web',
+  wear: 'wear',
+  watch: 'applewatch',
+}
 // The watches' screens are dark in either theme.
 const DARK_ONLY = ['wear', 'watch']
 

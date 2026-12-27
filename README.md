@@ -1,10 +1,11 @@
 # Bible Planner
 
-<a href="docs/images/readme-hero-light.webp#gh-light-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app and the web app, and its reading of the day on a Wear OS watch and an Apple Watch, each drawn by its own native UI" src="docs/images/readme-hero-light.webp#gh-light-mode-only"></a>
-<a href="docs/images/readme-hero-dark.webp#gh-dark-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app and the web app, and its reading of the day on a Wear OS watch and an Apple Watch, each drawn by its own native UI" src="docs/images/readme-hero-dark.webp#gh-dark-mode-only"></a>
+<a href="docs/images/readme-hero-light.webp#gh-light-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app, the Windows app and the web app, and its reading of the day on a Wear OS watch and an Apple Watch, each drawn by its own native UI" src="docs/images/readme-hero-light.webp#gh-light-mode-only"></a>
+<a href="docs/images/readme-hero-dark.webp#gh-dark-mode-only"><img alt="The same reading plan on an Android phone, an iPhone, the Mac app, the Windows app and the web app, and its reading of the day on a Wear OS watch and an Apple Watch, each drawn by its own native UI" src="docs/images/readme-hero-dark.webp#gh-dark-mode-only"></a>
 
 A Kotlin Multiplatform application with native UIs (Jetpack Compose on Android, SwiftUI on iOS and
-macOS, React on the web) for planning and tracking your Bible reading progress.
+macOS, React on the web and, not released yet, WinUI 3 on Windows) for planning and tracking your Bible
+reading progress.
 [Bible Planner](https://www.bibleplanner.app/) helps you stay organized with structured reading
 plans, progress tracking, and a beautiful, customizable interface.
 
@@ -36,7 +37,7 @@ The plans, sync, study and every screen's state are Kotlin Multiplatform code sh
 apps; each platform draws its own native UI on top of it (see
 [the native UI migration](docs/architecture/native-ui-migration.md)). The image above is the same
 plan on each of them, captured from the real apps by
-[`scripts/readme-hero/generate.sh`](scripts/readme-hero/generate.sh) — none of it is drawn by hand.
+[`scripts/readme-hero`](scripts/readme-hero) — none of it is drawn by hand.
 
 ## 🧱 Tech stack
 

@@ -262,6 +262,9 @@ only, no class folders. The installer has to make it for the JVM and the jars it
 
 For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another folder to keep a run away from your own data.
 
+The README's image shows the app on a sample reading, which only a build with a flag has: see
+[The README image](../store-listing-screenshots.md#the-readme-image).
+
 ### Not there yet
 
 The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
