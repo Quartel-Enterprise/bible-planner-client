@@ -23,7 +23,7 @@ internal class AnalyticsInstallIdTest {
         val format = Regex("""([1-9]\d*)\.(\d+)""")
 
         // When
-        val id = installId.get()
+        val id = installId.load()
 
         // Then
         val match = format.matchEntire(id) ?: error("The id is '$id'")
@@ -35,11 +35,11 @@ internal class AnalyticsInstallIdTest {
     @Test
     fun `GIVEN an id already made WHEN reading it days later THEN it is the same`() = runTest {
         // Given
-        val firstId = installId.get()
+        val firstId = installId.load()
         clock.now += 3.days
 
         // When
-        val laterId = installId.get()
+        val laterId = installId.load()
 
         // Then
         assertEquals(firstId, laterId)
@@ -48,11 +48,11 @@ internal class AnalyticsInstallIdTest {
     @Test
     fun `GIVEN an id already made WHEN another instance reads it days later THEN it is the same`() = runTest {
         // Given
-        val firstId = installId.get()
+        val firstId = installId.load()
         clock.now += 3.days
 
         // When
-        val otherId = otherInstance.get()
+        val otherId = otherInstance.load()
 
         // Then
         assertEquals(firstId, otherId)
@@ -64,19 +64,19 @@ internal class AnalyticsInstallIdTest {
         val instances = listOf(installId, otherInstance)
 
         // When
-        val ids = instances.map { instance -> async { instance.get() } }.awaitAll()
+        val ids = instances.map { instance -> async { instance.load() } }.awaitAll()
 
         // Then
-        assertEquals(setOf(installId.get()), ids.toSet())
+        assertEquals(setOf(installId.load()), ids.toSet())
     }
 
     @Test
     fun `GIVEN two installs WHEN both read their id at the same second THEN the ids differ`() = runTest {
         // Given
-        val firstId = installId.get()
+        val firstId = installId.load()
 
         // When
-        val otherId = otherInstall.get()
+        val otherId = otherInstall.load()
 
         // Then
         assertNotEquals(firstId, otherId)

@@ -17,8 +17,10 @@ import kotlin.time.Clock
 
 // Why: a development build keeps the shared silent services, so nobody's testing reaches the reports.
 internal fun createWindowsReportingModule(isDevelopment: Boolean): Module = module {
-    if (!isDevelopment) {
-        val config = ReportingConfig.read()
+    if (isDevelopment) return@module
+    val config = ReportingConfig.read()
+    // Why: a build without the GA4 keys keeps the shared silent service, instead of a queue of events nobody sends.
+    if (config.measurementId.isNotBlank() && config.apiSecret.isNotBlank()) {
         single<AnalyticsService> {
             WindowsAnalyticsService(
                 clock = Clock.System,
@@ -33,11 +35,11 @@ internal fun createWindowsReportingModule(isDevelopment: Boolean): Module = modu
                 scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
             )
         }
-        single<CrashReporter> {
-            SentryCrashReporter(
-                config = config,
-                hideHomeFolder = HideHomeFolder(System.getProperty("user.home").orEmpty()),
-            )
-        }
+    }
+    single<CrashReporter> {
+        SentryCrashReporter(
+            config = config,
+            hideHomeFolder = HideHomeFolder(System.getProperty("user.home").orEmpty()),
+        )
     }
 }

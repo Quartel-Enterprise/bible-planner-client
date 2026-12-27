@@ -17,6 +17,14 @@ public sealed class AppFailureTests
     }
 
     [Fact]
+    public async Task Names_an_async_method_after_itself_and_its_class()
+    {
+        var failure = AppFailure.From(await CatchAsync());
+
+        Assert.Contains(failure.Frames, frame => frame.Type == typeof(AppFailureTests).FullName && frame.Method == nameof(ThrowAsync));
+    }
+
+    [Fact]
     public void Reports_the_first_failure_of_the_ones_that_wrap_it()
     {
         var wrapped = new InvalidOperationException("outer", new IOException("inner"));
@@ -58,5 +66,24 @@ public sealed class AppFailureTests
             return exception;
         }
         throw new InvalidOperationException("Nothing was thrown");
+    }
+
+    private static async Task<Exception> CatchAsync()
+    {
+        try
+        {
+            await ThrowAsync();
+        }
+        catch (Exception exception)
+        {
+            return exception;
+        }
+        throw new InvalidOperationException("Nothing was thrown");
+    }
+
+    private static async Task ThrowAsync()
+    {
+        await Task.Yield();
+        throw new InvalidOperationException("boom");
     }
 }

@@ -83,7 +83,7 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
 
         // Then
         val body = bodies.single()
-        assertEquals(JsonPrimitive(installId.get()), body["client_id"])
+        assertEquals(JsonPrimitive(installId.load()), body["client_id"])
         assertEquals(
             1_700_000_123_456_000,
             body

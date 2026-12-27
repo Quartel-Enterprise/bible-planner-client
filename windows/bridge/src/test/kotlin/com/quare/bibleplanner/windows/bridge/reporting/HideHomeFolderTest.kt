@@ -55,6 +55,18 @@ internal class HideHomeFolderTest {
     }
 
     @Test
+    fun `GIVEN a path escaped as in JSON WHEN hiding it THEN the home folder is hidden`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val text = hideHomeFolder("""Unexpected JSON near "C:\\Users\\someone\\file.db"""")
+
+        // Then
+        assertEquals("""Unexpected JSON near "~\\file.db"""", text)
+    }
+
+    @Test
     fun `GIVEN a text without the home folder WHEN hiding it THEN it stays as it is`() {
         // Given
         prepareScenario()

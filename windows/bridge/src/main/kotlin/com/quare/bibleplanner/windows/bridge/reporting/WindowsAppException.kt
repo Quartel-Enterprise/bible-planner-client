@@ -15,7 +15,6 @@ internal class WindowsAppException(
     }
 
     // Why: Kotlin can't name the parameters of a Java constructor: the class, the method, its file and its line.
-    @Suppress("ktlint:quare:named-arguments-required")
     private fun toStackTraceElement(frame: AppFailureFrame): StackTraceElement = StackTraceElement(
         frame.type,
         frame.method,

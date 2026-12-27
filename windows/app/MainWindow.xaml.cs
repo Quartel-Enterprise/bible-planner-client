@@ -348,11 +348,18 @@ public sealed partial class MainWindow : Window
         Navigation.IsPaneVisible = !isOn;
     }
 
+    private MainTab SelectedTab =>
+        ReferenceEquals(Navigation.SelectedItem, BooksItem) ? MainTab.Books
+        : ReferenceEquals(Navigation.SelectedItem, EpisodesItem) ? MainTab.Episodes
+        : ReferenceEquals(Navigation.SelectedItem, ProfileItem) ? MainTab.Profile
+        : MainTab.Plans;
+
     private void ShowTab()
     {
-        var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
-        var isEpisodes = ReferenceEquals(Navigation.SelectedItem, EpisodesItem);
-        var isProfile = ReferenceEquals(Navigation.SelectedItem, ProfileItem);
+        var tab = SelectedTab;
+        var isBooks = tab == MainTab.Books;
+        var isEpisodes = tab == MainTab.Episodes;
+        var isProfile = tab == MainTab.Profile;
         var hasPage = PageHost.Children.Count > 0;
         PlanPage.Visibility = BiblePlanner.App.Visible.When(!isBooks && !isEpisodes && !isProfile && !hasPage);
         EpisodesPage.Visibility = BiblePlanner.App.Visible.When(isEpisodes && !hasPage);
@@ -485,14 +492,7 @@ public sealed partial class MainWindow : Window
         TellTab(NavigationEvents.ShowTab);
     }
 
-    private void TellTab(Func<MainTab, object> toEvent)
-    {
-        var tab = ReferenceEquals(Navigation.SelectedItem, BooksItem) ? MainTab.Books
-            : ReferenceEquals(Navigation.SelectedItem, EpisodesItem) ? MainTab.Episodes
-            : ReferenceEquals(Navigation.SelectedItem, ProfileItem) ? MainTab.Profile
-            : MainTab.Plans;
-        _ = _navigationScreen?.SendAsync(toEvent(tab));
-    }
+    private void TellTab(Func<MainTab, object> toEvent) => _ = _navigationScreen?.SendAsync(toEvent(SelectedTab));
 
     /// <summary>Hands the failure that is ending the app to the shared code's process, which outlives it.</summary>
     public void ReportCrash(Exception exception)

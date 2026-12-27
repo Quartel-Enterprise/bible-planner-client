@@ -15,6 +15,11 @@ public partial class App : Application
             AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
             _window?.ReportCrash(args.Exception);
         };
+        // What ends the app off the UI thread, which never reaches the handler above. One told by both is sent once.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception) _window?.ReportCrash(exception);
+        };
     }
 
     /// <summary>The app was opened again while this one runs.</summary>

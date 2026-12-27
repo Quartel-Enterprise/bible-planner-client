@@ -14,7 +14,12 @@ internal class AnalyticsInstallId(
 ) {
     private val key = stringPreferencesKey("windows_analytics_install_id")
 
-    suspend fun get(): String {
+    // Why: it never changes once stored, so only the first event of a run goes to the disk for it.
+    private var loadedId: String? = null
+
+    suspend fun load(): String = loadedId ?: loadStoredOrNewId().also { id -> loadedId = id }
+
+    private suspend fun loadStoredOrNewId(): String {
         val preferences = dataStore.edit { stored ->
             if (stored[key] == null) stored[key] = createId()
         }

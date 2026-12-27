@@ -17,6 +17,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 // Why: Firebase has no SDK for Windows, so the events go to GA4 by its own HTTP address, the Measurement Protocol.
 internal class MeasurementProtocolSendAnalyticsEvent(
@@ -26,11 +27,12 @@ internal class MeasurementProtocolSendAnalyticsEvent(
 ) : SendAnalyticsEvent {
     private val logger = Logger.withTag("Analytics")
     private val timeout: Duration = 10.seconds
+    private val epoch: Instant = Instant.fromEpochSeconds(0)
 
     override suspend fun invoke(event: AnalyticsEvent) {
         if (config.measurementId.isBlank() || config.apiSecret.isBlank()) return
         suspendRunCatching {
-            val payload = event.toPayload(installId.get())
+            val payload = event.toPayload(installId.load())
             withTimeoutOrNull(timeout) {
                 httpClient.post(COLLECT_URL) {
                     parameter("measurement_id", config.measurementId)
@@ -50,7 +52,7 @@ internal class MeasurementProtocolSendAnalyticsEvent(
 
     private fun AnalyticsEvent.toPayload(clientId: String): JsonObject = buildJsonObject {
         put("client_id", clientId)
-        put("timestamp_micros", happenedAt.toEpochMilliseconds() * MICROS_PER_MILLI)
+        put("timestamp_micros", (happenedAt - epoch).inWholeMicroseconds)
         putJsonObject("user_properties") {
             (userProperties + (PLATFORM_PROPERTY to PLATFORM)).forEach { (name, value) ->
                 putJsonObject(name) { put("value", value) }
@@ -77,7 +79,6 @@ internal class MeasurementProtocolSendAnalyticsEvent(
 
     private companion object {
         const val COLLECT_URL = "https://www.google-analytics.com/mp/collect"
-        const val MICROS_PER_MILLI = 1_000L
         const val PLATFORM_PROPERTY = "platform"
         const val PLATFORM = "windows"
 
