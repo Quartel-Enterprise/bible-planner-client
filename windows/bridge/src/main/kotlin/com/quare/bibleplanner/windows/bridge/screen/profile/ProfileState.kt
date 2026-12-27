@@ -15,6 +15,7 @@ internal data class ProfileState(
     val downloadProgress: Float?,
     val startDate: LocalDate?,
     val today: LocalDate,
+    val readingReminder: ReminderSummaryState?,
     val studySuggestion: StudySuggestionSummary?,
     val hasInstagram: Boolean,
     val appVersion: String,

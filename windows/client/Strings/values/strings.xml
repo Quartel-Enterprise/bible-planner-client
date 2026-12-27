@@ -24,4 +24,5 @@
     <string name="windows_mobile_app_description">Your plan, notes and highlights go with you when you sign in.</string>
     <string name="windows_mobile_app_code">QR code to download Bible Planner</string>
     <string name="windows_mobile_app_instruction">Point your phone\'s camera at the code to open its store.</string>
+    <string name="windows_reading_reminder_description">It only reminds you if today\u2019s reading isn\u2019t marked yet, even with the app closed.</string>
 </resources>

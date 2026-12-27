@@ -41,6 +41,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
@@ -160,6 +161,7 @@ internal class RouteKindTest {
             ContactSupportNavRoute,
             ConnectWatchNavRoute,
             MobileAppNavRoute,
+            ReadingReminderNavRoute,
         )
 
         // When
@@ -210,6 +212,7 @@ internal class RouteKindTest {
                 RouteKind.Support,
                 RouteKind.Watch,
                 RouteKind.MobileApp,
+                RouteKind.ReadingReminder,
             ),
             kinds,
         )

@@ -36,6 +36,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
+import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
@@ -89,6 +90,7 @@ internal enum class RouteKind {
     Support,
     Watch,
     MobileApp,
+    ReadingReminder,
 }
 
 // Why: what the others offer is left out of this app, which has no way to subscribe yet.
@@ -148,5 +150,6 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is ContactSupportNavRoute -> RouteKind.Support
     is ConnectWatchNavRoute -> RouteKind.Watch
     is MobileAppNavRoute -> RouteKind.MobileApp
+    is ReadingReminderNavRoute -> RouteKind.ReadingReminder
     else -> null
 }

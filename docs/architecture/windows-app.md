@@ -157,6 +157,20 @@ came. The app opens the links, the email app and the clipboard itself. The login
 site, since a page would open under it. The release notes leave the Mac's own out (`PlatformReleaseNotesMapper`,
 `SavedReleaseNotesMapper`).
 
+### The reading reminder
+
+Windows shows a planned notification with the app closed, so the shared `PlannedReadingReminderScheduler` of iOS plans the next
+60 days here too. `reminders` is open while the app is: its state is every notification there has to be, and
+`ReminderNotifications` puts them in the place of the ones planned before. The app writes their words, which come from Android's
+`strings.xml`. A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
+or not. A day read on another device keeps its notification until the app opens, as on the iPhone.
+
+Without a package the app names itself to Windows in the registry, on its first run (`AppUserModelId` and the address). The
+MSIX package will say both, and `CreateToastNotifier` then takes no name.
+
+Windows keeps one list of them for the app, so a run on another data folder, or an automated one
+(`BIBLE_PLANNER_TEST_AREA`), plans none: they would take the place of the person's own.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,

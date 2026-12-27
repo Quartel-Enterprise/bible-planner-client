@@ -57,12 +57,7 @@ internal class ReadingPlanStateMapper {
         isAccented = dayPlan.isAccented,
         shouldShowYear = dayPlan.shouldShowYear,
         plannedReadDate = dayPlan.day.plannedReadDate?.toString(),
-        passages = dayPlan.day.passages.map(::mapPassage),
-    )
-
-    private fun mapPassage(passage: PassageModel): PassageState = PassageState(
-        bookId = passage.bookId.name,
-        chapterRanges = passage.chapterRanges,
+        passages = dayPlan.day.passages.map(PassageModel::toState),
     )
 
     private fun mapStatus(status: PlanStatus): PlanStatusState = PlanStatusState(
@@ -80,7 +75,7 @@ internal class ReadingPlanStateMapper {
         weekNumber = day.weekNumber,
         dayNumber = day.dayNumber,
         globalIndex = day.globalIndex,
-        passages = day.passages.map(::mapPassage),
+        passages = day.passages.map(PassageModel::toState),
         plannedReadDate = day.plannedReadDate?.toString(),
     )
 }

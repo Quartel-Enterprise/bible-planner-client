@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 
 /*
  * Why: how a platform wakes up at the reminder's time. Android sets an alarm and applies the rule when it goes off,
- * iOS plans the days ahead and plans them again when the reading changes; the web and the Mac have no reminder, so
+ * iOS and Windows plan the days ahead and plan them again when the reading changes; the web and the Mac have none, so
  * theirs does nothing.
  */
 interface ReadingReminderScheduler {

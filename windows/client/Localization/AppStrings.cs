@@ -82,11 +82,16 @@ public sealed partial class AppStrings
     {
         // Android drops the quotes around a text, which only keep its spaces.
         if (text.Length > 1 && text[0] == '"' && text[^1] == '"') text = text[1..^1];
-        return text
-            .Replace("\\'", "'", StringComparison.Ordinal)
-            .Replace("\\\"", "\"", StringComparison.Ordinal)
-            .Replace("\\n", "\n", StringComparison.Ordinal);
+        return Escape().Replace(text, match => match.Value[1] switch
+        {
+            'n' => "\n",
+            'u' => ((char)Convert.ToInt32(match.Value[2..], 16)).ToString(),
+            var letter => letter.ToString(),
+        });
     }
+
+    [GeneratedRegex(@"\\(u[0-9a-fA-F]{4}|[n'""\\])")]
+    private static partial Regex Escape();
 
     [GeneratedRegex(@"%(\d+)\$[ds]|%%")]
     private static partial Regex Placeholder();

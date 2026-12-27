@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
@@ -15,6 +16,7 @@ import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +46,7 @@ internal class ProfileMapperTest {
                 downloadProgress = null,
                 startDate = null,
                 today = today,
+                readingReminder = null,
                 studySuggestion = null,
                 hasInstagram = false,
                 appVersion = "2.17.0",
@@ -74,6 +77,12 @@ internal class ProfileMapperTest {
             bibleVersionName = Loadable.Loaded("A version"),
             bibleDownloadProgress = Loadable.Loaded(0.5f),
             planStartDate = Loadable.Loaded(startDate),
+            readingReminder = Loadable.Loaded(
+                ReadingReminderSettingsModel(
+                    isEnabled = true,
+                    time = LocalTime.parse("08:30"),
+                ),
+            ),
             studySuggestion = Loadable.Loaded(
                 StudySuggestionSettingsModel(
                     isEnabled = true,
@@ -107,6 +116,10 @@ internal class ProfileMapperTest {
                 downloadProgress = 0.5f,
                 startDate = startDate,
                 today = today,
+                readingReminder = ReminderSummaryState(
+                    isOn = true,
+                    time = LocalTime.parse("08:30"),
+                ),
                 studySuggestion = StudySuggestionSummary.Dialog,
                 hasInstagram = true,
                 appVersion = "2.17.0",
@@ -137,6 +150,31 @@ internal class ProfileMapperTest {
 
         // Then
         assertEquals(false, hasInstagram)
+    }
+
+    @Test
+    fun `GIVEN the reminder off WHEN mapping the state THEN it is off and keeps its time`() {
+        // Given
+        val state = state().copy(
+            readingReminder = Loadable.Loaded(
+                ReadingReminderSettingsModel(
+                    isEnabled = false,
+                    time = LocalTime.parse("21:05"),
+                ),
+            ),
+        )
+
+        // When
+        val reminder = mapper.mapState(state).readingReminder
+
+        // Then
+        assertEquals(
+            ReminderSummaryState(
+                isOn = false,
+                time = LocalTime.parse("21:05"),
+            ),
+            reminder,
+        )
     }
 
     @Test
@@ -260,6 +298,7 @@ internal class ProfileMapperTest {
                 ProfileItem.BibleVersion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BIBLE_VERSION),
                 ProfileItem.StartDate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.EDIT_PLAN_START_DAY),
                 ProfileItem.StudySuggestion to ProfileUiEvent.OnItemClick(ProfileOptionItemType.STUDY_SUGGESTION),
+                ProfileItem.ReadingReminder to ProfileUiEvent.OnItemClick(ProfileOptionItemType.READING_REMINDER),
                 ProfileItem.DeleteProgress to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_PROGRESS),
                 ProfileItem.DeleteAccount to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DELETE_ACCOUNT),
                 ProfileItem.Instagram to ProfileUiEvent.OnItemClick(ProfileOptionItemType.INSTAGRAM),

@@ -26,6 +26,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _language = "";
     private string _bibleVersion = "";
     private string _startDate = "";
+    private string _readingReminder = "";
     private string _studySuggestion = "";
     private string _version = "";
 
@@ -55,6 +56,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public string Language { get => _language; private set => Set(ref _language, value); }
     public string BibleVersion { get => _bibleVersion; private set => Set(ref _bibleVersion, value); }
     public string StartDate { get => _startDate; private set => Set(ref _startDate, value); }
+    public string ReadingReminder { get => _readingReminder; private set => Set(ref _readingReminder, value); }
     public string StudySuggestion { get => _studySuggestion; private set => Set(ref _studySuggestion, value); }
     public string Version { get => _version; private set => Set(ref _version, value); }
 
@@ -109,6 +111,12 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         StartDate = state.StartDate is not { } date ? ""
             : date == state.Today ? $"{texts.DateWithYear(date)} ({strings.Get("date_today")})"
             : texts.DateWithYear(date);
+        ReadingReminder = state.ReadingReminder switch
+        {
+            { IsOn: true, Time: var time } => strings.Get("profile_reading_reminder_enabled", time.ToString("t", strings.Culture)),
+            { IsOn: false } => strings.Get("profile_reading_reminder_disabled"),
+            _ => "",
+        };
         StudySuggestion = state.StudySuggestion switch
         {
             StudySuggestionSummary.Dialog => strings.Get("profile_study_suggestion_enabled_dialog"),

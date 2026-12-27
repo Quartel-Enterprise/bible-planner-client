@@ -49,6 +49,7 @@ public sealed partial class ProfilePage : UserControl
         AnnotationsRow.Title = strings.Get("profile_annotations_option");
         PreferencesTitle.Text = strings.Get("profile_preferences");
         ThemeRow.Title = strings.Get("profile_theme_option");
+        ReadingReminderRow.Title = strings.Get("profile_reading_reminder_option");
         StudySuggestionRow.Title = strings.Get("profile_study_suggestion_option");
         LanguageRow.Title = strings.Get("profile_app_language_option");
         BibleVersionRow.Title = strings.Get("profile_bible_version_option");

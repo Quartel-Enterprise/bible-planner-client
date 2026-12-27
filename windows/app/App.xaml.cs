@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 
 namespace BiblePlanner.App;
 
@@ -13,11 +14,17 @@ public partial class App : Application
     }
 
     /// <summary>The app was opened again while this one runs.</summary>
-    public void ShowAgain() => _window?.ShowAgain();
+    /// <param name="address">What it was opened with, null when by itself.</param>
+    public void ShowAgain(Uri? address)
+    {
+        _window?.ShowAgain();
+        _window?.Open(address);
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
         _window.Present();
+        _window.Open(Program.AddressOf(AppInstance.GetCurrent().GetActivatedEventArgs()));
     }
 }
