@@ -82,7 +82,7 @@ platform after each one.
      `LocalMainEntryAnimatedContentScope` (`android/navigation`), the root entry's scope that the main screen provides, since the factory only gets the
      tab's key.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
-     the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); it lists every book: the published series come from one `get-episode-access`
+     the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM but for the Windows app, whose own player streams); it lists every book: the published series come from one `get-episode-access`
      `{"action":"catalog"}` call (`EpisodesRepository.fetchCatalog`, which also fills the per-book series cache), and the
      books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`).
      That answer takes seconds on a cold start, so the last one is saved on the device (`EpisodeCatalogStore`, a

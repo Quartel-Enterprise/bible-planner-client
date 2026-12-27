@@ -137,8 +137,16 @@ end in view until the person scrolls up.
 
 ### Listening to a chapter
 
-The JVM process plays the audio (`DesktopChapterAudioPlayer`), and the app only draws it, from three screens over the same
-session. `miniPlayer` is open while the app is and is the bar under every page, the reader included: no reader tells the shared
+The app plays the audio with Windows' own player (`WindowsAudio`), which decodes the chapters' MP3 and the episodes' AAC and
+streams both. The shared code keeps deciding what plays: `WindowsAudioPlayer` and `WindowsMediaSession`, in the bridge, stand for
+its player and its media controls, and the `audio` screen, open while the app is, takes their commands to the app in order and
+brings back where the voice is, five times a second. In between, the bridge adds the time gone by, since the words are followed
+more often than that. Each command starts a new `take`, so a position on its way from before a seek is ignored.
+
+The chapter shows in Windows' media controls, and the keyboard's media keys work (`MediaControls`). The JVM's MP3 decoder, an LGPL
+library, stays out of `bridge-runtime`.
+
+The audio is drawn from three screens over the same session. `miniPlayer` is open while the app is and is the bar under every page, the reader included: no reader tells the shared
 code it shows (`OnShownChange`), or the bar would step aside for a player the other apps draw in the reader. `player` is a page
 of the back stack, which leaves it when the audio stops. `readerListening` opens with each reader and its route, and says the
 verse and the word being read, which `ReaderListeningModel` marks on the reader's own verses.
@@ -146,8 +154,8 @@ verse and the word being read, which `ReaderListeningModel` marks on the reader'
 The text goes along with the voice while its verse is in view. A scroll that leaves the verse out stops that, whatever made it
 (wheel, touch, keyboard), and a button goes back.
 
-A run of the app plays real sound and spends the account's free chapter: to look at the screens, put a made-up session in place
-of the bridge's.
+An automated run (`BIBLE_PLANNER_TEST_AREA`) is muted and leaves the media controls alone. It still spends the account's free
+chapter: to look at the screens, put a made-up session in place of the bridge's.
 
 ### The profile's help
 
@@ -203,8 +211,7 @@ The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `
 `-Dbibleplanner.debug` says. The other screens aren't in the bridge either, so a
 book has no series of episodes, the notes limit has no "See Plans", the books can't be searched by voice, and the
 reader has no reading ruler, and its study and its player open over the text, never beside it. While the voice reads a chapter's
-title or a verse's heading, no word is marked. The keyboard's media keys and
-Windows' own media controls don't reach the audio (`DesktopListeningMediaSession` does nothing). What needs Pro waits for the
+title or a verse's heading, no word is marked. What needs Pro waits for the
 paywall: a study, a chapter or a question past the free limit only says so, the colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
 profile has only the rows whose screens are here, and its photo doesn't open enlarged. A note written by hand only shows

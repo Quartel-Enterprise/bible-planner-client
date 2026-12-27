@@ -1,0 +1,8 @@
+{"type":"play","playbackId":3,"take":7,"file":"C:\\audio\\gen-1.mp3","url":null,"position":1500,"speed":1.25}
+{"type":"play","playbackId":4,"take":8,"file":null,"url":"https://example.com/audio.m4a?grant=a","position":0,"speed":1.0}
+{"type":"seek","take":9,"position":2500}
+{"type":"setSpeed","take":10,"speed":1.5}
+{"type":"pause","take":11}
+{"type":"release"}
+{"type":"show","title":"Genesis 1","subtitle":"NVI","artworkUrl":"https://example.com/cover.webp","canSkip":true,"elapsed":5000,"total":60000,"isLoaded":true,"isPlaying":false}
+{"type":"hide"}

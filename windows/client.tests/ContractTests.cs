@@ -2,6 +2,7 @@ using System.Text.Json;
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
@@ -902,6 +903,37 @@ public sealed class ContractTests
             ReminderEvents.OpenSettings,
             ReminderEvents.Resume,
             ReminderEvents.Dismiss);
+    }
+
+    [Fact]
+    public void Reads_the_audio_commands_the_bridge_writes()
+    {
+        Assert.Equal(
+            [
+                new AudioCommand(AudioCommand.Play, PlaybackId: 3, Take: 7, File: @"C:\audio\gen-1.mp3", Position: 1500, Speed: 1.25),
+                new AudioCommand(AudioCommand.Play, PlaybackId: 4, Take: 8, Url: "https://example.com/audio.m4a?grant=a"),
+                new AudioCommand(AudioCommand.Seek, Take: 9, Position: 2500),
+                new AudioCommand(AudioCommand.SetSpeed, Take: 10, Speed: 1.5),
+                new AudioCommand(AudioCommand.Pause, Take: 11),
+                new AudioCommand(AudioCommand.Release),
+                new AudioCommand(
+                    AudioCommand.Show,
+                    Title: "Genesis 1",
+                    Subtitle: "NVI",
+                    ArtworkUrl: "https://example.com/cover.webp",
+                    CanSkip: true,
+                    Elapsed: 5000,
+                    Total: 60000,
+                    IsLoaded: true),
+                new AudioCommand(AudioCommand.Hide),
+            ],
+            ReadLines<AudioCommand>("audio-commands.jsonl"));
+        AssertWrites(
+            "audio-events.jsonl",
+            AudioEvents.Position(7, TimeSpan.FromMilliseconds(1750.4), isAdvancing: true),
+            AudioEvents.Ended(3),
+            AudioEvents.Failed(3, isFileUnreadable: true),
+            AudioEvents.Press(MediaButton.Next));
     }
 
     [Fact]
