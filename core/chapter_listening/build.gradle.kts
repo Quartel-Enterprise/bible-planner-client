@@ -9,7 +9,10 @@ plugins {
 kotlin {
     android {
         namespace = "com.quare.bibleplanner.core.chapterlistening"
-        withHostTest {}
+        withHostTest {
+            // Why: without the module's resources on the Robolectric classpath the service can't read its strings.
+            isIncludeAndroidResources = true
+        }
     }
 
     jvm()
@@ -110,6 +113,11 @@ kotlin {
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.session)
             implementation(libs.koin.android)
+        }
+
+        getByName("androidHostTest").dependencies {
+            // The media service, started as the system starts it
+            implementation(libs.robolectric)
         }
     }
 
