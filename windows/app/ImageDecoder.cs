@@ -9,16 +9,26 @@ internal static class ImageDecoder
     /// <summary>Null for one that can't be read.</summary>
     /// <param name="base64">The image's file.</param>
     /// <param name="width">How wide to keep it, 0 for as it is.</param>
-    public static async Task<BitmapImage?> DecodeAsync(string base64, int width = 0)
+    public static Task<BitmapImage?> DecodeAsync(string base64, int width = 0) => ReadAsync(
+        async () =>
+        {
+            var stream = new InMemoryRandomAccessStream();
+            using var writer = new DataWriter(stream.GetOutputStreamAt(0));
+            writer.WriteBytes(Convert.FromBase64String(base64));
+            await writer.StoreAsync();
+            return stream;
+        },
+        width);
+
+    /// <summary>Null for one that can't be read.</summary>
+    public static Task<BitmapImage?> DecodeFileAsync(string path) =>
+        ReadAsync(() => Task.FromResult(File.OpenRead(path).AsRandomAccessStream()), width: 0);
+
+    private static async Task<BitmapImage?> ReadAsync(Func<Task<IRandomAccessStream>> open, int width)
     {
         try
         {
-            using var stream = new InMemoryRandomAccessStream();
-            using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
-            {
-                writer.WriteBytes(Convert.FromBase64String(base64));
-                await writer.StoreAsync();
-            }
+            using var stream = await open();
             var image = new BitmapImage { DecodePixelWidth = width };
             await image.SetSourceAsync(stream);
             return image;

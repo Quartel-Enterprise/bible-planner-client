@@ -3,8 +3,11 @@ package com.quare.bibleplanner.windows.bridge.screen.verses
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorUiAction
+import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiState
+import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiAction
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiState
@@ -13,23 +16,25 @@ import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseU
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiState
 
 internal class VersesMapper {
-    // Why: the presets that need Pro are left out for a free user, as the custom colors are, until this app has them.
     fun mapSelection(state: VerseSelectionUiState): VerseSelectionState = VerseSelectionState(
         bookId = state.chapter.bookId.name,
         chapterNumber = state.chapter.chapterNumber,
         verseNumbers = state.verseNumbersLabel,
         verseCount = state.verseNumbers.size,
-        presets = PresetHighlightColor.entries
-            .filter { preset -> state.isProUser || !preset.requiresPro }
-            .map { preset -> HighlightColor.Preset(preset).toState() },
+        presets = PresetHighlightColor.entries.map { preset -> HighlightColor.Preset(preset).toState() },
+        lockedColorKeys = PresetHighlightColor.entries
+            .filter { preset -> preset.requiresPro && !state.isProUser }
+            .map(PresetHighlightColor::key),
         customColors = state.customColors.map { color -> color.toState() },
+        canCreateColors = state.isProUser,
+        picker = state.customColorPicker?.let(::mapPicker),
         activeColorKey = state.activeColor?.key,
         isSaved = state.isSelectionSaved,
         hasNote = state.note != null,
         phraseQuote = state.phraseQuote,
     )
 
-    // Why: null for a color this app doesn't know.
+    // Why: null for a color this app doesn't know, and for a preset, which is never removed.
     fun mapSelectionEventOrNull(event: VerseSelectionEvent): VerseSelectionUiEvent? = when (event) {
         VerseSelectionEvent.Close -> VerseSelectionUiEvent.OnClearSelectionClick
 
@@ -39,6 +44,26 @@ internal class VersesMapper {
             HighlightColor
                 .fromKey(event.colorKey)
                 ?.let(VerseSelectionUiEvent::OnHighlightColorClick)
+
+        VerseSelectionEvent.OpenLockedColor -> VerseSelectionUiEvent.OnLockedColorClick
+
+        VerseSelectionEvent.OpenPicker -> VerseSelectionUiEvent.OnCustomColorPickerOpen
+
+        is VerseSelectionEvent.ChangeColor -> VerseSelectionUiEvent.OnCustomColorChange(
+            hue = event.hue,
+            saturation = event.saturation,
+            lightness = event.lightness,
+        )
+
+        is VerseSelectionEvent.ChangeCode -> VerseSelectionUiEvent.OnCustomColorCodeChange(event.code)
+
+        VerseSelectionEvent.ApplyColor -> VerseSelectionUiEvent.OnCustomColorApplyClick
+
+        VerseSelectionEvent.CancelPicker -> VerseSelectionUiEvent.OnCustomColorCancelClick
+
+        is VerseSelectionEvent.RemoveColor ->
+            (HighlightColor.fromKey(event.colorKey) as? HighlightColor.Custom)
+                ?.let(VerseSelectionUiEvent::OnCustomColorLongClick)
 
         VerseSelectionEvent.ToggleSaved -> VerseSelectionUiEvent.OnToggleSavedClick
 
@@ -54,6 +79,26 @@ internal class VersesMapper {
         is VerseSelectionUiAction.CopyToClipboard -> VerseSelectionAction.Copy(action.text)
         VerseSelectionUiAction.NotifyCopied -> null
     }
+
+    fun mapDeleteColorEvent(event: DeleteColorEvent): DeleteHighlightColorUiEvent = when (event) {
+        is DeleteColorEvent.Delete -> DeleteHighlightColorUiEvent.OnConfirmClick(event.keepsHighlights)
+        DeleteColorEvent.Cancel -> DeleteHighlightColorUiEvent.OnCancelClick
+    }
+
+    fun mapDeleteColorAction(action: DeleteHighlightColorUiAction): DeleteColorAction = when (action) {
+        is DeleteHighlightColorUiAction.NotifyDeletion -> DeleteColorAction.Deleted(action.hasKeptHighlights)
+    }
+
+    private fun mapPicker(picker: CustomColorUiModel): ColorPickerState = ColorPickerState(
+        hue = picker.hue,
+        saturation = picker.saturation,
+        lightness = picker.lightness,
+        lowestLightness = HighlightColor.Custom.MIN_LIGHTNESS,
+        highestLightness = HighlightColor.Custom.MAX_LIGHTNESS,
+        code = picker.code,
+        codeError = picker.codeError,
+        canApply = picker.isApplyEnabled,
+    )
 
     fun mapNote(state: VerseNoteUiState): VerseNoteState = VerseNoteState(
         bookId = state.bookId.name,

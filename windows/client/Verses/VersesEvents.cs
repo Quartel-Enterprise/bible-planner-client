@@ -10,7 +10,29 @@ public static class VerseSelectionEvents
     public static readonly object Share = new { type = "share" };
     public static readonly object Copy = new { type = "copy" };
 
+    /// <summary>Leads to the paywall.</summary>
+    public static readonly object OpenLockedColor = new { type = "openLockedColor" };
+
+    public static readonly object OpenPicker = new { type = "openPicker" };
+    public static readonly object ApplyColor = new { type = "applyColor" };
+    public static readonly object CancelPicker = new { type = "cancelPicker" };
+
     public static object Highlight(string colorKey) => new { type = "highlight", colorKey };
+
+    public static object ChangeColor(PickedColor color) =>
+        new { type = "changeColor", hue = color.Hue, saturation = color.Saturation, lightness = color.Lightness };
+
+    public static object ChangeCode(string code) => new { type = "changeCode", code };
+
+    /// <summary>Asks first, in a dialog of its own.</summary>
+    public static object RemoveColor(string colorKey) => new { type = "removeColor", colorKey };
+}
+
+public static class DeleteColorEvents
+{
+    public static readonly object Cancel = new { type = "cancel" };
+
+    public static object Delete(bool keepsHighlights) => new { type = "delete", keepsHighlights };
 }
 
 public static class VerseNoteEvents

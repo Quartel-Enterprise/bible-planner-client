@@ -89,7 +89,7 @@ leaves the stack, never by itself.
 The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
 the plan, which the app starts on.
 
-The shared code also opens routes this app doesn't draw yet, such as the picker of a custom color. One of those
+The shared code also opens routes only another app draws, such as the one that asks to update it. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Signing in
@@ -112,6 +112,13 @@ The app draws the card itself (`ShareCard`), from the texts and colors the `shar
 Android's `ShareVerseCard`: change both together. The page has the card twice, a small preview and one in its own size out of
 sight, which `RenderTargetBitmap` turns into the PNG. The image never crosses the bridge: the ViewModel is only told it was
 shared or saved.
+
+The photo behind the card is the app's own file: Windows reads what was picked and writes it again as a JPEG (`PhotoFile`), the
+ViewModel keeps its bytes, and `CardPhoto` pairs the one in the card with its path, so the image itself never crosses.
+
+A color is made with sliders (`ColorSliders`), which the panel of the selected verses and the card share. A drag tells every
+point it goes through, and `Echoed` keeps an answer to an older one from taking the slider back, as `EchoedText` does for a
+text field.
 
 ### The AI studies
 
@@ -262,7 +269,5 @@ The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
-title or a verse's heading, no word is marked. The colors a free user can't pick are left
-out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here, and the Pix code is shown, never shared. A note written by hand
-only shows its text.
+title or a verse's heading, no word is marked. The profile has only the rows whose screens are here, and the Pix code is
+shown, never shared. A note written by hand only shows its text.

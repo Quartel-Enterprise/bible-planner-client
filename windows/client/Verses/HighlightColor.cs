@@ -27,7 +27,7 @@ public readonly record struct HighlightColor(byte Red, byte Green, byte Blue, do
         _ => Presets.TryGetValue(color.Key, out var preset) ? preset : null,
     };
 
-    private static HighlightColor FromHsl(double hue, double saturation, double lightness)
+    internal static HighlightColor FromHsl(double hue, double saturation, double lightness)
     {
         var chroma = saturation * Math.Min(lightness, 1 - lightness);
         byte Channel(double offset)

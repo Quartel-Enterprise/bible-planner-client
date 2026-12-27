@@ -1,3 +1,4 @@
+using BiblePlanner.App.EditProfile;
 using BiblePlanner.Client;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
@@ -30,6 +31,10 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private AppStrings _strings;
     private ShareImageState? _state;
     private bool _isBusy;
+    private readonly Echoed<PickedColor> _color = new(default);
+    private string? _photoPath;
+    // Whether the card has what it should behind its colors.
+    private Task<bool> _photo = Task.FromResult(true);
 
     public ShareImagePage(Func<object, Task> send, nint window, Action<string> showNotice, AppTexts texts)
     {
@@ -37,6 +42,10 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         _leave = new LeaveOnce(send, ShareImageEvents.Dismiss, TimeProvider.System);
         InitializeComponent();
         LoadingRing.IsActive = true;
+        Sliders.Changed += async color =>
+        {
+            if (_color.Change(color)) await _send(ShareImageEvents.ChangeCustomColor(color.Hue, color.Lightness));
+        };
         ApplyTexts(texts);
     }
 
@@ -53,6 +62,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         SaveText.Text = _strings.Get("share_verse_download");
         AutomationProperties.SetName(ShareButton, ShareText.Text);
         AutomationProperties.SetName(SaveButton, SaveText.Text);
+        Sliders.ApplyTexts(_strings);
         Backgrounds.Children.Clear();
         if (_state is { } state) Update(state);
     }
@@ -68,15 +78,78 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         StreakButton.Visibility = Visible.When(state.HasStreak);
         StreakButton.IsChecked = state.StreakDays is not null;
         StreakButton.Content = _strings.Get("share_verse_add_streak");
+        SetOption(WatermarkButton, "share_verse_show_watermark", state.HasWatermark, state.IsPro);
+        SetOption(ColorButton, "share_verse_custom_color", state.CustomColor.IsSelected, state.IsPro);
+        SetOption(PhotoButton, "share_verse_photo_background", state.PhotoPath is not null, state.IsPro);
         ShowFonts(state);
         ShowBackgrounds(state);
+        ShowSliders(state.CustomColor);
+        if (state.PhotoPath == _photoPath) return;
+        _photoPath = state.PhotoPath;
+        _photo = ShowPhotoAsync(_photoPath);
     }
 
-    public void Leave()
+    public async void Handle(ShareImageAction action)
     {
+        if (action.Type == ShareImageAction.PhotoFailed) _showNotice(_strings.Get("share_verse_photo_load_failed"));
+        if (action.Type == ShareImageAction.PickPhoto) await PickPhotoAsync();
     }
+
+    public void Leave() => PhotoFile.DeletePrepared();
 
     public Task GoBackAsync() => _leave.LeaveAsync();
+
+    // What only Pro has says so, and leads to the paywall.
+    private void SetOption(ToggleButton button, string name, bool isOn, bool isPro)
+    {
+        var text = _strings.Get(name);
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        if (!isPro) content.Children.Add(new FontIcon { FontSize = 14, Glyph = "\uE72E" });
+        content.Children.Add(new TextBlock { Text = text });
+        (button.Content, button.IsChecked) = (content, isOn);
+        var proOnly = _strings.Get("share_verse_pro_only");
+        AutomationProperties.SetName(button, isPro ? text : $"{text}, {proOnly}");
+        ToolTipService.SetToolTip(button, isPro ? null : proOnly);
+    }
+
+    private void ShowSliders(CardCustomColorState color)
+    {
+        Sliders.Visibility = Visible.When(color.IsPickerOpen);
+        _color.Sync(new PickedColor(color.Hue, color.Saturation, color.Lightness));
+        Sliders.Draw(_color.Value, color.LowestLightness, color.HighestLightness, hasSaturation: false);
+    }
+
+    private async Task<bool> ShowPhotoAsync(string? path)
+    {
+        var photo = path is null ? null : await ImageDecoder.DecodeFileAsync(path);
+        // Another one was chosen while this one loaded.
+        if (path != _photoPath) return false;
+        Card.ShowPhoto(photo);
+        ImageCard.ShowPhoto(photo);
+        if (path is null || photo is not null) return true;
+        await _send(ShareImageEvents.FailPhoto);
+        return false;
+    }
+
+    private async Task PickPhotoAsync()
+    {
+        // One at a time, as with sharing and saving.
+        if (_isBusy) return;
+        _isBusy = true;
+        try
+        {
+            if (await PhotoFile.PickAsync(_window) is { } photo) await _send(ShareImageEvents.PickPhoto(photo));
+        }
+        catch (Exception exception)
+        {
+            AppLog.Write($"The photo wasn't read: {exception}");
+            _showNotice(_strings.Get("share_verse_photo_load_failed"));
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
 
     private void ShowFonts(ShareImageState state)
     {
@@ -170,6 +243,25 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         await _send(ShareImageEvents.ToggleStreak);
     }
 
+    // The click already flipped each one; the shared state decides which are on.
+    private async void OnWatermarkClick(object sender, RoutedEventArgs e)
+    {
+        WatermarkButton.IsChecked = _state?.HasWatermark;
+        await _send(ShareImageEvents.ToggleWatermark);
+    }
+
+    private async void OnColorClick(object sender, RoutedEventArgs e)
+    {
+        ColorButton.IsChecked = _state?.CustomColor.IsSelected;
+        await _send(ShareImageEvents.ToggleCustomColor);
+    }
+
+    private async void OnPhotoClick(object sender, RoutedEventArgs e)
+    {
+        PhotoButton.IsChecked = _state?.PhotoPath is not null;
+        await _send(ShareImageEvents.OpenPhotos);
+    }
+
     private async void OnShareClick(object sender, RoutedEventArgs e) => await RunAsync(async (state, image) =>
     {
         // As a file too: some apps take only one of the two.
@@ -223,10 +315,12 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     // One at a time, since a second click would open a second window of Windows'.
     private async Task RunAsync(Func<ShareImageState, byte[], Task> use)
     {
-        if (_isBusy || _state is not { IsReady: true } state) return;
+        if (_isBusy) return;
         _isBusy = true;
         try
         {
+            // The state after it, since the card may have changed meanwhile. One that failed has said so already.
+            if (!await _photo || _state is not { IsReady: true } state) return;
             // Only now, since finding the size a long passage fits in takes a while and the preview does it at every change.
             ImageCard.Update(state, _strings);
             ImageCard.UpdateLayout();

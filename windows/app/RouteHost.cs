@@ -390,7 +390,12 @@ public sealed class RouteHost(
                 break;
             case RouteKind.ShareVerseImage:
                 var image = new ShareImagePage(Send, window, showNotice, texts);
-                screen = bridge.OpenAsync<ShareImageState>("shareVerseImage", route.Id, image.Update, _ => { }, Fail);
+                screen = bridge.OpenAsync<ShareImageState>(
+                    "shareVerseImage",
+                    route.Id,
+                    image.Update,
+                    action => image.Handle(action.Deserialize<ShareImageAction>(BridgeJson.Options)!),
+                    Fail);
                 view = image;
                 // The choice it was opened from has been made, and would ask again on the way back.
                 foreach (var choice in _state!.Routes.Where(entry => entry.Kind == RouteKind.ShareVerse))
@@ -682,6 +687,14 @@ public sealed class RouteHost(
                     pixQr.Update(state);
                     Show(pixQr);
                 }, _ => { }, Fail);
+                break;
+            case RouteKind.DeleteColor:
+                screen = bridge.OpenAsync<EmptyState>(
+                    "deleteColor",
+                    route.Id,
+                    _ => Show(new DeleteColorDialog(strings, Send)),
+                    action => showNotice(action.Deserialize<DeleteColorAction>(BridgeJson.Options)!.Text(strings)),
+                    Fail);
                 break;
             case RouteKind.EditProfile:
                 screen = bridge.OpenAsync<EmptyState>(

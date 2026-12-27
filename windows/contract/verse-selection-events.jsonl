@@ -1,6 +1,13 @@
 {"type":"close"}
 {"type":"selectWholeVerses"}
 {"type":"highlight","colorKey":"yellow"}
+{"type":"openLockedColor"}
+{"type":"openPicker"}
+{"type":"changeColor","hue":200,"saturation":70,"lightness":50}
+{"type":"changeCode","code":"#3A7BD5"}
+{"type":"applyColor"}
+{"type":"cancelPicker"}
+{"type":"removeColor","colorKey":"c:200:60"}
 {"type":"toggleSaved"}
 {"type":"openNote"}
 {"type":"share"}

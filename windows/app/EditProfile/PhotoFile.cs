@@ -1,3 +1,5 @@
+using Microsoft.UI;
+using Microsoft.Windows.Storage.Pickers;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 
@@ -17,11 +19,22 @@ internal static class PhotoFile
     // The last one made, which is the only one that can still be needed.
     private static string? _prepared;
 
-    /// <summary>The kinds the picker offers.</summary>
-    public static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
+    // The kinds the picker offers.
+    private static readonly string[] Extensions = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"];
 
-    /// <summary>Throws for a file that isn't a photo Windows can read.</summary>
-    public static async Task<string> PrepareAsync(string picked)
+    /// <summary>Null when none was picked. Throws for a file that isn't a photo Windows can read.</summary>
+    public static async Task<string?> PickAsync(nint window)
+    {
+        var picker = new FileOpenPicker(Win32Interop.GetWindowIdFromWindow(window))
+        {
+            SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+            ViewMode = PickerViewMode.Thumbnail,
+        };
+        foreach (var extension in Extensions) picker.FileTypeFilter.Add(extension);
+        return await picker.PickSingleFileAsync() is { } picked ? await PrepareAsync(picked.Path) : null;
+    }
+
+    private static async Task<string> PrepareAsync(string picked)
     {
         await using var source = File.OpenRead(picked);
         var decoder = await BitmapDecoder.CreateAsync(source.AsRandomAccessStream());

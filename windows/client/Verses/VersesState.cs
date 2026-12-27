@@ -1,7 +1,11 @@
+using BiblePlanner.Client.Localization;
+
 namespace BiblePlanner.Client.Verses;
 
 /// <param name="VerseNumbers">As every app writes them, like "1-3, 5".</param>
-/// <param name="Presets">The ones this person can use.</param>
+/// <param name="LockedColorKeys">The presets only Pro can use.</param>
+/// <param name="CanCreateColors">Whether the picker opens, instead of leading to the paywall.</param>
+/// <param name="Picker">Null while no color is being made.</param>
 /// <param name="ActiveColorKey">Null unless every selected verse has the same color.</param>
 /// <param name="PhraseQuote">Null while whole verses are selected.</param>
 public sealed record VerseSelectionState(
@@ -10,11 +14,21 @@ public sealed record VerseSelectionState(
     string VerseNumbers,
     int VerseCount,
     IReadOnlyList<HighlightColorState> Presets,
+    IReadOnlyList<string> LockedColorKeys,
     IReadOnlyList<HighlightColorState> CustomColors,
+    bool CanCreateColors,
+    ColorPickerState? Picker,
     string? ActiveColorKey,
     bool IsSaved,
     bool HasNote,
     string? PhraseQuote);
+
+/// <summary>What a removed color left behind.</summary>
+public sealed record DeleteColorAction(string Type, bool KeptHighlights)
+{
+    public string Text(AppStrings strings) =>
+        strings.Get(KeptHighlights ? "delete_highlight_color_removed_kept" : "delete_highlight_color_removed");
+}
 
 /// <param name="Text">What there is to copy.</param>
 public sealed record VerseSelectionAction(string Type, string Text);

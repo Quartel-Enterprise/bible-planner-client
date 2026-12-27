@@ -352,6 +352,10 @@ public sealed class ContractTests
         Assert.Equal(new HighlightColorState("yellow", null, null, null), Assert.Single(selection.Presets));
         Assert.Equal(new HighlightColorState("c:200:60", 200, 80, 60), Assert.Single(selection.CustomColors));
         Assert.Equal(("yellow", true, true, "A phrase"), (selection.ActiveColorKey, selection.IsSaved, selection.HasNote, selection.PhraseQuote));
+        Assert.Equal(["purple"], selection.LockedColorKeys);
+        Assert.True(selection.CanCreateColors);
+        Assert.Equal(new ColorPickerState(265, 80, 62, 30, 85, "#12", ColorCodeError.NOT_A_CODE, false), selection.Picker);
+        Assert.Equal([new DeleteColorAction("deleted", true)], ReadLines<DeleteColorAction>("delete-color-actions.jsonl"));
         Assert.Equal([new VerseSelectionAction("copy", "A verse")], ReadLines<VerseSelectionAction>("verse-selection-actions.jsonl"));
         Assert.Equal(
             new VerseNoteState("GEN", 2, "4-5", "A verse", true, "A note", true, true, false),
@@ -368,6 +372,13 @@ public sealed class ContractTests
             VerseSelectionEvents.Close,
             VerseSelectionEvents.SelectWholeVerses,
             VerseSelectionEvents.Highlight("yellow"),
+            VerseSelectionEvents.OpenLockedColor,
+            VerseSelectionEvents.OpenPicker,
+            VerseSelectionEvents.ChangeColor(new PickedColor(200, 70, 50)),
+            VerseSelectionEvents.ChangeCode("#3A7BD5"),
+            VerseSelectionEvents.ApplyColor,
+            VerseSelectionEvents.CancelPicker,
+            VerseSelectionEvents.RemoveColor("c:200:60"),
             VerseSelectionEvents.ToggleSaved,
             VerseSelectionEvents.OpenNote,
             VerseSelectionEvents.Share,
@@ -380,12 +391,19 @@ public sealed class ContractTests
             VerseNoteEvents.ConfirmDelete,
             VerseNoteEvents.CancelDelete,
             VerseNoteEvents.Dismiss);
+        AssertWrites("delete-color-events.jsonl", DeleteColorEvents.Delete(true), DeleteColorEvents.Cancel);
         AssertWrites("share-verse-events.jsonl", ShareVerseEvents.ShareText, ShareVerseEvents.ShareImage, ShareVerseEvents.Dismiss);
         AssertWrites(
             "share-image-events.jsonl",
             ShareImageEvents.SelectBackground("VIOLET"),
             ShareImageEvents.SelectFont(ShareCardFont.DM_SERIF),
             ShareImageEvents.ToggleStreak,
+            ShareImageEvents.ToggleWatermark,
+            ShareImageEvents.ToggleCustomColor,
+            ShareImageEvents.ChangeCustomColor(200, 50),
+            ShareImageEvents.OpenPhotos,
+            ShareImageEvents.PickPhoto("C:/photo.jpg"),
+            ShareImageEvents.FailPhoto,
             ShareImageEvents.Shared,
             ShareImageEvents.Saved,
             ShareImageEvents.Dismiss);
@@ -404,6 +422,11 @@ public sealed class ContractTests
         Assert.Equal([new CardBackgroundState("VIOLET", colors, true)], image.Backgrounds);
         Assert.Equal([ShareCardFont.LORA, ShareCardFont.DM_SERIF], image.Fonts);
         Assert.Equal((ShareCardFont.LORA, true, 7, true), (image.Font, image.HasStreak, image.StreakDays, image.HasWatermark));
+        Assert.Equal(new CardCustomColorState(265, 50, 42, 20, 80, true, true), image.CustomColor);
+        Assert.Equal(("C:/photo.jpg", true), (image.PhotoPath, image.IsPro));
+        Assert.Equal(
+            [new ShareImageAction(ShareImageAction.PickPhoto), new ShareImageAction(ShareImageAction.PhotoFailed)],
+            ReadLines<ShareImageAction>("share-image-actions.jsonl"));
     }
 
     [Fact]
@@ -1065,7 +1088,10 @@ public sealed class ContractTests
         Assert.Equal(bodies.Length, bodies.Distinct().Count());
         Assert.StartsWith("Free listening comes back tomorrow.", strings.Get(limit.TextNames.Body), StringComparison.Ordinal);
         Assert.Equal("paywall_teaser_chapter_listening_limit_dismiss", limit.TextNames.Dismiss);
-        Assert.All(Enum.GetValues<ProLimitReason>(), reason => Assert.Equal("Not now", strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
+        // What is only a style of its own offers the free one instead.
+        Assert.Equal(
+            ["Not now", "Not now", "Not now", "Not now", "Use the default palette", "Use the free styles"],
+            Enum.GetValues<ProLimitReason>().Select(reason => strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
     }
 
     [Fact]

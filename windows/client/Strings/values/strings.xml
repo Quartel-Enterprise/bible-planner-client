@@ -27,6 +27,10 @@
     <string name="windows_reading_reminder_description">It only reminds you if today\u2019s reading isn\u2019t marked yet, even with the app closed.</string>
     <string name="windows_checkout_waiting">Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.</string>
     <string name="windows_checkout_reopen">Open again</string>
+    <string name="windows_custom_color_hint">Right-click a custom color to remove it from the palette</string>
+    <string name="windows_color_hue">Hue</string>
+    <string name="windows_color_saturation">Saturation</string>
+    <string name="windows_color_lightness">Brightness</string>
     <string name="windows_copy_link">Copy link</string>
     <string name="windows_copy_link_at">Copy link at %1$s</string>
 </resources>

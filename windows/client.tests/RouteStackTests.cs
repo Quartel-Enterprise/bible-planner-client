@@ -79,6 +79,7 @@ public sealed class RouteStackTests
     [InlineData(RouteKind.Subscription, false)]
     [InlineData(RouteKind.Donation, true)]
     [InlineData(RouteKind.PixQr, true)]
+    [InlineData(RouteKind.DeleteColor, true)]
     [InlineData(RouteKind.Completion, true)]
     [InlineData(RouteKind.StudySuggestion, true)]
     [InlineData(RouteKind.RenameDevice, true)]

@@ -10,6 +10,8 @@ import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.VerseSele
 import com.quare.bibleplanner.feature.verse.share.presentation.ShareVerseViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
+import com.quare.bibleplanner.windows.bridge.screen.verses.CardPhoto
+import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageAction
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageEvent
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageMapper
 import com.quare.bibleplanner.windows.bridge.screen.verses.ShareImageState
@@ -110,6 +112,7 @@ internal fun createShareImageScreen(
 ): BridgeScreen {
     val holder = ViewModelHolder(ShareVerseViewModel::class) { koin.get { parametersOf(route.toShareVerseRoute()) } }
     val viewModel = holder.viewModel
+    val photo = CardPhoto()
     return ViewModelBridgeScreen(
         stateWatcher = viewModel.stateWatcher,
         encodeState = { state ->
@@ -118,14 +121,21 @@ internal fun createShareImageScreen(
                 imageMapper.mapState(
                     state = state,
                     fileName = viewModel.imageFileName,
+                    photoPath = photo.pathOrNull(state.background),
                 ),
             )
         },
-        watchActions = {},
-        handleEvent = { event ->
-            imageMapper
-                .mapEventOrNull(json.decodeFromJsonElement(ShareImageEvent.serializer(), event))
-                ?.let(viewModel::onEvent)
+        watchActions = { onAction ->
+            viewModel.actionWatcher.observe { action ->
+                imageMapper.mapActionOrNull(action)?.let { asked ->
+                    onAction(json.encodeToJsonElement(ShareImageAction.serializer(), asked))
+                }
+            }
+        },
+        handleEvent = { payload ->
+            val event = json.decodeFromJsonElement(ShareImageEvent.serializer(), payload)
+            if (event is ShareImageEvent.PickPhoto) photo.pick(event.path)
+            imageMapper.mapEventOrNull(event)?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

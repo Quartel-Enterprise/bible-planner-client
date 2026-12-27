@@ -13,11 +13,16 @@ public sealed class VerseSelectionModelTests
         VerseNumbers: "1-3",
         VerseCount: 3,
         Presets: [Teal, Yellow],
+        LockedColorKeys: [],
         CustomColors: [new("c:200:60", 200, 80, 60)],
+        CanCreateColors: true,
+        Picker: null,
         ActiveColorKey: null,
         IsSaved: false,
         HasNote: false,
         PhraseQuote: null);
+
+    private static readonly ColorPickerState Picker = new(265, 80, 62, 30, 85, "#A370EC", null, CanApply: true);
 
     private readonly Recorder _shared = new();
     private readonly VerseSelectionModel _model;
@@ -26,6 +31,97 @@ public sealed class VerseSelectionModelTests
     {
         _model = new VerseSelectionModel(_shared.SendAsync);
         _model.UpdateTexts(Recorder.Texts());
+    }
+
+    [Fact]
+    public async Task Leads_a_free_user_to_the_paywall()
+    {
+        _model.Update(State with { LockedColorKeys = ["yellow"], CustomColors = [], CanCreateColors = false });
+        Assert.Equal(["Teal", "Yellow, Pro only"], _model.Colors.Select(color => color.SpokenName));
+        Assert.Equal((true, "Custom color, Pro only", ""), (_model.IsPickerLocked, _model.PickerName, _model.Hint));
+
+        await _model.HighlightAsync(_model.Colors[1]);
+        await _model.RemoveAsync(_model.Colors[0]);
+        Assert.Equal(["""{"type":"openLockedColor"}"""], _shared.Sent);
+
+        _model.Update(State);
+        Assert.Equal((false, "Yellow"), (_model.Colors[1].IsLocked, _model.Colors[1].SpokenName));
+        Assert.Equal("Custom color", _model.PickerName);
+    }
+
+    [Fact]
+    public async Task Removes_only_the_colors_the_person_made()
+    {
+        _model.Update(State);
+        foreach (var color in _model.Colors) await _model.RemoveAsync(color);
+
+        Assert.Equal(["""{"type":"removeColor","colorKey":"c:200:60"}"""], _shared.Sent);
+        Assert.Equal("Right-click a custom color to remove it from the palette", _model.Hint);
+    }
+
+    [Fact]
+    public async Task Makes_a_color_by_its_sliders_or_its_code()
+    {
+        var picker = _model.Picker;
+        _model.Update(State with { Picker = Picker });
+        Assert.Equal((true, new PickedColor(265, 80, 62), "#A370EC"), (picker.IsOpen, picker.Color, picker.Code));
+        Assert.Equal((30, 85), (picker.LowestLightness, picker.HighestLightness));
+
+        // A drag tells every point, and the answer to an older one doesn't take the slider back.
+        await picker.ChangeColorAsync(new PickedColor(200, 80, 62));
+        await picker.ChangeColorAsync(new PickedColor(210, 80, 62));
+        _model.Update(State with { Picker = Picker with { Hue = 200, Code = "#70BAEC" } });
+        Assert.Equal((new PickedColor(210, 80, 62), "#70BAEC"), (picker.Color, picker.Code));
+        _model.Update(State with { Picker = Picker with { Hue = 210, Code = "#70AEEC" } });
+
+        await picker.ChangeCodeAsync("#12");
+        _model.Update(State with { Picker = Picker with { Hue = 210, Code = "#12", CanApply = false } });
+        await picker.ApplyAsync();
+        Assert.Equal(("#12", "", false), (picker.Code, picker.Error, picker.CanApply));
+        await picker.ChangeCodeAsync("#3A7BD5");
+        _model.Update(State with { Picker = Picker with { Hue = 215, Saturation = 65, Lightness = 53, Code = "#3A7BD5" } });
+        await picker.ApplyAsync();
+        Assert.Equal(new PickedColor(215, 65, 53), picker.Color);
+
+        Assert.Equal(
+            [
+                """{"type":"changeColor","hue":200,"saturation":80,"lightness":62}""",
+                """{"type":"changeColor","hue":210,"saturation":80,"lightness":62}""",
+                """{"type":"changeCode","code":"#12"}""",
+                """{"type":"changeCode","code":"#3A7BD5"}""",
+                """{"type":"applyColor"}""",
+            ],
+            _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Starts_over_when_the_picker_opens_again()
+    {
+        _model.Update(State with { Picker = Picker });
+        await _model.Picker.ChangeCodeAsync("nonsense");
+        _model.Update(State with { Picker = Picker with { Code = "nonsense", CodeError = ColorCodeError.NOT_A_CODE, CanApply = false } });
+        Assert.Equal("Type a code like #3A7BD5", _model.Picker.Error);
+
+        _model.Update(State);
+        Assert.False(_model.Picker.IsOpen);
+        _model.Update(State with { Picker = Picker });
+
+        Assert.Equal((true, "#A370EC", "", true), (_model.Picker.IsOpen, _model.Picker.Code, _model.Picker.Error, _model.Picker.CanApply));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("pt-BR")]
+    [InlineData("es")]
+    public void Has_the_texts_of_the_colors_in_every_language(string locale)
+    {
+        var strings = Recorder.Texts(locale).Strings;
+
+        Assert.NotEqual(
+            new DeleteColorAction("deleted", KeptHighlights: true).Text(strings),
+            new DeleteColorAction("deleted", KeptHighlights: false).Text(strings));
+        foreach (var name in new[] { "windows_color_hue", "windows_color_saturation", "windows_color_lightness", "delete_highlight_color_title", "verse_selection_color_rgb_error" })
+            Assert.NotEqual("", strings.Get(name));
     }
 
     [Fact]

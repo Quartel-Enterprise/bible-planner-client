@@ -165,5 +165,8 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/pix_qr/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>pix_qr/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/delete_highlight_color/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>delete_highlight_color/%(Folder)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

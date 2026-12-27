@@ -56,6 +56,7 @@ public enum RouteKind
     Subscription,
     Donation,
     PixQr,
+    DeleteColor,
     EpisodePlayer,
     ExpandedPhoto,
 }

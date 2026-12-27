@@ -2,11 +2,9 @@ using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Profile;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Localization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.Windows.Storage.Pickers;
 
 namespace BiblePlanner.App.EditProfile;
 
@@ -84,15 +82,8 @@ public sealed partial class PhotoSourceDialog : RouteDialog
         await _send(PhotoSourceEvents.OpenPicker);
         try
         {
-            var picker = new FileOpenPicker(Win32Interop.GetWindowIdFromWindow(_window))
+            if (await PhotoFile.PickAsync(_window) is { } photo)
             {
-                SuggestedStartLocation = PickerLocationId.PicturesLibrary,
-                ViewMode = PickerViewMode.Thumbnail,
-            };
-            foreach (var extension in PhotoFile.Extensions) picker.FileTypeFilter.Add(extension);
-            if (await picker.PickSingleFileAsync() is { } picked)
-            {
-                var photo = await PhotoFile.PrepareAsync(picked.Path);
                 // Closed meanwhile, with no one left to frame it. The crop page deletes the others.
                 if (IsDismissed) PhotoFile.DeletePrepared();
                 else await _send(PhotoSourceEvents.Pick(photo));

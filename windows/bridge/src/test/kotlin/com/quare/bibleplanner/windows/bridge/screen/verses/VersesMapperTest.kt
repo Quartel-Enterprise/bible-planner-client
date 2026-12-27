@@ -7,9 +7,14 @@ import com.quare.bibleplanner.core.model.font.ShareCardFont
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorUiAction
+import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteInputMode
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiState
+import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorCodeError
+import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorInput
+import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.SelectionNoteUiModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiAction
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
@@ -37,18 +42,114 @@ internal class VersesMapperTest {
     )
 
     @Test
-    fun `GIVEN a free user and a Pro one WHEN mapping the selection THEN only the Pro one gets the Pro presets`() {
+    fun `GIVEN a free user and a Pro one WHEN mapping the selection THEN both get every preset in order`() {
         // Given
         val states = listOf(false, true).map { isProUser -> selection(isProUser = isProUser) }
 
         // When
-        val (freeKeys, proKeys) = states.map { state ->
-            mapper.mapSelection(state).presets.map(HighlightColorState::key)
+        val keys = states.map { state -> mapper.mapSelection(state).presets.map(HighlightColorState::key) }
+
+        // Then
+        assertEquals(List(2) { listOf("teal", "green", "yellow", "pink", "orange", "purple") }, keys)
+    }
+
+    @Test
+    fun `GIVEN a free user and a Pro one WHEN mapping the selection THEN only the free one has locked presets`() {
+        // Given
+        val states = listOf(false, true).map { isProUser -> selection(isProUser = isProUser) }
+
+        // When
+        val lockedKeys = states.map { state -> mapper.mapSelection(state).lockedColorKeys }
+
+        // Then
+        assertEquals(listOf(listOf("pink", "orange", "purple"), emptyList()), lockedKeys)
+    }
+
+    @Test
+    fun `GIVEN a free user and a Pro one WHEN mapping the selection THEN only the Pro one creates colors`() {
+        // Given
+        val states = listOf(false, true).map { isProUser -> selection(isProUser = isProUser) }
+
+        // When
+        val canCreate = states.map { state -> mapper.mapSelection(state).canCreateColors }
+
+        // Then
+        assertEquals(listOf(false, true), canCreate)
+    }
+
+    @Test
+    fun `GIVEN no color being made WHEN mapping the selection THEN there is no picker`() {
+        // Given
+        val state = selection(customColorPicker = null)
+
+        // When
+        val picker = mapper.mapSelection(state).picker
+
+        // Then
+        assertEquals(null, picker)
+    }
+
+    @Test
+    fun `GIVEN a color being made WHEN mapping the selection THEN the picker has its values and the limits`() {
+        // Given
+        val state = selection(
+            customColorPicker = picker(
+                code = "#3A7BD5",
+                codeError = null,
+                isApplyEnabled = true,
+            ),
+        )
+
+        // When
+        val picker = mapper.mapSelection(state).picker
+
+        // Then
+        assertEquals(
+            ColorPickerState(
+                hue = 265,
+                saturation = 70,
+                lightness = 62,
+                lowestLightness = 30,
+                highestLightness = 85,
+                code = "#3A7BD5",
+                codeError = null,
+                canApply = true,
+            ),
+            picker,
+        )
+    }
+
+    @Test
+    fun `GIVEN codes that are not colors WHEN mapping the selection THEN each is as typed with its error`() {
+        // Given
+        val states = listOf(
+            " #12" to CustomColorCodeError.NOT_A_CODE,
+            "300, 0, 0" to CustomColorCodeError.RGB_OUT_OF_RANGE,
+        ).map { (code, error) ->
+            selection(
+                customColorPicker = picker(
+                    code = code,
+                    codeError = error,
+                    isApplyEnabled = false,
+                ),
+            )
+        }
+
+        // When
+        val codes = states.map { state ->
+            mapper.mapSelection(state).picker?.let { picker ->
+                listOf(picker.code, picker.codeError, picker.canApply)
+            }
         }
 
         // Then
-        assertEquals(listOf("teal", "green", "yellow"), freeKeys)
-        assertEquals(listOf("teal", "green", "yellow", "pink", "orange", "purple"), proKeys)
+        assertEquals(
+            listOf<List<Any?>?>(
+                listOf(" #12", CustomColorCodeError.NOT_A_CODE, false),
+                listOf("300, 0, 0", CustomColorCodeError.RGB_OUT_OF_RANGE, false),
+            ),
+            codes,
+        )
     }
 
     @Test
@@ -169,6 +270,17 @@ internal class VersesMapperTest {
             VerseSelectionEvent.SelectWholeVerses,
             VerseSelectionEvent.Highlight(colorKey = "yellow"),
             VerseSelectionEvent.Highlight(colorKey = "c:200:60"),
+            VerseSelectionEvent.OpenLockedColor,
+            VerseSelectionEvent.OpenPicker,
+            VerseSelectionEvent.ChangeColor(
+                hue = 200,
+                saturation = 70,
+                lightness = 50,
+            ),
+            VerseSelectionEvent.ChangeCode(code = "#3A7BD5"),
+            VerseSelectionEvent.ApplyColor,
+            VerseSelectionEvent.CancelPicker,
+            VerseSelectionEvent.RemoveColor(colorKey = "c:200:60"),
             VerseSelectionEvent.ToggleSaved,
             VerseSelectionEvent.OpenNote,
             VerseSelectionEvent.Share,
@@ -185,6 +297,17 @@ internal class VersesMapperTest {
                 VerseSelectionUiEvent.OnWholeVersesClick,
                 VerseSelectionUiEvent.OnHighlightColorClick(HighlightColor.Preset(PresetHighlightColor.YELLOW)),
                 VerseSelectionUiEvent.OnHighlightColorClick(customColor),
+                VerseSelectionUiEvent.OnLockedColorClick,
+                VerseSelectionUiEvent.OnCustomColorPickerOpen,
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 200,
+                    saturation = 70,
+                    lightness = 50,
+                ),
+                VerseSelectionUiEvent.OnCustomColorCodeChange("#3A7BD5"),
+                VerseSelectionUiEvent.OnCustomColorApplyClick,
+                VerseSelectionUiEvent.OnCustomColorCancelClick,
+                VerseSelectionUiEvent.OnCustomColorLongClick(customColor),
                 VerseSelectionUiEvent.OnToggleSavedClick,
                 VerseSelectionUiEvent.OnNoteClick,
                 VerseSelectionUiEvent.OnShareClick,
@@ -206,6 +329,61 @@ internal class VersesMapperTest {
 
         // Then
         assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN the keys of presets and of no color WHEN removing them THEN there is no event`() {
+        // Given
+        val keys = PresetHighlightColor.entries.map(PresetHighlightColor::key) + listOf("", "blue", "c:200", "c:red:60")
+
+        // When
+        val events = keys.mapNotNull { key ->
+            mapper.mapSelectionEventOrNull(VerseSelectionEvent.RemoveColor(colorKey = key))
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN every event of deleting a color WHEN mapping THEN each becomes the one of the shared ViewModel`() {
+        // Given
+        val deleteEvents = listOf(
+            DeleteColorEvent.Delete(keepsHighlights = true),
+            DeleteColorEvent.Delete(keepsHighlights = false),
+            DeleteColorEvent.Cancel,
+        )
+
+        // When
+        val events = deleteEvents.map(mapper::mapDeleteColorEvent)
+
+        // Then
+        assertEquals(
+            listOf(
+                DeleteHighlightColorUiEvent.OnConfirmClick(shouldKeepHighlights = true),
+                DeleteHighlightColorUiEvent.OnConfirmClick(shouldKeepHighlights = false),
+                DeleteHighlightColorUiEvent.OnCancelClick,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN colors deleted with and without their highlights WHEN mapping THEN says which kept them`() {
+        // Given
+        val uiActions = listOf(true, false).map(DeleteHighlightColorUiAction::NotifyDeletion)
+
+        // When
+        val actions = uiActions.map(mapper::mapDeleteColorAction)
+
+        // Then
+        assertEquals(
+            listOf<DeleteColorAction>(
+                DeleteColorAction.Deleted(keptHighlights = true),
+                DeleteColorAction.Deleted(keptHighlights = false),
+            ),
+            actions,
+        )
     }
 
     @Test
@@ -393,6 +571,7 @@ internal class VersesMapperTest {
         activeColor: HighlightColor? = null,
         isSelectionSaved: Boolean = false,
         note: SelectionNoteUiModel? = null,
+        customColorPicker: CustomColorUiModel? = null,
         isProUser: Boolean = false,
     ): VerseSelectionUiState = VerseSelectionUiState(
         chapter = ChapterRef(
@@ -406,8 +585,22 @@ internal class VersesMapperTest {
         activeColor = activeColor,
         isSelectionSaved = isSelectionSaved,
         note = note,
-        customColorPicker = null,
+        customColorPicker = customColorPicker,
         isProUser = isProUser,
+    )
+
+    private fun picker(
+        code: String,
+        codeError: CustomColorCodeError?,
+        isApplyEnabled: Boolean,
+    ): CustomColorUiModel = CustomColorUiModel(
+        hue = 265,
+        saturation = 70,
+        lightness = 62,
+        code = code,
+        codeError = codeError,
+        isApplyEnabled = isApplyEnabled,
+        input = CustomColorInput.CODE,
     )
 
     private fun note(
