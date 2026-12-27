@@ -379,6 +379,28 @@ internal class BridgeSessionTest {
         val error = IllegalStateException("boom")
         prepareScenario(sendError = error)
         openScreen(id = 1)
+
+        // When
+        val loggedErrors = recordLoggedErrors { sendEvent(id = 1) }
+
+        // Then
+        assertEquals(listOf<Throwable?>(error), loggedErrors)
+    }
+
+    @Test
+    fun `GIVEN a screen that is not open WHEN sending it an event THEN it fails without a crash report`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val loggedErrors = recordLoggedErrors { sendEvent(id = 1) }
+
+        // Then
+        assertEquals(emptyList(), loggedErrors)
+        assertEquals("The screen 1 is not open", getSingleFailure().message)
+    }
+
+    private fun recordLoggedErrors(action: () -> Unit): List<Throwable?> {
         val loggedErrors = mutableListOf<Throwable?>()
         val originalLogWriters = Logger.config.logWriterList
         Logger.setLogWriters(
@@ -393,16 +415,12 @@ internal class BridgeSessionTest {
                 }
             },
         )
-
-        // When
         try {
-            sendEvent(id = 1)
+            action()
         } finally {
             Logger.setLogWriters(originalLogWriters)
         }
-
-        // Then
-        assertEquals(listOf<Throwable?>(error), loggedErrors)
+        return loggedErrors
     }
 
     @Test

@@ -77,7 +77,7 @@ the saves in progress before it clears the ViewModels, since a screen shows a ch
 them, and up to 15 more while a read mark holds `ReadStatusUpdateLock`. Closing a screen doesn't wait: a save that must
 survive it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
 What a screen saves as it closes, such as a note being typed, runs in the `ApplicationScope`, which the process waits for last,
-up to 15 seconds more. `BridgeProcess` gives up on it only after all of these.
+up to 15 seconds more, and the analytics' last events get two. `BridgeProcess` gives up on it only after all of these.
 
 ### Navigation
 

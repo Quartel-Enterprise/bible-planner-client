@@ -74,10 +74,10 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
     /// Hands over what went wrong in the app, for the shared code's process to report. It gives up on a process that
     /// hangs, and tells once a failure that reaches the app by two ways.
     /// </summary>
-    public async Task ReportFailureAsync(Exception exception)
+    public async Task ReportFailureAsync(Exception exception, string? details = null)
     {
         if (ReferenceEquals(Interlocked.Exchange(ref _lastReported, exception), exception)) return;
-        await Task.WhenAny(WriteAsync(AppFailure.From(exception)), Task.Delay(ReportTimeout)).ConfigureAwait(false);
+        await Task.WhenAny(WriteAsync(AppFailure.From(exception, details)), Task.Delay(ReportTimeout)).ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()

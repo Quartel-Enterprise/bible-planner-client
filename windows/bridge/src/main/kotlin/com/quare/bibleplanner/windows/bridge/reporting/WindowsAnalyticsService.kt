@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.reporting
 
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -13,18 +14,20 @@ internal class WindowsAnalyticsService(
     sendEvent: SendAnalyticsEvent,
     scope: CoroutineScope,
 ) : AnalyticsService {
-    private val session = AnalyticsSession(clock)
-
     // Why: a user property is set from the background while events are logged from the main thread.
     private val userProperties = MutableStateFlow<Map<String, String>>(emptyMap())
 
     // Why: one at a time, so GA4 gets the events in the order they happened.
     private val events = Channel<AnalyticsEvent>(Channel.UNLIMITED)
 
-    init {
-        scope.launch {
-            for (event in events) sendEvent(event)
-        }
+    private val sending: Job = scope.launch {
+        for (event in events) sendEvent(event)
+    }
+
+    // Why: the process ends right after the window closes, and would take the events still waiting with it.
+    suspend fun finish() {
+        events.close()
+        sending.join()
     }
 
     override fun setUserProperty(
@@ -43,7 +46,6 @@ internal class WindowsAnalyticsService(
                 name = name,
                 params = params,
                 userProperties = userProperties.value,
-                sessionId = synchronized(session) { session.getId() },
                 happenedAt = clock.now(),
             ),
         )

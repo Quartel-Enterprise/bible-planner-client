@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.windows.bridge.reporting.AnalyticsInstallId
+import com.quare.bibleplanner.windows.bridge.reporting.AnalyticsSession
 import com.quare.bibleplanner.windows.bridge.reporting.HideHomeFolder
 import com.quare.bibleplanner.windows.bridge.reporting.MeasurementProtocolSendAnalyticsEvent
 import com.quare.bibleplanner.windows.bridge.reporting.ReportingConfig
@@ -30,6 +31,7 @@ internal fun createWindowsReportingModule(isDevelopment: Boolean): Module = modu
                         dataStore = get(),
                         clock = Clock.System,
                     ),
+                    session = AnalyticsSession(get()),
                     httpClient = get(),
                 ),
                 scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),

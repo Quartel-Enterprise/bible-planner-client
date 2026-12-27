@@ -39,6 +39,17 @@ public sealed class AppFailureTests
     public void Has_no_frames_when_it_was_never_thrown() => Assert.Empty(AppFailure.From(new IOException("boom")).Frames);
 
     [Fact]
+    public void Tells_what_WinUI_wrote_only_when_the_stack_was_lost()
+    {
+        var lost = AppFailure.From(new IOException("boom"), "boom at MainWindow");
+        var whole = AppFailure.From(Catch(() => throw new IOException("boom")), "boom at MainWindow");
+
+        Assert.Equal("boom at MainWindow", lost.Message);
+        Assert.Equal("boom", whole.Message);
+        Assert.Equal("boom", AppFailure.From(new IOException("boom"), " ").Message);
+    }
+
+    [Fact]
     public void Crosses_as_the_bridge_reads_it()
     {
         var failure = new AppFailure(

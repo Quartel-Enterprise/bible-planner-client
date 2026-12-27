@@ -495,11 +495,11 @@ public sealed partial class MainWindow : Window
     private void TellTab(Func<MainTab, object> toEvent) => _ = _navigationScreen?.SendAsync(toEvent(SelectedTab));
 
     /// <summary>Hands the failure that is ending the app to the shared code's process, which outlives it.</summary>
-    public void ReportCrash(Exception exception)
+    public void ReportCrash(Exception exception, string? details = null)
     {
         if (_bridge is not { } bridge) return;
         // The app ends when this returns, so it waits.
-        bridge.ReportFailureAsync(exception).Wait();
+        bridge.ReportFailureAsync(exception, details).Wait();
     }
 
     private void ApplyAppState(AppState state)

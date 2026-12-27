@@ -8,6 +8,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -41,7 +42,6 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         name = "chapter_read",
         params = emptyMap(),
         userProperties = emptyMap(),
-        sessionId = 1_700_000_000,
         happenedAt = Instant.fromEpochMilliseconds(1_700_000_123_456),
     )
     private val requests = mutableListOf<HttpRequestData>()
@@ -166,7 +166,7 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
 
         // Then
         val params = getLastParams()
-        assertEquals("1700000000", params.getValue("session_id").jsonPrimitive.content)
+        assertEquals("1700000123", params.getValue("session_id").jsonPrimitive.content)
         assertTrue(
             params
                 .getValue("engagement_time_msec")
@@ -279,8 +279,9 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         apiSecret: String = API_SECRET,
     ) {
         Logger.setLogWriters(logWriter)
+        val dataStore = InMemoryPreferencesDataStore()
         installId = AnalyticsInstallId(
-            dataStore = InMemoryPreferencesDataStore(),
+            dataStore = dataStore,
             clock = FakeClock(event.happenedAt),
         )
         val remainingAnswers = ArrayDeque(answers)
@@ -314,7 +315,13 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
                 appVersion = "9.9.9",
             ),
             installId = installId,
-            httpClient = HttpClient(engine),
+            session = AnalyticsSession(dataStore),
+            httpClient = HttpClient(engine) {
+                // Why: as the app's shared client does.
+                install(HttpTimeout) {
+                    requestTimeoutMillis = timeout.inWholeMilliseconds
+                }
+            },
         )
     }
 

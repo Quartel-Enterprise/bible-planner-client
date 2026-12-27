@@ -13,7 +13,7 @@ public partial class App : Application
         UnhandledException += (_, args) =>
         {
             AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
-            _window?.ReportCrash(args.Exception);
+            _window?.ReportCrash(args.Exception, args.Message);
         };
         // What ends the app off the UI thread, which never reaches the handler above. One told by both is sent once.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

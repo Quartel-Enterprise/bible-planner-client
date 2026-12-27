@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.session
 
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeRequest
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
@@ -96,8 +97,14 @@ internal class BridgeSession(
         id: Int?,
         error: Throwable,
     ) {
-        // Why: only its text crosses to the app, so this is where its stack gets to the crash reports.
-        Logger.e(error) { "The screen ${id ?: "of no id"} failed" }
+        // Why: only its text crosses to the app, so this is where its stack gets to the crash reports, as an error does.
+        val severity = if (error is ScreenNotOpenException) Severity.Warn else Severity.Error
+        Logger.log(
+            severity = severity,
+            tag = Logger.tag,
+            throwable = error,
+            message = "The screen ${id ?: "of no id"} failed",
+        )
         emit(
             BridgeMessage.Failure(
                 id = id,
@@ -106,7 +113,7 @@ internal class BridgeSession(
         )
     }
 
-    private fun requireScreen(id: Int): BridgeScreen = requireNotNull(screens[id]) { "The screen $id is not open" }
+    private fun requireScreen(id: Int): BridgeScreen = screens[id] ?: throw ScreenNotOpenException(id)
 
     private fun BridgeRequest.getScreenIdOrNull(): Int? = when (this) {
         is BridgeRequest.Open -> id

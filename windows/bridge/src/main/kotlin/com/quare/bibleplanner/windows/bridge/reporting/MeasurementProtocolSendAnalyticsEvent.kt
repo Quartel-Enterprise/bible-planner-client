@@ -8,38 +8,37 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 // Why: Firebase has no SDK for Windows, so the events go to GA4 by its own HTTP address, the Measurement Protocol.
 internal class MeasurementProtocolSendAnalyticsEvent(
     private val config: ReportingConfig,
     private val installId: AnalyticsInstallId,
+    private val session: AnalyticsSession,
     private val httpClient: HttpClient,
 ) : SendAnalyticsEvent {
     private val logger = Logger.withTag("Analytics")
-    private val timeout: Duration = 10.seconds
     private val epoch: Instant = Instant.fromEpochSeconds(0)
 
     override suspend fun invoke(event: AnalyticsEvent) {
         if (config.measurementId.isBlank() || config.apiSecret.isBlank()) return
         suspendRunCatching {
-            val payload = event.toPayload(installId.load())
-            withTimeoutOrNull(timeout) {
-                httpClient.post(COLLECT_URL) {
-                    parameter("measurement_id", config.measurementId)
-                    parameter("api_secret", config.apiSecret)
-                    contentType(ContentType.Application.Json)
-                    setBody(payload.toString())
-                }
+            val payload = event.toPayload(
+                clientId = installId.load(),
+                sessionId = session.loadIdFor(event.happenedAt),
+            )
+            // Why: the shared client gives up on a request after 10 seconds, so a stuck one never holds the next events.
+            httpClient.post(COLLECT_URL) {
+                parameter("measurement_id", config.measurementId)
+                parameter("api_secret", config.apiSecret)
+                contentType(ContentType.Application.Json)
+                setBody(payload.toString())
             }
         }.onFailure { failure ->
             /*
@@ -50,7 +49,10 @@ internal class MeasurementProtocolSendAnalyticsEvent(
         }
     }
 
-    private fun AnalyticsEvent.toPayload(clientId: String): JsonObject = buildJsonObject {
+    private fun AnalyticsEvent.toPayload(
+        clientId: String,
+        sessionId: Long,
+    ): JsonObject = buildJsonObject {
         put("client_id", clientId)
         put("timestamp_micros", (happenedAt - epoch).inWholeMicroseconds)
         putJsonObject("user_properties") {

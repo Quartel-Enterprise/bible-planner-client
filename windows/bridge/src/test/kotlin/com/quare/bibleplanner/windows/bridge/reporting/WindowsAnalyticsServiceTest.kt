@@ -7,7 +7,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -115,24 +114,36 @@ internal class WindowsAnalyticsServiceTest {
     }
 
     @Test
-    fun `GIVEN an event WHEN one follows soon and one after a long pause THEN only the last has another session`() =
-        runTest {
-            // Given
-            prepareScenario()
-            logEvent("first")
+    fun `GIVEN events waiting to be sent WHEN finishing THEN waits until all of them went`() = runTest {
+        // Given
+        prepareScenario(
+            sendingTimes = mapOf(
+                "first" to 1.seconds,
+                "second" to 1.seconds,
+            ),
+        )
+        listOf("first", "second").forEach(::logEvent)
 
-            // When
-            clock.now += 10.minutes
-            logEvent("soon")
-            clock.now += 31.minutes
-            logEvent("late")
-            runCurrent()
+        // When
+        service.finish()
 
-            // Then
-            val (first, soon, late) = sentEvents.map(AnalyticsEvent::sessionId)
-            assertEquals(first, soon)
-            assertNotEquals(first, late)
-        }
+        // Then
+        assertEquals(listOf("first", "second"), sentEvents.map(AnalyticsEvent::name))
+    }
+
+    @Test
+    fun `GIVEN a finished service WHEN logging an event THEN it is left out without a failure`() = runTest {
+        // Given
+        prepareScenario()
+        service.finish()
+
+        // When
+        logEvent("late")
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), sentEvents)
+    }
 
     @Test
     fun `GIVEN a service WHEN getting the app instance id THEN there is none`() = runTest {
