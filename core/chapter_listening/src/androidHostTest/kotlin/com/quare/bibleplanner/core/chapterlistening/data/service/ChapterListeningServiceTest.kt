@@ -80,7 +80,28 @@ internal class ChapterListeningServiceTest {
         startService()
 
         // Then
-        assertFalse(shadowOf(controller.get()).isStoppedBySelf)
+        val service = shadowOf(controller.get())
+        assertTrue(service.lastForegroundNotificationId != 0)
+        assertFalse(service.isForegroundStopped)
+        assertFalse(service.isStoppedBySelf)
+    }
+
+    @Test
+    fun `GIVEN nothing to play WHEN a key sends its press and its release THEN stops for the last start`() {
+        // Given
+        startService()
+
+        // When
+        controller.startCommand(
+            0,
+            RELEASE_START_ID,
+        )
+
+        // Then
+        assertEquals(
+            expected = RELEASE_START_ID,
+            actual = shadowOf(controller.get()).stopSelfId,
+        )
     }
 
     @Test
@@ -141,5 +162,6 @@ internal class ChapterListeningServiceTest {
 
     private companion object {
         const val START_ID = 1
+        const val RELEASE_START_ID = 2
     }
 }
