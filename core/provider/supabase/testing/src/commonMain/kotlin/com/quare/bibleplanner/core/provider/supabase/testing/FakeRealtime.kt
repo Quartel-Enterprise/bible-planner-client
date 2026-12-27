@@ -14,6 +14,7 @@ import io.github.jan.supabase.realtime.websocket.RealtimeWebsocket
 import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.uuid.Uuid
 
 @OptIn(SupabaseInternal::class)
 class FakeRealtime(
@@ -40,7 +41,7 @@ class FakeRealtime(
     override fun disconnect() = error("unused")
 
     override suspend fun removeChannel(channel: RealtimeChannel) {
-        removedChannelIds += channel.topic
+        removedChannelIds += channel.topic.withoutUniqueSuffix()
     }
 
     override fun addChannel(channel: RealtimeChannel) = error("unused")
@@ -59,11 +60,17 @@ class FakeRealtime(
         channelId: String,
         builder: RealtimeChannelBuilder,
     ): RealtimeChannel {
-        createdChannelIds += channelId
+        createdChannelIds += channelId.withoutUniqueSuffix()
         return FakeRealtimeChannel(
             topic = channelId,
             actions = actions,
-            onSubscribe = subscribedChannelIds::add,
+            onSubscribe = { topic -> subscribedChannelIds += topic.withoutUniqueSuffix() },
         )
+    }
+
+    // Why: observeUserRows ends each topic with a random id, which no test can name.
+    private fun String.withoutUniqueSuffix(): String {
+        val suffix = substringAfterLast('_')
+        return if (Uuid.parseOrNull(suffix) == null) this else removeSuffix("_$suffix")
     }
 }

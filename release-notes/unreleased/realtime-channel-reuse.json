@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem that could stop changes made on another device from showing up until you left the app and came back.",
+        "pt": "Corrigimos um problema que podia impedir que mudanças feitas em outro aparelho aparecessem até você sair do app e voltar.",
+        "es": "Corregimos un problema que podía impedir que los cambios hechos en otro dispositivo aparecieran hasta que salieras de la app y volvieras."
+      }
+    }
+  ]
+}

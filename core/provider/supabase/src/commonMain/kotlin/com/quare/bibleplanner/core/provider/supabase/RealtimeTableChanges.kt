@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
+import kotlin.uuid.Uuid
 
 private const val SCHEMA = "public"
 const val USER_ID_COLUMN = "user_id"
@@ -22,6 +23,10 @@ const val USER_ID_COLUMN = "user_id"
  * leaks. Deletes come on their own unfiltered flow: Realtime strips an RLS table's deleted record to its primary key
  * (Postgres cannot check a policy on a gone row), so the user id filter would match none of them. A null [deleted]
  * subscribes to no deletes.
+ *
+ * Each collection has a topic of its own because supabase-kt hands out the existing channel for a topic it knows, and a
+ * joined channel takes no more postgresChangeFlow. Subscribing waits for the connection, so it is inside the try: a
+ * collector cancelled meanwhile would leave its channel behind, to be joined by the next reconnection.
  */
 fun <T : Any> Realtime.observeUserRows(
     table: String,
@@ -30,7 +35,7 @@ fun <T : Any> Realtime.observeUserRows(
     upserted: (PostgresAction) -> T?,
     deleted: ((PostgresAction.Delete) -> T?)?,
 ): Flow<T> = flow {
-    val channel = channel("${table}_$userId")
+    val channel = channel("${table}_${userId}_${Uuid.random()}")
     val writes = channel
         .postgresChangeFlow<PostgresAction>(schema = SCHEMA) {
             this.table = table
@@ -47,8 +52,8 @@ fun <T : Any> Realtime.observeUserRows(
                 this.table = table
             }.mapNotNull { action -> toChange(action) }
     }
-    channel.subscribe()
     try {
+        channel.subscribe()
         listOfNotNull(writes, deletions).merge().collect { change -> emit(change) }
     } finally {
         withContext(NonCancellable) {
