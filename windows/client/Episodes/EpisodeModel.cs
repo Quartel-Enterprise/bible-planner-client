@@ -63,11 +63,12 @@ public sealed class EpisodeModel(string bookId, int number) : Observable
     /// <summary>What the button that marks it does now.</summary>
     public string FinishedName { get => _finishedName; private set => Set(ref _finishedName, value); }
 
-    internal void Update(EpisodeState state, string? seriesName, AppStrings strings)
+    /// <param name="isFound">Among what a search found, where the place names the series too.</param>
+    internal void Update(EpisodeState state, string seriesName, bool isFound, AppStrings strings)
     {
-        Place = seriesName is null
-            ? strings.Get("episodes_episode_number", state.Number)
-            : EpisodeTexts.PlaceOf(seriesName, state.Number, strings);
+        Place = isFound
+            ? EpisodeTexts.PlaceOf(seriesName, state.Number, strings)
+            : strings.Get("episodes_episode_number", state.Number);
         Title = state.Title;
         Details = EpisodeTexts.DetailsOf(state, strings);
         OpenName = $"{Place}, {Title}, {Details}";
@@ -85,7 +86,7 @@ public sealed class EpisodeModel(string bookId, int number) : Observable
         DownloadName = state.Download switch
         {
             EpisodeDownload.Downloading => strings.Get("episodes_download_cancel", state.DownloadPercent),
-            EpisodeDownload.Downloaded => strings.Get("episodes_downloads_remove_item", seriesName ?? Title, state.Number),
+            EpisodeDownload.Downloaded => strings.Get("episodes_downloads_remove_item", seriesName, state.Number),
             _ => strings.Get("episodes_download"),
         };
         FinishedName = strings.Get(state.IsFinished ? "episodes_mark_not_listened" : "episodes_mark_listened");

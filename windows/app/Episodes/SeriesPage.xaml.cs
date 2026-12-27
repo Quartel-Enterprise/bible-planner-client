@@ -85,7 +85,8 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
 
     private async void OnDownloadToggled(EpisodeModel episode)
     {
-        if (!await Model.ToggleDownloadAsync(episode)) return;
+        // A second click before the first question shows would leave that one with nothing to close it.
+        if (_removal is not null || !await Model.ToggleDownloadAsync(episode)) return;
         var strings = _texts.Strings;
         _removal = new QuestionDialog(
             strings.Get("episodes_download_remove_title"),

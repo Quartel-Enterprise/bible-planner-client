@@ -22,9 +22,11 @@ public sealed partial class EpisodesPage : UserControl
         InitializeComponent();
         _filterMenu = new MenuReporter(FilterButton.Flyout, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         _sortMenu = new MenuReporter(SortButton.Flyout, () => Model.OpenSortAsync(), () => Model.DismissSortAsync());
-        // In the order of EpisodeFilter.
         _filterItems = [OldItem, NewItem, NotStartedItem, InProgressItem, CompletedItem, DownloadedItem];
-        for (var i = 0; i < _filterItems.Length; i++) _filterItems[i].Tag = (EpisodeFilter)i;
+        (OldItem.Tag, NewItem.Tag, NotStartedItem.Tag) =
+            (EpisodeFilter.OldTestament, EpisodeFilter.NewTestament, EpisodeFilter.NotStarted);
+        (InProgressItem.Tag, CompletedItem.Tag, DownloadedItem.Tag) =
+            (EpisodeFilter.InProgress, EpisodeFilter.Completed, EpisodeFilter.Downloaded);
         (AscendingItem.Tag, DescendingItem.Tag) =
             (NameSortOrder.AlphabeticalAscending, NameSortOrder.AlphabeticalDescending);
         Model.Updated += ShowOptions;

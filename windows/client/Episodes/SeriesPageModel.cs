@@ -13,7 +13,7 @@ public sealed class SeriesPartModel(int index) : Observable
     public ObservableCollection<EpisodeModel> Episodes { get; } = [];
     public string Title { get => _title; private set => Set(ref _title, value); }
 
-    internal void Update(string bookId, SeriesPartState state, AppStrings strings)
+    internal void Update(string bookId, string seriesName, SeriesPartState state, AppStrings strings)
     {
         Title = state switch
         {
@@ -24,7 +24,7 @@ public sealed class SeriesPartModel(int index) : Observable
             _ => "",
         };
         Episodes.Match([.. state.Episodes.Select(episode => episode.Number)], episode => episode.Number, number => new EpisodeModel(bookId, number));
-        for (var i = 0; i < state.Episodes.Count; i++) Episodes[i].Update(state.Episodes[i], null, strings);
+        for (var i = 0; i < state.Episodes.Count; i++) Episodes[i].Update(state.Episodes[i], seriesName, isFound: false, strings);
     }
 }
 
@@ -126,7 +126,7 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
                 ? EpisodeTexts.ContinueOf(action.Kind, action.EpisodeNumber, strings)
                 : "";
             Parts.Match([.. Enumerable.Range(0, series.Parts.Count)], part => part.Index, index => new SeriesPartModel(index));
-            for (var i = 0; i < series.Parts.Count; i++) Parts[i].Update(series.BookId, series.Parts[i], strings);
+            for (var i = 0; i < series.Parts.Count; i++) Parts[i].Update(series.BookId, series.Name, series.Parts[i], strings);
         }
         IsLoading = state.Content == EpisodesContent.Loading;
         IsLoaded = state.Loaded is not null;

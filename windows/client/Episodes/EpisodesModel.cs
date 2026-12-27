@@ -170,7 +170,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         HasEpisodes = state.Episodes.Count > 0;
         for (var i = 0; i < state.Episodes.Count; i++)
         {
-            Episodes[i].Update(state.Episodes[i].Episode, state.Episodes[i].BookName, texts.Strings);
+            Episodes[i].Update(state.Episodes[i].Episode, state.Episodes[i].BookName, isFound: true, texts.Strings);
         }
     }
 

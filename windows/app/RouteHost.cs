@@ -235,7 +235,8 @@ public sealed class RouteHost(
                     "bookSeries",
                     route.Id,
                     book.SeriesModel.Update,
-                    action => showNotice(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!.TextOf(texts.Strings)),
+                    // In the app's language now, which may have changed since the page opened.
+                    action => showNotice(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!.TextOf((_texts ?? texts).Strings)),
                     message => AppLog.Write($"The book's series didn't open: {message}"));
                 screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
                 view = book;
