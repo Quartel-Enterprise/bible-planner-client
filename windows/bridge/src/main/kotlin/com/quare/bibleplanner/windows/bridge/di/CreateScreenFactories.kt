@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
@@ -136,6 +137,13 @@ internal fun createScreenFactories(
             createPixQrScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "deleteColor" to { route ->
+            createDeleteColorScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<DeleteHighlightColorNavRoute>(route),
             )
         },
         "congrats" to {

@@ -35,6 +35,17 @@ internal class ShareImageStateTest {
             hasStreak = true,
             streakDays = 7,
             hasWatermark = true,
+            customColor = CardCustomColorState(
+                hue = 265,
+                saturation = 50,
+                lightness = 42,
+                lowestLightness = 20,
+                highestLightness = 80,
+                isSelected = true,
+                isPickerOpen = true,
+            ),
+            photoPath = "C:/photo.jpg",
+            isPro = true,
         )
 
         // When

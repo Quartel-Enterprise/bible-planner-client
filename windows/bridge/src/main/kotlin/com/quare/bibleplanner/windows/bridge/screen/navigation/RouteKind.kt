@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.DonationNavRoute
@@ -38,7 +39,6 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -105,23 +105,10 @@ internal enum class RouteKind {
     Subscription,
     Donation,
     PixQr,
+    DeleteColor,
     EpisodePlayer,
     ExpandedPhoto,
 }
-
-// Why: the custom colors and the card's own style, which the others offer, aren't in this app yet.
-private val PaywallTeaserReason.hasScreen: Boolean
-    get() = when (this) {
-        PaywallTeaserReason.CHAPTER_STUDY_LIMIT,
-        PaywallTeaserReason.CHAPTER_LISTENING_LIMIT,
-        PaywallTeaserReason.CHAPTER_LISTENING_FREE_LIMIT,
-        PaywallTeaserReason.CHAPTER_LISTENING_PRO_ONLY,
-        -> true
-
-        PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR,
-        PaywallTeaserReason.SHARE_IMAGE_STYLE,
-        -> false
-    }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is MainNavRoute -> RouteKind.Main
@@ -159,7 +146,7 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is ChatNavRoute -> RouteKind.Chat
     is DayReadingCompleteNavRoute -> RouteKind.Completion
     is StudySuggestionNavRoute -> RouteKind.StudySuggestion
-    is PaywallTeaserNavRoute -> RouteKind.ProLimit.takeIf { reason.hasScreen }
+    is PaywallTeaserNavRoute -> RouteKind.ProLimit
     is ChapterListeningPlayerNavRoute -> RouteKind.Player
     is ReleaseNotesNavRoute -> RouteKind.ReleaseNotes
     is LegalDocumentNavRoute -> RouteKind.Legal
@@ -175,5 +162,6 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is SubscriptionDetailsNavRoute -> RouteKind.Subscription
     is DonationNavRoute -> RouteKind.Donation
     is PixQrNavRoute -> RouteKind.PixQr
+    is DeleteHighlightColorNavRoute -> RouteKind.DeleteColor
     else -> null
 }

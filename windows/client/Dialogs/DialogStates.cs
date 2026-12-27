@@ -31,6 +31,8 @@ public enum ProLimitReason
     CHAPTER_LISTENING_LIMIT,
     CHAPTER_LISTENING_FREE_LIMIT,
     CHAPTER_LISTENING_PRO_ONLY,
+    HIGHLIGHT_CUSTOM_COLOR,
+    SHARE_IMAGE_STYLE,
 }
 
 public sealed record ProLimitState(ProLimitReason Reason)
@@ -42,6 +44,14 @@ public sealed record ProLimitState(ProLimitReason Reason)
             "paywall_teaser_chapter_study_limit_title",
             "paywall_teaser_chapter_study_limit_body",
             "paywall_teaser_chapter_study_limit_dismiss"),
+        ProLimitReason.HIGHLIGHT_CUSTOM_COLOR => (
+            "paywall_teaser_highlight_custom_color_title",
+            "paywall_teaser_highlight_custom_color_body",
+            "paywall_teaser_highlight_custom_color_dismiss"),
+        ProLimitReason.SHARE_IMAGE_STYLE => (
+            "paywall_teaser_share_image_style_title",
+            "paywall_teaser_share_image_style_body",
+            "paywall_teaser_share_image_style_dismiss"),
         ProLimitReason.CHAPTER_LISTENING_LIMIT => (
             "paywall_teaser_chapter_listening_limit_title",
             "paywall_teaser_chapter_listening_limit_body",

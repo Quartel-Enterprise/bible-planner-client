@@ -38,6 +38,7 @@ public sealed partial class ShareCard : UserControl
     {
         StartStop.Color = ColorOf(state.Colors.Start);
         EndStop.Color = ColorOf(state.Colors.End);
+        Gradient.EndPoint = new Windows.Foundation.Point(state.PhotoPath is null ? 1 : 0, 1);
         var text = new SolidColorBrush(ColorOf(state.Colors.Text));
         var subtitle = new SolidColorBrush(ColorOf(state.Colors.Subtitle));
         (Mark.Foreground, Reference.Foreground) = (subtitle, subtitle);
@@ -53,11 +54,14 @@ public sealed partial class ShareCard : UserControl
         FitQuote();
     }
 
+    /// <param name="photo">What is behind the colors, null for nothing.</param>
+    public void ShowPhoto(ImageSource? photo) => Photo.ImageSource = photo;
+
     /// <summary>The card as a PNG: its own size times the screen's scale.</summary>
     public async Task<byte[]> RenderAsync()
     {
         var bitmap = new RenderTargetBitmap();
-        await bitmap.RenderAsync(Card);
+        await bitmap.RenderAsync(Face);
         var pixels = await bitmap.GetPixelsAsync();
         using var stream = new InMemoryRandomAccessStream();
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);

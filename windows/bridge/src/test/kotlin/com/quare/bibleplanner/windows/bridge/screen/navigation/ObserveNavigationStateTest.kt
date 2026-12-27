@@ -4,11 +4,9 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayNavRoute
-import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
-import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -29,8 +27,11 @@ internal class ObserveNavigationStateTest {
         week = 1,
         day = 2,
     )
-    private val undrawnRoute = DeleteHighlightColorNavRoute(colorKey = "yellow")
-    private val teaserRoute = PaywallTeaserNavRoute(PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR)
+    private val undrawnRoute = InAppUpdateNavRoute(
+        versionName = null,
+        source = "test",
+    )
+    private val otherUndrawnRoute = undrawnRoute.copy(versionName = "2.0")
     private val states = mutableListOf<NavigationState>()
     private lateinit var backStack: AppBackStack
     private lateinit var routeRegistry: RouteRegistry
@@ -108,7 +109,7 @@ internal class ObserveNavigationStateTest {
     @Test
     fun `GIVEN undrawn routes piled on top WHEN observing THEN all of them leave`() = runTest {
         // Given
-        prepareScenario(routes = listOf(MainNavRoute, undrawnRoute, teaserRoute))
+        prepareScenario(routes = listOf(MainNavRoute, undrawnRoute, otherUndrawnRoute))
 
         // When
         runCurrent()

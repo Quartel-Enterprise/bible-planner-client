@@ -1,13 +1,18 @@
 package com.quare.bibleplanner.windows.bridge.screen.verses
 
+import com.quare.bibleplanner.core.books.domain.model.VersesShareContentModel
+import com.quare.bibleplanner.core.image.EncodedImage
 import com.quare.bibleplanner.core.model.font.ShareCardFont
 import com.quare.bibleplanner.feature.verse.share.presentation.mapper.toColors
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBackground
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBackgroundUiModel
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardColors
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardCustomColor
+import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiAction
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiEvent
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiState
+import io.github.vinceglb.filekit.PlatformFile
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -17,6 +22,13 @@ internal class ShareImageMapperTest {
     private val customColor = ShareCardCustomColor(
         hue = 200,
         lightness = 50,
+    )
+    private val photo = ShareCardBackgroundUiModel.Photo(
+        EncodedImage(
+            bytes = byteArrayOf(1),
+            width = 1,
+            height = 1,
+        ),
     )
 
     @Test
@@ -139,6 +151,93 @@ internal class ShareImageMapperTest {
     }
 
     @Test
+    fun `GIVEN a photo WHEN mapping the card THEN neither a preset nor the custom color is selected`() {
+        // Given
+        val state = state(background = photo)
+
+        // When
+        val card = map(state)
+
+        // Then
+        assertEquals(emptyList(), card.selectedKeys())
+        assertEquals(false, card.customColor.isSelected)
+        assertEquals(photo.toColors().toExpectedState(), card.colors)
+    }
+
+    @Test
+    fun `GIVEN a preset background WHEN mapping the card THEN has the custom color it would take with its limits`() {
+        // Given
+        val state = state(background = ShareCardBackgroundUiModel.Preset(ShareCardBackground.MIDNIGHT))
+
+        // When
+        val custom = map(state).customColor
+
+        // Then
+        assertEquals(
+            CardCustomColorState(
+                hue = 200,
+                saturation = 50,
+                lightness = 50,
+                lowestLightness = 20,
+                highestLightness = 80,
+                isSelected = false,
+                isPickerOpen = false,
+            ),
+            custom,
+        )
+    }
+
+    @Test
+    fun `GIVEN the custom color with its sliders open and closed WHEN mapping THEN is selected in both`() {
+        // Given
+        val states = listOf(true, false).map { isOpen ->
+            state(
+                background = ShareCardBackgroundUiModel.Custom(customColor),
+                isColorPickerOpen = isOpen,
+            )
+        }
+
+        // When
+        val flags = states.map { state ->
+            map(state).customColor.let { custom -> custom.isSelected to custom.isPickerOpen }
+        }
+
+        // Then
+        assertEquals(listOf(true to true, true to false), flags)
+    }
+
+    @Test
+    fun `GIVEN the path of a photo and none WHEN mapping the card THEN has what it was given`() {
+        // Given
+        val givenPaths = listOf("C:/photo.jpg", null)
+
+        // When
+        val paths = givenPaths.map { path ->
+            mapper
+                .mapState(
+                    state = state(background = photo),
+                    fileName = fileName,
+                    photoPath = path,
+                ).photoPath
+        }
+
+        // Then
+        assertEquals(givenPaths, paths)
+    }
+
+    @Test
+    fun `GIVEN a Pro user and a free one WHEN mapping the card THEN only the first is Pro`() {
+        // Given
+        val states = listOf(true, false).map { isProUser -> state(isProUser = isProUser) }
+
+        // When
+        val pro = states.map { state -> map(state).isPro }
+
+        // Then
+        assertEquals(listOf(true, false), pro)
+    }
+
+    @Test
     fun `GIVEN a streak on the card and off it WHEN mapping the card THEN only the first shows its days`() {
         // Given
         val states = listOf(true, false).map { isShown ->
@@ -192,6 +291,15 @@ internal class ShareImageMapperTest {
             ShareImageEvent.SelectBackground(key = "FOREST"),
             ShareImageEvent.SelectFont(font = ShareCardFont.DM_SERIF),
             ShareImageEvent.ToggleStreak,
+            ShareImageEvent.ToggleWatermark,
+            ShareImageEvent.ToggleCustomColor,
+            ShareImageEvent.ChangeCustomColor(
+                hue = 10,
+                lightness = 70,
+            ),
+            ShareImageEvent.OpenPhotos,
+            ShareImageEvent.PickPhoto(path = "C:/photo.jpg"),
+            ShareImageEvent.FailPhoto,
             ShareImageEvent.Shared,
             ShareImageEvent.Saved,
             ShareImageEvent.Dismiss,
@@ -206,6 +314,15 @@ internal class ShareImageMapperTest {
                 ShareVerseUiEvent.OnBackgroundClick(ShareCardBackground.FOREST),
                 ShareVerseUiEvent.OnFontClick(ShareCardFont.DM_SERIF),
                 ShareVerseUiEvent.OnStreakToggleClick,
+                ShareVerseUiEvent.OnWatermarkToggleClick,
+                ShareVerseUiEvent.OnCustomColorClick,
+                ShareVerseUiEvent.OnCustomColorChange(
+                    hue = 10,
+                    lightness = 70,
+                ),
+                ShareVerseUiEvent.OnPhotoBackgroundClick,
+                ShareVerseUiEvent.OnPhotoPicked(PlatformFile(File("C:/photo.jpg"))),
+                ShareVerseUiEvent.OnPhotoDecodeFailed,
                 ShareVerseUiEvent.OnShareImageReady(byteArrayOf()),
                 ShareVerseUiEvent.OnDownloadImageReady(byteArrayOf()),
                 ShareVerseUiEvent.OnDismiss,
@@ -228,9 +345,39 @@ internal class ShareImageMapperTest {
         assertEquals(emptyList(), events)
     }
 
+    @Test
+    fun `GIVEN every action WHEN mapping THEN only the photo picker and a photo that failed cross`() {
+        // Given
+        val content = VersesShareContentModel(
+            text = "A verse",
+            reference = "Genesis 2:4",
+            versionAbbreviation = "NVI",
+        )
+        val uiActions = listOf(
+            ShareVerseUiAction.LaunchPhotoPicker,
+            ShareVerseUiAction.NotifyPhotoLoadFailed,
+            ShareVerseUiAction.ShareText(content = content),
+            ShareVerseUiAction.ShareImage(
+                content = content,
+                imageBytes = byteArrayOf(1),
+            ),
+            ShareVerseUiAction.SaveImage(
+                imageBytes = byteArrayOf(1),
+                fileName = fileName,
+            ),
+        )
+
+        // When
+        val actions = uiActions.map(mapper::mapActionOrNull)
+
+        // Then
+        assertEquals(listOf(ShareImageAction.PickPhoto, ShareImageAction.PhotoFailed, null, null, null), actions)
+    }
+
     private fun map(state: ShareVerseUiState): ShareImageState = mapper.mapState(
         state = state,
         fileName = fileName,
+        photoPath = null,
     )
 
     private fun ShareImageState.selectedKeys(): List<String> = backgrounds
@@ -251,6 +398,8 @@ internal class ShareImageMapperTest {
         isWatermarkShown: Boolean = true,
         streakDays: Int = 0,
         isStreakShown: Boolean = false,
+        isColorPickerOpen: Boolean = false,
+        isProUser: Boolean = false,
     ): ShareVerseUiState = ShareVerseUiState(
         quote = "A verse",
         reference = "Genesis 2:4",
@@ -258,12 +407,12 @@ internal class ShareImageMapperTest {
         shareText = "Genesis 2:4 NVI\nA verse",
         background = background,
         customColor = customColor,
-        isColorPickerOpen = false,
+        isColorPickerOpen = isColorPickerOpen,
         font = font,
         isWatermarkShown = isWatermarkShown,
         streakDays = streakDays,
         isStreakShown = isStreakShown,
-        isProUser = false,
+        isProUser = isProUser,
         isReady = isReady,
     )
 }

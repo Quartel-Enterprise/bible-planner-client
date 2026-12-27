@@ -27,6 +27,10 @@
     <string name="windows_reading_reminder_description">Solo te avisa si la lectura de hoy aún no está marcada, incluso con la app cerrada.</string>
     <string name="windows_checkout_waiting">Completa el pago en la pestaña que se abrió en el navegador. Pro se activa aquí automáticamente.</string>
     <string name="windows_checkout_reopen">Abrir de nuevo</string>
+    <string name="windows_custom_color_hint">Haz clic derecho en un color personalizado para quitarlo de la paleta</string>
+    <string name="windows_color_hue">Matiz</string>
+    <string name="windows_color_saturation">Saturación</string>
+    <string name="windows_color_lightness">Brillo</string>
     <string name="windows_copy_link">Copiar enlace</string>
     <string name="windows_copy_link_at">Copiar enlace en %1$s</string>
 </resources>

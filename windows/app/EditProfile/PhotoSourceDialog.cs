@@ -2,11 +2,9 @@ using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Profile;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Localization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.Windows.Storage.Pickers;
 
 namespace BiblePlanner.App.EditProfile;
 
@@ -19,6 +17,7 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     private readonly Func<object, Task> _send;
     private readonly AppStrings _strings;
     private readonly nint _window;
+    private string? _pickedPath;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
     private readonly Button _provider;
     private readonly Button _remove;
@@ -60,7 +59,8 @@ public sealed partial class PhotoSourceDialog : RouteDialog
     /// <summary>A photo the shared code refused, which leaves the dialog open for another one.</summary>
     public void ShowError(EditProfileMessage message)
     {
-        PhotoFile.DeletePrepared();
+        if (_pickedPath is { } refused) PhotoFile.Delete(refused);
+        _pickedPath = null;
         _error.Message = PhotoAction.TextOf(message, _strings);
         _error.IsOpen = true;
         SetEnabled(true);
@@ -84,17 +84,11 @@ public sealed partial class PhotoSourceDialog : RouteDialog
         await _send(PhotoSourceEvents.OpenPicker);
         try
         {
-            var picker = new FileOpenPicker(Win32Interop.GetWindowIdFromWindow(_window))
+            if (await PhotoFile.PickAsync(_window) is { } photo)
             {
-                SuggestedStartLocation = PickerLocationId.PicturesLibrary,
-                ViewMode = PickerViewMode.Thumbnail,
-            };
-            foreach (var extension in PhotoFile.Extensions) picker.FileTypeFilter.Add(extension);
-            if (await picker.PickSingleFileAsync() is { } picked)
-            {
-                var photo = await PhotoFile.PrepareAsync(picked.Path);
                 // Closed meanwhile, with no one left to frame it. The crop page deletes the others.
-                if (IsDismissed) PhotoFile.DeletePrepared();
+                _pickedPath = photo;
+                if (IsDismissed) PhotoFile.Delete(photo);
                 else await _send(PhotoSourceEvents.Pick(photo));
                 return;
             }
