@@ -51,7 +51,10 @@ private class InMemoryPreferences(
         )
     }
 
-    override fun syncSpi(): Unit = Unit
+    // Why: there is nothing to write them to.
+    override fun syncSpi() {
+    }
 
-    override fun flushSpi(): Unit = Unit
+    override fun flushSpi() {
+    }
 }
