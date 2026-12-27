@@ -13,6 +13,7 @@ public sealed partial class PixQrDialog : RouteDialog
     private const double CodeSize = 232;
     private readonly Func<object, Task> _send;
     private readonly QrPicture _code;
+    private readonly StackPanel _scan;
 
     public PixQrDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -21,21 +22,24 @@ public sealed partial class PixQrDialog : RouteDialog
         CloseButtonText = strings.Get("pix_qr_close");
         DefaultButton = ContentDialogButton.Close;
         _code = new QrPicture(CodeSize, strings.Get("pix_qr_description"));
-        Content = new ScrollViewer
+        // Only once there is a code: an empty square would ask to scan nothing.
+        _scan = new StackPanel
         {
-            Content = new StackPanel
+            Spacing = 16,
+            Visibility = Visibility.Collapsed,
+            Children =
             {
-                Spacing = 16,
-                Children =
-                {
-                    _code,
-                    new TextBlock { Text = strings.Get("pix_qr_instruction"), TextWrapping = TextWrapping.Wrap },
-                },
+                _code,
+                new TextBlock { Text = strings.Get("pix_qr_instruction"), TextWrapping = TextWrapping.Wrap },
             },
         };
+        Content = new ScrollViewer { Content = _scan };
     }
 
-    public async void Update(PixQrState state) => await _code.ShowAsync(state.Picture);
+    public async void Update(PixQrState state)
+    {
+        if (await _code.ShowAsync(state.Picture)) _scan.Visibility = Visibility.Visible;
+    }
 
     protected override Task ConfirmAsync() => CancelAsync();
 

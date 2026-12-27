@@ -93,6 +93,7 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
+        Perks = [.. PerkNames.Select(name => texts.Strings.Get($"subscription_details_perk_{name}"))];
         Draw();
     }
 
@@ -165,9 +166,6 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
         if (_state is not { } state || _texts is not { } texts) return;
         IsLoading = state.Content == SubscriptionContent.Loading;
         IsFree = state.Content == SubscriptionContent.Free;
-        string[] perks = [.. PerkNames.Select(name => texts.Strings.Get($"subscription_details_perk_{name}"))];
-        // The same ones come again with every state.
-        if (!perks.SequenceEqual(Perks)) Perks = perks;
         if (state.Loaded is { } loaded) DrawLoaded(loaded, texts);
         IsLoaded = state.Loaded is not null;
     }

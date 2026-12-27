@@ -69,9 +69,13 @@ public sealed partial class DonationDialog : RouteDialog
         if (action.Text is not { } text) return;
         _hasCopied = Copying.TryCopy(text);
         DrawCopied();
-        // The same event again takes the shared code's word back, so the next click copies.
-        if (!_hasCopied && _state?.Copied is { } failed) await _send(DonationEvents.Copy(failed));
+        // The same event again takes the shared code's word back, so the next click copies. Found by its text: the state
+        // that says which one it was may still be on the way, and would name the one copied before.
+        if (!_hasCopied && TypeOf(text) is { } failed) await _send(DonationEvents.Copy(failed));
     }
+
+    private DonationType? TypeOf(string text) =>
+        _state?.Sections.SelectMany(section => section.Addresses).FirstOrDefault(address => address.Address == text)?.Type;
 
     private void DrawCopied()
     {

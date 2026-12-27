@@ -264,4 +264,5 @@ The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
 title or a verse's heading, no word is marked. The colors a free user can't pick are left
 out, and there is no custom color picker, nor a photo, a custom color or a card without the app's mark when sharing an image. The
-profile has only the rows whose screens are here. A note written by hand only shows its text.
+profile has only the rows whose screens are here, and the Pix code is shown, never shared. A note written by hand
+only shows its text.
