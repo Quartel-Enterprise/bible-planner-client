@@ -1,14 +1,14 @@
-using BiblePlanner.App.Dialogs;
+namespace BiblePlanner.App.Dialogs;
 
-namespace BiblePlanner.App.Episodes;
-
-/// <summary>What the pages of the episodes ask or say by themselves.</summary>
+/// <summary>What the pages ask or say by themselves.</summary>
 public enum PageDialog
 {
     Removal,
     Celebration,
     Shortcuts,
     Downloads,
+    PlanSwitch,
+    Cancellation,
 }
 
 /// <summary>

@@ -4,8 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
-import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
@@ -29,7 +29,7 @@ internal class ObserveNavigationStateTest {
         week = 1,
         day = 2,
     )
-    private val donationRoute = DonationNavRoute
+    private val undrawnRoute = DeleteHighlightColorNavRoute(colorKey = "yellow")
     private val teaserRoute = PaywallTeaserNavRoute(PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR)
     private val states = mutableListOf<NavigationState>()
     private lateinit var backStack: AppBackStack
@@ -97,7 +97,7 @@ internal class ObserveNavigationStateTest {
             runCurrent()
 
             // When
-            navigate(donationRoute)
+            navigate(undrawnRoute)
             runCurrent()
 
             // Then
@@ -108,7 +108,7 @@ internal class ObserveNavigationStateTest {
     @Test
     fun `GIVEN undrawn routes piled on top WHEN observing THEN all of them leave`() = runTest {
         // Given
-        prepareScenario(routes = listOf(MainNavRoute, donationRoute, teaserRoute))
+        prepareScenario(routes = listOf(MainNavRoute, undrawnRoute, teaserRoute))
 
         // When
         runCurrent()
@@ -123,7 +123,7 @@ internal class ObserveNavigationStateTest {
         // Given
         prepareScenario(routes = listOf(MainNavRoute))
         runCurrent()
-        navigate(donationRoute)
+        navigate(undrawnRoute)
 
         // When
         navigate(dayRoute)
@@ -148,7 +148,7 @@ internal class ObserveNavigationStateTest {
     fun `GIVEN an undrawn route under a drawn one WHEN the drawn one closes THEN the undrawn one leaves too`() =
         runTest {
             // Given
-            prepareScenario(routes = listOf(MainNavRoute, donationRoute, dayRoute))
+            prepareScenario(routes = listOf(MainNavRoute, undrawnRoute, dayRoute))
             runCurrent()
 
             // When

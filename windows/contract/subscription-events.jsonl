@@ -1,0 +1,9 @@
+{"type":"manage"}
+{"type":"switchPlan"}
+{"type":"confirmSwitch"}
+{"type":"cancelSubscription"}
+{"type":"confirmCancel"}
+{"type":"keepPro"}
+{"type":"dismissDialog"}
+{"type":"seePro"}
+{"type":"back"}

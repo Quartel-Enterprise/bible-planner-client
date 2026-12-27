@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
+import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.DonationNavRoute
@@ -43,6 +44,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
+import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
@@ -51,6 +53,7 @@ import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -169,6 +172,9 @@ internal class RouteKindTest {
             EpisodeSeriesNavRoute(bookId = "GEN"),
             PaywallNavRoute(PaywallEntrySource.PROFILE_MENU),
             CongratsNavRoute,
+            SubscriptionDetailsNavRoute,
+            DonationNavRoute,
+            PixQrNavRoute,
             EpisodePlayerNavRoute(
                 bookId = "GEN",
                 episodeNumber = 2,
@@ -228,6 +234,9 @@ internal class RouteKindTest {
                 RouteKind.Series,
                 RouteKind.Paywall,
                 RouteKind.Congrats,
+                RouteKind.Subscription,
+                RouteKind.Donation,
+                RouteKind.PixQr,
                 RouteKind.EpisodePlayer,
                 RouteKind.ExpandedPhoto,
             ),
@@ -236,9 +245,9 @@ internal class RouteKindTest {
     }
 
     @Test
-    fun `GIVEN the donation WHEN getting its kind THEN there is none`() {
+    fun `GIVEN a route the app does not draw WHEN getting its kind THEN there is none`() {
         // Given
-        val route = DonationNavRoute
+        val route = DeleteHighlightColorNavRoute(colorKey = "yellow")
 
         // When
         val kind = route.toRouteKindOrNull()

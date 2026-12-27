@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal enum class ProfileItem {
     BecomePro,
+    Donate,
     Annotations,
     Theme,
     Language,

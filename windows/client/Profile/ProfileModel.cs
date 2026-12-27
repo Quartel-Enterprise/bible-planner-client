@@ -15,6 +15,8 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private bool _isAccountLoading;
     private bool _hasInstagram;
     private bool _canBecomePro;
+    private bool _isPro;
+    private bool _canDonate;
     private string _accountTitle = "";
     private string _accountSubtitle = "";
     private string _accountName = "";
@@ -37,6 +39,8 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public bool IsAccountLoading { get => _isAccountLoading; private set => Set(ref _isAccountLoading, value); }
     public bool HasInstagram { get => _hasInstagram; private set => Set(ref _hasInstagram, value); }
     public bool CanBecomePro { get => _canBecomePro; private set => Set(ref _canBecomePro, value); }
+    public bool IsPro { get => _isPro; private set => Set(ref _isPro, value); }
+    public bool CanDonate { get => _canDonate; private set => Set(ref _canDonate, value); }
     public string AccountTitle { get => _accountTitle; private set => Set(ref _accountTitle, value); }
     public string AccountSubtitle { get => _accountSubtitle; private set => Set(ref _accountSubtitle, value); }
 
@@ -93,6 +97,8 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
 
     public Task EditAsync() => send(ProfileEvents.Edit);
 
+    public Task OpenSubscriptionAsync() => send(ProfileEvents.OpenSubscription);
+
     public static string NoticeText(ProfileNotice notice, AppStrings strings) => strings.Get(notice switch
     {
         ProfileNotice.LoginRequiresInternet => "profile_login_requires_internet",
@@ -129,7 +135,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
             _ => "",
         };
         HasInstagram = state.HasInstagram;
-        CanBecomePro = state.CanBecomePro;
+        (CanBecomePro, IsPro, CanDonate) = (state.CanBecomePro, state.IsPro, state.CanDonate);
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
         IsLoaded = true;
     }

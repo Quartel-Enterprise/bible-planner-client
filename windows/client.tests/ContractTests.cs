@@ -10,6 +10,7 @@ using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Completion;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.Donation;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Legal;
@@ -25,6 +26,7 @@ using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.Search;
 using BiblePlanner.Client.SignIn;
 using BiblePlanner.Client.Studies;
+using BiblePlanner.Client.Subscription;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 using Xunit;
@@ -441,6 +443,7 @@ public sealed class ContractTests
         Assert.Equal((AppTheme.DARK, "pt-BR", "A version", 0.5), (profile.Theme, profile.Locale, profile.BibleVersion, profile.DownloadProgress));
         Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 26)), (profile.StartDate!.Value, profile.Today));
         Assert.Equal((true, true, "2.17.0"), (profile.CanBecomePro, profile.HasInstagram, profile.AppVersion));
+        Assert.Equal((true, true), (profile.IsPro, profile.CanDonate));
         Assert.Equal(
             [
                 new ProfileAction("openLink", Url: "https://example.com"),
@@ -569,6 +572,7 @@ public sealed class ContractTests
                 ProfileEvents.OpenAccount,
                 ProfileEvents.Edit,
                 ProfileEvents.OpenPhoto,
+                ProfileEvents.OpenSubscription,
             ]);
         AssertWrites(
             "theme-events.jsonl",
@@ -801,6 +805,56 @@ public sealed class ContractTests
         Assert.Equal(
             new EpisodePlayingState("The creation", "Genesis", 1, EpisodePlayerStatus.PLAYING, 12.5f),
             Read<EpisodeBarState>("episode-bar-state.json").Playing);
+    }
+
+    [Fact]
+    public void Reads_and_writes_the_subscription_as_the_bridge_does()
+    {
+        Assert.Equal(
+            new SubscriptionState(SubscriptionContent.Loaded, new LoadedSubscriptionState(
+                SubscriptionPlan.MONTHLY,
+                new DateOnly(2026, 12, 1),
+                new DateOnly(2027, 1, 1),
+                WillRenew: true,
+                SubscriptionStore.WEB,
+                SubscriptionManagement.PORTAL,
+                HasManagePage: true,
+                new PlanSwitchState(SubscriptionPlan.ANNUAL, "$29.99", 37),
+                IsOffline: false,
+                SubscriptionDialog.CONFIRM_PLAN_SWITCH)),
+            Read<SubscriptionState>("subscription-state.json"));
+        AssertWrites(
+            "subscription-events.jsonl",
+            SubscriptionEvents.Manage,
+            SubscriptionEvents.SwitchPlan,
+            SubscriptionEvents.ConfirmSwitch,
+            SubscriptionEvents.CancelSubscription,
+            SubscriptionEvents.ConfirmCancel,
+            SubscriptionEvents.KeepPro,
+            SubscriptionEvents.DismissDialog,
+            SubscriptionEvents.SeePro,
+            SubscriptionEvents.Back);
+    }
+
+    [Fact]
+    public void Reads_and_writes_the_donations_as_the_bridge_does()
+    {
+        var state = Read<DonationState>("donation-state.json");
+
+        Assert.Equal([(DonationSection.PIX, true), (DonationSection.GITHUB, false)], state.Sections.Select(section => (section.Kind, section.IsExpanded)));
+        Assert.Equal([new DonationAddressState(DonationType.PIX, "a-key")], state.Sections[0].Addresses);
+        Assert.Equal((0, DonationType.PIX), (state.Sections[1].Addresses.Count, state.Copied));
+        Assert.Equal(
+            [new DonationAction("copy", Text: "a-key"), new DonationAction("openLink", Url: "https://example.com")],
+            ReadLines<DonationAction>("donation-actions.jsonl"));
+        Assert.Equal("cXI=", Read<PixQrState>("pix-qr-state.json").Picture);
+        AssertWrites(
+            "donation-events.jsonl",
+            DonationEvents.SetExpanded(DonationSection.BITCOIN, true),
+            DonationEvents.OpenSponsors,
+            DonationEvents.Copy(DonationType.BTC_LIGHTNING),
+            DonationEvents.OpenPixQr,
+            DonationEvents.Close);
     }
 
     [Fact]

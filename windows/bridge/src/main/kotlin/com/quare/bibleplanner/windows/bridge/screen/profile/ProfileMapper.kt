@@ -19,6 +19,9 @@ internal class ProfileMapper {
         account = mapAccount(state.accountStatusModel),
         canBecomePro = state.isProCardVisible.valueOrNull() == true &&
             state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Free,
+        isPro = state.isProCardVisible.valueOrNull() == true &&
+            state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Pro,
+        canDonate = state.shouldShowDonateOption.valueOrNull() == true,
         annotations = state.annotationsSummary.valueOrNull()?.let(::mapAnnotations),
         theme = state.theme.valueOrNull(),
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),
@@ -42,6 +45,7 @@ internal class ProfileMapper {
         ProfileEvent.Login -> ProfileUiEvent.OnLoginClick
         ProfileEvent.Logout -> ProfileUiEvent.OnLogoutClick
         ProfileEvent.OpenAccount -> ProfileUiEvent.OnAccountCardClick
+        ProfileEvent.OpenSubscription -> ProfileUiEvent.OnProCardClick
         ProfileEvent.OpenPhoto -> ProfileUiEvent.OnAvatarClick
         ProfileEvent.Edit -> ProfileUiEvent.OnEditProfileClick
     }
@@ -89,6 +93,7 @@ internal class ProfileMapper {
 
     private fun ProfileItem.toOption(): ProfileOptionItemType = when (this) {
         ProfileItem.BecomePro -> ProfileOptionItemType.BECOME_PRO
+        ProfileItem.Donate -> ProfileOptionItemType.DONATE
         ProfileItem.Annotations -> ProfileOptionItemType.ANNOTATIONS
         ProfileItem.Theme -> ProfileOptionItemType.THEME
         ProfileItem.Language -> ProfileOptionItemType.APP_LANGUAGE

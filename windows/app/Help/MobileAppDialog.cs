@@ -1,11 +1,8 @@
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace BiblePlanner.App.Help;
 
@@ -15,7 +12,7 @@ public sealed partial class MobileAppDialog : RouteDialog
     private const double CodeSize = 200;
 
     private readonly Func<object, Task> _send;
-    private readonly Image _code = new() { Width = CodeSize, Height = CodeSize };
+    private readonly QrPicture _code;
     private readonly StackPanel _scan;
 
     public MobileAppDialog(AppStrings strings, Func<object, Task> send)
@@ -24,22 +21,14 @@ public sealed partial class MobileAppDialog : RouteDialog
         Title = strings.Get("windows_mobile_app_title");
         CloseButtonText = strings.Get("sheet_close");
         DefaultButton = ContentDialogButton.Close;
-        AutomationProperties.SetName(_code, strings.Get("windows_mobile_app_code"));
+        _code = new QrPicture(CodeSize, strings.Get("windows_mobile_app_code"));
         _scan = new StackPanel
         {
             Spacing = 12,
             Visibility = Visibility.Collapsed,
             Children =
             {
-                // White on any theme, or a camera couldn't read it.
-                new Border
-                {
-                    Padding = new Thickness(12),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Background = new SolidColorBrush(Colors.White),
-                    CornerRadius = new CornerRadius(8),
-                    Child = _code,
-                },
+                _code,
                 CreateText(strings.Get("windows_mobile_app_instruction")),
             },
         };
@@ -66,9 +55,7 @@ public sealed partial class MobileAppDialog : RouteDialog
 
     public async void Update(MobileAppState state)
     {
-        if (state.QrCode is not { } code || await ImageDecoder.DecodeAsync(code) is not { } image) return;
-        _code.Source = image;
-        _scan.Visibility = Visibility.Visible;
+        if (await _code.ShowAsync(state.QrCode)) _scan.Visibility = Visibility.Visible;
     }
 
     protected override Task ConfirmAsync() => CancelAsync();

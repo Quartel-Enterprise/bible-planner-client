@@ -4,11 +4,16 @@ import com.quare.bibleplanner.core.model.theme.Theme
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-// Why: each value is null while it loads, and downloadProgress, from 0 to 1, while no download runs.
+/*
+ * Why: each value is null while it loads, and downloadProgress, from 0 to 1, while no download runs. Neither
+ * canBecomePro nor isPro is true until the subscription is known.
+ */
 @Serializable
 internal data class ProfileState(
     val account: AccountState,
     val canBecomePro: Boolean,
+    val isPro: Boolean,
+    val canDonate: Boolean,
     val annotations: AnnotationsSummaryState?,
     val theme: Theme?,
     val locale: String?,
