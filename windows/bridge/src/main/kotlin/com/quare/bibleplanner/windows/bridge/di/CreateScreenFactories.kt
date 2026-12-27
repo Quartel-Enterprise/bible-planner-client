@@ -269,6 +269,12 @@ internal fun createScreenFactories(
                 route = routeRegistry.requireRouteOf<RenameDeviceNavRoute>(route),
             )
         },
+        "audio" to {
+            createAudioScreen(
+                koin = koin,
+                json = json,
+            )
+        },
         "reminders" to {
             createRemindersScreen(
                 koin = koin,

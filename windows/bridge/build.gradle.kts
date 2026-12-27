@@ -11,6 +11,14 @@ configureKotlinJvmTarget()
 
 configureCoverage()
 
+// Why: Windows' own player plays the audio, so the MP3 decoder of the JVM's, an LGPL library, never ships with the app.
+configurations.runtimeClasspath {
+    exclude(
+        group = "javazoom",
+        module = "jlayer",
+    )
+}
+
 dependencies {
     implementation(projects.shared)
     implementation(projects.core.chapterListening)

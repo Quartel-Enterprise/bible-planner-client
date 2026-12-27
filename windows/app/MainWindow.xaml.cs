@@ -1,11 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
+using BiblePlanner.App.Audio;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Profile;
 using BiblePlanner.App.Reminders;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
@@ -46,6 +49,8 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _profileScreen;
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
+    private Task<BridgeScreen>? _audioScreen;
+    private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
     // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
     // which would take the place of the person's own: Windows keeps one list for the app.
@@ -85,6 +90,10 @@ public sealed partial class MainWindow : Window
         AddBackKeys();
         ApplyStrings();
         Root.Loaded += OnLoaded;
+        _audio = new WindowsAudio(
+            audioEvent => RouteHost.SendAsync(_audioScreen, audioEvent),
+            DispatcherQueue,
+            isSilent: TestArea is not null);
         if (TestArea is null && HasOwnData) _notifications = new ReminderNotifications();
         Activated += OnActivated;
         AppWindow.Changed += OnWindowChanged;
@@ -204,6 +213,16 @@ public sealed partial class MainWindow : Window
                 MiniPlayer.Model.Update,
                 ShowMiniPlayerAction,
                 message => AppLog.Write($"The player's bar didn't open: {message}"));
+            _audioScreen = bridge.OpenAsync<EmptyState>(
+                "audio",
+                null,
+                _ => { },
+                command =>
+                {
+                    // One closing goes on saving for a moment, with the voice already silent.
+                    if (!_isClosing) _audio.Handle(command.Deserialize<AudioCommand>(BridgeJson.Options)!);
+                },
+                message => AppLog.Write($"The audio didn't open: {message}"));
             OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
@@ -491,6 +510,7 @@ public sealed partial class MainWindow : Window
         // The window goes at once, and the app after it, once the shared code saved what was on screen.
         args.Cancel = true;
         sender.Hide();
+        _audio.Stop();
         if (_bridge is { } bridge) await bridge.DisposeAsync();
         // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
@@ -511,7 +531,8 @@ public sealed partial class MainWindow : Window
     {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
         (_booksScreen, _profileScreen, _studiesScreen, _miniPlayerScreen) = (null, null, null, null);
-        (_remindersScreen, _reminders) = (null, null);
+        (_remindersScreen, _reminders, _audioScreen) = (null, null, null);
+        _audio.Stop();
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);

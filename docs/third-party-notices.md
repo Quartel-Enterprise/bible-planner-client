@@ -4,10 +4,9 @@ Some licenses require the app to ship a notice and the license text with every c
 Apache `NOTICE` file). No app the project ships carries such a library today.
 
 [JLayer](http://www.javazoom.net/javalayer/javalayer.html) (`javazoom:jlayer`, LGPL 2.1) decodes
-chapter listening MP3s on the JVM target, which runs the tests, `agent-cli` and the process of the
-[Windows app](architecture/windows-app.md). None of them is distributed yet, so it needs no notice today. The first
-Windows installer must carry JLayer's notice, its license text and its source or a written offer, with its jar left as
-it is, or leave it out. Android, iOS, macOS and the web don't use it.
+chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. Neither is distributed, so it needs no notice.
+The process of the [Windows app](architecture/windows-app.md) runs on the JVM too, but leaves it out (`runtimeClasspath` in
+`windows/bridge/build.gradle.kts`): Windows' own player plays there. Android, iOS, macOS and the web don't use it.
 
 When a library with such a license reaches an app that ships, that app must carry its notice, the
 verbatim license text and, for an LGPL library, its source or a written offer, in every copy: add
