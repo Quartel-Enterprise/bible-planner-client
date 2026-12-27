@@ -53,6 +53,18 @@ internal class SeriesStateTest {
                         episodes = emptyList(),
                     ),
                 ),
+                downloads = EpisodeDownloadsState(
+                    episodes = listOf(
+                        DownloadedEpisodeState(
+                            bookId = "EXO",
+                            bookName = "Exodus",
+                            episodeNumber = 3,
+                            language = "pt-BR",
+                            bytes = 12_582_912,
+                        ),
+                    ),
+                    totalBytes = 12_582_912,
+                ),
             ),
         )
 

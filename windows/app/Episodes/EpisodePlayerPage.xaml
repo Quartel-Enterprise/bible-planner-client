@@ -121,6 +121,13 @@
                                 </Button.Flyout>
                             </Button>
                             <Button
+                                x:Name="TheaterButton"
+                                Click="OnTheaterClick"
+                                Style="{StaticResource RowButtonStyle}"
+                                Visibility="{x:Bind app:Visible.When(Model.CanBeTheater), Mode=OneWay}">
+                                <FontIcon x:Name="TheaterIcon" FontSize="16" />
+                            </Button>
+                            <Button
                                 x:Name="FullScreenButton"
                                 Click="OnFullScreenClick"
                                 Style="{StaticResource RowButtonStyle}">

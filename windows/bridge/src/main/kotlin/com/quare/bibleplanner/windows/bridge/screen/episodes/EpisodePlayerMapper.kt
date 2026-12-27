@@ -44,6 +44,7 @@ internal class EpisodePlayerMapper {
             )
         },
         loaded = (state as? EpisodePlayerUiState.Loaded)?.let(::mapLoaded),
+        isTheaterOn = state.isTheaterModeEnabled,
     )
 
     fun mapFrameOrNull(state: EpisodePlayerUiState): PlayerFrameState? =
@@ -116,6 +117,8 @@ internal class EpisodePlayerMapper {
         is EpisodePlayerEvent.SetSpeakerNames -> EpisodePlayerUiEvent.OnSpeakerNameToggle(event.isOn)
 
         is EpisodePlayerEvent.SetAutoPlay -> EpisodePlayerUiEvent.OnAutoPlayNextToggle(event.isOn)
+
+        is EpisodePlayerEvent.SetTheater -> EpisodePlayerUiEvent.OnTheaterModeToggle(event.isOn)
 
         is EpisodePlayerEvent.SelectLanguage -> event.locale.toLanguageOrNull()?.let(
             EpisodePlayerUiEvent::OnLanguageClick,

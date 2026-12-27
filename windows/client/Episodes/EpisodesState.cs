@@ -117,7 +117,14 @@ public sealed record LoadedSeriesState(
     bool IsFinished,
     int? CelebratedCount,
     ContinueActionState? ContinueAction,
-    IReadOnlyList<SeriesPartState> Parts);
+    IReadOnlyList<SeriesPartState> Parts,
+    EpisodeDownloadsState? Downloads);
+
+/// <summary>The episodes on this PC, of every series.</summary>
+public sealed record EpisodeDownloadsState(IReadOnlyList<DownloadedEpisodeState> Episodes, long TotalBytes);
+
+/// <param name="Language">By its tag: an episode can be here in more than one.</param>
+public sealed record DownloadedEpisodeState(string BookId, string BookName, int EpisodeNumber, string Language, long Bytes);
 
 public sealed record ContinueActionState(int EpisodeNumber, ContinueEpisodeKind Kind);
 

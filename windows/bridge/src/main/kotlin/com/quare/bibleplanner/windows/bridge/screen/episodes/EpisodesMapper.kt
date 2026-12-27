@@ -3,6 +3,8 @@ package com.quare.bibleplanner.windows.bridge.screen.episodes
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
@@ -110,11 +112,26 @@ internal class EpisodesMapper {
                         episodes = part.rows.map(EpisodeRowUiModel::toState),
                     )
                 },
+                downloads = series.downloads?.let { downloads ->
+                    EpisodeDownloadsState(
+                        episodes = downloads.items.map { download ->
+                            DownloadedEpisodeState(
+                                bookId = download.bookId.name,
+                                bookName = download.bookName,
+                                episodeNumber = download.episodeNumber,
+                                language = download.language.toLocaleTag(),
+                                bytes = download.sizeBytes,
+                            )
+                        },
+                        totalBytes = downloads.totalBytes,
+                    )
+                },
             )
         },
     )
 
-    fun mapSeriesEvent(event: SeriesEvent): EpisodeSeriesUiEvent = when (event) {
+    // Why: null for a download in a language the app doesn't have.
+    fun mapSeriesEventOrNull(event: SeriesEvent): EpisodeSeriesUiEvent? = when (event) {
         is SeriesEvent.OpenEpisode -> EpisodeSeriesUiEvent.OnEpisodeClick(event.episodeNumber)
 
         SeriesEvent.Continue -> EpisodeSeriesUiEvent.OnContinueClick
@@ -129,6 +146,18 @@ internal class EpisodesMapper {
         is SeriesEvent.CancelDownload -> EpisodeSeriesUiEvent.OnCancelDownloadClick(event.episodeNumber)
 
         is SeriesEvent.DeleteDownload -> EpisodeSeriesUiEvent.OnDeleteDownloadClick(event.episodeNumber)
+
+        SeriesEvent.OpenDownloads -> EpisodeSeriesUiEvent.OnManageDownloadsClick
+
+        is SeriesEvent.DeleteListedDownload -> event.language.toLanguageOrNull()?.let { language ->
+            EpisodeSeriesUiEvent.OnDeleteListedDownloadClick(
+                bookId = event.bookId,
+                episodeNumber = event.episodeNumber,
+                language = language,
+            )
+        }
+
+        SeriesEvent.DeleteAllDownloads -> EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick
 
         is SeriesEvent.Celebrated -> EpisodeSeriesUiEvent.OnSeriesCompletedShown(event.episodeCount)
 

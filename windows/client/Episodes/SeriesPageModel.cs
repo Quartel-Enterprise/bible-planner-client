@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Versions;
 
 namespace BiblePlanner.Client.Episodes;
 
@@ -44,6 +45,9 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
     private string? _imageUrl;
     private double _progress;
     private int? _celebratedCount;
+    private bool _keepsDownloads;
+    private string _downloadsTotal = "";
+    private IReadOnlyList<DownloadedEpisodeRow> _downloads = [];
 
     public ObservableCollection<SeriesPartModel> Parts { get; } = [];
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
@@ -65,6 +69,15 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
 
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
+
+    /// <summary>Whether episodes can be downloaded at all.</summary>
+    public bool KeepsDownloads { get => _keepsDownloads; private set => Set(ref _keepsDownloads, value); }
+
+    /// <summary>The episodes on this PC, of every series.</summary>
+    public IReadOnlyList<DownloadedEpisodeRow> Downloads { get => _downloads; private set => Set(ref _downloads, value); }
+
+    /// <summary>What they take together.</summary>
+    public string DownloadsTotal { get => _downloadsTotal; private set => Set(ref _downloadsTotal, value); }
 
     /// <summary>The episodes heard of a series just finished, until the person was told; null otherwise.</summary>
     public int? CelebratedCount { get => _celebratedCount; private set => Set(ref _celebratedCount, value); }
@@ -103,9 +116,27 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
 
     public Task DeleteDownloadAsync(EpisodeModel episode) => send(SeriesEvents.DeleteDownload(episode.Number));
 
+    public Task DeleteListedDownloadAsync(DownloadedEpisodeRow row) => send(
+        SeriesEvents.DeleteListedDownload(row.Episode.BookId, row.Episode.EpisodeNumber, row.Episode.Language));
+
+    public Task ReportDownloadsOpenedAsync() => send(SeriesEvents.OpenDownloads);
+
+    public Task DeleteAllDownloadsAsync() => send(SeriesEvents.DeleteAllDownloads);
+
     public Task FinishCelebrationAsync(int episodeCount) => send(SeriesEvents.Celebrated(episodeCount));
 
     public Task GoBackAsync() => _leave.LeaveAsync();
+
+    private void DrawDownloads(EpisodeDownloadsState? downloads, AppTexts texts)
+    {
+        KeepsDownloads = downloads is not null;
+        DownloadsTotal = downloads is null
+            ? ""
+            : texts.Strings.Get("episodes_downloads_total", DownloadTexts.Size(downloads.TotalBytes, texts.Strings));
+        IReadOnlyList<DownloadedEpisodeRow> rows = downloads is null ? [] : DownloadedEpisodeRow.From(downloads, texts);
+        // Last, since it is what an open list is drawn again for.
+        if (!Downloads.SequenceEqual(rows)) Downloads = rows;
+    }
 
     private void Draw()
     {
@@ -128,6 +159,7 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
             Parts.Match([.. Enumerable.Range(0, series.Parts.Count)], part => part.Index, index => new SeriesPartModel(index));
             for (var i = 0; i < series.Parts.Count; i++) Parts[i].Update(series.BookId, series.Name, series.Parts[i], strings);
         }
+        DrawDownloads(state.Loaded?.Downloads, texts);
         IsLoading = state.Content == EpisodesContent.Loading;
         IsLoaded = state.Loaded is not null;
         Failure = SeriesFailure.TextOf(state.Content, strings);

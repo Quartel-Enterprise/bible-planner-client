@@ -77,7 +77,9 @@ internal fun createSeriesScreen(
             }
         },
         handleEvent = { event ->
-            viewModel.onEvent(mapper.mapSeriesEvent(json.decodeFromJsonElement(SeriesEvent.serializer(), event)))
+            mapper
+                .mapSeriesEventOrNull(json.decodeFromJsonElement(SeriesEvent.serializer(), event))
+                ?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

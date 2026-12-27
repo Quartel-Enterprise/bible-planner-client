@@ -37,6 +37,8 @@ public static class EpisodePlayerEvents
 
     public static object SetAutoPlay(bool isOn) => new { type = "setAutoPlay", isOn };
 
+    public static object SetTheater(bool isOn) => new { type = "setTheater", isOn };
+
     public static object SelectLanguage(string locale) => new { type = "selectLanguage", locale };
 
     public static object SetSpeed(float speed) => new { type = "setSpeed", speed, source = "PRESET" };

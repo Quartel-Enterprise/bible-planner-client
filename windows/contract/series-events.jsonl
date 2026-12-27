@@ -7,3 +7,6 @@
 {"type":"celebrated","episodeCount":4}
 {"type":"retry"}
 {"type":"back"}
+{"type":"deleteListedDownload","bookId":"EXO","episodeNumber":3,"language":"pt-BR"}
+{"type":"deleteAllDownloads"}
+{"type":"openDownloads"}

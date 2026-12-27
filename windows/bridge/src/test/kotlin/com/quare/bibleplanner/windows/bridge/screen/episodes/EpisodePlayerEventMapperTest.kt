@@ -126,6 +126,7 @@ internal class EpisodePlayerEventMapperTest {
                 EpisodePlayerEvent.SetSubtitles(isOn),
                 EpisodePlayerEvent.SetSpeakerNames(isOn),
                 EpisodePlayerEvent.SetAutoPlay(isOn),
+                EpisodePlayerEvent.SetTheater(isOn),
                 EpisodePlayerEvent.SetShown(isOn),
                 EpisodePlayerEvent.SetVisible(isOn),
             )
@@ -142,6 +143,7 @@ internal class EpisodePlayerEventMapperTest {
                     EpisodePlayerUiEvent.OnSubtitlesToggle(isOn),
                     EpisodePlayerUiEvent.OnSpeakerNameToggle(isOn),
                     EpisodePlayerUiEvent.OnAutoPlayNextToggle(isOn),
+                    EpisodePlayerUiEvent.OnTheaterModeToggle(isOn),
                     EpisodePlayerUiEvent.OnShownChange(isOn),
                     EpisodePlayerUiEvent.OnVisibleChange(isOn),
                 )

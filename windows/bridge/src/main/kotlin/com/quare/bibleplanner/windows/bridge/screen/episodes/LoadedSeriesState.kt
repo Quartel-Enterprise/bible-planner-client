@@ -2,7 +2,10 @@ package com.quare.bibleplanner.windows.bridge.screen.episodes
 
 import kotlinx.serialization.Serializable
 
-// Why: celebratedCount is how many episodes were heard, to say once that the series is finished.
+/*
+ * Why: celebratedCount is how many episodes were heard, to say once that the series is finished. downloads is null where
+ * the app keeps none.
+ */
 @Serializable
 internal data class LoadedSeriesState(
     val bookId: String,
@@ -15,4 +18,5 @@ internal data class LoadedSeriesState(
     val celebratedCount: Int?,
     val continueAction: ContinueActionState?,
     val parts: List<SeriesPartState>,
+    val downloads: EpisodeDownloadsState?,
 )

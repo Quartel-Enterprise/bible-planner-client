@@ -33,3 +33,4 @@
 {"type":"setShown","isShown":true}
 {"type":"setVisible","isVisible":false}
 {"type":"back"}
+{"type":"setTheater","isOn":true}

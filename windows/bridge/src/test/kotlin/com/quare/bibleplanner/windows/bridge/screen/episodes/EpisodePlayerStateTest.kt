@@ -99,6 +99,7 @@ internal class EpisodePlayerStateTest {
                 ),
                 isShortcutListOpen = true,
             ),
+            isTheaterOn = true,
         )
 
         // When

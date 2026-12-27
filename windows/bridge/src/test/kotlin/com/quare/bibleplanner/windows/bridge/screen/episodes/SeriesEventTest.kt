@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -29,6 +30,13 @@ internal class SeriesEventTest {
                 SeriesEvent.Celebrated(4),
                 SeriesEvent.Retry,
                 SeriesEvent.Back,
+                SeriesEvent.DeleteListedDownload(
+                    bookId = BookId.EXO,
+                    episodeNumber = 3,
+                    language = "pt-BR",
+                ),
+                SeriesEvent.DeleteAllDownloads,
+                SeriesEvent.OpenDownloads,
             ),
             events,
         )

@@ -138,7 +138,7 @@ public sealed class EpisodePlayerModelTests
     [InlineData(null, "Genesis · Ep. 2")]
     public async Task Offers_to_play_one_that_stopped_again(string? title, string shown)
     {
-        _model.Update(new EpisodePlayerState(new("Genesis", 2, title), null));
+        _model.Update(new EpisodePlayerState(new("Genesis", 2, title), null, false));
         await _model.AcceptCoverAsync();
 
         Assert.Equal((shown, "Play", false), (_model.Cover!.Title, _model.Cover.Accept, _model.IsLoaded));
@@ -238,7 +238,7 @@ public sealed class EpisodePlayerModelTests
     {
         Show(Fall with { Status = EpisodePlayerStatus.LOADING, IsShortcutListOpen = true, CelebratedCount = 16 });
         _model.Move(Frame with { Subtitle = new("Hi", null) });
-        _model.Update(new EpisodePlayerState(new("Genesis", 2, "The fall"), null));
+        _model.Update(new EpisodePlayerState(new("Genesis", 2, "The fall"), null, false));
 
         Assert.Equal((false, false, false, false), (_model.IsBuffering, _model.HasNext, _model.HasPrevious, _model.IsShortcutListOpen));
         Assert.Equal((0, "", null), (_model.Position, _model.Subtitle, _model.CelebratedCount));
@@ -287,7 +287,7 @@ public sealed class EpisodePlayerModelTests
     {
         var all = Enum.GetValues<PlayerShortcut>().Select(shortcut => new PlayerShortcutState(shortcut, ["home", "end", "left"])).ToArray();
 
-        Assert.Equal(all.Length - 4, PlayerShortcuts.RowsOf(all, new AppStrings("en")).Count);
+        Assert.Equal(all.Length - 3, PlayerShortcuts.RowsOf(all, new AppStrings("en")).Count);
     }
 
     [Fact]
@@ -350,6 +350,33 @@ public sealed class EpisodePlayerModelTests
     }
 
     [Fact]
+    public async Task Gives_the_picture_the_whole_width_and_takes_it_back()
+    {
+        _model.SetTheaterRoom(hasRoom: true);
+        await _model.ToggleTheaterAsync();
+        _model.Update(new EpisodePlayerState(null, null, true));
+        Assert.True(_model.IsTheaterOn);
+        await _model.ToggleTheaterAsync();
+
+        Assert.Equal(["""{"type":"setTheater","isOn":true}""", """{"type":"setTheater","isOn":false}"""], _recorder.Sent);
+    }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public void Has_no_theater_without_room_or_a_picture(bool hasRoom, bool isAudioOnly, bool canBeTheater)
+    {
+        var state = Fall with { IsAudioOnly = isAudioOnly, Shortcuts = [new(PlayerShortcut.THEATER_MODE, ["t"])] };
+        _model.Update(new EpisodePlayerState(null, state, true));
+        _model.SetTheaterRoom(hasRoom);
+
+        Assert.Equal((canBeTheater, canBeTheater), (_model.CanBeTheater, _model.IsTheaterOn));
+        Assert.Equal(canBeTheater ? PlayerShortcut.THEATER_MODE : null, _model.FindShortcut("t"));
+        Assert.Equal(canBeTheater ? 1 : 0, _model.ShortcutRows.Count);
+    }
+
+    [Fact]
     public async Task Marks_the_episode_and_votes_on_it()
     {
         Show(Fall with { IsFinished = true, Vote = EpisodeVote.LIKE });
@@ -389,5 +416,5 @@ public sealed class EpisodePlayerModelTests
         Assert.False(StageElements.AreSame(Verse("A"), Verse("A") with { Rows = [new("Day 1", [new("Sky", null)])] }));
     }
 
-    private void Show(LoadedEpisodePlayerState state) => _model.Update(new EpisodePlayerState(null, state));
+    private void Show(LoadedEpisodePlayerState state) => _model.Update(new EpisodePlayerState(null, state, false));
 }

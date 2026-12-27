@@ -34,9 +34,9 @@ public static class PlayerShortcuts
             .Select(shortcut => new ShortcutRow(strings.Get(TextNameOf(shortcut.Shortcut)), KeysOf(shortcut, strings))),
     ];
 
-    // The app has no wide video beside its panel, and its volume is Windows'.
+    // The app's volume is Windows'.
     private static bool IsOffered(PlayerShortcut shortcut) => shortcut is not (
-        PlayerShortcut.THEATER_MODE or PlayerShortcut.MUTE or PlayerShortcut.VOLUME_UP or PlayerShortcut.VOLUME_DOWN);
+        PlayerShortcut.MUTE or PlayerShortcut.VOLUME_UP or PlayerShortcut.VOLUME_DOWN);
 
     private static string KeysOf(PlayerShortcutState shortcut, AppStrings strings) =>
         shortcut.Shortcut == PlayerShortcut.SEEK_TO_PERCENT
@@ -59,6 +59,7 @@ public static class PlayerShortcuts
         PlayerShortcut.PREVIOUS_EPISODE => "episode_player_previous_episode",
         PlayerShortcut.NEXT_EPISODE => "episode_player_next_episode",
         PlayerShortcut.FULL_SCREEN => "episode_player_full_screen",
+        PlayerShortcut.THEATER_MODE => "episode_player_theater_mode",
         PlayerShortcut.MINIMIZE => "episode_player_minimize",
         PlayerShortcut.TRANSCRIPT => "episode_player_transcript",
         PlayerShortcut.SHORTCUTS_LIST => "episode_player_shortcuts",
