@@ -22,6 +22,7 @@ public sealed partial class ColorSliders : UserControl
     private readonly Border _lightnesses = CreateStrip();
     private PickedColor _color;
     private bool _isDrawing;
+    private bool _isDrawn;
 
     public ColorSliders()
     {
@@ -47,12 +48,17 @@ public sealed partial class ColorSliders : UserControl
     /// <param name="hasSaturation">False for a color whose saturation never changes.</param>
     public void Draw(PickedColor color, int lowestLightness, int highestLightness, bool hasSaturation = true)
     {
+        // Already drawn, as the answer to the person's own drag and every other change of the screen are.
+        var saturationVisibility = Visible.When(hasSaturation);
+        if (_isDrawn && color == _color && (int)_lightness.Minimum == lowestLightness &&
+            (int)_lightness.Maximum == highestLightness && _saturation.Visibility == saturationVisibility) return;
+        _isDrawn = true;
         _isDrawing = true;
         // The end first: a value over it would be cut.
         _lightness.Maximum = highestLightness;
         _lightness.Minimum = lowestLightness;
         (_hue.Value, _saturation.Value, _lightness.Value) = (color.Hue, color.Saturation, color.Lightness);
-        _saturation.Visibility = _saturations.Visibility = Visible.When(hasSaturation);
+        _saturation.Visibility = _saturations.Visibility = saturationVisibility;
         _isDrawing = false;
         _color = color;
         DrawStrips();

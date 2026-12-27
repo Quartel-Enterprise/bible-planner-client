@@ -40,6 +40,9 @@ public sealed partial class VersePanel : UserControl
 
     public static double SwatchOpacity(bool isLocked) => isLocked ? 0.4 : 1;
 
+    /// <summary>A locked one shows its lock instead, as on Android.</summary>
+    public static Visibility CheckVisibility(bool isActive, bool isLocked) => Visible.When(isActive && !isLocked);
+
     public static string PickerGlyph(bool isLocked) => isLocked ? "\uE72E" : "\uE790";
 
     /// <summary>Filled once the verses are saved.</summary>

@@ -35,7 +35,7 @@
                         FontSize="14"
                         Foreground="Black"
                         Glyph="&#xE73E;"
-                        Visibility="{x:Bind app:Visible.When(IsActive), Mode=OneWay}" />
+                        Visibility="{x:Bind local:VersePanel.CheckVisibility(IsActive, IsLocked), Mode=OneWay}" />
                 </Grid>
             </Button>
         </DataTemplate>

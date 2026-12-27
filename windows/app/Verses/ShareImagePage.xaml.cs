@@ -33,6 +33,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private bool _isBusy;
     private readonly Echoed<PickedColor> _color = new(default);
     private string? _photoPath;
+    private bool _isLeft;
     // Whether the card has what it should behind its colors.
     private Task<bool> _photo = Task.FromResult(true);
 
@@ -95,18 +96,26 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         if (action.Type == ShareImageAction.PickPhoto) await PickPhotoAsync();
     }
 
-    public void Leave() => PhotoFile.DeletePrepared();
+    public void Leave()
+    {
+        _isLeft = true;
+        PhotoFile.DeletePrepared();
+    }
 
     public Task GoBackAsync() => _leave.LeaveAsync();
 
     // What only Pro has says so, and leads to the paywall.
     private void SetOption(ToggleButton button, string name, bool isOn, bool isPro)
     {
+        button.IsChecked = isOn;
         var text = _strings.Get(name);
+        // Built again only when it reads differently, not at every point a drag goes through.
+        if (button.Tag is ValueTuple<string, bool> shown && shown == (text, isPro)) return;
+        button.Tag = (text, isPro);
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (!isPro) content.Children.Add(new FontIcon { FontSize = 14, Glyph = "\uE72E" });
         content.Children.Add(new TextBlock { Text = text });
-        (button.Content, button.IsChecked) = (content, isOn);
+        button.Content = content;
         var proOnly = _strings.Get("share_verse_pro_only");
         AutomationProperties.SetName(button, isPro ? text : $"{text}, {proOnly}");
         ToolTipService.SetToolTip(button, isPro ? null : proOnly);
@@ -122,8 +131,8 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     private async Task<bool> ShowPhotoAsync(string? path)
     {
         var photo = path is null ? null : await ImageDecoder.DecodeFileAsync(path);
-        // Another one was chosen while this one loaded.
-        if (path != _photoPath) return false;
+        // Another one was chosen while this one loaded, which then says whether the card is ready.
+        if (path != _photoPath) return await _photo;
         Card.ShowPhoto(photo);
         ImageCard.ShowPhoto(photo);
         if (path is null || photo is not null) return true;
@@ -138,7 +147,10 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         _isBusy = true;
         try
         {
-            if (await PhotoFile.PickAsync(_window) is { } photo) await _send(ShareImageEvents.PickPhoto(photo));
+            if (await PhotoFile.PickAsync(_window) is not { } photo) return;
+            // Left meanwhile, with no card left to show it.
+            if (_isLeft) PhotoFile.DeletePrepared();
+            else await _send(ShareImageEvents.PickPhoto(photo));
         }
         catch (Exception exception)
         {

@@ -12,9 +12,11 @@ internal static class ImageDecoder
     public static Task<BitmapImage?> DecodeAsync(string base64, int width = 0) => ReadAsync(
         async () =>
         {
+            // Before the stream, which a text that isn't base64 would leave open.
+            var bytes = Convert.FromBase64String(base64);
             var stream = new InMemoryRandomAccessStream();
             using var writer = new DataWriter(stream.GetOutputStreamAt(0));
-            writer.WriteBytes(Convert.FromBase64String(base64));
+            writer.WriteBytes(bytes);
             await writer.StoreAsync();
             return stream;
         },
