@@ -149,24 +149,12 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     private void DrawNotices(LoadedBooksState state, AppTexts texts)
     {
         var strings = texts.Strings;
-        Correction = state.SearchCorrection is { } correction
-            ? strings.Get("search_showing", correction.ShownName, correction.TypedQuery)
-            : "";
+        Correction = SearchTexts.CorrectionOf(state.SearchCorrection, strings);
         var suggestions = state.SearchCorrection?.Suggestions ?? [];
         if (!Suggestions.SequenceEqual(suggestions)) Suggestions = suggestions;
         PassageItem[] passages = [.. state.Passages.Select(passage => PassageItem.Create(passage, texts))];
         if (!Passages.SequenceEqual(passages)) Passages = passages;
-        Notice = state.ReferenceNotice switch
-        {
-            null => "",
-            { VerseNumber: { } verse } notice => strings.Get(
-                "search_verse_not_found",
-                notice.BookName,
-                notice.ChapterNumber,
-                notice.Count,
-                verse),
-            { } notice => strings.Get("search_chapter_not_found", notice.BookName, notice.Count, notice.ChapterNumber),
-        };
+        Notice = SearchTexts.NoticeOf(state.ReferenceNotice, strings);
     }
 
     private void DrawSections(LoadedBooksState state, AppTexts texts)

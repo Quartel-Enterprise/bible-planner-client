@@ -82,7 +82,7 @@ internal class BooksMapper {
         highlightQuery = state.highlightQuery,
         searchCorrection = state.searchCorrection?.toState(BookId::name),
         passages = state.referencePassages.map(::mapPassage),
-        referenceNotice = state.referenceNotice?.let(::mapNotice),
+        referenceNotice = state.referenceNotice?.let(BookReferenceNoticeModel::toState),
         showsGroups = state.shouldShowTestamentToggle,
         groups = state.visibleGroups.map { group ->
             BookGroupState(
@@ -120,20 +120,4 @@ internal class BooksMapper {
         },
         verseText = (passage.verseText as? BookPassageVerseText.Loaded)?.text,
     )
-
-    private fun mapNotice(notice: BookReferenceNoticeModel): ReferenceNoticeState = when (notice) {
-        is BookReferenceNoticeModel.ChapterNotFound -> ReferenceNoticeState(
-            bookName = notice.bookName,
-            chapterNumber = notice.chapterNumber,
-            verseNumber = null,
-            count = notice.chapterCount,
-        )
-
-        is BookReferenceNoticeModel.VerseNotFound -> ReferenceNoticeState(
-            bookName = notice.bookName,
-            chapterNumber = notice.chapterNumber,
-            verseNumber = notice.verseNumber,
-            count = notice.verseCount,
-        )
-    }
 }

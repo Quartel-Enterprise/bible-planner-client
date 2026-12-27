@@ -50,6 +50,8 @@ public enum RouteKind
     Watch,
     MobileApp,
     ReadingReminder,
+    Series,
+    ProEpisode,
 }
 
 public static class NavigationEvents

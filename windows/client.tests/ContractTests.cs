@@ -4,6 +4,7 @@ using BiblePlanner.Client.Annotations;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Completion;
@@ -738,6 +739,89 @@ public sealed class ContractTests
             ChatEvents.RenameConversation("c1", "A title"),
             ChatEvents.DeleteConversation("c1"),
             ChatEvents.Back);
+    }
+
+    [Fact]
+    public void Reads_the_episodes_the_bridge_writes()
+    {
+        var state = Read<EpisodesState>("episodes-state.json");
+        var episodes = state.Loaded!;
+
+        Assert.Equal((EpisodesContent.Loaded, "genese 1", true), (state.Content, episodes.SearchQuery, episodes.HasFailedSeries));
+        Assert.Equal(new SearchSuggestionState("JOB", "Job"), Assert.Single(episodes.SearchCorrection!.Suggestions));
+        Assert.Equal(new ReferenceNoticeState("Genesis", 99, null, 50), episodes.ReferenceNotice);
+        Assert.Equal(
+            new ContinueEpisodeState("Genesis", 2, "The fall", "https://example.com/2.webp", 40, ContinueEpisodeKind.CONTINUE, true),
+            episodes.ContinueListening);
+        Assert.Equal(
+            new FoundEpisodeState(
+                "GEN",
+                "Genesis",
+                new(1, "The creation", null, 1, 2, 12, 100, true, false, EpisodePlayback.PAUSED, EpisodeDownload.Downloading, 30)),
+            Assert.Single(episodes.Episodes));
+        var group = Assert.Single(episodes.Groups);
+        Assert.Equal("pentateuch", group.Key);
+        Assert.Equal(new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false), Assert.Single(group.Series));
+        Assert.Equal(new("OBA", "Obadiah", null, 0, 0, 0, false, true), Assert.Single(episodes.SortedSeries));
+        Assert.Equal([EpisodeFilter.OldTestament, EpisodeFilter.Downloaded], episodes.Filters);
+        Assert.Equal(NameSortOrder.AlphabeticalDescending, episodes.SortOrder);
+        Assert.Equal(
+            [new EpisodeNotice(EpisodeNotice.PlaybackFailed), new EpisodeNotice(EpisodeNotice.DownloadFailed, true)],
+            ReadLines<EpisodeNotice>("episode-notices.jsonl"));
+    }
+
+    [Fact]
+    public void Reads_a_series_and_the_episode_playing_the_bridge_writes()
+    {
+        var series = Read<SeriesState>("series-state.json").Loaded!;
+
+        Assert.Equal(("GEN", "Genesis", "https://example.com/gen.webp"), (series.BookId, series.Name, series.ImageUrl));
+        Assert.Equal((2, 2, 100, true, 2), (series.FinishedCount, series.EpisodeCount, series.Percent, series.IsFinished, series.CelebratedCount));
+        Assert.Equal(new ContinueActionState(1, ContinueEpisodeKind.LISTEN_AGAIN), series.ContinueAction);
+        Assert.Equal([(true, null), (false, "The beginnings")], series.Parts.Select(part => (part.IsIntroduction, part.Title)));
+        Assert.Equal(
+            new(1, "Introduction to Genesis", "https://example.com/1.webp", null, null, 8, 100, true, false, EpisodePlayback.PLAYING, EpisodeDownload.Downloaded, 0),
+            Assert.Single(series.Parts[0].Episodes));
+        Assert.Equal(
+            new BookSeriesState(true, false, new("https://example.com/gen.webp", 0, 4, 0, false, new(1, ContinueEpisodeKind.START), true)),
+            Read<BookSeriesState>("book-series-state.json"));
+        Assert.Equal(
+            new EpisodePlayingState("The creation", "Genesis", 1, EpisodePlayerStatus.PLAYING, 12.5f),
+            Read<EpisodeBarState>("episode-bar-state.json").Playing);
+        Assert.True(Read<ProEpisodeState>("pro-episode-state.json").IsPro);
+    }
+
+    [Fact]
+    public void Writes_the_episodes_events_the_bridge_reads()
+    {
+        AssertWrites(
+            "episodes-events.jsonl",
+            EpisodesEvents.Search("gen"),
+            EpisodesEvents.SelectSuggestion("JOB"),
+            EpisodesEvents.SubmitSearch,
+            EpisodesEvents.OpenEpisode("GEN", 2),
+            EpisodesEvents.OpenSeries("GEN"),
+            EpisodesEvents.Continue,
+            EpisodesEvents.Retry,
+            EpisodesEvents.OpenFilters,
+            EpisodesEvents.DismissFilters,
+            EpisodesEvents.ToggleFilter(EpisodeFilter.InProgress),
+            EpisodesEvents.OpenSort,
+            EpisodesEvents.DismissSort,
+            EpisodesEvents.SelectSortOrder(NameSortOrder.AlphabeticalAscending));
+        AssertWrites(
+            "series-events.jsonl",
+            SeriesEvents.OpenEpisode(2),
+            SeriesEvents.Continue,
+            SeriesEvents.SetFinished(2, true),
+            SeriesEvents.Download(2),
+            SeriesEvents.CancelDownload(2),
+            SeriesEvents.DeleteDownload(2),
+            SeriesEvents.Celebrated(4),
+            SeriesEvents.Retry,
+            SeriesEvents.Back);
+        AssertWrites("book-series-events.jsonl", BookSeriesEvents.Open, BookSeriesEvents.Continue);
+        AssertWrites("episode-bar-events.jsonl", EpisodeBarEvents.PlayPause, EpisodeBarEvents.Close);
     }
 
     [Fact]

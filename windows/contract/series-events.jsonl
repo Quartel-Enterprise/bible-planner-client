@@ -1,0 +1,9 @@
+{"type":"openEpisode","episodeNumber":2}
+{"type":"continue"}
+{"type":"setFinished","episodeNumber":2,"isFinished":true}
+{"type":"download","episodeNumber":2}
+{"type":"cancelDownload","episodeNumber":2}
+{"type":"deleteDownload","episodeNumber":2}
+{"type":"celebrated","episodeCount":4}
+{"type":"retry"}
+{"type":"back"}

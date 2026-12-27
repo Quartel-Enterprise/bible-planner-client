@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Episodes.EpisodePicture"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:BiblePlanner.App.Episodes"
+    AutomationProperties.AccessibilityView="Raw"
+    IsTabStop="False">
+    <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="6">
+        <FontIcon
+            FontSize="16"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Glyph="&#xE7F6;" />
+        <Image Source="{x:Bind local:EpisodeItem.Picture(Address), Mode=OneWay}" Stretch="UniformToFill" />
+    </Grid>
+</UserControl>

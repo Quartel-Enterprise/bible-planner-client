@@ -49,13 +49,19 @@ public sealed partial class AppStrings
         return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], arguments);
     }
 
-    private string Format(string text, object[] arguments) => arguments.Length == 0
-        ? text
-        : Placeholder().Replace(text, match => match.Value == "%%"
-            ? "%"
-            : Convert.ToString(
-                arguments[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) - 1],
-                Culture) ?? "");
+    private string Format(string text, object[] arguments)
+    {
+        if (arguments.Length == 0) return text;
+        // One without a number takes the argument after the one the last such took.
+        var next = 0;
+        return Placeholder().Replace(text, match =>
+        {
+            if (match.Value == "%%") return "%";
+            var number = match.Groups[1];
+            var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
+            return Convert.ToString(arguments[index], Culture) ?? "";
+        });
+    }
 
     private void Load(string folder)
     {
@@ -93,6 +99,6 @@ public sealed partial class AppStrings
     [GeneratedRegex(@"\\(u[0-9a-fA-F]{4}|[n'""\\])")]
     private static partial Regex Escape();
 
-    [GeneratedRegex(@"%(\d+)\$[ds]|%%")]
+    [GeneratedRegex(@"%(?:(\d+)\$)?[ds]|%%")]
     private static partial Regex Placeholder();
 }

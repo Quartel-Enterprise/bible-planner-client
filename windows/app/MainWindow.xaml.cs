@@ -7,6 +7,7 @@ using BiblePlanner.App.Reminders;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Listening;
@@ -46,6 +47,8 @@ public sealed partial class MainWindow : Window
     private BridgeScreen? _navigationScreen;
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
     private Task<BridgeScreen>? _booksScreen;
+    private Task<BridgeScreen>? _episodesScreen;
+    private Task<BridgeScreen>? _episodeBarScreen;
     private Task<BridgeScreen>? _profileScreen;
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
@@ -213,6 +216,13 @@ public sealed partial class MainWindow : Window
                 MiniPlayer.Model.Update,
                 ShowMiniPlayerAction,
                 message => AppLog.Write($"The player's bar didn't open: {message}"));
+            EpisodeBar.Model.Connect(screenEvent => RouteHost.SendAsync(_episodeBarScreen, screenEvent));
+            _episodeBarScreen = bridge.OpenAsync<EpisodeBarState>(
+                "episodeBar",
+                null,
+                EpisodeBar.Model.Update,
+                _ => { },
+                message => AppLog.Write($"The episode's bar didn't open: {message}"));
             _audioScreen = bridge.OpenAsync<EmptyState>(
                 "audio",
                 null,
@@ -312,12 +322,15 @@ public sealed partial class MainWindow : Window
     private void ShowTab()
     {
         var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
+        var isEpisodes = ReferenceEquals(Navigation.SelectedItem, EpisodesItem);
         var isProfile = ReferenceEquals(Navigation.SelectedItem, ProfileItem);
         var hasPage = PageHost.Children.Count > 0;
-        PlanPage.Visibility = BiblePlanner.App.Visible.When(!isBooks && !isProfile && !hasPage);
+        PlanPage.Visibility = BiblePlanner.App.Visible.When(!isBooks && !isEpisodes && !isProfile && !hasPage);
+        EpisodesPage.Visibility = BiblePlanner.App.Visible.When(isEpisodes && !hasPage);
         BooksPage.Visibility = BiblePlanner.App.Visible.When(isBooks && !hasPage);
         ProfilePage.Visibility = BiblePlanner.App.Visible.When(isProfile && !hasPage);
         if (isBooks) OpenBooks();
+        if (isEpisodes) OpenEpisodes();
         if (isProfile) OpenProfile();
     }
 
@@ -339,6 +352,16 @@ public sealed partial class MainWindow : Window
             "books",
             send => BooksPage.Connect(send).Update,
             action => BooksPage.Handle(action.Deserialize<BooksAction>(BridgeJson.Options)!));
+    }
+
+    private void OpenEpisodes()
+    {
+        if (_bridge is not { } bridge || _episodesScreen is not null) return;
+        _episodesScreen = OpenTab<EpisodesState>(
+            bridge,
+            "episodes",
+            send => EpisodesPage.Connect(send).Update,
+            action => EpisodesPage.Handle(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!));
     }
 
     // The page sends its events to the screen once that has opened.
@@ -453,6 +476,8 @@ public sealed partial class MainWindow : Window
         var texts = new AppTexts(_strings, state);
         PlanPage.ApplyTexts(texts);
         BooksPage.ApplyTexts(texts);
+        EpisodesPage.ApplyTexts(texts);
+        EpisodeBar.ApplyTexts(texts);
         ProfilePage.ApplyTexts(texts);
         MiniPlayer.ApplyTexts(texts);
         _dialogs.ApplyTheme();
@@ -465,6 +490,7 @@ public sealed partial class MainWindow : Window
     {
         PlansItem.Content = _strings.Get("main_plans");
         BooksItem.Content = _strings.Get("main_books");
+        EpisodesItem.Content = _strings.Get("main_episodes");
         ProfileItem.Content = _strings.Get("main_profile");
         BackgroundStudies.Model.UpdateTexts(_strings);
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
@@ -530,11 +556,13 @@ public sealed partial class MainWindow : Window
     private void ForgetBridge()
     {
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
-        (_booksScreen, _profileScreen, _studiesScreen, _miniPlayerScreen) = (null, null, null, null);
+        (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
+        (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
         (_remindersScreen, _reminders, _audioScreen) = (null, null, null);
         _audio.Stop();
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
+        EpisodeBar.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);
         CloseNotice();
     }

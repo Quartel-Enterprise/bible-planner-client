@@ -114,6 +114,16 @@ D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this 
 On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
 token: '<token>'`. Each one has to be registered as above before the edge functions accept it.
 
+Firebase has no App Check for Windows, so a development build of the Windows app trades the same token
+itself, as the "Bible Planner Windows" Firebase app (register it there too). It takes that app's id and
+an API key that may only call the App Check API from `local.properties`, and without them the Episodes tab
+says it couldn't verify the app:
+
+```text
+APP_CHECK_WINDOWS_APP_ID=<the Firebase app's id>
+APP_CHECK_WINDOWS_API_KEY=<the API key>
+```
+
 The React web app gets its token from reCAPTCHA Enterprise (`web/src/bridge/appCheck.ts`), whose key
 allows only the published domains and `localhost`. reCAPTCHA can't attest a dev page well enough,
 so `npm run dev` uses the debug provider with the `APP_CHECK_DEBUG_TOKEN` of `local.properties`

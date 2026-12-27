@@ -1,0 +1,13 @@
+{"type":"search","query":"gen"}
+{"type":"selectSuggestion","bookId":"JOB"}
+{"type":"submitSearch"}
+{"type":"openEpisode","bookId":"GEN","episodeNumber":2}
+{"type":"openSeries","bookId":"GEN"}
+{"type":"continue"}
+{"type":"retry"}
+{"type":"openFilters"}
+{"type":"dismissFilters"}
+{"type":"toggleFilter","filter":"InProgress"}
+{"type":"openSort"}
+{"type":"dismissSort"}
+{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}

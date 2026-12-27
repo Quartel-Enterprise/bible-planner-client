@@ -1,0 +1,50 @@
+using BiblePlanner.Client.Localization;
+
+namespace BiblePlanner.Client.Episodes;
+
+/// <summary>The words every screen says the same thing about an episode or a series with.</summary>
+internal static class EpisodeTexts
+{
+    public static string ContinueOf(ContinueEpisodeKind kind, int episodeNumber, AppStrings strings) => kind switch
+    {
+        ContinueEpisodeKind.CONTINUE => strings.Get("episode_continue", episodeNumber),
+        ContinueEpisodeKind.START => strings.Get("episode_start", episodeNumber),
+        _ => strings.Get("episode_listen_again"),
+    };
+
+    public static string ProgressOf(int finishedCount, int episodeCount, int percent, bool isFinished, AppStrings strings)
+    {
+        var progress = strings.Get("episode_progress", finishedCount, episodeCount, percent);
+        return isFinished ? $"{progress} · {strings.Get("episode_series_completed")}" : progress;
+    }
+
+    /// <summary>The series an episode is in and its number there, such as "Genesis · Ep. 2".</summary>
+    public static string PlaceOf(string seriesName, int episodeNumber, AppStrings strings) =>
+        strings.Get("episodes_search_episode_label", seriesName, episodeNumber);
+
+    /// <summary>What an episode is about, how long it is and how it stands.</summary>
+    public static string DetailsOf(EpisodeState episode, AppStrings strings)
+    {
+        var chapters = (episode.FirstChapter, episode.LastChapter) switch
+        {
+            ({ } first, { } last) when first == last => strings.Get("episodes_chapter", first),
+            ({ } first, { } last) => strings.Get("episodes_chapters_range", first, last),
+            _ => null,
+        };
+        string?[] details =
+        [
+            chapters,
+            strings.Get("episodes_duration_minutes", episode.Minutes),
+            episode.IsLocked ? strings.Get("episodes_state_pro") : null,
+            episode.IsFinished ? strings.Get("episodes_state_listened") : null,
+            episode.Playback switch
+            {
+                EpisodePlayback.PLAYING => strings.Get("episodes_state_playing"),
+                EpisodePlayback.PAUSED => strings.Get("episodes_state_paused"),
+                _ => null,
+            },
+            episode.Download == EpisodeDownload.Downloaded ? strings.Get("episodes_download_downloaded") : null,
+        ];
+        return string.Join(" · ", details.OfType<string>());
+    }
+}

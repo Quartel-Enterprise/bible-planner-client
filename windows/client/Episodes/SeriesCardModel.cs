@@ -1,0 +1,59 @@
+using System.Collections.ObjectModel;
+using BiblePlanner.Client.App;
+using BiblePlanner.Client.Localization;
+
+namespace BiblePlanner.Client.Episodes;
+
+/// <summary>A book's series in the list of all of them.</summary>
+public sealed class SeriesCardModel(string bookId) : Observable
+{
+    private string _name = "";
+    private string _details = "";
+    private string? _imageUrl;
+    private double _progress;
+    private bool _isComingSoon;
+
+    public string BookId { get; } = bookId;
+    public string Name { get => _name; private set => Set(ref _name, value); }
+    public string Details { get => _details; private set => Set(ref _details, value); }
+    public string? ImageUrl { get => _imageUrl; private set => Set(ref _imageUrl, value); }
+
+    /// <summary>From 0 to 100.</summary>
+    public double Progress { get => _progress; private set => Set(ref _progress, value); }
+
+    /// <summary>Nothing to open yet.</summary>
+    public bool IsComingSoon { get => _isComingSoon; private set => Set(ref _isComingSoon, value); }
+
+    public string OpenName => $"{Name}, {Details}";
+
+    internal void Update(SeriesCardState state, AppStrings strings)
+    {
+        Name = state.Name;
+        Details = state.IsComingSoon
+            ? strings.Get("episode_series_coming_soon")
+            : EpisodeTexts.ProgressOf(state.FinishedCount, state.EpisodeCount, state.Percent, state.IsFinished, strings);
+        ImageUrl = state.ImageUrl;
+        Progress = state.Percent;
+        IsComingSoon = state.IsComingSoon;
+        Notify(nameof(OpenName));
+    }
+}
+
+/// <summary>A titled part of the series, or all of them by name.</summary>
+public sealed class SeriesSectionModel(string key) : Observable
+{
+    private string _title = "";
+
+    public string Key { get; } = key;
+    public ObservableCollection<SeriesCardModel> Series { get; } = [];
+
+    /// <summary>Empty for the series by name, which have no groups.</summary>
+    public string Title { get => _title; private set => Set(ref _title, value); }
+
+    internal void Update(string title, IReadOnlyList<SeriesCardState> series, AppTexts texts)
+    {
+        Title = title;
+        Series.Match([.. series.Select(card => card.BookId)], card => card.BookId, id => new SeriesCardModel(id));
+        for (var i = 0; i < series.Count; i++) Series[i].Update(series[i], texts.Strings);
+    }
+}

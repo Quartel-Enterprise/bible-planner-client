@@ -12,8 +12,10 @@ import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
+import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
+import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
@@ -58,6 +60,9 @@ private fun runBridge() {
             jvmLanguageProviderModule,
             jvmLoginModule,
             languageProviderModule,
+            createWindowsAppCheckModule(
+                AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+            ),
             windowsAudioModule,
             windowsRemindersModule,
         ),
