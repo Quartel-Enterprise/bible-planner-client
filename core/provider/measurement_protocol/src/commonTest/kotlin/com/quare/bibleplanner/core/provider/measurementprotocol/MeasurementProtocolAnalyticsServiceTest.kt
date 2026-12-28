@@ -218,10 +218,10 @@ internal class MeasurementProtocolAnalyticsServiceTest {
             val eventFailures = remainingFailures[event.name] ?: 0
             if (eventFailures == 0) {
                 sentEvents += event
-                true
+                SendAnalyticsEventResult.Sent
             } else {
                 remainingFailures[event.name] = eventFailures - 1
-                false
+                SendAnalyticsEventResult.Unreachable
             }
         }
         service = MeasurementProtocolAnalyticsService(

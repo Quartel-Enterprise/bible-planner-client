@@ -27,14 +27,15 @@ internal class RetryingSendAnalyticsEvent(
     // Why: GA4 drops an event older than this.
     private val maxAge: Duration = 72.hours
 
-    override suspend fun invoke(event: AnalyticsEvent): Boolean {
+    override suspend fun invoke(event: AnalyticsEvent): SendAnalyticsEventResult {
         var wait = firstWait
         while (clock.now() - event.happenedAt <= maxAge) {
-            if (sendEvent(event)) return true
+            val result = sendEvent(event)
+            if (result != SendAnalyticsEventResult.Unreachable) return result
             val hasNetworkReturned = withTimeoutOrNull(wait) { awaitNetworkReturn() } != null
             wait = if (hasNetworkReturned) firstWait else minOf(wait * 2, longestWait)
         }
-        return false
+        return SendAnalyticsEventResult.Failed
     }
 
     // Why: only a network that comes back ends the wait, since the event failed with the one the watch says it has.

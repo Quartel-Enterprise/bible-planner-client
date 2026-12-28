@@ -46,10 +46,10 @@ internal class RetryingSendAnalyticsEventTest {
         prepareScenario(failures = 0)
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
-        assertTrue(isSent)
+        assertEquals(SendAnalyticsEventResult.Sent, result)
         assertEquals(listOf(Duration.ZERO), triedAfter)
     }
 
@@ -60,10 +60,10 @@ internal class RetryingSendAnalyticsEventTest {
             prepareScenario(failures = 3)
 
             // When
-            val isSent = sendEvent(event)
+            val result = sendEvent(event)
 
             // Then
-            assertTrue(isSent)
+            assertEquals(SendAnalyticsEventResult.Sent, result)
             assertEquals(List(size = 4) { event }, triedEvents)
         }
 
@@ -125,11 +125,11 @@ internal class RetryingSendAnalyticsEventTest {
         prepareScenario(failures = Int.MAX_VALUE)
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
         val givenUpAfter = currentTime.milliseconds
-        assertFalse(isSent)
+        assertEquals(SendAnalyticsEventResult.Failed, result)
         assertTrue(givenUpAfter > maxAge, "Given up after $givenUpAfter")
         assertTrue(givenUpAfter <= maxAge + longestWait, "Given up after $givenUpAfter")
         assertTrue(triedAfter.last() <= maxAge, "Last tried after ${triedAfter.last()}")
@@ -142,10 +142,10 @@ internal class RetryingSendAnalyticsEventTest {
         val oldEvent = event.copy(happenedAt = start - maxAge + firstWait)
 
         // When
-        val isSent = sendEvent(oldEvent)
+        val result = sendEvent(oldEvent)
 
         // Then
-        assertTrue(isSent)
+        assertEquals(SendAnalyticsEventResult.Sent, result)
         assertEquals(2, triedEvents.size)
     }
 
@@ -156,10 +156,10 @@ internal class RetryingSendAnalyticsEventTest {
         val oldEvent = event.copy(happenedAt = start - maxAge + firstWait - 1.milliseconds)
 
         // When
-        val isSent = sendEvent(oldEvent)
+        val result = sendEvent(oldEvent)
 
         // Then
-        assertFalse(isSent)
+        assertEquals(SendAnalyticsEventResult.Failed, result)
         assertEquals(1, triedEvents.size)
     }
 
@@ -169,11 +169,27 @@ internal class RetryingSendAnalyticsEventTest {
         prepareScenario(failures = 0)
 
         // When
-        val isSent = sendEvent(event.copy(happenedAt = start - maxAge - 1.milliseconds))
+        val result = sendEvent(event.copy(happenedAt = start - maxAge - 1.milliseconds))
 
         // Then
-        assertFalse(isSent)
+        assertEquals(SendAnalyticsEventResult.Failed, result)
         assertEquals(emptyList(), triedEvents)
+    }
+
+    @Test
+    fun `GIVEN an event nothing can send WHEN sending it THEN it is not tried again`() = runTest {
+        // Given
+        prepareScenario(
+            failures = 0,
+            lastResult = SendAnalyticsEventResult.Failed,
+        )
+
+        // When
+        val result = sendEvent(event)
+
+        // Then
+        assertEquals(SendAnalyticsEventResult.Failed, result)
+        assertEquals(1, triedEvents.size)
     }
 
     @Test
@@ -196,13 +212,21 @@ internal class RetryingSendAnalyticsEventTest {
         assertFalse(hasGoneOn)
     }
 
-    private fun TestScope.prepareScenario(failures: Int) {
+    private fun TestScope.prepareScenario(
+        failures: Int,
+        lastResult: SendAnalyticsEventResult = SendAnalyticsEventResult.Sent,
+    ) {
         remainingFailures = failures
         sendEvent = RetryingSendAnalyticsEvent(
             sendEvent = { event ->
                 triedEvents += event
                 triedAfter += currentTime.milliseconds
-                (remainingFailures == 0).also { isSent -> if (!isSent) remainingFailures-- }
+                if (remainingFailures == 0) {
+                    lastResult
+                } else {
+                    remainingFailures--
+                    SendAnalyticsEventResult.Unreachable
+                }
             },
             clock = VirtualClock(
                 start = start,

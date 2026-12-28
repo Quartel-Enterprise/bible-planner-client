@@ -26,26 +26,37 @@ internal class MeasurementProtocolSendAnalyticsEvent(
     private val logger = Logger.withTag("Analytics")
     private val epoch: Instant = Instant.fromEpochSeconds(0)
 
-    override suspend fun invoke(event: AnalyticsEvent): Boolean = suspendRunCatching {
-        val payload = event.toPayload(
-            clientId = installId.load(),
-            sessionId = session.loadIdFor(event.happenedAt),
-        )
-        // Why: the shared client gives up on a request after 10 seconds, so a stuck one never holds the next events.
-        httpClient.post(COLLECT_URL) {
-            parameter("measurement_id", config.measurementId)
-            parameter("api_secret", config.apiSecret)
-            contentType(ContentType.Application.Json)
-            setBody(payload.toString())
-        }
-        logger.d { "Sent the event ${event.name}" }
-    }.onFailure { failure ->
-        /*
-         * Why: only the kind of failure, whose text could repeat the address and its secret. Never as an error, which
-         * would send a crash report for every event of a device that is offline.
-         */
-        logger.w { "The event ${event.name} wasn't sent: ${failure::class.simpleName}" }
-    }.isSuccess
+    override suspend fun invoke(event: AnalyticsEvent): SendAnalyticsEventResult {
+        val payload = suspendRunCatching {
+            event.toPayload(
+                clientId = installId.load(),
+                sessionId = session.loadIdFor(event.happenedAt),
+            )
+        }.onFailure { failure -> event.logNotSent(failure) }
+            .getOrElse { return SendAnalyticsEventResult.Failed }
+        return suspendRunCatching {
+            // Why: the shared client gives up on a request after 10 seconds, so a stuck one never holds the next events.
+            httpClient.post(COLLECT_URL) {
+                parameter("measurement_id", config.measurementId)
+                parameter("api_secret", config.apiSecret)
+                contentType(ContentType.Application.Json)
+                setBody(payload.toString())
+            }
+            logger.d { "Sent the event ${event.name}" }
+        }.onFailure { failure -> event.logNotSent(failure) }
+            .fold(
+                onSuccess = { SendAnalyticsEventResult.Sent },
+                onFailure = { SendAnalyticsEventResult.Unreachable },
+            )
+    }
+
+    /*
+     * Why: only the kind of failure, whose text could repeat the address and its secret. Never as an error, which would
+     * send a crash report for every event of a device that is offline.
+     */
+    private fun AnalyticsEvent.logNotSent(failure: Throwable) {
+        logger.w { "The event $name wasn't sent: ${failure::class.simpleName}" }
+    }
 
     private fun AnalyticsEvent.toPayload(
         clientId: String,

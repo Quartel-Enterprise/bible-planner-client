@@ -19,6 +19,9 @@ if (-not $signtool) { throw "No signtool.exe in $packages" }
 & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $package[0].FullName
 if ($LASTEXITCODE -ne 0) { throw 'The package was not signed' }
 
+# The JVM tests that ran before leave this folder, and Windows writes to one that exists instead of the package's own.
+$leftover = "$env:LOCALAPPDATA\com.quare.bibleplanner"
+if (Test-Path $leftover) { Remove-Item $leftover -Recurse -Force }
 Add-AppxPackage -Path $package[0].FullName
 $installed = Get-AppxPackage -Name $manifest.Package.Identity.Name
 $logs = "$env:LOCALAPPDATA\Packages\$($installed.PackageFamilyName)\LocalCache\Local\com.quare.bibleplanner\Logs"

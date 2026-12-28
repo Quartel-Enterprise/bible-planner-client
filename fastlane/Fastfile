@@ -615,10 +615,11 @@ platform :ios do
         derived_data,
         "Build/Intermediates.noindex/ArchiveIntermediates/iosApp/BuildProductsPath/Release-watchos/BiblePlanner.app.dSYM",
       )
-      if File.exist?(watch_dsym)
+      watch_plist = File.join(repo_root, "iosApp/watchApp/GoogleService-Info.plist")
+      if File.exist?(watch_dsym) && File.exist?(watch_plist)
         upload_symbols_to_crashlytics(
           dsym_path: watch_dsym,
-          gsp_path: File.join(repo_root, "iosApp/watchApp/GoogleService-Info.plist"),
+          gsp_path: watch_plist,
           binary_path: upload_symbols,
         )
       end

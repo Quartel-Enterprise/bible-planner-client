@@ -501,8 +501,9 @@ jobs:
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
 
-      # The Apple Watch app sends its events to GA4 with these keys, which LOCAL_PROPERTIES doesn't have. Without them it
-      # would ship silent (docs/architecture/watchos-app.md, "Analytics and errors").
+      # The Apple Watch app sends its events to GA4 with these keys, which LOCAL_PROPERTIES doesn't have. Without them,
+      # or without its GoogleService-Info.plist, which comes with the step that embeds it in the iPhone app, it would ship
+      # silent (docs/architecture/watchos-app.md, "Analytics and errors").
       - name: Add the watch's analytics keys to the local properties
         env:
           GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}

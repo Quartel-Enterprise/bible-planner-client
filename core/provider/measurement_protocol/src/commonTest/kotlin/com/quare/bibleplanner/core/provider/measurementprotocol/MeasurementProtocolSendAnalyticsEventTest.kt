@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.provider.measurementprotocol
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
@@ -16,6 +18,8 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -131,10 +135,10 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         prepareScenario()
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
-        assertTrue(isSent)
+        assertEquals(SendAnalyticsEventResult.Sent, result)
     }
 
     @Test
@@ -143,10 +147,10 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         prepareScenario(answers = listOf(ServerAnswer.Refuse))
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
-        assertTrue(isSent)
+        assertEquals(SendAnalyticsEventResult.Sent, result)
     }
 
     @Test
@@ -155,10 +159,10 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         prepareScenario(answers = listOf(ServerAnswer.Fail))
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
-        assertFalse(isSent)
+        assertEquals(SendAnalyticsEventResult.Unreachable, result)
     }
 
     @Test
@@ -167,10 +171,10 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         prepareScenario(answers = listOf(ServerAnswer.Hang))
 
         // When
-        val isSent = sendEvent(event)
+        val result = sendEvent(event)
 
         // Then
-        assertFalse(isSent)
+        assertEquals(SendAnalyticsEventResult.Unreachable, result)
     }
 
     @Test
@@ -305,6 +309,20 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
         assertFalse(hasGoneOn)
     }
 
+    @Test
+    fun `GIVEN a storage that fails WHEN sending an event THEN it fails without a request`() = runTest {
+        // Given
+        prepareScenario(dataStore = FailingPreferencesDataStore())
+
+        // When
+        val result = sendEvent(event)
+
+        // Then
+        assertEquals(SendAnalyticsEventResult.Failed, result)
+        assertEquals(emptyList(), requests)
+        assertTrue(logWriter.logs.none { log -> log.severity >= Severity.Error })
+    }
+
     private fun getLastEvent(): JsonObject = bodies
         .last()
         .getValue("events")
@@ -317,9 +335,9 @@ internal class MeasurementProtocolSendAnalyticsEventTest {
     private fun TestScope.prepareScenario(
         answers: List<ServerAnswer> = listOf(ServerAnswer.Accept),
         platform: String = "windows",
+        dataStore: DataStore<Preferences> = InMemoryPreferencesDataStore(),
     ) {
         Logger.setLogWriters(logWriter)
-        val dataStore = InMemoryPreferencesDataStore()
         installId = AnalyticsInstallId(
             platform = platform,
             dataStore = dataStore,
@@ -393,4 +411,11 @@ private class RecordingLogWriter : LogWriter() {
             text = "$message ${throwable?.stackTraceToString().orEmpty()}",
         )
     }
+}
+
+private class FailingPreferencesDataStore : DataStore<Preferences> {
+    override val data: Flow<Preferences> = flow { throw IOException("No space left") }
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+        throw IOException("No space left")
 }

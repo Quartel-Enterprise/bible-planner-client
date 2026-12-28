@@ -124,10 +124,14 @@ buildkonfig {
             localPropertiesFile.inputStream().use(properties::load)
         }
         listOf("GA_MEASUREMENT_ID", "GA_MEASUREMENT_API_SECRET").forEach { key ->
+            val value = properties.getProperty(key).orEmpty().trim()
+            if (value.isBlank()) {
+                logger.warn("⚠️ $key not found in local.properties. The Apple Watch app will send no analytics.")
+            }
             buildConfigField(
                 type = FieldSpec.Type.STRING,
                 name = key,
-                value = properties.getProperty(key).orEmpty().trim(),
+                value = value,
             )
         }
     }
