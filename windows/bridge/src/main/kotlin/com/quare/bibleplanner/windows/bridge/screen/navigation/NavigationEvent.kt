@@ -25,4 +25,12 @@ internal sealed interface NavigationEvent {
     data class ClickTab(
         val tab: MainTab,
     ) : NavigationEvent
+
+    // Why: only this app has the report, so no shared ViewModel hears of it. The text reported never crosses.
+    @Serializable
+    @SerialName("reportAiContent")
+    data class ReportAiContent(
+        val source: AiContentSource,
+        val step: AiReportStep,
+    ) : NavigationEvent
 }

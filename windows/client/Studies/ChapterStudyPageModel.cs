@@ -1,4 +1,5 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Help;
 
 namespace BiblePlanner.Client.Studies;
 
@@ -65,6 +66,27 @@ public sealed class ChapterStudyPageModel(Func<object, Task> send) : Observable
     public Task OpenReferenceAsync(StudyLinkModel reference) => send(StudyEvents.OpenReference(reference.Index));
 
     public Task ShareKeyVerseAsync() => send(StudyEvents.ShareKeyVerse);
+
+    /// <summary>What to tell support about the study; null while there is none.</summary>
+    public AiReport? Report()
+    {
+        if (Study is not { } study || _texts is not { } texts) return null;
+        string[] parts =
+        [
+            study.Summary,
+            study.Context,
+            string.Join("\n", study.Outline.Select(section => $"{section.Label}: {section.Text}")),
+            study.People,
+            study.KeyVerseCaption,
+            string.Join("\n", study.References.Select(reference => reference.Label)),
+            string.Join("\n", study.Questions),
+        ];
+        return AiReport.Of(
+            texts,
+            AiContentSource.ChapterStudy,
+            $"{texts.Strings.Get("chapter_study_title")}: {Chapter}",
+            AiReport.Join(parts));
+    }
 
     public Task GoBackAsync() => _leave.LeaveAsync();
 

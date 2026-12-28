@@ -16,7 +16,7 @@ DESTAQUES E NOTAS NO VERSÍCULO
 Destaque versículos em cores e escreva anotações direto na passagem.
 
 ESTUDO E CHAT, COM IA
-Cada leitura vem com uma visão geral da passagem, o contexto histórico e perguntas para refletir, mais um chat que já conhece o texto do dia. Os estudos e as respostas do chat são gerados na hora por inteligência artificial e podem conter erros. Para denunciar um deles, use Contatar suporte no seu perfil.
+Cada leitura vem com uma visão geral da passagem, o contexto histórico e perguntas para refletir, mais um chat que já conhece o texto do dia. Os estudos e as respostas do chat são gerados na hora por inteligência artificial e podem conter erros. Para denunciar um deles, use o botão Denunciar que vem logo abaixo do texto.
 
 SUA CONTA, SEUS APARELHOS
 Para ler, não é preciso ter conta. Entre na sua e o progresso, os destaques e as notas ficam sincronizados com o Bible Planner do celular, do tablet e dos seus outros computadores.

@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -42,6 +43,7 @@ internal class ObserveAppState(
                 bookNames = getBookNames(language).mapKeys { (bookId, _) -> bookId.name },
                 bookGroupTitles = getBookGroupTitles(language).mapKeys { (group, _) -> group.key },
                 testamentTitles = getTestamentTitles(language).mapKeys { (testament, _) -> testament.name },
+                supportEmail = SupportContact.EMAIL,
             )
         }
 }

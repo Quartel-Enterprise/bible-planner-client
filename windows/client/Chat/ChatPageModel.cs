@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Chat;
@@ -166,6 +167,15 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
 
     public Task DeleteAsync(ConversationModel conversation) => send(ChatEvents.DeleteConversation(conversation.Id));
 
+    /// <summary>What to tell support about a whole answer; null for any other message.</summary>
+    public AiReport? ReportOf(ChatMessageModel message)
+    {
+        if (message.Report == "" || _texts is not { } texts) return null;
+        var title = texts.Strings.Get("chat_title");
+        var place = _state?.ContextLabel is { } about ? $"{title}: {about}" : title;
+        return AiReport.Of(texts, AiContentSource.Chat, place, message.Text);
+    }
+
     public Task GoBackAsync() => _leave.LeaveAsync();
 
     private void Draw()
@@ -181,9 +191,10 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
             ? strings.Get("chat_input_placeholder_with_context", asked)
             : strings.Get("chat_input_placeholder_generic");
         Messages.Match([.. state.Messages.Select(message => message.Id)], message => message.Id, id => new ChatMessageModel(id));
+        var (failure, report) = (strings.Get("chat_offline_message"), strings.Get("windows_report"));
         for (var i = 0; i < state.Messages.Count; i++)
         {
-            Messages[i].Update(state.Messages[i], i == state.Messages.Count - 1, strings.Get("chat_offline_message"));
+            Messages[i].Update(state.Messages[i], i == state.Messages.Count - 1, failure, report);
         }
         Pending = state.PendingQuestion ?? "";
         IsThinking = state.IsThinking;

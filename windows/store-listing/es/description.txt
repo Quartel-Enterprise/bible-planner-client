@@ -13,7 +13,7 @@ RESALTADOS Y NOTAS EN EL VERSÍCULO
 Resalta versículos en colores y escribe notas directamente sobre el pasaje.
 
 ESTUDIO Y CHAT, CON IA
-Cada lectura viene con una visión general del pasaje, su contexto histórico y preguntas para reflexionar, y un chat que ya conoce el texto del día. Los estudios y las respuestas del chat los genera en el momento una inteligencia artificial y pueden contener errores. Para denunciar uno, usa Contactar soporte en tu perfil.
+Cada lectura viene con una visión general del pasaje, su contexto histórico y preguntas para reflexionar, y un chat que ya conoce el texto del día. Los estudios y las respuestas del chat los genera en el momento una inteligencia artificial y pueden contener errores. Para denunciar uno, usa el botón Denunciar que está justo debajo del texto.
 
 TU CUENTA, TUS DISPOSITIVOS
 Para leer no hace falta una cuenta. Inicia sesión y tu progreso, tus resaltados y tus notas se sincronizan con Bible Planner en tu teléfono, tu tableta y tus otras computadoras.
