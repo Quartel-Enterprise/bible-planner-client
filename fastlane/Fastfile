@@ -371,12 +371,22 @@ platform :android do
     }
 
     version, version_code = app_version(repo_root)
+    metadata_root = File.join(repo_root, "fastlane/metadata/android")
     bundle_state = play_bundle_state(version_code, track, json_key)
-    if bundle_state == :released
-      # The release went out some other way (finished in the Console, or an earlier attempt of
-      # this job), so only the listing copy it ships with is left to send.
-      UI.important("#{version} (#{version_code}) is already released on the #{track} track — updating only the listing.")
-      with_watch_listing(:android, File.join(repo_root, "fastlane/metadata/android")) do |metadata_path|
+    unless bundle_state.nil?
+      # A bundle already in the Play library can't be uploaded again ("version code already used"),
+      # but it can still be put on the track. That is the state a release is left in when Play
+      # refused the first attempt over a declaration only the Console can make, and the AAB went in
+      # by hand to unlock it: re-running this job then finishes the release with the bundle Play has.
+      if bundle_state == :uploaded
+        release_play_library_bundle(version, version_code, track, json_key, repo_root)
+      else
+        # The release went out some other way: finished in the Console, or an earlier attempt of this job.
+        UI.important("#{version} (#{version_code}) is already released on the #{track} track — updating only the listing.")
+      end
+
+      # Only the listing copy it ships with is left to send.
+      with_watch_listing(:android, metadata_root) do |metadata_path|
         upload_to_play_store(
           **play,
           metadata_path: metadata_path,
@@ -392,22 +402,11 @@ platform :android do
     # the version currently set in version.xcconfig. Non-fatal on failure.
     has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
 
-    # A bundle already in the Play library can't be uploaded again ("version code already used"),
-    # but it can still be put on the track. That is the state a release is left in when Play
-    # refused the first attempt over a declaration only the Console can make, and the AAB went in
-    # by hand to unlock it: re-running this job then finishes the release with the bundle Play has.
-    bundle = if bundle_state == :uploaded
-      UI.important("#{version} (#{version_code}) is already in the Play library — releasing it without uploading it again.")
-      { skip_upload_aab: true, version_codes_to_retain: [version_code.to_i] }
-    else
-      { aab: File.join(repo_root, "androidApp/build/outputs/bundle/release/androidApp-release.aab") }
-    end
-
     # After stage_play_changelogs: the copy the watch's paragraph goes into carries the "What's new" along.
-    with_watch_listing(:android, File.join(repo_root, "fastlane/metadata/android")) do |metadata_path|
+    with_watch_listing(:android, metadata_root) do |metadata_path|
       upload_to_play_store(
         **play,
-        **bundle,
+        aab: File.join(repo_root, "androidApp/build/outputs/bundle/release/androidApp-release.aab"),
         metadata_path: metadata_path,
         release_status: play_release_status,
         skip_upload_changelogs: !has_changelogs,
@@ -430,12 +429,8 @@ platform :android do
       UI.important("#{version} (#{version_code}) is already released on the #{track} track — nothing to upload.")
       next
     when :uploaded
-      # Why: Google Play takes a version code once, and in fastlane 2.241.2 supply updates a track only for the bundles
-      # it uploads itself. `version_codes_to_retain` alone would end green and leave a draft unpublished.
-      UI.user_error!(
-        "#{version} (#{version_code}) is in the Play library but not released on the #{track} track. In the Play " \
-        "Console, create the track's release with that bundle (Add from library) and roll it out.",
-      )
+      release_play_library_bundle(version, version_code, track, json_key, repo_root)
+      next
     end
 
     has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
@@ -1183,6 +1178,37 @@ def play_bundle_state(version_code, track, json_key_path)
 rescue => e
   UI.error("Could not look #{version_code} up on Google Play, uploading: #{e.message}")
   nil
+end
+
+# Puts a bundle the Play library already has on the track, in place of a draft that holds it, with the version's
+# "What's new". Through supply's client, not its action: in 2.241.2 the action updates a track only for the bundles it
+# uploads itself, so `version_codes_to_retain` alone left the release a draft, or failed for lack of one.
+def release_play_library_bundle(version, version_code, track, json_key_path, repo_root)
+  require "supply"
+  require "supply/options"
+
+  UI.important("#{version} (#{version_code}) is already in the Play library — releasing it without uploading it again.")
+  release = AndroidPublisher::TrackRelease.new(version_codes: [version_code.to_i], status: play_release_status)
+  if try_staging_play_changelogs(version, version_code, repo_root)
+    changelogs = Dir.glob(File.join(repo_root, "fastlane/metadata/android/*/changelogs", "#{version_code}.txt")).sort
+    release.release_notes = changelogs.map do |file|
+      AndroidPublisher::LocalizedText.new(
+        language: File.basename(File.dirname(file, 2)),
+        text: File.read(file, encoding: "UTF-8"),
+      )
+    end
+  end
+
+  # Why: the client reads its timeout and how it commits an edit from here.
+  Supply.config = FastlaneCore::Configuration.create(
+    Supply::Options.available_options,
+    { package_name: ANDROID_PACKAGE, track: track, json_key: json_key_path },
+  )
+  client = Supply::Client.make_from_config
+  client.begin_edit(package_name: ANDROID_PACKAGE)
+  client.update_track(track, AndroidPublisher::Track.new(track: track, releases: [release]))
+  client.commit_current_edit!
+  UI.success("Put #{version_code}, already in the Play library, on the #{track} track (#{play_release_status})")
 end
 
 # Yields `path` as it is when `locale` is nil, or a temporary copy of it holding only `locale`'s
