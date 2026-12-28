@@ -176,6 +176,16 @@ private fun ComposeUiTest.scrollLazyListsTo(matcher: SemanticsMatcher): Boolean 
         .any { (index, _) -> runCatching { lazyLists[index].performScrollToNode(matcher) }.isSuccess }
 }
 
+// A bar that slid away keeps its nodes with no size, so awaitGone would never see them leave.
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.awaitNotDisplayed(matcher: SemanticsMatcher) {
+    val nodes = onAllNodes(matcher)
+    waitUntil(
+        conditionDescription = "no node is displayed (${matcher.description})",
+        timeoutMillis = TIMEOUT_MILLIS,
+    ) { nodes.displayedIndex() == null }
+}
+
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.awaitGone(matcher: SemanticsMatcher) {
     waitUntilDoesNotExist(

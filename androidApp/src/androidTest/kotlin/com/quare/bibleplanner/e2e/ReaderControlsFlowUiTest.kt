@@ -3,7 +3,6 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +13,7 @@ import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
 import com.quare.bibleplanner.e2e.harness.awaitDisplayed
 import com.quare.bibleplanner.e2e.harness.awaitNode
+import com.quare.bibleplanner.e2e.harness.awaitNotDisplayed
 import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
@@ -97,15 +97,14 @@ internal class ReaderControlsFlowUiTest {
             prepareScenario(window = E2eWindow.PORTRAIT)
             openGenesisChapterFromTheBooksTab(chapter = LONG_CHAPTER)
             swipeTheTextUp()
-            val readPill = onNodeWithText("Mark as Read")
-            waitUntil(conditionDescription = "the read pill slid away") { !readPill.isDisplayed() }
+            awaitNotDisplayed(hasText("Mark as Read"))
 
             // When
             repeat(SWIPES_PAST_THE_END) { swipeTheTextUp() }
 
             // Then
             awaitDisplayed(hasText("Mark as Read"))
-            readPill.performClick()
+            onNodeWithText("Mark as Read").performClick()
             awaitDisplayed(hasText("Read"))
             clickDescription("Back")
             awaitNode(bookReadCount(readChapters = 1))

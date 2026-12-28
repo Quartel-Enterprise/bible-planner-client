@@ -125,8 +125,15 @@ internal fun ReadNarrowScreen(
         pagedChapter = state.loadedChapters
             .singleOrNull()
             ?.takeIf { isBottomBarShown },
-        // Why: the text keeps clear of the navigation bar with the bar away too, so that part isn't the bar's.
-        getBottomBarRoom = { (bottomOverlayHeightPx - navigationBarInsets.getBottom(density)).coerceAtLeast(0f) },
+        /*
+         * Why: the text keeps clear of the navigation bar with the bar away too, so that part isn't the bar's. The mini
+         * player takes the inset over little by little as the bar goes, so then only what the bar still holds is left out.
+         */
+        getBottomBarRoom = {
+            val barInsetFraction = if (hasPlayer) 1f - bottomBarScrollBehavior.state.collapsedFraction else 1f
+            val barInsetPx = navigationBarInsets.getBottom(density) * barInsetFraction
+            (bottomOverlayHeightPx - barInsetPx).coerceAtLeast(0f)
+        },
     )
     var contentTopOffsetPx by remember { mutableFloatStateOf(0f) }
     val isPaneRulerShown = state.isRulerOverText && isPane
