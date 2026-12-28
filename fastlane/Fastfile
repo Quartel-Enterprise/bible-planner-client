@@ -35,6 +35,9 @@ PLAY_HAS_WEAR_OS = false
 PLAY_CHANGELOG_MAX_CHARS = 500
 APP_STORE_RELEASE_NOTES_MAX_CHARS = 4000
 
+# Where the watch app adds its offset to the phone's version code, read from there so the two never disagree:
+WEAR_BUILD_SCRIPT = "wearApp/build.gradle.kts".freeze
+
 # How often, and how far apart, a store's screenshot upload is tried again — see retrying_on and
 # the two upload_screenshots lanes. App Store Connect has not always finished deleting the
 # screenshot sets deliver replaces:
@@ -286,6 +289,36 @@ def stage_play_changelogs(version, version_code, repo_root)
   written
 end
 
+# stage_play_changelogs, which must not hold a build back: when it fails, the build goes out without its
+# "What's new". Returns whether there is one.
+def try_staging_play_changelogs(version, version_code, repo_root)
+  stage_play_changelogs(version, version_code, repo_root)
+rescue => e
+  UI.error("Could not prepare Play changelogs, continuing without them: #{e.message}")
+  false
+end
+
+# "completed" rolls the release out to the track; "draft" uploads the build without releasing it, to be
+# released manually from the Play Console.
+def play_release_status
+  ENV.fetch("COMPLETE_RELEASE", "true").strip.downcase == "true" ? "completed" : "draft"
+end
+
+# The watch bundle's version code for the phone's (docs/architecture/wear-app.md, "Same application, own version code").
+def wear_version_code(version_code, repo_root)
+  offset = File.read(File.join(repo_root, WEAR_BUILD_SCRIPT))[/^val wearVersionCodeOffset = ([\d_]+)$/, 1]
+  UI.user_error!("Could not read wearVersionCodeOffset from #{WEAR_BUILD_SCRIPT}") if offset.nil?
+
+  offset.delete("_").to_i + version_code.to_i
+end
+
+# The watch's track for one of the phone's: Google Play serves a form factor from tracks of its own, "wear:" plus the
+# track's name, where internal testing goes by its older name, "qa"
+# (https://developers.google.com/android-publisher/tracks).
+def wear_track(track)
+  "wear:#{track == 'internal' ? 'qa' : track}"
+end
+
 # ---------------------------------------------------------------------------
 # Android
 # ---------------------------------------------------------------------------
@@ -301,14 +334,14 @@ platform :android do
     )
   end
 
-  desc "Build the signed release AAB of the Wear OS app (no upload to Google Play)"
+  desc "Build the signed release AAB of the Wear OS app (no upload) — see the `upload_wear` lane"
   lane :build_wear do
     # Signed with the phone's key, from the same ANDROID_KEYSTORE_* variables: the two are one
     # application for Google Play. Without them wearApp signs with the debug key, which Play refuses
     # only after the upload, so the lane stops first.
     # A signed build also sends its R8 mapping to Crashlytics, as the phone's does.
-    # The AAB is written to wearApp/build/outputs/bundle/release/. Nothing uploads it yet:
-    # docs/release-process.md, "Wear OS", has the steps left to do in the Play Console.
+    # The AAB is written to wearApp/build/outputs/bundle/release/ and the workflow hands it to the
+    # `upload_wear` lane (a separate job).
     UI.user_error!("ANDROID_KEYSTORE_PATH is not set, so the bundle would carry the debug key") if ENV["ANDROID_KEYSTORE_PATH"].to_s.strip.empty?
     missing = %w[ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD].select { |name| ENV[name].to_s.empty? }
     UI.user_error!("#{missing.join(', ')} not set, so the release key can't sign the bundle") unless missing.empty?
@@ -357,16 +390,7 @@ platform :android do
 
     # Build the Play "What's new" from the in-app release notes JSON, keyed by
     # the version currently set in version.xcconfig. Non-fatal on failure.
-    has_changelogs = false
-    begin
-      has_changelogs = stage_play_changelogs(version, version_code, repo_root)
-    rescue => e
-      UI.error("Could not prepare Play changelogs, continuing without them: #{e.message}")
-    end
-
-    # "completed" rolls the release out to the track; "draft" uploads the
-    # build without releasing it, to be released manually from the Play Console.
-    release_status = ENV.fetch("COMPLETE_RELEASE", "true").strip.downcase == "true" ? "completed" : "draft"
+    has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
 
     # A bundle already in the Play library can't be uploaded again ("version code already used"),
     # but it can still be put on the track. That is the state a release is left in when Play
@@ -385,10 +409,48 @@ platform :android do
         **play,
         **bundle,
         metadata_path: metadata_path,
-        release_status: release_status,
+        release_status: play_release_status,
         skip_upload_changelogs: !has_changelogs,
       )
     end
+  end
+
+  desc "Upload an already-built Wear OS AAB (from the `build_wear` lane) to the watch's own track on Google Play"
+  desc "Options: track (production|beta|alpha|internal), the phone's name for it — defaults to production"
+  desc "The Play Console needs the Wear OS form factor first: docs/release-process.md, \"Wear OS\"."
+  lane :upload_wear do |options|
+    repo_root = File.expand_path("..")
+    track = wear_track(options[:track] || "production")
+    json_key = ENV.fetch("PLAY_STORE_JSON_KEY_PATH")
+    version, phone_version_code = app_version(repo_root)
+    version_code = wear_version_code(phone_version_code, repo_root)
+
+    case play_bundle_state(version_code, track, json_key)
+    when :released
+      UI.important("#{version} (#{version_code}) is already released on the #{track} track — nothing to upload.")
+      next
+    when :uploaded
+      # Why: Google Play takes a version code once, and supply only puts on a track the bundles it uploads itself.
+      UI.user_error!(
+        "#{version} (#{version_code}) is in the Play library but not released on the #{track} track. In the Play " \
+        "Console, create the track's release with that bundle (Add from library) and roll it out.",
+      )
+    end
+
+    has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
+    upload_to_play_store(
+      package_name: ANDROID_PACKAGE,
+      track: track,
+      json_key: json_key,
+      aab: File.join(repo_root, "wearApp/build/outputs/bundle/release/wearApp-release.aab"),
+      release_status: play_release_status,
+      metadata_path: File.join(repo_root, "fastlane/metadata/android"),
+      skip_upload_changelogs: !has_changelogs,
+      # The listing is the phone's too, and its upload already sent it.
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
   end
 
   desc "Upload only the store listing screenshots to Google Play — no build, no release."
