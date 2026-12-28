@@ -112,6 +112,21 @@ public sealed class ClassArchiveTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_folder, name + ".jsa")));
     }
 
+    [Fact]
+    public void Makes_one_archive_at_a_time()
+    {
+        var name = Path.GetFileName(ListedFile()).Replace(".lst.part", "", StringComparison.Ordinal);
+        var unfinished = Path.Combine(_folder, name + ".new");
+        File.WriteAllText(unfinished, "what the other process has so far");
+        using var other = new FileStream(Path.Combine(_folder, name + ".lock"), FileMode.Create, FileAccess.Write, FileShare.Read);
+
+        using var process = Process.Start(Open().MakeCommand())!;
+        process.WaitForExit();
+
+        Assert.NotEqual(0, process.ExitCode);
+        Assert.True(File.Exists(unfinished));
+    }
+
     private ClassArchive Open() => ClassArchive.Open(_runtime, _folder, Path.Combine(_folder, "bridge.args"));
 
     private string ListedFile() => Open().Arguments().Single(IsListing).Split('=')[1];

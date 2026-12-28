@@ -11,6 +11,8 @@ public sealed class BridgeProcess : IBridgeTransport
     private readonly Process _process;
 
     private readonly ClassArchive? _classArchive;
+    // Its first message says it is ready. Before it, few of the classes have loaded.
+    private volatile bool _hasSpoken;
 
     private BridgeProcess(Process process, ClassArchive? classArchive)
     {
@@ -72,7 +74,12 @@ public sealed class BridgeProcess : IBridgeTransport
         yield return "com.quare.bibleplanner.windows.bridge.MainKt";
     }
 
-    public Task<string?> ReadLineAsync() => _process.StandardOutput.ReadLineAsync();
+    public async Task<string?> ReadLineAsync()
+    {
+        var line = await _process.StandardOutput.ReadLineAsync().ConfigureAwait(false);
+        _hasSpoken |= line is not null;
+        return line;
+    }
 
     public async Task WriteLineAsync(string line)
     {
@@ -88,7 +95,7 @@ public sealed class BridgeProcess : IBridgeTransport
             // It saves what the screens showed before it goes; only one that hangs is ended by force.
             using var timeout = new CancellationTokenSource(ExitTimeout);
             await _process.WaitForExitAsync(timeout.Token);
-            if (_process.ExitCode == 0) _classArchive?.MakeInBackground();
+            if (_hasSpoken && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException)
         {

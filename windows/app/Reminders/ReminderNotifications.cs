@@ -112,12 +112,11 @@ internal sealed class ReminderNotifications
     {
         var kept = dates.Select(ReminderNotification.TagOf).ToHashSet();
         var history = ToastNotificationManager.History;
-        var all = PackageIdentity.IsPackaged ? history.GetHistory() : history.GetHistory(AppId);
-        foreach (var shown in all.Where(shown => shown.Group == Group && !kept.Contains(shown.Tag)))
-        {
-            if (PackageIdentity.IsPackaged) history.Remove(shown.Tag, Group);
-            else history.Remove(shown.Tag, Group, AppId);
-        }
+        // The installed app is known by its package, and any other run by its name.
+        var (all, remove) = PackageIdentity.IsPackaged
+            ? (history.GetHistory(), (Action<string>)(tag => history.Remove(tag, Group)))
+            : (history.GetHistory(AppId), tag => history.Remove(tag, Group, AppId));
+        foreach (var shown in all.Where(shown => shown.Group == Group && !kept.Contains(shown.Tag))) remove(shown.Tag);
     }
 
     private static ToastNotifier? CreateNotifier()

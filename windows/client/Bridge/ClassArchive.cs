@@ -30,8 +30,6 @@ internal sealed class ClassArchive
 
     private string Archive => Path.Combine(_folder, _name + ".jsa");
 
-    private string UnfinishedArchive => Path.Combine(_folder, _name + ".new");
-
     private string ClassList => Path.Combine(_folder, _name + ".lst");
 
     // The list of a run that hasn't ended, or that ended badly, may stop at any class.
@@ -67,10 +65,18 @@ internal sealed class ClassArchive
     public void MakeInBackground() => TryTo(() =>
     {
         if (!KeepClassList()) return;
-        Delete(UnfinishedArchive);
-        using var process = Process.Start(MakeCommand());
-        // The JVM it starts takes the same.
-        if (process is { HasExited: false }) process.PriorityClass = ProcessPriorityClass.BelowNormal;
+        // A new process takes the priority of the one that starts it. Lowering its own later could miss the JVM under it.
+        using var app = Process.GetCurrentProcess();
+        var priority = app.PriorityClass;
+        app.PriorityClass = ProcessPriorityClass.BelowNormal;
+        try
+        {
+            Process.Start(MakeCommand())?.Dispose();
+        }
+        finally
+        {
+            app.PriorityClass = priority;
+        }
     });
 
     /// <summary>Takes the list of the run that ended as whole, and tells whether to make the archive of it.</summary>
@@ -86,7 +92,11 @@ internal sealed class ClassArchive
         return File.Exists(ClassList) && DateTime.UtcNow - File.GetLastWriteTimeUtc(ClassList) < TryingTime;
     }
 
-    /// <summary>The command that makes the archive and only then gives it its name, so one cut short is never used.</summary>
+    /// <summary>
+    /// The command that makes the archive and only then gives it its name, so one cut short is never used. It holds the lock
+    /// file open meanwhile, which ends a second one at once: the app may close again before the first is done.
+    /// </summary>
+
     internal ProcessStartInfo MakeCommand()
     {
         var java = $"\"{_runtime.JavaExecutable}\" -Xshare:dump -Xlog:disable -XX:SharedClassListFile={_name}.lst "
@@ -94,7 +104,7 @@ internal sealed class ClassArchive
         // The names have no folder, whose characters could mean something to cmd: it runs in the folder they are in.
         return new ProcessStartInfo("cmd.exe")
         {
-            Arguments = $"/d /s /c \"{java} && move /y {_name}.new {_name}.jsa\"",
+            Arguments = $"/d /s /c \"9>{_name}.lock (del /f /q {_name}.new 2>nul & {java} && move /y {_name}.new {_name}.jsa)\"",
             WorkingDirectory = _folder,
             UseShellExecute = false,
             CreateNoWindow = true,
