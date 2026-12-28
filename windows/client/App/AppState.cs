@@ -21,4 +21,5 @@ public sealed record AppState(
     string Locale,
     IReadOnlyDictionary<string, string> BookNames,
     IReadOnlyDictionary<string, string> BookGroupTitles,
-    IReadOnlyDictionary<string, string> TestamentTitles);
+    IReadOnlyDictionary<string, string> TestamentTitles,
+    string SupportEmail);

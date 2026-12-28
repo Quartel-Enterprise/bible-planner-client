@@ -5,6 +5,8 @@ is **versioned here, not typed into the consoles**. The release lanes upload it,
 what the listings say. Edit the copy in a pull request; a change made in the Play Console or App
 Store Connect survives only until the next release overwrites it.
 
+The Microsoft Store's copy is apart, in `windows/store-listing`: see [Microsoft Store](microsoft-store.md).
+
 This is the sibling of [Store listing screenshots](store-listing-screenshots.md), which covers the
 images. The screenshots are generated from the app's real screens; the copy below is written by
 hand.

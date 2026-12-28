@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Bible Planner</string>
-    <string name="wear_kicker_new">YOUR FIRST READING</string>
+    <string name="wear_kicker_new">FIRST READING</string>
     <string name="wear_kicker_today">TODAY\'S READING</string>
-    <string name="wear_kicker_behind">PICK UP WHERE YOU LEFT OFF</string>
+    <string name="wear_kicker_behind">KEEP READING</string>
     <string name="wear_kicker_caught_up">YOU\'RE UP TO DATE</string>
     <string name="wear_kicker_ahead">YOU\'RE AHEAD</string>
     <string name="wear_overdue">Overdue</string>
@@ -41,6 +41,7 @@
     <string name="wear_episodes_kicker">EPISODES</string>
     <string name="wear_connect_message">The watch uses the Bible Planner account on your phone.</string>
     <string name="wear_connecting">Getting the account from your phone…</string>
+    <string name="wear_getting_code">Getting a code…</string>
     <string name="wear_connected_title">Connected</string>
     <string name="wear_connected_message">Downloading your plan…</string>
     <string name="wear_phone_signed_out_title">Sign in on your phone</string>

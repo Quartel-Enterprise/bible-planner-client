@@ -261,7 +261,8 @@ public sealed class ReadingPlanModelTests
         new AppStrings(locale),
         new Dictionary<string, string> { ["GEN"] = "Genesis", ["REV"] = "Revelation" },
         new Dictionary<string, string>(),
-        new Dictionary<string, string>());
+        new Dictionary<string, string>(),
+        "support@example.com");
 
     private static ReadingPlanState State(
         PlanMode mode = PlanMode.OnTrack,

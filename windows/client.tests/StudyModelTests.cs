@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Studies;
 using Xunit;
 
@@ -269,6 +270,68 @@ public sealed class StudyModelTests
     }
 
     [Fact]
+    public async Task Reports_a_study_only_once_there_is_one()
+    {
+        await _day.UpdateAsync(Day);
+        _chapter.Update(Chapter);
+        Assert.Null(_day.Report(DayStudyTab.Summary));
+        Assert.Null(_chapter.Report());
+
+        await _day.UpdateAsync(Day with { Study = DayContent });
+        _chapter.Update(Chapter with { Study = new ChapterStudyContentState("A summary", "", [], [], null, [], []) });
+
+        Assert.Equal("Daily study: Genesis 1-3 (Summary)\r\n\r\nAn overview", Reported(_day.Report(DayStudyTab.Summary)));
+        Assert.Equal("AI study: Genesis 3\r\n\r\nA summary", Reported(_chapter.Report()));
+    }
+
+    [Theory]
+    [InlineData(DayStudyTab.Summary, "(Summary)\r\n\r\nAn overview\n\nChapter 1: The start\n\nOne\nTwo")]
+    [InlineData(DayStudyTab.Context, "(Context)\r\n\r\nA context\n\nAuthor: Moses")]
+    [InlineData(DayStudyTab.Questions, "(Questions)\r\n\r\nWho?: Him\nWhy?: So")]
+    public async Task Reports_the_part_of_a_day_that_is_open(DayStudyTab tab, string text)
+    {
+        await _day.UpdateAsync(Day with
+        {
+            Study = new DayStudyContentState(
+                "An overview",
+                [new("Chapter 1", "The start")],
+                ["One", "Two"],
+                "A context",
+                [new("Author", "Moses")],
+                [new("Who?", "Him"), new("Why?", "So")]),
+        });
+
+        var report = _day.Report(tab);
+
+        Assert.Equal(AiContentSource.DayStudy, report?.Source);
+        Assert.Equal($"Daily study: Genesis 1-3 {text}", Reported(report));
+    }
+
+    [Fact]
+    public void Reports_every_part_of_a_chapter()
+    {
+        _chapter.Update(Chapter with
+        {
+            Study = new ChapterStudyContentState(
+                "A summary",
+                "A context",
+                [new OutlineSectionState(1, 7, "The fall")],
+                ["Adam", "Eden"],
+                new KeyVerseState(15, 15, "The promise", "A verse"),
+                [new StudyReferenceState("EXO", 2, 1, 3)],
+                ["A question"]),
+        });
+
+        var report = _chapter.Report();
+        var text = Reported(report);
+
+        Assert.Equal(AiContentSource.ChapterStudy, report?.Source);
+        Assert.All(
+            ["A summary", "A context", "1-7: The fall", "Adam · Eden", "The promise", "Exodus 2:1-3", "A question"],
+            part => Assert.Contains(part, text, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Follows_the_studies_whose_page_was_left()
     {
         var studies = new BackgroundStudiesModel();
@@ -289,4 +352,7 @@ public sealed class StudyModelTests
         studies.Connect(_shared.SendAsync);
         Assert.Empty(studies.Studies);
     }
+
+    // What comes after the question to the person.
+    private static string Reported(AiReport? report) => Uri.UnescapeDataString(report!.Url).Split("---\r\n", 2)[1];
 }

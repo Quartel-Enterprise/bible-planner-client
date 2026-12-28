@@ -8,14 +8,18 @@ public sealed class AppTexts(
     AppStrings strings,
     IReadOnlyDictionary<string, string> bookNames,
     IReadOnlyDictionary<string, string> bookGroupTitles,
-    IReadOnlyDictionary<string, string> testamentTitles)
+    IReadOnlyDictionary<string, string> testamentTitles,
+    string supportEmail)
 {
     public AppTexts(AppStrings strings, AppState state)
-        : this(strings, state.BookNames, state.BookGroupTitles, state.TestamentTitles)
+        : this(strings, state.BookNames, state.BookGroupTitles, state.TestamentTitles, state.SupportEmail)
     {
     }
 
     public AppStrings Strings { get; } = strings;
+
+    /// <summary>Where a message to support goes.</summary>
+    public string SupportEmail { get; } = supportEmail;
 
     /// <summary>The passages of a day, such as "Genesis 1-3, Psalms 1".</summary>
     public string Reading(IReadOnlyList<PassageState> passages) => string.Join(", ", passages.Select(passage =>

@@ -254,6 +254,24 @@ the keyboard and mouse alone while it runs, about ten seconds a capture.
 Look at every run's captures for the window's size and title bar, a screen photographed before it loaded, and the
 two-pane layouts a 1440-point window gets.
 
+## Windows captures
+
+The Microsoft Store's images are the Windows app's window, on the sample reading, as it is: no title and no frame, since the
+Store writes a caption under each one (`windows/store-listing/<language>/captions.txt`). See [Microsoft Store](microsoft-store.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/store-screenshots/capture-windows.ps1
+```
+
+`-Languages pt-BR` narrows it to some languages. It needs Windows, and writes eight images per language of `locales.tsv` to `build/outputs/microsoft-store`.
+
+- It shares `scripts/windows-capture.ps1` with the README's capture: the seeded build, the data folder of its own and the photograph.
+- The app opens once in dark and once in light. `CreateSampleReadingOrNull.kt` seeds what every screen needs, and the script walks through
+  them by the ids of the XAML and, where a list makes the element, by a pattern of its name that holds in every language.
+- The episodes' pictures are files here, while the app only loads `https`: the captures' build is made with `-p:SampleReading=true`,
+  which makes `EpisodeItem` take files too. The package's build never has it.
+- An image outside the 1366x768 to 3840x2160 the Store takes stops the run.
+
 ## Apple Watch captures
 
 `capture-watch.sh` photographs the Apple Watch app's screens on a watchOS simulator, one PNG per language of `locales.tsv`
@@ -486,7 +504,7 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   Needs a Mac with Xcode, Node, `jq` and a watchOS simulator runtime.
 
 - **Windows**: `generate.sh` can't make it on a Mac, so it takes the two PNGs versioned in `scripts/readme-hero/windows`.
-  `capture-windows.ps1`, beside them, makes them again on Windows after a change to the app's plan: it builds the bridge
+  `scripts/readme-hero/capture-windows.ps1` makes them again on Windows after a change to the app's plan: it builds the bridge
   with `-Pbibleplanner.storeScreenshots=true`, which compiles the same seed into `:windows:bridge`
   (`src/storeScreenshots`; every other build has the `storeScreenshotsOff` twin), and runs the app with
   `BIBLE_PLANNER_SAMPLE_READING` set to the theme, in a data folder of its own, which it marks: the seed refuses any other,

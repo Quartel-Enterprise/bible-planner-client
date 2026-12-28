@@ -16,4 +16,5 @@ internal data class AppState(
     val bookNames: Map<String, String>,
     val bookGroupTitles: Map<String, String>,
     val testamentTitles: Map<String, String>,
+    val supportEmail: String,
 )

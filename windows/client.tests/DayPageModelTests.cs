@@ -200,5 +200,6 @@ public sealed class DayPageModelTests
             new AppStrings(locale),
             new Dictionary<string, string> { ["GEN"] = "Genesis" },
             new Dictionary<string, string>(),
-            new Dictionary<string, string>());
+            new Dictionary<string, string>(),
+            "support@example.com");
 }

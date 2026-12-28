@@ -61,6 +61,7 @@ public sealed class ContractTests
         Assert.Equal("GEN in PORTUGUESE_BRAZIL", state.BookNames["GEN"]);
         Assert.Equal("Pentateuch in PORTUGUESE_BRAZIL", state.BookGroupTitles["pentateuch"]);
         Assert.Equal("OldTestament in PORTUGUESE_BRAZIL", state.TestamentTitles["OldTestament"]);
+        Assert.Equal("quare.software@gmail.com", state.SupportEmail);
     }
 
     [Fact]
@@ -160,7 +161,8 @@ public sealed class ContractTests
             "navigation-events.jsonl",
             NavigationEvents.Close(2),
             NavigationEvents.ShowTab(MainTab.Books),
-            NavigationEvents.ClickTab(MainTab.Profile));
+            NavigationEvents.ClickTab(MainTab.Profile),
+            NavigationEvents.ReportAiContent(AiContentSource.DayStudy, AiReportStep.EmailOpened));
     }
 
     [Fact]

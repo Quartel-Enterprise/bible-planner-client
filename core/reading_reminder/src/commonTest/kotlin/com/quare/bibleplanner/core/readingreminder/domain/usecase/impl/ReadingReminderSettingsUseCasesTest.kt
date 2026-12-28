@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
@@ -146,7 +144,12 @@ internal class ReadingReminderSettingsUseCasesTest {
 
     @BeforeTest
     fun setUp() {
-        val repository = ReadingReminderRepositoryImpl(SlowPreferencesDataStore())
+        // Takes a while to write, as the disk of a phone does, so a caller can be cancelled halfway.
+        val dataStore = FakePreferencesDataStore(
+            initial = emptyPreferences(),
+            beforeWrite = { delay(10.milliseconds) },
+        )
+        val repository = ReadingReminderRepositoryImpl(dataStore)
         scheduler = FakeReadingReminderScheduler(repository)
         observeSettings = ObserveReadingReminderSettingsUseCase(repository)
         setEnabled = SetReadingReminderEnabledUseCase(
@@ -157,17 +160,5 @@ internal class ReadingReminderSettingsUseCasesTest {
             repository = repository,
             scheduler = scheduler,
         )
-    }
-}
-
-// Takes a while to write, as the disk of a phone does, so a caller can be cancelled halfway.
-private class SlowPreferencesDataStore(
-    private val dataStore: DataStore<Preferences> = FakePreferencesDataStore(emptyPreferences()),
-) : DataStore<Preferences> by dataStore {
-    private val writeTime = 10.milliseconds
-
-    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-        delay(writeTime)
-        return dataStore.updateData(transform)
     }
 }

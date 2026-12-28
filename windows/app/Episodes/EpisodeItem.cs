@@ -13,9 +13,16 @@ public static class EpisodeItem
     public static ImageSource? Picture(string? address) => Picture(address, DecodedWidth);
 
     public static ImageSource? Picture(string? address, int decodedWidth) =>
-        Uri.TryCreate(address, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+        Uri.TryCreate(address, UriKind.Absolute, out var url) && IsShown(url)
             ? new BitmapImage(url) { DecodePixelWidth = decodedWidth }
             : null;
+
+#if SAMPLE_READING
+    // The pictures of the listing's captures are files: scripts/store-screenshots/capture-windows.ps1.
+    private static bool IsShown(Uri url) => url.Scheme == Uri.UriSchemeHttps || url.IsFile;
+#else
+    private static bool IsShown(Uri url) => url.Scheme == Uri.UriSchemeHttps;
+#endif
 
     public static string StateGlyph(bool isPlaying, bool isLocked) =>
         isPlaying ? "\uE767" : isLocked ? "\uE72E" : "\uE768";

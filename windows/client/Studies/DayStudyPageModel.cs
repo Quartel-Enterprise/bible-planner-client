@@ -1,6 +1,14 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Help;
 
 namespace BiblePlanner.Client.Studies;
+
+public enum DayStudyTab
+{
+    Summary,
+    Context,
+    Questions,
+}
 
 /// <summary>The study of a day: draws nothing, only turns the shared state into what the page binds to.</summary>
 public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
@@ -47,7 +55,25 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
 
     public Task AskAiAsync() => send(StudyEvents.AskAi);
 
+    /// <summary>What to tell support about a part of the study; null while there is none.</summary>
+    public AiReport? Report(DayStudyTab tab)
+    {
+        if (Study is not { } study || _texts is not { } texts) return null;
+        var strings = texts.Strings;
+        var (name, text) = tab switch
+        {
+            DayStudyTab.Context => ("day_study_tab_context", AiReport.Join([study.Context, TextOf(study.Facts)])),
+            DayStudyTab.Questions => ("day_study_tab_questions", TextOf(study.Questions)),
+            _ => ("day_study_tab_summary", AiReport.Join([study.Overview, TextOf(study.Chapters), string.Join("\n", study.Takeaways)])),
+        };
+        var place = $"{strings.Get("day_study_title")}: {Passages} ({strings.Get(name)})";
+        return AiReport.Of(texts, AiContentSource.DayStudy, place, text);
+    }
+
     public Task GoBackAsync() => _leave.LeaveAsync();
+
+    private static string TextOf(IReadOnlyList<StudyEntryState> entries) =>
+        string.Join("\n", entries.Select(entry => $"{entry.Title}: {entry.Text}"));
 
     private void Draw()
     {

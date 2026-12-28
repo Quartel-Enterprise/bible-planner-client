@@ -20,5 +20,6 @@ internal sealed class Recorder
         new AppStrings(locale),
         new Dictionary<string, string> { ["GEN"] = "Genesis", ["EXO"] = "Exodus" },
         new Dictionary<string, string>(),
-        new Dictionary<string, string>());
+        new Dictionary<string, string>(),
+        "support@example.com");
 }

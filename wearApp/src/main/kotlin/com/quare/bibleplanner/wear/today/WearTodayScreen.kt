@@ -32,7 +32,8 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
-import com.quare.bibleplanner.wear.component.IconCompactButton
+import com.quare.bibleplanner.wear.component.IconCompactButtonAction
+import com.quare.bibleplanner.wear.component.IconCompactButtonRow
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.PlanBadge
@@ -122,20 +123,20 @@ private fun TransformingLazyColumnScope.readingItems(
         }
     }
     item {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconCompactButton(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                text = stringResource(R.string.wear_read),
-                onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
-                modifier = Modifier.trimTapTarget(),
-            )
-            IconCompactButton(
-                icon = Icons.Default.Headphones,
-                text = stringResource(R.string.wear_listen),
-                onClick = { onEvent(WatchTodayUiEvent.OnListenClick) },
-                modifier = Modifier.trimTapTarget(),
-            )
-        }
+        IconCompactButtonRow(
+            actions = listOf(
+                IconCompactButtonAction(
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    text = stringResource(R.string.wear_read),
+                    onClick = { onEvent(WatchTodayUiEvent.OnReadClick) },
+                ),
+                IconCompactButtonAction(
+                    icon = Icons.Default.Headphones,
+                    text = stringResource(R.string.wear_listen),
+                    onClick = { onEvent(WatchTodayUiEvent.OnListenClick) },
+                ),
+            ),
+        )
     }
 }
 

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.navigation
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -23,6 +24,11 @@ internal class HandleNavigationEvent(
             is NavigationEvent.ShowTab -> trackDestination(event.tab.destination)
 
             is NavigationEvent.ClickTab -> trackClick(event.tab)
+
+            is NavigationEvent.ReportAiContent -> trackEvent(
+                name = event.step.eventName,
+                params = mapOf(AnalyticsParams.SOURCE to event.source.key),
+            )
         }
     }
 

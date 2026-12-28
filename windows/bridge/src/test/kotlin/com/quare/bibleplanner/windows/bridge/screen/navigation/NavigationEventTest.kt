@@ -20,6 +20,10 @@ internal class NavigationEventTest {
                 NavigationEvent.Close(route = 2),
                 NavigationEvent.ShowTab(MainTab.Books),
                 NavigationEvent.ClickTab(MainTab.Profile),
+                NavigationEvent.ReportAiContent(
+                    source = AiContentSource.DayStudy,
+                    step = AiReportStep.EmailOpened,
+                ),
             ),
             events,
         )
