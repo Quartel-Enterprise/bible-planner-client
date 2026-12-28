@@ -185,6 +185,11 @@ that would repeat it may never come: the model remembers what it sent to empty t
 and asks for a new name or a confirmation, by itself, and tells the ViewModel the answer as the steps it knows. The page keeps the
 end in view until the person scrolls up.
 
+The Store wants a way to report what the AI writes, so each whole answer and both study pages have a button for it, which only
+this app draws. `AiReport` writes the email to support with the text in it, the open tab's for a day's study, cut where an address
+gets too long. `ReportDialog` opens it. The text goes nowhere else: the bridge only hears of the clicks, for the analytics
+(`NavigationEvent.ReportAiContent`).
+
 ### Listening to a chapter
 
 The app plays the audio with Windows' own player (`WindowsAudio`), which decodes the chapters' MP3 and the episodes' AAC and
@@ -264,8 +269,9 @@ sandbox, with a test card; an installed app pays for real.
 
 The profile opens the subscription's page (`SubscriptionPage`). A plan is only changed and canceled in RevenueCat's
 subscriber portal here, so `SubscriptionMapper` leaves out what a store's app does: a change that waits for the renewal,
-one on its way and Apple's subscriptions. The donations (`DonationDialog`) and the Pix code over them are dialogs. Only
-the dialog on top is open, so coming back from the code opens the donations anew, with every way closed.
+one on its way and Apple's subscriptions. The donations (`DonationDialog`) and the Pix code over them are
+dialogs, which nothing opens: `ProfileMapper` hides their row, since the Microsoft Store refuses them (see
+[The texts](../microsoft-store.md#the-texts)).
 
 ### The profile's help
 

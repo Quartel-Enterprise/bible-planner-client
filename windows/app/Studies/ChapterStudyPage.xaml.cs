@@ -1,4 +1,8 @@
+using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Help;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Help;
+using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Studies;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -9,10 +13,18 @@ namespace BiblePlanner.App.Studies;
 /// <summary>The study of a chapter, over the reader it leads back to.</summary>
 public sealed partial class ChapterStudyPage : UserControl, IRoutePage
 {
+    private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
+    private readonly Action<AiReport, AiReportStep> _tellReport;
+    private AppStrings _strings;
 
-    public ChapterStudyPage(Func<object, Task> send, AppTexts texts)
+    public ChapterStudyPage(
+        Func<object, Task> send,
+        DialogQueue dialogs,
+        Action<AiReport, AiReportStep> tellReport,
+        AppTexts texts)
     {
+        (_own, _tellReport, _strings) = (new PageDialogs(dialogs), tellReport, texts.Strings);
         Model = new ChapterStudyPageModel(send);
         InitializeComponent();
         PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.GenerateAsync, Model.RetryAsync);
@@ -27,26 +39,26 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
 
     public void ApplyTexts(AppTexts texts)
     {
-        var strings = texts.Strings;
-        AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
-        PageTitle.Text = strings.Get("chapter_study_title");
-        SummaryTitle.Text = strings.Get("chapter_study_section_summary");
-        ContextTitle.Text = strings.Get("chapter_study_section_context");
-        OutlineTitle.Text = strings.Get("chapter_study_section_outline");
-        PeopleTitle.Text = strings.Get("chapter_study_section_people_and_places");
-        ReferencesTitle.Text = strings.Get("chapter_study_section_cross_references");
-        QuestionsTitle.Text = strings.Get("chapter_study_section_reflection");
-        ShareButton.Content = strings.Get("chapter_study_share");
-        AskAiText.Text = strings.Get("chapter_study_chat");
+        _strings = texts.Strings;
+        AutomationProperties.SetName(LoadingRing, _strings.Get("windows_loading"));
+        PageTitle.Text = _strings.Get("chapter_study_title");
+        SummaryTitle.Text = _strings.Get("chapter_study_section_summary");
+        ContextTitle.Text = _strings.Get("chapter_study_section_context");
+        OutlineTitle.Text = _strings.Get("chapter_study_section_outline");
+        PeopleTitle.Text = _strings.Get("chapter_study_section_people_and_places");
+        ReferencesTitle.Text = _strings.Get("chapter_study_section_cross_references");
+        QuestionsTitle.Text = _strings.Get("chapter_study_section_reflection");
+        ShareButton.Content = _strings.Get("chapter_study_share");
+        AskAiText.Text = _strings.Get("chapter_study_chat");
         AutomationProperties.SetName(AskAiButton, AskAiText.Text);
-        Disclaimer.Text = strings.Get("study_ai_disclaimer");
-        _pending.ApplyTexts(strings);
+        Disclaimer.Text = _strings.Get("study_ai_disclaimer");
+        ReportText.Text = _strings.Get("windows_report");
+        AutomationProperties.SetName(ReportButton, ReportText.Text);
+        _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
     }
 
-    public void Leave()
-    {
-    }
+    public void Leave() => _own.Close();
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
@@ -79,4 +91,15 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
     private async void OnShareClick(object sender, RoutedEventArgs e) => await Model.ShareKeyVerseAsync();
 
     private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();
+
+    private void OnReportClick(object sender, RoutedEventArgs e)
+    {
+        if (Model.Report() is not { } report) return;
+        _tellReport(report, AiReportStep.Clicked);
+        _own.Show(PageDialog.Report, () => new ReportDialog(
+            _strings,
+            report,
+            _tellReport,
+            () => _own.CloseThenAsync(PageDialog.Report)));
+    }
 }

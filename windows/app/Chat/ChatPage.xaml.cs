@@ -1,6 +1,8 @@
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Help;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Chat;
+using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -20,6 +22,7 @@ public sealed partial class ChatPage : UserControl, IRoutePage
     private const double EndMargin = 40;
 
     private readonly DialogQueue _dialogs;
+    private readonly Action<AiReport, AiReportStep> _tellReport;
     private AppStrings _strings;
     private RouteDialog? _dialog;
     private MenuFlyout? _menu;
@@ -27,9 +30,9 @@ public sealed partial class ChatPage : UserControl, IRoutePage
     // An answer being written keeps the end in view, unless the person went up to read.
     private bool _isFollowing = true;
 
-    public ChatPage(Func<object, Task> send, DialogQueue dialogs, AppTexts texts)
+    public ChatPage(Func<object, Task> send, DialogQueue dialogs, Action<AiReport, AiReportStep> tellReport, AppTexts texts)
     {
-        (_dialogs, _strings) = (dialogs, texts.Strings);
+        (_dialogs, _tellReport, _strings) = (dialogs, tellReport, texts.Strings);
         Model = new ChatPageModel(send, TimeProvider.System);
         InitializeComponent();
         ApplyTexts(texts);
@@ -211,6 +214,14 @@ public sealed partial class ChatPage : UserControl, IRoutePage
         delete.Click += (_, _) => AskToDelete(conversation);
         _menu = new MenuFlyout { Items = { rename, delete } };
         _menu.ShowAt(button);
+    }
+
+    private void OnReportClick(object sender, RoutedEventArgs e)
+    {
+        var message = (ChatMessageModel)((Button)sender).Tag;
+        if (Model.ReportOf(message) is not { } report) return;
+        _tellReport(report, AiReportStep.Clicked);
+        Show(new ReportDialog(_strings, report, _tellReport, CloseDialogAsync));
     }
 
     private void AskForName(ConversationModel conversation)

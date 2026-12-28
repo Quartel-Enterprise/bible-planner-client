@@ -21,7 +21,11 @@ internal class ProfileMapper {
             state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Free,
         isPro = state.isProCardVisible.valueOrNull() == true &&
             state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Pro,
-        canDonate = state.shouldShowDonateOption.valueOrNull() == true,
+        /*
+         * Why: whatever the remote config says. The Microsoft Store only takes donations through a payment API it
+         * accepts (policy 10.8.2), and these are addresses to copy.
+         */
+        canDonate = false,
         annotations = state.annotationsSummary.valueOrNull()?.let(::mapAnnotations),
         theme = state.theme.valueOrNull(),
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),

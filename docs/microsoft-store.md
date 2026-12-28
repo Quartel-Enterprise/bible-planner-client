@@ -27,6 +27,13 @@ description:
 - **Studies and chat are made live by AI** (11.16), and how to report an answer.
 - **Pro isn't paid through the Store** (10.8.2).
 
+The app itself follows two more:
+
+- **No donations** (10.8.2). The Store takes them only through a payment API it accepts, and the other apps show addresses to
+  copy. `ProfileMapper` hides the option whatever the remote config says.
+- **A way to report what the AI wrote** (11.16): the Report button under each answer and study (`ReportDialog`). A new screen
+  with text the AI writes live needs one too.
+
 ## The images
 
 ```powershell
@@ -53,8 +60,9 @@ process of its own, the Java that comes in the package, which holds the reading 
 standard input and output. It asks for no administrator rights and changes nothing outside its own data folder.
 
 **Notes for certification:** reading, progress, highlights and notes need no account. Signing in takes a Google or an Apple
-account, in the browser. Pro is optional. AI answers are in a day's study and in "Ask AI"; an answer is reported in
-Profile > Contact support. The audio goes on in the background: open Episodes, play an episode and minimize the window.
+account, in the browser. Pro is optional. AI answers are in a day's study, a chapter's study and the chat
+("Ask AI"); each one has a Report button under it, which writes an email to support. The audio goes on in the background:
+open Episodes, play an episode and minimize the window.
 Testers who need what is behind the account get one there, never here: this repository is public.
 
 **The first release** goes up with the discoverability "available but not discoverable", "direct link only", since what the

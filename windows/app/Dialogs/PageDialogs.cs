@@ -9,6 +9,7 @@ public enum PageDialog
     Downloads,
     PlanSwitch,
     Cancellation,
+    Report,
 }
 
 /// <summary>

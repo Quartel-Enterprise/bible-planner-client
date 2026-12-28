@@ -536,6 +536,15 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [ai_chat_conversation_deleted](events/ai_chat_conversation_deleted.md) | P2 | AiChat |
 | [ai_chat_conversation_renamed](events/ai_chat_conversation_renamed.md) | P3 | AiChat |
 
+### AI content
+
+| Event | Tier | Domain |
+|---|---|---|
+| [ai_content_report_clicked](events/ai_content_report_clicked.md) | P1 | AiContent |
+| [ai_content_report_email_opened](events/ai_content_report_email_opened.md) | P1 | AiContent |
+| [ai_content_report_email_copied](events/ai_content_report_email_copied.md) | P2 | AiContent |
+| [ai_content_report_dismissed](events/ai_content_report_dismissed.md) | P2 | AiContent |
+
 ### Bible versions
 
 | Event | Tier | Domain |

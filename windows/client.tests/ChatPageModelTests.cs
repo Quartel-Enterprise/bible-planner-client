@@ -172,6 +172,25 @@ public sealed class ChatPageModelTests
     }
 
     [Fact]
+    public void Reports_a_whole_answer_with_its_reading()
+    {
+        var writing = Answer("It says", 0, 2) with { IsStreaming = true };
+        _model.Update(Empty with { Messages = [Question, writing] });
+        Assert.Equal(["", ""], _model.Messages.Select(message => message.Report));
+
+        _model.Update(Empty with { Messages = [Question, Answer("It says more", 0, 2)] });
+        Assert.Equal(["", "Report"], _model.Messages.Select(message => message.Report));
+        var body = Uri.UnescapeDataString(_model.ReportOf(_model.Messages[1])!.Url);
+        Assert.EndsWith("Assistant: Genesis 1-3\r\n\r\nIt says more", body, StringComparison.Ordinal);
+
+        var failed = Answer("", 0, 0) with { Quotes = [], IsFailed = true };
+        _model.Update(Empty with { ContextLabel = null, Messages = [Question, failed, Question with { Id = "m3" }] });
+        Assert.Equal(["", "", ""], _model.Messages.Select(message => message.Report));
+        body = Uri.UnescapeDataString(_model.ReportOf(_model.Messages[0])!.Url);
+        Assert.EndsWith("---\r\nAssistant\r\n\r\nWho?", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Offers_to_ask_again_when_an_accepted_question_got_no_answer()
     {
         var failed = Answer("", 0, 0) with { Quotes = [], IsFailed = true };

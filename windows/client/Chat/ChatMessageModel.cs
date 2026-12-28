@@ -12,6 +12,7 @@ public sealed class ChatMessageModel(string id) : Observable
     private ChatMessageState? _state;
     private bool _isLast;
     private string? _failure;
+    private string _report = "";
 
     public string Id { get; } = id;
     public IReadOnlyList<ChatSegment> Segments { get => _segments; private set => Set(ref _segments, value); }
@@ -20,13 +21,21 @@ public sealed class ChatMessageModel(string id) : Observable
     /// <summary>Whether it is the last answer and never came, which the page says with a way to ask again.</summary>
     public bool IsHidden { get => _isHidden; private set => Set(ref _isHidden, value); }
 
+    /// <summary>What reports it, empty for what isn't a whole answer.</summary>
+    public string Report { get => _report; private set => Set(ref _report, value); }
+
+    /// <summary>What it says, as it came.</summary>
+    public string Text => _state?.Text ?? "";
+
     /// <param name="failure">What stands for an answer that never came.</param>
-    internal void Update(ChatMessageState state, bool isLast, string failure)
+    /// <param name="report">What the button that reports an answer says.</param>
+    internal void Update(ChatMessageState state, bool isLast, string failure, string report)
     {
         // The whole thread comes again with every word of an answer, and only the one being written changed.
         if (_state is { } last && isLast == _isLast && failure == _failure && IsSame(last, state)) return;
         (_state, _isLast, _failure) = (state, isLast, failure);
         IsFromUser = state.IsFromUser;
+        Report = state is { IsFromUser: false, IsStreaming: false, IsFailed: false } ? report : "";
         IsHidden = state.IsFailed && isLast;
         var segments = state.IsFailed ? [new ChatSegment(failure, false)] : Cut(state.Text, state.Quotes);
         // An answer being written ends in a caret.

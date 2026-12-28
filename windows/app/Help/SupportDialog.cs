@@ -14,18 +14,14 @@ public sealed partial class SupportDialog : RouteDialog
     private readonly AppTexts _texts;
     private readonly Func<object, Task> _send;
     private readonly StackPanel _details = new() { Spacing = 4 };
-    private readonly TextBlock _to = new()
-    {
-        IsTextSelectionEnabled = true,
-        TextWrapping = TextWrapping.Wrap,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+    private readonly SupportAddress _address;
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
 
     public SupportDialog(AppTexts texts, Func<object, Task> send)
     {
         (_texts, _send) = (texts, send);
         var strings = texts.Strings;
+        _address = new SupportAddress(strings, () => _send(HelpEvents.CopySupportEmail));
         Title = strings.Get("contact_support_title");
         PrimaryButtonText = strings.Get("contact_support_open_email");
         CloseButtonText = strings.Get("sheet_close");
@@ -39,7 +35,7 @@ public sealed partial class SupportDialog : RouteDialog
                 Children =
                 {
                     new TextBlock { Text = strings.Get("contact_support_description"), TextWrapping = TextWrapping.Wrap },
-                    CreateAddress(strings.Get("contact_support_copy_email")),
+                    _address,
                     new TextBlock
                     {
                         Text = strings.Get("contact_support_diagnostics_header"),
@@ -55,7 +51,7 @@ public sealed partial class SupportDialog : RouteDialog
 
     public void Update(SupportState state)
     {
-        _to.Text = $"{_texts.Strings.Get("contact_support_email_to_label")}: {state.Email}";
+        _address.Show(state.Email);
         _details.Children.Clear();
         foreach (var (name, value) in state.Details(_texts))
         {
@@ -78,26 +74,6 @@ public sealed partial class SupportDialog : RouteDialog
     protected override Task ConfirmAsync() => _send(HelpEvents.WriteToSupport);
 
     protected override Task CancelAsync() => _send(HelpEvents.Cancel);
-
-    // Beside the address, since its name is too long for one of the dialog's buttons.
-    private Grid CreateAddress(string copy)
-    {
-        var button = new Button
-        {
-            Style = (Style)Application.Current.Resources["RowButtonStyle"],
-            Content = new FontIcon { FontSize = 16, Glyph = "\uE8C8" },
-        };
-        AutomationProperties.SetName(button, copy);
-        ToolTipService.SetToolTip(button, copy);
-        button.Click += async (_, _) => await _send(HelpEvents.CopySupportEmail);
-        Grid.SetColumn(button, 1);
-        return new Grid
-        {
-            ColumnSpacing = 8,
-            ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = GridLength.Auto } },
-            Children = { _to, button },
-        };
-    }
 
     private void Say(string name)
     {

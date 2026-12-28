@@ -221,5 +221,6 @@ public sealed class BooksModelTests
         new AppStrings("en"),
         new Dictionary<string, string>(),
         new Dictionary<string, string> { ["pentateuch"] = "Pentateuch" },
-        new Dictionary<string, string>());
+        new Dictionary<string, string>(),
+        "support@example.com");
 }
