@@ -14,6 +14,7 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.util.Locale
 
 /*
  * Why: the kicker is the first line of the page, where a round watch is at its narrowest, so it is checked in every language
@@ -28,10 +29,18 @@ internal class WearOverdueKickerTest(
     // Why: before the compose rule, which starts its activity with the qualifiers it finds.
     @get:Rule(order = Rule.DEFAULT_ORDER - 1)
     val watch = object : TestWatcher() {
+        private val defaultLocale = Locale.getDefault()
+
         override fun starting(description: Description) {
             RuntimeEnvironment.setQualifiers(
                 "$language-w${screenSize}dp-h${screenSize}dp-small-notlong-round-watch-xhdpi",
             )
+            // Why: the books' names follow the JVM's language, which the qualifiers don't change.
+            Locale.setDefault(Locale.forLanguageTag(language.replace("-r", "-")))
+        }
+
+        override fun finished(description: Description) {
+            Locale.setDefault(defaultLocale)
         }
     }
 
