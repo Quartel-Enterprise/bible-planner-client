@@ -243,7 +243,8 @@ jobs:
       # A merge made with GITHUB_TOKEN triggers no other workflow, so neither the push to main
       # (build-and-test, ui-tests, translations…) nor cleanup-pr-caches would run. The merge is made
       # with a token of its own instead: a fine-grained personal access token restricted to this
-      # repository, with Contents and Pull requests set to Read and write.
+      # repository, with Contents, Pull requests and Workflows set to Read and write (docs/ci.md, "Merge
+      # when green").
       - name: Merge the pull request
         id: merge
         if: steps.threads.outcome == 'success' && steps.threads.outputs.count == '0' && steps.green.outputs.held == '0'
