@@ -48,14 +48,19 @@ def find_project_root():
     return Path(__file__).resolve().parent.parent
 
 
-def find_files(root, pattern):
-    """Yield every file matching `pattern` outside of excluded directories."""
+def find_source_files(root):
+    """Return every file outside of excluded directories, sorted."""
     found = []
     for folder, subfolders, names in os.walk(root):
         # Why: pruned here, so a checkout's worktrees, build folders and node_modules are never walked.
         subfolders[:] = [name for name in subfolders if name not in EXCLUDE_DIRS]
-        found.extend(path for path in (Path(folder, name) for name in names) if path.match(pattern))
-    yield from sorted(found)
+        found.extend(Path(folder, name) for name in names)
+    return sorted(found)
+
+
+def find_files(files, pattern):
+    """Return the files matching `pattern`, in the order given."""
+    return [path for path in files if path.match(pattern)]
 
 
 def read_resources(path):
@@ -109,10 +114,12 @@ def annotate(path, message):
 
 def main():
     root = find_project_root()
-    kotlin_files = [path.read_text(encoding='utf-8', errors='ignore') for path in find_files(root, '*.kt')]
+    # Why: one walk of the checkout, which every search below filters.
+    files = find_source_files(root)
+    kotlin_files = [path.read_text(encoding='utf-8', errors='ignore') for path in find_files(files, '*.kt')]
     xml_sources = '\n'.join(
         path.read_text(encoding='utf-8', errors='ignore')
-        for path in find_files(root, '*.xml')
+        for path in find_files(files, '*.xml')
         if path.parent.name != 'values' and not path.parent.name.startswith('values-')
     )
     bundled_names = bundled_string_names(kotlin_files)
@@ -121,14 +128,14 @@ def main():
     problems = []
     checked = 0
 
-    for strings_path in find_files(root, 'bundledStrings/values/strings.xml'):
+    for strings_path in find_files(files, 'bundledStrings/values/strings.xml'):
         bundled = bundled_names.get(generated_package(root, strings_path, 'strings'), set())
         unused = [name for _, name in read_resources(strings_path) if name not in bundled]
         checked += 1
         if unused:
             problems.append((strings_path.relative_to(root), unused))
 
-    for strings_path in find_files(root, 'res/values/strings.xml'):
+    for strings_path in find_files(files, 'res/values/strings.xml'):
         unused = [
             name for kind, name in read_resources(strings_path)
             if name not in ANDROID_RESERVED_NAMES
