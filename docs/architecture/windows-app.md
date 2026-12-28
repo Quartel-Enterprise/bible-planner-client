@@ -51,6 +51,36 @@ app keeps its data in `%APPDATA%\com.quare.bibleplanner` and its logs in
 `%LOCALAPPDATA%\com.quare.bibleplanner\Logs`: `bridge.log` from the process, `app.log` with what went wrong in the app. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
 in physical pixels) keeps the window inside that area and opens it without taking the focus.
 
+### The installer
+
+The app goes to the Microsoft Store as an MSIX package with its own Java, so nobody has to install one:
+
+```powershell
+.\gradlew.bat :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime
+```
+
+```powershell
+cd windows
+dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64 -p:Installer=true
+```
+
+The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only for x64, which Windows on ARM runs too.
+
+- `javaRuntime` makes the Java with `jlink`, with only the modules the bridge uses. A library that needs another one fails only
+  when it is used, with a `NoClassDefFoundError`: add the module to the task's list.
+- The version is `version.xcconfig`'s. The identity (`StoreIdentityName`, `StorePublisher` and `StorePublisherName`) is a
+  placeholder until the name is reserved in the Partner Center, which gives the three: the Store takes no package with others.
+- `Package/draw-images.ps1` draws the icons from the shared logo.
+- The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
+  CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
+
+The app in `bin/installer` runs without being installed and behaves as an installed one: it reports to the real analytics and
+charges real purchases.
+
+Windows gives an installed app a private copy of what it writes to `%APPDATA%`, `%LOCALAPPDATA%` and the registry, and deletes it
+with the app. It still reads what was already there, so on a developer's computer it starts from the data and the sign-in of the
+runs from the checkout.
+
 ### The bridge
 
 One JSON object per line, in UTF-8 with no byte order mark: requests on the process's stdin, messages on its stdout. Only
@@ -232,8 +262,8 @@ Windows shows a planned notification with the app closed, so the shared `Planned
 `strings.xml`. A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
 or not. A day read on another device keeps its notification until the app opens, as on the iPhone.
 
-Without a package the app names itself to Windows in the registry, every time it starts (`AppUserModelId` and the address). The
-MSIX package will say both, and `CreateToastNotifier` then takes no name.
+A run without the package names itself to Windows in the registry, every time it starts (`AppUserModelId` and the address). The
+package's manifest says both for the installed app, whose `CreateToastNotifier` takes no name (`PackageIdentity`).
 
 Windows keeps one list of them for the app, so a run on another data folder, or an automated one
 (`BIBLE_PLANNER_TEST_AREA`), plans none: they would take the place of the person's own.
@@ -278,8 +308,10 @@ be a local server's. GA4 answers 204 even to an event it drops; the same body po
 | The bridge | 1.8 s | 50 ms |
 | The bridge with a class data archive | 0.6 to 0.9 s | 10 to 30 ms |
 
-The archive (`-XX:ArchiveClassesAtExit=<file>`, then `-XX:SharedArchiveFile=<file>`) takes about 45 MB and accepts jars
-only, no class folders. The installer has to make it for the JVM and the jars it ships.
+Only an installed app has the archive, some 60 MB beside its logs. The JVM refuses one made for jars with other dates, and Windows
+dates a package's files when it installs them, so it is made on the person's computer (`ClassArchive`): the first run of each
+version lists the classes it loads, and once the app closes, a process of low priority makes the file in half a minute. The JVM's own
+way to make it during a run (`-XX:+AutoCreateSharedArchive`) held the first window for 22 s.
 
 For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another folder to keep a run away from your own data.
 

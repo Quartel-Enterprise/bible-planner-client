@@ -210,6 +210,95 @@ tasks.register<Sync>("bridgeRuntime") {
     }
 }
 
+/*
+ * Why: the installer carries its own Java, so nobody has to install one. Only what the bridge uses: `jdeps
+ * --print-module-deps` lists the modules, all but the last two, which are only found by name at run time (the elliptic
+ * curves of HTTPS, and the dates of every language but English).
+ */
+abstract class JavaRuntimeTask : DefaultTask() {
+    @get:Nested
+    abstract val launcher: Property<JavaLauncher>
+
+    @get:Input
+    abstract val modules: ListProperty<String>
+
+    @get:Input
+    abstract val languages: ListProperty<String>
+
+    @get:OutputDirectory
+    abstract val folder: DirectoryProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:Inject
+    abstract val fileOperations: FileSystemOperations
+
+    @TaskAction
+    fun link() {
+        // Why: jlink refuses a folder that exists, and Gradle makes the output's before the task runs.
+        fileOperations.delete { delete(folder) }
+        execOperations.exec {
+            executable = launcher
+                .get()
+                .metadata
+                .installationPath
+                .file("bin/jlink")
+                .asFile
+                .path
+            args(
+                "--add-modules",
+                modules.get().joinToString(separator = ","),
+                "--include-locales=${languages.get().joinToString(separator = ",")}",
+                // Why: the base the app's own class data archive is made on (see BridgeProcess.cs).
+                "--generate-cds-archive",
+                "--no-header-files",
+                "--no-man-pages",
+                "--output",
+                folder.get().asFile.path,
+            )
+        }
+        // Why: Java's license, the GPL, asks every copy to say where its source is.
+        folder
+            .file("legal/SOURCE.txt")
+            .get()
+            .asFile
+            .writeText(
+                "The Java in this folder is Eclipse Temurin ${launcher.get().metadata.javaRuntimeVersion}, " +
+                    "unmodified, with only some of its modules.\n" +
+                    "Its source code: https://adoptium.net/temurin/releases and " +
+                    "https://github.com/adoptium/jdk21u\n",
+            )
+    }
+}
+
+tasks.register<JavaRuntimeTask>("javaRuntime") {
+    group = "distribution"
+    description = "Makes the Java the Windows installer carries, with only the modules the bridge uses."
+    launcher.set(
+        javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(21))
+            // Why: the notice in the package says whose Java it is.
+            vendor.set(JvmVendorSpec.ADOPTIUM)
+        },
+    )
+    modules.set(
+        listOf(
+            "java.base",
+            "java.desktop",
+            "java.instrument",
+            "java.logging",
+            "java.management",
+            "java.prefs",
+            "jdk.unsupported",
+            "jdk.crypto.ec",
+            "jdk.localedata",
+        ),
+    )
+    languages.set(listOf("en", "pt", "es"))
+    folder.set(layout.buildDirectory.dir("java-runtime"))
+}
+
 // CI runs every module's tests through `jvmTest`, the name Kotlin Multiplatform gives them
 tasks.register("jvmTest") {
     group = "verification"

@@ -10,7 +10,7 @@ namespace BiblePlanner.App.Reminders;
 /// <summary>Plans the reading reminders with Windows, which shows them with the app closed too.</summary>
 internal sealed class ReminderNotifications
 {
-    // Who the notifications are from, for Windows: without a package, an app names itself.
+    // Who the notifications are from, for Windows, in a run with no package, whose manifest says it for the installed app.
     private const string AppId = "Quare.BiblePlanner";
     private const string AppName = "Bible Planner";
     private const string Group = "reading_reminder";
@@ -112,9 +112,11 @@ internal sealed class ReminderNotifications
     {
         var kept = dates.Select(ReminderNotification.TagOf).ToHashSet();
         var history = ToastNotificationManager.History;
-        foreach (var shown in history.GetHistory(AppId).Where(shown => shown.Group == Group && !kept.Contains(shown.Tag)))
+        var all = PackageIdentity.IsPackaged ? history.GetHistory() : history.GetHistory(AppId);
+        foreach (var shown in all.Where(shown => shown.Group == Group && !kept.Contains(shown.Tag)))
         {
-            history.Remove(shown.Tag, Group, AppId);
+            if (PackageIdentity.IsPackaged) history.Remove(shown.Tag, Group);
+            else history.Remove(shown.Tag, Group, AppId);
         }
     }
 
@@ -122,6 +124,7 @@ internal sealed class ReminderNotifications
     {
         try
         {
+            if (PackageIdentity.IsPackaged) return ToastNotificationManager.CreateToastNotifier();
             Register();
             return ToastNotificationManager.CreateToastNotifier(AppId);
         }
@@ -132,7 +135,7 @@ internal sealed class ReminderNotifications
         }
     }
 
-    // What the package will say once there is one: the app's name and icon, and that its addresses open it.
+    // What the installed app's package says: the app's name and icon, and that its addresses open it.
     private static void Register()
     {
         var logo = Path.Combine(AppContext.BaseDirectory, "Assets", "bible_planner_logo.png");

@@ -10,7 +10,13 @@ public sealed class BridgeProcess : IBridgeTransport
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(40);
     private readonly Process _process;
 
-    private BridgeProcess(Process process) => _process = process;
+    private readonly ClassArchive? _classArchive;
+
+    private BridgeProcess(Process process, ClassArchive? classArchive)
+    {
+        _process = process;
+        _classArchive = classArchive;
+    }
 
     /// <param name="runtime">The java and the jars to run.</param>
     /// <param name="logFile">Where the process's own log goes; it starts over on every run.</param>
@@ -31,14 +37,25 @@ public sealed class BridgeProcess : IBridgeTransport
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        start.ArgumentList.Add("-Djava.awt.headless=true");
-        if (runtime.AppCheckDebugFile is { } debugFile) start.ArgumentList.Add($"-Dbibleplanner.appCheckDebug={debugFile}");
-        if (runtime.IsDevelopment) start.ArgumentList.Add("-Dbibleplanner.debug=true");
-        start.ArgumentList.Add("@" + argumentFile);
-        start.ArgumentList.Add("com.quare.bibleplanner.windows.bridge.MainKt");
+        // A checkout's jars change with every build, so an archive of them would hardly be used.
+        var classArchive = runtime.IsDevelopment ? null : ClassArchive.Open(runtime, Path.GetDirectoryName(logFile)!, argumentFile);
+        foreach (var argument in ArgumentsFor(runtime, argumentFile, classArchive))
+        {
+            start.ArgumentList.Add(argument);
+        }
         var process = Process.Start(start) ?? throw new InvalidOperationException("The JVM didn't start");
         _ = CopyLogAsync(process.StandardError, logFile);
-        return new BridgeProcess(process);
+        return new BridgeProcess(process, classArchive);
+    }
+
+    internal static IEnumerable<string> ArgumentsFor(BridgeRuntime runtime, string argumentFile, ClassArchive? classArchive)
+    {
+        yield return "-Djava.awt.headless=true";
+        if (runtime.AppCheckDebugFile is { } debugFile) yield return $"-Dbibleplanner.appCheckDebug={debugFile}";
+        if (runtime.IsDevelopment) yield return "-Dbibleplanner.debug=true";
+        foreach (var argument in classArchive?.Arguments() ?? []) yield return argument;
+        yield return "@" + argumentFile;
+        yield return "com.quare.bibleplanner.windows.bridge.MainKt";
     }
 
     public Task<string?> ReadLineAsync() => _process.StandardOutput.ReadLineAsync();
@@ -57,6 +74,7 @@ public sealed class BridgeProcess : IBridgeTransport
             // It saves what the screens showed before it goes; only one that hangs is ended by force.
             using var timeout = new CancellationTokenSource(ExitTimeout);
             await _process.WaitForExitAsync(timeout.Token);
+            if (_process.ExitCode == 0) _classArchive?.MakeInBackground();
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException)
         {

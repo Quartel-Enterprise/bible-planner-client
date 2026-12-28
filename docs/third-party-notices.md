@@ -8,6 +8,10 @@ chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. 
 The process of the [Windows app](architecture/windows-app.md) runs on the JVM too, but leaves it out (`runtimeClasspath` in
 `windows/bridge/build.gradle.kts`): Windows' own player plays there. Android, iOS, macOS and the web don't use it.
 
+The Windows installer carries a Java of its own, made from Eclipse Temurin (OpenJDK: GPL 2.0 with the Classpath Exception, which
+lets an app of any license ship it). The package's `runtime/legal` has the license and the notices of each module, from `jlink`, and
+where the source is (`SOURCE.txt`, from the `javaRuntime` task): keep that folder.
+
 When a library with such a license reaches an app that ships, that app must carry its notice, the
 verbatim license text and, for an LGPL library, its source or a written offer, in every copy: add
 them to the app's bundle and update this page with where they live. LGPL libraries must also stay

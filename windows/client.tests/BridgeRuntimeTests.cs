@@ -39,4 +39,16 @@ public sealed class BridgeRuntimeTests : IDisposable
     [Fact]
     public void Says_the_bridge_is_not_built() =>
         Assert.Throws<FileNotFoundException>(() => BridgeRuntime.Find(_folder));
+
+    [Fact]
+    public void Starts_a_development_build_as_one_with_its_token()
+    {
+        var runtime = new BridgeRuntime("java.exe", _folder, "token.properties", IsDevelopment: true);
+
+        var arguments = BridgeProcess.ArgumentsFor(runtime, "bridge.args", classArchive: null).ToList();
+
+        Assert.Contains("-Dbibleplanner.debug=true", arguments);
+        Assert.Contains("-Dbibleplanner.appCheckDebug=token.properties", arguments);
+        Assert.Equal(["@bridge.args", "com.quare.bibleplanner.windows.bridge.MainKt"], arguments[^2..]);
+    }
 }
