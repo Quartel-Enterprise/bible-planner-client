@@ -1,0 +1,54 @@
+using Xunit;
+
+namespace BiblePlanner.Client.Tests;
+
+/// <summary>The Microsoft Store's listing (windows/store-listing) keeps within what the Partner Center takes.</summary>
+public class StoreListingTests
+{
+    private const int Screens = 8;
+
+    public static TheoryData<string> Languages => ["en-US", "pt-BR", "es"];
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void The_texts_fit_their_fields(string language)
+    {
+        Assert.InRange(Read(language, "description").Length, 1, 10_000);
+        // What the Store shows before "more".
+        Assert.InRange(Read(language, "short_description").Length, 1, 270);
+    }
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void The_description_has_no_address(string language) =>
+        Assert.DoesNotContain("http", Read(language, "description"), StringComparison.OrdinalIgnoreCase);
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void The_lists_fit_their_fields(string language)
+    {
+        AssertList(language, "features", most: 20, longest: 200);
+        AssertList(language, "search_terms", most: 7, longest: 30);
+    }
+
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void Every_screen_has_its_caption(string language)
+    {
+        AssertList(language, "captions", most: Screens, longest: 200);
+        Assert.Equal(Screens, ReadLines(language, "captions").Length);
+    }
+
+    private static void AssertList(string language, string field, int most, int longest)
+    {
+        var lines = ReadLines(language, field);
+        Assert.InRange(lines.Length, 1, most);
+        Assert.All(lines, line => Assert.InRange(line.Trim().Length, 1, longest));
+        Assert.Equal(lines.Distinct(), lines);
+    }
+
+    private static string[] ReadLines(string language, string field) => Read(language, field).Split('\n');
+
+    private static string Read(string language, string field) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "store-listing", language, $"{field}.txt")).ReplaceLineEndings("\n").Trim();
+}

@@ -78,6 +78,7 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
 
 The package that goes to the Store is made by the [`windows-package`](../ci.md#windows-app) workflow, with the production keys,
 and uploaded by hand to the Partner Center. The Store only takes a version above the last one it got.
+The listing and the answers of the submission are in [Microsoft Store](../microsoft-store.md).
 
 The app in `bin/installer` runs without being installed and behaves as an installed one: it reports to the real analytics and
 charges real purchases.
