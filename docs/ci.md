@@ -943,14 +943,20 @@ waits for the reading plan to show (`windows/app/Package/check-install.ps1`). La
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).
 
-## Release notes check
+## Translations check
 
 The `check-translations` job of the `translations` workflow is a required check, so it has no `paths` filter: it starts
-on every pull request, and its `Look at what the change touches` step decides which of the other steps run. A change to
-none of their files takes a few seconds. On `main` they all run. A step that starts to
-read another file needs that file in its group there.
+on every pull request, and its `Look at what the change touches` step
+(`scripts/ci/translations-look-at-what-the-change-touches.sh`) decides which of the other steps run. A change to none of
+their files takes a few seconds. On `main` they all run. A check that starts to read another file needs that file added
+to its group in that script, whose tests (`node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs`,
+in `build-and-test`) hold each step to its group. The checks of the strings are in
+[code-quality.md](code-quality.md#string-resources).
 
-It also checks the release notes, when the change touches them or the scripts and workflows that handle them:
+## Release notes check
+
+The `check-translations` job also checks the release notes, when the change touches them or the scripts and workflows
+that handle them:
 `scripts/check_release_notes.py` on the bundled JSON files,
 `node scripts/release/release-notes.mjs check` on the fragments pull requests leave in
 `release-notes/unreleased/` (and on a version added by hand to the bundled files), and the script's tests

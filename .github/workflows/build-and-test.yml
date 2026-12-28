@@ -152,6 +152,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs
 
+      # The checks translations.yml skips on a pull request: a rule that is wrong there skips a required check without
+      # failing anything (docs/ci.md, "Translations check").
+      - name: Test what the translations workflow takes a change to touch
+        if: ${{ !cancelled() }}
+        run: node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs
+
   # The Kotlin of the Apple Watch app (docs/architecture/watchos-app.md). Kotlin compiles a klib for an Apple target on
   # Linux, so a watch actual that is missing or no longer compiles fails here without one of the few macOS runners.
   # Only the link needs a Mac. The three slices: NSInteger is 32 bits on the older watches, and a library may miss one.

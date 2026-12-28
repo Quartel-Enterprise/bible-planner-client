@@ -6,6 +6,8 @@ Check that every string resource declared in the default locale is referenced by
 Shared strings: each `<module>/src/commonMain/bundledStrings/values/strings.xml` generates, through the
 `bundledStrings` plugin, a `BundledStrings` object in `bibleplanner.<module path>.generated.strings` with one
 property per `<string>`, so a string is used when a file that imports that object reads `BundledStrings.<name>`.
+A file may import it under another name with `Strings` in it (`BookStrings`): the `translations` workflow knows a read
+by that word, so the reads through any other name don't count.
 
 Android resources: each `<module>/src/<sourceSet>/res/values/strings.xml` is used when some Kotlin
 code references `R.string.<name>`/`R.plurals.<name>` (also through an alias such as
@@ -85,7 +87,7 @@ def generated_package(root, strings_path, kind):
 
 def bundled_string_names(kotlin_files):
     """Map each `BundledStrings` package to the names read as `BundledStrings.<name>` in the files importing it."""
-    import_line = re.compile(r'^import\s+([\w.]+)\.BundledStrings(?:\s+as\s+(\w+))?\s*$', re.MULTILINE)
+    import_line = re.compile(r'^import\s+([\w.]+)\.BundledStrings(?:\s+as\s+(\w*Strings\w*))?\s*$', re.MULTILINE)
     names = {}
     for source in kotlin_files:
         for match in import_line.finditer(source):
