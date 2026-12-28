@@ -48,15 +48,14 @@ def find_project_root():
     return Path(__file__).resolve().parent.parent
 
 
-def is_excluded(root, path):
-    return any(part in EXCLUDE_DIRS for part in path.relative_to(root).parts)
-
-
 def find_files(root, pattern):
     """Yield every file matching `pattern` outside of excluded directories."""
-    for path in sorted(root.rglob(pattern)):
-        if not is_excluded(root, path):
-            yield path
+    found = []
+    for folder, subfolders, names in os.walk(root):
+        # Why: pruned here, so a checkout's worktrees, build folders and node_modules are never walked.
+        subfolders[:] = [name for name in subfolders if name not in EXCLUDE_DIRS]
+        found.extend(path for path in (Path(folder, name) for name in names) if path.match(pattern))
+    yield from sorted(found)
 
 
 def read_resources(path):
@@ -91,6 +90,17 @@ def bundled_string_names(kotlin_files):
     return names
 
 
+def android_string_references(kotlin_files, xml_sources):
+    """Return the `(kind, name)` pairs of the Android resources that the Kotlin code or an XML file references."""
+    # Why: one pass over the sources. A search of all of them per string took a minute and a half on CI.
+    references = set()
+    for source in kotlin_files:
+        references.update(re.findall(r'R\.(string|plurals)\.(\w+)', source))
+    for name in re.findall(r'@string/(\w+)', xml_sources):
+        references.update((('string', name), ('plurals', name)))
+    return references
+
+
 def annotate(path, message):
     """Emit a GitHub Actions error annotation when running in CI."""
     if os.environ.get('GITHUB_ACTIONS') == 'true':
@@ -100,13 +110,13 @@ def annotate(path, message):
 def main():
     root = find_project_root()
     kotlin_files = [path.read_text(encoding='utf-8', errors='ignore') for path in find_files(root, '*.kt')]
-    kotlin_sources = '\n'.join(kotlin_files)
     xml_sources = '\n'.join(
         path.read_text(encoding='utf-8', errors='ignore')
         for path in find_files(root, '*.xml')
         if path.parent.name != 'values' and not path.parent.name.startswith('values-')
     )
     bundled_names = bundled_string_names(kotlin_files)
+    android_references = android_string_references(kotlin_files, xml_sources)
 
     problems = []
     checked = 0
@@ -122,8 +132,7 @@ def main():
         unused = [
             name for kind, name in read_resources(strings_path)
             if name not in ANDROID_RESERVED_NAMES
-            and not re.search(rf'\b\w*R\.{kind}\.{re.escape(name)}\b', kotlin_sources)
-            and not re.search(rf'@string/{re.escape(name)}\b', xml_sources)
+            and (kind, name) not in android_references
         ]
         checked += 1
         if unused:

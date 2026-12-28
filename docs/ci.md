@@ -945,8 +945,13 @@ with the sample reading of the README's image, which only the capture builds oth
 
 ## Release notes check
 
-The `check-translations` job of the `translations` workflow, a required check with no `paths`
-filter, also checks the release notes: `scripts/check_release_notes.py` on the bundled JSON files,
+The `check-translations` job of the `translations` workflow is a required check, so it has no `paths` filter: it starts
+on every pull request, and its `Look at what the change touches` step decides which of the other steps run. A change to
+none of their files takes a few seconds. On `main` they all run. A step that starts to
+read another file needs that file in its group there.
+
+It also checks the release notes, when the change touches them or the scripts and workflows that handle them:
+`scripts/check_release_notes.py` on the bundled JSON files,
 `node scripts/release/release-notes.mjs check` on the fragments pull requests leave in
 `release-notes/unreleased/` (and on a version added by hand to the bundled files), and the script's tests
 (`node --test scripts/release/release-notes.test.mjs`), which also hold `release.yml` to folding
