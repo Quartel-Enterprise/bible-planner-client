@@ -359,11 +359,11 @@ personal access token restricted to this repository, with Contents, Pull request
 Read and write. The merge shows up as made by the token's owner. When the token expires, the
 workflow fails with an error that names the secret.
 
-Without Workflows, most pull requests still merge, and so do those that change a workflow whose file on
-`main` stayed the same meanwhile. GitHub refuses only a merge that writes a version of a workflow no
-branch has yet, which happens when `main` changed the same file after the branch left it. It names no
-permission: the run fails with "the base branch policy prohibits the merge" on a pull request that meets
-every rule.
+Without Workflows, most pull requests still merge, and so do those that change a workflow whose file
+on `main` stayed the same meanwhile. GitHub refuses only a merge that writes a version of a workflow
+no branch has yet, which happens when `main` changed the same file after the branch last took `main`
+in. It names no permission: the run fails with "the base branch policy prohibits the merge" on a pull
+request that meets every rule.
 
 When a workflow is added to or renamed in the pull request checks, update the `workflow_run` list in
 `merge-when-green.yml` too, and, when it calls `review-gate`, the list of those workflows in its
