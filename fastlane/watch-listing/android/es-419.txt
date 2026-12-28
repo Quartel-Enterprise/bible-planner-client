@@ -1,0 +1,6 @@
+🎨 A TU MANERA
+⌚ EN TU RELOJ CON WEAR OS
+La lectura del día en tu muñeca: lee los capítulos y marca el día como leído, incluso sin conexión. Escucha los episodios con tus auriculares o, en los relojes compatibles, con el altavoz del reloj.
+• Una tarjeta (Tile) con la lectura de hoy y un botón para marcarla como leída
+• Complicaciones que dejan el plan en la esfera del reloj
+La app del reloj necesita tu cuenta de Planner Bíblico: conéctalo desde tu teléfono.

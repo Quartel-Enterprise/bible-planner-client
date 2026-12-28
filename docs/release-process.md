@@ -406,8 +406,8 @@ Google Play serves the watch from a release track of its own, on the phone's own
 
 1. Try the debug build on a real watch, next to the phone's debug build: the lists below. No screen of it was ever seen on
    a device.
-2. In a pull request, before the release: mention the watch app, its Tile and its complications in
-   `fastlane/metadata/android/*/full_description.txt`, and check
+2. Before the release: check that the watch's paragraph in `fastlane/watch-listing/android/` still says what the app does
+   ([The watches' paragraph](store-listing-metadata.md#the-watches-paragraph)), and check
    `fastlane/metadata/android/data_safety.csv` ([Play Data safety](#play-data-safety)). The watch collects what the phone
    does, without ads. The next release overwrites both in the console.
 3. In the Play Console, under **Test and release › Advanced settings › Form factors**, add **Wear OS**. The console asks
@@ -417,8 +417,9 @@ Google Play serves the watch from a release track of its own, on the phone's own
    `build/outputs/play-art-captures/wear/<language>/`, in the order of
    [Wear OS captures](store-listing-screenshots.md#wear-os-captures). Look at them first. Once the form factor is there, set
    `PLAY_HAS_WEAR_OS = true` in `fastlane/Fastfile` in a pull request: from then on a release with `screenshots` on, and the
-   `store screenshots` workflow, send them with the phone's. Run that workflow with `validate_only` on right after, since
-   no upload of a watch's screenshots was ever tried.
+   `store screenshots` workflow, send them with the phone's, and the releases add the watch's paragraph to the
+   description. Run that workflow with `validate_only` on right after, since
+   no upload of a watch's screenshots was ever tried. Play's copy only goes up with a release, so run one before step 7, which Google reviews against it.
 4. Declare the bundle's foreground service: the player uses `mediaPlayback`, as
    [on the phone](#foreground-service-declarations).
 5. Under **App content › App access**, give the reviewers an account with Pro, and say that the watch is connected with it
@@ -488,9 +489,10 @@ Left to do, in order:
    then compile the watch app too, in CI and in the release. In the same pull request:
    - the release note, for every platform: connecting starts on the watch, but its code can be typed in the Profile of the
      phone, the web and the Mac;
-   - the watch app, its Smart Stack widget and its complications in `fastlane/metadata/*/description.txt`;
-   - `SHIPS_APPLE_WATCH` on in `scripts/store-screenshots/listing-art/compose.mjs`, so the watch's screenshots go with the
-     iPhone's.
+   - a look at `fastlane/watch-listing/ios/`, whose words have to say what the app does
+     ([The watches' paragraph](store-listing-metadata.md#the-watches-paragraph));
+   - `SHIPS_APPLE_WATCH` on in `scripts/store-screenshots/listing-art/compose.mjs`, so the watch's paragraph goes into
+     the description and its screenshots go with the iPhone's.
 5. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
    before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
