@@ -34,14 +34,15 @@ private val pillMaxWidth = 280.dp
 private val chapterCardMinHeight = 48.dp
 
 /*
- * Why: at the end of the text the next step is the decision, and by then the bottom bar has slid away, so the read
- * pill is repeated there with the neighbouring chapters named below it. Vertical reading already has the next
- * chapter below, so there the pill stands alone.
+ * Why: at the end of the text the next step is the decision, so the neighbouring chapters are named there, below the
+ * read pill. The phone's paged reading leaves the pill out, since its bottom bar comes back at the end with its own.
+ * Vertical reading already has the next chapter below, so there the pill stands alone.
  */
 @Composable
 internal fun ChapterEndNavigationRow(
     suggestions: ReadNavigationSuggestionsModel?,
     isRead: Boolean,
+    isReadPillShown: Boolean,
     onReadClick: () -> Unit,
     onEvent: (ReadUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,13 +54,15 @@ internal fun ChapterEndNavigationRow(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ReadStatusPill(
-            modifier = Modifier
-                .widthIn(max = pillMaxWidth)
-                .fillMaxWidth(),
-            isRead = isRead,
-            onClick = onReadClick,
-        )
+        if (isReadPillShown) {
+            ReadStatusPill(
+                modifier = Modifier
+                    .widthIn(max = pillMaxWidth)
+                    .fillMaxWidth(),
+                isRead = isRead,
+                onClick = onReadClick,
+            )
+        }
         suggestions?.let {
             // Why: a name that wraps makes its card taller, and the one beside it follows.
             Row(

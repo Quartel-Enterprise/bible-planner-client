@@ -16,7 +16,7 @@ import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
-import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText } from './format'
+import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText, verseElementId } from './format'
 import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery } from './readerFonts'
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
@@ -25,7 +25,7 @@ import { PhraseHint } from './PhraseHint'
 import { useIsPhraseDragging } from './phraseDrag'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
-import { useBarsHiddenOnScroll } from './useBarsOnScroll'
+import { useBarsOnScroll } from './useBarsOnScroll'
 import { usePhraseGestures } from './usePhraseGestures'
 import type { ChapterMargin } from './NoteMargin'
 import { useMarginWidth } from './useMarginWidth'
@@ -419,8 +419,11 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
    */
   const isWide = useMediaQuery(readerWideQuery)
   const isUprightPhone = useMediaQuery(readerUprightPhoneQuery)
-  const areBarsHidden = useBarsHiddenOnScroll(
+  // Why: vertical reading ends each chapter with its own read button, so its bars have nothing to come back for.
+  const lastVerse = isVertical ? undefined : firstChapter?.verses.at(-1)
+  const bars = useBarsOnScroll(
     !isWide && isTopScreen && !settings.isRulerEnabled && state.content === 'success',
+    firstChapter && lastVerse ? verseElementId(firstChapter, lastVerse.number) : null,
   )
 
   const title = chapterTitle(visibleChapter ?? state, bookNames, strings.read)
@@ -433,7 +436,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     // Why: the reader's bottom (the phone's bar, the mini player) stands at the page's bottom under a short chapter too;
     // wider, it fills what the frame's panel leaves of the window.
     <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-[calc(100dvh-var(--frame-inset,0px))]">
-      <FrameHeader isHidden={areBarsHidden}>
+      <FrameHeader isHidden={bars.isHeaderHidden}>
         <ScreenBreadcrumb current={title} />
         <ReadMoreOptionsMenu settings={settings} isAppearanceInMenu={isUprightPhone} events={events} />
       </FrameHeader>
@@ -515,10 +518,10 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
         )}
         {/* Why: the bar folds away rather than sliding, so the mini player above it comes down with it. */}
         <div
-          inert={areBarsHidden}
+          inert={bars.isBottomBarHidden}
           className={cn(
             'grid transition-[grid-template-rows] duration-200',
-            areBarsHidden ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
+            bars.isBottomBarHidden ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
           )}
         >
           <div className="overflow-hidden">

@@ -118,6 +118,19 @@ internal fun ReadNarrowScreen(
         bottomBarHeight + if (currentHasPlayer) miniPlayerHeightPx else 0f
     }
     ReserveBottomOverlayHeightEffect(bottomBarsHeightPx)
+    val navigationBarInsets = WindowInsets.navigationBars.asStable()
+    val bottomBarScrollConnection = rememberBottomBarScrollConnection(
+        scrollBehavior = bottomBarScrollBehavior,
+        listState = listState,
+        // Why: paged reading lists one chapter, its header first, so its last verse is at the verses' count.
+        lastVerseIndex = state.loadedChapters
+            .singleOrNull()
+            ?.verses
+            ?.size
+            ?.takeIf { isBottomBarShown },
+        // Why: the text keeps clear of the navigation bar with the bar away too, so that part isn't the bar's.
+        getBottomBarRoom = { (bottomOverlayHeightPx - navigationBarInsets.getBottom(density)).coerceAtLeast(0f) },
+    )
     var contentTopOffsetPx by remember { mutableFloatStateOf(0f) }
     val isPaneRulerShown = state.isRulerOverText && isPane
     val rulerListReserve = if (isPaneRulerShown) rulerBarReserve else 0.dp
@@ -154,7 +167,7 @@ internal fun ReadNarrowScreen(
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(bottomBarScrollBehavior.nestedScrollConnection)
+                .nestedScroll(bottomBarScrollConnection)
                 .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
             topBar = {
                 ReadTopBar(
@@ -291,6 +304,8 @@ internal fun ReadNarrowScreen(
                                     studyBadges = state.chapterStudyBadges,
                                     // Why: paged reading already has the bottom bar's listen button.
                                     isListenShortcutShown = state.settings.isVerticalReadingEnabled,
+                                    // Why: paged reading brings the bottom bar back at the end, with its read pill.
+                                    isReadPillShown = state.settings.isVerticalReadingEnabled,
                                     focusedVerseNumber = null,
                                     verseFlash = listBindings.verseFlash,
                                     listening = listening,
