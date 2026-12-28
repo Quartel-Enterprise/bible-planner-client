@@ -16,14 +16,13 @@ import com.quare.bibleplanner.core.readingreminder.fake.day
 import com.quare.bibleplanner.core.readingreminder.fake.passage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -299,15 +298,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
                 planRepository = planRepository,
                 booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { 0L },
-                localDateTimeProvider = {
-                    today.atTime(
-                        LocalTime(
-                            hour = 7,
-                            minute = 0,
-                        ),
-                    )
-                },
+                observeToday = { flowOf(today) },
                 scoringDispatcher = StandardTestDispatcher(testScheduler),
             ),
         )

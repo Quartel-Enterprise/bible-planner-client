@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMes
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Streak
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.GetPlanMotivationMessage
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -238,8 +239,7 @@ internal class ObservePlansByWeekUseCaseTest {
                     ),
                 ),
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { now },
-                localDateTimeProvider = localDateTimeProvider,
+                observeToday = { flowOf(localDateTimeProvider.getLocalDateTime(now).date) },
             ),
             dayRepository = dayRepository,
         )

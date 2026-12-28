@@ -4,8 +4,7 @@ import com.quare.bibleplanner.core.books.domain.isChapterRead
 import com.quare.bibleplanner.core.books.domain.isVerseRead
 import com.quare.bibleplanner.core.books.domain.readVersesCount
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.date.ObserveToday
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
@@ -27,8 +26,7 @@ class GetPlansByWeekUseCase(
     private val planRepository: PlanRepository,
     private val booksRepository: BooksRepository,
     private val getPlannedReadDateForDayUseCase: GetPlannedReadDateForDayUseCase,
-    private val currentTimestampProvider: CurrentTimestampProvider,
-    private val localDateTimeProvider: LocalDateTimeProvider,
+    private val observeToday: ObserveToday,
     private val scoringDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     operator fun invoke(): Flow<PlansModel> = observeReadingProgress { books, startDate, today ->
@@ -61,17 +59,14 @@ class GetPlansByWeekUseCase(
 
     private fun <T> observeReadingProgress(
         transform: suspend (books: List<BookDataModel>, startDate: LocalDate?, today: LocalDate) -> T,
-    ): Flow<T> {
-        val today = getTodayLocalDate()
-        return combine(
-            booksRepository.getBooksFlow(),
-            planRepository.getStartPlanTimestamp(),
-        ) { books, startDate ->
-            books to startDate
-        }.map { (books, startDate) ->
-            transform(books, startDate, today)
-        }.flowOn(scoringDispatcher)
-    }
+    ): Flow<T> = combine(
+        booksRepository.getBooksFlow(),
+        planRepository.getStartPlanTimestamp(),
+        observeToday(),
+        ::Triple,
+    ).map { (books, startDate, today) ->
+        transform(books, startDate, today)
+    }.flowOn(scoringDispatcher)
 
     private suspend fun weeksOf(
         readingPlanType: ReadingPlanType,
@@ -85,10 +80,6 @@ class GetPlansByWeekUseCase(
             startDate = startDate,
             today = today,
         )
-
-    private fun getTodayLocalDate(): LocalDate = localDateTimeProvider
-        .getLocalDateTime(currentTimestampProvider.getCurrentTimestamp())
-        .date
 
     private fun List<WeekPlanModel>.toUpdatedDayStatus(
         books: List<BookDataModel>,

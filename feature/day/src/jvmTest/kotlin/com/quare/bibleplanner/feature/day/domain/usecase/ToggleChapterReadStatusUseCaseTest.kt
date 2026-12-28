@@ -18,11 +18,10 @@ import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.feature.day.domain.model.UpdateReadStatusOfPassageStrategy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -171,17 +170,7 @@ internal class ToggleChapterReadStatusUseCaseTest {
                     ),
                     booksRepository = database.booksRepository,
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    currentTimestampProvider = { 10L },
-                    localDateTimeProvider = {
-                        LocalDateTime(
-                            LocalDate(
-                                year = 2026,
-                                month = 1,
-                                day = 1,
-                            ),
-                            LocalTime(8, 0),
-                        )
-                    },
+                    observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                 ),
                 currentTimestampProvider = { 10L },
                 trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },

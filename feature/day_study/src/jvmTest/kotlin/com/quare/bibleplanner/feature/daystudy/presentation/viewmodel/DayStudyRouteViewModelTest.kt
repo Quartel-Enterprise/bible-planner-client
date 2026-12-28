@@ -72,8 +72,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 import software.quare.loadable.valueOrNull
 import kotlin.test.AfterTest
@@ -928,17 +926,7 @@ internal class DayStudyRouteViewModelTest {
                         ),
                         booksRepository = FakeBooksRepository(emptyList()),
                         getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                        currentTimestampProvider = { 0L },
-                        localDateTimeProvider = {
-                            LocalDateTime(
-                                LocalDate(
-                                    year = 2026,
-                                    month = 1,
-                                    day = 1,
-                                ),
-                                LocalTime(8, 0),
-                            )
-                        },
+                        observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                         scoringDispatcher = testDispatcher,
                     ),
                 ),

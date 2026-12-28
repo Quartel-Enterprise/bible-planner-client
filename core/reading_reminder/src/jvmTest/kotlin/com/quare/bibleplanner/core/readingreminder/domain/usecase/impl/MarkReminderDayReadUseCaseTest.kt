@@ -15,12 +15,11 @@ import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.readingreminder.fake.day
 import com.quare.bibleplanner.core.readingreminder.fake.passage
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -213,15 +212,7 @@ internal class MarkReminderDayReadUseCaseTest {
                     ),
                     booksRepository = database.booksRepository,
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    currentTimestampProvider = { NOW },
-                    localDateTimeProvider = {
-                        today.atTime(
-                            LocalTime(
-                                hour = 0,
-                                minute = 5,
-                            ),
-                        )
-                    },
+                    observeToday = { flowOf(today) },
                     scoringDispatcher = dispatcher,
                 ),
                 currentTimestampProvider = { NOW },

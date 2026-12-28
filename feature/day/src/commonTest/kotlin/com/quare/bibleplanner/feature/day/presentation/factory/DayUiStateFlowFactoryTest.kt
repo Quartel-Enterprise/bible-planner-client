@@ -26,6 +26,7 @@ import com.quare.bibleplanner.feature.day.presentation.mapper.ReadDateFormatter
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiState
 import com.quare.bibleplanner.feature.day.presentation.model.PickerType
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -404,8 +405,7 @@ internal class DayUiStateFlowFactoryTest {
                     ),
                     booksRepository = booksRepository,
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    currentTimestampProvider = { 0L },
-                    localDateTimeProvider = localDateTimeProvider,
+                    observeToday = { flowOf(localDateTimeProvider(0L).date) },
                 ),
                 dayRepository = FakeDayRepository(
                     day = storedDay,

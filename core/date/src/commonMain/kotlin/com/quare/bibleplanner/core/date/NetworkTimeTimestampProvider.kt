@@ -14,6 +14,7 @@ import kotlin.time.TimeSource
 internal class NetworkTimeTimestampProvider(
     private val httpClient: HttpClient,
     private val deviceClockTimestampProvider: DeviceClockTimestampProvider,
+    private val timeSource: TimeSource,
     applicationScope: ApplicationScope,
 ) : CurrentTimestampProvider {
     @Volatile
@@ -34,7 +35,7 @@ internal class NetworkTimeTimestampProvider(
                 .headers[HttpHeaders.Date]
                 ?.fromHttpToGmtDate()
                 ?.timestamp
-            val mark = TimeSource.Monotonic.markNow()
+            val mark = timeSource.markNow()
             if (serverTimestamp != null) {
                 anchor = TimeAnchor(
                     serverTimestamp = serverTimestamp,

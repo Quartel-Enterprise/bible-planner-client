@@ -96,8 +96,7 @@ val planModule = module {
             planRepository = get(),
             booksRepository = get(),
             getPlannedReadDateForDayUseCase = get(),
-            currentTimestampProvider = get(),
-            localDateTimeProvider = get(),
+            observeToday = get(),
         )
     }
     factoryOf(::GetScheduledDayUseCase).bind<GetScheduledDay>()

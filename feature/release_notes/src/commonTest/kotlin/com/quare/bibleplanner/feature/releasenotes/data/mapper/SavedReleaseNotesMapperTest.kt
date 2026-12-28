@@ -52,6 +52,7 @@ internal class SavedReleaseNotesMapperTest {
         ),
     )
 
+    private val today = LocalDate.parse("2024-03-12")
     private lateinit var mapper: SavedReleaseNotesMapper
 
     @Test
@@ -272,7 +273,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(saved)
+        val models = mapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
 
         // Then
         assertEquals(
@@ -280,7 +284,7 @@ internal class SavedReleaseNotesMapperTest {
                 ReleaseNoteModel(
                     version = "0.0.1",
                     changes = listOf("first note", "second note"),
-                    dateRepresentation = releaseDate.toDateRepresentation(),
+                    dateRepresentation = releaseDate.toDateRepresentation(today),
                 ),
             ),
             models,
@@ -300,7 +304,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(saved)
+        val models = mapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
 
         // Then
         assertEquals(
@@ -326,7 +333,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(entities)
+        val models = mapper.mapToModels(
+            saved = entities,
+            today = today,
+        )
 
         // Then
         assertEquals(listOf("ios note", "all note", "phones note"), models.single().changes)
@@ -350,7 +360,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(saved)
+        val models = mapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
 
         // Then
         assertEquals(listOf("0.0.1"), models.map(ReleaseNoteModel::version))
@@ -369,7 +382,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(saved)
+        val models = mapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
 
         // Then
         assertEquals(listOf(ReleaseNotesBuildKonfig.APP_VERSION), models.map(ReleaseNoteModel::version))
@@ -388,7 +404,10 @@ internal class SavedReleaseNotesMapperTest {
         )
 
         // When
-        val models = mapper.mapToModels(saved)
+        val models = mapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
 
         // Then
         assertEquals(emptyList(), models.map(ReleaseNoteModel::version))

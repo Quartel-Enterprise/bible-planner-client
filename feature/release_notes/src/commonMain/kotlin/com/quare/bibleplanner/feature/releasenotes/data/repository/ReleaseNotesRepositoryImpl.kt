@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.releasenotes.data.repository
 
+import com.quare.bibleplanner.core.date.ObserveToday
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.room.dao.ReleaseNotesDao
 import com.quare.bibleplanner.core.provider.room.relation.ReleaseNotesReleaseWithNotes
@@ -13,9 +14,10 @@ import com.quare.bibleplanner.feature.releasenotes.data.parser.ReleaseNotesFeedP
 import com.quare.bibleplanner.feature.releasenotes.domain.model.ReleaseNoteModel
 import com.quare.bibleplanner.feature.releasenotes.domain.repository.ReleaseNotesRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 /*
  * Why: the notes come from the site's feed, so a note reworded or a version dated after a build shipped still reaches
@@ -30,15 +32,21 @@ internal class ReleaseNotesRepositoryImpl(
     private val savedReleaseNotesMapper: SavedReleaseNotesMapper,
     private val languageMapper: ReleaseNotesLanguageMapper,
     private val languageProvider: LanguageProvider,
+    private val observeToday: ObserveToday,
 ) : ReleaseNotesRepository {
+    // Why: each note tells how long ago its version came out, so a new day works them out again.
     override fun observeReleaseNotes(): Flow<List<ReleaseNoteModel>> = flow {
         val language = languageMapper.mapToCode(languageProvider.getAppLanguage())
         val bundledNotes = bundledDataSource.readReleaseNotes(language)
         emitAll(
-            releaseNotesDao.observeReleases(language).map { saved ->
+            combine(
+                releaseNotesDao.observeReleases(language),
+                observeToday(),
+            ) { saved, today ->
                 mergeNotes(
                     saved = saved,
                     bundledNotes = bundledNotes,
+                    today = today,
                 )
             },
         )
@@ -51,8 +59,12 @@ internal class ReleaseNotesRepositoryImpl(
     private fun mergeNotes(
         saved: List<ReleaseNotesReleaseWithNotes>,
         bundledNotes: List<ReleaseNoteModel>,
+        today: LocalDate,
     ): List<ReleaseNoteModel> {
-        val savedNotes = savedReleaseNotesMapper.mapToModels(saved)
+        val savedNotes = savedReleaseNotesMapper.mapToModels(
+            saved = saved,
+            today = today,
+        )
         val newestSavedVersion = saved.map { content -> content.release.version }.maxWithOrNull(VersionComparator)
         return if (savedNotes.isEmpty() || newestSavedVersion == null) {
             bundledNotes

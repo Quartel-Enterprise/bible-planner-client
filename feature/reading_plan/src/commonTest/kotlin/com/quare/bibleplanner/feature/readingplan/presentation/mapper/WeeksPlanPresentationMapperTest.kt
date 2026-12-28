@@ -6,7 +6,6 @@ import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPres
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,22 +13,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class WeeksPlanPresentationMapperTest {
+    private lateinit var today: LocalDate
     private lateinit var mapper: WeeksPlanPresentationMapper
 
     @BeforeTest
     fun setUp() {
-        mapper = WeeksPlanPresentationMapper(
-            localDateTimeProvider = {
-                LocalDateTime(
-                    year = 2026,
-                    month = 3,
-                    day = 10,
-                    hour = 12,
-                    minute = 0,
-                )
-            },
-            currentTimestampProvider = { 0L },
-        )
+        today = LocalDate.parse("2026-03-10")
+        mapper = WeeksPlanPresentationMapper(getToday = { today })
     }
 
     @Test
@@ -215,6 +205,35 @@ internal class WeeksPlanPresentationMapperTest {
         // Then
         assertEquals(
             expected = listOf(false, true),
+            actual = result.single().dayPlans.map(DayPlanPresentationModel::shouldShowYear),
+        )
+    }
+
+    @Test
+    fun `GIVEN an app open since last year WHEN mapping THEN shows the year of the days outside the new year`() {
+        // Given
+        val weeks = listOf(
+            WeekPlanModel(
+                number = 1,
+                days = listOf("2026-12-31", "2027-01-01").mapIndexed { index, date ->
+                    day(
+                        number = index + 1,
+                        plannedReadDate = LocalDate.parse(date),
+                    )
+                },
+            ),
+        )
+        today = LocalDate.parse("2027-01-01")
+
+        // When
+        val result = mapper.map(
+            weeks = weeks,
+            expandedWeeks = emptySet(),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(true, false),
             actual = result.single().dayPlans.map(DayPlanPresentationModel::shouldShowYear),
         )
     }

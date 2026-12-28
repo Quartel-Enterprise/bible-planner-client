@@ -33,6 +33,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotati
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.ObserveShowDonateOptionUseCase
+import com.quare.bibleplanner.feature.profile.domain.usecase.ProfileThemeUseCases
 import com.quare.bibleplanner.feature.profile.fake.FakeObserveBooleanRemoteConfig
 import com.quare.bibleplanner.feature.profile.generated.ProfileBuildKonfig
 import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
@@ -98,8 +99,25 @@ internal class ProfileUiStateFactoryTest {
         day = 1,
     )
 
+    private val today = MutableStateFlow(LocalDate.parse("2026-01-10"))
+
     private lateinit var factory: ProfileUiStateFactory
     private lateinit var states: List<ProfileUiState>
+
+    @Test
+    fun `GIVEN the profile open WHEN the next day comes THEN its current date follows`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        today.value = LocalDate.parse("2026-01-11")
+        runCurrent()
+
+        // Then
+        assertEquals(LocalDate.parse("2026-01-10"), states.first().currentDate)
+        assertEquals(LocalDate.parse("2026-01-11"), states.last().currentDate)
+    }
 
     @Test
     fun `GIVEN a desktop platform WHEN creating the initial state THEN hides the update row`() = runTest {
@@ -773,10 +791,12 @@ internal class ProfileUiStateFactoryTest {
                     selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
                 ),
             ),
-            getThemeOptionFlow = { flowOf(theme) },
-            getContrastTypeFlow = { flowOf(contrast) },
-            getIsDynamicColorsEnabledFlow = { flowOf(isDynamicColorsEnabled) },
-            isDynamicColorSupported = { isDynamicColorSupported },
+            themeUseCases = ProfileThemeUseCases(
+                getThemeOptionFlow = { flowOf(theme) },
+                getContrastTypeFlow = { flowOf(contrast) },
+                getIsDynamicColorsEnabledFlow = { flowOf(isDynamicColorsEnabled) },
+                isDynamicColorSupported = { isDynamicColorSupported },
+            ),
             sessionStatus = MutableStateFlow(sessionStatus),
             observeUserProfile = { flowOf(profile) },
             bibleVersionDao = FakeBibleVersionDao(
@@ -801,6 +821,8 @@ internal class ProfileUiStateFactoryTest {
             observeVersionAnnotationCounts = { flowOf(versionCounts) },
             adsConsentService = adsConsentService,
             platform = platform,
+            getToday = { today.value },
+            observeToday = { today },
         )
         states = mutableListOf<ProfileUiState>().also { collected ->
             backgroundScope.launch {

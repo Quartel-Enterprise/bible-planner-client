@@ -17,12 +17,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 
 internal class NetworkTimeTimestampProviderTest {
     private val serverTimestamp = 1_445_412_480_000L
     private val tolerance = 1.minutes
 
+    private lateinit var timeSource: TestTimeSource
     private lateinit var provider: NetworkTimeTimestampProvider
     private lateinit var syncJob: Job
     private lateinit var requestedMethods: MutableList<HttpMethod>
@@ -39,6 +42,19 @@ internal class NetworkTimeTimestampProviderTest {
         // Then
         assertTrue(timestamp - serverTimestamp in 0..tolerance.inWholeMilliseconds)
         assertEquals(listOf(HttpMethod.Head), requestedMethods)
+    }
+
+    @Test
+    fun `GIVEN a synced clock WHEN days pass THEN the time moves on by what the time source counted`() = runTest {
+        // Given
+        prepareScenario(dateHeader = "Wed, 21 Oct 2015 07:28:00 GMT")
+        syncJob.children.forEach { it.join() }
+
+        // When
+        timeSource += 4.days
+
+        // Then
+        assertEquals(serverTimestamp + 4.days.inWholeMilliseconds, provider.getCurrentTimestamp())
     }
 
     @Test
@@ -77,6 +93,7 @@ internal class NetworkTimeTimestampProviderTest {
         dateHeader: String?,
         fails: Boolean = false,
     ) {
+        timeSource = TestTimeSource()
         requestedMethods = mutableListOf()
         syncJob = SupervisorJob()
         val engine = MockEngine { request ->
@@ -91,6 +108,7 @@ internal class NetworkTimeTimestampProviderTest {
         provider = NetworkTimeTimestampProvider(
             httpClient = HttpClient(engine),
             deviceClockTimestampProvider = DeviceClockTimestampProvider(),
+            timeSource = timeSource,
             applicationScope = ApplicationScope(CoroutineScope(syncJob)),
         )
     }

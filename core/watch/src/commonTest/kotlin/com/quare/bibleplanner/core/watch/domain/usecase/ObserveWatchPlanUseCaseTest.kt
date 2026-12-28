@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.date.ObserveTodayUseCase
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -242,14 +243,13 @@ internal class ObserveWatchPlanUseCaseTest {
                 planRepository = planRepository,
                 booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { 0L },
-                localDateTimeProvider = { now },
+                observeToday = ObserveTodayUseCase(
+                    getToday = { now.date },
+                    appForegroundStateHolder = appForegroundStateHolder,
+                ),
                 scoringDispatcher = testDispatcher,
             ),
             resolvePlanStatus = ResolvePlanStatusUseCase(),
-            currentTimestampProvider = { 0L },
-            localDateTimeProvider = { now },
-            appForegroundStateHolder = appForegroundStateHolder,
         )
         plans = mutableListOf<WatchPlanModel>().also { collected ->
             backgroundScope.launch { observeWatchPlan().collect(collected::add) }

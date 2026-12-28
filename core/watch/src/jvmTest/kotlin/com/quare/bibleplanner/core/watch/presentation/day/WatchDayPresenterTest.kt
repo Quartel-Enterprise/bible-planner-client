@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.watch.presentation.day
 
-import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
@@ -26,12 +25,13 @@ import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -669,17 +669,13 @@ internal class WatchDayPresenterTest {
             planRepository = planRepository,
             booksRepository = database.booksRepository,
             getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-            currentTimestampProvider = { readTimestamp },
-            localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
+            observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             scoringDispatcher = testDispatcher,
         )
         val observeWatchPlan = ObserveWatchPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
-            currentTimestampProvider = { readTimestamp },
-            localDateTimeProvider = { LocalDateTime.parse("2026-01-01T08:00") },
-            appForegroundStateHolder = AppForegroundStateHolder(),
         )
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         presenter = WatchDayPresenter(

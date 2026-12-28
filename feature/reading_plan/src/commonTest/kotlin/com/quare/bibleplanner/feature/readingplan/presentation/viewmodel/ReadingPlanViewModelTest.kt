@@ -47,7 +47,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -1364,18 +1364,7 @@ internal class ReadingPlanViewModelTest {
             },
             resolvePlanStatus = ResolvePlanStatusUseCase(),
             resolveResumeReadTarget = resolveResumeReadTarget ?: ResolveResumeReadTargetUseCase(booksRepository),
-            weeksPlanPresentationMapper = WeeksPlanPresentationMapper(
-                localDateTimeProvider = {
-                    LocalDateTime(
-                        year = 2026,
-                        month = 1,
-                        day = 1,
-                        hour = 0,
-                        minute = 0,
-                    )
-                },
-                currentTimestampProvider = { 0L },
-            ),
+            weeksPlanPresentationMapper = WeeksPlanPresentationMapper(getToday = { LocalDate.parse("2026-01-01") }),
             deleteProgressMapper = DeleteProgressMapper(),
             updateDayReadStatus = { weekNumber, dayNumber, isRead, readingPlanType ->
                 collectedUpdates += listOf<Any>(weekNumber, dayNumber, isRead, readingPlanType)

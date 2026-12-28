@@ -16,13 +16,12 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -507,17 +506,7 @@ internal class UpdateDayPassageReadStatusUseCaseTest {
                 ),
                 booksRepository = database.booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { readTimestamp },
-                localDateTimeProvider = {
-                    LocalDateTime(
-                        LocalDate(
-                            year = 2026,
-                            month = 1,
-                            day = 1,
-                        ),
-                        LocalTime(8, 0),
-                    )
-                },
+                observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             ),
             currentTimestampProvider = { readTimestamp },
             trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { name, params ->

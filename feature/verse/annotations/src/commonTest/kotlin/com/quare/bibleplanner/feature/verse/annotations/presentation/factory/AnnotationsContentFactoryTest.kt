@@ -7,8 +7,8 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlight
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
 import com.quare.bibleplanner.feature.verse.annotations.domain.model.AnnotationEntry
 import com.quare.bibleplanner.feature.verse.annotations.fixture.daysAgo
-import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleNow
 import com.quare.bibleplanner.feature.verse.annotations.fixture.samplePassage
+import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleToday
 import com.quare.bibleplanner.feature.verse.annotations.fixture.toEntry
 import com.quare.bibleplanner.feature.verse.annotations.fixture.utcLocalDateTimeProvider
 import com.quare.bibleplanner.feature.verse.annotations.fixture.yellow
@@ -30,7 +30,6 @@ import kotlin.test.assertTrue
 internal class AnnotationsContentFactoryTest {
     private val green = HighlightColor.Preset(PresetHighlightColor.GREEN)
     private val factory = AnnotationsContentFactory(
-        currentTimestampProvider = { sampleNow },
         localDateTimeProvider = utcLocalDateTimeProvider,
     )
     private val highlighted = samplePassage(
@@ -81,6 +80,7 @@ internal class AnnotationsContentFactoryTest {
             entries = emptyList(),
             otherVersionCounts = otherVersionCounts,
             filters = AnnotationsContentFactory.noFilters,
+            today = sampleToday,
         )
 
         // Then
@@ -115,6 +115,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -158,6 +159,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -199,6 +201,7 @@ internal class AnnotationsContentFactoryTest {
                 color = yellow,
                 period = AnnotationPeriod.LAST_30_DAYS,
             ),
+            today = sampleToday,
         )
 
         // Then
@@ -239,6 +242,7 @@ internal class AnnotationsContentFactoryTest {
                 type = AnnotationTypeFilter.HIGHLIGHTS,
                 color = custom,
             ),
+            today = sampleToday,
         )
 
         // Then
@@ -266,6 +270,7 @@ internal class AnnotationsContentFactoryTest {
             entries = listOf(phrases, highlighted),
             otherVersionCounts = emptyList(),
             filters = AnnotationsContentFactory.noFilters,
+            today = sampleToday,
         )
 
         // Then
@@ -300,6 +305,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -331,6 +337,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -378,6 +385,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -417,6 +425,7 @@ internal class AnnotationsContentFactoryTest {
             entries = entries + pinkEntries,
             otherVersionCounts = emptyList(),
             filters = AnnotationsContentFactory.noFilters,
+            today = sampleToday,
         )
 
         // Then
@@ -449,6 +458,7 @@ internal class AnnotationsContentFactoryTest {
                     entries = listOf(reference, text, note, lastYear),
                     otherVersionCounts = emptyList(),
                     filters = AnnotationsContentFactory.noFilters.copy(query = query),
+                    today = sampleToday,
                 ).shownPassages()
         }
 
@@ -494,6 +504,7 @@ internal class AnnotationsContentFactoryTest {
             entries = searchableEntries,
             otherVersionCounts = emptyList(),
             filters = filters,
+            today = sampleToday,
         )
 
         // Then
@@ -526,6 +537,7 @@ internal class AnnotationsContentFactoryTest {
                 customRange = null,
                 query = "",
             ),
+            today = sampleToday,
         )
 
         // Then

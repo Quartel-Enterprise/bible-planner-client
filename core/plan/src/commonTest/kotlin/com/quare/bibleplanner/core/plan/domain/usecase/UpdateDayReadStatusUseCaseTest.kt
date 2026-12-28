@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeBookReadStatu
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeChapterReadStatusUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
@@ -28,12 +27,13 @@ import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -349,16 +349,7 @@ internal class UpdateDayReadStatusUseCaseTest {
                 ),
                 booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = timestampProvider,
-                localDateTimeProvider = LocalDateTimeProvider {
-                    LocalDateTime(
-                        year = 2026,
-                        month = 1,
-                        day = 1,
-                        hour = 0,
-                        minute = 0,
-                    )
-                },
+                observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                 scoringDispatcher = StandardTestDispatcher(testScheduler),
             ),
             currentTimestampProvider = timestampProvider,
