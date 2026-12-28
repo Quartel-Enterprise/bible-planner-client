@@ -268,9 +268,9 @@ powershell -ExecutionPolicy Bypass -File scripts/store-screenshots/capture-windo
 - It shares `scripts/windows-capture.ps1` with the README's capture: the seeded build, the data folder of its own and the photograph.
 - The app opens once in dark and once in light. `CreateSampleReadingOrNull.kt` seeds what every screen needs, and the script walks through
   them by the ids of the XAML and, where a list makes the element, by a pattern of its name that holds in every language.
-- The episodes' pictures are files here, while the app only loads `https`: `EpisodeItem` also takes the ones of the folder in
-  `BIBLE_PLANNER_SAMPLE_PICTURES`.
-- An image smaller than the 1366x768 the Store asks for stops the run.
+- The episodes' pictures are files here, while the app only loads `https`: the captures' build is made with `-p:SampleReading=true`,
+  which makes `EpisodeItem` take files too. The package's build never has it.
+- An image outside the 1366x768 to 3840x2160 the Store takes stops the run.
 
 ## Apple Watch captures
 

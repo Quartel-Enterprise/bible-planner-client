@@ -13,6 +13,7 @@
     <ProjectReference Include="../client/BiblePlanner.Client.csproj" />
     <!-- The same files the Kotlin tests of the bridge read, so the two sides can't disagree. -->
     <Content Include="../contract/*" LinkBase="contract" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../scripts/store-screenshots/locales.tsv" LinkBase="store-listing" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../store-listing/**/*.txt" LinkBase="store-listing" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

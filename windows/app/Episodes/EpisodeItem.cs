@@ -9,9 +9,6 @@ public static class EpisodeItem
     // Twice the largest one on screen, for a display with that scale.
     private const int DecodedWidth = 400;
 
-    // The pictures of the listing's captures, on disk: scripts/store-screenshots/capture-windows.ps1.
-    private static readonly string? SamplePictures = Environment.GetEnvironmentVariable("BIBLE_PLANNER_SAMPLE_PICTURES");
-
     /// <summary>Null for no picture, which leaves the icon under it in view, as one that doesn't load does.</summary>
     public static ImageSource? Picture(string? address) => Picture(address, DecodedWidth);
 
@@ -20,14 +17,12 @@ public static class EpisodeItem
             ? new BitmapImage(url) { DecodePixelWidth = decodedWidth }
             : null;
 
-    private static bool IsShown(Uri url) =>
-        url.Scheme == Uri.UriSchemeHttps || (url.IsFile && SamplePictures is { } folder && IsInFolder(url.LocalPath, folder));
-
-    // Windows paths ignore case, and the folder may be named with a separator at its end.
-    private static bool IsInFolder(string path, string folder) => string.Equals(
-        Path.GetDirectoryName(path),
-        Path.TrimEndingDirectorySeparator(folder),
-        StringComparison.OrdinalIgnoreCase);
+#if SAMPLE_READING
+    // The pictures of the listing's captures are files: scripts/store-screenshots/capture-windows.ps1.
+    private static bool IsShown(Uri url) => url.Scheme == Uri.UriSchemeHttps || url.IsFile;
+#else
+    private static bool IsShown(Uri url) => url.Scheme == Uri.UriSchemeHttps;
+#endif
 
     public static string StateGlyph(bool isPlaying, bool isLocked) =>
         isPlaying ? "\uE767" : isLocked ? "\uE72E" : "\uE768";

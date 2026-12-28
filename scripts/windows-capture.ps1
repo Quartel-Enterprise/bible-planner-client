@@ -30,7 +30,7 @@ function Invoke-Gradle([string[]]$Arguments) {
 
 function Build-SampleApp {
     Invoke-Gradle ':windows:bridge:bridgeRuntime', '-Pbibleplanner.storeScreenshots=true'
-    & dotnet build "$root\windows\app\BiblePlanner.App.csproj" -c Release -p:Platform=x64 "-p:OutputPath=$app/" -v q
+    & dotnet build "$root\windows\app\BiblePlanner.App.csproj" -c Release -p:Platform=x64 -p:SampleReading=true "-p:OutputPath=$app/" -v q
     if ($LASTEXITCODE -ne 0) { throw 'The app did not build' }
 }
 

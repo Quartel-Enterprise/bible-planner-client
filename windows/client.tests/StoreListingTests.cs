@@ -7,7 +7,13 @@ public class StoreListingTests
 {
     private const int Screens = 8;
 
-    public static TheoryData<string> Languages => ["en-US", "pt-BR", "es"];
+    /// <summary>The languages the images are captured in.</summary>
+    public static TheoryData<string> Languages =>
+    [
+        .. File.ReadLines(Path.Combine(AppContext.BaseDirectory, "store-listing", "locales.tsv"))
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('\t')[0]),
+    ];
 
     [Theory]
     [MemberData(nameof(Languages))]

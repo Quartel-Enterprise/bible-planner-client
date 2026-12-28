@@ -10,9 +10,11 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\windows-capture.ps1"
 $output = "$root\build\outputs\microsoft-store"
 $pictures = "$PSScriptRoot\episodes"
-# The Store takes nothing smaller, in pixels, whatever the display's scale is.
+# What the Store takes, in pixels, whatever the display's scale is.
 $minimumWidth = 1366
 $minimumHeight = 768
+$maximumWidth = 3840
+$maximumHeight = 2160
 $elementTimeout = 15
 
 # -File hands a list over as one text.
@@ -23,6 +25,11 @@ if ($unknown) { throw "Not in locales.tsv: $unknown" }
 if ($Languages) { $tags = $Languages }
 
 # By the element's id in the XAML or, where a list makes them, by a pattern of its name, which is in the language captured.
+function Find-Button([Windows.Automation.AutomationElement]$Window, [string]$Name) {
+    $isButton = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::Button)
+    $Window.FindAll('Descendants', $isButton) | Where-Object { $_.Current.Name -match $Name } | Select-Object -First 1
+}
+
 function Find-Element([Windows.Automation.AutomationElement]$Window, [string]$Id, [string]$Name) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt $elementTimeout) {
@@ -30,8 +37,7 @@ function Find-Element([Windows.Automation.AutomationElement]$Window, [string]$Id
             $isIt = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $Id
             $found = $Window.FindFirst('Descendants', $isIt)
         } else {
-            $isButton = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::Button)
-            $found = $Window.FindAll('Descendants', $isButton) | Where-Object { $_.Current.Name -match $Name } | Select-Object -First 1
+            $found = Find-Button $Window -Name $Name
         }
         if ($found) { return $found }
         Start-Sleep -Milliseconds 300
@@ -57,15 +63,19 @@ function Save-Screen([Diagnostics.Process]$Process, [string]$Folder, [string]$Fi
         if ($image.Width -lt $minimumWidth -or $image.Height -lt $minimumHeight) {
             throw "$path is $($image.Width)x$($image.Height): the Store takes ${minimumWidth}x$minimumHeight or more"
         }
+        if ($image.Width -gt $maximumWidth -or $image.Height -gt $maximumHeight) {
+            throw "$path is $($image.Width)x$($image.Height): the Store takes ${maximumWidth}x$maximumHeight or less, so lower the display's scale"
+        }
     } finally { $image.Dispose() }
 }
 
 # Genesis 1-3, the first day of the plan, which every other listing's captures show too.
 function Open-SampleDay([Windows.Automation.AutomationElement]$Window) {
     Open-Element $Window -Id 'PlansItem'
+    # Only the plan has it, so the page before is gone.
+    [void](Find-Element $Window -Id 'ChronologicalOption')
     # The names are "Week 1" and "Day 1, Genesis 1-3" in the language captured. The week stays open once it was opened.
-    $isDayShown = $Window.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^\S+ 1, ' }
-    if (-not $isDayShown) { Open-Element $Window -Name '^\S+ 1$' }
+    if (-not (Find-Button $Window -Name '^\S+ 1, ')) { Open-Element $Window -Name '^\S+ 1$' }
     Open-Element $Window -Name '^\S+ 1, '
 }
 
@@ -74,7 +84,7 @@ function Save-Listing([string]$Tag) {
     if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
     [void](New-Item -ItemType Directory -Force $folder)
     $variables = @{ BIBLE_PLANNER_SAMPLE_LANGUAGE = $Tag; BIBLE_PLANNER_SAMPLE_PICTURES = $pictures }
-    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + @{ BIBLE_PLANNER_SAMPLE_READING = 'dark' }) -Capture {
+    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + @{ BIBLE_PLANNER_SAMPLE_READING = 'dark'; BIBLE_PLANNER_SAMPLE_LISTING = 'true' }) -Capture {
         param($process)
         $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
         Save-Screen $process $folder '01_reading_plan'

@@ -18,6 +18,7 @@ import java.io.File
 private const val THEME_VARIABLE = "BIBLE_PLANNER_SAMPLE_READING"
 private const val LANGUAGE_VARIABLE = "BIBLE_PLANNER_SAMPLE_LANGUAGE"
 private const val PICTURES_VARIABLE = "BIBLE_PLANNER_SAMPLE_PICTURES"
+private const val LISTING_VARIABLE = "BIBLE_PLANNER_SAMPLE_LISTING"
 private const val DEFAULT_LANGUAGE_TAG = "en-US"
 private const val DARK_THEME = "dark"
 private const val LIGHT_THEME = "light"
@@ -27,8 +28,8 @@ private const val PREFERENCES_FACTORY_PROPERTY = "java.util.prefs.PreferencesFac
 /*
  * Why: only a build with -Pbibleplanner.storeScreenshots=true compiles this file; every other one gets the twin in
  * storeScreenshotsOff. The variable is the theme, `dark` or `light`. scripts/readme-hero/capture-windows.ps1 sets it alone,
- * for the plan in English; scripts/store-screenshots/capture-windows.ps1 adds the language and the episodes' pictures
- * (scripts/store-screenshots/episodes), for every screen of the Microsoft Store's listing.
+ * for the plan in English; scripts/store-screenshots/capture-windows.ps1 adds the language, the episodes' pictures
+ * (scripts/store-screenshots/episodes) and, when it walks past the plan, what the listing's other screens show.
  */
 internal fun createSampleReadingOrNull(): SampleReading? {
     val theme = System.getenv(THEME_VARIABLE) ?: return null
@@ -42,6 +43,7 @@ internal fun createSampleReadingOrNull(): SampleReading? {
     System.setProperty(PREFERENCES_FACTORY_PROPERTY, InMemoryPreferencesFactory::class.java.name)
     return StoreScreenshotsReadingOnWindows(
         picturesFolder = System.getenv(PICTURES_VARIABLE)?.let(::File),
+        hasListingScreens = System.getenv(LISTING_VARIABLE).toBoolean(),
         languageTag = System.getenv(LANGUAGE_VARIABLE) ?: DEFAULT_LANGUAGE_TAG,
         isDark = theme == DARK_THEME,
     )
@@ -54,6 +56,7 @@ private fun isMarked(variable: String): Boolean {
 
 private class StoreScreenshotsReadingOnWindows(
     private val picturesFolder: File?,
+    private val hasListingScreens: Boolean,
     languageTag: String,
     isDark: Boolean,
 ) : SampleReading {
@@ -86,7 +89,7 @@ private class StoreScreenshotsReadingOnWindows(
             reader = StoreScreenshotsReader.WEEKS_IN,
         )
         seed.seedReading(run)
-        if (picturesFolder != null) {
+        if (hasListingScreens) {
             listingScreens.forEach { screen -> seed.seedScreen(run.copy(screen = screen)) }
         }
     }
