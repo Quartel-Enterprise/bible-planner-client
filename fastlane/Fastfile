@@ -1252,9 +1252,10 @@ def ships_watch?(store)
   return PLAY_HAS_WEAR_OS if store == :android
 
   compose = File.join(File.expand_path(".."), "scripts/store-screenshots/listing-art/compose.mjs")
-  program = "const { SHIPS_APPLE_WATCH: ships } = await import(process.argv[1]); " \
+  program = "const { SHIPS_APPLE_WATCH: ships } = await import(process.argv[2]); " \
     "if (typeof ships !== 'boolean') process.exit(1); console.log(ships)"
-  answer = IO.popen(["node", "--input-type=module", "-e", program, compose], &:read)
+  # Why: "ships" takes the place of the script's name, since compose.mjs draws the art when it finds its own there.
+  answer = IO.popen(["node", "--input-type=module", "-e", program, "ships", compose], &:read)
   UI.user_error!("Could not read SHIPS_APPLE_WATCH from compose.mjs") unless $?.success?
   answer.strip == "true"
 end

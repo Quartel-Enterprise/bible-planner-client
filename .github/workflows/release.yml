@@ -505,6 +505,7 @@ jobs:
             exit 1
           fi
           echo "$WATCH_GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/watchApp/GoogleService-Info.plist
+          plutil -lint iosApp/watchApp/GoogleService-Info.plist
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
 
