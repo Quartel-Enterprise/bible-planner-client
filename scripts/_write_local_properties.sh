@@ -14,7 +14,7 @@ write_local_properties() {
   pattern="^[[:space:]]*($(IFS='|'; echo "${KEPT_KEYS[*]}"))[[:space:]]*[=:]"
   grep -E "$pattern" > "$properties_file" || true
   if [ ! -s "$properties_file" ]; then
-    echo "::error::No key of $PUBLISHED found in the properties: it would build without its keys." >&2
+    echo "::error::None of the keys is in the properties: $PUBLISHED would build without them." >&2
     return 1
   fi
   # An odd number of backslashes at the end joins the next line to this one, which would hide that line's key.
