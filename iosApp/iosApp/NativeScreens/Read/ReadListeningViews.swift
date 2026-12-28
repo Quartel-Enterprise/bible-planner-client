@@ -171,7 +171,7 @@ struct ReadListeningVerseRow: View {
     let phraseEdges: ReadPhraseEdges
     let placements: VerseTextPlacements
     let strings: ReadText
-    let onHeadingTap: () -> Void
+    let onHeadingTap: (CGPoint) -> Void
     var onHeadingHeightChange: ((CGFloat) -> Void)?
 
     @State private var placement = VerseTextPlacement()
@@ -246,7 +246,6 @@ struct ReadBottomStack: View {
                 .allowsHitTesting(!isBarAway)
                 .accessibilityHidden(isBarAway)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.bottomBarHeight = $0 }
-                .onDisappear { scroll.bottomBarHeight = 0 }
             }
         }
         .background {
@@ -273,6 +272,12 @@ struct ReadBottomStack: View {
         // Nothing at the bottom reserves nothing, so the shared snackbars don't float over an empty band.
         .onChange(of: shownHeight(hasMiniPlayer: miniPlayer != nil, isBarAway: isBarAway), initial: true) { _, height in
             model.reportBottomBarHeight(height)
+        }
+        // Not as the bar disappears, which it also does under another page, to come back with a height it already told.
+        .onChange(of: showsBottomBar) { _, isShown in
+            if !isShown {
+                scroll.bottomBarHeight = 0
+            }
         }
         .onChange(of: miniPlayer == nil) { _, isStopped in
             // A new listening session starts by following the verse being read again.

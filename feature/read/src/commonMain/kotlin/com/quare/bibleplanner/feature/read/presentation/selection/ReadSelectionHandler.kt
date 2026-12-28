@@ -89,7 +89,7 @@ internal class ReadSelectionHandler(
                 chapters = chapters,
             )
 
-            ReadPhraseUiEvent.OnOutsideTextClick -> clearPhrase()
+            ReadPhraseUiEvent.OnOutsideTextClick -> clearPhrase(chapters)
 
             is ReadPhraseUiEvent.OnVerseTextHold -> {
                 // Why: the finger may drag on from the word it held, which is still the same phrase.
@@ -171,10 +171,12 @@ internal class ReadSelectionHandler(
     }
 
     // Why: whole verses stay, since they are picked one by one and a tap that misses the next would lose them all.
-    private fun clearPhrase() {
-        if (selection.value?.isPhrase != true) return
+    private fun clearPhrase(chapters: List<ReadChapterUiModel>) {
+        val current = selection.value?.takeIf(VerseSelection::isPhrase) ?: return
+        // Why: the selection is shared, and a reader opened over another one's panel shows none of its phrase.
+        if (chapters.none { shown -> shown.chapter == current.chapter }) return
         clear()
-        // Why: the selection is shared, and another reader opened over the panel must not be popped in its place.
+        // Why: that reader may still show the same chapter, and it must not be popped in the panel's place.
         navigator.close(VerseSelectionNavRoute)
         trackEvent(
             name = AnalyticsEventNames.VERSE_SELECTION_CLEARED,

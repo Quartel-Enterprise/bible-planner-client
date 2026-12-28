@@ -145,7 +145,7 @@ private struct VerseTextTapGesture: UIGestureRecognizerRepresentable {
     final class Coordinator: VerseTextTouchCoordinator {
         func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
             // Why: a tap away from a selected heading only ends that selection, as it does all over the system.
-            !TextSelectionEnd.shared.isTouchEnding && beginsOnWords(handleReach: PhraseHandleReach.dot)
+            TextSelectionEnd.shared.takesTap && beginsOnWords(handleReach: PhraseHandleReach.dot)
         }
     }
 

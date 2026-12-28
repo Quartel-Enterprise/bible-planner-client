@@ -172,12 +172,19 @@ private struct ReadPhraseNoticeCard: View {
 
 /// The room around the verses' words, where a tap ends a phrase's selection.
 struct OutsideTextTapArea: View {
-    let onTap: () -> Void
+    let onTap: (CGPoint) -> Void
 
     var body: some View {
         Color.clear
             .contentShape(Rectangle())
-            .onTapGesture(perform: onTap)
+            .onOutsideTextTap(perform: onTap)
             .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A tap on something that stands around the verses' words, told with its place in `VerseTextPlacements.space`.
+    func onOutsideTextTap(perform action: @escaping (CGPoint) -> Void) -> some View {
+        gesture(SpatialTapGesture(coordinateSpace: VerseTextPlacements.space).onEnded { action($0.location) })
     }
 }

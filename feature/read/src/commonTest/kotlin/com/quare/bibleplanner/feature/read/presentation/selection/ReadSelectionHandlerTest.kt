@@ -382,6 +382,33 @@ internal class ReadSelectionHandlerTest {
     }
 
     @Test
+    fun `GIVEN a phrase of a chapter not shown WHEN tapping outside the text THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+        reader.hold(
+            verseNumber = 1,
+            word = "beginning",
+        )
+
+        // When
+        reader.handler.onEvent(
+            event = ReadPhraseUiEvent.OnOutsideTextClick,
+            chapters = emptyList(),
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = "beginning",
+            actual = reader.selection?.phraseQuote,
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = reader.commands,
+        )
+    }
+
+    @Test
     fun `GIVEN nothing selected WHEN tapping a highlighted word THEN selects the highlighted range again`() = runTest {
         // Given
         prepareScenario()

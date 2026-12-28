@@ -290,7 +290,15 @@ private struct ReadContent: View {
                     }
                 }
                 .scrollTargetLayout()
-                .background { OutsideTextTapArea(onTap: sendOutsideTextClick) }
+                .background {
+                    OutsideTextTapArea { point in
+                        #if os(macOS)
+                        // Not from a heading's own tap, whose double click selects a word of it.
+                        NSApp.endTextSelection()
+                        #endif
+                        sendOutsideTextClick(at: point)
+                    }
+                }
                 #if os(iOS)
                 .coordinateSpace(.named(ReadNoteMarginLayer.space))
                 .overlay(alignment: .topLeading) {
@@ -518,7 +526,7 @@ private struct ReadContent: View {
                 listeningStrings: listeningStrings
             )
             .contentShape(Rectangle())
-            .onTapGesture(perform: sendOutsideTextClick)
+            .onOutsideTextTap(perform: sendOutsideTextClick)
             .onAppear {
                 // Vertical reading loads the chapter before once the text's start shows; paged reading ignores it.
                 if chapter === chapters.first, state.settings.isVerticalReadingEnabled {
@@ -574,12 +582,18 @@ private struct ReadContent: View {
         }
     }
 
-    private func sendOutsideTextClick() {
+    private func sendOutsideTextClick(at point: CGPoint) {
         // The hand that rests on the screen while the Pencil highlights or writes ends no selection.
         guard !placements.pencilStroke.isHandResting else { return }
         #if os(iOS)
-        // A tap away from a selected heading only ends that selection, as one on the words does.
-        guard !TextSelectionEnd.shared.isTouchEnding else { return }
+        guard TextSelectionEnd.shared.takesTap else { return }
+        // A handle at a line's end hangs out of the words, and a finger that lifts before dragging it only let it go.
+        let gestures = PhraseGestureContext(
+            placements: placements,
+            selection: state.phraseSelection,
+            onEvent: model.send
+        )
+        guard gestures.handle(at: point, reach: PhraseHandleReach.dot) == nil else { return }
         #endif
         model.send(ReadPhraseUiEventOnOutsideTextClick.shared)
     }
@@ -861,15 +875,11 @@ private struct ReadContent: View {
             studyProgress
         } else {
             Button(action: sendChapterStudyClick) {
-                // Not a Label: a bar shows only a label's icon, and the study is named, while there is room.
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                    if showsStudyName {
-                        Text(strings.text("chapter_study"))
-                            .font(.subheadline.weight(.semibold))
-                            .fixedSize()
-                    }
-                }
+                BarButtonLabel(
+                    name: showsStudyName ? strings.text("chapter_study") : nil,
+                    systemImage: "sparkles",
+                    font: .subheadline.weight(.semibold)
+                )
             }
             .accessibilityLabel(strings.text("chapter_study"))
             // Above the neutral bar buttons, below the read button, the reader's one filled control.

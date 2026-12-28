@@ -9,11 +9,19 @@ final class TextSelectionEnd {
     /// The view that holds the selection the last touch began away from.
     private weak var selectedText: UIView?
 
-    /// Whether the touch on the screen began away from a selected text. A tap then only ends the selection, and
-    /// selects no verse.
+    /// Whether the touch on the screen began away from a selected text, whose selection a tap then ends.
     private(set) var isTouchEnding = false
+    private var isTouchStoppingScroll = false
+
+    /// Whether a tap on the text does anything else. One that ends a selection, or that stops the text while it still
+    /// scrolls, is only that. The buttons in the text and over it answer to every tap.
+    var takesTap: Bool {
+        !isTouchEnding && !isTouchStoppingScroll
+    }
 
     fileprivate func touchBegan(_ touch: UITouch, in reader: UIView) {
+        let scrolls = touch.view?.enclosingScrollViews ?? []
+        isTouchStoppingScroll = scrolls.contains { $0.isDecelerating || $0.isDragging }
         let text = Self.selectedText(in: reader)
         selectedText = text
         isTouchEnding = text.map { !$0.bounds.contains(touch.location(in: $0)) } ?? false

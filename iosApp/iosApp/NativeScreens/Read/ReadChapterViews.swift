@@ -265,14 +265,7 @@ struct ReadStatusButton: View {
     @ViewBuilder
     private var label: some View {
         if case let .bar(showsName) = placement {
-            // Not a Label: a bar shows only a label's icon.
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                if showsName {
-                    Text(name)
-                        .fixedSize()
-                }
-            }
+            BarButtonLabel(name: showsName ? name : nil, systemImage: symbol)
             #if os(macOS)
             // A Mac's toolbar draws the filled capsule right around its label.
             .padding(.horizontal, 4)
@@ -293,6 +286,25 @@ struct ReadStatusButton: View {
 
     private var isInBar: Bool {
         if case .bar = placement { true } else { false }
+    }
+}
+
+/// A bar button's symbol with its name beside it while there is room. Not a `Label`, of which a bar shows only the icon.
+struct BarButtonLabel: View {
+    /// Nil without room for it.
+    let name: String?
+    let systemImage: String
+    var font: Font?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage)
+            if let name {
+                Text(name)
+                    .font(font)
+                    .fixedSize()
+            }
+        }
     }
 }
 
