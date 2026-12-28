@@ -144,7 +144,8 @@ private class VerseTextTouchCoordinator: PhraseGestureCoordinator {
 private struct VerseTextTapGesture: UIGestureRecognizerRepresentable {
     final class Coordinator: VerseTextTouchCoordinator {
         func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
-            beginsOnWords(handleReach: PhraseHandleReach.dot)
+            // Why: a tap away from a selected heading only ends that selection, as it does all over the system.
+            !TextSelectionEnd.shared.isTouchEnding && beginsOnWords(handleReach: PhraseHandleReach.dot)
         }
     }
 
@@ -211,6 +212,7 @@ private struct VerseTextHoldGesture: UIGestureRecognizerRepresentable {
             coordinator.held = (words.chapter, words.position, point)
             coordinator.isMoving = false
             PhraseDrag.shared.isActive = true
+            TextSelectionEnd.shared.endSelection()
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             self.context.onEvent(ReadPhraseUiEventOnVerseTextHold(chapter: words.chapter, position: words.position))
         case .changed:

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.read.presentation.selection
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.feature.read.fixture.ReadSelectionReader
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -319,6 +320,59 @@ internal class ReadSelectionHandlerTest {
         assertEquals(
             expected = listOf(3),
             actual = reader.selection?.verseNumbers,
+        )
+        assertEquals(
+            expected = eventsBefore,
+            actual = reader.trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN an open phrase WHEN tapping outside the text THEN ends the selection and closes its panel`() = runTest {
+        // Given
+        prepareScenario()
+        reader.hold(
+            verseNumber = 1,
+            word = "beginning",
+        )
+        val eventsBefore = reader.trackedEvents.toList()
+
+        // When
+        reader.onEvent(ReadPhraseUiEvent.OnOutsideTextClick)
+        runCurrent()
+
+        // Then
+        assertNull(reader.selection)
+        assertEquals(
+            expected = listOf<NavigationCommand>(NavigationCommand.NavigateBack),
+            actual = reader.commands,
+        )
+        assertEquals(
+            expected = eventsBefore + ("verse_selection_cleared" to emptyMap()),
+            actual = reader.trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN whole verses selected WHEN tapping outside the text THEN keeps them`() = runTest {
+        // Given
+        prepareScenario()
+        reader.toggleVerse(1)
+        reader.toggleVerse(3)
+        val eventsBefore = reader.trackedEvents.toList()
+
+        // When
+        reader.onEvent(ReadPhraseUiEvent.OnOutsideTextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(1, 3),
+            actual = reader.selection?.verseNumbers,
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = reader.commands,
         )
         assertEquals(
             expected = eventsBefore,

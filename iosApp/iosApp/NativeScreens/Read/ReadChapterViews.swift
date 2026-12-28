@@ -232,8 +232,9 @@ struct ReadStatusButton: View {
     enum Placement {
         /// Floating over the text beside the chapter controls: a glass capsule.
         case floating
-        /// In a navigation bar, which draws its own glass under each item and shows the symbol alone.
-        case bar
+        /// In a navigation bar or the Mac's toolbar, which draw their own glass under each item: named while the bar has
+        /// room, by its symbol alone otherwise.
+        case bar(showsName: Bool)
         /// In the text, at a chapter's end in vertical reading: bordered, since content never sits on glass.
         case inline
     }
@@ -245,22 +246,66 @@ struct ReadStatusButton: View {
 
     var body: some View {
         Button(action: onToggle) {
-            Label(
-                strings.text(isRead ? "status_read" : "mark_as_read"),
-                systemImage: isRead ? "checkmark.circle.fill" : "circle"
-            )
-            .contentTransition(.symbolEffect(.replace))
-            .fontWeight(.semibold)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .readStateTint(isRead)
+            label
+                .contentTransition(.symbolEffect(.replace))
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .readStateTint(isRead)
         }
         // Filled while it is the next step; a read chapter's button steps back.
         .readStatusButtonStyle(isRead: isRead, placement: placement)
-        .controlSize(placement == .bar ? .regular : .large)
+        .controlSize(isInBar ? .regular : .large)
         .buttonBorderShape(.capsule)
+        .accessibilityLabel(name)
         .accessibilityHint(isRead ? strings.text("mark_as_unread_hint") : "")
+        .modifier(ReadStatusHelp(name: isInBar ? name : nil))
         .sensoryFeedback(.success, trigger: isRead) { wasRead, isReadNow in !wasRead && isReadNow }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        if case let .bar(showsName) = placement {
+            // Not a Label: a bar shows only a label's icon.
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                if showsName {
+                    Text(name)
+                        .fixedSize()
+                }
+            }
+            #if os(macOS)
+            // A Mac's toolbar draws the filled capsule right around its label.
+            .padding(.horizontal, 4)
+            #endif
+        } else {
+            Label(name, systemImage: symbol)
+                .minimumScaleFactor(0.75)
+        }
+    }
+
+    private var name: String {
+        strings.text(isRead ? "status_read" : "mark_as_read")
+    }
+
+    private var symbol: String {
+        isRead ? "checkmark.circle.fill" : "circle"
+    }
+
+    private var isInBar: Bool {
+        if case .bar = placement { true } else { false }
+    }
+}
+
+/// The tooltip of the button in a bar; one in the text or over it already shows its name.
+private struct ReadStatusHelp: ViewModifier {
+    let name: String?
+
+    func body(content: Content) -> some View {
+        if let name {
+            content.help(name)
+        } else {
+            content
+        }
     }
 }
 

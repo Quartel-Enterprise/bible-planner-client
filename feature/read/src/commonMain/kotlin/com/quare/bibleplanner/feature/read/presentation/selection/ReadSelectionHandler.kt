@@ -88,6 +88,8 @@ internal class ReadSelectionHandler(
                 chapters = chapters,
             )
 
+            ReadPhraseUiEvent.OnOutsideTextClick -> clearPhrase()
+
             is ReadPhraseUiEvent.OnVerseTextHold -> {
                 // Why: the finger may drag on from the word it held, which is still the same phrase.
                 dragStart = event.position
@@ -165,6 +167,17 @@ internal class ReadSelectionHandler(
                 method = METHOD_HIGHLIGHT,
             )
         }
+    }
+
+    // Why: whole verses stay, since they are picked one by one and a tap that misses the next would lose them all.
+    private fun clearPhrase() {
+        if (selection.value?.isPhrase != true) return
+        clear()
+        navigator.navigateBack()
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_SELECTION_CLEARED,
+            params = emptyMap(),
+        )
     }
 
     private fun startPhrase(

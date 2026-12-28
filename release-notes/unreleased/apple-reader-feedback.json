@@ -1,0 +1,61 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "At the end of a chapter on iPhone, the bottom bar comes back by itself so you can mark it as read.",
+        "pt": "No fim do capítulo no iPhone, a barra de baixo volta sozinha para você marcar como lido.",
+        "es": "Al final del capítulo en el iPhone, la barra inferior vuelve sola para que lo marques como leído."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "On Mac and iPad, the button that marks a chapter as read now says what it does.",
+        "pt": "No Mac e no iPad, o botão que marca o capítulo como lido agora diz o que faz.",
+        "es": "En Mac y iPad, el botón que marca el capítulo como leído ahora dice lo que hace."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Scrolling a chapter on iPhone no longer catches as the bars hide.",
+        "pt": "Rolar o capítulo no iPhone não engasga mais quando as barras se escondem.",
+        "es": "Desplazarse por el capítulo en el iPhone ya no se traba cuando se ocultan las barras."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Tapping outside a section title you selected in the reader now clears the selection.",
+        "pt": "Tocar fora de um título de seção selecionado no leitor agora desfaz a seleção.",
+        "es": "Tocar fuera de un título de sección seleccionado en el lector ahora quita la selección."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "Tapping outside the text now ends the selection of a phrase.",
+        "pt": "Tocar fora do texto agora desfaz a seleção de um trecho.",
+        "es": "Tocar fuera del texto ahora quita la selección de un fragmento."
+      }
+    }
+  ]
+}

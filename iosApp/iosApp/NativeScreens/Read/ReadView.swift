@@ -144,6 +144,7 @@ private struct ReadContent: View {
                 .padding(.bottom, 12)
                 .padding(.trailing, marginPageInset)
                 .animation(.snappy, value: model.dayCompletionBanner.map { ObjectIdentifier($0) })
+                .modifier(ReaderBarsDrop(scroll: scroll))
             }
             .overlay(alignment: .bottomTrailing) {
                 if isPaneRulerShown {
@@ -168,7 +169,8 @@ private struct ReadContent: View {
                 ReadBottomStack(
                     model: model,
                     header: state.header,
-                    showsBottomBar: showsBottomBar && !areBarsHidden,
+                    showsBottomBar: showsBottomBar,
+                    scroll: scroll,
                     strings: strings,
                     listeningStrings: listeningStrings,
                     onPlayerStopped: { follow.isFollowing = true }
@@ -193,16 +195,7 @@ private struct ReadContent: View {
                 }
             }
             .overlay(alignment: .top) {
-                // With the navigation bar away the status bar keeps a backing, so the time doesn't sit on the text.
-                if areBarsHidden {
-                    Color.clear
-                        .frame(height: 0)
-                        .background(.bar)
-                }
-            }
-            .animation(.snappy, value: areBarsHidden)
-            .onChange(of: areBarsHidden) { _, isHidden in
-                model.setBarsHidden(isHidden)
+                ReaderBarsFollower(model: model, scroll: scroll)
             }
             .onChange(of: hidesBarsOnScroll) { _, hides in
                 if !hides {
@@ -210,6 +203,9 @@ private struct ReadContent: View {
                 }
             }
             .readsReaderFold($fold)
+            #if os(iOS)
+            .endsTextSelectionOnTap()
+            #endif
             .onChange(of: visibleChapter, initial: true) { _, chapter in
                 model.reportVisibleChapter(chapter)
             }
@@ -294,6 +290,7 @@ private struct ReadContent: View {
                     }
                 }
                 .scrollTargetLayout()
+                .background { OutsideTextTapArea(onTap: sendOutsideTextClick) }
                 #if os(iOS)
                 .coordinateSpace(.named(ReadNoteMarginLayer.space))
                 .overlay(alignment: .topLeading) {
@@ -351,8 +348,11 @@ private struct ReadContent: View {
                 ReaderBarsOnScroll.Metrics(
                     offset: geometry.contentOffset.y,
                     topInset: geometry.contentInsets.top,
-                    maxOffset: geometry.contentSize.height + geometry.contentInsets.bottom
-                        - geometry.containerSize.height
+                    // The container's size leaves the insets out.
+                    maxOffset: geometry.contentSize.height - geometry.containerSize.height
+                        - geometry.contentInsets.top,
+                    // Vertical reading has no bar to bring back: each chapter ends with its own button.
+                    endsInBar: showsBottomBar
                 )
             } action: { old, new in
                 guard hidesBarsOnScroll else { return }
@@ -517,6 +517,8 @@ private struct ReadContent: View {
                 strings: strings,
                 listeningStrings: listeningStrings
             )
+            .contentShape(Rectangle())
+            .onTapGesture(perform: sendOutsideTextClick)
             .onAppear {
                 // Vertical reading loads the chapter before once the text's start shows; paged reading ignores it.
                 if chapter === chapters.first, state.settings.isVerticalReadingEnabled {
@@ -535,6 +537,7 @@ private struct ReadContent: View {
                 phraseEdges: ReadPhraseEdges(state.phraseSelection, chapter: chapter, verseNumber: verse.number),
                 placements: placements,
                 strings: strings,
+                onHeadingTap: sendOutsideTextClick,
                 onHeadingHeightChange: headingHeightReporter(of: row.id)
             )
         case let .study(chapter):
@@ -569,6 +572,12 @@ private struct ReadContent: View {
                 }
             }
         }
+    }
+
+    private func sendOutsideTextClick() {
+        // The hand that rests on the screen while the Pencil highlights or writes ends no selection.
+        guard !placements.pencilStroke.isHandResting else { return }
+        model.send(ReadPhraseUiEventOnOutsideTextClick.shared)
     }
 
     /// The badge of the study card of `chapter`. The reader knows it for the chapter in view and its neighbours, so
@@ -664,7 +673,11 @@ private struct ReadContent: View {
         // filled control, stands beside the group of icons, never inside it.
         if isReadButtonInBar {
             ToolbarItem(placement: .trailingBar) {
-                ReadStatusButton(isRead: state.header.isChapterRead, placement: .bar, strings: strings) {
+                ReadStatusButton(
+                    isRead: state.header.isChapterRead,
+                    placement: .bar(showsName: showsReadStatusName),
+                    strings: strings
+                ) {
                     model.send(
                         ReadUiEventToggleReadStatus(
                             bookId: state.header.bookId,
@@ -872,6 +885,19 @@ private struct ReadContent: View {
         #endif
     }
 
+    /// The read button is named while the bar has room for it beside the chapter's title, by the longest translation. A
+    /// Mac's always has: a window too narrow for it isn't laid out wide, so the button is in the bottom bar.
+    private var showsReadStatusName: Bool {
+        #if os(iOS)
+        guard !dynamicTypeSize.isAccessibilitySize else { return false }
+        // Beside the study's pane, whose button leaves the bar, the reader's own bar needs less.
+        let minWidth: CGFloat = state.isChapterStudyBeside ? 660 : 740
+        return readerWidth >= minWidth * max(typeScale / 100, 1)
+        #else
+        return true
+        #endif
+    }
+
     /// An iPhone reading upright gives the loaded text the whole screen while it scrolls down. Laid out wide the bar
     /// carries the read and listen buttons, the Mac's window keeps its toolbar, the ruler's band is placed under the
     /// bar, and a chapter loading or failed has nothing to scroll the bars back with.
@@ -881,10 +907,6 @@ private struct ReadContent: View {
         #else
         false
         #endif
-    }
-
-    private var areBarsHidden: Bool {
-        hidesBarsOnScroll && scroll.areBarsHidden
     }
 
     /// Paged reading's bar at the bottom. Vertical reading has no single chapter to act on, and each chapter ends

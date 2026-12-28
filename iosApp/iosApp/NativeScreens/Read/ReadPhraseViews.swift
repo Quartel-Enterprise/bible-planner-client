@@ -169,3 +169,15 @@ private struct ReadPhraseNoticeCard: View {
         .glassCard(cornerRadius: 26)
     }
 }
+
+/// The room around the verses' words, where a tap ends a phrase's selection.
+struct OutsideTextTapArea: View {
+    let onTap: () -> Void
+
+    var body: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
+            .accessibilityHidden(true)
+    }
+}
