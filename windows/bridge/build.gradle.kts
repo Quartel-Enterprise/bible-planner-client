@@ -53,6 +53,7 @@ dependencies {
     implementation(projects.core.provider.appCheck)
     implementation(projects.core.provider.billing)
     implementation(projects.core.provider.dataStore)
+    implementation(projects.core.provider.measurementProtocol)
     implementation(projects.core.provider.supabase)
     implementation(projects.core.utils)
     implementation(projects.core.user)

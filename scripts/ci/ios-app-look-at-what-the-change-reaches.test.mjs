@@ -103,6 +103,7 @@ for (const path of [
   "iosApp/iosApp/NativeScreens/UserClock.swift",
   "iosApp/iosApp/Fonts/lora.ttf",
   "iosApp/iosApp/Services/AppCheck/AppCheckConfiguration.swift",
+  "iosApp/iosApp/Services/Crashlytics/IosCrashReporter.swift",
 ]) {
   test(`${path} reaches every Swift app and no Kotlin`, () => {
     assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
@@ -125,6 +126,7 @@ for (const path of [
   "core/watch/src/commonMain/kotlin/WatchTodayPresenter.kt",
   "core/presentation/src/commonMain/kotlin/FlowWatcher.kt",
   "core/provider/app_check/src/commonMain/kotlin/AppCheckTokenProvider.kt",
+  "core/provider/crashlytics/src/commonMain/kotlin/CrashReporter.kt",
 ]) {
   test(`${path}, which the watch app's Swift uses, reaches everything`, () => {
     assert.deepEqual(reach([path]), EVERYTHING);

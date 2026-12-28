@@ -6,21 +6,27 @@
 # release pipeline already uploads dSYMs automatically (fastlane ios build), so
 # you should rarely need this.
 #
-# Usage: scripts/upload_dsyms.sh [-n|--dry-run] <path-to-dSYMs>
+# Usage: scripts/upload_dsyms.sh [-n|--dry-run] [--watch] <path-to-dSYMs>
 #   <path-to-dSYMs>  a .dSYM bundle, a folder of them, or a .zip
 #                    (e.g. the archive downloaded from App Store Connect / Xcode
 #                    Organizer → Download Debug Symbols)
 #   -n, --dry-run    validate the binary, plist and dSYMs without uploading
 #                    (passes upload-symbols' --validate flag)
+#   --watch          the Apple Watch app's dSYMs, which go to its own Firebase app
 #
 # The Crashlytics upload-symbols binary is resolved from SPM checkouts: first
 # the pinned CI path (build/derived_data), then the default Xcode DerivedData.
 set -euo pipefail
 
 dry_run=""
-case "${1:-}" in
-  -n|--dry-run) dry_run="-val"; shift ;;
-esac
+gsp_path="iosApp/iosApp/GoogleService-Info.plist"
+while :; do
+  case "${1:-}" in
+    -n|--dry-run) dry_run="-val"; shift ;;
+    --watch) gsp_path="iosApp/watchApp/GoogleService-Info.plist"; shift ;;
+    *) break ;;
+  esac
+done
 
 dsym_path="${1:?path to dSYMs required (a .dSYM, a folder, or a .zip)}"
 
@@ -32,7 +38,6 @@ if [ ! -e "$dsym_path" ]; then
   exit 1
 fi
 
-gsp_path="iosApp/iosApp/GoogleService-Info.plist"
 if [ ! -f "$gsp_path" ]; then
   echo "error: $gsp_path not found — decode it before running this script" >&2
   exit 1

@@ -34,13 +34,8 @@ kotlin {
             implementation(libs.koin.android)
         }
 
-        // Why: the iOS and Mac apps report through Firebase Crashlytics, which their Swift code configures. Not in
-        // appleMain: the watch app doesn't link it.
-        iosMain.dependencies {
-            implementation(libs.crashkios.crashlytics)
-        }
-
-        macosMain.dependencies {
+        // Why: the iPhone, Mac and watch apps report through Firebase Crashlytics, which their Swift code configures.
+        appleMain.dependencies {
             implementation(libs.crashkios.crashlytics)
         }
     }

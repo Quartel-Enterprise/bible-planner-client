@@ -1,34 +1,44 @@
 package com.quare.bibleplanner.watch
 
 import co.touchlab.kermit.Logger
-import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTesterUserProperty
+import com.quare.bibleplanner.core.provider.crashlytics.configure
+import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.watch.domain.startup.InitializeWatchContent
+import com.quare.bibleplanner.watch.di.createWatchReportingModule
 import com.quare.bibleplanner.watch.di.watchModules
 import com.quare.bibleplanner.watch.di.watchPlatformModule
 import com.quare.bibleplanner.watch.phone.PairedIphone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.koin.core.context.startKoin
-import org.koin.core.module.Module
-import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
+import kotlin.experimental.ExperimentalNativeApi
 
-// Why: Koin starts only once per process, so a second call is ignored.
-fun initializeKoinForWatch(appCheckTokenProvider: AppCheckTokenProvider?) {
+/*
+ * Why: Koin starts only once per process, so a second call is ignored. Without its Firebase file the app gives no
+ * services: no function that needs an App Check token answers it, and no event nor error is sent.
+ */
+@OptIn(ExperimentalNativeApi::class)
+fun initializeKoinForWatch(firebaseServices: WatchFirebaseServices?) {
     if (KoinPlatform.getKoinOrNull() != null) return
     // Why: an exception that reaches Swift ends the app with nothing in the log.
     try {
         val koin = startKoin {
-            modules(watchModules + watchPlatformModule + createAppCheckModules(appCheckTokenProvider))
+            modules(
+                watchModules + watchPlatformModule + listOfNotNull(firebaseServices?.let(::createWatchReportingModule)),
+            )
         }.koin
+        // Why: before anything runs, so what fails from here on is reported.
+        koin.get<CrashReporter>().configure(isDebug = Platform.isDebugBinary || firebaseServices == null)
         koin.get<PairedIphone>().start()
-        koin.get<InitializeWatchContent>()(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        koin.get<InitializeWatchContent>()(coroutineScope)
+        val observeTesterUserProperty = koin.get<ObserveTesterUserProperty>()
+        coroutineScope.launch { observeTesterUserProperty() }
     } catch (e: Exception) {
         Logger.e(e) { "Failed to initialize Koin" }
     }
 }
-
-// Why: without its Firebase file the app gives no provider, and appCheckModule's, which has no token, stays.
-private fun createAppCheckModules(appCheckTokenProvider: AppCheckTokenProvider?): List<Module> =
-    listOfNotNull(appCheckTokenProvider?.let { provider -> module { single<AppCheckTokenProvider> { provider } } })

@@ -26,7 +26,7 @@ internal val watchPlatformModule: Module = module {
     single { getDatabaseBuilder() }
     singleOf(::WatchosAudioOutput).bind<WatchAudioOutput>()
     singleOf(::KeepWatchosAwake).bind<KeepWatchAwake>()
-    // Why: the watch app links no Firebase Analytics nor Crashlytics, so its events and reports go nowhere.
+    // Why: createWatchReportingModule replaces them in a build that reports. A screenshots launch never does.
     single<AnalyticsService> { SilentAnalyticsService }
     single<CrashReporter> { SilentCrashReporter }
     singleOf(::PairedIphone)

@@ -480,7 +480,12 @@ What is ready: both targets build in Release for a watch, unsigned, with the iPh
 [the 64-bit slice](architecture/watchos-app.md#the-three-slices) Apple asks for, and
 `iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
 [those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
-reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it.
+reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it: the
+account's, analytics events under a random id of the install, and crash reports
+([Analytics and errors](architecture/watchos-app.md#analytics-and-errors)). `PrivacyInfo.xcprivacy` declares the events, and
+Crashlytics' package its reports. `ios-build` already hands the build the keys of the events (`GA_MEASUREMENT_ID` and
+`GA_MEASUREMENT_API_SECRET`), and `ios build` sends the watch's dSYMs to its own Firebase app once the iPhone app carries it.
+`scripts/upload_dsyms.sh --watch` sends them by hand.
 
 Left to do, in order:
 
@@ -489,7 +494,7 @@ Left to do, in order:
    - the App Group `group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, which both have: the app writes there what the
      widgets draw;
    - their App Store profiles, with `fastlane match appstore`, after adding the two ids to `fastlane/Matchfile`.
-2. In Firebase, for App Check, without which no episode opens:
+2. In Firebase, for App Check, without which no episode opens, and for the events and errors, which wait for the same file:
    - an Apple app with the watch's bundle id, and its plist in `iosApp/watchApp/GoogleService-Info.plist`, as a secret of
      its own for the release, like the iPhone's;
    - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for,
@@ -518,6 +523,10 @@ Left to do, in order:
    pre-release puts it there without review and releases nothing to the public
    ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 
+7. In GA4, before the release: register `platform` as a user-scoped custom dimension, and `method` and `result` as
+   event-scoped ones (**Admin › Data display › Custom definitions**). Without them no report shows them, and GA4 doesn't fill
+   them in for the days before. Today it has only `is_tester` and `origin`.
+
 What to try on a real watch. Screens were seen on the simulator with sample data, and nothing below was:
 
 - Connecting: with the iPhone app open, closed, signed out and not installed, with the iPhone far away or restarted and
@@ -530,6 +539,9 @@ What to try on a real watch. Screens were seen on the simulator with sample data
   one starts, from Now Playing, and the volume on the crown, also after scrolling the player's options.
 - A Pro episode with and without Pro.
 - Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.
+
+After the release, `watch_link_finished` with the `paired_phone` method is what says whether connecting through the iPhone works
+(GA4, `platform = watchos`, among the web's events, since the stream is a web one), and the watch's app in Crashlytics has the errors.
 
 ## Mac App Store
 
