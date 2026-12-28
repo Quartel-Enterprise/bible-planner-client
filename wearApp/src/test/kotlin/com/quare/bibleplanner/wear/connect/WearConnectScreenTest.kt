@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.connect
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -72,6 +73,18 @@ class WearConnectScreenTest : WearScreenTest() {
 
         // Then
         assertEquals(listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnRetryClick), events)
+    }
+
+    @Test
+    fun `GIVEN a code on its way WHEN it is drawn THEN says so instead of naming the phone`() {
+        // Given
+        prepareScenario(WatchConnectUiState.GettingCode)
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("Getting a code…").assertIsDisplayed()
     }
 
     private fun getLineCount(text: String): Int {

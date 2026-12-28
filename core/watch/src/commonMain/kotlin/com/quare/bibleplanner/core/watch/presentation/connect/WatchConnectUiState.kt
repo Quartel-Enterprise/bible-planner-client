@@ -9,6 +9,8 @@ sealed interface WatchConnectUiState {
 
     data object Connecting : WatchConnectUiState
 
+    data object GettingCode : WatchConnectUiState
+
     data class PhoneSignedOut(
         val isOpenedOnPhone: Boolean,
     ) : WatchConnectUiState

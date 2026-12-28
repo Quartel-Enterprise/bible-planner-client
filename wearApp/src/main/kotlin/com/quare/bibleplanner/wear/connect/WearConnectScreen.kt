@@ -52,6 +52,11 @@ internal fun WearConnectScreen(
             message = null,
         )
 
+        WatchConnectUiState.GettingCode -> ProgressScreen(
+            title = stringResource(R.string.wear_getting_code),
+            message = null,
+        )
+
         WatchConnectUiState.DownloadingPlan -> ProgressScreen(
             title = stringResource(R.string.wear_connected_title),
             message = stringResource(R.string.wear_connected_message),
