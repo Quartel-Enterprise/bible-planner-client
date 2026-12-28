@@ -12,7 +12,7 @@ plugins {
 val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 kotlin {
-    addWatchosTargets(project).forEach { watchTarget ->
+    addWatchosTargets().forEach { watchTarget ->
         watchTarget.binaries.framework {
             baseName = "WatchShared"
             isStatic = true

@@ -457,35 +457,32 @@ The watch app (`watchApp` and `watchWidgets` in `iosApp/iosApp.xcodeproj`, see
 [watchos-app.md](architecture/watchos-app.md)) isn't in the App Store yet, and the iPhone app doesn't carry it: nothing in
 `release.yml` or in the `iosApp` target builds it. It reaches people inside the iPhone app's own build, on the same App
 Store listing, with the same version and build number. So the pull request that embeds it puts it in the next iPhone
-release, and **it can only be opened after the first step below**: until then Apple would refuse that release, the iPhone
-app with it.
+release, and **it can only be opened after the first step below**: until then that release would fail to export for lack of
+their profiles, the iPhone app with it.
 
-What is ready: both targets build in Release for a watch, unsigned, with the iPhone app's version and build number, and
+What is ready: both targets build in Release for a watch, unsigned, with the iPhone app's version and build number and
+[the 64-bit slice](architecture/watchos-app.md#the-three-slices) Apple asks for, and
 `iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
 [those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
 reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it.
 
 Left to do, in order:
 
-1. The 64-bit slice. Apple only takes a watch app that has it, and supabase-kt doesn't publish it yet: see
-   [The three slices](architecture/watchos-app.md#the-three-slices). Once it does, bump it, `software.quare:connectivity`
-   to 1.4.0 and `software.quare:loadable` to 1.3.0 (the versions pinned today don't publish the slice either), turn
-   `watchosDeviceArm64` on for every build and add `arm64` to `ARCHS[sdk=watchos*]` of both watch targets.
-2. In the Apple Developer account, by an admin of the team:
+1. In the Apple Developer account, by an admin of the team:
    - the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`;
    - the App Group `group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, which both have: the app writes there what the
      widgets draw;
    - their App Store profiles, with `fastlane match appstore`, after adding the two ids to `fastlane/Matchfile`.
-3. In Firebase, for App Check, without which no episode opens:
+2. In Firebase, for App Check, without which no episode opens:
    - an Apple app with the watch's bundle id, and its plist in `iosApp/watchApp/GoogleService-Info.plist`, as a secret of
      its own for the release, like the iPhone's;
    - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for,
      as the iPhone does;
    - the bundle id allowed on the Firebase API key, if the key is restricted;
    - its app id in `scripts/setup-local-app-check.sh`, so debug builds get a token too.
-4. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
+3. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
    team: without a signature neither finds the other.
-5. In a pull request, embed it: a dependency of `iosApp` on `watchApp` and an **Embed Watch Content** phase, and in the
+4. In a pull request, embed it: a dependency of `iosApp` on `watchApp` and an **Embed Watch Content** phase, and in the
    `ios build` lane the signing settings and the profiles of the two new ids, and in the `ios-build` job of `release.yml` the
    step that writes `iosApp/watchApp/GoogleService-Info.plist` from its secret, next to the iPhone's. The iPhone's builds
    then compile the watch app too, in CI and in the release. In the same pull request:
@@ -494,13 +491,13 @@ Left to do, in order:
    - the watch app, its Smart Stack widget and its complications in `fastlane/metadata/*/description.txt`;
    - `SHIPS_APPLE_WATCH` on in `scripts/store-screenshots/listing-art/compose.mjs`, so the watch's screenshots go with the
      iPhone's.
-6. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
+5. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
    before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
    the watch's are missing. In App Store Connect, give the
    reviewers an account with Pro, saying that the watch is connected with it from the iPhone. Without an account the app
    only shows the connect screen.
-7. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
+6. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
    pre-release puts it there without review and releases nothing to the public
    ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 

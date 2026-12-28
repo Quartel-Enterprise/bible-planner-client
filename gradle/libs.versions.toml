@@ -89,10 +89,12 @@ play-services-ads = "25.6.0"
 play-services-ads-identifier = "18.3.0"
 play-services-time = "16.0.1"
 play-services-wearable = "20.0.1"
-quare-connectivity = "1.3.0"
-quare-loadable = "1.2.0"
+quare-connectivity = "1.4.0"
+quare-loadable = "1.3.0"
 revenuecat = "4.5.0"
 sentry = "8.69.1"
+# The watch compiles against a fork of this version (build.gradle.kts): bump it only after the fork releases the same one,
+# or when the official release publishes watchosDeviceArm64, which ends the fork. See the bump-versions skill.
 supabase = "3.9.0"
 user-messaging-platform = "4.0.0"
 

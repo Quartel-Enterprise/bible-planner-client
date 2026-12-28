@@ -211,8 +211,24 @@ tasks.register("verifyNewFilesCoverage") {
     }
 }
 
+// Why: supabase-kt doesn't publish watchosDeviceArm64, the slice App Store Connect asks for, so the watch compiles against a
+// fork with the same sources plus that target. The other platforms keep the official library. The fork replaces whatever
+// version is asked for, at the catalog's version: a bump the fork hasn't followed fails to resolve for the watch.
+private val supabaseForkVersion = "${libs.versions.supabase.get()}-watchos64"
+private val supabaseForkModules =
+    listOf("supabase-kt", "auth-kt", "functions-kt", "postgrest-kt", "realtime-kt", "storage-kt")
+
 subprojects {
     val modulePath = path
+    configurations.matching { it.name.contains("watchos", ignoreCase = true) }.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            supabaseForkModules.forEach { name ->
+                substitute(module("io.github.jan-tennert.supabase:$name"))
+                    .using(module("software.quare.supabase:$name:$supabaseForkVersion"))
+            }
+        }
+    }
+
     pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
         rootProject.dependencies.add("kover", rootProject.dependencies.project(modulePath))
     }
