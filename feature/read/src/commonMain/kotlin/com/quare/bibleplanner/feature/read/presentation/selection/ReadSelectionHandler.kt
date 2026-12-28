@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.read.presentation.selection
 
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -173,7 +174,8 @@ internal class ReadSelectionHandler(
     private fun clearPhrase() {
         if (selection.value?.isPhrase != true) return
         clear()
-        navigator.navigateBack()
+        // Why: the selection is shared, and another reader opened over the panel must not be popped in its place.
+        navigator.close(VerseSelectionNavRoute)
         trackEvent(
             name = AnalyticsEventNames.VERSE_SELECTION_CLEARED,
             params = emptyMap(),

@@ -243,6 +243,7 @@ struct ReadBottomStack: View {
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .opacity(isBarAway ? 0 : 1)
+                .allowsHitTesting(!isBarAway)
                 .accessibilityHidden(isBarAway)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.bottomBarHeight = $0 }
                 .onDisappear { scroll.bottomBarHeight = 0 }
@@ -259,6 +260,7 @@ struct ReadBottomStack: View {
                 )
                 .ignoresSafeArea(edges: .bottom)
                 .opacity(isBarAway && miniPlayer == nil ? 0 : 1)
+                .allowsHitTesting(!isBarAway || miniPlayer != nil)
             }
         }
         .modifier(ReaderBarsDrop(scroll: scroll))

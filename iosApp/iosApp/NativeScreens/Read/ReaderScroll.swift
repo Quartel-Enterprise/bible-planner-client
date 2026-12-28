@@ -102,7 +102,8 @@ struct ReaderBarsFollower: View {
         GeometryReader { proxy in
             Rectangle()
                 .fill(.bar)
-                .frame(height: model.statusBarHeight)
+                // What is left is the status bar's, which a call or a rotation can change meanwhile.
+                .frame(height: max(proxy.safeAreaInsets.top - model.hiddenBarRoom, 0))
                 .offset(y: -proxy.safeAreaInsets.top)
                 .opacity(scroll.areBarsHidden ? 1 : 0)
                 .animation(.snappy, value: scroll.areBarsHidden)

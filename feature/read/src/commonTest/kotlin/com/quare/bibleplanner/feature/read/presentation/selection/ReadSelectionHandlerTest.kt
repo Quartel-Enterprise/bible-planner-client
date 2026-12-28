@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.read.presentation.selection
 
 import com.quare.bibleplanner.core.model.NavigationCommand
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.feature.read.fixture.ReadSelectionReader
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -344,7 +345,7 @@ internal class ReadSelectionHandlerTest {
         // Then
         assertNull(reader.selection)
         assertEquals(
-            expected = listOf<NavigationCommand>(NavigationCommand.NavigateBack),
+            expected = listOf<NavigationCommand>(NavigationCommand.Close(VerseSelectionNavRoute)),
             actual = reader.commands,
         )
         assertEquals(

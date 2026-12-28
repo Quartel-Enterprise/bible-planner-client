@@ -14,13 +14,23 @@
     {
       "kind": "improved",
       "platforms": [
-        "ios",
+        "ios"
+      ],
+      "text": {
+        "en": "On iPad, the button that marks a chapter as read now says what it does.",
+        "pt": "No iPad, o botão que marca o capítulo como lido agora diz o que faz.",
+        "es": "En el iPad, el botón que marca el capítulo como leído ahora dice lo que hace."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
         "mac"
       ],
       "text": {
-        "en": "On Mac and iPad, the button that marks a chapter as read now says what it does.",
-        "pt": "No Mac e no iPad, o botão que marca o capítulo como lido agora diz o que faz.",
-        "es": "En Mac y iPad, el botón que marca el capítulo como leído ahora dice lo que hace."
+        "en": "The button that marks a chapter as read now says what it does.",
+        "pt": "O botão que marca o capítulo como lido agora diz o que faz.",
+        "es": "El botón que marca el capítulo como leído ahora dice lo que hace."
       }
     },
     {
