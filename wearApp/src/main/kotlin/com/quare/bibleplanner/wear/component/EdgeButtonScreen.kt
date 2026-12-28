@@ -49,7 +49,7 @@ internal fun EdgeButtonScreen(
     ScreenScaffold(
         scrollState = columnState,
         contentPadding = ScreenScaffoldDefaults.contentPadding.plusTop(clockGrowth),
-        edgeButtonSpacing = ScreenScaffoldDefaults.EdgeButtonSpacing - clockGrowth,
+        edgeButtonSpacing = (ScreenScaffoldDefaults.EdgeButtonSpacing - clockGrowth).coerceAtLeast(0.dp),
         edgeButton = {
             EdgeButton(
                 onClick = onButtonClick,
