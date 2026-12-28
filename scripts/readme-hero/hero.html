@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
   The README's opening image (scripts/readme-hero/generate.sh): the same reading plan on the native UIs, each in its
-  device, and the day's reading on the watches. compose.mjs fills the {{…}} slots (the theme and the captures' file
-  URLs), writes the page next to the captures and photographs it. Transparent around the devices, so it sits on
+  device, and the day's reading on the watches. compose.mjs fills the {{…}} slots (the page's size, the theme and the
+  captures' file URLs), writes the page next to the captures and photographs it. Transparent around the devices, so it sits on
   GitHub's page in either theme.
 -->
 <html data-theme="{{theme}}">
@@ -32,7 +32,7 @@
     --window-edge: rgba(255, 255, 255, 0.14);
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1280px; height: 1010px; background: transparent; overflow: hidden; }
+  html, body { width: {{width}}px; height: {{height}}px; background: transparent; overflow: hidden; }
   /* Two rows, so no device covers another: the phones lead, between the watches, over the three desktop apps */
   body {
     display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 36px;

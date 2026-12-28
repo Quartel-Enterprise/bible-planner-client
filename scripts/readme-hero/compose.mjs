@@ -12,7 +12,7 @@ if (!captures || !output) {
   console.error('Usage: compose.mjs <captures folder> <output folder>')
   process.exit(1)
 }
-// hero.html's size in CSS pixels, photographed at twice that: sharp on a Retina display at the README's width.
+// hero.html's size in CSS pixels (its {{width}} and {{height}}), photographed at twice that: sharp on a Retina display at the README's width.
 const WIDTH = 1280
 const HEIGHT = 1010
 const SCALE = 2
@@ -62,6 +62,8 @@ try {
     // Why: the page gets its images written in, not read from its address, so it runs no script at all.
     const missing = await missingDevices(theme)
     const slots = {
+      width: WIDTH,
+      height: HEIGHT,
       theme,
       captures: pathToFileURL(captures).href,
       windows: pathToFileURL(WINDOWS).href,
@@ -78,6 +80,15 @@ try {
       // Why: a left-out device's images have no file to load, and it isn't drawn anyway.
       `document.readyState === 'complete' && [...document.images].every((image) => !image.checkVisibility() || (image.complete && image.naturalWidth > 0))`,
     )
+    // Why: the page clips what runs past its edges, so a layout too large would cut a device off silently.
+    const cut = await chrome.evaluate(
+      `[...document.querySelectorAll('.device')].filter((device) => {
+        if (!device.checkVisibility()) return false
+        const { top, left, bottom, right } = device.getBoundingClientRect()
+        return top < 0 || left < 0 || bottom > innerHeight || right > innerWidth
+      }).map((device) => device.className)`,
+    )
+    if (cut.length > 0) throw new Error(`hero.html runs past ${WIDTH}x${HEIGHT}, cutting: ${cut.join('; ')}`)
     const file = join(output, `readme-hero-${theme}.webp`)
     await chrome.screenshot(file, { format: 'webp', quality: QUALITY })
     console.log(`Wrote ${file}`)
