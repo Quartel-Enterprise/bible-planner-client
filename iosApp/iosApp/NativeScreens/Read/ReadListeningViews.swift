@@ -171,7 +171,7 @@ struct ReadListeningVerseRow: View {
     let phraseEdges: ReadPhraseEdges
     let placements: VerseTextPlacements
     let strings: ReadText
-    let onHeadingTap: (CGPoint) -> Void
+    let onHeadingTap: ((CGPoint) -> Void)?
     var onHeadingHeightChange: ((CGFloat) -> Void)?
 
     @State private var placement = VerseTextPlacement()

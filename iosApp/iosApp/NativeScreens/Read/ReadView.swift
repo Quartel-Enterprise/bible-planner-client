@@ -545,7 +545,7 @@ private struct ReadContent: View {
                 phraseEdges: ReadPhraseEdges(state.phraseSelection, chapter: chapter, verseNumber: verse.number),
                 placements: placements,
                 strings: strings,
-                onHeadingTap: sendOutsideTextClick,
+                onHeadingTap: state.phraseSelection == nil ? nil : sendOutsideTextClick,
                 onHeadingHeightChange: headingHeightReporter(of: row.id)
             )
         case let .study(chapter):

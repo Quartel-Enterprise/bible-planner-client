@@ -184,7 +184,11 @@ struct OutsideTextTapArea: View {
 
 extension View {
     /// A tap on something that stands around the verses' words, told with its place in `VerseTextPlacements.space`.
-    func onOutsideTextTap(perform action: @escaping (CGPoint) -> Void) -> some View {
-        gesture(SpatialTapGesture(coordinateSpace: VerseTextPlacements.space).onEnded { action($0.location) })
+    /// Nil takes no tap.
+    func onOutsideTextTap(perform action: ((CGPoint) -> Void)?) -> some View {
+        gesture(
+            SpatialTapGesture(coordinateSpace: VerseTextPlacements.space).onEnded { action?($0.location) },
+            isEnabled: action != nil
+        )
     }
 }
