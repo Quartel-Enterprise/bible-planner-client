@@ -2,7 +2,7 @@
 
 # Draws the README's opening image, docs/images/readme-hero-{dark,light}.webp: the sample reading plan of the store
 # screenshots (docs/store-listing-screenshots.md) on Android, the iPhone, the Mac, Windows, the web and the two watches,
-# each drawn by its own native UI, side by side, in the dark theme and the light one. Every capture is a real screen of
+# each drawn by its own native UI, none covering another, in the dark theme and the light one. Every capture is a real screen of
 # the app, never a mockup, so running this again after a UI change brings the image up to date.
 #
 #   ./scripts/readme-hero/generate.sh                                   # capture all six, then draw the image

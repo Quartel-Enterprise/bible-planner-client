@@ -450,7 +450,7 @@ Things that bite:
 
 The [README](../README.md) opens on one image, `docs/images/readme-hero-{dark,light}.webp`: the plan of the sample
 reading on Android, the iPhone, the Mac, Windows and the web, and its reading of the day on the Wear OS watch and the Apple Watch, each drawn by its
-own native UI, side by side, in the theme of the reader's GitHub: two linked images, one with `#gh-light-mode-only` and
+own native UI, in two rows where no device covers another (the phones between the watches, over the three desktop apps), in the theme of the reader's GitHub: two linked images, one with `#gh-light-mode-only` and
 one with `#gh-dark-mode-only`, so a click opens the image in the reader's theme, as in Blitz Split. It is versioned,
 since a reader has to see the app without running anything, and committing it again is part of a change that moves the
 plan screen or a watch's Today.
@@ -494,8 +494,9 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   for about half a minute without taking the focus.
 
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
-photographs it at 1280x850, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
-page in either theme. A layout change is a change to `hero.html` alone; `READMEHERO_CAPTURES=none` draws it again. Run
+photographs it at 1280x1010, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
+page in either theme. A layout change is a change to `hero.html` alone, and the page's size to `WIDTH` and `HEIGHT` in
+`compose.mjs`, which fills them in and fails when a device runs past them; `READMEHERO_CAPTURES=none` draws it again. Run
 by hand on a machine that can't make every capture (Linux: Android, the web and Wear OS), `node scripts/readme-hero/compose.mjs
 build/outputs/readme-hero docs/images` leaves out the devices it has no captures for, for a draft; `generate.sh`
 refuses to.
