@@ -12,8 +12,9 @@ import com.quare.bibleplanner.feature.read.fake.book
 import com.quare.bibleplanner.feature.read.fake.passage
 import com.quare.bibleplanner.feature.read.fake.singleWeek
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -179,16 +180,7 @@ internal class GetReadNavigationSuggestionsModelUseCaseTest {
                 planRepository = planRepository,
                 booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { 0L },
-                localDateTimeProvider = {
-                    LocalDateTime(
-                        year = 2026,
-                        month = 1,
-                        day = 1,
-                        hour = 0,
-                        minute = 0,
-                    )
-                },
+                observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             ),
             planRepository = planRepository,
             booksRepository = booksRepository,

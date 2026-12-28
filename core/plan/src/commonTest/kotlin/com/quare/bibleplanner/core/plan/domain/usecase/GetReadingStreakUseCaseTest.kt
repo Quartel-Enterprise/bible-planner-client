@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.core.plan.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -14,10 +12,9 @@ import com.quare.bibleplanner.core.plan.fake.day
 import com.quare.bibleplanner.core.plan.fake.passage
 import com.quare.bibleplanner.core.plan.fake.week
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -268,20 +265,7 @@ internal class GetReadingStreakUseCaseTest {
                 planRepository = planRepository,
                 booksRepository = FakeBooksRepository(books),
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = CurrentTimestampProvider { 0L },
-                localDateTimeProvider = LocalDateTimeProvider {
-                    LocalDateTime(
-                        date = LocalDate(
-                            year = 2026,
-                            month = 1,
-                            day = 10,
-                        ),
-                        time = LocalTime(
-                            hour = 8,
-                            minute = 0,
-                        ),
-                    )
-                },
+                observeToday = { flowOf(LocalDate.parse("2026-01-10")) },
             ),
             planRepository = planRepository,
         )

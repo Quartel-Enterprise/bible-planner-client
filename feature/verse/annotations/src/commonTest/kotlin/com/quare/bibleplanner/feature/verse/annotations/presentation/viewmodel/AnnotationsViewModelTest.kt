@@ -14,14 +14,15 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
 import com.quare.bibleplanner.feature.verse.annotations.domain.model.AnnotationEntry
-import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleNow
 import com.quare.bibleplanner.feature.verse.annotations.fixture.samplePassage
+import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleToday
 import com.quare.bibleplanner.feature.verse.annotations.fixture.toEntry
 import com.quare.bibleplanner.feature.verse.annotations.fixture.utcLocalDateTimeProvider
 import com.quare.bibleplanner.feature.verse.annotations.fixture.yellow
 import com.quare.bibleplanner.feature.verse.annotations.presentation.factory.AnnotationsContentFactory
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationDateRange
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationFilterMenu
+import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationGroupLabel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPeriod
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationTypeFilter
@@ -41,9 +42,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import software.quare.loadable.Loadable
 import software.quare.loadable.valueOrNull
 import kotlin.test.AfterTest
@@ -67,6 +70,7 @@ internal class AnnotationsViewModelTest {
         noteText = "First promise",
     )
     private lateinit var entries: MutableSharedFlow<List<AnnotationEntry>>
+    private lateinit var today: MutableStateFlow<LocalDate>
     private lateinit var viewModel: AnnotationsViewModel
     private lateinit var states: List<AnnotationsUiState>
     private lateinit var commands: List<NavigationCommand>
@@ -109,6 +113,27 @@ internal class AnnotationsViewModelTest {
                 ?.shownCount,
         )
     }
+
+    @Test
+    fun `GIVEN annotations of today WHEN the next day comes THEN groups them under yesterday`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareLoadedScenario()
+
+            // When
+            today.value = sampleToday.plus(DatePeriod(days = 1))
+
+            // Then
+            assertEquals(
+                expected = listOf<AnnotationGroupLabel>(AnnotationGroupLabel.Yesterday),
+                actual = states
+                    .last()
+                    .content
+                    .valueOrNull()
+                    ?.groups
+                    ?.map { group -> group.label },
+            )
+        }
 
     @Test
     fun `GIVEN the search WHEN typing and clearing THEN filters by the query and back`() = runTest(testDispatcher) {
@@ -1028,6 +1053,7 @@ internal class AnnotationsViewModelTest {
         removedPassages = mutableListOf()
         otherVersionCounts = MutableStateFlow(emptyList())
         selectedVersionIds = mutableListOf()
+        today = MutableStateFlow(sampleToday)
         viewModel = AnnotationsViewModel(
             removePassageAnnotations = { passage -> removedPassages += passage },
             isWholeChapterRead = { _, _ -> chapterReadAnswer.await() },
@@ -1038,9 +1064,9 @@ internal class AnnotationsViewModelTest {
             navigator = navigator,
             platform = Platform.Android,
             contentFactory = AnnotationsContentFactory(
-                currentTimestampProvider = { sampleNow },
                 localDateTimeProvider = utcLocalDateTimeProvider,
             ),
+            observeToday = { today },
             observeAnnotationEntries = { entries },
             observeOtherVersionAnnotationCounts = { otherVersionCounts },
             trackEvent = { name, params -> trackedEvents += name to params },

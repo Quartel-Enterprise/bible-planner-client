@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.releasenotes.data.repository
 
+import com.quare.bibleplanner.core.date.DateRepresentation
 import com.quare.bibleplanner.core.date.toDateRepresentation
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.platform.Platform
@@ -15,11 +16,14 @@ import com.quare.bibleplanner.feature.releasenotes.domain.model.ReleaseNoteModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -50,6 +54,8 @@ internal class ReleaseNotesRepositoryImplTest {
             text = "Nota salva",
         ),
     )
+
+    private val today = MutableStateFlow(LocalDate.parse("2026-01-10"))
 
     private lateinit var repository: ReleaseNotesRepositoryImpl
     private lateinit var dao: FakeReleaseNotesDao
@@ -91,12 +97,32 @@ internal class ReleaseNotesRepositoryImplTest {
                 ReleaseNoteModel(
                     version = "0.0.2",
                     changes = listOf("Saved english note"),
-                    dateRepresentation = feedDate.toDateRepresentation(),
+                    dateRepresentation = feedDate.toDateRepresentation(today.value),
                 ),
             ),
             notes,
         )
         assertEquals(emptyList(), requestedFeeds)
+    }
+
+    @Test
+    fun `GIVEN the notes on screen WHEN the next day comes THEN works out their dates again`() = runTest {
+        // Given
+        today.value = feedDate
+        prepareScenario(saved = savedEnglishFeed)
+        val observed = mutableListOf<List<ReleaseNoteModel>>()
+        backgroundScope.launch { repository.observeReleaseNotes().collect { observed += it } }
+        runCurrent()
+
+        // When
+        today.value = feedDate.plus(DatePeriod(days = 1))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf<DateRepresentation?>(DateRepresentation.Today, DateRepresentation.Yesterday),
+            observed.map { notes -> notes.single().dateRepresentation },
+        )
     }
 
     @Test
@@ -136,7 +162,7 @@ internal class ReleaseNotesRepositoryImplTest {
                     ReleaseNoteModel(
                         version = "0.0.3",
                         changes = listOf("Fresh note"),
-                        dateRepresentation = feedDate.toDateRepresentation(),
+                        dateRepresentation = feedDate.toDateRepresentation(today.value),
                     ),
                 ),
                 observed.last(),
@@ -549,7 +575,7 @@ internal class ReleaseNotesRepositoryImplTest {
                     ReleaseNoteModel(
                         version = "0.0.2",
                         changes = listOf("Stable"),
-                        dateRepresentation = feedDate.toDateRepresentation(),
+                        dateRepresentation = feedDate.toDateRepresentation(today.value),
                     ),
                 ),
                 repository.observeReleaseNotes().first(),
@@ -724,6 +750,7 @@ internal class ReleaseNotesRepositoryImplTest {
             savedReleaseNotesMapper = SavedReleaseNotesMapper(platform),
             languageMapper = ReleaseNotesLanguageMapper(),
             languageProvider = FixedLanguageProvider(language),
+            observeToday = { today },
         )
     }
 

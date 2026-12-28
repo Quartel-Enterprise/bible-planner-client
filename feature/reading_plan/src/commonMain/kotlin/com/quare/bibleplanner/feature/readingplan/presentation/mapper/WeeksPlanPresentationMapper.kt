@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.readingplan.presentation.mapper
 
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
-import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
@@ -9,18 +8,13 @@ import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
 
 internal class WeeksPlanPresentationMapper(
-    localDateTimeProvider: LocalDateTimeProvider,
-    currentTimestampProvider: CurrentTimestampProvider,
+    private val getToday: GetToday,
 ) {
-    private val currentYear = localDateTimeProvider
-        .getLocalDateTime(
-            currentTimestampProvider.getCurrentTimestamp(),
-        ).year
-
     fun map(
         weeks: List<WeekPlanModel>,
         expandedWeeks: Set<Int>,
     ): List<WeekPlanPresentationModel> {
+        val currentYear = getToday().year
         val nextToReadKey: Pair<Int, Int>? = weeks
             .asSequence()
             .flatMap { week -> week.days.asSequence().map { week.number to it } }

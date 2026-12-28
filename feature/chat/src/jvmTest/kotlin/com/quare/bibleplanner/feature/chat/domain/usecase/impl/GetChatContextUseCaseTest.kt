@@ -17,8 +17,9 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.feature.chat.domain.model.ChatContextModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,16 +72,7 @@ internal class GetChatContextUseCaseTest {
                     planRepository = planRepository,
                     booksRepository = FakeBooksRepository(emptyList()),
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    currentTimestampProvider = { 0L },
-                    localDateTimeProvider = {
-                        LocalDateTime(
-                            year = 2026,
-                            month = 1,
-                            day = 1,
-                            hour = 0,
-                            minute = 0,
-                        )
-                    },
+                    observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                 ),
             ),
         )

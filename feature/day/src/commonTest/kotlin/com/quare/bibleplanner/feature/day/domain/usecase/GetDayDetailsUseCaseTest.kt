@@ -15,10 +15,9 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -213,8 +212,7 @@ internal class GetDayDetailsUseCaseTest {
                 ),
                 booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                currentTimestampProvider = { 0L },
-                localDateTimeProvider = { LocalDateTime(startDate, LocalTime(9, 0)) },
+                observeToday = { flowOf(startDate) },
             ),
             dayRepository = FakeDayRepository(
                 day = storedDay,

@@ -17,6 +17,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Modules
+            implementation(projects.core.model)
             implementation(projects.core.network)
             implementation(projects.core.utils)
 

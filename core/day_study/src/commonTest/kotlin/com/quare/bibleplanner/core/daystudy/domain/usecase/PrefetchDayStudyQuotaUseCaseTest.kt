@@ -21,8 +21,6 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -132,17 +130,7 @@ internal class PrefetchDayStudyQuotaUseCaseTest {
                     ),
                     booksRepository = FakeBooksRepository(emptyList()),
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    currentTimestampProvider = { 0L },
-                    localDateTimeProvider = {
-                        LocalDateTime(
-                            LocalDate(
-                                year = 2026,
-                                month = 1,
-                                day = 1,
-                            ),
-                            LocalTime(8, 0),
-                        )
-                    },
+                    observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                 ),
             ),
             getDayStudyQuota = GetDayStudyQuotaUseCase(

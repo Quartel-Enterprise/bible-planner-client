@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightR
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.feature.verse.annotations.domain.model.AnnotationEntry
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -30,6 +31,8 @@ internal val sampleNow: Long = LocalDateTime(
 internal val utcLocalDateTimeProvider = LocalDateTimeProvider { timestamp ->
     Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
 }
+
+internal val sampleToday: LocalDate = utcLocalDateTimeProvider.getLocalDateTime(sampleNow).date
 
 internal val yellow = HighlightColor.Preset(PresetHighlightColor.YELLOW)
 

@@ -61,7 +61,10 @@ internal class SavedReleaseNotesMapper(
      * Why: a beta's notes are for whoever runs that beta, and tell of bugs no stable version had. An older one was
      * replaced by its stable version, or never became one; a newer one isn't out for the person reading.
      */
-    fun mapToModels(saved: List<ReleaseNotesReleaseWithNotes>): List<ReleaseNoteModel> = saved
+    fun mapToModels(
+        saved: List<ReleaseNotesReleaseWithNotes>,
+        today: LocalDate,
+    ): List<ReleaseNoteModel> = saved
         .filter { content ->
             !content.release.isBeta || VersionComparator.compare(content.release.version, installedVersion) == 0
         }.map { content ->
@@ -72,7 +75,7 @@ internal class SavedReleaseNotesMapper(
                     .map(ReleaseNotesNoteEntity::text),
                 dateRepresentation = content.release.date
                     ?.let(LocalDate::parse)
-                    ?.toDateRepresentation(),
+                    ?.toDateRepresentation(today),
             )
         }
 

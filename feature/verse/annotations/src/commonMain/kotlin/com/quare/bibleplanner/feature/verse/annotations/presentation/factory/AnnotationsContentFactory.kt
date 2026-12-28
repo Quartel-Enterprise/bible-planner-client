@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.feature.verse.annotations.presentation.factory
 
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.removeAccents
@@ -28,15 +27,14 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
 internal class AnnotationsContentFactory(
-    private val currentTimestampProvider: CurrentTimestampProvider,
     private val localDateTimeProvider: LocalDateTimeProvider,
 ) {
     fun create(
         entries: List<AnnotationEntry>,
         otherVersionCounts: List<VersionAnnotationCount>,
         filters: AnnotationsFilters,
+        today: LocalDate,
     ): AnnotationsContentUiModel {
-        val today = toLocalDate(currentTimestampProvider.getCurrentTimestamp())
         val datedEntries = entries.map { entry ->
             val date = toLocalDate(entry.passage.updatedAtEpochMillis)
             DatedAnnotationEntry(

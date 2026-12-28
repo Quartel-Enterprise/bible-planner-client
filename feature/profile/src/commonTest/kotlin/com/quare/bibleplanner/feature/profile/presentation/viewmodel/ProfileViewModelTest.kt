@@ -54,6 +54,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetInstagramUrlUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.ObserveShowDonateOptionUseCase
+import com.quare.bibleplanner.feature.profile.domain.usecase.ProfileThemeUseCases
 import com.quare.bibleplanner.feature.profile.fake.FakeLanguageProvider
 import com.quare.bibleplanner.feature.profile.fake.FakeObserveBooleanRemoteConfig
 import com.quare.bibleplanner.feature.profile.presentation.factory.ProfileUiStateFactory
@@ -76,6 +77,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import software.quare.loadable.valueOrNull
 import kotlin.test.AfterTest
@@ -1036,10 +1038,12 @@ internal class ProfileViewModelTest {
                         selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
                     ),
                 ),
-                getThemeOptionFlow = { flowOf(Theme.SYSTEM) },
-                getContrastTypeFlow = { flowOf(ContrastType.Standard) },
-                getIsDynamicColorsEnabledFlow = { flowOf(false) },
-                isDynamicColorSupported = { false },
+                themeUseCases = ProfileThemeUseCases(
+                    getThemeOptionFlow = { flowOf(Theme.SYSTEM) },
+                    getContrastTypeFlow = { flowOf(ContrastType.Standard) },
+                    getIsDynamicColorsEnabledFlow = { flowOf(false) },
+                    isDynamicColorSupported = { false },
+                ),
                 sessionStatus = MutableStateFlow(SessionStatus.NotAuthenticated()),
                 observeUserProfile = { flowOf(null) },
                 bibleVersionDao = FakeBibleVersionDao(versions = emptyList()),
@@ -1072,6 +1076,8 @@ internal class ProfileViewModelTest {
                 observeVersionAnnotationCounts = { flowOf(emptyList()) },
                 adsConsentService = adsConsentService,
                 platform = platform,
+                getToday = { LocalDate.parse("2026-01-01") },
+                observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             ),
             trackEvent = { name, params -> collectedEvents += name to params },
         )

@@ -2,16 +2,13 @@ package com.quare.bibleplanner.feature.profile.presentation.factory
 
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
-import com.quare.bibleplanner.core.date.systemTimeZone
+import com.quare.bibleplanner.core.date.GetToday
+import com.quare.bibleplanner.core.date.ObserveToday
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlanStartDateFlowUseCase
-import com.quare.bibleplanner.core.preferences.materialyou.domain.usecase.GetIsDynamicColorsEnabledFlow
-import com.quare.bibleplanner.core.preferences.materialyou.domain.usecase.IsDynamicColorSupported
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.usecase.ObserveStudySuggestionSettings
-import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetContrastTypeFlow
-import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetThemeOptionFlow
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentService
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -30,6 +27,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVersio
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.ObserveShowDonateOptionUseCase
+import com.quare.bibleplanner.feature.profile.domain.usecase.ProfileThemeUseCases
 import com.quare.bibleplanner.feature.profile.generated.ProfileBuildKonfig
 import com.quare.bibleplanner.feature.profile.presentation.model.AnnotationsSummaryModel
 import com.quare.bibleplanner.feature.profile.presentation.model.OtherVersionAnnotationCountModel
@@ -45,21 +43,15 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toLocalDateTime
 import software.quare.loadable.Loadable
 import software.quare.loadable.toLoaded
-import kotlin.time.Clock
 
 internal class ProfileUiStateFactory(
     private val getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     private val isInstagramLinkVisible: ObserveInstagramLinkVisible,
     private val shouldShowDonateOption: ObserveShowDonateOptionUseCase,
     private val getPlanStartDate: GetPlanStartDateFlowUseCase,
-    private val getThemeOptionFlow: GetThemeOptionFlow,
-    private val getContrastTypeFlow: GetContrastTypeFlow,
-    private val getIsDynamicColorsEnabledFlow: GetIsDynamicColorsEnabledFlow,
-    private val isDynamicColorSupported: IsDynamicColorSupported,
+    private val themeUseCases: ProfileThemeUseCases,
     private val sessionStatus: StateFlow<SessionStatus>,
     private val observeUserProfile: ObserveUserProfile,
     private val bibleVersionDao: BibleVersionDao,
@@ -73,6 +65,8 @@ internal class ProfileUiStateFactory(
     private val observeVersionAnnotationCounts: ObserveVersionAnnotationCounts,
     private val adsConsentService: AdsConsentService,
     private val platform: Platform,
+    private val getToday: GetToday,
+    private val observeToday: ObserveToday,
 ) {
     private val settledStatuses = setOf(DownloadStatus.DONE, DownloadStatus.NOT_STARTED)
 
@@ -92,7 +86,7 @@ internal class ProfileUiStateFactory(
         isReadingReminderRowVisible = platform.isMobile(),
         studySuggestion = Loadable.Loading,
         annotationsSummary = Loadable.Loading,
-        currentDate = getCurrentDate(),
+        currentDate = getToday(),
         appVersion = ProfileBuildKonfig.APP_VERSION,
         /*
          * Why: only the mobile apps can ask their store for a newer version; the Mac App Store updates the Mac app on
@@ -127,6 +121,9 @@ internal class ProfileUiStateFactory(
         },
         getPlanStartDate().map { startDate ->
             { state: ProfileUiState -> state.copy(planStartDate = startDate.toLoaded()) }
+        },
+        observeToday().map { today ->
+            { state: ProfileUiState -> state.copy(currentDate = today) }
         },
         observeActiveReadingReminder().map { settings ->
             { state: ProfileUiState -> state.copy(readingReminder = settings.toLoaded()) }
@@ -210,9 +207,9 @@ internal class ProfileUiStateFactory(
     }.distinctUntilChanged()
 
     private fun getThemeConfigurationFlow(): Flow<ThemeConfiguration> = combine(
-        getThemeOptionFlow(),
-        getContrastTypeFlow(),
-        getIsDynamicColorsEnabledFlow(),
+        themeUseCases.getThemeOptionFlow(),
+        themeUseCases.getContrastTypeFlow(),
+        themeUseCases.getIsDynamicColorsEnabledFlow(),
     ) { theme, contrast, isDynamic ->
         ThemeConfiguration(
             theme = theme,
@@ -231,11 +228,6 @@ internal class ProfileUiStateFactory(
         )
     }.distinctUntilChanged()
 
-    private fun getCurrentDate(): LocalDate = Clock.System
-        .now()
-        .toLocalDateTime(systemTimeZone)
-        .date
-
     private fun observeAccountStatus(): Flow<AccountStatusModel> = sessionStatus.flatMapLatest { status ->
         when (status) {
             is SessionStatus.Authenticated -> observeUserProfile().map { profile ->
@@ -251,7 +243,7 @@ internal class ProfileUiStateFactory(
     }
 
     private fun ThemeConfiguration.toColorScheme(): ProfileColorScheme =
-        if (isDynamicColorsEnabled && isDynamicColorSupported()) {
+        if (isDynamicColorsEnabled && themeUseCases.isDynamicColorSupported()) {
             ProfileColorScheme.DYNAMIC_COLORS
         } else {
             contrast.toColorScheme()

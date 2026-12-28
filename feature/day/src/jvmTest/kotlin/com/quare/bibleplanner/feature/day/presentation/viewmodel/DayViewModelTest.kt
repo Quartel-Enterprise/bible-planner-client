@@ -71,6 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -1136,8 +1137,7 @@ internal class DayViewModelTest {
             ),
             booksRepository = database.booksRepository,
             getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-            currentTimestampProvider = { now },
-            localDateTimeProvider = localDateTimeProvider,
+            observeToday = { flowOf(localDateTimeProvider(now).date) },
             scoringDispatcher = testDispatcher,
         )
         val updatePassageReadStatus = database.updatePassageReadStatus(

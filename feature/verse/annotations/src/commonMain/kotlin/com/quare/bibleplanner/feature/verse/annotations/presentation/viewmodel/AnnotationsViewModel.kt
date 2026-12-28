@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.verse.annotations.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
+import com.quare.bibleplanner.core.date.ObserveToday
 import com.quare.bibleplanner.core.date.toUtcDate
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -63,6 +64,7 @@ class AnnotationsViewModel internal constructor(
     contentFactory: AnnotationsContentFactory,
     observeAnnotationEntries: ObserveAnnotationEntries,
     observeOtherVersionAnnotationCounts: ObserveOtherVersionAnnotationCounts,
+    observeToday: ObserveToday,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<AnnotationsUiEvent>(trackEvent) {
     private val filters = MutableStateFlow(AnnotationsContentFactory.noFilters)
@@ -89,6 +91,7 @@ class AnnotationsViewModel internal constructor(
             observeAnnotationEntries(),
             observeOtherVersionAnnotationCounts(),
             filters,
+            observeToday(),
             contentFactory::create,
         ).map<AnnotationsContentUiModel, Loadable<AnnotationsContentUiModel>>(AnnotationsContentUiModel::toLoaded)
             .onStart { emit(Loadable.Loading) },

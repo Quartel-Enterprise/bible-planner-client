@@ -3,7 +3,6 @@ package com.quare.bibleplanner.core.watch.presentation.glance
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.date.toTimestampIn
-import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
@@ -26,6 +25,7 @@ import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -709,17 +709,13 @@ internal class WatchGlanceTimelinePresenterTest {
             planRepository = planRepository,
             booksRepository = database.booksRepository,
             getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-            currentTimestampProvider = currentTimestampProvider,
-            localDateTimeProvider = localDateTimeProvider,
+            observeToday = { flowOf(this@WatchGlanceTimelinePresenterTest.today) },
             scoringDispatcher = testDispatcher,
         )
         val observeWatchPlan = ObserveWatchPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
-            currentTimestampProvider = currentTimestampProvider,
-            localDateTimeProvider = localDateTimeProvider,
-            appForegroundStateHolder = AppForegroundStateHolder(),
         )
         glancePresenter = WatchGlancePresenter(
             isSignedOut = { this@WatchGlanceTimelinePresenterTest.isSignedOut },

@@ -5,8 +5,8 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
 import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingStatus
-import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleNow
 import com.quare.bibleplanner.feature.verse.annotations.fixture.samplePassage
+import com.quare.bibleplanner.feature.verse.annotations.fixture.sampleToday
 import com.quare.bibleplanner.feature.verse.annotations.fixture.toEntry
 import com.quare.bibleplanner.feature.verse.annotations.fixture.utcLocalDateTimeProvider
 import com.quare.bibleplanner.feature.verse.annotations.presentation.factory.AnnotationsContentFactory
@@ -290,9 +290,9 @@ internal class AnnotationsNoteDrawingsViewModelTest {
             },
             observeOtherVersionAnnotationCounts = { flowOf(emptyList()) },
             contentFactory = AnnotationsContentFactory(
-                currentTimestampProvider = { sampleNow },
                 localDateTimeProvider = utcLocalDateTimeProvider,
             ),
+            observeToday = { flowOf(sampleToday) },
             navigator = Navigator(),
             platform = Platform.Android,
             removePassageAnnotations = { error("unused") },

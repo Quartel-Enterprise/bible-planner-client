@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.profile.di
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetInstagramUrlUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetSelectedVersionDownloadedChaptersFlowUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.ObserveShowDonateOptionUseCase
+import com.quare.bibleplanner.feature.profile.domain.usecase.ProfileThemeUseCases
 import com.quare.bibleplanner.feature.profile.presentation.factory.ProfileUiStateFactory
 import com.quare.bibleplanner.feature.profile.presentation.viewmodel.ProfileViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -14,6 +15,7 @@ val featureProfileModule = module {
     factoryOf(::ObserveShowDonateOptionUseCase)
     factoryOf(::GetSelectedVersionDownloadedChaptersFlowUseCase)
 
+    factoryOf(::ProfileThemeUseCases)
     factoryOf(::ProfileUiStateFactory)
     viewModelOf(::ProfileViewModel)
 }
