@@ -53,6 +53,7 @@ try {
     Wait-Until 'The class archive was made' 180 { Test-Path "$logs\classes-*.jsa" }
 } catch {
     Get-ChildItem $logs -ErrorAction SilentlyContinue | Out-Host
-    Get-Content "$logs\app.log", "$logs\bridge.log" -ErrorAction SilentlyContinue | Out-Host
+    Get-Content "$logs\app.log", "$logs\bridge.log", "$logs\classes-*.log" -ErrorAction SilentlyContinue | Out-Host
+    Get-Process java, cmd -ErrorAction SilentlyContinue | Format-Table Id, StartTime, CPU, Path | Out-Host
     throw
 }

@@ -94,17 +94,19 @@ internal sealed class ClassArchive
 
     /// <summary>
     /// The command that makes the archive and only then gives it its name, so one cut short is never used. It holds the lock
-    /// file open meanwhile, which ends a second one at once: the app may close again before the first is done.
+    /// file open meanwhile, which ends a second one at once: the app may close again before the first is done. What went wrong
+    /// is in the log file beside it.
     /// </summary>
 
     internal ProcessStartInfo MakeCommand()
     {
-        var java = $"\"{_runtime.JavaExecutable}\" -Xshare:dump -Xlog:disable -XX:SharedClassListFile={_name}.lst "
+        var java = $"\"{_runtime.JavaExecutable}\" -Xshare:dump -Xlog:disable -Xlog:all=error:stderr "
+            + $"-XX:SharedClassListFile={_name}.lst "
             + $"-XX:SharedArchiveFile={_name}.new @{Path.GetFileName(_argumentFile)}";
         // The names have no folder, whose characters could mean something to cmd: it runs in the folder they are in.
         return new ProcessStartInfo("cmd.exe")
         {
-            Arguments = $"/d /s /c \"9>{_name}.lock (del /f /q {_name}.new 2>nul & {java} && move /y {_name}.new {_name}.jsa)\"",
+            Arguments = $"/d /s /c \"9>{_name}.lock (del /f /q {_name}.new 2>nul & {java} && move /y {_name}.new {_name}.jsa) >{_name}.log 2>&1\"",
             WorkingDirectory = _folder,
             UseShellExecute = false,
             CreateNoWindow = true,

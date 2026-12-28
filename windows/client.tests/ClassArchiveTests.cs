@@ -110,6 +110,7 @@ public sealed class ClassArchiveTests : IDisposable
 
         Assert.NotEqual(0, process.ExitCode);
         Assert.False(File.Exists(Path.Combine(_folder, name + ".jsa")));
+        Assert.NotEmpty(File.ReadAllText(Path.Combine(_folder, name + ".log")));
     }
 
     [Fact]
