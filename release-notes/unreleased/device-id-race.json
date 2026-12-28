@@ -6,9 +6,9 @@
         "all"
       ],
       "text": {
-        "en": "Fixed a problem that could list the same device twice in Connected devices and keep it signed in after you signed it out from another one.",
-        "pt": "Corrigimos um problema que podia mostrar o mesmo dispositivo duas vezes em Dispositivos conectados e mantê-lo conectado depois que você o desconectava por outro.",
-        "es": "Corregimos un problema que podía mostrar el mismo dispositivo dos veces en Dispositivos conectados y mantener su sesión abierta después de cerrarla desde otro."
+        "en": "Fixed a problem that could add the same device twice to Connected devices when you signed in, and keep it signed in after you signed it out from another one.",
+        "pt": "Corrigimos um problema que podia adicionar o mesmo dispositivo duas vezes a Dispositivos conectados quando você entrava na conta, e mantê-lo conectado depois que você o desconectava por outro.",
+        "es": "Corregimos un problema que podía agregar el mismo dispositivo dos veces a Dispositivos conectados cuando iniciabas sesión, y mantener su sesión abierta después de cerrarla desde otro."
       }
     }
   ]

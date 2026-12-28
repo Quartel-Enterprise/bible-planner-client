@@ -70,17 +70,10 @@ class DeviceIdProviderTest {
 
     private fun prepareScenario(storedId: String?) {
         val initial = if (storedId == null) emptyPreferences() else preferencesOf(deviceIdKey to storedId)
-        dataStore = SuspendingWriteDataStore(FakePreferencesDataStore(initial))
+        dataStore = FakePreferencesDataStore(
+            initial = initial,
+            beforeWrite = ::yield,
+        )
         provider = DeviceIdProvider(dataStore)
-    }
-}
-
-// Why: the fake writes without suspending, so a second caller could never read before the first one's write lands.
-private class SuspendingWriteDataStore(
-    private val delegate: DataStore<Preferences>,
-) : DataStore<Preferences> by delegate {
-    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-        yield()
-        return delegate.updateData(transform)
     }
 }

@@ -2,8 +2,8 @@ package com.quare.bibleplanner.windows.bridge.reporting
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.quare.bibleplanner.core.datastore.readOrCreate
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -17,14 +17,11 @@ internal class AnalyticsInstallId(
     // Why: it never changes once stored, so only the first event of a run goes to the disk for it.
     private var loadedId: String? = null
 
-    suspend fun load(): String = loadedId ?: loadStoredOrNewId().also { id -> loadedId = id }
-
-    private suspend fun loadStoredOrNewId(): String {
-        val preferences = dataStore.edit { stored ->
-            if (stored[key] == null) stored[key] = createId()
-        }
-        return preferences[key].orEmpty()
-    }
+    suspend fun load(): String = loadedId ?: dataStore
+        .readOrCreate(
+            key = key,
+            create = ::createId,
+        ).also { id -> loadedId = id }
 
     // Why: the format GA4 asks for, two numbers, which its own web tag makes the same way.
     private fun createId(): String {
