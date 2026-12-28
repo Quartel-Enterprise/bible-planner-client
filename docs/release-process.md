@@ -523,10 +523,6 @@ Left to do, in order:
    pre-release puts it there without review and releases nothing to the public
    ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 
-7. In GA4, before the release: register `platform` as a user-scoped custom dimension, and `method` and `result` as
-   event-scoped ones (**Admin › Data display › Custom definitions**). Without them no report shows them, and GA4 doesn't fill
-   them in for the days before. Today it has only `is_tester` and `origin`.
-
 What to try on a real watch. Screens were seen on the simulator with sample data, and nothing below was:
 
 - Connecting: with the iPhone app open, closed, signed out and not installed, with the iPhone far away or restarted and
@@ -541,7 +537,9 @@ What to try on a real watch. Screens were seen on the simulator with sample data
 - Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.
 
 After the release, `watch_link_finished` with the `paired_phone` method is what says whether connecting through the iPhone works
-(GA4, `platform = watchos`, among the web's events, since the stream is a web one), and the watch's app in Crashlytics has the errors.
+(GA4, `platform = watchos`, among the web's events, since the stream is a web one), and the watch's app in Crashlytics has the errors. The reports read `platform`, `method` and
+`result` from custom dimensions, registered on December 28, 2026 (**Admin › Data display › Custom definitions**): another
+parameter needs one of its own, and GA4 doesn't fill in the days before.
 
 ## Mac App Store
 
