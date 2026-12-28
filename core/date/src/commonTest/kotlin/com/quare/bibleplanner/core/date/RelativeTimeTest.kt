@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.date
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -57,6 +56,6 @@ class RelativeTimeTest {
         val relativeTime = instant.toRelativeTime(now)
 
         // Then
-        assertIs<RelativeTime.OlderThanADay>(relativeTime)
+        assertEquals(RelativeTime.OlderThanADay(DateRepresentation.DaysAgo(3)), relativeTime)
     }
 }
