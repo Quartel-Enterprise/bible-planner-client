@@ -75,7 +75,8 @@ private struct WatchConnectView: View {
                 button: "connect_again",
                 event: WatchConnectUiEventOnConnectClick.shared
             )
-        case is WatchConnectUiStateConnecting: connecting
+        case is WatchConnectUiStateConnecting: progress(title: "connecting")
+        case is WatchConnectUiStateGettingCode: progress(title: "getting_code")
         case is WatchConnectUiStateDownloadingPlan: downloadingPlan
         // watchOS can't open the iPhone's sign-in, so the person signs in there and tries again here.
         case is WatchConnectUiStatePhoneSignedOut:
@@ -130,12 +131,12 @@ private struct WatchConnectView: View {
         }
     }
 
-    private var connecting: some View {
+    private func progress(title: String) -> some View {
         WatchCenteredPage {
             ProgressView()
                 .fixedSize()
                 .padding(.bottom, 8)
-            Text(WatchText.text("connecting"))
+            Text(WatchText.text(title))
                 .font(.headline)
         }
     }
