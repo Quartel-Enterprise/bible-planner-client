@@ -54,34 +54,10 @@ OVERRIDE_KEYS=(
 )
 
 if [ "${1:-}" = "--write-properties" ]; then
-  pattern="^[[:space:]]*($(IFS='|'; echo "${BROWSER_KEYS[*]}"))[[:space:]]*[=:]"
-  grep -E "$pattern" > "$PROPERTIES_FILE" || true
-  if [ ! -s "$PROPERTIES_FILE" ]; then
-    echo "::error::No browser key found in the properties: the site would build without its keys." >&2
-    exit 1
-  fi
-  # An odd number of backslashes at the end joins the next line to this one, which would hide that line's key.
-  if grep -qE '(^|[^\])(\\\\)*\\$' "$PROPERTIES_FILE"; then
-    echo "::error::A browser key's line ends in a backslash, which would swallow the next one." >&2
-    exit 1
-  fi
-  for key in "${OVERRIDE_KEYS[@]}"; do
-    # Java properties keep a trailing space, so one pasted into a secret would break the key or the link.
-    value="${!key:-}"
-    value="${value//[[:space:]]/}"
-    # The last line of a repeated key wins, so an empty secret is left out instead of blanking stdin's value.
-    [ -z "$value" ] || printf '%s=%s\n' "$key" "$value" >> "$PROPERTIES_FILE"
-  done
-  missing=()
-  for key in "${REQUIRED_KEYS[@]}"; do
-    # The last line of a repeated key is the one BuildKonfig keeps.
-    { grep -E "^[[:space:]]*${key}[[:space:]]*[=:]" "$PROPERTIES_FILE" || true; } | tail -n 1 |
-      grep -qE "[=:][[:space:]]*[^[:space:]]" || missing+=("$key")
-  done
-  if [ "${#missing[@]}" -gt 0 ]; then
-    echo "::error::The site would be published without: ${missing[*]}" >&2
-    exit 1
-  fi
+  KEPT_KEYS=("${BROWSER_KEYS[@]}")
+  PUBLISHED="The site"
+  source "$PROJECT_ROOT/scripts/_write_local_properties.sh"
+  write_local_properties "$PROPERTIES_FILE"
   exit 0
 fi
 

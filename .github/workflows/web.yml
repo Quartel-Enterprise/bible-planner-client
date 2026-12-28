@@ -13,6 +13,7 @@ on:
     paths:
       - '.github/workflows/web.yml'
       - 'scripts/build_web_site.sh'
+      - 'scripts/_write_local_properties.sh'
       - '.github/actions/gradle/action.yml'
       - 'web/**'
       - 'shared/**'
@@ -29,6 +30,7 @@ on:
     paths:
       - '.github/workflows/web.yml'
       - 'scripts/build_web_site.sh'
+      - 'scripts/_write_local_properties.sh'
       - '.github/actions/gradle/action.yml'
       - 'web/**'
       - 'shared/**'
