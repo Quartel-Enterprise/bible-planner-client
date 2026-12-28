@@ -2208,6 +2208,43 @@ internal class ChatViewModelTest {
         }
 
     @Test
+    fun `GIVEN an old failed first question WHEN the chapter conversation syncs THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = null).copy(context = chapterContext(genesis40)))
+            coordinator.fail(ChatSendFailureModel.Generic)
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a question in a conversation deleted elsewhere WHEN a new one accepts it THEN the chat follows it`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            coordinator.accept("resent-conversation")
+
+            // Then
+            assertEquals(
+                expected = "resent-conversation",
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
     fun `GIVEN an exhausted quota WHEN opening a chapter chat THEN its conversation opens with the input locked`() =
         runTest(testDispatcher) {
             // Given

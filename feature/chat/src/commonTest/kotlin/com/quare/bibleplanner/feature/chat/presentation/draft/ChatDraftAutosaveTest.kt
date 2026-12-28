@@ -263,6 +263,30 @@ internal class ChatDraftAutosaveTest {
         }
 
     @Test
+    fun `GIVEN a draft just erased WHEN moving it THEN its slot is cleared`() = runTest(testDispatcher) {
+        // Given
+        val erased = firstDraft.copy(content = "")
+        repository.storedDrafts.value = mapOf(firstDraft.threadKey to firstDraft.content)
+        autosave.schedule(
+            scope = screenScope,
+            draft = erased,
+        )
+
+        // When
+        autosave.move(
+            fromKey = firstDraft.threadKey,
+            toKey = secondDraft.threadKey,
+        )
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(
+            expected = listOf(erased),
+            actual = repository.savedDrafts.toList(),
+        )
+    }
+
+    @Test
     fun `GIVEN no draft in the slot WHEN moving it THEN nothing is saved`() = runTest(testDispatcher) {
         // When
         autosave.move(
