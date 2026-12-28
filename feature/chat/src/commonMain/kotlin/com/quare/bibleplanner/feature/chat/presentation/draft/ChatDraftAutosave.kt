@@ -89,7 +89,10 @@ internal class ChatDraftAutosave(
         unsaved: PendingDraftModel?,
     ) {
         val content = unsaved?.content ?: observeDraft(fromKey).first()
-        if (content.isEmpty()) return
+        if (content.isEmpty()) {
+            unsaved?.let { saveDraft(it) }
+            return
+        }
         if (observeDraft(toKey).first().isNotEmpty()) {
             unsaved?.let { saveDraft(it) }
             return

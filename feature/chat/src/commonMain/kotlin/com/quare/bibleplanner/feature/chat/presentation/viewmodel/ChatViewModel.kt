@@ -221,7 +221,8 @@ class ChatViewModel internal constructor(
     private fun takeOverFirstQuestion() {
         val send = coordinator.send.value ?: return
         if (send.conversationId != null || !isOfThisThread(send)) return
-        ownsSend = true
+        // Why: owning a failed one would keep the reading's conversation from being resumed; retrying takes it over.
+        ownsSend = send.isStreaming
         showSend(send)
     }
 
@@ -323,8 +324,10 @@ class ChatViewModel internal constructor(
     }
 
     private fun onSendChanged(send: ChatSendModel?) {
-        if (ownsSend && activeConversationId.value == null) {
-            send?.conversationId?.let { id -> takeDraftAlong { setActiveConversation(id) } }
+        val sentTo = send?.conversationId
+        // Why: a question whose conversation was deleted elsewhere goes to a new one, and the screen follows it.
+        if (ownsSend && sentTo != null && sentTo != activeConversationId.value) {
+            takeDraftAlong { setActiveConversation(sentTo) }
         }
         val hadPendingQuestion = uiState.value.pendingQuestion != null
         showSend(send)
@@ -413,6 +416,7 @@ class ChatViewModel internal constructor(
         uiState.update { it.copy(failure = null) }
         val threadSend = coordinator.send.value?.takeIf(::isOfThisThread)
         if (threadSend?.failure != null) {
+            ownsSend = true
             coordinator.retry()
             return
         }
