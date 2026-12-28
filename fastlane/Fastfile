@@ -1190,11 +1190,13 @@ def release_play_library_bundle(version, version_code, track, json_key_path, rep
   UI.important("#{version} (#{version_code}) is already in the Play library — releasing it without uploading it again.")
   release = AndroidPublisher::TrackRelease.new(version_codes: [version_code.to_i], status: play_release_status)
   if try_staging_play_changelogs(version, version_code, repo_root)
-    changelogs = Dir.glob(File.join(repo_root, "fastlane/metadata/android/*/changelogs", "#{version_code}.txt")).sort
+    metadata_root = File.join(repo_root, "fastlane/metadata/android")
+    # Relative to `base`, so the checkout's own path is never read as a pattern; the first segment is the locale.
+    changelogs = Dir.glob("*/changelogs/#{version_code}.txt", base: metadata_root).sort
     release.release_notes = changelogs.map do |file|
       AndroidPublisher::LocalizedText.new(
-        language: File.basename(File.dirname(file, 2)),
-        text: File.read(file, encoding: "UTF-8"),
+        language: file.split("/").first,
+        text: File.read(File.join(metadata_root, file), encoding: "UTF-8"),
       )
     end
   end
