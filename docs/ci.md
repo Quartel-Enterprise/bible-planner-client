@@ -949,10 +949,21 @@ keeps only the keys the app needs and fails, naming them, when one is missing. T
 be secrets of their own: `REVENUECAT_WEB_BILLING_API_KEY`, `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEASUREMENT_ID`,
 `GA_MEASUREMENT_API_SECRET` and `SENTRY_DSN`. The package is the `windows-package` artifact, kept for a day.
 
+## Translations check
+
+The `check-translations` job of the `translations` workflow is a required check, so it has no `paths` filter: it starts
+on every pull request, and its `Look at what the change touches` step
+(`scripts/ci/translations-look-at-what-the-change-touches.sh`) decides which of the other steps run. A change to none of
+their files takes a few seconds. On `main` they all run. A check that starts to read another file needs that file added
+to its group in that script, whose tests (`node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs`,
+in `build-and-test`) hold each step to its group. The checks of the strings are in
+[code-quality.md](code-quality.md#string-resources).
+
 ## Release notes check
 
-The `check-translations` job of the `translations` workflow, a required check with no `paths`
-filter, also checks the release notes: `scripts/check_release_notes.py` on the bundled JSON files,
+The `check-translations` job also checks the release notes, when the change touches them or the scripts and workflows
+that handle them:
+`scripts/check_release_notes.py` on the bundled JSON files,
 `node scripts/release/release-notes.mjs check` on the fragments pull requests leave in
 `release-notes/unreleased/` (and on a version added by hand to the bundled files), and the script's tests
 (`node --test scripts/release/release-notes.test.mjs`), which also hold `release.yml` to folding
