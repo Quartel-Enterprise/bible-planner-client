@@ -47,6 +47,27 @@ Spanish is written once and copied across that store's Spanish locales, the same
 notes are ([`Fastfile`](../fastlane/Fastfile)). Keep them identical unless a locale genuinely
 needs different wording.
 
+## The watches' paragraph
+
+The paragraph about each watch app lives apart from the description, in
+`fastlane/watch-listing/{android,ios}/<locale>.txt`: the listing must not name an app its store doesn't have, and every
+release sends the description. The first line of a file is the heading the paragraph goes before, the rest is the
+paragraph. The upload lanes add it to a throwaway copy of the listing
+(`scripts/store-screenshots/watch-listing.mjs`) once the switch that also releases that watch's screenshots is on:
+
+| Store | Switch | Where |
+| -- | -- | -- |
+| Google Play, Wear OS | `PLAY_HAS_WEAR_OS` | `fastlane/Fastfile` |
+| App Store, Apple Watch | `SHIPS_APPLE_WATCH` | `scripts/store-screenshots/listing-art/compose.mjs` |
+
+The Mac's listing never gets it. A description edited so that the heading is gone, or grown past 4000 characters with
+the paragraph, fails `watch-listing.test.mjs`, which the `translations` workflow runs on every pull request. So does a locale with no paragraph. Should one reach a
+release anyway, the lanes send that listing without the watch's paragraph and say so in the log, instead of holding the
+build back; `upload_listing`, which sends text alone, fails.
+
+A store reviews a watch app against the listing that describes it, so the paragraph is public from the release that
+carries the switch, even while the watch app is still waiting for that review.
+
 ## What is generated and what is authored
 
 `fastlane/metadata/` holds both, so `.gitignore` names the generated paths rather than the

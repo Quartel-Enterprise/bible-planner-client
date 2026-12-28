@@ -30,7 +30,6 @@ PLAY_API_APP_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3/
 # Google Play refusing them would take the phone's down too. Turn it on in the pull request after the form factor is
 # added.
 PLAY_HAS_WEAR_OS = false
-
 # Per-store character limits for release notes. Google Play hard-fails the
 # upload when exceeded; App Store rejects the metadata at submit time.
 PLAY_CHANGELOG_MAX_CHARS = 500
@@ -329,7 +328,6 @@ platform :android do
     play = {
       package_name: ANDROID_PACKAGE,
       track: track,
-      metadata_path: File.join(repo_root, "fastlane/metadata/android"),
       json_key: json_key,
       # The listing copy — title, short and full description — is versioned under
       # fastlane/metadata/android/, so the repo is what the Play listing says. Edit it
@@ -345,12 +343,15 @@ platform :android do
       # The release went out some other way (finished in the Console, or an earlier attempt of
       # this job), so only the listing copy it ships with is left to send.
       UI.important("#{version} (#{version_code}) is already released on the #{track} track — updating only the listing.")
-      upload_to_play_store(
-        **play,
-        version_code: version_code.to_i,
-        skip_upload_aab: true,
-        skip_upload_changelogs: true,
-      )
+      with_watch_listing(:android, File.join(repo_root, "fastlane/metadata/android")) do |metadata_path|
+        upload_to_play_store(
+          **play,
+          metadata_path: metadata_path,
+          version_code: version_code.to_i,
+          skip_upload_aab: true,
+          skip_upload_changelogs: true,
+        )
+      end
       next
     end
 
@@ -378,12 +379,16 @@ platform :android do
       { aab: File.join(repo_root, "androidApp/build/outputs/bundle/release/androidApp-release.aab") }
     end
 
-    upload_to_play_store(
-      **play,
-      **bundle,
-      release_status: release_status,
-      skip_upload_changelogs: !has_changelogs,
-    )
+    # After stage_play_changelogs: the copy the watch's paragraph goes into carries the "What's new" along.
+    with_watch_listing(:android, File.join(repo_root, "fastlane/metadata/android")) do |metadata_path|
+      upload_to_play_store(
+        **play,
+        **bundle,
+        metadata_path: metadata_path,
+        release_status: release_status,
+        skip_upload_changelogs: !has_changelogs,
+      )
+    end
   end
 
   desc "Upload only the store listing screenshots to Google Play — no build, no release."
@@ -628,28 +633,30 @@ platform :ios do
     # The `upload` lane already sent the binary. When SUBMIT_FOR_REVIEW is true and notes are
     # present, that build is submitted for Apple review and auto-released once approved;
     # otherwise it stays in App Store Connect / TestFlight.
-    upload_to_app_store(
-      api_key: api_key,
-      app_identifier: APP_BUNDLE_ID,
-      platform: "ios",
-      app_version: version,
-      build_number: version_code,
-      skip_binary_upload: true,
-      metadata_path: File.join(repo_root, "fastlane/metadata"),
-      # Uploads the whole listing, not just the notes: name, subtitle, keywords and
-      # description are versioned under fastlane/metadata/<locale>/ (see
-      # docs/store-listing-metadata.md) and "What's New" is staged next to them above.
-      # Edit the copy in a PR, never in App Store Connect — the next release overwrites it.
-      # A locale with no staged notes still gets its listing copy; only that field is left
-      # alone. When the notes cannot be staged at all, the listing is skipped with them,
-      # which is the conservative half of an already non-fatal step.
-      skip_metadata: !has_release_notes,
-      skip_screenshots: true,
-      submit_for_review: submit,
-      automatic_release: submit,
-      force: true,
-      precheck_include_in_app_purchases: false,
-    )
+    with_watch_listing(:ios, File.join(repo_root, "fastlane/metadata")) do |metadata_path|
+      upload_to_app_store(
+        api_key: api_key,
+        app_identifier: APP_BUNDLE_ID,
+        platform: "ios",
+        app_version: version,
+        build_number: version_code,
+        skip_binary_upload: true,
+        metadata_path: metadata_path,
+        # Uploads the whole listing, not just the notes: name, subtitle, keywords and
+        # description are versioned under fastlane/metadata/<locale>/ (see
+        # docs/store-listing-metadata.md) and "What's New" is staged next to them above.
+        # Edit the copy in a PR, never in App Store Connect — the next release overwrites it.
+        # A locale with no staged notes still gets its listing copy; only that field is left
+        # alone. When the notes cannot be staged at all, the listing is skipped with them,
+        # which is the conservative half of an already non-fatal step.
+        skip_metadata: !has_release_notes,
+        skip_screenshots: true,
+        submit_for_review: submit,
+        automatic_release: submit,
+        force: true,
+        precheck_include_in_app_purchases: false,
+      )
+    end
   end
 
   desc "Upload only the store listing screenshots to App Store Connect — no build, no submission."
@@ -699,6 +706,7 @@ platform :ios do
         FileUtils.cp_r(File.dirname(description), metadata)
       end
       FileUtils.rm_f(Dir.glob(File.join(metadata, "*/release_notes.txt")))
+      add_watch_paragraphs(:ios, metadata) if ships_watch?(:ios)
       # Why: no locale filter, unlike the Mac's: `ios submit` already sends every locale of the repo each release.
       upload_app_store_listing(api_key, metadata, app_identifier: APP_BUNDLE_ID, platform: "ios")
     end
@@ -1131,6 +1139,47 @@ def with_locale_only(path, locale)
     FileUtils.cp_r(source, File.join(dir, locale))
     yield(dir)
   end
+end
+
+# Yields `metadata_path` as it is while that store has no watch app, or a temporary copy whose descriptions mention it
+# (docs/store-listing-metadata.md). The Mac's listing never goes through here: it says nothing of a watch.
+# A paragraph that can't be added leaves the listing without it, loudly: the lanes this runs in also release the build,
+# which the listing's words must not hold back. watch-listing.test.mjs is what catches it, in the pull request.
+def with_watch_listing(store, metadata_path)
+  Dir.mktmpdir("watch-listing-") do |dir|
+    listing = metadata_path
+    begin
+      if ships_watch?(store)
+        # The App Store's folder also holds Google Play's, staged images and all, which deliver never reads.
+        entries = Dir.children(metadata_path).reject { |entry| store == :ios && entry == "android" }
+        FileUtils.cp_r(entries.map { |entry| File.join(metadata_path, entry) }, dir)
+        add_watch_paragraphs(store, dir)
+        listing = dir
+      end
+    rescue => e
+      UI.error("Could not add the watch app's paragraph, sending the listing without it: #{e.message}")
+    end
+    yield(listing)
+  end
+end
+
+# Whether that store's listing describes its watch app: the switch that also releases the watch's screenshots. Apple's
+# is SHIPS_APPLE_WATCH of compose.mjs, asked of node when a lane needs it.
+def ships_watch?(store)
+  return PLAY_HAS_WEAR_OS if store == :android
+
+  compose = File.join(File.expand_path(".."), "scripts/store-screenshots/listing-art/compose.mjs")
+  program = "const { SHIPS_APPLE_WATCH: ships } = await import(process.argv[1]); " \
+    "if (typeof ships !== 'boolean') process.exit(1); console.log(ships)"
+  answer = IO.popen(["node", "--input-type=module", "-e", program, compose], &:read)
+  UI.user_error!("Could not read SHIPS_APPLE_WATCH from compose.mjs") unless $?.success?
+  answer.strip == "true"
+end
+
+# Writes the watch's paragraphs into the descriptions under `metadata_path`, which has to be a throwaway copy.
+def add_watch_paragraphs(store, metadata_path)
+  script = File.join(File.expand_path(".."), "scripts/store-screenshots/watch-listing.mjs")
+  sh("node", script, store.to_s, metadata_path, error_callback: ->(_) { UI.user_error!("Could not add the watch app's paragraph to the listing: see the error above") })
 end
 
 # with_locale_only, without the watch's screenshots while Google Play has no Wear OS form factor to take them

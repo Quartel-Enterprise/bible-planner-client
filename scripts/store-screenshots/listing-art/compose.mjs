@@ -148,7 +148,8 @@ export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES
 /**
  * Whether the App Store build has the Apple Watch app in it (docs/release-process.md, "Apple Watch"). Until it does, the
  * watch's screenshots stay out of the set: they are neither staged, nor asked of a set, nor looked for on App Store
- * Connect. Turn it on in the pull request that puts the watch app in the build.
+ * Connect. Turn it on in the pull request that puts the watch app in the build. The Fastfile asks node for this
+ * value, to add the watch's paragraph to the iPhone's description (docs/store-listing-metadata.md).
  */
 export const SHIPS_APPLE_WATCH = false;
 

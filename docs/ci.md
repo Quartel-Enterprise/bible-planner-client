@@ -954,6 +954,10 @@ the fragments in every job that packs or reads the notes, and run the script tha
 notes to the site against a site made for the test. Node comes with the runner image, and
 the script has no dependencies. See [release-notes.md](release-notes.md).
 
+The same job runs `scripts/store-screenshots/watch-listing.test.mjs`, so a change to the listing text alone, which
+`build-and-test` skips, can't leave [the watches' paragraphs](store-listing-metadata.md#the-watches-paragraph) without
+their heading or over the stores' limit.
+
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com/) proposes the new releases of every platform: the Gradle catalog, the

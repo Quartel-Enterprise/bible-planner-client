@@ -58,3 +58,8 @@ jobs:
       # workflow's use of it
       - name: Test the release notes script
         run: node --test scripts/release/release-notes.test.mjs
+
+      # The watch apps' store paragraphs (docs/store-listing-metadata.md): a description that lost the heading one goes
+      # before, or grew too long for it, would fail a release. Here since build-and-test skips a change to fastlane/ alone
+      - name: Test the watch apps' listing paragraphs
+        run: node --test scripts/store-screenshots/watch-listing.test.mjs
