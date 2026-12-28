@@ -1,9 +1,9 @@
 import Shared
 import SwiftUI
 
-/// The share image composer: the card's preview over its toggles, fonts, backgrounds and the share and save actions,
-/// or beside them on a wide sheet. Reads the in-app language once: the sheet covers the screen, so the app language
-/// screen can't open while it shows.
+/// The share image composer: the card's preview over its toggles, fonts and backgrounds, or beside them on a wide sheet,
+/// with the share and save actions always in view under what scrolls. Reads the in-app language once: the composer
+/// covers the screen, so the app language screen can't open while it shows.
 struct ShareVerseImageView: View {
     private static let wideCardSlotWidth: CGFloat = 300
     private static let wideMinWidth: CGFloat = 640
@@ -45,17 +45,6 @@ struct ShareVerseImageView: View {
                 }
             }
         }
-        .overlay(alignment: .bottom) {
-            if let message = model.message {
-                Text(strings.text(message.rawValue))
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(.bottom, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
         .animation(.default, value: model.message)
         .sheet(isPresented: $model.isPhotoPickerShown) {
             PhotoLibraryPicker(onFinish: model.receiveLibraryPhoto)
@@ -73,38 +62,71 @@ struct ShareVerseImageView: View {
                     model.send($0)
                 }
                 BackgroundPicker(state: state, photo: model.photo, strings: strings, onEvent: model.send)
-                actionsRow(strings: strings)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            actionsRow(strings: strings)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(.bar)
+                .overlay(alignment: .top) { messageAbove(strings: strings) }
+        }
     }
 
-    /// The card keeps its width on a wide sheet; only the controls grow, as on the Compose dialog.
+    /// The card keeps its width on a wide sheet; only the controls grow, as on the Compose dialog. Each side scrolls on
+    /// its own, so a window lower than the card (an iPhone on its side) still shows the actions.
     private func wideContent(_ state: ShareVerseUiState, strings: VerseText) -> some View {
         HStack(alignment: .top, spacing: 20) {
-            card(state, strings: strings)
-                .frame(width: Self.wideCardSlotWidth)
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(state.reference)
-                            .font(.headline)
-                        Text(state.versionAbbreviation)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                card(state, strings: strings)
+                    .frame(width: Self.wideCardSlotWidth)
+                    .padding(.vertical, 18)
+            }
+            .frame(width: Self.wideCardSlotWidth)
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(state.reference)
+                                .font(.headline)
+                            Text(state.versionAbbreviation)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        CardTogglesRow(state: state, strings: strings, onEvent: model.send)
+                        FontPicker(state: state, fontPostScriptNames: model.fontPostScriptNames, strings: strings) {
+                            model.send($0)
+                        }
+                        BackgroundPicker(state: state, photo: model.photo, strings: strings, onEvent: model.send)
                     }
-                    CardTogglesRow(state: state, strings: strings, onEvent: model.send)
-                    FontPicker(state: state, fontPostScriptNames: model.fontPostScriptNames, strings: strings) {
-                        model.send($0)
-                    }
-                    BackgroundPicker(state: state, photo: model.photo, strings: strings, onEvent: model.send)
-                    actionsRow(strings: strings)
-                        .padding(.top, 2)
+                    .padding(.vertical, 18)
                 }
+                actionsRow(strings: strings)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { messageAbove(strings: strings) }
             }
         }
-        .padding(18)
+        .padding(.horizontal, 18)
+    }
+
+    /// The composer's message, for the top of the actions: it takes no height there and grows upward, so it never covers
+    /// them.
+    private func messageAbove(strings: VerseText) -> some View {
+        ZStack {
+            if let message = model.message {
+                Text(strings.text(message.rawValue))
+                    .font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.regularMaterial, in: Capsule())
+                    .transition(.opacity)
+            }
+        }
+        .padding(.bottom, 12)
+        .frame(height: 0, alignment: .bottom)
     }
 
     private func card(_ state: ShareVerseUiState, strings: VerseText) -> some View {

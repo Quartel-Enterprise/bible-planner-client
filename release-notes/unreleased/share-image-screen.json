@@ -1,0 +1,17 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "text": {
+        "en": "On a phone, sharing a verse as an image now opens on a full screen, with Share and Save image always in view at the bottom.",
+        "pt": "No celular, compartilhar um versículo como imagem agora abre em tela cheia, com Compartilhar e Salvar imagem sempre à vista na parte de baixo.",
+        "es": "En el teléfono, compartir un versículo como imagen ahora se abre en pantalla completa, con Compartir y Guardar imagen siempre a la vista en la parte inferior."
+      }
+    }
+  ]
+}

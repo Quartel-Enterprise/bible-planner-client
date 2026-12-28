@@ -7,8 +7,10 @@ import { SheetDialog } from '@/components/SheetDialog'
 import { Button } from '@/components/ui/button'
 import { loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
+import { WIDE_LAYOUT_QUERY } from '@/navigation/stackLayout'
 import type { ShareVerseImageEvents, ShareVerseState } from './model'
 import { ShareCardCanvas } from './ShareCardCanvas'
 import { cardContent, customSwatchColor, type CardContent } from './shareCard'
@@ -292,9 +294,9 @@ function ShareActions({
   }
   const isEnabled = state.isReady && !isWaiting
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 sm:justify-end">
       <Button
-        className="flex-1"
+        className="flex-1 sm:min-w-48 sm:flex-none"
         disabled={!isEnabled}
         onClick={() => {
           withPng((imageBytes) => {
@@ -327,9 +329,15 @@ function ShareActions({
   )
 }
 
-function Composer({ state, events }: { state: ShareVerseState; events: ShareVerseImageEvents }) {
-  const { shareVerse: strings } = useMessages()
-  const content = useMemo(() => cardContent(state, strings), [state, strings])
+function Composer({
+  content,
+  state,
+  events,
+}: {
+  content: CardContent
+  state: ShareVerseState
+  events: ShareVerseImageEvents
+}) {
   return (
     <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
       <ShareCardCanvas content={content} label={`${state.quote} — ${state.reference} · ${state.versionAbbreviation}`} />
@@ -341,16 +349,16 @@ function Composer({ state, events }: { state: ShareVerseState; events: ShareVers
         <CardToggles state={state} events={events} />
         <TypographySection state={state} events={events} />
         <BackgroundSection state={state} events={events} />
-        <ShareActions content={content} state={state} events={events} />
       </div>
     </div>
   )
 }
 
 /**
- * The image composer: the card's preview, the streak and mark toggles, its font and background, and the share and save
- * buttons, side by side on a wide window and stacked on a narrow one. Pro options stay locked for free users, whose taps
- * the ViewModel answers with the paywall teaser.
+ * The image composer: the card's preview with the streak and mark toggles, its font and background, side by side on a
+ * wide window and stacked on a narrow one, over the share and save buttons, which stay in view while the rest scrolls. It
+ * fills a phone's window, as a screen. Pro options stay locked for free users, whose taps the ViewModel answers with the
+ * paywall teaser.
  */
 export function ShareVerseImageContent({
   state,
@@ -361,18 +369,37 @@ export function ShareVerseImageContent({
 }) {
   const { shareVerse: strings } = useMessages()
   const once = useOnce()
+  const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
+  const content = useMemo(() => (state ? cardContent(state, strings) : null), [state, strings])
+  const isLoaded = state !== null && content !== null
   return (
     <SheetDialog
       title={strings.imageTitle}
       className="sm:max-w-3xl"
+      isScreen={!isWide}
+      footer={
+        isLoaded ? (
+          <>
+            <ShareActions content={content} state={state} events={events} />
+            <RootSnackbarHost />
+          </>
+        ) : undefined
+      }
       onDismiss={() => {
         once(() => {
           events.handleDismiss()
         })
       }}
     >
-      {state ? <Composer state={state} events={events} /> : <LoadingState />}
-      <RootSnackbarHost />
+      {isLoaded ? (
+        <Composer content={content} state={state} events={events} />
+      ) : (
+        <>
+          <LoadingState />
+          {/* Why: until the footer shows, a message still needs a host inside the dialog, over its overlay. */}
+          <RootSnackbarHost />
+        </>
+      )}
     </SheetDialog>
   )
 }

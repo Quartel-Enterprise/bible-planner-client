@@ -76,6 +76,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         if (!state.IsReady) return;
         LoadingRing.IsActive = false;
         Scroller.Visibility = Visibility.Visible;
+        Actions.Visibility = Visibility.Visible;
         Card.Update(state, _strings);
         AutomationProperties.SetName(Card, $"{state.Quote} {state.Reference} · {state.VersionAbbreviation}");
         StreakButton.Visibility = Visible.When(state.HasStreak);

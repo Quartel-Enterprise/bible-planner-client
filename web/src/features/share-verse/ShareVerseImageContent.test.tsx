@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RootSnackbarProvider } from '@/components/RootSnackbar'
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -38,7 +38,26 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('ShareVerseImageContent', () => {
+  it.each([
+    { name: 'is a screen on a phone', isWide: false },
+    { name: 'is a dialog on a wide window', isWide: true },
+  ])('$name', ({ isWide }) => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: isWide,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+
+    render(<ShareVerseImageContent state={aState()} events={fakeImageEvents()} />)
+
+    expect(screen.getByRole('dialog').className.split(' ').includes('h-dvh')).toBe(!isWide)
+  })
+
   it('previews the card with the passage', () => {
     render(<ShareVerseImageContent state={aState()} events={fakeImageEvents()} />)
 

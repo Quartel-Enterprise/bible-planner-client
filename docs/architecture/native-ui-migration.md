@@ -1305,8 +1305,9 @@ Compose drawing captured to a PNG on the other platforms, so the web draws it on
 `:feature:verse:share`'s bundled `bible_planner_logo.png`, which Vite imports), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
-downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the
-open sheet. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
+downloads it under the ViewModel's file name. The composer fills a phone's window (`SheetDialog`'s `isScreen`) and
+is a dialog on a wide one, with Share and Save image in the dialog's `footer`, always in view under what scrolls. Notices
+(copied, image saved) go to the app's snackbar, drawn inside the open dialog, above that footer. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
 browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
 
 The reader selects a phrase through `usePhraseGestures`, which only reports where the pointer is in a verse's text (an
@@ -1418,8 +1419,10 @@ through `NativeDates`.
 The verse selection panel's routes take this path too: the delete highlight color dialog is a system alert (its
 color dot is left out, since an alert has no room for one), whose deletion message goes to the root's snackbar
 through `NativeSnackbar`, and the share route (`ShareVerseNavRoute`, as text or as an image) is a page sheet that
-shares the text through the system share sheet. The image composer it opens (`ShareVerseImageNavRoute`) is a page
-sheet stacked on it, over its own `ShareVerseViewModel` (`NativeViewModels.createShareVerseImage`). One SwiftUI view,
+shares the text through the system share sheet. The image composer it opens (`ShareVerseImageNavRoute`) covers it: the
+whole screen on an iPhone, closed by its X, and a page sheet on an iPad and the Mac
+(`NativePresentationStyle.fullScreenOnPhone`, which UIKit asks again when the window's size class changes). Share and
+Save image stay under what scrolls, and the messages show right above them. The composer runs over its own `ShareVerseViewModel` (`NativeViewModels.createShareVerseImage`). One SwiftUI view,
 `ShareCardView`, draws the preview and, through `ImageRenderer` at the screen's scale, the PNG the ViewModel shares
 or saves, so the image matches what the user approved. The card reads its palette from the shared
 `ShareCardBackgroundUiModel.toColors()` and its fonts (from the app bundle) and watermark logo (from the shared

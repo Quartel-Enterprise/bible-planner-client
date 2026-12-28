@@ -55,4 +55,32 @@ describe('SheetDialog', () => {
     fireEvent.click(cancel)
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps its footer under the content, in reach while the content scrolls', () => {
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" footer={<button type="button">Share</button>} onDismiss={vi.fn<() => void>()}>
+          <p>Its content</p>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
+
+    const footer = screen.getByRole('button', { name: 'Share' }).parentElement
+    expect(screen.getByRole('dialog').lastElementChild).toBe(footer)
+    expect(footer?.className.split(' ')).toEqual(expect.arrayContaining(['sticky', 'bottom-0']))
+  })
+
+  it('fills the window as a screen, over the width its caller gives the dialog', () => {
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" isScreen className="sm:max-w-3xl" onDismiss={vi.fn<() => void>()}>
+          <p>Its content</p>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
+
+    const classes = screen.getByRole('dialog').className.split(' ')
+    expect(classes).toContain('h-dvh')
+    expect(classes).not.toContain('sm:max-w-3xl')
+  })
 })
