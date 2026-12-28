@@ -72,14 +72,15 @@ enum VerseScreens {
         )
     }
 
-    /// The image composer, stacked on the first step's sheet; a swipe down closes it like its close button.
+    /// The image composer, over the first step's sheet: the whole screen on an iPhone, and on an iPad or a Mac a sheet,
+    /// which a swipe down closes like its close button.
     static func shareVerseImage(route: ShareVerseImageNavRoute) -> any NativeSheetScreen {
         let model = ShareVerseImageScreenModel(route: route)
         // Once only: a second close would pop the first step's sheet below too.
         let close = CloseOnce { model.send(ShareVerseUiEventOnDismiss.shared) }
         return SwiftUISheetScreen(
             rootView: ShareVerseImageView(model: model, onClose: { close() }),
-            style: .fullHeightSheet,
+            style: .fullScreenOnPhone,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) { close() },
             onDispose: {
                 model.clear()

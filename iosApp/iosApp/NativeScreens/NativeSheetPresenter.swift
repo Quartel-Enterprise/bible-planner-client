@@ -11,6 +11,9 @@ enum NativePresentationStyle {
     /// where the text stays in sight, and on the lower half of an iPhone Duo standing half open when the screen asks
     /// (`NativePresentation.restsBelowFold`).
     case writingSheet
+    /// The whole screen on an iPhone, with no swipe down, so the screen has a close button of its own; a full height
+    /// sheet on an iPad.
+    case fullScreenOnPhone
     /// A clear layer over the whole screen, for a system alert or a progress card over the screens below.
     case dialog
 
@@ -86,7 +89,7 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
                     // The system draws a sheet below its full height as glass, which leaves dark mode's text and the
                     // tint over the blurred screen below. Drawn here since the sheet drops the hosting view's color.
                     switch style {
-                    case .sheet, .writingSheet:
+                    case .sheet, .writingSheet, .fullScreenOnPhone:
                         Color(uiColor: .systemBackground)
                             .ignoresSafeArea()
                     case .dialog:
@@ -95,7 +98,7 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
                 }
         )
         switch style {
-        case .sheet:
+        case .sheet, .fullScreenOnPhone:
             hostingController.modalPresentationStyle = .pageSheet
         case .writingSheet:
             hostingController.modalPresentationStyle = .formSheet
@@ -199,6 +202,27 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
         canUserDismiss()
     }
 
+    /// UIKit asks this again whenever the window's size class changes, so an iPhone Duo or an iPad window that gets
+    /// narrower or wider moves the screen between the two.
+    func adaptivePresentationStyle(
+        for controller: UIPresentationController,
+        traitCollection: UITraitCollection
+    ) -> UIModalPresentationStyle {
+        let isPhoneSized = traitCollection.horizontalSizeClass == .compact || traitCollection.verticalSizeClass == .compact
+        return isPhoneSized ? .fullScreen : .none
+    }
+
+    /// The other styles keep UIKit's own adaptation, which it only uses for a delegate without that method.
+    override func responds(to selector: Selector!) -> Bool {
+        let adaptation = #selector(
+            UIAdaptivePresentationControllerDelegate.adaptivePresentationStyle(for:traitCollection:)
+        )
+        if selector == adaptation {
+            guard case .fullScreenOnPhone? = style else { return false }
+        }
+        return super.responds(to: selector)
+    }
+
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         // Compose already asked it to go (its route popped, or a Compose route above it): popping again would
         // remove another route.
@@ -256,6 +280,7 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
             switch style {
             case let .sheet(detents): sheet.detents = detents
             case .writingSheet: configureWritingSheet(sheet)
+            case .fullScreenOnPhone: sheet.detents = [.large()]
             case .dialog: break
             }
         }

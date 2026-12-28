@@ -6,6 +6,10 @@
     xmlns:local="using:BiblePlanner.App.Verses"
     SizeChanged="OnSizeChanged">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <!-- The image is this card, out of sight in its own size: the preview's letters are drawn small, and would blur. -->
         <Canvas
             Width="0"
@@ -80,27 +84,41 @@
                                     HorizontalAlignment="Left"
                                     Visibility="Collapsed" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button
-                                    x:Name="ShareButton"
-                                    Click="OnShareClick"
-                                    Style="{StaticResource AccentButtonStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="16" Glyph="&#xE72D;" />
-                                        <TextBlock x:Name="ShareText" />
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="SaveButton" Click="OnSaveClick">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="16" Glyph="&#xE74E;" />
-                                        <TextBlock x:Name="SaveText" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        <!-- Under what scrolls, so Share and Save stay in view in a low or narrow window. -->
+        <Border
+            x:Name="Actions"
+            Grid.Row="1"
+            Padding="24,12"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0"
+            Visibility="Collapsed">
+            <Grid MaxWidth="852">
+                <StackPanel
+                    HorizontalAlignment="Right"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="ShareButton"
+                        Click="OnShareClick"
+                        Style="{StaticResource AccentButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="&#xE72D;" />
+                            <TextBlock x:Name="ShareText" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SaveButton" Click="OnSaveClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                            <TextBlock x:Name="SaveText" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

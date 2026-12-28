@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,14 +12,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
+import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
+import com.quare.bibleplanner.android.navigation.getWideDialogMaxWidth
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.getSheetPane
+import com.quare.bibleplanner.core.model.route.getWideDialogPane
 import com.quare.bibleplanner.core.model.route.toShareVerseRoute
 import com.quare.bibleplanner.core.utils.shareContent
 import com.quare.bibleplanner.feature.verse.share.presentation.ShareVerseViewModel
@@ -31,6 +36,8 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.io.IOException
+
+private val dialogMaxWidth = 760.dp
 
 internal fun ShareVerseNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
@@ -64,7 +71,8 @@ internal fun ShareVerseNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
 
 internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane(),
+    // Why: a page on phones, where Share stays in view; a dialog, wide enough for the card beside the options, elsewhere.
+    metadata = getWideDialogPane() + getWideDialogMaxWidth(dialogMaxWidth),
 ) {
     val viewModel = koinViewModel<ShareVerseViewModel> {
         parametersOf(toShareVerseRoute())
@@ -72,6 +80,11 @@ internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val actionGuard = remember { ShareActionGuard() }
+    val wideDialog = LocalWideDialog.current
+    // Why: one guard for the X, the back and a tap outside: a second close would pop the share sheet below too.
+    val closeGuard = rememberSheetCloseGuard()
+    val onClose = { closeGuard.close { viewModel.onEvent(ShareVerseUiEvent.OnDismiss) } }
+    SideEffect { wideDialog?.onDismissRequest = onClose }
     ShareVerseImageActionCollector(
         viewModel = viewModel,
         actionGuard = actionGuard,
@@ -80,7 +93,8 @@ internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     ExpressiveTheme {
         ShareVerseImageContent(
             uiState = uiState,
-            isWideLayout = LocalIsWideLayout.current,
+            isDialog = wideDialog != null,
+            onClose = onClose,
             actionGuard = actionGuard,
             snackbarHostState = snackbarHostState,
             onEvent = viewModel::onEvent,

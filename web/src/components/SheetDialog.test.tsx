@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { SheetDialog } from './SheetDialog'
@@ -17,6 +17,10 @@ function renderSheet({ cancelLabel }: { cancelLabel?: string } = {}) {
 }
 
 describe('SheetDialog', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('reads its title, then its content, with no button under it', () => {
     renderSheet()
 
@@ -54,5 +58,42 @@ describe('SheetDialog', () => {
     expect(cancel.className.split(' ')).toContain('border')
     fireEvent.click(cancel)
     expect(onDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps its footer under the content, in reach while the content scrolls', () => {
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" footer={<button type="button">Share</button>} onDismiss={vi.fn<() => void>()}>
+          <p>Its content</p>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
+
+    const footer = screen.getByRole('button', { name: 'Share' }).parentElement
+    expect(screen.getByRole('dialog').lastElementChild).toBe(footer)
+    expect(footer?.className.split(' ')).toEqual(expect.arrayContaining(['sticky', 'bottom-0']))
+  })
+
+  it.each([
+    { name: 'fills the window of a phone', isWide: false, fillsWindow: true },
+    { name: 'stays a dialog on a wide window', isWide: true, fillsWindow: false },
+  ])('$name when it is a screen on phones', ({ isWide, fillsWindow }) => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: isWide,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" isScreenOnPhone className="sm:max-w-3xl" onDismiss={vi.fn<() => void>()}>
+          <p>Its content</p>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
+
+    const classes = screen.getByRole('dialog').className.split(' ')
+    expect(classes.includes('h-dvh')).toBe(fillsWindow)
+    expect(classes.includes('sm:max-w-3xl')).toBe(!fillsWindow)
   })
 })

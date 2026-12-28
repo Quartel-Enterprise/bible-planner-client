@@ -112,7 +112,8 @@ uploaded yet has no address: it crosses as a `data:` one, with its bytes.
 
 The app draws the card itself (`ShareCard`), from the texts and colors the `shareVerseImage` screen sends, with the sizes of
 Android's `ShareVerseCard`: change both together. The page has the card twice, a small preview and one in its own size out of
-sight, which `RenderTargetBitmap` turns into the PNG. The image never crosses the bridge: the ViewModel is only told it was
+sight, which `RenderTargetBitmap` turns into the PNG. Share and Save image sit in a row under what scrolls, so they
+stay in view in a low or narrow window. The image never crosses the bridge: the ViewModel is only told it was
 shared or saved.
 
 The photo behind the card is the app's own file: Windows reads what was picked and writes it again as a JPEG (`PhotoFile`), the
