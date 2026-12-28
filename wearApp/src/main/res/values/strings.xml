@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Bible Planner</string>
-    <string name="wear_kicker_new">YOUR FIRST READING</string>
+    <string name="wear_kicker_new">FIRST READING</string>
     <string name="wear_kicker_today">TODAY\'S READING</string>
     <string name="wear_kicker_behind">KEEP READING</string>
     <string name="wear_kicker_caught_up">YOU\'RE UP TO DATE</string>

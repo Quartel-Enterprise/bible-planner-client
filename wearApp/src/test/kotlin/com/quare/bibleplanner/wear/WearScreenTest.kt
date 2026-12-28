@@ -2,6 +2,7 @@ package com.quare.bibleplanner.wear
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.getBoundsInRoot
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -98,4 +101,16 @@ abstract class WearScreenTest {
     }
 
     protected fun getBounds(text: String): DpRect = compose.onNodeWithText(text).getBoundsInRoot()
+
+    protected fun getTextLayout(text: String): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout -> getLayout(layouts) }
+        return layouts.single()
+    }
+
+    protected fun getButtonBounds(text: String): DpRect = compose
+        .onNode(hasText(text) and hasClickAction())
+        .getBoundsInRoot()
 }
