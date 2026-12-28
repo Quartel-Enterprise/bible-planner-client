@@ -53,6 +53,7 @@ dependencies {
     implementation(projects.core.provider.appCheck)
     implementation(projects.core.provider.billing)
     implementation(projects.core.provider.dataStore)
+    implementation(projects.core.provider.supabase)
     implementation(projects.core.utils)
     implementation(projects.core.user)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
@@ -85,6 +86,7 @@ dependencies {
     implementation(libs.sentry)
     implementation(project.dependencies.platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
+    implementation(libs.supabase.functions)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)

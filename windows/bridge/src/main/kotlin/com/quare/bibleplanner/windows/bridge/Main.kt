@@ -72,7 +72,8 @@ private fun runBridge() {
             jvmLoginModule,
             languageProviderModule,
             createWindowsAppCheckModule(
-                AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                debugConfig = AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                isDevelopment = isDevelopment,
             ),
             createWindowsBillingModule(isDevelopment),
             windowsAudioModule,

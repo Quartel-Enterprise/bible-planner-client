@@ -12,8 +12,8 @@ internal data class AppCheckDebugConfig(
 ) {
     companion object {
         /*
-         * Why: null without the file or one of its values, as in an installed app, which then sends no token. A file that
-         * can't be read is as good as none, since the app has more than the episodes to show.
+         * Why: null without the file or one of its values, as in an installed app. A file that can't be read is as good
+         * as none, since the app has more than the episodes to show.
          */
         fun readOrNull(path: String?): AppCheckDebugConfig? {
             val file = path?.let(::File)?.takeIf(File::isFile) ?: return null
