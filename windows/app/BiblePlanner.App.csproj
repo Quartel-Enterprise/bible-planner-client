@@ -14,14 +14,43 @@
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
     <RuntimeIdentifier Condition="'$(Platform)' == 'x64'">win-x64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
-    <!-- Runs from its folder, with nothing to install, until the MSIX package comes. -->
-    <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
+    <AppVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../version.xcconfig')), 'versionName=([\d.]+)').Groups[1].Value)</AppVersion>
+    <Version>$(AppVersion)</Version>
+  </PropertyGroup>
+
+  <!-- Runs from its folder, with nothing to install, unless it is built as the installer (-p:Installer=true). -->
+  <PropertyGroup Condition="'$(Installer)' != 'true'">
+    <WindowsPackageType>None</WindowsPackageType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Installer)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxBundle>Never</AppxBundle>
+    <!-- The Store signs what it publishes. -->
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
+    <!-- Folders of its own: the runtime in them makes an app of a development build the installed one. -->
+    <OutputPath>bin\installer\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <IntermediateOutputPath>obj\installer\</IntermediateOutputPath>
+    <AppxPackageDir>$(MSBuildThisFileDirectory)bin\installer-package\</AppxPackageDir>
+    <BridgeBuild>$(MSBuildThisFileDirectory)..\bridge\build\</BridgeBuild>
+    <!-- Who the app is to the Store, which the Partner Center gives when the name is reserved. -->
+    <StoreIdentityName Condition="'$(StoreIdentityName)' == ''">Quare.BiblePlanner</StoreIdentityName>
+    <StorePublisher Condition="'$(StorePublisher)' == ''">CN=Quare</StorePublisher>
+    <StorePublisherName Condition="'$(StorePublisherName)' == ''">Quare</StorePublisherName>
+    <InstallerManifest>$(IntermediateOutputPath)Package.appxmanifest</InstallerManifest>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- Only the parts the app uses: the whole SDK would add its AI libraries, some 50 MB, to the installer. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
   </ItemGroup>
 
@@ -43,4 +72,33 @@
       Link="Assets/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(Installer)' == 'true'">
+    <AppxManifest Include="$(InstallerManifest)" />
+    <Content Include="Package/Images/*.png" Link="Images/%(Filename)%(Extension)" />
+    <!-- Where BridgeRuntime looks for them. -->
+    <Content
+      Include="$(BridgeBuild)java-runtime\**"
+      Link="runtime/%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
+    <Content
+      Include="$(BridgeBuild)bridge-runtime\*.jar"
+      Link="bridge/%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="WriteInstallerManifest" BeforeTargets="PrepareForBuild" Condition="'$(Installer)' == 'true'">
+    <Error
+      Condition="!Exists('$(BridgeBuild)java-runtime\bin\java.exe') or !Exists('$(BridgeBuild)bridge-runtime')"
+      Text="The installer needs the bridge and its Java. Run: gradlew :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime" />
+    <Copy SourceFiles="Package/Package.appxmanifest" DestinationFiles="$(InstallerManifest)" />
+    <PropertyGroup>
+      <ManifestNamespaces>&lt;Namespace Prefix='m' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;</ManifestNamespaces>
+    </PropertyGroup>
+    <XmlPoke XmlInputPath="$(InstallerManifest)" Namespaces="$(ManifestNamespaces)" Query="/m:Package/m:Identity/@Name" Value="$(StoreIdentityName)" />
+    <XmlPoke XmlInputPath="$(InstallerManifest)" Namespaces="$(ManifestNamespaces)" Query="/m:Package/m:Identity/@Publisher" Value="$(StorePublisher)" />
+    <!-- The Store keeps the fourth number for itself. -->
+    <XmlPoke XmlInputPath="$(InstallerManifest)" Namespaces="$(ManifestNamespaces)" Query="/m:Package/m:Identity/@Version" Value="$(AppVersion).0" />
+    <XmlPoke XmlInputPath="$(InstallerManifest)" Namespaces="$(ManifestNamespaces)" Query="/m:Package/m:Properties/m:PublisherDisplayName" Value="$(StorePublisherName)" />
+  </Target>
 </Project>

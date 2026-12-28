@@ -101,7 +101,7 @@ jobs:
       - name: Test and collect the bridge
         shell: bash
         run: >
-          ./gradlew :windows:bridge:jvmTest :windows:bridge:bridgeRuntime :core:utils:jvmTest
+          ./gradlew :windows:bridge:jvmTest :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime :core:utils:jvmTest
           :core:episodes:jvmTest :core:provider:data_store:jvmTest --continue
 
       - name: Test the client library
@@ -111,6 +111,16 @@ jobs:
       - name: Build the app
         working-directory: windows
         run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64
+
+      - name: Build the installer
+        working-directory: windows
+        run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64 -p:Installer=true
+
+      # Nothing else runs the app with its own Java and as a package, which Windows gives other folders and an identity.
+      - name: Install it and open the app
+        working-directory: windows
+        shell: powershell
+        run: app/Package/check-install.ps1 -Folder app/bin/installer-package
 
       # Only a build with this flag compiles the sample reading of the README's image, and nobody makes one until the app's
       # plan changes: a change that breaks it has to show here. Last, since the app starts the bridge built above.

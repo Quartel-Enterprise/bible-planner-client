@@ -931,7 +931,8 @@ never writes over it.
 
 `windows.yml` runs on `windows-latest` when the Windows app, the shared code or the Android texts it reads change. It
 tests the bridge and the modules whose JVM code depends on how Windows names files, collects the bridge's jars, tests the
-C# client library and builds the app. It opens no window: a runner has no one to look at it. Last, it compiles the bridge
+C# client library and builds the app. Then it builds the installer, signs it with a certificate made for the run, installs it and
+waits for the reading plan to show (`windows/app/Package/check-install.ps1`). Last, it compiles the bridge
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).
 
