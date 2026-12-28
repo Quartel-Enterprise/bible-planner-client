@@ -70,7 +70,8 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
   when it is used, with a `NoClassDefFoundError`: add the module to the task's list.
 - The version is `version.xcconfig`'s. The identity (`StoreIdentityName`, `StorePublisher` and `StorePublisherName`) is the one the
   Partner Center gave the app, on its "Product identity" page: the Store takes no package with others. Its Store ID is
-  `9PLK9PWG0G7W`.
+  `9PLK9PWG0G7W`. For a test package that installs beside the Store's, pass others with `-p:StoreIdentityName=...`: an
+  environment variable of that name changes nothing.
 - `Package/draw-images.ps1` draws the icons from the shared logo.
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).

@@ -10,7 +10,7 @@ namespace BiblePlanner.App.Reminders;
 /// <summary>Plans the reading reminders with Windows, which shows them with the app closed too.</summary>
 internal sealed class ReminderNotifications
 {
-    // Who the notifications are from, for Windows, in a run with no package, whose manifest says it for the installed app.
+    // Who the notifications are from in a run with no package. The installed app has another identity, its package's.
     private const string AppId = "Quare.BiblePlanner";
     private const string AppName = "Bible Planner";
     private const string Group = "reading_reminder";
