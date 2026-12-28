@@ -79,8 +79,12 @@
   .browser > img { width: 100%; display: block; }
 
   /* The phones and the watches, standing on one line, their captions starting on another */
-  .handhelds { display: flex; justify-content: center; align-items: flex-start; gap: 28px; }
-  .screen { height: 492px; display: flex; align-items: flex-end; }
+  .handhelds {
+    display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: center; gap: 14px 28px;
+  }
+  /* Why: :where keeps .device's specificity, so compose.mjs's display: none still wins for a missing device */
+  :where(.handhelds) .device { display: grid; grid-row: span 2; grid-template-rows: subgrid; justify-items: center; align-items: start; }
+  .screen { align-self: end; }
 
   /* The phones: a plain bezel around each screen, drawn at one size and scaled up */
   .phone {
@@ -88,10 +92,8 @@
     box-shadow: 0 0 0 1.5px #3a3a3e, 0 22px 44px rgba(0, 0, 0, 0.4);
   }
   .phone img { display: block; border-radius: 33px; }
-  .iphone { width: 237px; }
   .iphone img { width: 200px; }
   .island { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 62px; height: 19px; border-radius: 10px; background: #000; }
-  .android { width: 237px; }
   .android .phone { border-radius: 34px; }
   .android img { width: 200px; border-radius: 28px; }
   .punch { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 11px; height: 11px; border-radius: 50%; background: #000; }
