@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using BiblePlanner.Client.Bridge;
 using Xunit;
 
@@ -105,10 +104,10 @@ public sealed class ClassArchiveTests : IDisposable
         var name = Path.GetFileName(archive.Arguments().Single(IsListing).Split('=')[1]).Replace(".lst.part", "", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder, name + ".new"), "half an archive");
 
-        using var process = Process.Start(archive.MakeCommand())!;
-        process.WaitForExit();
+        File.WriteAllText(Path.Combine(_folder, name + ".lst"), "classes");
 
-        Assert.NotEqual(0, process.ExitCode);
+        archive.Make();
+
         Assert.False(File.Exists(Path.Combine(_folder, name + ".jsa")));
         Assert.NotEmpty(File.ReadAllText(Path.Combine(_folder, name + ".log")));
     }
@@ -119,13 +118,22 @@ public sealed class ClassArchiveTests : IDisposable
         var name = Path.GetFileName(ListedFile()).Replace(".lst.part", "", StringComparison.Ordinal);
         var unfinished = Path.Combine(_folder, name + ".new");
         File.WriteAllText(unfinished, "what the other process has so far");
-        using var other = new FileStream(Path.Combine(_folder, name + ".lock"), FileMode.Create, FileAccess.Write, FileShare.Read);
+        File.WriteAllText(Path.Combine(_folder, name + ".lst"), "classes");
+        using var other = new FileStream(Path.Combine(_folder, name + ".lock"), FileMode.Create, FileAccess.Write, FileShare.None);
 
-        using var process = Process.Start(Open().MakeCommand())!;
-        process.WaitForExit();
+        Open().Make();
 
-        Assert.NotEqual(0, process.ExitCode);
         Assert.True(File.Exists(unfinished));
+    }
+
+    [Fact]
+    public void Opens_the_app_unless_it_was_started_for_the_archive()
+    {
+        var log = Path.Combine(_folder, "bridge.log");
+
+        Assert.False(BridgeProcess.MakesClassArchive([], () => _runtime, log));
+        Assert.False(BridgeProcess.MakesClassArchive(["bibleplanner-windows://reminder"], () => _runtime, log));
+        Assert.True(BridgeProcess.MakesClassArchive([ClassArchive.MakeArgument], () => _runtime, log));
     }
 
     private ClassArchive Open() => ClassArchive.Open(_runtime, _folder, Path.Combine(_folder, "bridge.args"));

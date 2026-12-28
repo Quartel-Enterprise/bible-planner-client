@@ -26,7 +26,7 @@ public sealed class BridgeProcess : IBridgeTransport
     {
         Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
         // The classpath may pass the 32,767 characters Windows takes in a command line, so java reads it from a file.
-        var argumentFile = Path.ChangeExtension(logFile, ".args");
+        var argumentFile = ArgumentFileOf(logFile);
         File.WriteAllText(argumentFile, runtime.ClasspathArgument, new UTF8Encoding(false));
         var start = new ProcessStartInfo(runtime.JavaExecutable)
         {
@@ -48,6 +48,19 @@ public sealed class BridgeProcess : IBridgeTransport
         _ = CopyLogAsync(process.StandardError, logFile);
         return new BridgeProcess(process, classArchive);
     }
+
+    /// <summary>
+    /// Makes what the next runs start faster with, when the app was started only for that (see <see cref="ClassArchive"/>).
+    /// </summary>
+    /// <returns>Whether it was, so the app has nothing else to do.</returns>
+    public static bool MakesClassArchive(string[] arguments, Func<BridgeRuntime> findRuntime, string logFile)
+    {
+        if (arguments is not [ClassArchive.MakeArgument]) return false;
+        OpenClassArchive(findRuntime(), Path.GetDirectoryName(logFile)!, ArgumentFileOf(logFile))?.Make();
+        return true;
+    }
+
+    private static string ArgumentFileOf(string logFile) => Path.ChangeExtension(logFile, ".args");
 
     private static ClassArchive? OpenClassArchive(BridgeRuntime runtime, string folder, string argumentFile)
     {

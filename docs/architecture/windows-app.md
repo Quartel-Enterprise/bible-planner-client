@@ -81,9 +81,9 @@ Windows gives an installed app a private copy of what it writes to `%APPDATA%`, 
 with the app. It still reads what was already there, so on a developer's computer it starts from the data and the sign-in of the
 runs from the checkout.
 
-Two things fail only in an installed app, for that private copy moves the folders too: Java can't connect to a socket file in the
-temporary folder, which its network needs (`BridgeProcess` sends it to TCP), and no process starts with a moved folder as its
-own (`AppLog` gives the real path).
+Two things fail only in an installed app. Java can't connect to a socket file in the temporary folder, which is moved too and which
+its network needs, so `BridgeProcess` sends it to TCP. And a program from outside the package, as `cmd`, can't start the package's
+`java`: only the app can.
 
 ### The bridge
 
@@ -314,7 +314,8 @@ be a local server's. GA4 answers 204 even to an event it drops; the same body po
 
 Only an installed app has the archive, some 60 MB beside its logs. The JVM refuses one made for jars with other dates, and Windows
 dates a package's files when it installs them, so it is made on the person's computer (`ClassArchive`): the first run of each
-version lists the classes it loads, and once the app closes, a process of low priority makes the file in half a minute. The JVM's own
+version lists the classes it loads, and once the app closes, the app starts itself with `--make-class-archive`, with no
+window and a low priority, and makes the file in half a minute. The JVM's own
 way to make it during a run (`-XX:+AutoCreateSharedArchive`) held the first window for 22 s.
 
 For development, point `APPDATA`, `LOCALAPPDATA` and `-Duser.home` at another folder to keep a run away from your own data.

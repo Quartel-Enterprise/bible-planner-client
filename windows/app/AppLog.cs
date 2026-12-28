@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using Windows.Storage;
 
 namespace BiblePlanner.App;
 
@@ -11,13 +10,8 @@ public static class AppLog
     private static readonly string File = PathOf("app.log");
     private static bool _isStarted;
 
-    // Where Windows really keeps what an installed app writes to the local folder: a process can't start in the usual path.
-    private static string LocalFolder => PackageIdentity.IsPackaged
-        ? Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "Local")
-        : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
     public static string PathOf(string name) => Path.Combine(
-        LocalFolder,
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "com.quare.bibleplanner",
         "Logs",
         name);

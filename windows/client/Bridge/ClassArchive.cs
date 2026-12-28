@@ -15,6 +15,9 @@ internal sealed class ClassArchive
 {
     // A computer where the file can't be made stops trying, instead of working for nothing every time the app closes.
     private static readonly TimeSpan TryingTime = TimeSpan.FromDays(7);
+    /// <summary>What the app is started with to make the archive and end.</summary>
+    public const string MakeArgument = "--make-class-archive";
+
     private readonly BridgeRuntime _runtime;
     private readonly string _folder;
     private readonly string _argumentFile;
@@ -28,12 +31,14 @@ internal sealed class ClassArchive
         _name = $"classes-{VersionOf(runtime)}";
     }
 
-    private string Archive => Path.Combine(_folder, _name + ".jsa");
+    private string Archive => PathOf(".jsa");
 
-    private string ClassList => Path.Combine(_folder, _name + ".lst");
+    private string ClassList => PathOf(".lst");
 
     // The list of a run that hasn't ended, or that ended badly, may stop at any class.
     private string OpenClassList => ClassList + ".part";
+
+    private string PathOf(string extension) => Path.Combine(_folder, _name + extension);
 
     /// <summary>The archive of this version of the app, with the files of the other ones deleted.</summary>
     /// <param name="runtime">The java and the jars it is for.</param>
@@ -64,19 +69,39 @@ internal sealed class ClassArchive
     /// </summary>
     public void MakeInBackground() => TryTo(() =>
     {
-        if (!KeepClassList()) return;
-        // A new process takes the priority of the one that starts it. Lowering its own later could miss the JVM under it.
-        using var app = Process.GetCurrentProcess();
-        var priority = app.PriorityClass;
-        app.PriorityClass = ProcessPriorityClass.BelowNormal;
-        try
+        // The app itself, with no window: Windows lets no program from outside an installed app, as cmd, start its java.
+        if (KeepClassList()) Process.Start(Environment.ProcessPath!, [MakeArgument])?.Dispose();
+    });
+
+    /// <summary>
+    /// Makes the archive and only then gives it its name, so one cut short is never used. It holds the lock file open
+    /// meanwhile, which ends a second one at once: the app may close again before the first is done. What went wrong is in the
+    /// log file beside it.
+    /// </summary>
+    public void Make() => TryTo(() =>
+    {
+        using var held = new FileStream(PathOf(".lock"), FileMode.Create, FileAccess.Write, FileShare.None);
+        if (File.Exists(Archive) || !File.Exists(ClassList)) return;
+        var unfinished = PathOf(".new");
+        Delete(unfinished);
+        // The JVM takes the priority of the process that starts it.
+        using (var self = Process.GetCurrentProcess()) self.PriorityClass = ProcessPriorityClass.BelowNormal;
+        var start = new ProcessStartInfo(_runtime.JavaExecutable)
         {
-            Process.Start(MakeCommand())?.Dispose();
-        }
-        finally
-        {
-            app.PriorityClass = priority;
-        }
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true,
+        };
+        string[] arguments =
+        [
+            "-Xshare:dump", "-Xlog:disable", "-Xlog:all=error:stderr",
+            $"-XX:SharedClassListFile={ClassList}", $"-XX:SharedArchiveFile={unfinished}", "@" + _argumentFile,
+        ];
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var java = Process.Start(start)!;
+        File.WriteAllText(PathOf(".log"), java.StandardError.ReadToEnd());
+        java.WaitForExit();
+        if (java.ExitCode == 0) File.Move(unfinished, Archive);
     });
 
     /// <summary>Takes the list of the run that ended as whole, and tells whether to make the archive of it.</summary>
@@ -90,27 +115,6 @@ internal sealed class ClassArchive
             File.SetLastWriteTimeUtc(ClassList, DateTime.UtcNow);
         }
         return File.Exists(ClassList) && DateTime.UtcNow - File.GetLastWriteTimeUtc(ClassList) < TryingTime;
-    }
-
-    /// <summary>
-    /// The command that makes the archive and only then gives it its name, so one cut short is never used. It holds the lock
-    /// file open meanwhile, which ends a second one at once: the app may close again before the first is done. What went wrong
-    /// is in the log file beside it.
-    /// </summary>
-
-    internal ProcessStartInfo MakeCommand()
-    {
-        var java = $"\"{_runtime.JavaExecutable}\" -Xshare:dump -Xlog:disable -Xlog:all=error:stderr "
-            + $"-XX:SharedClassListFile={_name}.lst "
-            + $"-XX:SharedArchiveFile={_name}.new @{Path.GetFileName(_argumentFile)}";
-        // The names have no folder, whose characters could mean something to cmd: it runs in the folder they are in.
-        return new ProcessStartInfo("cmd.exe")
-        {
-            Arguments = $"/d /s /c \"9>{_name}.lock (del /f /q {_name}.new 2>nul & {java} && move /y {_name}.new {_name}.jsa) >{_name}.log 2>&1\"",
-            WorkingDirectory = _folder,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
     }
 
     // The JVM checks the same: an update, which changes the jars, has an archive of its own.

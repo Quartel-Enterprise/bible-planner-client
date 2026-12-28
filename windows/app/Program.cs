@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Bridge;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -12,8 +13,11 @@ namespace BiblePlanner.App;
 public static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] arguments)
     {
+        var makesClassArchive = BridgeProcess.MakesClassArchive(
+            arguments, () => BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"));
+        if (makesClassArchive) return;
         WinRT.ComWrappersSupport.InitializeComWrappers();
         // The folder the shared code keeps the data in, which an automated run points elsewhere.
         var instance = AppInstance.FindOrRegisterForKey(
