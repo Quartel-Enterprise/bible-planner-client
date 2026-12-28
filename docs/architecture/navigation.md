@@ -1,6 +1,6 @@
 ## Navigation
 
-The app uses Navigation 3 (`org.jetbrains.androidx.navigation3:navigation3-ui`). The back stack lives
+The app uses Navigation 3 (`androidx.navigation3:navigation3-ui`). The back stack lives
 outside any UI toolkit in `AppBackStack` (`core/model/.../navigation/`), a Koin single that follows the
 `Navigator` commands through `BackStackController` and publishes its `entries` as a `StateFlow`. Compose's
 `AndroidRootNavDisplay` (on Android) draws those entries, reports with `updateLayout` whether the study pane shows, and mirrors them into a
