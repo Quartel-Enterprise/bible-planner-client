@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
 class GetPlansByWeekUseCase(
@@ -63,10 +62,8 @@ class GetPlansByWeekUseCase(
         booksRepository.getBooksFlow(),
         planRepository.getStartPlanTimestamp(),
         observeToday(),
-        ::Triple,
-    ).map { (books, startDate, today) ->
-        transform(books, startDate, today)
-    }.flowOn(scoringDispatcher)
+        transform,
+    ).flowOn(scoringDispatcher)
 
     private suspend fun weeksOf(
         readingPlanType: ReadingPlanType,

@@ -9,7 +9,13 @@ import kotlin.time.TimeSource
 
 // Why: each platform names the clock that goes on counting while its devices sleep.
 internal fun Module.createNetworkTime(timeSource: TimeSource): KoinDefinition<NetworkTimeTimestampProvider> {
-    single<TimeSource> { timeSource }
     singleOf(::DeviceClockTimestampProvider)
-    return singleOf(::NetworkTimeTimestampProvider)
+    return single {
+        NetworkTimeTimestampProvider(
+            httpClient = get(),
+            deviceClockTimestampProvider = get(),
+            timeSource = timeSource,
+            applicationScope = get(),
+        )
+    }
 }

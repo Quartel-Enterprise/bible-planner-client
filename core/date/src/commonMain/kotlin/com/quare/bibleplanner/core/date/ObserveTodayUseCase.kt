@@ -20,14 +20,14 @@ class ObserveTodayUseCase(
     // Why: in the background nobody sees the day change, and checking the date would wake the device every minute.
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<LocalDate> = appForegroundStateHolder.isForeground
-        .flatMapLatest { isForeground -> if (isForeground) checkEveryInterval() else flowOf(getToday()) }
+        .flatMapLatest { isForeground -> if (isForeground) observeDateEveryInterval() else flowOf(getToday()) }
         .distinctUntilChanged()
 
     /*
      * Why: a single wait until midnight would miss a change of time zone or of the clock, and a suspended process
      * stops counting it.
      */
-    private fun checkEveryInterval(): Flow<LocalDate> = flow {
+    private fun observeDateEveryInterval(): Flow<LocalDate> = flow {
         while (true) {
             emit(getToday())
             delay(dayCheckInterval)
