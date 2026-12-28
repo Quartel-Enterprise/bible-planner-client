@@ -104,9 +104,9 @@ ktlint = disabled
 [{src/androidMain/**,**/src/androidMain/**,src/androidTest/**,**/src/androidTest/**}]
 ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication obtain onProvideKeyboardShortcuts onStartCommand postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
 
-# Android modules and the agent CLI
+# Android modules, the agent CLI and the Windows app's bridge
 [{src/main/**,**/src/main/**}]
-ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
+ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction StackTraceElement addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
 
 [{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
 ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream compress drawImage fillRect getPixels getSubimage inflateAsync write

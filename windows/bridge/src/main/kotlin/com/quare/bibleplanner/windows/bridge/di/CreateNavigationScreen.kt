@@ -35,6 +35,8 @@ internal fun createNavigationScreen(
     val handleNavigationEvent = HandleNavigationEvent(
         backStack = backStack,
         routeRegistry = routeRegistry,
+        trackDestination = koin.get(),
+        trackEvent = koin.get(),
     )
     return ViewModelBridgeScreen(
         stateWatcher = FlowWatcher(

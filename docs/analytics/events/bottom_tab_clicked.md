@@ -10,7 +10,7 @@ User taps a tab in the bottom navigation bar.
 
 ## Trigger source
 
-`feature/main/src/commonMain/kotlin/com/quare/bibleplanner/feature/main/presentation/viewmodel/MainScreenViewModel.kt` — `MainScreenUiEvent.BottomNavItemClicked`
+`feature/main/src/commonMain/kotlin/com/quare/bibleplanner/feature/main/presentation/viewmodel/MainScreenViewModel.kt` — `MainScreenUiEvent.BottomNavItemClicked`. The Windows app's bridge sends the same event from `windows/bridge/.../screen/navigation/HandleNavigationEvent.kt`.
 
 ## Parameters
 

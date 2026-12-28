@@ -64,4 +64,10 @@ public enum RouteKind
 public static class NavigationEvents
 {
     public static object Close(int route) => new { type = "close", route };
+
+    /// <summary>The tab on screen now, also the one the app starts on.</summary>
+    public static object ShowTab(MainTab tab) => new { type = "showTab", tab };
+
+    /// <summary>A press on a tab, also on the one already picked.</summary>
+    public static object ClickTab(MainTab tab) => new { type = "clickTab", tab };
 }

@@ -52,6 +52,7 @@ dependencies {
     implementation(projects.core.profile)
     implementation(projects.core.provider.appCheck)
     implementation(projects.core.provider.billing)
+    implementation(projects.core.provider.dataStore)
     implementation(projects.core.utils)
     implementation(projects.core.user)
     // Why: screens :shared keeps to itself, since each native UI names the ones it draws.
@@ -81,6 +82,7 @@ dependencies {
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.navigation3.runtime)
+    implementation(libs.sentry)
     implementation(project.dependencies.platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
 
@@ -107,6 +109,47 @@ tasks.test {
                 .asFile,
         ),
     )
+}
+
+val localProperties = Properties().apply {
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+        .asText
+        .orNull
+        ?.let { text -> load(text.reader()) }
+}
+
+// Why: a file of the jar and not of BuildKonfig, whose class every platform's app would carry with the keys in it.
+abstract class ReportingConfigTask : DefaultTask() {
+    @get:Input
+    abstract val values: MapProperty<String, String>
+
+    @get:OutputDirectory
+    abstract val folder: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        // Why: not Properties.store, which writes the time and so would make a new jar on every build.
+        val lines = values.get().toSortedMap().map { (key, value) -> "$key=$value\n" }
+        folder
+            .file("reporting.properties")
+            .get()
+            .asFile
+            .writeText(lines.joinToString(separator = ""))
+    }
+}
+
+val reportingConfig = tasks.register<ReportingConfigTask>("reportingConfig") {
+    description = "Writes where the app that ships sends its analytics and its crash reports."
+    values.put("measurementId", localProperties.getProperty("GA_MEASUREMENT_ID").orEmpty())
+    values.put("apiSecret", localProperties.getProperty("GA_MEASUREMENT_API_SECRET").orEmpty())
+    values.put("sentryDsn", localProperties.getProperty("SENTRY_DSN").orEmpty())
+    values.put("appVersion", project.property("versionName").toString())
+    folder.set(layout.buildDirectory.dir("generated/reporting"))
+}
+
+sourceSets.main {
+    resources.srcDir(reportingConfig)
 }
 
 /*
@@ -136,15 +179,8 @@ abstract class AppCheckDebugTask : DefaultTask() {
 val appCheckDebug = tasks.register<AppCheckDebugTask>("appCheckDebug") {
     group = "distribution"
     description = "Writes what a development build proves itself to App Check with, out of the runtime that ships."
-    val local = Properties().apply {
-        providers
-            .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
-            .asText
-            .orNull
-            ?.let { text -> load(text.reader()) }
-    }
-    values.put("appId", local.getProperty("APP_CHECK_WINDOWS_APP_ID").orEmpty())
-    values.put("apiKey", local.getProperty("APP_CHECK_WINDOWS_API_KEY").orEmpty())
+    values.put("appId", localProperties.getProperty("APP_CHECK_WINDOWS_APP_ID").orEmpty())
+    values.put("apiKey", localProperties.getProperty("APP_CHECK_WINDOWS_API_KEY").orEmpty())
     values.put("debugToken", loadAppCheckDebugToken())
     file.set(layout.buildDirectory.file("app-check-debug.properties"))
 }

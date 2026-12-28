@@ -11,7 +11,8 @@ Events flow through the `AnalyticsService` abstraction in `core/provider/analyti
 - **Android**: `AndroidAnalyticsService` delegates to the Firebase Analytics SDK.
 - **iOS**: `IosAnalyticsService.swift` delegates to the Firebase iOS SDK (linked via SPM), injected through Koin.
 - **Native macOS app**: the same `IosAnalyticsService.swift`, compiled into the `macosApp` target with the `FirebaseAnalyticsCore` product, as iOS links it. Events go to the iOS app's Firebase app, which the Mac shares since it has the same bundle id (`com.quare.bibleplanner.BiblePlanner`, a universal purchase), with what Firebase's Apple SDK attaches on its own (app instance id, device and OS, app version), plus a `platform = macos` user property that `MacApp` sets once Firebase is configured, so Mac users can be told apart from iOS's in reports. `MacApp` configures Firebase only when the bundle has its gitignored `GoogleService-Info.plist`; without one, Kotlin binds `SilentAnalyticsService` and nothing is sent. Sharing the iOS Firebase app also means Mac crashes show up in the iOS app's Crashlytics, and a Remote Config condition needs `device.os` (as the existing ones use) to tell the Mac from iOS.
-- **Web and the JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target only runs tests and tools; `agent-cli` binds a recording service to print the events an action logs.
+- **Windows**: `WindowsAnalyticsService`, in the app's bridge (`windows/bridge`), posts each event to GA4's Measurement Protocol, since Firebase has no SDK for Windows. The events go to a data stream of their own, with a `platform = windows` user property, a random id per install and a session that ends after 30 minutes without events, as Firebase's does. Only an installed app sends: a run from a checkout is silent. See [Analytics and crash reports](../architecture/windows-app.md#analytics-and-crash-reports).
+- **Web and the JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target runs tests and tools, besides the Windows app's bridge, which brings its own service; `agent-cli` binds a recording service to print the events an action logs.
 
 `AnalyticsService` exposes `setUserProperty` and `logEvent(name, params)`. ViewModels never touch `AnalyticsService` directly — they go through the `TrackEvent` use case (`core/provider/analytics/.../domain/usecase/TrackEvent.kt`). This folder is the source of truth for *what* to track; the sections below describe *how* tracking is enforced in code.
 
@@ -86,7 +87,7 @@ Parameters shared across many events are defined once here; event files referenc
 
 ## Auto-collected events
 
-Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually.
+Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually. Windows gets **none** of them, since the Measurement Protocol only has what the app posts and refuses these names, and its engagement time isn't measured: compare Windows by its events and `screen_view`s.
 
 ### Purchase revenue
 
@@ -106,6 +107,8 @@ It delivers through the GA4 Measurement Protocol and depends on the `$firebaseAp
 
 The Mac buys through StoreKit with RevenueCat's Apple SDK and pushes `$firebaseAppInstanceId` like iOS (`BillingUserAccountMac`). It shares the iOS RevenueCat app and Firebase app, so the same integration reports its purchases, into the iOS app's GA4 stream; the `platform = macos` user property tells them apart.
 
+Windows pays on RevenueCat's web page, which reports nothing to GA4: its revenue is only in RevenueCat, under the `windows` offering.
+
 Neither path reverses a refund, so GA4 revenue runs high by whatever was refunded. Revenue truth lives in RevenueCat; GA4 revenue is for attribution and cohorts.
 
 ## screen_view strategy
@@ -113,8 +116,9 @@ Neither path reverses a refund, so GA4 revenue runs high by whatever was refunde
 Firebase's automatic screen tracking is useless in a single-activity app — it reports `MainActivity` as the `screen_class` and never sets `screen_name` at all — so it is **disabled** on Android, iOS and the Mac (`google_analytics_automatic_screen_reporting_enabled=false` in the Android manifest, `FirebaseAutomaticScreenReportingEnabled=false` in the iOS and Mac `Info.plist`). `screen_view` is emitted manually instead, centrally, by observing the Navigation 3 back stacks:
 
 - the **root** back stack in `android/navigation/.../root/AndroidRootNavDisplay.kt` on Android and
-  `shared/.../navigation/BackStackHost.kt` (`hostBackStack`) for SwiftUI and the web, and
-- the **per-tab** back stacks in `feature/main/.../navhost/BottomNavTabState.kt` (each bottom tab owns its own stack).
+  `shared/.../navigation/BackStackHost.kt` (`hostBackStack`) for SwiftUI, the web and Windows, and
+- the **per-tab** back stacks in `feature/main/.../navhost/BottomNavTabState.kt` (each bottom tab owns its own stack). On
+  Windows the app tells its bridge which tab it shows (`HandleNavigationEvent`).
 
 Whenever the top entry of the visible stack changes, log `screen_view` with the `screen_name` and `screen_class` mapped from the NavKey below. Route arguments become event parameters. Tab clicks are covered by this mechanism, so there is no separate tab-selection event.
 

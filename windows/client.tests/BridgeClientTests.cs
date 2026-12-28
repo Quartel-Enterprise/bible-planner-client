@@ -200,6 +200,68 @@ public sealed class BridgeClientTests
         Assert.Empty(_transport.Sent);
     }
 
+    [Fact]
+    public async Task Hands_a_failure_of_the_app_over()
+    {
+        await StartAsync();
+
+        await _client.ReportFailureAsync(new IOException("boom"));
+
+        Assert.Equal(
+            ["""{"type":"appFailure","name":"System.IO.IOException","message":"boom","frames":[]}"""],
+            _transport.Sent);
+    }
+
+    [Fact]
+    public async Task Tells_once_a_failure_that_arrives_twice()
+    {
+        await StartAsync();
+        var failure = new IOException("boom");
+
+        await _client.ReportFailureAsync(failure);
+        await _client.ReportFailureAsync(failure);
+        await _client.ReportFailureAsync(new IOException("another"));
+
+        Assert.Equal(2, _transport.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Reports_a_crash_that_blocks_the_thread_of_a_write_in_progress()
+    {
+        await StartAsync();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _transport.Gate = gate.Task;
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new BlockedContext());
+        Task writing;
+        Task reporting;
+        try
+        {
+            writing = _client.SetForegroundAsync(true);
+            reporting = _client.ReportFailureAsync(new IOException("boom"));
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        gate.SetResult();
+        await Task.WhenAll(writing, reporting).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, _transport.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Gives_up_on_a_report_the_process_never_reads()
+    {
+        await StartAsync();
+        _transport.Gate = new TaskCompletionSource().Task;
+
+        await _client.ReportFailureAsync(new IOException("boom")).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        Assert.Empty(_transport.Sent);
+    }
+
     private static TimeSpan Timeout => TimeSpan.FromSeconds(5);
 
     private static async Task<T> ReadAsync<T>(Channel<T> channel) =>
@@ -209,6 +271,14 @@ public sealed class BridgeClientTests
     {
         _transport.Receive(Ready);
         return _client.StartAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The UI thread while a crash holds it: nothing given to it ever runs.</summary>
+    private sealed class BlockedContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback callback, object? state)
+        {
+        }
     }
 
     private sealed record Counter(int Value);
@@ -232,10 +302,13 @@ public sealed class BridgeClientTests
             return null;
         }
 
-        public Task WriteLineAsync(string line)
+        /// <summary>What a write waits for, as one to a process that is slow to read.</summary>
+        public Task Gate { get; set; } = Task.CompletedTask;
+
+        public async Task WriteLineAsync(string line)
         {
+            await Gate.ConfigureAwait(false);
             Sent.Add(line);
-            return Task.CompletedTask;
         }
 
         public ValueTask DisposeAsync()

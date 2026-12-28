@@ -4,6 +4,8 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
+import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
@@ -17,10 +19,13 @@ import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsBillingModule
+import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
+import com.quare.bibleplanner.windows.bridge.reporting.WindowsAnalyticsService
+import com.quare.bibleplanner.windows.bridge.reporting.WindowsAppException
 import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
 import com.quare.bibleplanner.windows.bridge.session.ClosingSaves
@@ -40,6 +45,7 @@ import kotlin.time.Duration.Companion.seconds
 private val lastSavesDelay: Duration = 1.seconds
 private val readMarksTimeout: Duration = 15.seconds
 private val closingSavesTimeout: Duration = 15.seconds
+private val lastEventsTimeout: Duration = 2.seconds
 
 fun main() {
     // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
@@ -72,6 +78,7 @@ private fun runBridge() {
             windowsAudioModule,
             windowsEpisodesModule,
             windowsRemindersModule,
+            createWindowsReportingModule(isDevelopment),
         ),
         databaseBuilder = ::getDatabaseBuilder,
         isDebug = isDevelopment,
@@ -106,6 +113,7 @@ private fun runBridge() {
                     appHolder.viewModel.onAppBackgrounded()
                 }
             },
+            onAppFailure = { failure -> koin.get<CrashReporter>().recordException(WindowsAppException(failure)) },
             emit = connection::emit,
         )
         connection.emit(BridgeMessage.Ready)
@@ -120,5 +128,6 @@ private fun runBridge() {
         session.closeAll()
         withTimeoutOrNull(closingSavesTimeout) { closingSaves.joinAll() }
         appHolder.clear()
+        withTimeoutOrNull(lastEventsTimeout) { (koin.get<AnalyticsService>() as? WindowsAnalyticsService)?.finish() }
     }
 }

@@ -10,7 +10,16 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_, args) => AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
+        UnhandledException += (_, args) =>
+        {
+            AppLog.Write($"The app stopped: {args.Message} {args.Exception}");
+            _window?.ReportCrash(args.Exception, args.Message);
+        };
+        // What ends the app off the UI thread, which never reaches the handler above. One told by both is sent once.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception) _window?.ReportCrash(exception);
+        };
     }
 
     /// <summary>The app was opened again while this one runs.</summary>

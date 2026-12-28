@@ -100,5 +100,38 @@ internal class BridgeRequestTest {
         )
     }
 
+    @Test
+    fun `GIVEN a failure of the app WHEN decoding THEN gets its name its message and its frames`() {
+        // Given
+        val frames = """[{"type":"BiblePlanner.App.MainWindow","method":"StartAsync","line":12},""" +
+            """{"type":"BiblePlanner.App.App","method":"OnLaunched","line":null}]"""
+        val failure = """"name":"System.InvalidOperationException","message":"boom","frames":$frames"""
+        val line = """{"type":"appFailure",$failure}"""
+
+        // When
+        val request = decode(line)
+
+        // Then
+        assertEquals(
+            BridgeRequest.AppFailure(
+                name = "System.InvalidOperationException",
+                message = "boom",
+                frames = listOf(
+                    AppFailureFrame(
+                        type = "BiblePlanner.App.MainWindow",
+                        method = "StartAsync",
+                        line = 12,
+                    ),
+                    AppFailureFrame(
+                        type = "BiblePlanner.App.App",
+                        method = "OnLaunched",
+                        line = null,
+                    ),
+                ),
+            ),
+            request,
+        )
+    }
+
     private fun decode(line: String): BridgeRequest = Json.decodeFromString(BridgeRequest.serializer(), line)
 }

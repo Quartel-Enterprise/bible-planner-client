@@ -155,7 +155,11 @@ public sealed class ContractTests
             DayEvents.AskAi);
         AssertWrites("start-date-events.jsonl", DialogEvents.SaveStartDate(date.AddDays(-1)), DialogEvents.Cancel);
         AssertWrites("confirmation-events.jsonl", DialogEvents.Confirm, DialogEvents.Cancel);
-        AssertWrites("navigation-events.jsonl", NavigationEvents.Close(2));
+        AssertWrites(
+            "navigation-events.jsonl",
+            NavigationEvents.Close(2),
+            NavigationEvents.ShowTab(MainTab.Books),
+            NavigationEvents.ClickTab(MainTab.Profile));
     }
 
     [Fact]

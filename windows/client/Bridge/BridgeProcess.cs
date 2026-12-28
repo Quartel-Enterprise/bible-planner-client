@@ -7,7 +7,7 @@ namespace BiblePlanner.Client.Bridge;
 public sealed class BridgeProcess : IBridgeTransport
 {
     // Longer than all the waits for the last saves at the end of the bridge's Main.kt together.
-    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(35);
+    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(40);
     private readonly Process _process;
 
     private BridgeProcess(Process process) => _process = process;
@@ -45,8 +45,8 @@ public sealed class BridgeProcess : IBridgeTransport
 
     public async Task WriteLineAsync(string line)
     {
-        await _process.StandardInput.WriteAsync(line + "\n");
-        await _process.StandardInput.FlushAsync();
+        await _process.StandardInput.WriteAsync(line + "\n").ConfigureAwait(false);
+        await _process.StandardInput.FlushAsync().ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()

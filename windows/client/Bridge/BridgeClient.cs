@@ -8,6 +8,7 @@ namespace BiblePlanner.Client.Bridge;
 /// </summary>
 public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post) : IAsyncDisposable
 {
+    private static readonly TimeSpan ReportTimeout = TimeSpan.FromSeconds(2);
     private readonly Dictionary<int, Action<JsonElement>> _screens = [];
     private readonly Dictionary<int, Action<JsonElement>> _actions = [];
     // The screens that showed nothing yet, with what to do when they never will.
@@ -15,6 +16,7 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
     private readonly SemaphoreSlim _writes = new(1, 1);
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _gate = new();
+    private Exception? _lastReported;
     private int _lastId;
     private volatile bool _isDisposed;
 
@@ -68,6 +70,16 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
 
     public Task SetForegroundAsync(bool isForeground) => WriteAsync(new { type = "foreground", isForeground });
 
+    /// <summary>
+    /// Hands over what went wrong in the app, for the shared code's process to report. It gives up on a process that
+    /// hangs, and tells once a failure that reaches the app by two ways.
+    /// </summary>
+    public async Task ReportFailureAsync(Exception exception, string? details = null)
+    {
+        if (ReferenceEquals(Interlocked.Exchange(ref _lastReported, exception), exception)) return;
+        await Task.WhenAny(WriteAsync(AppFailure.From(exception, details)), Task.Delay(ReportTimeout)).ConfigureAwait(false);
+    }
+
     public async ValueTask DisposeAsync()
     {
         // After the write in progress, so the last event (a day marked right before closing) is whole and still sent.
@@ -117,12 +129,16 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
         lock (_gate) return _screens.ContainsKey(id);
     }
 
+    // Never back to the UI thread, which a crash blocks while it is reported: a write in progress has to end without it.
     private async Task WriteAsync(object request)
     {
-        await _writes.WaitAsync();
+        await _writes.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!_isDisposed) await transport.WriteLineAsync(JsonSerializer.Serialize(request, BridgeJson.Options));
+            if (!_isDisposed)
+            {
+                await transport.WriteLineAsync(JsonSerializer.Serialize(request, BridgeJson.Options)).ConfigureAwait(false);
+            }
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
         {

@@ -171,6 +171,8 @@ public sealed partial class MainWindow : Window
             bridge.Stopped += async exception =>
             {
                 AppLog.Write(exception.ToString());
+                // Before its end is asked for. When the process is what ended, it told its own failure.
+                await bridge.ReportFailureAsync(exception);
                 await ShowStoppedAsync(bridge);
             };
             bridge.Failed += message => AppLog.Write($"The bridge refused a request: {message}");
@@ -203,6 +205,7 @@ public sealed partial class MainWindow : Window
             }, ShowPlanAction, OnOpenFailed);
             // After a restart, the tab that was open.
             ShowTab();
+            TellTab(NavigationEvents.ShowTab);
             // Its tab has the account's photo in the menu, whichever is open.
             OpenProfile();
             BackgroundStudies.Model.Connect(screenEvent => RouteHost.SendAsync(_studiesScreen, screenEvent));
@@ -242,6 +245,7 @@ public sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             AppLog.Write(exception.ToString());
+            if (bridge is not null) await bridge.ReportFailureAsync(exception);
             await ShowStoppedAsync(bridge);
         }
     }
@@ -344,11 +348,18 @@ public sealed partial class MainWindow : Window
         Navigation.IsPaneVisible = !isOn;
     }
 
+    private MainTab SelectedTab =>
+        ReferenceEquals(Navigation.SelectedItem, BooksItem) ? MainTab.Books
+        : ReferenceEquals(Navigation.SelectedItem, EpisodesItem) ? MainTab.Episodes
+        : ReferenceEquals(Navigation.SelectedItem, ProfileItem) ? MainTab.Profile
+        : MainTab.Plans;
+
     private void ShowTab()
     {
-        var isBooks = ReferenceEquals(Navigation.SelectedItem, BooksItem);
-        var isEpisodes = ReferenceEquals(Navigation.SelectedItem, EpisodesItem);
-        var isProfile = ReferenceEquals(Navigation.SelectedItem, ProfileItem);
+        var tab = SelectedTab;
+        var isBooks = tab == MainTab.Books;
+        var isEpisodes = tab == MainTab.Episodes;
+        var isProfile = tab == MainTab.Profile;
         var hasPage = PageHost.Children.Count > 0;
         PlanPage.Visibility = BiblePlanner.App.Visible.When(!isBooks && !isEpisodes && !isProfile && !hasPage);
         EpisodesPage.Visibility = BiblePlanner.App.Visible.When(isEpisodes && !hasPage);
@@ -468,13 +479,27 @@ public sealed partial class MainWindow : Window
     private void OnBackRequested(TitleBar sender, object args) => _routes.GoBack();
 
     // Also for the tab already picked, which is the way back to it from its pages.
-    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) =>
+    private void OnMenuItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        TellTab(NavigationEvents.ClickTab);
         _routes.GoToMainScreen();
+    }
 
     private void OnTabChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         _routes.GoToMainScreen();
         ShowTab();
+        TellTab(NavigationEvents.ShowTab);
+    }
+
+    private void TellTab(Func<MainTab, object> toEvent) => _ = _navigationScreen?.SendAsync(toEvent(SelectedTab));
+
+    /// <summary>Hands the failure that is ending the app to the shared code's process, which outlives it.</summary>
+    public void ReportCrash(Exception exception, string? details = null)
+    {
+        if (_bridge is not { } bridge) return;
+        // The app ends when this returns, so it waits.
+        bridge.ReportFailureAsync(exception, details).Wait();
     }
 
     private void ApplyAppState(AppState state)

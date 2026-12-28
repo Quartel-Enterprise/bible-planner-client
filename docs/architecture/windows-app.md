@@ -63,6 +63,7 @@ stderr.
 | `{"type":"send","id":1,"event":{…}}` | Sends the screen one of its events |
 | `{"type":"close","id":1}` | Clears the ViewModel and frees the id |
 | `{"type":"foreground","isForeground":true}` | Tells whether the app is in the foreground, which sync follows |
+| `{"type":"appFailure","name":"…","message":"…","frames":[…]}` | A failure of the app itself, for the process to report |
 
 | Message | When |
 | --- | --- |
@@ -76,7 +77,7 @@ the saves in progress before it clears the ViewModels, since a screen shows a ch
 them, and up to 15 more while a read mark holds `ReadStatusUpdateLock`. Closing a screen doesn't wait: a save that must
 survive it runs in `NonCancellable`, as `UpdateDayReadStatusUseCase` does.
 What a screen saves as it closes, such as a note being typed, runs in the `ApplicationScope`, which the process waits for last,
-up to 15 seconds more. `BridgeProcess` gives up on it only after all of these.
+up to 15 seconds more, and the analytics' last events get two. `BridgeProcess` gives up on it only after all of these.
 
 ### Navigation
 
@@ -87,7 +88,8 @@ place. A dialog's answer goes to its ViewModel, and the dialog closes when its e
 leaves the stack, never by itself.
 
 The main screen's tabs are the app's own state, as on the other UIs. A tab's screen opens the first time the tab does, except
-the plan, which the app starts on.
+the plan, which the app starts on. The app tells the `navigation` screen which tab it shows and each press on one, only for
+the analytics.
 
 The shared code also opens routes only another app draws, such as the one that asks to update it. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
@@ -236,6 +238,25 @@ MSIX package will say both, and `CreateToastNotifier` then takes no name.
 Windows keeps one list of them for the app, so a run on another data folder, or an automated one
 (`BIBLE_PLANNER_TEST_AREA`), plans none: they would take the place of the person's own.
 
+### Analytics and crash reports
+
+Firebase has no SDK for Windows, so an installed app reports in two other ways, both from the bridge (`reporting/`):
+
+- **Analytics** go to GA4 by its [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4),
+  with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
+- **Crash reports** go to [Sentry](https://sentry.io): what ends the process, what the shared code logs as an error with its
+  exception, as Crashlytics gets, and the app's own failures, which cross as `appFailure` with their C# stack. The computer's
+  name is never sent, and the home folder, named after the person, is `~` in the messages. A crash of Windows' own code, under
+  the app, reaches neither side: the Partner Center lists those of the app from the Store.
+
+The keys are `GA_MEASUREMENT_ID`, `GA_MEASUREMENT_API_SECRET` and `SENTRY_DSN` of `local.properties`, which the
+`reportingConfig` task writes into the bridge's jar. A build without one leaves that report off. A run from a checkout
+(`-Dbibleplanner.debug=true`) sends nothing at all, whatever keys it has.
+
+To see what would be sent, start the bridge without that property, on a folder of its own, with another
+`reporting.properties` before the jars in the classpath: a Sentry DSN is an address (`http://key@127.0.0.1:9000/1`), so it can
+be a local server's. GA4 answers 204 even to an event it drops; the same body posted to `/debug/mp/collect` says what is wrong.
+
 ### Adding a screen
 
 1. In `windows/bridge`, add a package under `screen/` with the state and events as `@Serializable` classes of plain values,
@@ -267,8 +288,7 @@ The README's image shows the app on a sample reading, which only a build with a 
 
 ### Not there yet
 
-The JVM target has no crash reporting and no analytics (`SilentCrashReporter`, `SilentAnalyticsService`), whatever
-`-Dbibleplanner.debug` says. An installed app has no way to pass App Check yet, so it would load no episode. The episode
+An installed app has no way to pass App Check yet, so it would load no episode. The episode
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's
