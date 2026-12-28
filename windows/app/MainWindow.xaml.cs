@@ -16,6 +16,7 @@ using BiblePlanner.Client.Navigation;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.ReadingPlan;
 using BiblePlanner.Client.Reminders;
+using BiblePlanner.Client.Store;
 using BiblePlanner.Client.Studies;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -53,6 +54,7 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
     private Task<BridgeScreen>? _audioScreen;
+    private Task<BridgeScreen>? _storeKeyScreen;
     private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
     // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
@@ -239,6 +241,12 @@ public sealed partial class MainWindow : Window
                     if (!_isClosing) _audio.Handle(command.Deserialize<AudioCommand>(BridgeJson.Options)!);
                 },
                 message => AppLog.Write($"The audio didn't open: {message}"));
+            _storeKeyScreen = bridge.OpenAsync<EmptyState>(
+                "storeKey",
+                null,
+                _ => { },
+                request => _ = AnswerStoreKeyAsync(request.Deserialize<StoreKeyRequest>(BridgeJson.Options)!),
+                message => AppLog.Write($"The Microsoft Store's key can't be asked for: {message}"));
             OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
@@ -248,6 +256,12 @@ public sealed partial class MainWindow : Window
             if (bridge is not null) await bridge.ReportFailureAsync(exception);
             await ShowStoppedAsync(bridge);
         }
+    }
+
+    private async Task AnswerStoreKeyAsync(StoreKeyRequest request)
+    {
+        var key = await StoreKey.RequestAsync(WindowNative.GetWindowHandle(this), request.Ticket);
+        await RouteHost.SendAsync(_storeKeyScreen, new StoreKeyAnswer(request.Id, key));
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
@@ -609,7 +623,7 @@ public sealed partial class MainWindow : Window
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
-        (_remindersScreen, _reminders, _audioScreen) = (null, null, null);
+        (_remindersScreen, _reminders, _audioScreen, _storeKeyScreen) = (null, null, null, null);
         _audio.Stop();
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
