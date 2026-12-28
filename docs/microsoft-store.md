@@ -14,7 +14,7 @@ to the [Partner Center](https://partner.microsoft.com/dashboard) by hand. How th
 | `description.txt` | Description | 10,000 characters, with no addresses |
 | `short_description.txt` | Short description | 270 shown, of 1,000 |
 | `features.txt` | Product features, one per line | 20 of 200 characters |
-| `search_terms.txt` | Search terms, one per line | 7 of 30 characters |
+| `search_terms.txt` | Search terms, one per line | 7 of 30 characters, 21 words in all |
 | `captions.txt` | The screenshots' captions, in the order of the files | 200 characters each |
 
 The name is "Bible Planner" in every language: the Store takes only a name reserved for the app.

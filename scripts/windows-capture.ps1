@@ -81,10 +81,22 @@ function Wait-Plan([Diagnostics.Process]$Process) {
     throw "The plan didn't show in $startTimeout seconds"
 }
 
+# Every run reuses the one data folder, which the bridge of the run before, or one ended by force, may still hold a moment.
+function Clear-Data {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    while (Test-Path $data) {
+        try { Remove-Item -Recurse -Force $data }
+        catch {
+            if ($watch.Elapsed.TotalSeconds -ge 30) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
 # Opens the app on the sample reading, in a window of that size before the display's scale, runs $Capture with its process
 # once the plan shows, and closes it. $Variables are what CreateSampleReadingOrNull.kt reads.
 function Use-SampleApp([int]$Width, [int]$Height, [hashtable]$Variables, [scriptblock]$Capture) {
-    if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+    Clear-Data
     [void](New-Item -ItemType Directory -Force "$data\roaming", "$data\local")
     # What tells the seed that these folders are no one's own (CreateSampleReadingOrNull.kt).
     [void](New-Item -ItemType File "$data\roaming\sample-reading", "$data\local\sample-reading")

@@ -93,8 +93,11 @@ private class StoreScreenshotsReadingOnWindows(
 
     private fun createMediaModule(picturesFolder: File): Module = StoreScreenshotsMedia(
         language = getSampleLanguage(run.languageTag),
-        // Why: with the slash before the drive that a file:// address takes.
-        picturesDirectory = "/${picturesFolder.invariantSeparatorsPath}",
+        // Why: escaped, with the slash before the drive that a file:// address takes, so a # or % in the path holds.
+        picturesDirectory = picturesFolder.absoluteFile
+            .toURI()
+            .rawPath
+            .trimEnd('/'),
         silentAudioPath = writeSilentAudio(),
         narrationVerses = StoreScreenshotsNarration.createStillVerses(),
         introductionTimeline = StoreScreenshotsTimeline.STILL,

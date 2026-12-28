@@ -21,7 +21,13 @@ public static class EpisodeItem
             : null;
 
     private static bool IsShown(Uri url) =>
-        url.Scheme == Uri.UriSchemeHttps || (url.IsFile && SamplePictures is { } folder && Path.GetDirectoryName(url.LocalPath) == folder);
+        url.Scheme == Uri.UriSchemeHttps || (url.IsFile && SamplePictures is { } folder && IsInFolder(url.LocalPath, folder));
+
+    // Windows paths ignore case, and the folder may be named with a separator at its end.
+    private static bool IsInFolder(string path, string folder) => string.Equals(
+        Path.GetDirectoryName(path),
+        Path.TrimEndingDirectorySeparator(folder),
+        StringComparison.OrdinalIgnoreCase);
 
     public static string StateGlyph(bool isPlaying, bool isLocked) =>
         isPlaying ? "\uE767" : isLocked ? "\uE72E" : "\uE768";

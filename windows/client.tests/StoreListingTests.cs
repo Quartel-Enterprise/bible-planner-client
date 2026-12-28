@@ -29,6 +29,9 @@ public class StoreListingTests
     {
         AssertList(language, "features", most: 20, longest: 200);
         AssertList(language, "search_terms", most: 7, longest: 30);
+        // The Partner Center takes no more than 21 words across all the search terms.
+        var words = ReadLines(language, "search_terms").Sum(term => term.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+        Assert.InRange(words, 1, 21);
     }
 
     [Theory]
