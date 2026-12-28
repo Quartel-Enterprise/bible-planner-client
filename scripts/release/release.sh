@@ -117,7 +117,7 @@ if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
 fi
 
 # --- complete_android_release --------------------------------------------
-echo "Roll out the Android release? (No = upload to the track as a draft)"
+echo "Roll out the Android release$([ "$wear" = "true" ] && echo " and the Wear OS one")? (No = upload to the track as a draft)"
 case "$(ask 'roll out? [Y/n]: ')" in
   ""|[Yy]*) complete_android="true" ;;
   [Nn]*)    complete_android="false" ;;
