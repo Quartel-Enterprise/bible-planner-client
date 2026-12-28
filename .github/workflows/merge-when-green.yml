@@ -243,7 +243,8 @@ jobs:
       # A merge made with GITHUB_TOKEN triggers no other workflow, so neither the push to main
       # (build-and-test, ui-tests, translations…) nor cleanup-pr-caches would run. The merge is made
       # with a token of its own instead: a fine-grained personal access token restricted to this
-      # repository, with Contents and Pull requests set to Read and write.
+      # repository, with Contents, Pull requests and Workflows set to Read and write (docs/ci.md,
+      # "Merge when green").
       - name: Merge the pull request
         id: merge
         if: steps.threads.outcome == 'success' && steps.threads.outputs.count == '0' && steps.green.outputs.held == '0'
@@ -253,7 +254,16 @@ jobs:
           PR_NUMBER: ${{ steps.green.outputs.pr }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
         run: |
-          gh pr merge "$PR_NUMBER" --squash --match-head-commit "$HEAD_SHA"
+          if ! output=$(gh pr merge "$PR_NUMBER" --squash --match-head-commit "$HEAD_SHA" 2>&1); then
+            echo "$output"
+            # What GitHub answers to a token that can't write the merged version of a workflow.
+            if grep -q "base branch policy prohibits the merge" <<< "$output"; then
+              echo "::error::GitHub refused the merge. If #$PR_NUMBER meets every rule of main, check that" \
+                "MERGE_WHEN_GREEN_TOKEN has Workflows set to Read and write (docs/ci.md, \"Merge when green\")."
+            fi
+            exit 1
+          fi
+          echo "$output"
 
           # The label only means "merge this once it is green", so it goes once that is done.
           gh api --method DELETE "repos/$GH_REPO/issues/$PR_NUMBER/labels/merge-when-green" > /dev/null

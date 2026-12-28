@@ -515,6 +515,11 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
     - A conflict with `main` (`gh pr view <pr> --json mergeable` says `CONFLICTING`): resolve it as
       in "Resolving a conflict with `main`" below. The label is still on, so the green checks of the
       merge commit merge the pull request.
+    - "The base branch policy prohibits the merge" on a pull request that meets every rule and changes a
+      workflow `main` changed too: the token lacks the Workflows permission (see
+      [docs/ci.md](../../../docs/ci.md#merge-when-green)). Tell the user to add it, and merge
+      `origin/main` into the branch meanwhile, as in "Resolving a conflict with `main`" below: the
+      branch then has the merged workflow, which the token can merge.
     - GitHub refused the merge for another reason: tell the user what the run says, and stop.
   - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run: no macOS runner took it (see
     [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
