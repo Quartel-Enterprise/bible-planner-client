@@ -425,28 +425,25 @@ platform :android do
     version, phone_version_code = app_version(repo_root)
     version_code = wear_version_code(phone_version_code, repo_root)
 
-    bundle_state = play_bundle_state(version_code, track, json_key)
-    if bundle_state == :released
+    case play_bundle_state(version_code, track, json_key)
+    when :released
       UI.important("#{version} (#{version_code}) is already released on the #{track} track — nothing to upload.")
       next
+    when :uploaded
+      # Why: Google Play takes a version code once, and in fastlane 2.241.2 supply updates a track only for the bundles
+      # it uploads itself. `version_codes_to_retain` alone would end green and leave a draft unpublished.
+      UI.user_error!(
+        "#{version} (#{version_code}) is in the Play library but not released on the #{track} track. In the Play " \
+        "Console, create the track's release with that bundle (Add from library) and roll it out.",
+      )
     end
 
     has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
-
-    # As the phone's `upload`: a bundle already in the Play library (uploaded by hand, or a draft of an earlier
-    # attempt) can't be uploaded again, but it can still be put on the track.
-    bundle = if bundle_state == :uploaded
-      UI.important("#{version} (#{version_code}) is already in the Play library — releasing it without uploading it again.")
-      { skip_upload_aab: true, version_codes_to_retain: [version_code] }
-    else
-      { aab: File.join(repo_root, "wearApp/build/outputs/bundle/release/wearApp-release.aab") }
-    end
-
     upload_to_play_store(
       package_name: ANDROID_PACKAGE,
       track: track,
       json_key: json_key,
-      **bundle,
+      aab: File.join(repo_root, "wearApp/build/outputs/bundle/release/wearApp-release.aab"),
       release_status: play_release_status,
       metadata_path: File.join(repo_root, "fastlane/metadata/android"),
       skip_upload_changelogs: !has_changelogs,

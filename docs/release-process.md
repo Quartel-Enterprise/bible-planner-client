@@ -94,8 +94,9 @@ The jobs that depend on the retried one run again after it. Five of them are bui
   only updates the listing copy. When the bundle is only in the Play library, it puts that bundle
   on the track with the release notes, without uploading it again. A lookup that fails falls
   back to the upload.
-- `wear-upload` looks the watch's bundle up too, the same way: it ends green when its track already has it released,
-  and puts a bundle that is only in the Play library on the watch's track without uploading it again.
+- `wear-upload` looks the watch's bundle up too, and ends green when its track already has it released. A bundle that
+  is only in the Play library stops it with a message: create the track's release with that bundle in the Play Console
+  (**Add from library**) and roll it out there.
 - `finalize` does nothing once the GitHub release is published, so a retry that comes after the
   release was tagged — a retried review submission, say — does not try to tag it a second time.
 
@@ -433,7 +434,7 @@ Google Play serves the watch from a release track of its own, on the phone's own
    `build/outputs/play-art-captures/wear/<language>/`, in the order of
    [Wear OS captures](store-listing-screenshots.md#wear-os-captures). Look at them first. For the bundle, take the
    `wear-aab` artifact of a run with `wear` on, whose `wear-upload` fails until this step is done, within the day the
-   artifact is kept: upload it by hand, then re-run that `wear-upload` to put it on the track. Once
+   artifact is kept, and upload it to the test track by hand. Once
    the form factor is there, set
    `PLAY_HAS_WEAR_OS = true` in `fastlane/Fastfile` in a pull request: from then on a release with `screenshots` on, and the
    `store screenshots` workflow, send them with the phone's, and the releases add the watch's paragraph to the

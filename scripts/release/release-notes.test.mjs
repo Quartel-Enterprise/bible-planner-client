@@ -577,19 +577,22 @@ describe("the release workflow", () => {
   const FOLD = 'node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"';
   // What reads the bundled files: the builds that pack them, the lanes that write the stores' "What's New" from
   // them, and the GitHub release.
-  const READERS = ["fastlane android build\n", "fastlane android upload track:", "fastlane android upload_wear track:", "fastlane ios build", "fastlane ios submit", "fastlane mac build", "fastlane mac submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
+  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane android upload_wear track:", "fastlane ios build", "fastlane ios submit", "fastlane mac build", "fastlane mac submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
+
+  // Where a job runs a reader, as a whole name: `fastlane android build` is not in `fastlane android build_wear`.
+  const indexOfReader = (text, reader) => text.search(new RegExp(`${reader.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`));
 
   test("has the jobs the test knows", () => {
     assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "react", "finalize", "site-release-notes"]);
   });
 
   for (const reader of READERS) {
-    test(`folds the notes of the commit the plan read before \`${reader.trim()}\``, () => {
-      const reading = Object.entries(jobs).filter(([, text]) => text.includes(reader));
+    test(`folds the notes of the commit the plan read before \`${reader}\``, () => {
+      const reading = Object.entries(jobs).filter(([, text]) => indexOfReader(text, reader) >= 0);
       assert.equal(reading.length, 1, `one job runs ${reader}`);
       const [[name, text]] = reading;
       const fold = text.indexOf(FOLD);
-      assert.ok(fold >= 0 && fold < text.lastIndexOf(reader), `${name} folds the notes before it reads them`);
+      assert.ok(fold >= 0 && fold < indexOfReader(text, reader), `${name} folds the notes before it reads them`);
     });
   }
 
@@ -601,7 +604,7 @@ describe("the release workflow", () => {
   });
 
   test("no other job reads the notes", () => {
-    const others = Object.entries(jobs).filter(([, text]) => !READERS.some((reader) => text.includes(reader)));
+    const others = Object.entries(jobs).filter(([, text]) => !READERS.some((reader) => indexOfReader(text, reader) >= 0));
     for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios|mac) (build|submit)\b/.test(text), false, name);
   });
 
@@ -637,7 +640,7 @@ describe("the release workflow", () => {
     assert.match(workflow, /\n      screenshots:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
     assert.match(job, /needs: \[android-upload, wear-upload\]\n/);
     const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(job)[1].split(" && ").sort();
-    assert.deepEqual(terms, ["!cancelled()", "!inputs.prerelease", "inputs.android", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'", "needs.android-upload.result == 'success'"]);
+    assert.deepEqual(terms, ["!cancelled()", "!inputs.prerelease", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'", "needs.android-upload.result == 'success'"]);
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*android-screenshots/.test(text), false, name);
   });
 
