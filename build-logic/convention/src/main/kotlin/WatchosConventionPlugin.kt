@@ -13,7 +13,7 @@ class WatchosConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply(KotlinMultiplatformConventionPlugin::class.java)
             extensions.configure<KotlinMultiplatformExtension> {
-                addWatchosTargets(project)
+                addWatchosTargets()
             }
         }
     }

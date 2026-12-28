@@ -73,6 +73,10 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - **`androidx-lifecycle`** points only at Google's `androidx.lifecycle` artifacts, which publish every target the
   app builds. Don't move an entry back to JetBrains' `org.jetbrains.androidx.lifecycle`: it ships later, so a
   version both groups share breaks on the next bump, and it has no `watchosDeviceArm64`, the 64-bit Apple Watch.
+- **`supabase`** stays on the version [the fork](https://github.com/Quartel-Enterprise/supabase-kt-watchos64) was
+  built from: `build.gradle.kts` swaps the library for it, since the official one doesn't publish `watchosDeviceArm64`.
+  Once an official release does, delete the substitution there and Renovate's rule, and bump `supabase`; 4.x also
+  renames the group and the packages. To bump before that, release the fork at that version first.
 - **`androidx-compose-bom`** sets every androidx Compose artifact, the test ones included. Compare
   `./gradlew :androidApp:dependencies --configuration releaseRuntimeClasspath` before and after.
 - **`android-compileSdk`** follows Compose: a new Compose release can require a newer `compileSdk`

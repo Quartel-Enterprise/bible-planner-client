@@ -74,7 +74,7 @@ shared folder, and the widgets keep asking to connect the account.
 **The iPhone app doesn't embed the watch app yet**, so no release ships it. The release would fail to export an app with a
 target it has no profile for. So embedding needs the two bundle ids and their provisioning profiles in the Apple Developer
 account, then both targets in what the `ios build` lane signs: its `update_code_signing_settings` calls and
-`provisioningProfiles` (`fastlane/Fastfile`), and `fastlane/Matchfile`. The watch app also needs the 64-bit slice first (see [The three slices](#the-three-slices)).
+`provisioningProfiles` (`fastlane/Fastfile`), and `fastlane/Matchfile`.
 
 ## Screens
 
@@ -155,7 +155,7 @@ plugins {
 ```
 
 - Every module it depends on needs the plugin too, `commonTest`'s `:testing` fakes included (the watch test
-  compilations resolve them), and every library has to publish `watchosArm64` and `watchosSimulatorArm64`.
+  compilations resolve them), and every library has to publish [the three slices](#the-three-slices).
 - Code all Apple devices share stays in `appleMain`; the watch's own goes in `watchosMain`.
 - A module that writes its own `dependsOn` edges turns off the default source set hierarchy. It then calls
   `dependWatchosMainOn(...)` (`build-logic`) with the source sets the watch builds on.
@@ -170,19 +170,14 @@ plugins {
 | `watchosArm64` | arm64_32 | Watches before Series 9, and any watch on a system before watchOS 26 |
 | `watchosDeviceArm64` | arm64 | Series 9, Ultra 2 and later, from watchOS 26 |
 
-**The app can't go to the App Store yet.** Since April 2026 Apple only takes a watch app that includes
-[64-bit support](https://developer.apple.com/news/?id=zt8rydnt), which is `watchosDeviceArm64`. supabase-kt doesn't
-publish it yet; `software.quare:connectivity` does from 1.4.0 and `software.quare:loadable` from 1.3.0. That target is
-off unless the build asks for it:
+Every build has the three. Since April 2026 Apple only takes a watch app that includes
+[64-bit support](https://developer.apple.com/news/?id=zt8rydnt), which is `watchosDeviceArm64`, and `watchosArm64` stays for
+the older watches: `ARCHS[sdk=watchos*]` of both Xcode targets names the two.
 
-```bash
-./gradlew :watchShared:linkReleaseFrameworkWatchosDeviceArm64 -PwatchosDeviceArm64
-```
-
-Today it fails resolving those libraries: the versions pinned in `gradle/libs.versions.toml` predate the target. Once
-supabase-kt publishes the target
-([the request](https://github.com/supabase/supabase-kt/issues/1471)), bump the three and remove the property from
-`WatchosTargets.kt` in `build-logic`.
+supabase-kt doesn't publish `watchosDeviceArm64` yet, so the root `build.gradle.kts` swaps it, in every module and on every
+platform, for [a fork](https://github.com/Quartel-Enterprise/supabase-kt-watchos64) with the same sources plus that target. The
+catalog keeps the official coordinates, and the fork goes away once an official release has the target (see `supabase` in
+the `bump-versions` skill).
 
 [Apple Watch](../release-process.md#apple-watch) has every step left before the first release, and what to try on a real watch.
 
@@ -203,5 +198,5 @@ The whole app, unsigned, for the simulator (`'generic/platform=watchOS'` for a w
 It builds without a watchOS simulator installed. Running it needs one: Xcode › Settings › Components.
 
 `ios-app`'s `watch-app` job runs that build on a pull request that reaches the watch app (see
-[CI](../ci.md#what-a-change-reaches)). For the Kotlin alone, only the link needs a Mac. The `watchos` job of `build-and-test` compiles the Kotlin of both slices on Linux, so a
+[CI](../ci.md#what-a-change-reaches)). For the Kotlin alone, only the link needs a Mac. The `watchos` job of `build-and-test` compiles the Kotlin of the three slices on Linux, so a
 missing or broken watch actual fails the pull request without waiting for a macOS runner.
