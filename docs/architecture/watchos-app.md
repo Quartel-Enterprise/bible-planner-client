@@ -174,10 +174,10 @@ Every build has the three. Since April 2026 Apple only takes a watch app that in
 [64-bit support](https://developer.apple.com/news/?id=zt8rydnt), which is `watchosDeviceArm64`, and `watchosArm64` stays for
 the older watches: `ARCHS[sdk=watchos*]` of both Xcode targets names the two.
 
-supabase-kt doesn't publish `watchosDeviceArm64` yet, so the root `build.gradle.kts` swaps it, in every module and on every
-platform, for [a fork](https://github.com/Quartel-Enterprise/supabase-kt-watchos64) with the same sources plus that target. The
-catalog keeps the official coordinates, and the fork goes away once an official release has the target (see `supabase` in
-the `bump-versions` skill).
+supabase-kt doesn't publish `watchosDeviceArm64` yet, so the root `build.gradle.kts` swaps it for
+[a fork](https://github.com/Quartel-Enterprise/supabase-kt-watchos64) with the same sources plus that target, only in the
+watch's compilations: every other platform keeps the official library. The catalog keeps the official coordinates, and
+the fork goes away once an official release has the target (see `supabase` in the `bump-versions` skill).
 
 [Apple Watch](../release-process.md#apple-watch) has every step left before the first release, and what to try on a real watch.
 

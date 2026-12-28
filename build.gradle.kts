@@ -211,16 +211,16 @@ tasks.register("verifyNewFilesCoverage") {
     }
 }
 
-// Why: supabase-kt doesn't publish watchosDeviceArm64, the slice App Store Connect asks for. The fork has the same sources
-// plus that target. Every module takes it, since compose-auth asks for the original auth-kt. Its version comes from the
-// catalog's, so a bump the fork hasn't followed fails to resolve instead of silently keeping the old sources.
+// Why: supabase-kt doesn't publish watchosDeviceArm64, the slice App Store Connect asks for, so the watch compiles against a
+// fork with the same sources plus that target. The other platforms keep the official library. The fork replaces whatever
+// version is asked for, at the catalog's version: a bump the fork hasn't followed fails to resolve for the watch.
 private val supabaseForkVersion = "${libs.versions.supabase.get()}-watchos64"
 private val supabaseForkModules =
     listOf("supabase-kt", "auth-kt", "functions-kt", "postgrest-kt", "realtime-kt", "storage-kt")
 
 subprojects {
     val modulePath = path
-    configurations.configureEach {
+    configurations.matching { it.name.contains("watchos", ignoreCase = true) }.configureEach {
         resolutionStrategy.dependencySubstitution {
             supabaseForkModules.forEach { name ->
                 substitute(module("io.github.jan-tennert.supabase:$name"))
