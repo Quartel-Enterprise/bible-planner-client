@@ -265,12 +265,10 @@ def upload_app_store_listing(api_key, metadata_path, app_identifier:, platform:)
 end
 
 # Writes <repo>/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt
-# from the in-app release notes JSON. Returns true if any file was written.
+# from the in-app release notes JSON. Returns the text of each locale, empty when the version has no notes.
 def stage_play_changelogs(version, version_code, repo_root)
   notes = release_notes_for_version(version, "android", repo_root)
-  return false if notes.empty?
-
-  written = false
+  changelogs = {}
   # Play Store listing locales. Spanish notes are reused across every Spanish
   # variant the listing supports.
   { "en" => ["en-US"], "pt" => ["pt-BR"], "es" => ["es-419", "es-ES", "es-US"] }.each do |lang, locales|
@@ -283,19 +281,19 @@ def stage_play_changelogs(version, version_code, repo_root)
       FileUtils.mkdir_p(dir)
       File.write(File.join(dir, "#{version_code}.txt"), text)
       UI.message("Staged Play changelog for #{locale}")
-      written = true
+      changelogs[locale] = text
     end
   end
-  written
+  changelogs
 end
 
 # stage_play_changelogs, which must not hold a build back: when it fails, the build goes out without its
-# "What's new". Returns whether there is one.
+# "What's new". Returns what was staged, empty when there is none.
 def try_staging_play_changelogs(version, version_code, repo_root)
   stage_play_changelogs(version, version_code, repo_root)
 rescue => e
   UI.error("Could not prepare Play changelogs, continuing without them: #{e.message}")
-  false
+  {}
 end
 
 # "completed" rolls the release out to the track; "draft" uploads the build without releasing it, to be
@@ -400,7 +398,7 @@ platform :android do
 
     # Build the Play "What's new" from the in-app release notes JSON, keyed by
     # the version currently set in version.xcconfig. Non-fatal on failure.
-    has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
+    changelogs = try_staging_play_changelogs(version, version_code, repo_root)
 
     # After stage_play_changelogs: the copy the watch's paragraph goes into carries the "What's new" along.
     with_watch_listing(:android, metadata_root) do |metadata_path|
@@ -409,7 +407,7 @@ platform :android do
         aab: File.join(repo_root, "androidApp/build/outputs/bundle/release/androidApp-release.aab"),
         metadata_path: metadata_path,
         release_status: play_release_status,
-        skip_upload_changelogs: !has_changelogs,
+        skip_upload_changelogs: changelogs.empty?,
       )
     end
   end
@@ -433,7 +431,7 @@ platform :android do
       next
     end
 
-    has_changelogs = try_staging_play_changelogs(version, version_code, repo_root)
+    changelogs = try_staging_play_changelogs(version, version_code, repo_root)
     upload_to_play_store(
       package_name: ANDROID_PACKAGE,
       track: track,
@@ -441,7 +439,7 @@ platform :android do
       aab: File.join(repo_root, "wearApp/build/outputs/bundle/release/wearApp-release.aab"),
       release_status: play_release_status,
       metadata_path: File.join(repo_root, "fastlane/metadata/android"),
-      skip_upload_changelogs: !has_changelogs,
+      skip_upload_changelogs: changelogs.empty?,
       # The listing is the phone's too, and its upload already sent it.
       skip_upload_metadata: true,
       skip_upload_images: true,
@@ -1185,19 +1183,13 @@ end
 # uploads itself, so `version_codes_to_retain` alone left the release a draft, or failed for lack of one.
 def release_play_library_bundle(version, version_code, track, json_key_path, repo_root)
   require "supply"
-  require "supply/options"
 
   UI.important("#{version} (#{version_code}) is already in the Play library — releasing it without uploading it again.")
   release = AndroidPublisher::TrackRelease.new(version_codes: [version_code.to_i], status: play_release_status)
-  if try_staging_play_changelogs(version, version_code, repo_root)
-    metadata_root = File.join(repo_root, "fastlane/metadata/android")
-    # Relative to `base`, so the checkout's own path is never read as a pattern; the first segment is the locale.
-    changelogs = Dir.glob("*/changelogs/#{version_code}.txt", base: metadata_root).sort
-    release.release_notes = changelogs.map do |file|
-      AndroidPublisher::LocalizedText.new(
-        language: file.split("/").first,
-        text: File.read(File.join(metadata_root, file), encoding: "UTF-8"),
-      )
+  changelogs = try_staging_play_changelogs(version, version_code, repo_root)
+  unless changelogs.empty?
+    release.release_notes = changelogs.map do |locale, text|
+      AndroidPublisher::LocalizedText.new(language: locale, text: text)
     end
   end
 
