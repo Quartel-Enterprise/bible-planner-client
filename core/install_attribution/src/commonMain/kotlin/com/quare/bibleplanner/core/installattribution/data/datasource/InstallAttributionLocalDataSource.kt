@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.quare.bibleplanner.core.datastore.read
+import com.quare.bibleplanner.core.datastore.readOrCreate
 import com.quare.bibleplanner.core.datastore.write
 import com.quare.bibleplanner.core.utils.orFalse
 import kotlin.uuid.Uuid
@@ -34,11 +35,5 @@ internal class InstallAttributionLocalDataSource(
         )
     }
 
-    suspend fun getOrCreateInstallId(): String = dataStore.read(installIdKey)
-        ?: Uuid.random().toString().also { newId ->
-            dataStore.write(
-                key = installIdKey,
-                value = newId,
-            )
-        }
+    suspend fun getOrCreateInstallId(): String = dataStore.readOrCreate(installIdKey) { Uuid.random().toString() }
 }

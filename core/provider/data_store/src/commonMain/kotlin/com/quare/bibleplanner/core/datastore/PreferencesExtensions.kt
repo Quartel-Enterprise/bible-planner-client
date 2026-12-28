@@ -16,3 +16,16 @@ suspend fun <T> DataStore<Preferences>.write(
 ) {
     edit { preferences -> preferences[key] = value }
 }
+
+/*
+ * Why: several callers can find no value at once. Checking again inside the edit, which the store runs one at a
+ * time, makes them all get the value that stays stored.
+ */
+suspend fun <T : Any> DataStore<Preferences>.readOrCreate(
+    key: Preferences.Key<T>,
+    create: () -> T,
+): T = read(key) ?: checkNotNull(
+    edit { preferences ->
+        if (key !in preferences) preferences[key] = create()
+    }[key],
+)

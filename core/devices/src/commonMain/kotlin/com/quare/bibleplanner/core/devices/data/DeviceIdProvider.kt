@@ -3,8 +3,7 @@ package com.quare.bibleplanner.core.devices.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.quare.bibleplanner.core.datastore.read
-import com.quare.bibleplanner.core.datastore.write
+import com.quare.bibleplanner.core.datastore.readOrCreate
 import kotlin.uuid.Uuid
 
 internal class DeviceIdProvider(
@@ -12,11 +11,5 @@ internal class DeviceIdProvider(
 ) {
     private val deviceIdKey = stringPreferencesKey("device_installation_id")
 
-    suspend fun getOrCreate(): String = dataStore.read(deviceIdKey)
-        ?: Uuid.random().toString().also { newId ->
-            dataStore.write(
-                key = deviceIdKey,
-                value = newId,
-            )
-        }
+    suspend fun getOrCreate(): String = dataStore.readOrCreate(deviceIdKey) { Uuid.random().toString() }
 }
