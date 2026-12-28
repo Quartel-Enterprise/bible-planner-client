@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "build_web_site.sh");
+const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const REQUIRED = [
   "SUPABASE_URL=https://example.supabase.co",
   "SUPABASE_API_KEY=key",
@@ -23,7 +23,9 @@ let folder;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "build-web-site-"));
   mkdirSync(join(folder, "scripts"));
-  copyFileSync(SCRIPT, join(folder, "scripts", "build_web_site.sh"));
+  for (const script of ["build_web_site.sh", "_write_local_properties.sh"]) {
+    copyFileSync(join(SCRIPTS, script), join(folder, "scripts", script));
+  }
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 

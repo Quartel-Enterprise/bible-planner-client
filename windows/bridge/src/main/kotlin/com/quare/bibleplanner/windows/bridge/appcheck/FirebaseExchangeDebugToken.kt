@@ -19,7 +19,7 @@ internal class FirebaseExchangeDebugToken(
     private val config: AppCheckDebugConfig,
     private val httpClient: HttpClient,
     private val json: Json,
-) : ExchangeDebugToken {
+) : LoadAppCheckToken {
     override suspend fun invoke(): AppCheckToken {
         // Why: an app's id is "1:<project number>:<platform>:<hash>".
         val project = config.appId.split(':')[1]

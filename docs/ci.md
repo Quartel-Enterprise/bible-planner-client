@@ -943,6 +943,12 @@ waits for the reading plan to show (`windows/app/Package/check-install.ps1`). La
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).
 
+`windows-package.yml` builds the package for the Microsoft Store. It runs only by hand, on `main`, and waits for the
+`Production` environment's approval, since it bakes the production keys in. `scripts/write_windows_package_properties.sh`
+keeps only the keys the app needs and fails, naming them, when one is missing. The ones `LOCAL_PROPERTIES` doesn't have can
+be secrets of their own: `REVENUECAT_WEB_BILLING_API_KEY`, `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEASUREMENT_ID`,
+`GA_MEASUREMENT_API_SECRET` and `SENTRY_DSN`. The package is the `windows-package` artifact, kept for a day.
+
 ## Translations check
 
 The `check-translations` job of the `translations` workflow is a required check, so it has no `paths` filter: it starts

@@ -351,6 +351,12 @@ internal fun createScreenFactories(
                 json = json,
             )
         },
+        "storeKey" to {
+            createStoreKeyScreen(
+                koin = koin,
+                json = json,
+            )
+        },
         "reminders" to {
             createRemindersScreen(
                 koin = koin,
