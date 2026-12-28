@@ -59,11 +59,21 @@ public sealed class ClassArchiveTests : IDisposable
     [Fact]
     public void Stops_trying_where_the_archive_cannot_be_made()
     {
-        var list = ListedFile();
+        var list = Path.ChangeExtension(ListedFile(), null);
         File.WriteAllText(list, "classes");
         File.SetLastWriteTimeUtc(list, DateTime.UtcNow.AddDays(-8));
 
         Assert.False(Open().KeepClassList());
+    }
+
+    [Fact]
+    public void Keeps_the_list_of_a_run_that_lasted_longer_than_the_trying_time()
+    {
+        var list = ListedFile();
+        File.WriteAllText(list, "classes");
+        File.SetLastWriteTimeUtc(list, DateTime.UtcNow.AddDays(-8));
+
+        Assert.True(Open().KeepClassList());
     }
 
     [Fact]

@@ -77,7 +77,12 @@ internal sealed class ClassArchive
     internal bool KeepClassList()
     {
         if (File.Exists(Archive)) return false;
-        if (File.Exists(OpenClassList)) File.Move(OpenClassList, ClassList, overwrite: true);
+        if (File.Exists(OpenClassList))
+        {
+            File.Move(OpenClassList, ClassList, overwrite: true);
+            // The JVM writes it as classes load, which may have stopped days before a long run ended.
+            File.SetLastWriteTimeUtc(ClassList, DateTime.UtcNow);
+        }
         return File.Exists(ClassList) && DateTime.UtcNow - File.GetLastWriteTimeUtc(ClassList) < TryingTime;
     }
 

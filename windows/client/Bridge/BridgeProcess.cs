@@ -37,8 +37,7 @@ public sealed class BridgeProcess : IBridgeTransport
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        // A checkout's jars change with every build, so an archive of them would hardly be used.
-        var classArchive = runtime.IsDevelopment ? null : ClassArchive.Open(runtime, Path.GetDirectoryName(logFile)!, argumentFile);
+        var classArchive = OpenClassArchive(runtime, Path.GetDirectoryName(logFile)!, argumentFile);
         foreach (var argument in ArgumentsFor(runtime, argumentFile, classArchive))
         {
             start.ArgumentList.Add(argument);
@@ -46,6 +45,21 @@ public sealed class BridgeProcess : IBridgeTransport
         var process = Process.Start(start) ?? throw new InvalidOperationException("The JVM didn't start");
         _ = CopyLogAsync(process.StandardError, logFile);
         return new BridgeProcess(process, classArchive);
+    }
+
+    private static ClassArchive? OpenClassArchive(BridgeRuntime runtime, string folder, string argumentFile)
+    {
+        // A checkout's jars change with every build, so an archive of them would hardly be used.
+        if (runtime.IsDevelopment) return null;
+        try
+        {
+            return ClassArchive.Open(runtime, folder, argumentFile);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The app only starts slower without it.
+            return null;
+        }
     }
 
     internal static IEnumerable<string> ArgumentsFor(BridgeRuntime runtime, string argumentFile, ClassArchive? classArchive)

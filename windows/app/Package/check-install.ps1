@@ -13,8 +13,9 @@ $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publish
 $file = "$env:RUNNER_TEMP\package.cer"
 Export-Certificate -Cert $certificate -FilePath $file | Out-Null
 Import-Certificate -FilePath $file -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-$signtool = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sdk.buildtools\*\bin\*\x64\signtool.exe" |
-    Select-Object -Last 1
+$packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { "$env:USERPROFILE\.nuget\packages" }
+$signtool = Get-ChildItem "$packages\microsoft.windows.sdk.buildtools\*\bin\*\x64\signtool.exe" | Select-Object -Last 1
+if (-not $signtool) { throw "No signtool.exe in $packages" }
 & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $package[0].FullName
 if ($LASTEXITCODE -ne 0) { throw 'The package was not signed' }
 
@@ -34,7 +35,8 @@ function Wait-Until([string] $What, [int] $Seconds, [scriptblock] $Condition) {
 try {
     Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!App"
     Wait-Until 'The window opened' 60 {
-        $script:app = Get-Process BiblePlanner -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0
+        $script:app = Get-Process BiblePlanner -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 |
+            Select-Object -First 1
         $script:app
     }
     if (-not $app.Path.StartsWith($installed.InstallLocation)) { throw "Another copy opened: $($app.Path)" }

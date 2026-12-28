@@ -250,7 +250,7 @@ abstract class JavaRuntimeTask : DefaultTask() {
                 "--add-modules",
                 modules.get().joinToString(separator = ","),
                 "--include-locales=${languages.get().joinToString(separator = ",")}",
-                // Why: the base the app's own class data archive is made on (see BridgeProcess.cs).
+                // Why: the class data a version starts from until its own archive is made (see ClassArchive.cs).
                 "--generate-cds-archive",
                 "--no-header-files",
                 "--no-man-pages",
