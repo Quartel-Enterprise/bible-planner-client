@@ -94,9 +94,7 @@ The jobs that depend on the retried one run again after it. Five of them are bui
   only updates the listing copy. When the bundle is only in the Play library, it puts that bundle
   on the track with the release notes, without uploading it again. A lookup that fails falls
   back to the upload.
-- `wear-upload` looks the watch's bundle up too, and ends green when its track already has it released. A bundle that
-  is only in the Play library stops it with a message: create the track's release with that bundle in the Play Console
-  (**Add from library**) and roll it out there.
+- `wear-upload` does the same on the watch's track, without a listing to update: that is the phone's.
 - `finalize` does nothing once the GitHub release is published, so a retry that comes after the
   release was tagged — a retried review submission, say — does not try to tag it a second time.
 
