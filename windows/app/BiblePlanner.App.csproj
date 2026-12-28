@@ -39,10 +39,11 @@
     <IntermediateOutputPath>obj\installer\</IntermediateOutputPath>
     <AppxPackageDir>$(MSBuildThisFileDirectory)bin\installer-package\</AppxPackageDir>
     <BridgeBuild>$(MSBuildThisFileDirectory)..\bridge\build\</BridgeBuild>
-    <!-- Who the app is to the Store, which the Partner Center gives when the name is reserved. -->
-    <StoreIdentityName Condition="'$(StoreIdentityName)' == ''">Quare.BiblePlanner</StoreIdentityName>
-    <StorePublisher Condition="'$(StorePublisher)' == ''">CN=Quare</StorePublisher>
-    <StorePublisherName Condition="'$(StorePublisherName)' == ''">Quare</StorePublisherName>
+    <!-- Who the app is to the Store, from its "Product identity" page in the Partner Center. They are in every copy, so not
+         secret, and the Store takes no package with others. -->
+    <StoreIdentityName>PierreVieira.BiblePlanner</StoreIdentityName>
+    <StorePublisher>CN=6C432984-40AF-4861-B21F-A2891DCFA48D</StorePublisher>
+    <StorePublisherName>Pierre Vieira</StorePublisherName>
     <InstallerManifest>$(IntermediateOutputPath)Package.appxmanifest</InstallerManifest>
   </PropertyGroup>
 
