@@ -156,7 +156,7 @@ run on `ubuntu-latest`. Two things ask for Xcode 27:
   (`Undefined symbols … AVFoundation`).
 
 Both apps then build with one Xcode, so Swift code needs no `#if compiler` for an API of the iOS 27
-SDK, only `if #available`. The five jobs select Xcode through `.github/actions/select-xcode`: `^27.1`, the
+SDK, only `if #available`. The five jobs select Xcode through `.github/actions/select-xcode`: `^27.3`, the
 first with the SDK the code uses, so an image without it fails at that step; a local build needs it too
 ([prerequisites](getting-started.md)). When Apple or a Kotlin release asks for a newer SDK, move all
 five jobs together.
