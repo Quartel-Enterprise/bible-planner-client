@@ -13,7 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  windows-package:
+  # Named like windows.yml's job, since setup-gradle keys the Gradle cache by the job id: it restores that job's entry on
+  # main.
+  windows-app:
     name: Build the Store's package
     # Only main's code is built with the production keys.
     if: github.ref == 'refs/heads/main'
@@ -21,7 +23,7 @@ jobs:
     timeout-minutes: 45
     # LOCAL_PROPERTIES, with most of the keys the build bakes in, lives only here.
     environment: Production
-    # Reads windows.yml's Gradle cache entry on main without writing over it.
+    # Never writes over that entry.
     env:
       GRADLE_CACHE_READ_ONLY: true
     steps:

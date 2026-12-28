@@ -104,7 +104,8 @@ jobs:
   # The Node scripts that lay the store listing's art out and stage it (scripts/store-screenshots). Drawing needs the
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
   # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, of the keys
-  # scripts/build_web_site.sh lets into the published website, of what ios-app.yml takes a change to reach and of
+  # scripts/build_web_site.sh lets into the published website and scripts/write_windows_package_properties.sh into the
+  # Microsoft Store's package, of what ios-app.yml takes a change to reach and of
   # the job merge-when-green.yml merges without, which no other job reaches.
   store-art-scripts:
     needs: review-gate
