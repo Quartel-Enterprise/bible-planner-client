@@ -87,6 +87,19 @@ else
   echo
 fi
 
+# --- wear -----------------------------------------------------------------
+# Only with Android, whose version code the watch's comes from.
+wear="false"
+if [ "$android" = "true" ]; then
+  echo "Release the Wear OS app too? (It needs the Wear OS form factor in the Play Console)"
+  case "$(ask 'wear? [y/N]: ')" in
+    ""|[Nn]*) ;;
+    [Yy]*)    wear="true" ;;
+    *)        echo "Invalid option." >&2; exit 1 ;;
+  esac
+  echo
+fi
+
 # --- macos ----------------------------------------------------------------
 # Only with both phone apps: only then does finalize commit the build number the Mac build takes. The
 # Mac alone, to catch up with a release it failed in, is started by hand (docs/release-process.md).
@@ -104,7 +117,7 @@ if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
 fi
 
 # --- complete_android_release --------------------------------------------
-echo "Roll out the Android release? (No = upload to the track as a draft)"
+echo "Roll out the Android release$([ "$wear" = "true" ] && echo " and the Wear OS one")? (No = upload to the track as a draft)"
 case "$(ask 'roll out? [Y/n]: ')" in
   ""|[Yy]*) complete_android="true" ;;
   [Nn]*)    complete_android="false" ;;
@@ -141,6 +154,7 @@ echo "Review:"
 echo "  release type             : $([ "$prerelease" = "true" ] && echo "pre-release (beta)" || echo "production")"
 echo "  version                  : ${version:-(from the release notes)}"
 echo "  android                  : $android"
+echo "  wear                     : $wear"
 echo "  ios                      : $ios"
 echo "  macos                    : $macos"
 echo "  track                    : $track"
@@ -153,4 +167,4 @@ case "$(ask 'Trigger this release? [y/N]: ')" in
   *) echo "Cancelled."; exit 0 ;;
 esac
 
-dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease" "$screenshots"
+dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease" "$screenshots" "$wear"

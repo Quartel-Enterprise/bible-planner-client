@@ -15,7 +15,7 @@ MACOS_DEFAULT="false"
 # Dispatches the release workflow with the given inputs, then waits for the
 # new run to appear and prints its URL.
 #
-# Args: version android ios macos track complete_android_release submit_for_review prerelease [screenshots]
+# Args: version android ios macos track complete_android_release submit_for_review prerelease [screenshots] [wear]
 dispatch_release() {
   local version="$1"
   local android="$2"
@@ -26,6 +26,7 @@ dispatch_release() {
   local submit="$7"
   local prerelease="$8"
   local screenshots="${9:-false}"
+  local wear="${10:-false}"
 
   local before
   before="$(gh run list --workflow="$WORKFLOW" --repo "$REPO" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
@@ -33,6 +34,7 @@ dispatch_release() {
   gh workflow run "$WORKFLOW" --repo "$REPO" \
     -f version="$version" \
     -f android="$android" \
+    -f wear="$wear" \
     -f ios="$ios" \
     -f macos="$macos" \
     -f track="$track" \
