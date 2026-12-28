@@ -3,7 +3,7 @@
 // (docs/store-listing-metadata.md#the-watches-paragraph). Each fastlane/watch-listing/<store>/<locale>.txt
 // holds, on its first line, the heading the paragraph goes before, and the paragraph from the second on.
 
-import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,12 +28,12 @@ export function withParagraph(description, paragraphFile, name) {
 export function addWatchParagraphs(store, metadata, paragraphs = PARAGRAPHS) {
   const file = DESCRIPTION_FILES[store];
   if (!file) throw new Error(`Unknown store "${store}": android or ios`);
-  // Only the .txt files: Finder leaves a .DS_Store of its own in a folder it has shown.
-  for (const name of readdirSync(join(paragraphs, store)).filter((entry) => entry.endsWith(".txt"))) {
-    const locale = name.replace(/\.txt$/, "");
+  // Every locale the listing has, so that one added without its paragraph stops here.
+  for (const locale of readdirSync(metadata).filter((entry) => existsSync(join(metadata, entry, file)))) {
+    const source = join(paragraphs, store, `${locale}.txt`);
+    if (!existsSync(source)) throw new Error(`${store}/${locale}: the listing has this locale and the watch has no paragraph for it`);
     const path = join(metadata, locale, file);
-    const paragraph = readFileSync(join(paragraphs, store, name), "utf8");
-    writeFileSync(path, withParagraph(readFileSync(path, "utf8"), paragraph, `${store}/${locale}`));
+    writeFileSync(path, withParagraph(readFileSync(path, "utf8"), readFileSync(source, "utf8"), `${store}/${locale}`));
   }
 }
 

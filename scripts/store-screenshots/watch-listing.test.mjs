@@ -1,6 +1,6 @@
 // The tests of watch-listing.mjs: node --test scripts/store-screenshots/watch-listing.test.mjs
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -30,6 +30,17 @@ for (const [store, [folder, file]] of Object.entries(STORES)) {
     }
   });
 }
+
+test("a listing locale with no paragraph stops the upload", () => {
+  const listing = mkdtempSync(join(tmpdir(), "watch-listing-"));
+  try {
+    mkdirSync(join(listing, "fr-FR"));
+    writeFileSync(join(listing, "fr-FR", "description.txt"), "Intro\n");
+    assert.throws(() => addWatchParagraphs("ios", listing), /ios\/fr-FR: .*no paragraph/);
+  } finally {
+    rmSync(listing, { recursive: true, force: true });
+  }
+});
 
 test("the paragraph goes before its heading", () => {
   assert.equal(withParagraph("Intro\n\nYOURS\nThemes\n", "YOURS\nWATCH\nText\n", "en"), "Intro\n\nWATCH\nText\n\nYOURS\nThemes\n");

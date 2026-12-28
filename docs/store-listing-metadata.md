@@ -61,7 +61,9 @@ paragraph. The upload lanes add it to a throwaway copy of the listing
 | App Store, Apple Watch | `SHIPS_APPLE_WATCH` | `scripts/store-screenshots/listing-art/compose.mjs` |
 
 The Mac's listing never gets it. A description edited so that the heading is gone, or grown past 4000 characters with
-the paragraph, fails `watch-listing.test.mjs`, which the `translations` workflow runs on every pull request.
+the paragraph, fails `watch-listing.test.mjs`, which the `translations` workflow runs on every pull request. So does a locale with no paragraph. Should one reach a
+release anyway, the lanes send that listing without the watch's paragraph and say so in the log, instead of holding the
+build back; `upload_listing`, which sends text alone, fails.
 
 A store reviews a watch app against the listing that describes it, so the paragraph is public from the release that
 carries the switch, even while the watch app is still waiting for that review.

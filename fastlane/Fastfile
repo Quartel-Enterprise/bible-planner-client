@@ -30,16 +30,6 @@ PLAY_API_APP_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3/
 # Google Play refusing them would take the phone's down too. Turn it on in the pull request after the form factor is
 # added.
 PLAY_HAS_WEAR_OS = false
-# Whether the iPhone app carries the Apple Watch app, read off the switch the screenshots follow (SHIPS_APPLE_WATCH in
-# compose.mjs), so the listing's words and its images turn on together.
-SHIPS_APPLE_WATCH = begin
-  compose = File.read(File.expand_path("../scripts/store-screenshots/listing-art/compose.mjs", __dir__), encoding: "UTF-8")
-  declared = compose[/^export const SHIPS_APPLE_WATCH = (true|false);$/, 1]
-  # Why: a switch renamed or rewritten would otherwise read as off, and ship a watch app the listing never mentions.
-  UI.user_error!("No SHIPS_APPLE_WATCH declaration in compose.mjs") if declared.nil?
-  declared == "true"
-end
-
 # Per-store character limits for release notes. Google Play hard-fails the
 # upload when exceeded; App Store rejects the metadata at submit time.
 PLAY_CHANGELOG_MAX_CHARS = 500
@@ -1153,19 +1143,37 @@ end
 
 # Yields `metadata_path` as it is while that store has no watch app, or a temporary copy whose descriptions mention it
 # (docs/store-listing-metadata.md). The Mac's listing never goes through here: it says nothing of a watch.
+# A paragraph that can't be added leaves the listing without it, loudly: the lanes this runs in also release the build,
+# which the listing's words must not hold back. watch-listing.test.mjs is what catches it, in the pull request.
 def with_watch_listing(store, metadata_path)
-  return yield(metadata_path) unless ships_watch?(store)
-
   Dir.mktmpdir("watch-listing-") do |dir|
-    FileUtils.cp_r(File.join(metadata_path, "."), dir)
-    add_watch_paragraphs(store, dir)
-    yield(dir)
+    listing = metadata_path
+    begin
+      if ships_watch?(store)
+        # The App Store's folder also holds Google Play's, staged images and all, which deliver never reads.
+        entries = Dir.children(metadata_path).reject { |entry| store == :ios && entry == "android" }
+        FileUtils.cp_r(entries.map { |entry| File.join(metadata_path, entry) }, dir)
+        add_watch_paragraphs(store, dir)
+        listing = dir
+      end
+    rescue => e
+      UI.error("Could not add the watch app's paragraph, sending the listing without it: #{e.message}")
+    end
+    yield(listing)
   end
 end
 
-# Whether that store's listing describes its watch app: the switch that also releases the watch's screenshots.
+# Whether that store's listing describes its watch app: the switch that also releases the watch's screenshots. Apple's
+# is SHIPS_APPLE_WATCH of compose.mjs, asked of node when a lane needs it.
 def ships_watch?(store)
-  store == :android ? PLAY_HAS_WEAR_OS : SHIPS_APPLE_WATCH
+  return PLAY_HAS_WEAR_OS if store == :android
+
+  compose = File.join(File.expand_path(".."), "scripts/store-screenshots/listing-art/compose.mjs")
+  program = "const { SHIPS_APPLE_WATCH: ships } = await import(process.argv[1]); " \
+    "if (typeof ships !== 'boolean') process.exit(1); console.log(ships)"
+  answer = IO.popen(["node", "--input-type=module", "-e", program, compose], &:read)
+  UI.user_error!("Could not read SHIPS_APPLE_WATCH from compose.mjs") unless $?.success?
+  answer.strip == "true"
 end
 
 # Writes the watch's paragraphs into the descriptions under `metadata_path`, which has to be a throwaway copy.
