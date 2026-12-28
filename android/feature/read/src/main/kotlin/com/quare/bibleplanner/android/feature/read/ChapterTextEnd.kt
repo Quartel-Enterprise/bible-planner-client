@@ -5,8 +5,9 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 /*
  * Why: the bottom bar comes back where the text ends, and its return takes room from the list. The end is measured
  * against the room the list has with the bar away, so the bar's own coming and going never changes the answer and it
- * can't flicker there. The slack is how far below the screen the end may go and still count. The bar may cover the last verses whole, which the list then no longer reports, so the heights
- * they had are kept to tell how far below the end still is.
+ * can't flicker there. The slack is how far below the screen the end may go and still count. The bar may cover the
+ * last verses whole, which the list then no longer reports, so the heights they had are kept to tell how far below the
+ * end still is.
  */
 internal class ChapterTextEnd(
     private val lastVerseIndex: Int,

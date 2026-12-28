@@ -122,11 +122,8 @@ internal fun ReadNarrowScreen(
     val bottomBarScrollConnection = rememberBottomBarScrollConnection(
         scrollBehavior = bottomBarScrollBehavior,
         listState = listState,
-        // Why: paged reading lists one chapter, its header first, so its last verse is at the verses' count.
-        lastVerseIndex = state.loadedChapters
+        pagedChapter = state.loadedChapters
             .singleOrNull()
-            ?.verses
-            ?.size
             ?.takeIf { isBottomBarShown },
         // Why: the text keeps clear of the navigation bar with the bar away too, so that part isn't the bar's.
         getBottomBarRoom = { (bottomOverlayHeightPx - navigationBarInsets.getBottom(density)).coerceAtLeast(0f) },

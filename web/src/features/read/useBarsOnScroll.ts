@@ -35,7 +35,7 @@ function isAtTextEnd(bars: BarsOnScroll, textEndBelow: number): boolean {
  * The bars after a scroll that isn't the reader's: only the text's end, textEndBelow the window's bottom, brings the
  * bottom one back.
  */
-export function showBottomBarAtTextEnd(bars: BarsOnScroll, textEndBelow: number): BarsOnScroll {
+function showBottomBarAtTextEnd(bars: BarsOnScroll, textEndBelow: number): BarsOnScroll {
   return isAtTextEnd(bars, textEndBelow) ? showBottomBar(bars) : bars
 }
 
