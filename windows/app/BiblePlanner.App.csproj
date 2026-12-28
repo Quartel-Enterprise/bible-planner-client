@@ -10,6 +10,8 @@
     <UseWinUI>true</UseWinUI>
     <!-- Program.cs has the Main that keeps the app to one instance. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Only scripts/windows-capture.ps1 builds with it: the app then shows pictures from the disk. -->
+    <DefineConstants Condition="'$(SampleReading)' == 'true'">$(DefineConstants);SAMPLE_READING</DefineConstants>
     <Platforms>x64;ARM64</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
     <RuntimeIdentifier Condition="'$(Platform)' == 'x64'">win-x64</RuntimeIdentifier>

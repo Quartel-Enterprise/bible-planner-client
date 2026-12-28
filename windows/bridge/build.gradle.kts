@@ -13,8 +13,11 @@ configureKotlinJvmTarget()
 
 configureCoverage()
 
-// Why: the reading of the README's image, compiled only for its capture (scripts/readme-hero/capture-windows.ps1). The
-// seed is the other apps' own files, so the image shows one reading.
+/*
+ * Why: the sample reading of the README's image and the Microsoft Store's captures, compiled only for them
+ * (scripts/readme-hero/capture-windows.ps1, scripts/store-screenshots/capture-windows.ps1). The seed is the other apps'
+ * own files, so every image shows one reading.
+ */
 val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 kotlin.sourceSets.main {
