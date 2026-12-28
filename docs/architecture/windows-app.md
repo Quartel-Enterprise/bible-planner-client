@@ -81,6 +81,10 @@ Windows gives an installed app a private copy of what it writes to `%APPDATA%`, 
 with the app. It still reads what was already there, so on a developer's computer it starts from the data and the sign-in of the
 runs from the checkout.
 
+Two things fail only in an installed app, for that private copy moves the folders too: Java can't connect to a socket file in the
+temporary folder, which its network needs (`BridgeProcess` sends it to TCP), and no process starts with a moved folder as its
+own (`AppLog` gives the real path).
+
 ### The bridge
 
 One JSON object per line, in UTF-8 with no byte order mark: requests on the process's stdin, messages on its stdout. Only

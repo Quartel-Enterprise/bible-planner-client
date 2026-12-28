@@ -69,6 +69,9 @@ public sealed class BridgeProcess : IBridgeTransport
         yield return "-Djava.awt.headless=true";
         if (runtime.AppCheckDebugFile is { } debugFile) yield return $"-Dbibleplanner.appCheckDebug={debugFile}";
         if (runtime.IsDevelopment) yield return "-Dbibleplanner.debug=true";
+        // Java waits for the network through a socket file in the temporary folder. Windows moves that folder for an
+        // installed app and can't connect to a socket there, so nothing would load. With no folder, Java uses TCP.
+        else yield return $"-Djdk.net.unixdomain.tmpdir={Path.Combine(runtime.JarFolder, "none")}";
         foreach (var argument in classArchive?.Arguments() ?? []) yield return argument;
         yield return "@" + argumentFile;
         yield return "com.quare.bibleplanner.windows.bridge.MainKt";

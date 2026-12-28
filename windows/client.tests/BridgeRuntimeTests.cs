@@ -41,6 +41,15 @@ public sealed class BridgeRuntimeTests : IDisposable
         Assert.Throws<FileNotFoundException>(() => BridgeRuntime.Find(_folder));
 
     [Fact]
+    public void Keeps_the_sockets_of_an_installed_app_out_of_the_temporary_folder()
+    {
+        var arguments = BridgeProcess.ArgumentsFor(new BridgeRuntime("java.exe", _folder), "bridge.args", classArchive: null);
+
+        var folder = arguments.Single(argument => argument.StartsWith("-Djdk.net.unixdomain.tmpdir=", StringComparison.Ordinal)).Split('=')[1];
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public void Starts_a_development_build_as_one_with_its_token()
     {
         var runtime = new BridgeRuntime("java.exe", _folder, "token.properties", IsDevelopment: true);

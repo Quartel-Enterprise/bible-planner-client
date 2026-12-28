@@ -48,6 +48,8 @@ try {
     }
     $app.CloseMainWindow() | Out-Null
     Wait-Until 'The app ended' 60 { $app.HasExited }
+    # The plan shows without the network, so what stops it only shows in the log.
+    if (Select-String -Path "$logs\bridge.log" -Pattern '^Exception in thread' -Quiet) { throw 'The bridge had a failure' }
     Wait-Until 'The class archive was made' 180 { Test-Path "$logs\classes-*.jsa" }
 } catch {
     Get-ChildItem $logs -ErrorAction SilentlyContinue | Out-Host
