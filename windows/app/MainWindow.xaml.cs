@@ -260,8 +260,17 @@ public sealed partial class MainWindow : Window
 
     private async Task AnswerStoreKeyAsync(StoreKeyRequest request)
     {
-        var key = await StoreKey.RequestAsync(WindowNative.GetWindowHandle(this), request.Ticket);
-        await RouteHost.SendAsync(_storeKeyScreen, new StoreKeyAnswer(request.Id, key));
+        // The process that asked: one started meanwhile counts its requests from 1 again.
+        var screen = _storeKeyScreen;
+        try
+        {
+            var key = await StoreKey.RequestAsync(WindowNative.GetWindowHandle(this), request.Ticket);
+            await RouteHost.SendAsync(screen, new StoreKeyAnswer(request.Id, key));
+        }
+        catch (Exception exception)
+        {
+            AppLog.Write($"The Microsoft Store's key didn't reach the shared code: {exception.Message}");
+        }
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
