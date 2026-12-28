@@ -577,6 +577,10 @@ private struct ReadContent: View {
     private func sendOutsideTextClick() {
         // The hand that rests on the screen while the Pencil highlights or writes ends no selection.
         guard !placements.pencilStroke.isHandResting else { return }
+        #if os(iOS)
+        // A tap away from a selected heading only ends that selection, as one on the words does.
+        guard !TextSelectionEnd.shared.isTouchEnding else { return }
+        #endif
         model.send(ReadPhraseUiEventOnOutsideTextClick.shared)
     }
 
