@@ -12,16 +12,13 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
+import com.quare.bibleplanner.wear.WatchDeviceRule
 import com.quare.bibleplanner.wear.WearScreenTest
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestWatcher
-import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import java.io.File
-import java.util.Locale
 import kotlin.test.BeforeTest
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -47,21 +44,11 @@ internal class WearPlayArtCaptures(
         override fun currentTime(): String = "9:41"
     }
 
-    // Why: before the compose rule, which starts its activity with the qualifiers it finds.
     @get:Rule(order = Rule.DEFAULT_ORDER - 1)
-    val language = object : TestWatcher() {
-        private val defaultLocale = Locale.getDefault()
-
-        override fun starting(description: Description) {
-            RuntimeEnvironment.setQualifiers("b+${tag.replace('-', '+')}-$PIXEL_WATCH_3_45MM")
-            // Why: the books' names follow the JVM's language, which the qualifiers don't change.
-            Locale.setDefault(Locale.forLanguageTag(tag))
-        }
-
-        override fun finished(description: Description) {
-            Locale.setDefault(defaultLocale)
-        }
-    }
+    val device = WatchDeviceRule(
+        languageTag = tag,
+        screenQualifiers = PIXEL_WATCH_3_45MM,
+    )
 
     @BeforeTest
     fun setUp() {

@@ -137,10 +137,7 @@ class WatchConnectPresenter internal constructor(
     private fun connect(method: WatchConnectMethod) {
         lastMethod = method
         connectionJob?.cancel()
-        connectionState.value = when (method) {
-            WatchConnectMethod.PAIRED_PHONE -> WatchConnectUiState.Connecting
-            WatchConnectMethod.CODE -> WatchConnectUiState.GettingCode
-        }
+        connectionState.value = method.waitingState
         trackEvent(
             name = AnalyticsEventNames.WATCH_LINK_STARTED,
             params = mapOf(AnalyticsParams.METHOD to method.analyticsValue),
