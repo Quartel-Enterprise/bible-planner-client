@@ -14,7 +14,14 @@ require "json"
 require "tmpdir"
 
 APP_BUNDLE_ID    = "com.quare.bibleplanner.BiblePlanner".freeze
-WIDGET_BUNDLE_ID = "com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget".freeze
+# The targets of the iPhone app's build, each signed with a profile of its own: the app, its widget, and the Apple Watch
+# app it carries with the watch's widgets. fastlane/Matchfile lists the same ids.
+IOS_BUNDLE_IDS   = {
+  "iosApp" => APP_BUNDLE_ID,
+  "BibleDownloadWidgetExtension" => "#{APP_BUNDLE_ID}.BibleDownloadWidget",
+  "watchApp" => "#{APP_BUNDLE_ID}.watchkitapp",
+  "watchWidgets" => "#{APP_BUNDLE_ID}.watchkitapp.widgets",
+}.freeze
 # Why: the Mac app is the macOS platform of the iOS app's record (universal purchase), so it shares the bundle id.
 MAC_BUNDLE_ID    = APP_BUNDLE_ID
 ANDROID_PACKAGE  = "com.quare.bibleplanner".freeze
@@ -528,8 +535,11 @@ platform :ios do
     repo_root = File.expand_path("..")
 
     # Creates an isolated temporary keychain on CI so signing never touches
-    # the machine's login keychain. No-op when running outside CI.
+    # the machine's login keychain. No-op when running outside CI. It locks it after
+    # an hour, and the archive links the iPhone's and the watch's Kotlin frameworks before it signs:
+    # no timeout instead, as for the Mac.
     setup_ci
+    sh("security", "set-keychain-settings", "fastlane_tmp_keychain") if is_ci
 
     api_key = app_store_api_key
 
@@ -545,24 +555,17 @@ platform :ios do
     # Switch the Release configuration to manual signing at build time only.
     # The committed project keeps automatic signing, so local development is
     # unaffected.
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: File.join(repo_root, XCODE_PROJECT),
-      team_id: APPLE_TEAM_ID,
-      targets: ["iosApp"],
-      code_sign_identity: "Apple Distribution",
-      profile_name: "match AppStore #{APP_BUNDLE_ID}",
-      build_configurations: ["Release"],
-    )
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: File.join(repo_root, XCODE_PROJECT),
-      team_id: APPLE_TEAM_ID,
-      targets: ["BibleDownloadWidgetExtension"],
-      code_sign_identity: "Apple Distribution",
-      profile_name: "match AppStore #{WIDGET_BUNDLE_ID}",
-      build_configurations: ["Release"],
-    )
+    IOS_BUNDLE_IDS.each do |target, bundle_id|
+      update_code_signing_settings(
+        use_automatic_signing: false,
+        path: File.join(repo_root, XCODE_PROJECT),
+        team_id: APPLE_TEAM_ID,
+        targets: [target],
+        code_sign_identity: "Apple Distribution",
+        profile_name: "match AppStore #{bundle_id}",
+        build_configurations: ["Release"],
+      )
+    end
 
     # The IPA is written to build/ios/ so the workflow can hand it to the
     # `upload` lane (a separate job), so a failed upload never costs a rebuild.
@@ -579,10 +582,7 @@ platform :ios do
       derived_data_path: derived_data,
       export_options: {
         signingStyle: "manual",
-        provisioningProfiles: {
-          APP_BUNDLE_ID    => "match AppStore #{APP_BUNDLE_ID}",
-          WIDGET_BUNDLE_ID => "match AppStore #{WIDGET_BUNDLE_ID}",
-        },
+        provisioningProfiles: IOS_BUNDLE_IDS.values.to_h { |bundle_id| [bundle_id, "match AppStore #{bundle_id}"] },
       },
     )
 

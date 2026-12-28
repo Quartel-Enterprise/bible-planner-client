@@ -194,7 +194,7 @@ source sets (`compileCommonMainKotlinMetadata`), which CI never runs and which a
 ./scripts/heavy-check.sh ./gradlew :shared:jsBrowserProductionLibraryDistribution
 npm --prefix web install && npm --prefix web run build && npm --prefix web run lint && npm --prefix web test
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
-  -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
   -derivedDataPath iosApp/build/DerivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build -quiet
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme macosApp \
   -configuration Debug -destination 'generic/platform=macOS' ARCHS=arm64 \

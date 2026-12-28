@@ -32,6 +32,7 @@
 		CBF3A71E2F8B2E75008E92ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CBF3A71D2F8B2E75008E92ED /* SwiftUI.framework */; };
 		CBF3A72F2F8B2E76008E92ED /* BibleDownloadWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CBF3A7192F8B2E75008E92ED /* BibleDownloadWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3A7C0000000000000000021 /* watchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000012 /* watchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3A7C0000000000000000026 /* BiblePlanner.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000002 /* BiblePlanner.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +57,13 @@
 			remoteGlobalIDString = A3A7C0000000000000000011;
 			remoteInfo = watchWidgets;
 		};
+		A3A7C0000000000000000027 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8B42730B58F3367CF457C9F9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3A7C0000000000000000001;
+			remoteInfo = watchApp;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -79,6 +87,17 @@
 				A3A7C0000000000000000021 /* watchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A3A7C0000000000000000028 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A3A7C0000000000000000026 /* BiblePlanner.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -365,6 +384,7 @@
 				CE11CC1C73696E55F7B5242E /* Frameworks */,
 				BAAB7040C3404B8E1A7CC3DB /* Resources */,
 				CBF3A7342F8B2E76008E92ED /* Embed Foundation Extensions */,
+				A3A7C0000000000000000028 /* Embed Watch Content */,
 				AC0DEB0C0000000000000001 /* Add App Check debug token */,
 				D5C0A11C0000000000000001 /* Upload Crashlytics dSYMs */,
 			);
@@ -372,6 +392,7 @@
 			);
 			dependencies = (
 				CBF3A72E2F8B2E76008E92ED /* PBXTargetDependency */,
+				A3A7C0000000000000000029 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				81EF5F9566A19BB28725937C /* iosApp */,
@@ -855,6 +876,11 @@
 			isa = PBXTargetDependency;
 			target = A3A7C0000000000000000011 /* watchWidgets */;
 			targetProxy = A3A7C0000000000000000022 /* PBXContainerItemProxy */;
+		};
+		A3A7C0000000000000000029 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A3A7C0000000000000000001 /* watchApp */;
+			targetProxy = A3A7C0000000000000000027 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 

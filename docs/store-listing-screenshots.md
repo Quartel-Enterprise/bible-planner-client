@@ -19,7 +19,7 @@ Like Blitz Split's, the art is drawn in two halves:
     ([Play captures of a native screen](#play-captures-of-a-native-screen)), on any machine. The watch's go to the
     listing as they are ([Wear OS captures](#wear-os-captures)).
   - **Apple Watch**: the watch app, seeded, on a watchOS simulator ([Apple Watch captures](#apple-watch-captures)). They
-    go to the App Store with the iPhone's, as they are, once the watch app ships.
+    go to the App Store with the iPhone's, as they are.
 - **The art**: `scripts/store-screenshots/listing-art/compose.mjs` lays every capture out in a headless Chrome, with
   the words of `listing-art/copy.tsv` ([The listing art](#the-listing-art)), for both stores. There is no other
   drawing of the frames: the Kotlin framing both stores used before is gone.
@@ -298,12 +298,10 @@ A canvas of 416 px has no room for a title, a watch and a screen anyone could st
 | 5 | Episodes | The free introduction to Genesis, since a screenshot of a paid episode would have to say so |
 | 6 | Episode player | The same introduction |
 
-**They wait for the watch app.** The App Store version has none yet ([Apple Watch](release-process.md#apple-watch)), so
-`SHIPS_APPLE_WATCH` in `compose.mjs` is off: `frame-app-store.sh` neither takes nor stages them unless `ART_DEVICES` names
-`apple_watch`, and then it only draws them, to be looked at. `local-set.mjs` asks no set for them and the check after an
-upload looks for no such shelf, so nothing changes for the iPhone's. With the switch on they are staged in the same locale
-folders as the iPhone's, as `<file>_apple_watch.png`, and go wherever those go. `deliver` files them on the watch's shelf by
-their size. They can't be sent on their own: an upload replaces all of a locale's screenshots.
+**They go with the iPhone's.** `SHIPS_APPLE_WATCH` in `compose.mjs` is on, since the iPhone app carries the watch's
+([Apple Watch](release-process.md#apple-watch)): `frame-app-store.sh` takes them and stages them in the same locale folders,
+as `<file>_apple_watch.png`, `local-set.mjs` asks a set for them, and the check after an upload looks for their shelf.
+`deliver` files them on it by their size. They can't be sent on their own: an upload replaces all of a locale's screenshots.
 
 ## Play captures of a native screen
 

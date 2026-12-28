@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# Makes a local debug build talk to the edge functions that require App Check (docs/getting-started.md): the Mac and iOS
-# Debug builds, the Android debug build and the web dev server (`npm run dev`).
+# Makes a local debug build talk to the edge functions that require App Check (docs/getting-started.md): the Mac, iOS and
+# Apple Watch Debug builds, the Android debug build and the web dev server (`npm run dev`).
 #
 #   1. Puts an APP_CHECK_DEBUG_TOKEN in local.properties, a new UUID when there is none yet.
-#   2. Downloads the gitignored Firebase config files a fresh checkout lacks (the Mac's and the iPhone's
+#   2. Downloads the gitignored Firebase config files a fresh checkout lacks (the Mac's, the iPhone's and the watch's
 #      GoogleService-Info.plist, Android's google-services.json); without its own, the Mac app runs with Firebase off,
 #      so with no App Check token, and every episode fails to load.
-#   3. Registers that token as an App Check debug token with each Firebase app (Android, iOS and the Mac, web), skipping the
+#   3. Registers that token as an App Check debug token with each Firebase app (Android, iOS and the Mac, the Apple Watch, web), skipping the
 #      apps that already have it. The token value is never printed nor put on a command line.
 #
 # Usage: scripts/setup-local-app-check.sh [--dry-run]
@@ -104,12 +104,14 @@ download_config() {
 # Why: the Mac app shares the iOS app's bundle id (universal purchase), so it uses the iOS app's Firebase app too.
 download_config IOS "1:169733566422:ios:2caa2a8ff08449104a7e77" "iosApp/macosApp/GoogleService-Info.plist"
 download_config IOS "1:169733566422:ios:2caa2a8ff08449104a7e77" "iosApp/iosApp/GoogleService-Info.plist"
+download_config IOS "1:169733566422:ios:b0502f8087bdc14d4a7e77" "iosApp/watchApp/GoogleService-Info.plist"
 download_config ANDROID "1:169733566422:android:27f89679d2191aec4a7e77" "androidApp/google-services.json"
 
 # 3. Register the token with each Firebase app.
 apps=(
   "Android:1:169733566422:android:27f89679d2191aec4a7e77"
   "iOS:1:169733566422:ios:2caa2a8ff08449104a7e77"
+  "Apple Watch:1:169733566422:ios:b0502f8087bdc14d4a7e77"
   "Web:1:169733566422:web:3542938d5ec11a004a7e77"
 )
 api="https://firebaseappcheck.googleapis.com/v1/projects/$project/apps"

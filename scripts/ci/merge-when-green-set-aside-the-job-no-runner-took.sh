@@ -9,7 +9,7 @@
 # It answers with one line of JSON, {"job": …, "run": …, "attempts": …}, when the pull request can
 # merge without that job (docs/ci.md, "A macOS job no runner took"), and with nothing otherwise,
 # saying why on stderr. The job is xcode-build or macos-app, which each compile most of what the other
-# does. watch-app is always waited for: no other job compiles the watch's Swift. The job has to be:
+# does. watch-app is always waited for: on a change to its folders alone no other job compiles them. The job has to be:
 #
 #   alone     the only check that didn't pass, so the other of the two did build the change.
 #   untaken   cancelled without a runner at least once in the newest ios-app run of the head, and

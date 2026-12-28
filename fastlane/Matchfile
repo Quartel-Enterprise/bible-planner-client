@@ -8,7 +8,9 @@ type("appstore")
 
 app_identifier([
   "com.quare.bibleplanner.BiblePlanner",
-  "com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget"
+  "com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget",
+  "com.quare.bibleplanner.BiblePlanner.watchkitapp",
+  "com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets"
 ])
 
 team_id("TTV2A365LG")

@@ -146,12 +146,12 @@ export function specOf(device, screen) {
 export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "apple");
 
 /**
- * Whether the App Store build has the Apple Watch app in it (docs/release-process.md, "Apple Watch"). Until it does, the
+ * Whether the App Store build has the Apple Watch app in it (docs/release-process.md, "Apple Watch"). With it off the
  * watch's screenshots stay out of the set: they are neither staged, nor asked of a set, nor looked for on App Store
- * Connect. Turn it on in the pull request that puts the watch app in the build. The Fastfile asks node for this
+ * Connect. The Fastfile asks node for this
  * value, to add the watch's paragraph to the iPhone's description (docs/store-listing-metadata.md).
  */
-export const SHIPS_APPLE_WATCH = false;
+export const SHIPS_APPLE_WATCH = true;
 
 /** The devices the App Store version has a shelf for: the ones the art is drawn for, and the watch once it ships. */
 export const appStoreShelves = (shipsAppleWatch = SHIPS_APPLE_WATCH) =>

@@ -152,8 +152,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       # The real file is gitignored and only release.yml decodes it, from a secret. The app compiles
       # without it, but the "Upload Crashlytics dSYMs" build phase validates it first and fails the
@@ -216,7 +216,6 @@ jobs:
           -project iosApp/iosApp.xcodeproj
           -scheme iosAppStoreScreenshots
           -configuration Debug
-          -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath iosApp/build/DerivedData
           CODE_SIGNING_ALLOWED=NO
@@ -229,7 +228,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
   # The native macOS app (the macosApp target of iosApp/iosApp.xcodeproj), which compiles the iOS app's SwiftUI screens
   # for the Mac and links the macOS framework. First every module's main sources compile for macosArm64, so a macOS
@@ -348,8 +347,8 @@ jobs:
 
   # The Apple Watch app and its widgets (the watchApp target of iosApp/iosApp.xcodeproj), Debug and unsigned, for the
   # simulator. Only on a pull request that reaches it, and never on main: a third macOS job on every push would hold
-  # one of the few runners for an app no release ships yet, and build-and-test's watchos job already compiles its
-  # Kotlin on Linux. See docs/ci.md, "iOS app build".
+  # one of the few runners. xcode-build builds it there inside the iPhone app, on a push that starts this workflow for
+  # something else too, and build-and-test's watchos job compiles its Kotlin on Linux. See docs/ci.md, "iOS app build".
   watch-app:
     needs: [review-gate, changes]
     if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false' }}
@@ -378,14 +377,14 @@ jobs:
         id: kotlin
         run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
-      # xcode-build's entry, for the toolchain: its library caches are the iPhone simulator's, so the watch's are
-      # compiled here.
+      # xcode-build's entry, which holds the watch simulator's library caches too: that job builds the watch app inside
+      # the iPhone's.
       - name: Restore the Kotlin/Native toolchain
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       # xcodebuild resolves the packages of the whole project, though the watch links only Firebase's App Check.
       - name: Restore the Swift packages

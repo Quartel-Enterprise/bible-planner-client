@@ -299,7 +299,7 @@ const PATHS = pathsOf("pull_request").map((pattern) => {
 /** Whether a change to this path alone starts the workflow: the last pattern that matches it decides. */
 const starts = (path) => PATHS.reduce((started, { negative, regExp }) => (regExp.test(path) ? !negative : started), false);
 
-// watch-app never runs on main, so a push that reaches nothing else would take two Macs that build none of it.
+// watch-app never runs on main, and a push that reaches nothing else would take two Macs for what the pull request built.
 test("main starts the workflow on the paths pull requests do, but for the watch app's", () => {
   const expected = pathsOf("pull_request")
     .filter((pattern) => pattern !== "watchShared/**")

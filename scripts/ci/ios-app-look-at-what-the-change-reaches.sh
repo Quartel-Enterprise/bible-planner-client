@@ -37,7 +37,7 @@ build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew
 modules='^(core|feature|shared)/|\.gradle\.kts$'
 # The Swift apps, their Xcode project and the Swift package between them and the framework.
 swift='^iosApp/'
-# The watch app's folders, which neither the iPhone app nor the Mac's has in its targets.
+# The watch app's folders. The iPhone app embeds the watch app, but watch-app alone builds a change to these.
 watch_app='^iosApp/(watchApp|watchWidgets)/'
 # What the watch app is built from beyond them: the project, its settings, the files it takes from
 # the iPhone app, and the Kotlin its Swift calls.

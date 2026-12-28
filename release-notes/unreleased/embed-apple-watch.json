@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["ios"],
+      "text": {
+        "en": "The app is now on Apple Watch: read and listen to the day's chapters, mark them as read and play the episodes from your wrist. Open it on the watch to connect your account.",
+        "pt": "O app chegou ao Apple Watch: leia e ouça os capítulos do dia, marque como lidos e ouça os episódios direto do pulso. Abra no relógio para conectar sua conta.",
+        "es": "La app llegó al Apple Watch: lee y escucha los capítulos del día, márcalos como leídos y escucha los episodios desde la muñeca. Ábrela en el reloj para conectar tu cuenta."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": ["mac", "web"],
+      "text": {
+        "en": "You can now connect your Apple Watch to your account from here: open the app on the watch and type the code it shows in Profile, under Connect watch.",
+        "pt": "Agora você pode conectar seu Apple Watch à sua conta por aqui: abra o app no relógio e digite o código que ele mostrar em Perfil, em Conectar relógio.",
+        "es": "Ahora puedes conectar tu Apple Watch a tu cuenta desde aquí: abre la app en el reloj y escribe el código que muestre en Perfil, en Conectar reloj."
+      }
+    }
+  ]
+}
