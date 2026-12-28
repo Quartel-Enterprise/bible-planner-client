@@ -5,9 +5,7 @@ import { focusContentFirst } from '@/components/focusContentFirst'
 import { RouteDialog } from '@/components/RouteDialog'
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
-import { WIDE_LAYOUT_QUERY } from '@/navigation/stackLayout'
 
 /*
  * Why: a snackbar host in the footer shows its message right above the footer's buttons. The transform makes the footer
@@ -23,25 +21,36 @@ const footerStyle = {
   '--rail-width': '0px',
 } as CSSProperties
 
-interface Props {
+interface BaseProps {
   title: string
   /** A decorative mark before the title. */
   icon?: ReactNode
-  /**
-   * Set for a dialog that asks for a choice (an action in its content, or not): it draws this button under the content
-   * instead of the X.
-   */
-  cancelLabel?: string
-  /** The dialog's own actions, kept in view under the content that scrolls. */
-  footer?: ReactNode
-  /** Fills the window of a phone, as a screen, for content that needs the height; still a dialog on a wide one. */
-  isScreenOnPhone?: boolean
+  /** Fills the window, as a screen, for content that needs a phone's whole height. */
+  isScreen?: boolean
   /** Asks the ViewModel to close the sheet; the X or Cancel, Escape and a click outside all send it. */
   onDismiss: () => void
   /** Classes for the dialog's box, such as a wider maximum width. */
   className?: string
   children: ReactNode
 }
+
+/** One or the other: both rest at the bottom of the dialog, over what scrolls. */
+type BottomProps =
+  | {
+      /**
+       * Set for a dialog that asks for a choice (an action in its content, or not): it draws this button under the
+       * content instead of the X.
+       */
+      cancelLabel?: string
+      footer?: undefined
+    }
+  | {
+      cancelLabel?: undefined
+      /** The dialog's own actions, kept in view under the content that scrolls. */
+      footer?: ReactNode
+    }
+
+type Props = BaseProps & BottomProps
 
 /*
  * Why: the web's take on the other UIs' sheets (the theme, the app language, contact support): a dialog with its title
@@ -54,13 +63,11 @@ export function SheetDialog({
   icon,
   cancelLabel,
   footer,
-  isScreenOnPhone = false,
+  isScreen = false,
   onDismiss,
   className,
   children,
 }: Props) {
-  const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
-  const isScreen = isScreenOnPhone && !isWide
   return (
     <RouteDialog onDismiss={onDismiss}>
       {/*

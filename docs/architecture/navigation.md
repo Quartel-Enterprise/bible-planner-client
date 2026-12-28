@@ -49,7 +49,7 @@ page, and going back shows the dialog again. A foldable standing like a laptop k
 hinge. The share image composer (`ShareVerseImageNavRoute`) is drawn this way on Android only, up to 760dp wide
 (`getWideDialogMaxWidth()`) for its card beside the options: on Apple devices and on the web it covers the share sheet
 it was opened from, filling the screen on a phone (`NativePresentationStyle.fullScreenOnPhone`, `SheetDialog`'s
-`isScreenOnPhone`), so its route doesn't implement `WideDialogNavRoute`. Contact support is drawn this way
+`isScreen`), so its route doesn't implement `WideDialogNavRoute`. Contact support is drawn this way
 on Apple devices only, so its route doesn't implement `WideDialogNavRoute` and `NativeRootScreens.isOverlay` names it: Android keeps its bottom sheet and the web its dialog
 at every width (`dialogKinds` in `stackLayout.ts`). Each screen draws its own chrome for both: a back arrow and the page's bar on narrow windows, a title and an X
 in the dialog (Android reads `LocalWideDialog`, SwiftUI gets `isDialog` from its `WideDialogScreen`, React from

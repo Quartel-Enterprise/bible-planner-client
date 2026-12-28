@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -94,11 +93,15 @@ internal fun ShareVerseImageContent(
     onClose: () -> Unit,
     onEvent: (ShareVerseUiEvent) -> Unit,
 ) {
+    // Why: above the page and the dialog, so a resize between them keeps the decoded photo.
+    val photo = rememberPhotoBackground(uiState.background, onEvent)
     if (isDialog) {
         ShareImageDialogLayout(onClose = onClose) {
             ShareImageBodyContent(
                 uiState = uiState,
+                photo = photo,
                 isClosing = isClosing,
+                fillsHeight = !isDialog,
                 actionGuard = actionGuard,
                 snackbarHostState = snackbarHostState,
                 onEvent = onEvent,
@@ -114,7 +117,9 @@ internal fun ShareVerseImageContent(
         ShareImagePageLayout(onClose = onClose) {
             ShareImageBodyContent(
                 uiState = uiState,
+                photo = photo,
                 isClosing = isClosing,
+                fillsHeight = !isDialog,
                 actionGuard = actionGuard,
                 snackbarHostState = snackbarHostState,
                 onEvent = onEvent,
@@ -134,14 +139,15 @@ internal fun ShareVerseImageContent(
 @Composable
 private fun ShareImageBodyContent(
     uiState: ShareVerseUiState,
+    photo: DecodedImage?,
     isClosing: Boolean,
+    fillsHeight: Boolean,
     actionGuard: ShareActionGuard,
     snackbarHostState: SnackbarHostState,
     onEvent: (ShareVerseUiEvent) -> Unit,
     actionsModifier: Modifier,
 ) {
     val graphicsLayer = rememberGraphicsLayer()
-    val photo = rememberPhotoBackground(uiState.background, onEvent)
     ShareActionGuardEffect(guard = actionGuard)
     val card: @Composable () -> Unit = {
         CapturedShareCard(
@@ -180,6 +186,7 @@ private fun ShareImageBodyContent(
                 options = options,
                 actions = actions,
                 actionsModifier = actionsModifier,
+                fillsHeight = fillsHeight,
             )
         } else {
             ShareImageNarrowLayout(
@@ -188,6 +195,7 @@ private fun ShareImageBodyContent(
                 options = options,
                 actions = actions,
                 actionsModifier = actionsModifier,
+                fillsHeight = fillsHeight,
             )
         }
     }
@@ -200,12 +208,18 @@ private fun ShareImageNarrowLayout(
     options: @Composable () -> Unit,
     actions: @Composable () -> Unit,
     actionsModifier: Modifier,
+    fillsHeight: Boolean,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.weight(
+                weight = 1f,
+                fill = fillsHeight,
+            ),
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(
                         start = 16.dp,
@@ -236,7 +250,10 @@ private fun ShareImageNarrowLayout(
     }
 }
 
-// Why: the card keeps its fixed portrait width on wide screens; only the controls grow beside it.
+/*
+ * Why: the card keeps its fixed portrait width on wide screens; only the controls grow beside it. The page fills the
+ * window, so its actions rest at the bottom; the dialog is as tall as its content.
+ */
 @Composable
 private fun ShareImageWideLayout(
     uiState: ShareVerseUiState,
@@ -245,6 +262,7 @@ private fun ShareImageWideLayout(
     options: @Composable () -> Unit,
     actions: @Composable () -> Unit,
     actionsModifier: Modifier,
+    fillsHeight: Boolean,
 ) {
     Row(
         modifier = Modifier
@@ -265,7 +283,7 @@ private fun ShareImageWideLayout(
             Box(
                 modifier = Modifier.weight(
                     weight = 1f,
-                    fill = false,
+                    fill = fillsHeight,
                 ),
             ) {
                 Column(

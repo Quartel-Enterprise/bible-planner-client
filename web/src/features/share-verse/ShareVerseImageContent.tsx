@@ -7,8 +7,10 @@ import { SheetDialog } from '@/components/SheetDialog'
 import { Button } from '@/components/ui/button'
 import { loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
+import { WIDE_LAYOUT_QUERY } from '@/navigation/stackLayout'
 import type { ShareVerseImageEvents, ShareVerseState } from './model'
 import { ShareCardCanvas } from './ShareCardCanvas'
 import { cardContent, customSwatchColor, type CardContent } from './shareCard'
@@ -367,13 +369,14 @@ export function ShareVerseImageContent({
 }) {
   const { shareVerse: strings } = useMessages()
   const once = useOnce()
+  const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
   const content = useMemo(() => (state ? cardContent(state, strings) : null), [state, strings])
   const isLoaded = state !== null && content !== null
   return (
     <SheetDialog
       title={strings.imageTitle}
       className="sm:max-w-3xl"
-      isScreenOnPhone
+      isScreen={!isWide}
       footer={
         isLoaded ? (
           <>

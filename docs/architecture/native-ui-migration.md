@@ -1289,7 +1289,7 @@ Compose drawing captured to a PNG on the other platforms, so the web draws it on
 `:feature:verse:share`'s bundled `bible_planner_logo.png`, which Vite imports), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
-downloads it under the ViewModel's file name. The composer fills a phone's window (`SheetDialog`'s `isScreenOnPhone`) and
+downloads it under the ViewModel's file name. The composer fills a phone's window (`SheetDialog`'s `isScreen`) and
 is a dialog on a wide one, with Share and Save image in the dialog's `footer`, always in view under what scrolls. Notices
 (copied, image saved) go to the app's snackbar, drawn inside the open dialog, above that footer. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
 browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
