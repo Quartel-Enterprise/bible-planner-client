@@ -30,9 +30,14 @@ import com.quare.bibleplanner.feature.chat.presentation.answer.ChatAnswerWait
 import com.quare.bibleplanner.feature.chat.presentation.draft.ChatDraftAutosave
 import com.quare.bibleplanner.feature.chat.presentation.mapper.ChatConversationGroupMapper
 import com.quare.bibleplanner.feature.chat.presentation.mapper.ChatMessageUiMapper
+import com.quare.bibleplanner.feature.chat.presentation.mapper.applySend
 import com.quare.bibleplanner.feature.chat.presentation.mapper.cancelRename
 import com.quare.bibleplanner.feature.chat.presentation.mapper.closeDelete
 import com.quare.bibleplanner.feature.chat.presentation.mapper.closeRename
+import com.quare.bibleplanner.feature.chat.presentation.mapper.createEmptyChatUiState
+import com.quare.bibleplanner.feature.chat.presentation.mapper.findLatestOf
+import com.quare.bibleplanner.feature.chat.presentation.mapper.getThreadKeyOrNull
+import com.quare.bibleplanner.feature.chat.presentation.mapper.isReadingOf
 import com.quare.bibleplanner.feature.chat.presentation.mapper.startRename
 import com.quare.bibleplanner.feature.chat.presentation.mapper.toggleActionsOf
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatHistoryUiState
@@ -70,33 +75,7 @@ class ChatViewModel internal constructor(
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ChatUiEvent>(trackEvent) {
     val uiState: StateFlow<ChatUiState>
-        field = MutableStateFlow<ChatUiState>(
-            ChatUiState(
-                activeConversationId = null,
-                contextLabel = null,
-                messages = emptyList(),
-                pendingQuestion = null,
-                suggestions = emptyList(),
-                isSuggestionBarExpanded = false,
-                input = "",
-                inputMode = ChatInputMode.ENABLED,
-                cooldownSeconds = 0,
-                quota = null,
-                isThinking = false,
-                isAnswering = false,
-                failure = null,
-                history = ChatHistoryUiState(
-                    isOpen = false,
-                    query = "",
-                    groups = emptyList(),
-                    hasConversations = false,
-                    expandedActionsId = null,
-                    renamingId = null,
-                    renameDraft = "",
-                    deletingId = null,
-                ),
-            ),
-        )
+        field = MutableStateFlow<ChatUiState>(createEmptyChatUiState())
 
     val uiAction: SharedFlow<ChatUiAction>
         field = MutableSharedFlow<ChatUiAction>()
@@ -110,11 +89,13 @@ class ChatViewModel internal constructor(
     private val activeConversationId: MutableStateFlow<String?> = MutableStateFlow(null)
     private var conversations: List<ChatConversationModel> = emptyList()
     private var context: ChatContextModel? = null
-    private var dayContext: ChatContextModel? = null
+    private var readingContext: ChatContextModel? = null
     private var usedSuggestions: Set<String> = emptySet()
-
-    private var isDayThreadClaimed = false
+    private var isReadingThreadClaimed = false
+    private var hasTypedInput = false
+    private var ownsSend = false
     private var cooldownJob: Job? = null
+    private var suggestionsJob: Job? = null
     private var threadMessages: List<ChatMessageModel> = emptyList()
     private var newestMessage: Pair<String, Boolean>? = null
     private val currentThreadKey: MutableStateFlow<String> = MutableStateFlow(NEW_THREAD_KEY)
@@ -127,7 +108,7 @@ class ChatViewModel internal constructor(
         observeMessages()
         observeQuota()
         observeSend()
-        syncRemoteChanges()
+        useCases.syncRemoteChanges()
         observeDraft()
     }
 
@@ -185,11 +166,13 @@ class ChatViewModel internal constructor(
 
     private fun refreshThreadKey() {
         currentThreadKey.value = activeConversationId.value
-            ?: context?.planDay?.let { "$DAY_THREAD_KEY_PREFIX:${it.readingPlanType}:${it.weekNumber}:${it.dayNumber}" }
+            ?: context?.getThreadKeyOrNull()
             ?: NEW_THREAD_KEY
     }
 
     private fun onInputChanged(text: String) {
+        // Why: some platforms echo a restored draft back as a change, and nobody typed that.
+        if (text != uiState.value.input) hasTypedInput = text.isNotEmpty()
         uiState.update { it.copy(input = text) }
         draftAutosave.schedule(
             scope = viewModelScope,
@@ -219,30 +202,35 @@ class ChatViewModel internal constructor(
     private fun loadContext() {
         viewModelScope.launch {
             val loaded = useCases.getContext(route)
-            dayContext = loaded
+            readingContext = loaded
+            if (isReadingThreadClaimed || ownsSend) {
+                switchContextTo(conversations.firstOrNull { it.id == activeConversationId.value })
+                if (context == null) loadSuggestions(null)
+                return@launch
+            }
             context = loaded
             refreshThreadKey()
             uiState.update { it.copy(contextLabel = loaded?.label) }
-            val studyQuestions = loaded?.let { useCases.getSuggestions(it.passages) }.orEmpty()
-            val suggestions = (studyQuestions + getDefaultSuggestions(hasReadingContext = loaded != null)).distinct()
-            uiState.update { state -> state.copy(suggestions = suggestions - usedSuggestions) }
-            claimDayThread()
+            claimReadingThread()
+            takeOverFirstQuestion()
+            loadSuggestions(loaded)
         }
     }
 
-    private fun loadSuggestions() {
-        val reading = context ?: return
-        viewModelScope.launch {
-            val studyQuestions = useCases.getSuggestions(reading.passages)
-            val suggestions = (studyQuestions + getDefaultSuggestions(hasReadingContext = true)).distinct()
-            uiState.update { state -> state.copy(suggestions = suggestions - usedSuggestions) }
-        }
+    // Why: a chapter reopened before its first question is accepted has no conversation to resume it by yet.
+    private fun takeOverFirstQuestion() {
+        val send = coordinator.send.value ?: return
+        if (send.conversationId != null || !isOfThisThread(send)) return
+        ownsSend = true
+        showSend(send)
     }
 
-    private fun loadDefaultSuggestions() {
-        viewModelScope.launch {
-            val suggestions = getDefaultSuggestions(hasReadingContext = false)
-            uiState.update { state -> state.copy(suggestions = suggestions) }
+    private fun loadSuggestions(reading: ChatContextModel?) {
+        suggestionsJob?.cancel()
+        suggestionsJob = viewModelScope.launch {
+            val studyQuestions = reading?.let { useCases.getSuggestions(it.passages) }.orEmpty()
+            val suggestions = (studyQuestions + getDefaultSuggestions(hasReadingContext = reading != null)).distinct()
+            uiState.update { state -> state.copy(suggestions = suggestions - usedSuggestions) }
         }
     }
 
@@ -261,7 +249,7 @@ class ChatViewModel internal constructor(
         viewModelScope.launch {
             useCases.observeConversations().collect { loaded ->
                 conversations = loaded
-                claimDayThread()
+                claimReadingThread()
                 refreshHistoryGroups()
             }
         }
@@ -280,20 +268,13 @@ class ChatViewModel internal constructor(
     private fun applyMessages(messages: List<ChatMessageModel>) {
         threadMessages = messages
         val isAwaitingAnswer = answerWait.isAwaitingAnswer(messages)
-        uiState.update { state ->
-            state.copy(
-                messages = messageUiMapper.map(messages),
-                isThinking = state.isThinkingWith(
-                    messages = messages,
-                    isAwaitingAnswer = isAwaitingAnswer,
-                ),
-            )
-        }
+        uiState.update { it.copy(messages = messageUiMapper.map(messages)) }
+        refreshThinking(isAwaitingAnswer)
         answerWait.watch(
             scope = viewModelScope,
             isAwaitingAnswer = isAwaitingAnswer,
             getMessages = { threadMessages },
-            onWaitOver = ::stopThinkingAfterWait,
+            onWaitOver = { refreshThinking(isAwaitingAnswer = false) },
         )
         scrollOnNewMessage(messages)
     }
@@ -309,20 +290,9 @@ class ChatViewModel internal constructor(
         emitAction(ChatUiAction.ScrollToBottom)
     }
 
-    private fun ChatUiState.isThinkingWith(
-        messages: List<ChatMessageModel>,
-        isAwaitingAnswer: Boolean,
-    ): Boolean = messageUiMapper.isThinking(messages) || pendingQuestion != null || isAwaitingAnswer
-
-    private fun stopThinkingAfterWait() {
-        uiState.update { state ->
-            state.copy(
-                isThinking = state.isThinkingWith(
-                    messages = threadMessages,
-                    isAwaitingAnswer = false,
-                ),
-            )
-        }
+    private fun refreshThinking(isAwaitingAnswer: Boolean) {
+        val isThinking = messageUiMapper.isThinking(threadMessages) || isAwaitingAnswer
+        uiState.update { it.copy(isThinking = isThinking || it.pendingQuestion != null) }
     }
 
     private fun observeQuota() {
@@ -353,31 +323,43 @@ class ChatViewModel internal constructor(
     }
 
     private fun onSendChanged(send: ChatSendModel?) {
-        send?.conversationId?.let { conversationId ->
-            if (activeConversationId.value == null) setActiveConversation(conversationId)
+        if (ownsSend && activeConversationId.value == null) {
+            send?.conversationId?.let { id -> takeDraftAlong { setActiveConversation(id) } }
         }
-        val pending = send?.takeIf { !it.isAccepted && it.failure == null }?.request?.message
         val hadPendingQuestion = uiState.value.pendingQuestion != null
-        uiState.update { state ->
-            state.copy(
-                pendingQuestion = pending,
-                isThinking = state.isThinking || pending != null,
-                isAnswering = send != null && send.failure == null,
-                failure = send?.failure?.takeUnless { send.isAccepted && it is ChatSendFailureModel.Generic },
-            )
-        }
+        showSend(send)
+        val pending = uiState.value.pendingQuestion
         // Why: the pending question shows before the server echoes it, so it needs its own scroll.
         if (pending != null && !hadPendingQuestion) emitAction(ChatUiAction.ScrollToBottom)
-        when (val failure = send?.failure) {
-            is ChatSendFailureModel.RateLimited -> startCooldown(failure.retryAfterSeconds)
-            ChatSendFailureModel.LimitReached -> uiState.update { it.copy(inputMode = ChatInputMode.LOCKED) }
-            ChatSendFailureModel.ConversationGone, ChatSendFailureModel.Generic, null -> Unit
+        if (uiState.value.failure == ChatSendFailureModel.LimitReached) {
+            uiState.update { it.copy(inputMode = ChatInputMode.LOCKED) }
         }
     }
 
-    private fun syncRemoteChanges() {
-        useCases.syncRemoteChanges()
+    private fun showSend(send: ChatSendModel?) {
+        uiState.update { state ->
+            state.applySend(
+                send = send,
+                isOfThisThread = send != null && isOfThisThread(send),
+            )
+        }
+        // Why: a question refused before being accepted leaves no message behind to end the thinking.
+        if (send?.isStreaming != true) refreshThinking(answerWait.isAwaitingAnswer(threadMessages))
+        (uiState.value.failure as? ChatSendFailureModel.RateLimited)?.let { startCooldown(it.retryAfterSeconds) }
     }
+
+    private inline fun takeDraftAlong(enterThread: () -> Unit) {
+        val fromKey = currentThreadKey.value
+        enterThread()
+        draftAutosave.move(
+            fromKey = fromKey,
+            toKey = currentThreadKey.value,
+        )
+    }
+
+    // Why: the coordinator outlives the screen, so its send may be another reading's, even one that failed long ago.
+    private fun isOfThisThread(send: ChatSendModel): Boolean =
+        ownsSend || currentThreadKey.value == (send.conversationId ?: send.request.context?.getThreadKeyOrNull())
 
     private fun onSuggestionClick(suggestion: String) {
         trackEvent(
@@ -414,6 +396,8 @@ class ChatViewModel internal constructor(
                 isAnswering = true,
             )
         }
+        hasTypedInput = false
+        ownsSend = true
         draftAutosave.clear(currentThreadKey.value)
         coordinator.start(
             ChatSendRequestModel(
@@ -427,7 +411,8 @@ class ChatViewModel internal constructor(
 
     private fun onRetryClick() {
         uiState.update { it.copy(failure = null) }
-        if (coordinator.send.value?.failure != null) {
+        val threadSend = coordinator.send.value?.takeIf(::isOfThisThread)
+        if (threadSend?.failure != null) {
             coordinator.retry()
             return
         }
@@ -435,7 +420,7 @@ class ChatViewModel internal constructor(
     }
 
     private fun startCooldown(seconds: Int) {
-        cooldownJob?.cancel()
+        if (cooldownJob?.isActive == true) return
         cooldownJob = viewModelScope.launch {
             uiState.update {
                 it.copy(
@@ -472,63 +457,61 @@ class ChatViewModel internal constructor(
     }
 
     private fun onNewConversationClick() {
-        setActiveConversation(null)
         usedSuggestions = emptySet()
-        isDayThreadClaimed = true
+        isReadingThreadClaimed = true
+        hasTypedInput = false
+        ownsSend = false
         context = null
-        refreshThreadKey()
+        setActiveConversation(null)
         uiState.update { state ->
             state.copy(
                 contextLabel = null,
                 input = "",
+                pendingQuestion = null,
+                isThinking = false,
                 failure = null,
                 suggestions = emptyList(),
                 isSuggestionBarExpanded = false,
                 history = state.history.copy(isOpen = false),
             )
         }
-        loadDefaultSuggestions()
-        refreshHistoryGroups()
+        loadSuggestions(null)
     }
 
-    private fun claimDayThread() {
-        if (isDayThreadClaimed || activeConversationId.value != null) return
-        val planDay = context?.planDay ?: return
-        val existing = conversations.firstOrNull { it.planDay == planDay } ?: return
-        isDayThreadClaimed = true
-        openConversation(existing.id)
+    private fun claimReadingThread() {
+        if (isReadingThreadClaimed || ownsSend || activeConversationId.value != null) return
+        val reading = context ?: return
+        if (reading.planDay == null && hasTypedInput) return
+        val existing = conversations.findLatestOf(reading) ?: return
+        isReadingThreadClaimed = true
+        takeDraftAlong { openConversation(existing.id) }
     }
 
     private fun onConversationClick(conversationId: String) {
-        isDayThreadClaimed = true
+        isReadingThreadClaimed = true
         openConversation(conversationId)
+        updateHistory { it.copy(isOpen = false) }
     }
 
     private fun openConversation(conversationId: String) {
         val conversation = conversations.firstOrNull { it.id == conversationId }
+        ownsSend = false
         setActiveConversation(conversationId)
-        refreshThreadKey()
-        uiState.update { state ->
-            state.copy(
-                contextLabel = conversation?.contextLabel,
-                failure = null,
-                history = state.history.copy(isOpen = false),
-            )
-        }
-        restoreContextOf(conversation)
-        refreshHistoryGroups()
+        uiState.update { it.copy(contextLabel = conversation?.contextLabel) }
+        showSend(coordinator.send.value)
+        switchContextTo(conversation)
         viewModelScope.launch { useCases.loadMessages(conversationId) }
     }
 
     /*
-     * Why: only this screen's own day: another day's thread needs passages not loaded here, and
-     * offering this day's questions under it would be worse than none.
+     * Why: only this screen's own reading: another one's thread needs passages not loaded here, and
+     * offering this reading's questions under it would be worse than none.
      */
-    private fun restoreContextOf(conversation: ChatConversationModel?) {
-        if (context != null) return
-        if (conversation?.planDay == null || conversation.planDay != dayContext?.planDay) return
-        context = dayContext
-        loadSuggestions()
+    private fun switchContextTo(conversation: ChatConversationModel?) {
+        val target = readingContext?.takeIf { conversation != null && it.isReadingOf(conversation) }
+        if (target == context) return
+        context = target
+        loadSuggestions(target)
     }
 
     private fun onRenameConversationClick(conversationId: String) {
@@ -582,6 +565,8 @@ class ChatViewModel internal constructor(
     private fun setActiveConversation(conversationId: String?) {
         activeConversationId.value = conversationId
         uiState.update { it.copy(activeConversationId = conversationId) }
+        refreshThreadKey()
+        refreshHistoryGroups()
     }
 
     private fun updateHistory(transform: (ChatHistoryUiState) -> ChatHistoryUiState) {
@@ -593,7 +578,6 @@ class ChatViewModel internal constructor(
     }
 
     private companion object {
-        const val DAY_THREAD_KEY_PREFIX = "day"
         const val NEW_THREAD_KEY = "new"
     }
 }

@@ -116,6 +116,7 @@ internal class ChatConversationGroupMapperTest {
         preview = preview,
         contextLabel = null,
         planDay = null,
+        chapter = null,
         updatedAt = updatedAt,
     )
 }

@@ -8,7 +8,6 @@ import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyEntityMa
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyPhaseMapper
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyRequestMapper
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyStatusMapper
-import com.quare.bibleplanner.core.chapterstudy.data.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.chapterstudy.data.repository.ChapterStudyRepositoryImpl
 import com.quare.bibleplanner.core.chapterstudy.data.repository.StudyPaneRepositoryImpl
 import com.quare.bibleplanner.core.chapterstudy.domain.coordinator.ChapterStudyGenerationCoordinator
@@ -47,7 +46,6 @@ import org.koin.dsl.module
 
 val chapterStudyModule = module {
     factoryOf(::ChapterStudyRequestMapper)
-    factoryOf(::WireNameBookIdMapper)
     factoryOf(::ChapterStudyCacheKeyFactory)
     factoryOf(::ChapterStudyEntityMapper)
     factoryOf(::ChapterStudyStatusMapper)

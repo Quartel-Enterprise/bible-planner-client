@@ -3,7 +3,9 @@ package com.quare.bibleplanner.feature.chat.data.repository
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
+import com.quare.bibleplanner.core.daystudy.domain.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -369,6 +371,39 @@ internal class ChatRepositoryImplTest {
         )
         send.cancel()
     }
+
+    @Test
+    fun `GIVEN a question about a chapter WHEN the server opens its conversation THEN it is cached with the chapter`() =
+        runTest {
+            // Given
+            val chapter = ChapterLocationModel(
+                bookId = BookId.GEN,
+                chapterNumber = 4,
+            )
+            val context = readingContext().copy(
+                planDay = null,
+                chapter = chapter,
+            )
+            val repository = createRepository()
+            val send = launch(UnconfinedTestDispatcher(testScheduler)) {
+                repository.sendMessage(request().copy(context = context)).collect {}
+            }
+
+            // When
+            streamDataSource.emit(accepted())
+
+            // Then
+            val cached = localDataSource.conversations.value.single()
+            assertEquals(
+                expected = chapter,
+                actual = cached.chapter,
+            )
+            assertEquals(
+                expected = null,
+                actual = cached.planDay,
+            )
+            send.cancel()
+        }
 
     @Test
     fun `GIVEN a follow-up question WHEN sending it THEN the reading is not sent again`() = runTest {
@@ -740,7 +775,7 @@ internal class ChatRepositoryImplTest {
         messagesDataSource = messagesDataSource,
         streamDataSource = streamDataSource,
         realtimeDataSource = realtimeDataSource,
-        conversationMapper = ChatConversationMapper(),
+        conversationMapper = ChatConversationMapper(WireNameBookIdMapper(BookIdWireNameMapper())),
         messageMapper = ChatMessageMapper(),
         quotaMapper = ChatQuotaMapper(),
         quoteMapper = ChatQuoteMapper(),
@@ -858,6 +893,7 @@ internal class ChatRepositoryImplTest {
             weekNumber = 1,
             readingPlanType = "CHRONOLOGICAL",
         ),
+        chapter = null,
     )
 
     private fun conversation(id: String): ChatConversationModel = ChatConversationModel(
@@ -866,6 +902,7 @@ internal class ChatRepositoryImplTest {
         preview = "Por que Caim matou Abel?",
         contextLabel = null,
         planDay = null,
+        chapter = null,
         updatedAt = Instant.parse("2026-08-14T12:00:00Z"),
     )
 }

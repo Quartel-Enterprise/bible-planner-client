@@ -537,6 +537,7 @@ internal class ChatLocalDataSourceImplTest {
         preview = "Por que Caim matou Abel?",
         contextLabel = null,
         planDay = null,
+        chapter = null,
         updatedAt = updatedAt,
     )
 

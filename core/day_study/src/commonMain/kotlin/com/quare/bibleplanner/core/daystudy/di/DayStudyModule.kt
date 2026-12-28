@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGeneratio
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinatorImpl
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
+import com.quare.bibleplanner.core.daystudy.domain.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.daystudy.domain.repository.DayStudyRepository
 import com.quare.bibleplanner.core.daystudy.domain.store.DayStudyQuotaPrefetchStore
 import com.quare.bibleplanner.core.daystudy.domain.usecase.ClearDayStudyLocalDataUseCase
@@ -32,6 +33,7 @@ import org.koin.dsl.module
 
 val dayStudyModule = module {
     factoryOf(::BookIdWireNameMapper)
+    factoryOf(::WireNameBookIdMapper)
     factoryOf(::LanguageCodeMapper)
     factoryOf(::DayStudyRequestMapper)
     factoryOf(::DayStudyCacheKeyFactory)

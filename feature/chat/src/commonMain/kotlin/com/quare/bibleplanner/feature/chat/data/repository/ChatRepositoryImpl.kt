@@ -27,9 +27,9 @@ import com.quare.bibleplanner.feature.chat.data.model.ChatRemoteChange
 import com.quare.bibleplanner.feature.chat.data.model.ChatStreamEvent
 import com.quare.bibleplanner.feature.chat.data.model.StreamingAnswer
 import com.quare.bibleplanner.feature.chat.data.model.withStreamingAnswer
+import com.quare.bibleplanner.feature.chat.domain.model.ChatContextModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
-import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuotaModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
@@ -220,7 +220,7 @@ internal class ChatRepositoryImpl(
         is ChatStreamEvent.Accepted -> onAccepted(
             payload = event.payload,
             question = request.message,
-            planDay = request.context?.planDay,
+            context = request.context,
         )
 
         is ChatStreamEvent.Delta -> pending?.also {
@@ -249,7 +249,7 @@ internal class ChatRepositoryImpl(
     private suspend fun FlowCollector<ChatSendEventModel>.onAccepted(
         payload: ChatAcceptedDto,
         question: String,
-        planDay: ChatPlanDayModel?,
+        context: ChatContextModel?,
     ): PendingAnswer {
         val now = clock.now()
         if (payload.isNewConversation) {
@@ -259,7 +259,8 @@ internal class ChatRepositoryImpl(
                     title = payload.title,
                     preview = question,
                     contextLabel = payload.contextLabel,
-                    planDay = planDay,
+                    planDay = context?.planDay,
+                    chapter = context?.chapter,
                 ),
             )
         }

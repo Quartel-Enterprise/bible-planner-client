@@ -12,5 +12,7 @@ data class ChatConversationEntity(
     val dayNumber: Int?,
     val weekNumber: Int?,
     val readingPlanType: String?,
+    val chapterBookId: String?,
+    val chapterNumber: Int?,
     val updatedAtEpochMillis: Long,
 )

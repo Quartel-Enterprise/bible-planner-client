@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
@@ -177,6 +178,10 @@ internal class GetChatContextUseCaseTest {
                     ),
                 ),
                 planDay = null,
+                chapter = ChapterLocationModel(
+                    bookId = BookId.GEN,
+                    chapterNumber = 3,
+                ),
             ),
             actual = context,
         )
@@ -198,6 +203,21 @@ internal class GetChatContextUseCaseTest {
             expected = listOf(BookId.GEN),
             actual = context?.passages?.map(PassageModel::bookId),
         )
+    }
+
+    @Test
+    fun `GIVEN a day opened along with a chapter WHEN loading the chat context THEN it has no chapter`() = runTest {
+        // When
+        val context = useCase(
+            chatRoute(
+                dayNumber = 1,
+                bookId = BookId.GEN.name,
+                chapterNumber = 4,
+            ),
+        )
+
+        // Then
+        assertNull(checkNotNull(context).chapter)
     }
 
     @Test
