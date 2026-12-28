@@ -30,7 +30,7 @@ struct ReadVerseRow: View {
     let strings: ReadText
     let onTap: () -> Void
     let onNoteTap: (VerseNoteMarkUiModel) -> Void
-    /// Nil while a tap on the heading does nothing here: it would keep the system's menu from a selected heading.
+    /// Nil while a tap on the heading does nothing here, which leaves its taps to the system's own selection.
     let onHeadingTap: ((CGPoint) -> Void)?
     /// Hears how much of the row the section heading takes over the verse.
     var onHeadingHeightChange: ((CGFloat) -> Void)?
