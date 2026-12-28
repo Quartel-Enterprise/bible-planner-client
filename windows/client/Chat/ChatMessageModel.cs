@@ -12,6 +12,7 @@ public sealed class ChatMessageModel(string id) : Observable
     private ChatMessageState? _state;
     private bool _isLast;
     private string? _failure;
+    private string? _reportText;
     private string _report = "";
 
     public string Id { get; } = id;
@@ -32,8 +33,8 @@ public sealed class ChatMessageModel(string id) : Observable
     internal void Update(ChatMessageState state, bool isLast, string failure, string report)
     {
         // The whole thread comes again with every word of an answer, and only the one being written changed.
-        if (_state is { } last && isLast == _isLast && failure == _failure && IsSame(last, state)) return;
-        (_state, _isLast, _failure) = (state, isLast, failure);
+        if (_state is { } last && isLast == _isLast && failure == _failure && report == _reportText && IsSame(last, state)) return;
+        (_state, _isLast, _failure, _reportText) = (state, isLast, failure, report);
         IsFromUser = state.IsFromUser;
         Report = state is { IsFromUser: false, IsStreaming: false, IsFailed: false } ? report : "";
         IsHidden = state.IsFailed && isLast;

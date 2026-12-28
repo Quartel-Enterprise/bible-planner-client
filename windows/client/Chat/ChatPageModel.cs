@@ -191,13 +191,10 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
             ? strings.Get("chat_input_placeholder_with_context", asked)
             : strings.Get("chat_input_placeholder_generic");
         Messages.Match([.. state.Messages.Select(message => message.Id)], message => message.Id, id => new ChatMessageModel(id));
+        var (failure, report) = (strings.Get("chat_offline_message"), strings.Get("windows_report"));
         for (var i = 0; i < state.Messages.Count; i++)
         {
-            Messages[i].Update(
-                state.Messages[i],
-                i == state.Messages.Count - 1,
-                strings.Get("chat_offline_message"),
-                strings.Get("windows_report"));
+            Messages[i].Update(state.Messages[i], i == state.Messages.Count - 1, failure, report);
         }
         Pending = state.PendingQuestion ?? "";
         IsThinking = state.IsThinking;

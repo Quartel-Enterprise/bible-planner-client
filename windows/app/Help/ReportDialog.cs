@@ -39,6 +39,14 @@ public sealed partial class ReportDialog : RouteDialog
         };
     }
 
+    /// <summary>Opens one among a page's own dialogs, unless it is open already.</summary>
+    public static void Open(PageDialogs own, AppStrings strings, AiReport report, Action<AiReport, AiReportStep> tell) =>
+        own.Show(PageDialog.Report, () =>
+        {
+            tell(report, AiReportStep.Clicked);
+            return new ReportDialog(strings, report, tell, () => own.CloseThenAsync(PageDialog.Report));
+        });
+
     protected override async Task ConfirmAsync()
     {
         if (await Browser.WriteEmailAsync(_report.Url))

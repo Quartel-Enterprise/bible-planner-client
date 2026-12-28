@@ -101,12 +101,6 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
 
     private void OnReportClick(object sender, RoutedEventArgs e)
     {
-        if (Model.Report(OpenTab) is not { } report) return;
-        _tellReport(report, AiReportStep.Clicked);
-        _own.Show(PageDialog.Report, () => new ReportDialog(
-            _strings,
-            report,
-            _tellReport,
-            () => _own.CloseThenAsync(PageDialog.Report)));
+        if (Model.Report(OpenTab) is { } report) ReportDialog.Open(_own, _strings, report, _tellReport);
     }
 }

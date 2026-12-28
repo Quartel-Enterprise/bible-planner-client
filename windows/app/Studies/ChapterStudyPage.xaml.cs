@@ -94,12 +94,6 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
 
     private void OnReportClick(object sender, RoutedEventArgs e)
     {
-        if (Model.Report() is not { } report) return;
-        _tellReport(report, AiReportStep.Clicked);
-        _own.Show(PageDialog.Report, () => new ReportDialog(
-            _strings,
-            report,
-            _tellReport,
-            () => _own.CloseThenAsync(PageDialog.Report)));
+        if (Model.Report() is { } report) ReportDialog.Open(_own, _strings, report, _tellReport);
     }
 }

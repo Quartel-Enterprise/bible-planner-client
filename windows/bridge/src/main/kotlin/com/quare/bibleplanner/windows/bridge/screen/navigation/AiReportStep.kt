@@ -1,11 +1,12 @@
 package com.quare.bibleplanner.windows.bridge.screen.navigation
 
-// Why: the names are here and not in AnalyticsEventNames, since no other app sends them.
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+
 internal enum class AiReportStep(
     val eventName: String,
 ) {
-    Clicked("ai_content_report_clicked"),
-    EmailOpened("ai_content_report_email_opened"),
-    EmailCopied("ai_content_report_email_copied"),
-    Dismissed("ai_content_report_dismissed"),
+    Clicked(AnalyticsEventNames.AI_CONTENT_REPORT_CLICKED),
+    EmailOpened(AnalyticsEventNames.AI_CONTENT_REPORT_EMAIL_OPENED),
+    EmailCopied(AnalyticsEventNames.AI_CONTENT_REPORT_EMAIL_COPIED),
+    Dismissed(AnalyticsEventNames.AI_CONTENT_REPORT_DISMISSED),
 }
