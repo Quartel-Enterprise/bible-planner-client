@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
 import com.quare.bibleplanner.core.provider.supabase.functions.AppCheckFetchedByCaller
+import com.quare.bibleplanner.core.provider.supabase.readBodyField
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.request.setBody
@@ -8,7 +9,6 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.fromHttpToGmtDate
 import kotlinx.serialization.json.Json
@@ -39,7 +39,8 @@ internal class WindowsAppCheckDataSourceImpl(
                 },
             )
         } catch (exception: RestException) {
-            if (exception.statusCode == HttpStatusCode.Forbidden.value) return null
+            // Why: any other refusal says nothing of the key, which is still good for weeks.
+            if (exception.readBodyField("code") == NOT_VERIFIED_CODE) return null
             throw exception
         }
         val body = response.readBody()
@@ -61,6 +62,11 @@ internal class WindowsAppCheckDataSourceImpl(
 
     // Why: a computer with the wrong time would take a new token for one that ended, or keep one that did.
     private fun HttpResponse.getServerTime(): Instant = headers[HttpHeaders.Date]
-        ?.let { date -> Instant.fromEpochMilliseconds(date.fromHttpToGmtDate().timestamp) }
+        ?.let { date -> runCatching { date.fromHttpToGmtDate() }.getOrNull() }
+        ?.let { date -> Instant.fromEpochMilliseconds(date.timestamp) }
         ?: Clock.System.now()
+
+    private companion object {
+        const val NOT_VERIFIED_CODE = "STORE_APP_NOT_VERIFIED"
+    }
 }

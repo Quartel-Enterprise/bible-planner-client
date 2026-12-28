@@ -270,10 +270,28 @@ internal class CachedAppCheckTokenProviderTest {
         assertEquals(1, exchangeCount)
     }
 
+    @Test
+    fun `GIVEN a token with only minutes left WHEN asking twice at once THEN waits before exchanging another`() =
+        runTest {
+            // Given
+            prepareScenario(
+                retryDelay = 1.minutes,
+                tokenLifetime = 4.minutes,
+            )
+
+            // When
+            val tokens = List(2) { provider.getToken() }
+
+            // Then
+            assertEquals(listOf<String?>("token-1", "token-1"), tokens)
+            assertEquals(1, exchangeCount)
+        }
+
     private fun TestScope.prepareScenario(
         failingExchanges: Set<Int> = emptySet(),
         exchangeTime: Duration = Duration.ZERO,
         retryDelay: Duration = Duration.ZERO,
+        tokenLifetime: Duration = lifetime,
     ) {
         provider = CachedAppCheckTokenProvider(
             loadToken = {
@@ -283,7 +301,7 @@ internal class CachedAppCheckTokenProviderTest {
                 check(number !in failingExchanges) { "Refused" }
                 AppCheckToken(
                     token = "token-$number",
-                    lifetime = lifetime,
+                    lifetime = tokenLifetime,
                 )
             },
             retryDelay = retryDelay,

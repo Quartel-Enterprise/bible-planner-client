@@ -159,7 +159,7 @@ internal class WindowsAppCheckDataSourceImplTest {
     fun `GIVEN a key the Store does not vouch for WHEN exchanging it THEN there is no token`() = runTest {
         // Given
         prepareScenario(
-            answer = """{"error":"refused"}""",
+            answer = """{"error":"refused","code":"STORE_APP_NOT_VERIFIED"}""",
             status = HttpStatusCode.Forbidden,
         )
 
@@ -169,6 +169,39 @@ internal class WindowsAppCheckDataSourceImplTest {
         // Then
         assertNull(token)
     }
+
+    @Test
+    fun `GIVEN a refusal that is not about the key WHEN exchanging it THEN fails instead of taking it as refused`() =
+        runTest {
+            // Given
+            prepareScenario(
+                answer = """{"error":"blocked"}""",
+                status = HttpStatusCode.Forbidden,
+            )
+
+            // When
+            val result = runCatching { dataSource.exchangeOrNull("the.store.key") }
+
+            // Then
+            assertEquals(403, assertIs<RestException>(result.exceptionOrNull()).statusCode)
+        }
+
+    @Test
+    fun `GIVEN a server time that is not a date WHEN exchanging a key THEN counts from the clock of the computer`() =
+        runTest {
+            // Given
+            val end = Clock.System.now() + 1.hours
+            prepareScenario(
+                answer = """{"token":"real-token","expires_at":"$end"}""",
+                date = "yesterday",
+            )
+
+            // When
+            val token = dataSource.exchangeOrNull("the.store.key")
+
+            // Then
+            assertTrue(assertNotNull(token).lifetime in 55.minutes..1.hours)
+        }
 
     @Test
     fun `GIVEN a server that fails WHEN exchanging a key THEN fails instead of taking the key as refused`() = runTest {

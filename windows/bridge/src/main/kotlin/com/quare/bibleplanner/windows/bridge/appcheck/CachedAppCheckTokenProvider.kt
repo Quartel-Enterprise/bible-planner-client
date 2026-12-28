@@ -53,15 +53,13 @@ internal class CachedAppCheckTokenProvider(
     private suspend fun renew() {
         val result = suspendRunCatching { loadToken() }
         mutex.withLock {
+            // Why: after a success too, since a token that comes with only minutes left is due for renewal at once.
+            retryAt = timeSource.markNow() + retryDelay
             result
                 .onSuccess { loaded ->
                     token = loaded.token
                     endsAt = timeSource.markNow() + loaded.lifetime
-                    retryAt = null
-                }.onFailure { failure ->
-                    retryAt = timeSource.markNow() + retryDelay
-                    logger.w(failure) { "No App Check token" }
-                }
+                }.onFailure { failure -> logger.w(failure) { "No App Check token" } }
         }
     }
 }
