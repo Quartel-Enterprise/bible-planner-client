@@ -3,7 +3,7 @@
 // (docs/store-listing-metadata.md#the-watches-paragraph). Each fastlane/watch-listing/<store>/<locale>.txt
 // holds, on its first line, the heading the paragraph goes before, and the paragraph from the second on.
 
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,4 +37,6 @@ export function addWatchParagraphs(store, metadata, paragraphs = PARAGRAPHS) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) addWatchParagraphs(process.argv[2], process.argv[3]);
+// The real path, since a folder reached through a link (macOS's /tmp) isn't spelled as import.meta.url spells it, and
+// a run that skipped this would leave the listing without the paragraph and still exit 0.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) addWatchParagraphs(process.argv[2], process.argv[3]);

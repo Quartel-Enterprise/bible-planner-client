@@ -1,3 +1,4 @@
+// The tests of watch-listing.mjs: node --test scripts/store-screenshots/watch-listing.test.mjs
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

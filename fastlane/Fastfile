@@ -716,7 +716,7 @@ platform :ios do
         FileUtils.cp_r(File.dirname(description), metadata)
       end
       FileUtils.rm_f(Dir.glob(File.join(metadata, "*/release_notes.txt")))
-      add_watch_paragraphs(:ios, metadata) if SHIPS_APPLE_WATCH
+      add_watch_paragraphs(:ios, metadata) if ships_watch?(:ios)
       # Why: no locale filter, unlike the Mac's: `ios submit` already sends every locale of the repo each release.
       upload_app_store_listing(api_key, metadata, app_identifier: APP_BUNDLE_ID, platform: "ios")
     end
@@ -1154,7 +1154,7 @@ end
 # Yields `metadata_path` as it is while that store has no watch app, or a temporary copy whose descriptions mention it
 # (docs/store-listing-metadata.md). The Mac's listing never goes through here: it says nothing of a watch.
 def with_watch_listing(store, metadata_path)
-  return yield(metadata_path) unless store == :android ? PLAY_HAS_WEAR_OS : SHIPS_APPLE_WATCH
+  return yield(metadata_path) unless ships_watch?(store)
 
   Dir.mktmpdir("watch-listing-") do |dir|
     FileUtils.cp_r(File.join(metadata_path, "."), dir)
@@ -1163,12 +1163,15 @@ def with_watch_listing(store, metadata_path)
   end
 end
 
+# Whether that store's listing describes its watch app: the switch that also releases the watch's screenshots.
+def ships_watch?(store)
+  store == :android ? PLAY_HAS_WEAR_OS : SHIPS_APPLE_WATCH
+end
+
 # Writes the watch's paragraphs into the descriptions under `metadata_path`, which has to be a throwaway copy.
 def add_watch_paragraphs(store, metadata_path)
-  script = File.expand_path("../scripts/store-screenshots/watch-listing.mjs", __dir__)
-  return if system("node", script, store.to_s, metadata_path)
-
-  UI.user_error!("Could not add the watch app's paragraph to the listing: see the error above")
+  script = File.join(File.expand_path(".."), "scripts/store-screenshots/watch-listing.mjs")
+  sh("node", script, store.to_s, metadata_path, error_callback: ->(_) { UI.user_error!("Could not add the watch app's paragraph to the listing: see the error above") })
 end
 
 # with_locale_only, without the watch's screenshots while Google Play has no Wear OS form factor to take them
