@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.read.presentation.selection
 
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -88,6 +89,8 @@ internal class ReadSelectionHandler(
                 chapters = chapters,
             )
 
+            ReadPhraseUiEvent.OnOutsideTextClick -> clearPhrase(chapters)
+
             is ReadPhraseUiEvent.OnVerseTextHold -> {
                 // Why: the finger may drag on from the word it held, which is still the same phrase.
                 dragStart = event.position
@@ -165,6 +168,20 @@ internal class ReadSelectionHandler(
                 method = METHOD_HIGHLIGHT,
             )
         }
+    }
+
+    // Why: whole verses stay, since they are picked one by one and a tap that misses the next would lose them all.
+    private fun clearPhrase(chapters: List<ReadChapterUiModel>) {
+        val current = selection.value?.takeIf(VerseSelection::isPhrase) ?: return
+        // Why: the selection is shared, and a reader opened over another one's panel shows none of its phrase.
+        if (chapters.none { shown -> shown.chapter == current.chapter }) return
+        clear()
+        // Why: that reader may still show the same chapter, and it must not be popped in the panel's place.
+        navigator.close(VerseSelectionNavRoute)
+        trackEvent(
+            name = AnalyticsEventNames.VERSE_SELECTION_CLEARED,
+            params = emptyMap(),
+        )
     }
 
     private fun startPhrase(

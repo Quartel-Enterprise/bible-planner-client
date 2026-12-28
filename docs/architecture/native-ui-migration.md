@@ -341,9 +341,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   The text's scroll position lives in `Read/ReaderScroll`, not in the reader's own `@State`: SwiftUI reports the
   topmost row at each verse and the offset on every frame of a scroll, and a state the reader's body reads there
   rebuilds the whole screen each time, which a finger feels as a scroll that sticks. The body reads only what changes
-  what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
-  `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
-  the body in the same way.
+  what it draws, the chapter at the top (`place`), and `ReaderScrollPosition` binds the position in a modifier of its
+  own. Keep a value that changes with the scroll out of the body in the same way.
+  The bars that hide as an iPhone scrolls down (`ReaderBarsOnScroll`) never change the text's insets: the navigation
+  bar's room stays in the page's `additionalSafeAreaInsets` and the bottom bar keeps its place in the layout while it
+  is faded out. The text keeps its first row at the top inset, so an inset that changes under the finger moves the text,
+  and that move reads as a turn of the scroll that brings the bars back. Only the small views that move with the bars
+  read `areBarsHidden` (`ReaderBarsFollower`, `ReaderBarsDrop`, `ReadBottomStack`). In paged reading the bars also
+  come back at the end of the text, where the chapter is marked read.
 - Selecting a phrase (`Read/ReadPhraseGestures.swift`): `VerseTextLayout` finds the character under a touch, and a
   handle's place, in the `Text.Layout` SwiftUI made of the verse (`Text.LayoutKey`), so the words stay a plain `Text`
   and there is no second text engine to keep in step with it. Each row leaves its layout and frame in
@@ -351,7 +356,12 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   (`UIGestureRecognizerRepresentable`), since a drag leaves the verse it began on: a tap and a hold, which only begin on
   a verse's words, and a handle's drag, which only receives a touch beside a handle and is the only one the scroll and
   the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
-  VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
+  VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase. A tap around the verses
+  (the header, a heading, the margins) ends a phrase's selection (`OnOutsideTextClick`), while one on other words
+  extends it.
+  A section heading is a system `textSelection` text, whose selection SwiftUI on iOS leaves in place on a tap elsewhere:
+  `Read/TextSelectionEnd.swift` ends it with a recognizer that watches the reader's taps and takes none, and that tap
+  selects no verse.
   The Mac takes a click and a drag of the mouse, both SwiftUI gestures, since its scroll takes neither, and draws no
   handles: a click before the phrase moves its start, any other sets its end. On both, the panel opens at the drag's
   first word, so the root waits for the drag to end before it shows one (`PhraseDrag`): beside the text it would lay
@@ -494,7 +504,8 @@ name:
   group of icons (the chapter before, listen, the chapter after: `glassControlGroup()`), over a fade of the text
   rather than a bar; once read it steps back to a glass capsule in the tint (`floatingSecondaryButtonStyle()`). Laid
   out wide there is no bottom bar: the read button stands in the navigation bar beside the group with listen, the
-  appearance and the version, apart from it (`ToolbarSpacer`). The end of a chapter names the chapters before and
+  appearance and the version, apart from it (`ToolbarSpacer`), with its name while the bar has room and as its symbol
+  alone otherwise. A bar draws only the icon of a `Label`, so a named bar button is an `HStack`. The end of a chapter names the chapters before and
   after, the study card there is a button on glass washed with the accent (`tintedGlassCard(cornerRadius:)`, the one
   exception to glass staying on navigation and controls; a plain wash before Liquid Glass), and the mini player floats as a glass
   card (`glassCard(cornerRadius:)`) with tonal controls. Vertical reading, which has no bar, still ends each chapter

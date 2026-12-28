@@ -27,6 +27,13 @@ sealed interface ReadPhraseUiEvent : ReadUiEvent {
         )
     }
 
+    // Why: a tap around the verses (the chapter's header, a heading, the margins), which only ends an open phrase.
+    data object OnOutsideTextClick : ReadPhraseUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.VERSE_SELECTION_CLEARED,
+        )
+    }
+
     data class OnVerseTextHold(
         val chapter: ChapterRef,
         val position: VersePosition,

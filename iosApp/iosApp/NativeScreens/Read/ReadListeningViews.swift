@@ -171,6 +171,7 @@ struct ReadListeningVerseRow: View {
     let phraseEdges: ReadPhraseEdges
     let placements: VerseTextPlacements
     let strings: ReadText
+    let onHeadingTap: ((CGPoint) -> Void)?
     var onHeadingHeightChange: ((CGFloat) -> Void)?
 
     @State private var placement = VerseTextPlacement()
@@ -199,6 +200,7 @@ struct ReadListeningVerseRow: View {
                 guard !placements.pencilStroke.isHandResting else { return }
                 model.send(ReadUiEventOnNoteIconClick(chapter: chapter.chapter, noteMark: noteMark))
             },
+            onHeadingTap: onHeadingTap,
             onHeadingHeightChange: onHeadingHeightChange
         )
         .onAppear { placements.add(placement, chapter: chapter, verseNumber: verse.number) }
@@ -216,6 +218,7 @@ struct ReadBottomStack: View {
     let model: ReadScreenModel
     let header: ReadHeaderUiModel
     let showsBottomBar: Bool
+    let scroll: ReaderScroll
     let strings: ReadText
     let listeningStrings: ListeningText
     let onPlayerStopped: () -> Void
@@ -224,6 +227,8 @@ struct ReadBottomStack: View {
 
     var body: some View {
         let miniPlayer = model.listening?.miniPlayer
+        // Why: read here alone, so that the bars coming and going draw only this stack again.
+        let isBarAway = showsBottomBar && scroll.areBarsHidden
         VStack(spacing: 0) {
             if let miniPlayer {
                 ListeningMiniPlayer(player: miniPlayer, strings: listeningStrings) { model.sendListening($0) }
@@ -237,6 +242,10 @@ struct ReadBottomStack: View {
                     }
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+                .opacity(isBarAway ? 0 : 1)
+                .allowsHitTesting(!isBarAway)
+                .accessibilityHidden(isBarAway)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scroll.bottomBarHeight = $0 }
             }
         }
         .background {
@@ -249,16 +258,26 @@ struct ReadBottomStack: View {
                     endPoint: UnitPoint(x: 0.5, y: 0.75)
                 )
                 .ignoresSafeArea(edges: .bottom)
+                .opacity(isBarAway && miniPlayer == nil ? 0 : 1)
+                .allowsHitTesting(!isBarAway || miniPlayer != nil)
             }
         }
+        .modifier(ReaderBarsDrop(scroll: scroll))
+        .animation(.snappy, value: isBarAway)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height + proxy.safeAreaInsets.bottom
         } action: { height in
             self.height = height
         }
         // Nothing at the bottom reserves nothing, so the shared snackbars don't float over an empty band.
-        .onChange(of: showsBottomBar || miniPlayer != nil ? height : 0, initial: true) { _, height in
+        .onChange(of: shownHeight(hasMiniPlayer: miniPlayer != nil, isBarAway: isBarAway), initial: true) { _, height in
             model.reportBottomBarHeight(height)
+        }
+        // Not as the bar disappears, which it also does under another page, to come back with a height it already told.
+        .onChange(of: showsBottomBar) { _, isShown in
+            if !isShown {
+                scroll.bottomBarHeight = 0
+            }
         }
         .onChange(of: miniPlayer == nil) { _, isStopped in
             // A new listening session starts by following the verse being read again.
@@ -266,6 +285,12 @@ struct ReadBottomStack: View {
                 onPlayerStopped()
             }
         }
+    }
+
+    /// What of the stack is on screen, home indicator included.
+    private func shownHeight(hasMiniPlayer: Bool, isBarAway: Bool) -> CGFloat {
+        guard hasMiniPlayer || (showsBottomBar && !isBarAway) else { return 0 }
+        return height - scroll.bottomDrop
     }
 
     private var listenButton: some View {

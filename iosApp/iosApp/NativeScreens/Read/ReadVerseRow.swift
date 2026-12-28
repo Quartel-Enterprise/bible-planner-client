@@ -30,6 +30,8 @@ struct ReadVerseRow: View {
     let strings: ReadText
     let onTap: () -> Void
     let onNoteTap: (VerseNoteMarkUiModel) -> Void
+    /// Nil while a tap on the heading does nothing here, which leaves its taps to the system's own selection.
+    let onHeadingTap: ((CGPoint) -> Void)?
     /// Hears how much of the row the section heading takes over the verse.
     var onHeadingHeightChange: ((CGFloat) -> Void)?
 
@@ -46,6 +48,7 @@ struct ReadVerseRow: View {
                     .padding(.top, 18)
                     .padding(.bottom, 2)
                     .textSelection(.enabled)
+                    .onOutsideTextTap(perform: onHeadingTap)
                     .accessibilityAddTraits(.isHeader)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeadingHeightChange?($0) }
             }
@@ -98,6 +101,8 @@ struct ReadVerseRow: View {
     private func selectWholeVerse() {
         #if os(macOS)
         NSApp.endTextSelection()
+        #else
+        guard TextSelectionEnd.shared.takesTap else { return }
         #endif
         onTap()
     }

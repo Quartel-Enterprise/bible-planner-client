@@ -15,6 +15,8 @@ final class ReadScreenModel {
     private(set) var pageWithSelectionPanel: ReaderPageWithPanel?
     /// Goes up by one on each `ShowSleepTimerEnded`, so the view shows its notice.
     private(set) var sleepTimerEndedCount = 0
+    /// The part of the top safe area kept for the navigation bar while it is away.
+    fileprivate(set) var hiddenBarRoom: CGFloat = 0
     /// The banner over the bottom bar once the chapter completes its plan day, for that day.
     private(set) var dayCompletionBanner: DayCompletionBannerModel?
 
@@ -171,8 +173,21 @@ final class SwiftUIReadScreen: NativeWideLayoutScreen, StudyPaneSupportAware, Se
         let viewController = makePageController(rootView: ReadView(model: model))
         self.viewController = viewController
         #if os(iOS)
-        model.onBarsHiddenChange = { [weak viewController] isHidden in
-            (viewController as? UINavigationController)?.setNavigationBarHidden(isHidden, animated: true)
+        model.onBarsHiddenChange = { [weak viewController, weak model] isHidden in
+            guard let navigation = viewController as? UINavigationController else { return }
+            // Why: the bar's room stays in the safe area while it is away. The text keeps its first row at the top of
+            // it, so without the room the text would jump under the finger, which reads as a turn of the scroll and
+            // brings the bars back.
+            if isHidden, let page = navigation.topViewController {
+                let barRoom = max(page.view.safeAreaInsets.top - navigation.view.safeAreaInsets.top, 0)
+                model?.hiddenBarRoom = barRoom
+                // Why: before the bar goes, which lays the page out right away: a moment without the room moves the text.
+                page.additionalSafeAreaInsets.top = barRoom
+                navigation.setNavigationBarHidden(true, animated: true)
+            } else {
+                navigation.setNavigationBarHidden(false, animated: true)
+                navigation.topViewController?.additionalSafeAreaInsets.top = 0
+            }
         }
         #endif
     }

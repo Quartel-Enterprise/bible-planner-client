@@ -6,11 +6,12 @@ The user dismissed the selection panel without highlighting, saving, noting, cop
 
 ## When it fires
 
-The user taps the close button on the selection panel, or presses Escape on the web.
+The user taps the close button on the selection panel, or presses Escape on the web. On Apple, a tap around the verses (the chapter's header, a section heading, the margins) with a phrase selected fires it too.
 
 ## Trigger source
 
-`feature/read/.../presentation/ReadViewModel.kt` — `ReadUiEvent.OnClearSelectionClick`
+- `feature/verse/selection_menu/.../presentation/VerseSelectionViewModel.kt` — `VerseSelectionUiEvent.OnClearSelectionClick`
+- `feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadPhraseUiEvent.OnOutsideTextClick`
 
 ## Parameters
 
