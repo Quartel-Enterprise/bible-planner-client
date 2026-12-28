@@ -1068,7 +1068,12 @@ More options menu (shadcn/ui's `DropdownMenu`), which sends `ReadUiEvent.OnMoreO
 Bible Versions, and Vertical reading and Reading ruler, checked while on. The text ends
 with the AI study card, on a tinted surface, with what the study costs beside its title (`JsReadState.studyBadges`:
 the free analyses left, Pro or generated, known for the chapter in view and the two on each side, so each card of
-vertical reading keeps its own), and the chapters before and after, each named. Vertical
+vertical reading keeps its own), and the chapters before and after, each named. On a phone the header and the bar
+slide away as the page scrolls down (`useBarsOnScroll`), and in paged reading the bar comes back by itself, without the
+header, once the last verse ends on the screen, so "Mark as Read" is there where the chapter is finished; scrolling up
+from the end keeps it. Android's narrow reader does the same (`BottomBarScrollConnection`), so only its vertical
+reading and its wide layouts repeat the read pill after the text. Both measure the text's end against the screen without
+the bar (`distanceBelowWindow` on the web, `ChapterTextEnd` on Android), so the bar's own return can't hide it again. Vertical
 reading asks for the chapters before and after as the page reaches its ends and keeps the text in place when one is
 added above; each chapter then ends with its own read button, so the row and the bar leave theirs out, and the
 chapters around aren't linked.

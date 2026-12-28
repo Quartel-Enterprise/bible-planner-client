@@ -38,6 +38,7 @@ internal fun LazyListScope.chapterContent(
     isChapterStudyBeside: Boolean,
     studyBadges: List<ReadChapterStudyBadgeUiModel>,
     isListenShortcutShown: Boolean,
+    isReadPillShown: Boolean,
     focusedVerseNumber: Int?,
     verseFlash: VerseFlash,
     listening: ReadListeningUiState,
@@ -184,6 +185,7 @@ internal fun LazyListScope.chapterContent(
         ChapterEndNavigationRow(
             suggestions = header.navigationSuggestions.takeIf { !settings.isVerticalReadingEnabled },
             isRead = chapter.isRead,
+            isReadPillShown = isReadPillShown,
             onReadClick = {
                 onEvent(
                     ReadUiEvent.ToggleReadStatus(

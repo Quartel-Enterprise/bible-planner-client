@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.chat.domain.usecase.impl
 import com.quare.bibleplanner.core.books.util.getReadingLabel
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -38,6 +39,7 @@ class GetChatContextUseCase(
                 weekNumber = dayRoute.weekNumber,
                 readingPlanType = dayRoute.readingPlanType,
             ),
+            chapter = null,
         )
     }
 
@@ -63,6 +65,10 @@ class GetChatContextUseCase(
             label = passages.getReadingLabel(),
             passages = passages,
             planDay = null,
+            chapter = ChapterLocationModel(
+                bookId = bookId,
+                chapterNumber = chapterNumber,
+            ),
         )
     }
 }

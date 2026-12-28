@@ -4,10 +4,14 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.chat.domain.model.PendingDraftModel
 import com.quare.bibleplanner.feature.chat.domain.repository.ChatRepository
 import com.quare.bibleplanner.feature.chat.domain.repository.FakeChatRepository
+import com.quare.bibleplanner.feature.chat.domain.usecase.ObserveChatDraftUseCase
 import com.quare.bibleplanner.feature.chat.domain.usecase.SaveChatDraftUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -44,6 +48,7 @@ internal class ChatDraftAutosaveTest {
         screenScope = CoroutineScope(testDispatcher)
         autosave = ChatDraftAutosave(
             saveDraft = SaveChatDraftUseCase(repository),
+            observeDraft = ObserveChatDraftUseCase(repository),
             applicationScope = ApplicationScope(CoroutineScope(testDispatcher)),
         )
     }
@@ -208,6 +213,93 @@ internal class ChatDraftAutosaveTest {
     }
 
     @Test
+    fun `GIVEN a draft waiting for its debounce WHEN moving it to a conversation THEN it is saved only there`() =
+        runTest(testDispatcher) {
+            // Given
+            autosave.schedule(
+                scope = screenScope,
+                draft = firstDraft,
+            )
+
+            // When
+            autosave.move(
+                fromKey = firstDraft.threadKey,
+                toKey = secondDraft.threadKey,
+            )
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    firstDraft.copy(threadKey = secondDraft.threadKey),
+                    firstDraft.copy(content = ""),
+                ),
+                actual = repository.savedDrafts.toList(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a conversation with its own draft WHEN moving another to it THEN the other stays in its slot`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.storedDrafts.value = mapOf(secondDraft.threadKey to secondDraft.content)
+            autosave.schedule(
+                scope = screenScope,
+                draft = firstDraft,
+            )
+
+            // When
+            autosave.move(
+                fromKey = firstDraft.threadKey,
+                toKey = secondDraft.threadKey,
+            )
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = listOf(firstDraft),
+                actual = repository.savedDrafts.toList(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a draft just erased WHEN moving it THEN its slot is cleared`() = runTest(testDispatcher) {
+        // Given
+        val erased = firstDraft.copy(content = "")
+        repository.storedDrafts.value = mapOf(firstDraft.threadKey to firstDraft.content)
+        autosave.schedule(
+            scope = screenScope,
+            draft = erased,
+        )
+
+        // When
+        autosave.move(
+            fromKey = firstDraft.threadKey,
+            toKey = secondDraft.threadKey,
+        )
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(
+            expected = listOf(erased),
+            actual = repository.savedDrafts.toList(),
+        )
+    }
+
+    @Test
+    fun `GIVEN no draft in the slot WHEN moving it THEN nothing is saved`() = runTest(testDispatcher) {
+        // When
+        autosave.move(
+            fromKey = firstDraft.threadKey,
+            toKey = secondDraft.threadKey,
+        )
+        advanceUntilIdle()
+
+        // Then
+        assertTrue(repository.savedDrafts.isEmpty())
+    }
+
+    @Test
     fun `GIVEN an input equal to the draft WHEN finding the input to apply THEN returns null`() {
         // Given
         val draft = "Por que Caim"
@@ -294,6 +386,10 @@ internal class ChatDraftAutosaveTest {
 
 private class RecordingChatRepository : ChatRepository by FakeChatRepository() {
     val savedDrafts: MutableList<PendingDraftModel> = mutableListOf()
+    val storedDrafts: MutableStateFlow<Map<String, String>> = MutableStateFlow(emptyMap())
+
+    override fun observeDraft(threadKey: String): Flow<String> = storedDrafts
+        .map { drafts -> drafts[threadKey].orEmpty() }
 
     override suspend fun saveDraft(draft: PendingDraftModel) {
         savedDrafts += draft

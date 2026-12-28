@@ -27,7 +27,7 @@ from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:andr
 | The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), Annotations opens its screen, and Reading appearance opens its sheet from the menu on a phone held upright and from the bar's button in a wide window | `ReaderMoreOptionsFlowUiTest` |
 | Unmarking a finished book: cancelling the question keeps every chapter read, confirming unmarks them all | `BookUnmarkAllFlowUiTest` |
 | The day's "Mark as read" button marks every passage and takes them back | `DayReadFlowUiTest` |
-| The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back | `ReaderControlsFlowUiTest` |
+| The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back; the phone's bar, slid away while reading, comes back at the chapter's end and marks it as read | `ReaderControlsFlowUiTest` |
 
 Each flow runs with the phone in portrait, and most of them in landscape too (`E2eWindow.WIDE`).
 Landscape is past the 700 dp at which the app switches to its two-pane layouts.

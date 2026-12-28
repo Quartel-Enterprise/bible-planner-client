@@ -95,7 +95,7 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         EpisodeProgressEntity::class,
         EpisodeDownloadEntity::class,
     ],
-    version = 26,
+    version = 27,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -184,6 +184,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         AutoMigration(
             from = 25,
             to = 26,
+        ),
+        AutoMigration(
+            from = 26,
+            to = 27,
         ),
     ],
     exportSchema = true,
