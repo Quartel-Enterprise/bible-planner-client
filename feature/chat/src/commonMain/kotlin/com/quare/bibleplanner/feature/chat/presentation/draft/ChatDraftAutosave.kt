@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.chat.domain.model.PendingDraftModel
+import com.quare.bibleplanner.feature.chat.domain.usecase.ObserveChatDraftUseCase
 import com.quare.bibleplanner.feature.chat.domain.usecase.SaveChatDraftUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,6 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 
 internal class ChatDraftAutosave(
     private val saveDraft: SaveChatDraftUseCase,
+    private val observeDraft: ObserveChatDraftUseCase,
     private val applicationScope: ApplicationScope,
 ) {
     private val draftDebounceDelay: Duration = 2.seconds
@@ -52,6 +55,60 @@ internal class ChatDraftAutosave(
             content = "",
         )
         applicationScope.launch { writeDraft(cleared) }
+    }
+
+    /*
+     * Why: once a reading has a conversation, its slot is never read again, so a draft left there would
+     * be lost. A draft the conversation already has wins.
+     */
+    fun move(
+        fromKey: String,
+        toKey: String,
+    ) {
+        val unsaved = pendingDraft?.takeIf { it.threadKey == fromKey }
+        if (unsaved != null) {
+            pendingDraft = null
+            draftSaveJob?.cancel()
+        }
+        applicationScope.launch {
+            draftWrites.withLock {
+                suspendRunCatching {
+                    moveStoredDraft(
+                        fromKey = fromKey,
+                        toKey = toKey,
+                        unsaved = unsaved,
+                    )
+                }.onFailure { throwable -> Logger.e(throwable) { "Failed to move the chat draft" } }
+            }
+        }
+    }
+
+    private suspend fun moveStoredDraft(
+        fromKey: String,
+        toKey: String,
+        unsaved: PendingDraftModel?,
+    ) {
+        val content = unsaved?.content ?: observeDraft(fromKey).first()
+        if (content.isEmpty()) {
+            unsaved?.let { saveDraft(it) }
+            return
+        }
+        if (observeDraft(toKey).first().isNotEmpty()) {
+            unsaved?.let { saveDraft(it) }
+            return
+        }
+        saveDraft(
+            PendingDraftModel(
+                threadKey = toKey,
+                content = content,
+            ),
+        )
+        saveDraft(
+            PendingDraftModel(
+                threadKey = fromKey,
+                content = "",
+            ),
+        )
     }
 
     /*

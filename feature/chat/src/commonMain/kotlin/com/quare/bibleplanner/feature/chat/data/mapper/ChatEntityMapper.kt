@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.feature.chat.data.mapper
 
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.provider.room.entity.ChatConversationEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChatMessageEntity
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
@@ -16,6 +18,7 @@ internal class ChatEntityMapper {
         preview = entity.preview,
         contextLabel = entity.contextLabel,
         planDay = entity.getPlanDay(),
+        chapter = entity.getChapter(),
         updatedAt = Instant.fromEpochMilliseconds(entity.updatedAtEpochMillis),
     )
 
@@ -23,6 +26,11 @@ internal class ChatEntityMapper {
         dayNumber = dayNumber ?: return null,
         weekNumber = weekNumber ?: return null,
         readingPlanType = readingPlanType ?: return null,
+    )
+
+    private fun ChatConversationEntity.getChapter(): ChapterLocationModel? = ChapterLocationModel(
+        bookId = BookId.entries.firstOrNull { it.name == chapterBookId } ?: return null,
+        chapterNumber = chapterNumber ?: return null,
     )
 
     fun mapConversation(model: ChatConversationModel): ChatConversationEntity = ChatConversationEntity(
@@ -33,6 +41,8 @@ internal class ChatEntityMapper {
         dayNumber = model.planDay?.dayNumber,
         weekNumber = model.planDay?.weekNumber,
         readingPlanType = model.planDay?.readingPlanType,
+        chapterBookId = model.chapter?.bookId?.name,
+        chapterNumber = model.chapter?.chapterNumber,
         updatedAtEpochMillis = model.updatedAt.toEpochMilliseconds(),
     )
 

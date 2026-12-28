@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Opening the chat from a chapter's study now brings back the conversation you already had about that chapter, instead of starting a new one.",
+        "pt": "Abrir o chat pelo estudo de um capítulo agora traz de volta a conversa que você já tinha sobre ele, em vez de começar uma nova.",
+        "es": "Abrir el chat desde el estudio de un capítulo ahora recupera la conversación que ya tenías sobre él, en lugar de empezar una nueva."
+      }
+    }
+  ]
+}

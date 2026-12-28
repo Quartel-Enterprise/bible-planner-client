@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.CrossReferenceModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.KeyVerseModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
+import com.quare.bibleplanner.core.daystudy.domain.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.ChapterStudyCrossReferenceEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterStudyEntity

@@ -11,7 +11,6 @@ import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyEntityMa
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyPhaseMapper
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyRequestMapper
 import com.quare.bibleplanner.core.chapterstudy.data.mapper.ChapterStudyStatusMapper
-import com.quare.bibleplanner.core.chapterstudy.data.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.chapterstudy.data.model.ChapterStudyStreamEvent
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyGenerationEventModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
@@ -21,6 +20,7 @@ import com.quare.bibleplanner.core.chapterstudy.fake.chapterStudyResponse
 import com.quare.bibleplanner.core.chapterstudy.testing.createChapterStudy
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
+import com.quare.bibleplanner.core.daystudy.domain.mapper.WireNameBookIdMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase

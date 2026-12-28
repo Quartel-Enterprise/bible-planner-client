@@ -701,6 +701,8 @@ internal class ChatDaoTest {
         dayNumber = 1,
         weekNumber = 1,
         readingPlanType = "BOOKS",
+        chapterBookId = null,
+        chapterNumber = null,
         updatedAtEpochMillis = updatedAt,
     )
 

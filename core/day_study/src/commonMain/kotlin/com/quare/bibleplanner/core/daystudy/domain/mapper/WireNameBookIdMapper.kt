@@ -1,9 +1,8 @@
-package com.quare.bibleplanner.core.chapterstudy.data.mapper
+package com.quare.bibleplanner.core.daystudy.domain.mapper
 
-import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 
-internal class WireNameBookIdMapper(
+class WireNameBookIdMapper(
     bookIdWireNameMapper: BookIdWireNameMapper,
 ) {
     private val bookIdsByWireName: Map<String, BookId> = BookId.entries.associateBy(bookIdWireNameMapper::map)

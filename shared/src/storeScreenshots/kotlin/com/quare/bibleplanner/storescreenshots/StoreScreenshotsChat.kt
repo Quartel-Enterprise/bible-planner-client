@@ -35,6 +35,8 @@ internal class StoreScreenshotsChat(
                     dayNumber = SAMPLE_DAY,
                     weekNumber = SAMPLE_WEEK,
                     readingPlanType = ReadingPlanType.BOOKS.name,
+                    chapterBookId = null,
+                    chapterNumber = null,
                     updatedAtEpochMillis = now,
                 ),
             ),

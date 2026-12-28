@@ -1,6 +1,5 @@
-package com.quare.bibleplanner.core.chapterstudy.data.mapper
+package com.quare.bibleplanner.core.daystudy.domain.mapper
 
-import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlin.test.BeforeTest
 import kotlin.test.Test

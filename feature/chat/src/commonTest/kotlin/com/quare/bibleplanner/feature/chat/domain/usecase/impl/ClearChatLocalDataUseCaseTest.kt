@@ -19,6 +19,7 @@ internal class ClearChatLocalDataUseCaseTest {
                 preview = null,
                 contextLabel = null,
                 planDay = null,
+                chapter = null,
                 updatedAt = Instant.parse("2026-08-14T12:00:00Z"),
             ),
         )

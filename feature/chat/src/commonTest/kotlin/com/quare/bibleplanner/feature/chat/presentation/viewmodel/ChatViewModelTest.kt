@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.chat.presentation.viewmodel
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
@@ -18,6 +20,7 @@ import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuotaModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
+import com.quare.bibleplanner.feature.chat.domain.model.ChatSendRequestModel
 import com.quare.bibleplanner.feature.chat.domain.repository.FakeChatRepository
 import com.quare.bibleplanner.feature.chat.domain.usecase.ChatUseCases
 import com.quare.bibleplanner.feature.chat.domain.usecase.DeleteChatConversationUseCase
@@ -39,6 +42,7 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatInputMode
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiAction
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiEvent
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +57,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -66,6 +71,12 @@ internal class ChatViewModelTest {
         weekNumber = 1,
         readingPlanType = "CHRONOLOGICAL",
     )
+    private val genesis40 = ChapterLocationModel(
+        bookId = BookId.GEN,
+        chapterNumber = 40,
+    )
+    private val genesis41 = genesis40.copy(chapterNumber = 41)
+    private val exodus40 = genesis40.copy(bookId = BookId.EXO)
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
     private val repository = FakeChatRepository()
@@ -74,6 +85,7 @@ internal class ChatViewModelTest {
     private val navigator = Navigator()
     private val authenticatedUserId = MutableStateFlow<String?>("user-1")
     private var chatContext: ChatContextModel? = null
+    private var contextGate: CompletableDeferred<Unit>? = null
     private var chatSuggestions: List<String> = emptyList()
     private var defaultSuggestions: List<String> = emptyList()
     private var entrySource: ChatEntrySource = ChatEntrySource.DAY_STUDY_QUESTIONS
@@ -240,6 +252,33 @@ internal class ChatViewModelTest {
             // Then
             assertEquals(listOf("day-conversation"), repository.loadedConversationIds)
             assertEquals("Gênesis 4-7", viewModel.uiState.value.contextLabel)
+        }
+
+    @Test
+    fun `GIVEN the chapter already has a conversation WHEN opening the chat from its study THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            entrySource = ChatEntrySource.CHAPTER_STUDY
+            chatContext = chapterContext(genesis40)
+            repository.conversations.value = listOf(
+                chapterConversation(
+                    id = "genesis-40",
+                    chapter = genesis40,
+                ),
+            )
+
+            // When
+            val viewModel = createViewModel()
+
+            // Then
+            assertEquals(
+                expected = "genesis-40",
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertEquals(
+                expected = listOf("genesis-40"),
+                actual = repository.loadedConversationIds,
+            )
         }
 
     @Test
@@ -1099,6 +1138,1164 @@ internal class ChatViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN several conversations of the chapter WHEN opening the chat THEN the most recently updated is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(
+                genesis40Conversation().copy(
+                    id = "older",
+                    updatedAt = Instant.parse("2026-08-10T10:00:00Z"),
+                ),
+                genesis40Conversation().copy(updatedAt = Instant.parse("2026-08-12T10:00:00Z")),
+                genesis40Conversation().copy(
+                    id = "oldest",
+                    updatedAt = Instant.parse("2026-08-09T10:00:00Z"),
+                ),
+            )
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN only conversations of other readings WHEN opening the chat of a chapter THEN a new one is started`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(
+                chapterConversation(
+                    id = "genesis-41",
+                    chapter = genesis41,
+                ),
+                chapterConversation(
+                    id = "exodus-40",
+                    chapter = exodus40,
+                ),
+                conversation(planDay = readingPlanDay),
+                conversation(planDay = readingPlanDay).copy(
+                    id = "day-of-genesis-40",
+                    chapter = genesis40,
+                ),
+                conversation(planDay = null).copy(id = "free"),
+            )
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertTrue(repository.loadedConversationIds.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a conversation labeled in another language WHEN opening the chat of its chapter THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(
+                genesis40Conversation().copy(
+                    title = "The cupbearer",
+                    contextLabel = "Genesis 40",
+                ),
+            )
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN another chapter labeled as this one WHEN opening the chat THEN it is not resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(
+                chapterConversation(
+                    id = "genesis-41",
+                    chapter = genesis41,
+                ).copy(
+                    title = "Gênesis 40",
+                    contextLabel = "Gênesis 40",
+                ),
+            )
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+        }
+
+    @Test
+    fun `GIVEN a conversation about a single-chapter book WHEN opening the chat of its chapter THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            val jude1 = ChapterLocationModel(
+                bookId = BookId.JUD,
+                chapterNumber = 1,
+            )
+            repository.conversations.value = listOf(
+                chapterConversation(
+                    id = "jude-1",
+                    chapter = jude1,
+                ),
+            )
+
+            // When
+            val viewModel = createChapterViewModel(jude1)
+
+            // Then
+            assertEquals(
+                expected = "jude-1",
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a conversation of a chapter WHEN opening the chat of a day THEN a new one is started`() =
+        runTest(testDispatcher) {
+            // Given
+            chatContext = readingContext()
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // When
+            val viewModel = createViewModel()
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+        }
+
+    @Test
+    fun `GIVEN an open chapter chat WHEN the refreshed list brings its conversation THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertEquals(
+                expected = listOf(GENESIS_40_ID),
+                actual = repository.loadedConversationIds,
+            )
+        }
+
+    @Test
+    fun `GIVEN the history is open WHEN the chapter conversation is resumed late THEN the history stays open`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnHistoryClick)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertTrue(viewModel.uiState.value.history.isOpen)
+        }
+
+    @Test
+    fun `GIVEN a resumed chapter conversation WHEN a newer one of the chapter syncs THEN the open one stays`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value += genesis40Conversation().copy(
+                id = "newer",
+                updatedAt = Instant.parse("2026-08-20T10:00:00Z"),
+            )
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN text typed in a chapter chat WHEN its conversation syncs THEN it does not take over`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que"))
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertEquals(
+                expected = "Por que",
+                actual = viewModel.uiState.value.input,
+            )
+        }
+
+    @Test
+    fun `GIVEN text typed and erased in a chapter chat WHEN its conversation syncs THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que"))
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(""))
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a restored draft in a chapter chat WHEN its conversation syncs THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to "Por que")
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a restored draft echoed back by the UI WHEN the chapter conversation syncs THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to "Por que")
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que"))
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a restored draft edited by the reader WHEN the chapter conversation syncs THEN it does not take over`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to "Por que")
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que José"))
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+        }
+
+    @Test
+    fun `GIVEN text typed in a day chat WHEN its conversation syncs THEN it is resumed`() = runTest(testDispatcher) {
+        // Given
+        chatContext = readingContext()
+        val viewModel = createViewModel()
+        viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que"))
+
+        // When
+        repository.conversations.value = listOf(conversation(planDay = readingPlanDay))
+
+        // Then
+        assertEquals(
+            expected = CONVERSATION_ID,
+            actual = viewModel.uiState.value.activeConversationId,
+        )
+    }
+
+    @Test
+    fun `GIVEN an unaccepted question in a chapter chat WHEN an older thread syncs THEN it does not take over`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertEquals(
+                expected = QUESTION,
+                actual = viewModel.uiState.value.pendingQuestion,
+            )
+        }
+
+    @Test
+    fun `GIVEN an unaccepted question in a day chat WHEN an older thread syncs THEN it does not take over`() =
+        runTest(testDispatcher) {
+            // Given
+            chatContext = readingContext()
+            val viewModel = createViewModel()
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            repository.conversations.value = listOf(conversation(planDay = readingPlanDay))
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+        }
+
+    @Test
+    fun `GIVEN a resumed chapter conversation WHEN starting a new one THEN it is empty and context-free`() =
+        runTest(testDispatcher) {
+            // Given
+            defaultSuggestions = listOf(STARTER)
+            chatSuggestions = listOf(SUGGESTION)
+            repository.messages.value = mapOf(GENESIS_40_ID to listOf(question()))
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.contextLabel)
+            assertTrue(
+                viewModel.uiState.value.messages
+                    .isEmpty(),
+            )
+            assertEquals(
+                expected = listOf(STARTER),
+                actual = viewModel.uiState.value.suggestions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a new conversation started over the chapter one WHEN the list refreshes THEN it is not pulled back`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation().copy(title = "José"))
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+        }
+
+    @Test
+    fun `GIVEN a question waiting to be accepted WHEN starting a new conversation THEN it stops showing`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // Then
+            assertNull(viewModel.uiState.value.pendingQuestion)
+            assertTrue(!viewModel.uiState.value.isThinking)
+        }
+
+    @Test
+    fun `GIVEN a new conversation left a question behind WHEN the question is accepted THEN it is not pulled back`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            coordinator.accept(GENESIS_40_ID)
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+            assertTrue(!viewModel.uiState.value.isThinking)
+        }
+
+    @Test
+    fun `GIVEN a new conversation left a question behind WHEN the question fails THEN the failure is not shown`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            coordinator.fail(ChatSendFailureModel.Generic)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.failure)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+        }
+
+    @Test
+    fun `GIVEN a new conversation started from a chapter WHEN sending THEN the question carries no reading`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            val request = coordinator.startedRequests.single()
+            assertNull(request.context)
+            assertNull(request.conversationId)
+        }
+
+    @Test
+    fun `GIVEN a new conversation started before the reading WHEN it loads THEN it stays context-free`() =
+        runTest(testDispatcher) {
+            // Given
+            val gate = CompletableDeferred<Unit>()
+            contextGate = gate
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            gate.complete(Unit)
+
+            // Then
+            assertNull(viewModel.uiState.value.contextLabel)
+        }
+
+    @Test
+    fun `GIVEN two conversations of the chapter WHEN deleting the resumed one THEN the other is not opened`() =
+        runTest(testDispatcher) {
+            // Given
+            val other = genesis40Conversation().copy(
+                id = "other",
+                updatedAt = Instant.parse("2026-08-01T10:00:00Z"),
+            )
+            repository.conversations.value = listOf(genesis40Conversation(), other)
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnDeleteConversationClick(GENESIS_40_ID))
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnDeleteConfirm)
+            repository.conversations.value = listOf(other)
+
+            // Then
+            assertEquals(
+                expected = listOf(GENESIS_40_ID),
+                actual = repository.deleted,
+            )
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertTrue(
+                viewModel.uiState.value.messages
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a draft of the chapter WHEN opening its chat THEN the composer is filled`() = runTest(testDispatcher) {
+        // Given
+        repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to "Por que")
+
+        // When
+        val viewModel = createChapterViewModel(genesis40)
+
+        // Then
+        assertEquals(
+            expected = "Por que",
+            actual = viewModel.uiState.value.input,
+        )
+    }
+
+    @Test
+    fun `GIVEN a draft of a chapter WHEN opening the chat of the next one THEN the composer is empty`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to "Por que")
+
+            // When
+            val viewModel = createChapterViewModel(genesis41)
+
+            // Then
+            assertEquals(
+                expected = "",
+                actual = viewModel.uiState.value.input,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter without a conversation WHEN typing THEN the draft is saved in the chapter slot`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("Por que"))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = mapOf(GENESIS_40_DRAFT_KEY to "Por que"),
+                actual = repository.drafts.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN an accepted first question of a chapter WHEN typing THEN the draft goes to the conversation slot`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+            coordinator.accept(GENESIS_40_ID)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnInputChanged("E o padeiro"))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = "E o padeiro",
+                actual = repository.drafts.value[GENESIS_40_ID],
+            )
+            assertEquals(
+                expected = "",
+                actual = repository.drafts.value[GENESIS_40_DRAFT_KEY],
+            )
+        }
+
+    @Test
+    fun `GIVEN the chapter thread left for a new one WHEN reopening it THEN its context and questions come back`() =
+        runTest(testDispatcher) {
+            // Given
+            defaultSuggestions = listOf(STARTER)
+            chatSuggestions = listOf(SUGGESTION)
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnConversationClick(GENESIS_40_ID))
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertEquals(
+                expected = listOf(SUGGESTION, STARTER),
+                actual = viewModel.uiState.value.suggestions,
+            )
+            assertEquals(
+                expected = genesis40,
+                actual = coordinator.startedRequests
+                    .single()
+                    .context
+                    ?.chapter,
+            )
+        }
+
+    @Test
+    fun `GIVEN the chapter left for a new thread WHEN opening another chapter THEN its context does not come back`() =
+        runTest(testDispatcher) {
+            // Given
+            defaultSuggestions = listOf(STARTER)
+            chatSuggestions = listOf(SUGGESTION)
+            repository.conversations.value = listOf(
+                chapterConversation(
+                    id = "genesis-41",
+                    chapter = genesis41,
+                ),
+            )
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnConversationClick("genesis-41"))
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertEquals(
+                expected = listOf(STARTER),
+                actual = viewModel.uiState.value.suggestions,
+            )
+            assertNull(coordinator.startedRequests.single().context)
+        }
+
+    @Test
+    fun `GIVEN the chapter left for a new thread WHEN opening the one of a day THEN its context does not come back`() =
+        runTest(testDispatcher) {
+            // Given
+            defaultSuggestions = listOf(STARTER)
+            chatSuggestions = listOf(SUGGESTION)
+            repository.conversations.value = listOf(conversation(planDay = readingPlanDay))
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnNewConversationClick)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnConversationClick(CONVERSATION_ID))
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertEquals(
+                expected = listOf(STARTER),
+                actual = viewModel.uiState.value.suggestions,
+            )
+            assertNull(coordinator.startedRequests.single().context)
+        }
+
+    @Test
+    fun `GIVEN an answer streaming for another reading WHEN opening a chapter chat THEN only sending is blocked`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+            assertTrue(!viewModel.uiState.value.isThinking)
+            assertTrue(viewModel.uiState.value.isAnswering)
+            assertEquals(
+                expected = 1,
+                actual = coordinator.startedRequests.size,
+            )
+        }
+
+    @Test
+    fun `GIVEN a first question of another reading WHEN it is accepted THEN the chapter chat does not adopt it`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = null))
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            coordinator.accept(EXODUS_40_ID)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+        }
+
+    @Test
+    fun `GIVEN a chapter chat open during the answer of another reading WHEN it fails THEN it is not shown`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            coordinator.fail(ChatSendFailureModel.Generic)
+
+            // Then
+            assertNull(viewModel.uiState.value.failure)
+            assertTrue(!viewModel.uiState.value.isAnswering)
+        }
+
+    @Test
+    fun `GIVEN a limit failure of another reading WHEN opening the chat of a chapter THEN it is not shown`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+            coordinator.fail(ChatSendFailureModel.LimitReached)
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertNull(viewModel.uiState.value.activeConversationId)
+            assertNull(viewModel.uiState.value.failure)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+        }
+
+    @Test
+    fun `GIVEN a stale limit failure of another reading WHEN a Pro reader opens a chapter THEN the input is enabled`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+            coordinator.fail(ChatSendFailureModel.LimitReached)
+            repository.quota.value = ChatQuotaModel(
+                usedCount = 10,
+                freeLimit = 10,
+                isPro = true,
+            )
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = ChatInputMode.ENABLED,
+                actual = viewModel.uiState.value.inputMode,
+            )
+        }
+
+    @Test
+    fun `GIVEN a failure of another reading WHEN retrying in the chapter chat THEN its question is not sent again`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+            coordinator.fail(ChatSendFailureModel.LimitReached)
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnRetryClick)
+
+            // Then
+            assertEquals(
+                expected = 0,
+                actual = coordinator.retryCount,
+            )
+            assertEquals(
+                expected = 1,
+                actual = coordinator.startedRequests.size,
+            )
+        }
+
+    @Test
+    fun `GIVEN a first question that failed before being accepted WHEN reopening the chapter THEN it can be retried`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = null).copy(context = chapterContext(genesis40)))
+            coordinator.fail(ChatSendFailureModel.Generic)
+            val viewModel = createChapterViewModel(genesis40)
+            val failure = viewModel.uiState.value.failure
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnRetryClick)
+
+            // Then
+            assertEquals(
+                expected = ChatSendFailureModel.Generic,
+                actual = failure,
+            )
+            assertEquals(
+                expected = 1,
+                actual = coordinator.retryCount,
+            )
+        }
+
+    @Test
+    fun `GIVEN a rate-limited question WHEN the cooldown ends THEN it no longer shows as being answered`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(SUGGESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+            coordinator.fail(ChatSendFailureModel.RateLimited(retryAfterSeconds = 2))
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = ChatInputMode.ENABLED,
+                actual = viewModel.uiState.value.inputMode,
+            )
+            assertFalse(viewModel.uiState.value.isAnswering)
+            assertNull(viewModel.uiState.value.pendingQuestion)
+        }
+
+    @Test
+    fun `GIVEN a cooldown of another reading is over WHEN asking in the chapter chat THEN the question is sent`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = EXODUS_40_ID))
+            coordinator.fail(ChatSendFailureModel.RateLimited(retryAfterSeconds = 1))
+            coordinator.clearFailure()
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertEquals(
+                expected = QUESTION,
+                actual = coordinator.startedRequests.last().message,
+            )
+        }
+
+    @Test
+    fun `GIVEN a question still being sent to the chapter conversation WHEN opening the chat THEN it is shown`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(
+                ChatSendRequestModel(
+                    conversationId = GENESIS_40_ID,
+                    message = QUESTION,
+                    context = null,
+                ),
+            )
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertEquals(
+                expected = QUESTION,
+                actual = viewModel.uiState.value.pendingQuestion,
+            )
+            assertTrue(viewModel.uiState.value.isThinking)
+        }
+
+    @Test
+    fun `GIVEN a failed question of the chapter conversation WHEN opening the chat THEN its failure is shown`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(
+                ChatSendRequestModel(
+                    conversationId = GENESIS_40_ID,
+                    message = QUESTION,
+                    context = null,
+                ),
+            )
+            coordinator.fail(ChatSendFailureModel.LimitReached)
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = ChatSendFailureModel.LimitReached,
+                actual = viewModel.uiState.value.failure,
+            )
+        }
+
+    @Test
+    fun `GIVEN a failed question of the chapter conversation WHEN it is resumed late THEN its failure is shown`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(
+                ChatSendRequestModel(
+                    conversationId = GENESIS_40_ID,
+                    message = QUESTION,
+                    context = null,
+                ),
+            )
+            coordinator.fail(ChatSendFailureModel.Generic)
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = ChatSendFailureModel.Generic,
+                actual = viewModel.uiState.value.failure,
+            )
+        }
+
+    @Test
+    fun `GIVEN a failed question of the resumed conversation WHEN retrying THEN it is sent again`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(
+                ChatSendRequestModel(
+                    conversationId = GENESIS_40_ID,
+                    message = QUESTION,
+                    context = null,
+                ),
+            )
+            coordinator.fail(ChatSendFailureModel.Generic)
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnRetryClick)
+
+            // Then
+            assertEquals(
+                expected = 1,
+                actual = coordinator.retryCount,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chat reopened during its first question WHEN it is accepted THEN its conversation is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(
+                ChatSendRequestModel(
+                    conversationId = null,
+                    message = QUESTION,
+                    context = chapterContext(genesis40),
+                ),
+            )
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+            coordinator.accept(GENESIS_40_ID)
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chat reopened during its first question WHEN typing before it is accepted THEN both are kept`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = null).copy(context = chapterContext(genesis40)))
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(FOLLOW_UP))
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+            coordinator.accept(GENESIS_40_ID)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertEquals(
+                expected = FOLLOW_UP,
+                actual = viewModel.uiState.value.input,
+            )
+            assertEquals(
+                expected = FOLLOW_UP,
+                actual = repository.drafts.value[GENESIS_40_ID],
+            )
+        }
+
+    @Test
+    fun `GIVEN a restored draft of the chapter WHEN its conversation syncs THEN the draft moves to it`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.drafts.value = mapOf(GENESIS_40_DRAFT_KEY to FOLLOW_UP)
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = FOLLOW_UP,
+                actual = viewModel.uiState.value.input,
+            )
+            assertEquals(
+                expected = mapOf(
+                    GENESIS_40_DRAFT_KEY to "",
+                    GENESIS_40_ID to FOLLOW_UP,
+                ),
+                actual = repository.drafts.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN a conversation left during its cooldown WHEN reopening it THEN the cooldown runs and ends`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = GENESIS_40_ID))
+            coordinator.fail(ChatSendFailureModel.RateLimited(retryAfterSeconds = 2))
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+            val inputModeOnOpen = viewModel.uiState.value.inputMode
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = ChatInputMode.COOLDOWN,
+                actual = inputModeOnOpen,
+            )
+            assertEquals(
+                expected = ChatInputMode.ENABLED,
+                actual = viewModel.uiState.value.inputMode,
+            )
+            assertNull(viewModel.uiState.value.failure)
+        }
+
+    @Test
+    fun `GIVEN a first question WHEN it fails before being accepted THEN it no longer thinks`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            coordinator.fail(ChatSendFailureModel.LimitReached)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isThinking)
+        }
+
+    @Test
+    fun `GIVEN a question sent before the reading WHEN it loads THEN the thread stays context-free`() =
+        runTest(testDispatcher) {
+            // Given
+            val gate = CompletableDeferred<Unit>()
+            contextGate = gate
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            gate.complete(Unit)
+
+            // Then
+            assertNull(viewModel.uiState.value.contextLabel)
+        }
+
+    @Test
+    fun `GIVEN a chapter chat WHEN opening another reading from the history THEN the study questions leave`() =
+        runTest(testDispatcher) {
+            // Given
+            chatSuggestions = listOf(SUGGESTION)
+            defaultSuggestions = listOf(STARTER)
+            repository.conversations.value = listOf(genesis40Conversation(), conversation(planDay = readingPlanDay))
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnConversationClick(CONVERSATION_ID))
+
+            // Then
+            assertEquals(
+                expected = listOf(STARTER),
+                actual = viewModel.uiState.value.suggestions,
+            )
+        }
+
+    @Test
+    fun `GIVEN an old failed first question WHEN the chapter conversation syncs THEN it is resumed`() =
+        runTest(testDispatcher) {
+            // Given
+            coordinator.start(exodusRequest(conversationId = null).copy(context = chapterContext(genesis40)))
+            coordinator.fail(ChatSendFailureModel.Generic)
+            val viewModel = createChapterViewModel(genesis40)
+
+            // When
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN a question in a conversation deleted elsewhere WHEN a new one accepts it THEN the chat follows it`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.conversations.value = listOf(genesis40Conversation())
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // When
+            coordinator.accept("resent-conversation")
+
+            // Then
+            assertEquals(
+                expected = "resent-conversation",
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+        }
+
+    @Test
+    fun `GIVEN an exhausted quota WHEN opening a chapter chat THEN its conversation opens with the input locked`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.quota.value = ChatQuotaModel(
+                usedCount = 10,
+                freeLimit = 10,
+                isPro = false,
+            )
+            repository.conversations.value = listOf(genesis40Conversation())
+
+            // When
+            val viewModel = createChapterViewModel(genesis40)
+
+            // Then
+            assertEquals(
+                expected = GENESIS_40_ID,
+                actual = viewModel.uiState.value.activeConversationId,
+            )
+            assertEquals(
+                expected = ChatInputMode.LOCKED,
+                actual = viewModel.uiState.value.inputMode,
+            )
+        }
+
+    @Test
+    fun `GIVEN a signed-out reader WHEN asking in a chapter chat THEN it opens and login is asked`() =
+        runTest(testDispatcher) {
+            // Given
+            authenticatedUserId.value = null
+            val commands = mutableListOf<NavigationCommand>()
+            backgroundScope.launch { navigator.commands.collect(commands::add) }
+            val viewModel = createChapterViewModel(genesis40)
+            viewModel.onEvent(ChatUiEvent.OnInputChanged(QUESTION))
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnSendClick)
+
+            // Then
+            assertEquals(
+                expected = "Gênesis 40",
+                actual = viewModel.uiState.value.contextLabel,
+            )
+            assertTrue(coordinator.startedRequests.isEmpty())
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.AiChat.key)),
+                ),
+                actual = commands,
+            )
+        }
+
     private fun streamAnswer(tokens: List<String>) {
         tokens.forEach { content ->
             repository.messages.value = mapOf(
@@ -1149,18 +2346,53 @@ internal class ChatViewModelTest {
         preview = SUGGESTION,
         contextLabel = "Gênesis 4-7",
         planDay = planDay,
+        chapter = null,
         updatedAt = Instant.parse("2026-08-11T10:00:00Z"),
+    )
+
+    private fun chapterConversation(
+        id: String,
+        chapter: ChapterLocationModel,
+    ): ChatConversationModel = conversation(planDay = null).copy(
+        id = id,
+        chapter = chapter,
+    )
+
+    private fun genesis40Conversation(): ChatConversationModel = chapterConversation(
+        id = GENESIS_40_ID,
+        chapter = genesis40,
+    )
+
+    private fun exodusRequest(conversationId: String?): ChatSendRequestModel = ChatSendRequestModel(
+        conversationId = conversationId,
+        message = "O que era o tabernáculo?",
+        context = chapterContext(exodus40),
+    )
+
+    private fun createChapterViewModel(chapter: ChapterLocationModel): ChatViewModel {
+        entrySource = ChatEntrySource.CHAPTER_STUDY
+        chatContext = chapterContext(chapter)
+        return createViewModel()
+    }
+
+    private fun chapterContext(chapter: ChapterLocationModel): ChatContextModel = ChatContextModel(
+        label = "Gênesis ${chapter.chapterNumber}",
+        passages = emptyList(),
+        planDay = null,
+        chapter = chapter,
     )
 
     private fun readingContext(): ChatContextModel = ChatContextModel(
         label = "Gênesis 4-7",
         passages = emptyList(),
         planDay = readingPlanDay,
+        chapter = null,
     )
 
     private fun createViewModel(scope: CoroutineScope = CoroutineScope(testDispatcher)): ChatViewModel = ChatViewModel(
         draftAutosave = ChatDraftAutosave(
             saveDraft = SaveChatDraftUseCase(repository),
+            observeDraft = ObserveChatDraftUseCase(repository),
             applicationScope = ApplicationScope(scope),
         ),
         answerWait = ChatAnswerWait(),
@@ -1188,6 +2420,7 @@ internal class ChatViewModelTest {
             observeDraft = ObserveChatDraftUseCase(repository),
             getContext = { route ->
                 requestedContextRoutes += route
+                contextGate?.await()
                 chatContext
             },
         ),
@@ -1203,5 +2436,10 @@ internal class ChatViewModelTest {
         const val STARTER = "Resuma esta leitura"
         const val DAY_DRAFT_KEY = "day:CHRONOLOGICAL:1:4"
         const val CONVERSATION_ID = "day-conversation"
+        const val QUESTION = "Por que o copeiro esqueceu José?"
+        const val FOLLOW_UP = "E o padeiro?"
+        const val GENESIS_40_ID = "genesis-40"
+        const val GENESIS_40_DRAFT_KEY = "chapter:GEN:40"
+        const val EXODUS_40_ID = "exodus-40"
     }
 }
