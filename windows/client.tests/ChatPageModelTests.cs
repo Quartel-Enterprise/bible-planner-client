@@ -180,14 +180,19 @@ public sealed class ChatPageModelTests
 
         _model.Update(Empty with { Messages = [Question, Answer("It says more", 0, 2)] });
         Assert.Equal(["", "Report"], _model.Messages.Select(message => message.Report));
+        Assert.Equal(["", "Report, It says more"], _model.Messages.Select(message => message.ReportName));
         var body = Uri.UnescapeDataString(_model.ReportOf(_model.Messages[1])!.Url);
         Assert.EndsWith("Assistant: Genesis 1-3\r\n\r\nIt says more", body, StringComparison.Ordinal);
 
         var failed = Answer("", 0, 0) with { Quotes = [], IsFailed = true };
         _model.Update(Empty with { ContextLabel = null, Messages = [Question, failed, Question with { Id = "m3" }] });
         Assert.Equal(["", "", ""], _model.Messages.Select(message => message.Report));
-        body = Uri.UnescapeDataString(_model.ReportOf(_model.Messages[0])!.Url);
-        Assert.EndsWith("---\r\nAssistant\r\n\r\nWho?", body, StringComparison.Ordinal);
+        Assert.All(_model.Messages, message => Assert.Null(_model.ReportOf(message)));
+
+        _model.Update(Empty with { ContextLabel = null, Messages = [Question, Answer(new string('a', 80), 0, 2)] });
+        body = Uri.UnescapeDataString(_model.ReportOf(_model.Messages[1])!.Url);
+        Assert.Contains("---\r\nAssistant\r\n\r\naaa", body, StringComparison.Ordinal);
+        Assert.Equal($"Report, {new string('a', 60)}…", _model.Messages[1].ReportName);
     }
 
     [Fact]

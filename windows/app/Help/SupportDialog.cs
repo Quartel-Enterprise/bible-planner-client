@@ -2,8 +2,6 @@ using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Help;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 
 namespace BiblePlanner.App.Help;
@@ -15,18 +13,18 @@ public sealed partial class SupportDialog : RouteDialog
     private readonly Func<object, Task> _send;
     private readonly StackPanel _details = new() { Spacing = 4 };
     private readonly SupportAddress _address;
-    private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+    private readonly StatusMessage _message;
 
     public SupportDialog(AppTexts texts, Func<object, Task> send)
     {
         (_texts, _send) = (texts, send);
         var strings = texts.Strings;
         _address = new SupportAddress(strings, () => _send(HelpEvents.CopySupportEmail));
+        _message = new StatusMessage(strings);
         Title = strings.Get("contact_support_title");
         PrimaryButtonText = strings.Get("contact_support_open_email");
         CloseButtonText = strings.Get("sheet_close");
         DefaultButton = ContentDialogButton.Primary;
-        AutomationProperties.SetLiveSetting(_message, AutomationLiveSetting.Polite);
         Content = new ScrollViewer
         {
             Content = new StackPanel
@@ -66,18 +64,12 @@ public sealed partial class SupportDialog : RouteDialog
 
     public async void Handle(SupportAction action)
     {
-        if (action.Url is { } url && !await Browser.WriteEmailAsync(url)) Say("contact_support_no_email_app");
-        if (action.Text is { } text && Copying.TryCopy(text)) Say("contact_support_email_copied");
+        if (action.Url is { } url && !await Browser.WriteEmailAsync(url)) _message.Say("contact_support_no_email_app");
+        if (action.Text is { } text && Copying.TryCopy(text)) _message.Say("contact_support_email_copied");
         AskAgain();
     }
 
     protected override Task ConfirmAsync() => _send(HelpEvents.WriteToSupport);
 
     protected override Task CancelAsync() => _send(HelpEvents.Cancel);
-
-    private void Say(string name)
-    {
-        _message.Text = _texts.Strings.Get(name);
-        _message.Visibility = Visibility.Visible;
-    }
 }

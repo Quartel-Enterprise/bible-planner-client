@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace BiblePlanner.Client.Chat;
 
 /// <summary>A stretch of a message, in the reader's font when it quotes Scripture.</summary>
@@ -6,6 +8,8 @@ public sealed record ChatSegment(string Text, bool IsQuote);
 /// <summary>A message of the thread, whose text grows while it is written.</summary>
 public sealed class ChatMessageModel(string id) : Observable
 {
+    private const int LongestStart = 60;
+
     private IReadOnlyList<ChatSegment> _segments = [];
     private bool _isFromUser;
     private bool _isHidden;
@@ -14,6 +18,7 @@ public sealed class ChatMessageModel(string id) : Observable
     private string? _failure;
     private string? _reportText;
     private string _report = "";
+    private string _reportName = "";
 
     public string Id { get; } = id;
     public IReadOnlyList<ChatSegment> Segments { get => _segments; private set => Set(ref _segments, value); }
@@ -24,6 +29,9 @@ public sealed class ChatMessageModel(string id) : Observable
 
     /// <summary>What reports it, empty for what isn't a whole answer.</summary>
     public string Report { get => _report; private set => Set(ref _report, value); }
+
+    /// <summary>What a screen reader says for the button, with how the answer starts to tell it from the others.</summary>
+    public string ReportName { get => _reportName; private set => Set(ref _reportName, value); }
 
     /// <summary>What it says, as it came.</summary>
     public string Text => _state?.Text ?? "";
@@ -37,11 +45,18 @@ public sealed class ChatMessageModel(string id) : Observable
         (_state, _isLast, _failure, _reportText) = (state, isLast, failure, report);
         IsFromUser = state.IsFromUser;
         Report = state is { IsFromUser: false, IsStreaming: false, IsFailed: false } ? report : "";
+        ReportName = Report == "" ? "" : $"{Report}, {Start(state.Text)}";
         IsHidden = state.IsFailed && isLast;
         var segments = state.IsFailed ? [new ChatSegment(failure, false)] : Cut(state.Text, state.Quotes);
         // An answer being written ends in a caret.
         if (state.IsStreaming) segments.Add(new ChatSegment("▌", false));
         if (!_segments.SequenceEqual(segments)) Segments = segments;
+    }
+
+    private static string Start(string text)
+    {
+        var characters = new StringInfo(text);
+        return characters.LengthInTextElements <= LongestStart ? text : $"{characters.SubstringByTextElements(0, LongestStart)}…";
     }
 
     // The quotes are a new list in every state, which a record compares by reference.

@@ -31,7 +31,7 @@
                         <Button
                             Margin="-8,0,0,-4"
                             Padding="8,4"
-                            AutomationProperties.Name="{x:Bind Report, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind ReportName, Mode=OneWay}"
                             Click="OnReportClick"
                             Style="{StaticResource RowButtonStyle}"
                             Tag="{x:Bind}"

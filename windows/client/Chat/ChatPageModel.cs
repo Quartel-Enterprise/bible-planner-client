@@ -167,10 +167,10 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
 
     public Task DeleteAsync(ConversationModel conversation) => send(ChatEvents.DeleteConversation(conversation.Id));
 
-    /// <summary>What to tell support about an answer; null before there is one.</summary>
+    /// <summary>What to tell support about a whole answer; null for any other message.</summary>
     public AiReport? ReportOf(ChatMessageModel message)
     {
-        if (_texts is not { } texts) return null;
+        if (message.Report == "" || _texts is not { } texts) return null;
         var title = texts.Strings.Get("chat_title");
         var place = _state?.ContextLabel is { } about ? $"{title}: {about}" : title;
         return AiReport.Of(texts, AiContentSource.Chat, place, message.Text);

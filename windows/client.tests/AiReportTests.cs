@@ -37,6 +37,19 @@ public sealed class AiReportTests
         Assert.DoesNotContain('\uFFFD', written);
     }
 
+    [Fact]
+    public void Leaves_room_for_the_text_after_a_place_too_long()
+    {
+        var report = AiReport.Of(
+            Recorder.Texts("pt-BR"),
+            AiContentSource.DayStudy,
+            string.Concat(Enumerable.Repeat("Gênesis 1-3, ", 300)),
+            string.Concat(Enumerable.Repeat("luz ", 1000)));
+
+        Assert.InRange(report.Url.Length, AiReport.LongestUrl - 100, AiReport.LongestUrl);
+        Assert.Contains("…\r\n\r\nluz luz", Part(report, "body"), StringComparison.Ordinal);
+    }
+
     private static string Part(AiReport report, string name) => Uri.UnescapeDataString(
         report.Url.Split('?', 2)[1].Split('&').Single(part => part.StartsWith($"{name}=", StringComparison.Ordinal))[(name.Length + 1)..]);
 }

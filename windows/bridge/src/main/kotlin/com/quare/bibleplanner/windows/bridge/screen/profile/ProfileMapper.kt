@@ -23,7 +23,8 @@ internal class ProfileMapper {
             state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Pro,
         /*
          * Why: whatever the remote config says. The Microsoft Store only takes donations through a payment API it
-         * accepts (policy 10.8.2), and these are addresses to copy.
+         * accepts (policy 10.8.2), and these are addresses to copy. The donation dialogs stay, with nothing that opens
+         * them, so the option comes back here once there is a way to pay that it takes.
          */
         canDonate = false,
         annotations = state.annotationsSummary.valueOrNull()?.let(::mapAnnotations),
