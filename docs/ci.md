@@ -363,9 +363,8 @@ credentials", which doesn't.
 Without Workflows, most pull requests still merge, and so do those that change a workflow whose file
 on `main` stayed the same meanwhile. GitHub refuses only a merge that writes a version of a workflow
 no branch has yet, which happens when `main` changed the same file after the branch last took `main`
-in. Its answer names
-no permission, only "the base branch policy prohibits the merge" on a pull request that meets every
-rule, so the run adds an error that names the token.
+in. Its answer names no permission, only "the base branch policy prohibits the merge" on a pull request
+that meets every rule, so the run adds an error that names the token.
 
 When a workflow is added to or renamed in the pull request checks, update the `workflow_run` list in
 `merge-when-green.yml` too, and, when it calls `review-gate`, the list of those workflows in its
