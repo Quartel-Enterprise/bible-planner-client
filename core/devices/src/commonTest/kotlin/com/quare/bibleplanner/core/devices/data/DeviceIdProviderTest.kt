@@ -1,15 +1,23 @@
 package com.quare.bibleplanner.core.devices.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.quare.bibleplanner.core.datastore.read
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DeviceIdProviderTest {
+    private val deviceIdKey = stringPreferencesKey("device_installation_id")
+    private lateinit var dataStore: DataStore<Preferences>
     private lateinit var provider: DeviceIdProvider
 
     @Test
@@ -44,12 +52,35 @@ class DeviceIdProviderTest {
         )
     }
 
+    @Test
+    fun `GIVEN no stored installation id WHEN two callers read it at once THEN both get the stored id`() = runTest {
+        // Given
+        prepareScenario(storedId = null)
+
+        // When
+        val deviceIds = List(2) { async { provider.getOrCreate() } }.awaitAll()
+
+        // Then
+        val storedId = dataStore.read(deviceIdKey)
+        assertEquals(
+            expected = listOf(storedId, storedId),
+            actual = deviceIds,
+        )
+    }
+
     private fun prepareScenario(storedId: String?) {
-        val dataStore = if (storedId == null) {
-            FakePreferencesDataStore(emptyPreferences())
-        } else {
-            FakePreferencesDataStore(preferencesOf(stringPreferencesKey("device_installation_id") to storedId))
-        }
+        val initial = if (storedId == null) emptyPreferences() else preferencesOf(deviceIdKey to storedId)
+        dataStore = QueuedWriteDataStore(FakePreferencesDataStore(initial))
         provider = DeviceIdProvider(dataStore)
+    }
+}
+
+// Why: the fake writes without suspending, so a second caller could never read before the first one's write lands.
+private class QueuedWriteDataStore(
+    private val delegate: DataStore<Preferences>,
+) : DataStore<Preferences> by delegate {
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        yield()
+        return delegate.updateData(transform)
     }
 }
