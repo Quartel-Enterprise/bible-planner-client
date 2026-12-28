@@ -94,6 +94,7 @@ internal fun ShareVerseImageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
         ShareVerseImageContent(
             uiState = uiState,
             isDialog = wideDialog != null,
+            isClosing = closeGuard.isClosing,
             onClose = onClose,
             actionGuard = actionGuard,
             snackbarHostState = snackbarHostState,

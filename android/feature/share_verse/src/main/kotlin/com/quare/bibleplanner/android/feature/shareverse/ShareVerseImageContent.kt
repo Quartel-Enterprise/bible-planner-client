@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.image.DecodedImage
 import com.quare.bibleplanner.android.designsystem.image.rememberDecodedImage
 import com.quare.bibleplanner.android.designsystem.layout.ReserveBottomOverlayHeightEffect
+import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.theme.toFontFamily
 import com.quare.bibleplanner.core.image.encodeToPng
 import com.quare.bibleplanner.core.model.font.ShareCardFont
@@ -87,6 +88,7 @@ private val fontTileSize = 42.dp
 internal fun ShareVerseImageContent(
     uiState: ShareVerseUiState,
     isDialog: Boolean,
+    isClosing: Boolean,
     actionGuard: ShareActionGuard,
     snackbarHostState: SnackbarHostState,
     onClose: () -> Unit,
@@ -96,6 +98,7 @@ internal fun ShareVerseImageContent(
         ShareImageDialogLayout(onClose = onClose) {
             ShareImageBodyContent(
                 uiState = uiState,
+                isClosing = isClosing,
                 actionGuard = actionGuard,
                 snackbarHostState = snackbarHostState,
                 onEvent = onEvent,
@@ -111,6 +114,7 @@ internal fun ShareVerseImageContent(
         ShareImagePageLayout(onClose = onClose) {
             ShareImageBodyContent(
                 uiState = uiState,
+                isClosing = isClosing,
                 actionGuard = actionGuard,
                 snackbarHostState = snackbarHostState,
                 onEvent = onEvent,
@@ -130,6 +134,7 @@ internal fun ShareVerseImageContent(
 @Composable
 private fun ShareImageBodyContent(
     uiState: ShareVerseUiState,
+    isClosing: Boolean,
     actionGuard: ShareActionGuard,
     snackbarHostState: SnackbarHostState,
     onEvent: (ShareVerseUiEvent) -> Unit,
@@ -163,7 +168,10 @@ private fun ShareImageBodyContent(
         )
     }
     // Why: by the room the content gets, not the window's: on an open foldable the dialog only takes one half.
-    BoxWithConstraints {
+    BoxWithConstraints(
+        // Why: a tap while the composer leaves (a locked option, Share, Save) acts after the screen is gone.
+        modifier = Modifier.blockPointerInput(isBlocked = isClosing),
+    ) {
         if (maxWidth >= sideBySideMinWidth) {
             ShareImageWideLayout(
                 uiState = uiState,

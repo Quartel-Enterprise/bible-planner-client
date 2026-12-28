@@ -388,7 +388,15 @@ export function ShareVerseImageContent({
         })
       }}
     >
-      {isLoaded ? <Composer content={content} state={state} events={events} /> : <LoadingState />}
+      {isLoaded ? (
+        <Composer content={content} state={state} events={events} />
+      ) : (
+        <>
+          <LoadingState />
+          {/* Why: until the footer shows, a message still needs a host inside the dialog, over its overlay. */}
+          <RootSnackbarHost />
+        </>
+      )}
     </SheetDialog>
   )
 }
