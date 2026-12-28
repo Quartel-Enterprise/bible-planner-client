@@ -14,7 +14,7 @@ if (!captures || !output) {
 }
 // hero.html's size in CSS pixels, photographed at twice that: sharp on a Retina display at the README's width.
 const WIDTH = 1280
-const HEIGHT = 850
+const HEIGHT = 1010
 const SCALE = 2
 const QUALITY = 90
 const template = await readFile(join(import.meta.dirname, 'hero.html'), 'utf8')
