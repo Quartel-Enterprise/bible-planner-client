@@ -298,10 +298,10 @@ Windows keeps one list of them for the app, so a run on another data folder, or 
 
 ### Analytics and crash reports
 
-Firebase has no SDK for Windows, so an installed app reports in two other ways, both from the bridge (`reporting/`):
+Firebase has no SDK for Windows, so an installed app reports in two other ways, both from the bridge (`di/WindowsReportingModule.kt`):
 
 - **Analytics** go to GA4 by its [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4),
-  with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
+  through `:core:provider:measurement_protocol`, with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
 - **Crash reports** go to [Sentry](https://sentry.io): what ends the process, what the shared code logs as an error with its
   exception, as Crashlytics gets, and the app's own failures, which cross as `appFailure` with their C# stack. The computer's
   name is never sent, and the home folder, named after the person, is `~` in the messages. A crash of Windows' own code, under

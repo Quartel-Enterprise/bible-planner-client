@@ -1,9 +1,12 @@
 import com.bibleplanner.buildlogic.addWatchosTargets
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.codingfeline.buildkonfig.compiler.FieldSpec
+import java.util.Properties
 
 // The Kotlin framework of the Apple Watch app: see docs/architecture/watchos-app.md.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.buildkonfig)
 }
 
 // Why: the sample reading of the Apple Watch's App Store screenshots and the README's image
@@ -20,6 +23,7 @@ kotlin {
             // Why: Swift reads these modules' types by their own names, without a module prefix.
             export(projects.core.model)
             export(projects.core.presentation)
+            export(projects.core.provider.crashlytics)
             export(projects.core.watch)
         }
     }
@@ -41,9 +45,10 @@ kotlin {
             api(projects.core.presentation)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
-            implementation(projects.core.provider.crashlytics)
+            api(projects.core.provider.crashlytics)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.language)
+            implementation(projects.core.provider.measurementProtocol)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
             implementation(projects.core.remoteConfig)
@@ -106,3 +111,28 @@ kotlin {
 }
 
 configureKotlinJvmTarget()
+
+// Why: only the watch's framework carries these keys, which the other apps don't use. Without them it sends no event.
+buildkonfig {
+    packageName = "com.quare.bibleplanner.watch.generated"
+    objectName = "WatchBuildKonfig"
+
+    defaultConfigs {
+        val properties = Properties()
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.inputStream().use(properties::load)
+        }
+        listOf("GA_MEASUREMENT_ID", "GA_MEASUREMENT_API_SECRET").forEach { key ->
+            val value = properties.getProperty(key).orEmpty().trim()
+            if (value.isBlank()) {
+                logger.warn("⚠️ $key not found in local.properties. The Apple Watch app will send no analytics.")
+            }
+            buildConfigField(
+                type = FieldSpec.Type.STRING,
+                name = key,
+                value = value,
+            )
+        }
+    }
+}

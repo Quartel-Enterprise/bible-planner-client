@@ -15,11 +15,11 @@ maintainer for them before the first build:
 
 | File | What it carries |
 |---|---|
-| `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat, the donation keys, the App Check debug token, and the Windows app's GA4 stream and Sentry DSN. |
+| `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat, the donation keys, the App Check debug token, the GA4 stream of the Windows and Apple Watch apps, and the Windows app's Sentry DSN. |
 | `androidApp/google-services.json` | Firebase for Android, the watch app included — Crashlytics, Analytics and Remote Config. |
 | `iosApp/iosApp/GoogleService-Info.plist` | The same, for iOS. |
 | `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app, the iOS app's Firebase app (the Mac shares its bundle id): Crashlytics, Analytics, Remote Config and App Check. Without it the Mac app runs with the first two off, reads remote config from the Supabase proxy and sends no App Check token, so episodes don't load. `scripts/setup-local-app-check.sh` downloads it. |
-| `iosApp/watchApp/GoogleService-Info.plist` | App Check alone, for the Apple Watch app, from a Firebase app of its own that doesn't exist yet. Without it the watch sends no token, so its episodes don't load. |
+| `iosApp/watchApp/GoogleService-Info.plist` | App Check and Crashlytics for the Apple Watch app, from a Firebase app of its own. Without it the watch sends no token, so its episodes don't load, and no event nor error either. |
 
 The keys in `local.properties` reach the code through BuildKonfig. A missing one is a warning at
 configuration time, not an error: it compiles to an empty string, and the feature that needs it

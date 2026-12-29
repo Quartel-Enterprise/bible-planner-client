@@ -501,6 +501,21 @@ jobs:
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
 
+      # The Apple Watch app sends its events to GA4 with these keys, which LOCAL_PROPERTIES doesn't have. Without them,
+      # or without its GoogleService-Info.plist, which comes with the step that embeds it in the iPhone app, it would ship
+      # silent (docs/architecture/watchos-app.md, "Analytics and errors").
+      - name: Add the watch's analytics keys to the local properties
+        env:
+          GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}
+          GA_MEASUREMENT_API_SECRET: ${{ secrets.GA_MEASUREMENT_API_SECRET }}
+        run: |
+          if [ -z "$GA_MEASUREMENT_ID" ] || [ -z "$GA_MEASUREMENT_API_SECRET" ]; then
+            echo "::error::The GA_MEASUREMENT_ID or GA_MEASUREMENT_API_SECRET secret is missing."
+            exit 1
+          fi
+          printf 'GA_MEASUREMENT_ID=%s\nGA_MEASUREMENT_API_SECRET=%s\n' \
+            "$GA_MEASUREMENT_ID" "$GA_MEASUREMENT_API_SECRET" >> local.properties
+
       - name: Build the signed IPA
         run: fastlane ios build
         env:

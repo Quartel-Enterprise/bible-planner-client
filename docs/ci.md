@@ -810,9 +810,9 @@ start nothing, on the pull request and on `main`. The script reads both paths of
 
 `watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
 `core/watch/` and `core/presentation/`, the presenters and the bridge to them the watch's Swift calls, to
-`core/provider/app_check/`, whose token provider it implements, to `shared/src/storeScreenshotsReading/` and
+`core/provider/app_check/` and `core/provider/crashlytics/`, whose token provider and crash reporter it implements, to `shared/src/storeScreenshotsReading/` and
 `shared/src/appleStoreScreenshotsStorage/`, whose sample reading its Debug build compiles too, to
-`NativeLocalization.swift`, `ListeningSpeedNumber.swift`, `UserClock.swift`, `AppCheckConfiguration.swift` and `lora.ttf`, which it takes from the iPhone
+`NativeLocalization.swift`, `ListeningSpeedNumber.swift`, `UserClock.swift`, `AppCheckConfiguration.swift`, `IosCrashReporter.swift` and `lora.ttf`, which it takes from the iPhone
 app, to the Xcode project, its Swift packages or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
