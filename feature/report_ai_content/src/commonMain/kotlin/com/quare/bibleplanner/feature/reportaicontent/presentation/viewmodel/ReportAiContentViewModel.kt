@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.reportaicontent.presentation.factory.LoadReportReference
 import com.quare.bibleplanner.feature.reportaicontent.presentation.factory.ReportMailtoFactory
 import com.quare.bibleplanner.feature.reportaicontent.presentation.model.ReportAiContentUiAction
@@ -35,6 +36,7 @@ class ReportAiContentViewModel internal constructor(
     private val loadReference: LoadReportReference,
     private val mailtoFactory: ReportMailtoFactory,
     private val appSnackbarController: AppSnackbarController,
+    private val applicationScope: ApplicationScope,
     private val navigator: Navigator,
     private val route: ReportAiContentNavRoute,
     trackEvent: TrackEvent,
@@ -100,7 +102,8 @@ class ReportAiContentViewModel internal constructor(
                 failure = null,
             )
         }
-        viewModelScope.launch {
+        // Why: outlives this screen, since a report already on its way is still stored and has to be remembered as sent.
+        applicationScope.launch {
             val result = sendReport(
                 AiContentReportModel(
                     source = route.source,

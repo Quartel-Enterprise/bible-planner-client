@@ -49,7 +49,7 @@ internal class LoadDayStudyReportReferenceImplTest {
 
         // Then
         assertEquals(
-            expected = "a".repeat(170) + " (Questions)",
+            expected = "a".repeat(188) + " (Questions)",
             actual = reference,
         )
     }

@@ -16,7 +16,8 @@ internal class ReportMailtoFactory(
     suspend fun create(state: ReportAiContentUiState): String {
         val texts = loadTexts(state)
         val contentLabel = encodeMailtoComponent("\n\n${texts.contentLabel}:\n")
-        val contentRoom = encodeMailtoComponent(state.content).length.coerceAtMost(MIN_CONTENT_LENGTH)
+        val content = encodeMailtoComponent(state.content)
+        val contentRoom = content.length.coerceAtMost(MAX_RESERVED_CONTENT_LENGTH)
         return buildString {
             appendBeginning(texts)
             val comment = state.comment.trim()
@@ -34,6 +35,7 @@ internal class ReportMailtoFactory(
                 encodeWithin(
                     text = state.content,
                     maxLength = MAX_LENGTH - length,
+                    encodedText = content,
                 ),
             )
         }
@@ -56,9 +58,9 @@ internal class ReportMailtoFactory(
     private fun encodeWithin(
         text: String,
         maxLength: Int,
+        encodedText: String = encodeMailtoComponent(text),
     ): String {
-        val whole = encodeMailtoComponent(text)
-        if (whole.length <= maxLength) return whole
+        if (encodedText.length <= maxLength) return encodedText
         val ellipsis = encodeMailtoComponent(ELLIPSIS)
         if (ellipsis.length > maxLength) return ""
         return buildString {
@@ -78,7 +80,7 @@ internal class ReportMailtoFactory(
     private companion object {
         const val MAX_LENGTH = 2_000
         const val MAX_PLACE_LENGTH = 300
-        const val MIN_CONTENT_LENGTH = 200
+        const val MAX_RESERVED_CONTENT_LENGTH = 200
         const val ELLIPSIS = "…"
     }
 }

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.reportaicontent.presentation.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.aicontentreport.domain.model.AiContentReportFailure
 import com.quare.bibleplanner.core.aicontentreport.domain.model.AiContentReportModel
 import com.quare.bibleplanner.core.aicontentreport.domain.model.AiContentReportReason
@@ -13,13 +14,16 @@ import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.reportaicontent.presentation.factory.ReportMailtoFactory
 import com.quare.bibleplanner.feature.reportaicontent.presentation.model.ReportAiContentUiAction
 import com.quare.bibleplanner.feature.reportaicontent.presentation.model.ReportAiContentUiEvent
 import com.quare.bibleplanner.feature.reportaicontent.presentation.model.ReportAiContentUiState
 import com.quare.bibleplanner.feature.reportaicontent.presentation.model.ReportEmailTexts
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -737,6 +741,29 @@ internal class ReportAiContentViewModelTest {
         )
     }
 
+    @Test
+    fun `GIVEN a report on its way WHEN the screen closes THEN it is still confirmed`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(ReportAiContentUiEvent.OnReasonClick(AiContentReportReason.WRONG))
+        viewModel.onEvent(ReportAiContentUiEvent.OnSendClick)
+        viewModel.onEvent(ReportAiContentUiEvent.OnDismiss)
+        viewModel.viewModelScope.cancel()
+
+        // When
+        answers.send(AiContentReportResult.Sent)
+
+        // Then
+        assertEquals(
+            expected = 1,
+            actual = messages.size,
+        )
+        assertContains(
+            iterable = tracked.map { (name) -> name },
+            element = "ai_content_report_sent",
+        )
+    }
+
     private fun TestScope.prepareScenario(route: ReportAiContentNavRoute = this@ReportAiContentViewModelTest.route) {
         val navigator = Navigator()
         val appSnackbarController = AppSnackbarController()
@@ -762,6 +789,7 @@ internal class ReportAiContentViewModelTest {
                     encodeMailtoComponent = { it },
                 ),
                 appSnackbarController = appSnackbarController,
+                applicationScope = ApplicationScope(CoroutineScope(testDispatcher)),
                 navigator = navigator,
                 route = route,
                 trackEvent = { name, params -> tracked += name to params },

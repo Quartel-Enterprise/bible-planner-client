@@ -8,4 +8,9 @@ data class AiContentReportModel(
     val content: String,
     val reason: AiContentReportReason,
     val comment: String?,
-)
+) {
+    companion object {
+        // Why: the backend refuses a longer place, and a day of many readings may have one.
+        const val MAX_REFERENCE_LENGTH = 200
+    }
+}

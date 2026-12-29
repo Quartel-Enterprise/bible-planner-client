@@ -110,9 +110,12 @@ class ChapterStudyViewModel internal constructor(
 
     // Why: a label that fails to load stays null, so each UI falls back to its own reference.
     private suspend fun resolveChapterLabel() {
-        val label = suspendRunCatching { loadChapterLabel(target.bookId, target.chapterNumber) }.getOrNull()
+        val label = loadChapterLabelOrNull()
         uiState.update { it.copy(chapterLabel = label) }
     }
+
+    private suspend fun loadChapterLabelOrNull(): String? =
+        suspendRunCatching { loadChapterLabel(target.bookId, target.chapterNumber) }.getOrNull()
 
     private fun observeRewardedUnlock() {
         viewModelScope.launch {
@@ -470,13 +473,16 @@ class ChapterStudyViewModel internal constructor(
     private fun onReportClick() {
         val loaded = uiState.value.content as? ChapterStudyContentUiState.Loaded ?: return
         if (loaded.isReported) return
-        navigator.navigate(
-            ReportAiContentNavRoute(
-                source = AiContentSource.CHAPTER_STUDY,
-                reference = uiState.value.chapterLabel ?: "${target.bookId.name} ${target.chapterNumber}",
-                content = loaded.study.toReportText(),
-            ),
-        )
+        viewModelScope.launch {
+            val label = uiState.value.chapterLabel ?: loadChapterLabelOrNull()
+            navigator.navigate(
+                ReportAiContentNavRoute(
+                    source = AiContentSource.CHAPTER_STUDY,
+                    reference = label ?: "${target.bookId.name} ${target.chapterNumber}",
+                    content = loaded.study.toReportText(),
+                ),
+            )
+        }
     }
 
     private fun KeyVerseModel.toVerseNumbers(): List<Int> = (startVerse..endVerse).toList()

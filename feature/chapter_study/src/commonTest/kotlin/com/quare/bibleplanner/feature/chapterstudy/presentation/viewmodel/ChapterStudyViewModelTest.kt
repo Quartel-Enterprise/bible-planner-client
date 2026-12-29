@@ -1026,6 +1026,36 @@ internal class ChapterStudyViewModelTest {
         }
 
     @Test
+    fun `GIVEN book names that failed at first WHEN reporting the study THEN the reference is the chapter label`() =
+        runTest(testDispatcher) {
+            // Given
+            var attempts = 0
+            prepareScenario(
+                cachedStudy = shortStudy,
+                loadChapterLabel = { _, _ -> if (attempts++ == 0) error("resources unavailable") else CHAPTER_LABEL },
+            )
+            settle()
+
+            // When
+            viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+            settle()
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.CHAPTER_STUDY,
+                            reference = CHAPTER_LABEL,
+                            content = SHORT_STUDY_TEXT,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
     fun `GIVEN the book names fail to load WHEN reporting the study THEN the reference is the book and chapter`() =
         runTest(testDispatcher) {
             // Given
