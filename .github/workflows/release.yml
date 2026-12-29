@@ -479,7 +479,10 @@ jobs:
         with:
           path: ~/.konan
           key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          # The second key is the entry from before the iPhone app embedded the watch's: warmer than none until main saves a new one.
+          restore-keys: |
+            konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+            konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       - name: Set up fastlane
         uses: ./.github/actions/fastlane
@@ -510,7 +513,7 @@ jobs:
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
 
       # The Apple Watch app sends its events to GA4 with these keys, which LOCAL_PROPERTIES doesn't have. Without them,
-      # or without its GoogleService-Info.plist, which comes with the step that embeds it in the iPhone app, it would ship
+      # or without its GoogleService-Info.plist, which the step above writes, it would ship
       # silent (docs/architecture/watchos-app.md, "Analytics and errors").
       - name: Add the watch's analytics keys to the local properties
         env:

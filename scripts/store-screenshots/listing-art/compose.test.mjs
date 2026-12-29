@@ -1,11 +1,12 @@
 // The tests of compose.mjs: node --test scripts/store-screenshots/listing-art/compose.test.mjs
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseCopy, readLocales, readTable, TABLES } from "../tables.mjs";
-import { APP_STORE_DEVICES, appStoreShelves, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, specOf, pageOf, PLAY_DEVICES, SCREENS, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
+import { APP_STORE_DEVICES, appStoreShelves, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, specOf, pageOf, PLAY_DEVICES, SCREENS, SHIPS_APPLE_WATCH, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
 
 test("copy.tsv has a title of one or two lines for every image of every shelf, and no other", () => {
   const copy = parseCopy(readFileSync(join(import.meta.dirname, "copy.tsv"), "utf8"));
@@ -177,4 +178,24 @@ test("a Mac page writes the title as one line and draws the window as it is, wit
 test("the iPhone Duo's shelf takes a screen with two panes from the open display and the rest from the closed one", () => {
   assert.deepEqual(["plan", "chat"].map((screen) => specOf("iphone_duo", screen).slot), ["iphoneduoopen", "iphoneduo"]);
   assert.equal(specOf("iphone_6_7", "plan").slot, "iphone67");
+});
+
+// The program and its arguments are read from the Fastfile, whose lanes would otherwise draw the art to ask for the switch.
+test("the Fastfile reads whether the watch ships without drawing the art", () => {
+  const fastfile = readFileSync(join(import.meta.dirname, "../../../fastlane/Fastfile"), "utf8");
+  const body = fastfile.match(/^def ships_watch\?\(store\)\n([\s\S]*?)^end$/m)[1];
+  const program = [...body.matchAll(/^\s+(?:program = )?"((?:const|if) .*)"/gm)].map(([, line]) => line).join("");
+  const [, list] = body.match(/IO\.popen\(\[(.*?)\]/);
+  const values = { program, compose: join(import.meta.dirname, "compose.mjs") };
+  const [, ...args] = list.split(", ").map((item) => values[item] ?? JSON.parse(item));
+
+  // Why: drawing fails on a locale the listing lacks, so a run that tries to draw exits with an error and writes nothing.
+  const { status, stdout } = spawnSync(process.execPath, args, {
+    encoding: "utf8",
+    env: { ...process.env, ART_LOCALES: "none" },
+    timeout: 20_000,
+  });
+
+  assert.equal(status, 0);
+  assert.equal(stdout.trim(), String(SHIPS_APPLE_WATCH));
 });

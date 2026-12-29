@@ -36,7 +36,7 @@ on:
   push:
     branches:
       - main
-    # The same list, without the watch app, whose job never runs here.
+    # The same list, without the watch app, whose job never runs here, but for what xcode-build checks as it embeds it.
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
@@ -55,6 +55,8 @@ on:
       - 'version.xcconfig'
       - '!iosApp/watchApp/**'
       - '!iosApp/watchWidgets/**'
+      - 'iosApp/watchApp/Info.plist'
+      - 'iosApp/watchWidgets/Info.plist'
       - '!**/*.md'
 
 permissions:
@@ -153,7 +155,10 @@ jobs:
         with:
           path: ~/.konan
           key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          # The second key is the entry from before the iPhone app embedded the watch's: warmer than none until main saves a new one.
+          restore-keys: |
+            konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+            konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       # The real file is gitignored and only release.yml decodes it, from a secret. The app compiles
       # without it, but the "Upload Crashlytics dSYMs" build phase validates it first and fails the
@@ -384,7 +389,10 @@ jobs:
         with:
           path: ~/.konan
           key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          # The second key is the entry from before the iPhone app embedded the watch's: warmer than none until main saves a new one.
+          restore-keys: |
+            konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+            konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       # xcodebuild resolves the packages of the whole project, though the watch links only Firebase's App Check and Crashlytics.
       - name: Restore the Swift packages

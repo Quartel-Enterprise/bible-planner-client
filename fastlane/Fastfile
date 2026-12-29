@@ -609,11 +609,10 @@ platform :ios do
         binary_path: upload_symbols,
       )
 
-      # The Apple Watch app's go to its own Firebase app. Taken from where the archive built them, since both apps' dSYMs
-      # have the same name.
+      # The Apple Watch app's go to its own Firebase app.
       watch_dsym = File.join(
         derived_data,
-        "Build/Intermediates.noindex/ArchiveIntermediates/iosApp/BuildProductsPath/Release-watchos/BiblePlanner.app.dSYM",
+        "Build/Intermediates.noindex/ArchiveIntermediates/iosApp/BuildProductsPath/Release-watchos/BiblePlannerWatch.app.dSYM",
       )
       watch_plist = File.join(repo_root, "iosApp/watchApp/GoogleService-Info.plist")
       if File.exist?(watch_dsym) && File.exist?(watch_plist)
@@ -622,6 +621,8 @@ platform :ios do
           gsp_path: watch_plist,
           binary_path: upload_symbols,
         )
+      else
+        UI.error("No Apple Watch dSYM at #{watch_dsym}, or no #{watch_plist}: its crashes stay unsymbolicated until scripts/upload_dsyms.sh --watch sends them")
       end
     rescue => e
       UI.error("Could not upload dSYMs to Crashlytics, continuing: #{e.message}")
@@ -694,6 +695,13 @@ platform :ios do
       incomplete = locales_missing_app_store_screenshots(app_store_listing_locales, when_no_version: [])
       if incomplete.any?
         UI.important("No App Store screenshots for #{incomplete.join(', ')} — leaving the build without submitting it for review.")
+        submit = false
+      end
+      # Apple also asks for the watch's of an iPhone app that carries a watch app.
+      without_watch =
+        ships_watch?(:ios) ? locales_missing_app_store_screenshots(app_store_listing_locales, when_no_version: [], shelf_prefix: "APP_WATCH") : []
+      if without_watch.any?
+        UI.important("No Apple Watch screenshots for #{without_watch.join(', ')} — leaving the build without submitting it for review.")
         submit = false
       end
     end
@@ -1497,15 +1505,16 @@ end
 
 # The locales among `locales` whose editable App Store version has no screenshot at all right now,
 # or `when_no_version` when there is no editable version yet: then every locale has none, but
-# creating the version copies the previous one's over.
+# creating the version copies the previous one's over. `shelf_prefix` looks at the shelves whose
+# display type starts with it alone: "APP_WATCH" for the Apple Watch's.
 def locales_missing_app_store_screenshots(locales, when_no_version: locales, app_identifier: APP_BUNDLE_ID,
-                                          platform: Spaceship::ConnectAPI::Platform::IOS)
+                                          platform: Spaceship::ConnectAPI::Platform::IOS, shelf_prefix: "")
   app = Spaceship::ConnectAPI::App.find(app_identifier)
   version = app.get_edit_app_store_version(platform: platform)
   return when_no_version if version.nil?
 
   present = app_store_shelves(version).select do |_, sets|
-    sets.any? { |set| set.app_screenshots.any? }
+    sets.any? { |set| set.screenshot_display_type.start_with?(shelf_prefix) && set.app_screenshots.any? }
   end.map { |localization, _| localization.locale }
 
   locales - present

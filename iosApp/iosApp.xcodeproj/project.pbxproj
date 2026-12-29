@@ -33,7 +33,7 @@
 		CBF3A71E2F8B2E75008E92ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CBF3A71D2F8B2E75008E92ED /* SwiftUI.framework */; };
 		CBF3A72F2F8B2E76008E92ED /* BibleDownloadWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CBF3A7192F8B2E75008E92ED /* BibleDownloadWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3A7C0000000000000000021 /* watchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000012 /* watchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A3A7C0000000000000000026 /* BiblePlanner.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000002 /* BiblePlanner.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3A7C0000000000000000026 /* BiblePlannerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000002 /* BiblePlannerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,7 +96,7 @@
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				A3A7C0000000000000000026 /* BiblePlanner.app in Embed Watch Content */,
+				A3A7C0000000000000000026 /* BiblePlannerWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -110,7 +110,7 @@
 		CBF3A71D2F8B2E75008E92ED /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		DD3E0F000000000000000002 /* BiblePlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEE5C0000000000000000001 /* iosAppStoreScreenshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppStoreScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A3A7C0000000000000000002 /* BiblePlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3A7C0000000000000000002 /* BiblePlannerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlannerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3A7C0000000000000000012 /* watchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = watchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -359,7 +359,7 @@
 				7EDE84642348A1E60E5BAA36 /* BiblePlanner.app */,
 				CBF3A7192F8B2E75008E92ED /* BibleDownloadWidgetExtension.appex */,
 				DD3E0F000000000000000002 /* BiblePlanner.app */,
-				A3A7C0000000000000000002 /* BiblePlanner.app */,
+				A3A7C0000000000000000002 /* BiblePlannerWatch.app */,
 				A3A7C0000000000000000012 /* watchWidgets.appex */,
 				EEE5C0000000000000000001 /* iosAppStoreScreenshots.xctest */,
 			);
@@ -524,7 +524,7 @@
 				A3A7C0000000000000000074 /* FirebaseCrashlytics */,
 			);
 			productName = watchApp;
-			productReference = A3A7C0000000000000000002 /* BiblePlanner.app */;
+			productReference = A3A7C0000000000000000002 /* BiblePlannerWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A3A7C0000000000000000011 /* watchWidgets */ = {
@@ -1282,6 +1282,7 @@
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
+				PRODUCT_NAME = BiblePlannerWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1315,6 +1316,7 @@
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
+				PRODUCT_NAME = BiblePlannerWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";

@@ -39,6 +39,8 @@ modules='^(core|feature|shared)/|\.gradle\.kts$'
 swift='^iosApp/'
 # The watch app's folders. The iPhone app embeds the watch app, but watch-app alone builds a change to these.
 watch_app='^iosApp/(watchApp|watchWidgets)/'
+# Save for what Xcode checks only when it embeds the watch app in the iPhone's, such as the companion's bundle id.
+embedded='^iosApp/(watchApp|watchWidgets)/Info\.plist$'
 # What the watch app is built from beyond them: the project, its settings, the files it takes from
 # the iPhone app, and the Kotlin its Swift calls.
 watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock|Listening/ListeningSpeedNumber)\.swift|Services/(AppCheck/AppCheckConfiguration|Crashlytics/IosCrashReporter)\.swift|Fonts/lora\.ttf)$|^watchShared/|^shared/src/(storeScreenshotsReading|appleStoreScreenshotsStorage)/|^core/(watch|presentation|provider/(app_check|crashlytics))/'
@@ -58,7 +60,7 @@ if files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD
   if ! grep -v -E "$not_watch" <<< "$files" | grep -q -E "$own|$build|$watch_app|$watch_shared"; then
     watch=false
   fi
-  files=$(grep -v -E "$not_apple|$watch_app" <<< "$files" || true)
+  files=$(grep -v -E "$not_apple|$watch_app" <<< "$files" || true; grep -E "$embedded" <<< "$files" || true)
   if ! grep -q -E "$own|$build|$modules|$swift" <<< "$files"; then
     apple=false
   fi

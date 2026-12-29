@@ -153,7 +153,7 @@ export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES
  */
 export const SHIPS_APPLE_WATCH = true;
 
-/** The devices the App Store version has a shelf for: the ones the art is drawn for, and the watch once it ships. */
+/** The devices the App Store version has a shelf for: the ones the art is drawn for, and the watch while it ships. */
 export const appStoreShelves = (shipsAppleWatch = SHIPS_APPLE_WATCH) =>
   shipsAppleWatch ? [...APP_STORE_DEVICES, "apple_watch"] : APP_STORE_DEVICES;
 export const PLAY_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "play");

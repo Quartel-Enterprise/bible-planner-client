@@ -1,5 +1,5 @@
 // Stages the App Store's listing art (store_listings/listing-art/<device>/<tag>/, compose.mjs draws it, and
-// draw-watch.mjs the Apple Watch's once it ships) where deliver
+// draw-watch.mjs the Apple Watch's while it ships) where deliver
 // uploads from: fastlane/screenshots/<App Store locale>/<file>_<device>.png, flat per locale. deliver files an image on a
 // shelf by its size, so the device in the name only keeps one screen's images apart. Each language goes to every App
 // Store locale of its row of locales.tsv.

@@ -498,8 +498,7 @@ Before the first release, in order:
    team: without a signature neither finds the other. `scripts/setup-local-app-check.sh` gives the debug build its token.
 2. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
-   before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
-   the watch's are missing. In App Store Connect, give the
+   before the release: the `submit` lane leaves a build without them unsubmitted. In App Store Connect, give the
    reviewers an account with Pro, saying that the watch is connected with it from the iPhone. Without an account the app
    only shows the connect screen.
 3. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
