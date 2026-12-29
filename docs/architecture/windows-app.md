@@ -85,7 +85,8 @@ charges real purchases.
 
 Windows gives an installed app a private copy of what it writes to `%APPDATA%`, `%LOCALAPPDATA%` and the registry, and deletes it
 with the app. It still reads what was already there, so on a developer's computer it starts from the data and the sign-in of the
-runs from the checkout.
+runs from the checkout. Once `com.quare.bibleplanner` exists in one of the real folders, though, the installed app writes there and not
+in a copy, its logs included. So no test may use the real folders: `check-install.ps1` fails on CI when one was left.
 
 Two things fail only in an installed app. Java can't connect to a socket file in the temporary folder, which is moved too and which
 its network needs, so `BridgeProcess` sends it to TCP. And a program from outside the package, as `cmd`, can't start the package's
