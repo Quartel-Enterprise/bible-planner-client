@@ -399,6 +399,9 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   (`isConfirmingUnmarkAll`), which the screen shows as a system alert whose buttons answer with
   `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`, so the question's shown and dismissed events come from Apple too,
   as from Android and the web.
+- The report of what the AI wrote (`Report/ReportView`) is a sheet over `ReportAiContentViewModel`, opened by the
+  `AiReportButton` in the chat's bubbles and at the end of both studies. Its confirmation is the root's snackbar, which
+  the shared ViewModel sends as the sheet closes.
 - The annotations screen (`Annotations`) is a root route too. Its search is the system search field, its type
   filter a segmented control, and its book and period filters SwiftUI `Menu`s, which send only the option picked: the
   menu, row menu and search clear events the Compose dropdowns and field send never come from iOS, and their analytics

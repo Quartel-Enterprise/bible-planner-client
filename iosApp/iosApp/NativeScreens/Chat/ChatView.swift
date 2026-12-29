@@ -164,7 +164,8 @@ private struct ChatThreadView: View {
                             isFromUser: message.isFromUser,
                             isStreaming: message.isStreaming,
                             quotes: message.quotes,
-                            quotePostScriptName: quotePostScriptName
+                            quotePostScriptName: quotePostScriptName,
+                            reportButton: reportButton(for: message)
                         )
                     }
                 }
@@ -227,6 +228,15 @@ private struct ChatThreadView: View {
                     model.reportComposerHeight(height)
                 }
         }
+    }
+
+    private func reportButton(for message: ChatMessageUiModel) -> AiReportButton? {
+        guard message.canBeReported else { return nil }
+        return AiReportButton(
+            isReported: message.isReported,
+            strings: ReportText(localization: strings.localization),
+            action: { model.send(ChatUiEventOnReportClick(messageId: message.id)) }
+        )
     }
 
     private func failureCard(_ kind: ChatFailureKind) -> some View {

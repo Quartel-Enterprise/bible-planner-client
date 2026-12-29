@@ -205,6 +205,8 @@ private fun DayStudyTabletopControlsColumn(
             AiReportButton(
                 isReported = tab in reportedTabs,
                 onClick = { onReportClick(tab) },
+                modifier = Modifier.padding(top = 8.dp),
+                isOutlined = true,
             )
         }
     }

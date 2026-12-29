@@ -200,6 +200,8 @@ internal fun ChapterStudyFollowUpSection(
     AiReportButton(
         isReported = content.isReported,
         onClick = { onEvent(ChapterStudyUiEvent.OnReportClick) },
+        modifier = Modifier.padding(top = 8.dp),
+        isOutlined = true,
     )
 }
 

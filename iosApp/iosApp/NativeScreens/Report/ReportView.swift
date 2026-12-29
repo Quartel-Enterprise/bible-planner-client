@@ -1,0 +1,265 @@
+import Observation
+import Shared
+import SwiftUI
+
+/// Keeps the report ViewModel for the sheet's lifetime and follows its state and actions.
+@Observable
+final class ReportScreenModel {
+    private(set) var state: ReportAiContentUiState? = nil
+    /// What the field holds. Here and not in the view, which a Mac sheet that comes back rebuilds.
+    var comment = ""
+    /// The support address, offered to copy when no email app opened.
+    var unopenedAddress: String? = nil
+
+    @ObservationIgnored private let connection: ViewModelConnection<ReportAiContentViewModel>
+
+    init(route: ReportAiContentNavRoute) {
+        connection = ViewModelConnection {
+            try NativeViewModels.shared.createReportAiContent(route: route)
+        }
+        connection.watch { viewModel in
+            [
+                viewModel.stateWatcher.observe { [weak self] state in self?.receive(state) },
+                viewModel.actionWatcher.observe { [weak self] action in self?.handle(action) },
+            ]
+        }
+    }
+
+    var hasViewModel: Bool {
+        connection.hasViewModel
+    }
+
+    func send(_ event: any ReportAiContentUiEvent) {
+        connection.viewModel?.onEvent(event: event)
+    }
+
+    /// Keeps the field at the length the report takes, so nothing typed is left out of it.
+    func commentChanged() {
+        let maxLength = Int(ReportAiContentUiState.companion.MAX_COMMENT_LENGTH)
+        // Kotlin counts UTF-16 units, of which an emoji takes two or more.
+        if comment.utf16.count > maxLength {
+            var shortened = String(comment.prefix(maxLength))
+            while shortened.utf16.count > maxLength {
+                shortened.removeLast()
+            }
+            comment = shortened
+        }
+        send(ReportAiContentUiEventOnCommentChanged(text: comment))
+    }
+
+    func clear() {
+        connection.clear()
+    }
+
+    private func receive(_ newState: ReportAiContentUiState) {
+        let oldFailure = ReportFailureKind(state?.failure)
+        state = newState
+        guard let failure = ReportFailureKind(newState.failure), failure != oldFailure else { return }
+        // VoiceOver stays on the button, so it reads what shows over it.
+        let message = ReportText(localization: .current()).failure(failure)
+        AccessibilityNotification.Announcement(String(message.characters)).post()
+    }
+
+    private func handle(_ action: any ReportAiContentUiAction) {
+        if let email = action as? ReportAiContentUiActionOpenEmail {
+            guard let url = URL(string: email.mailto) else {
+                unopenedAddress = email.address
+                return
+            }
+            PlatformActions.open(url) { [weak self] in self?.unopenedAddress = email.address }
+        } else if let copy = action as? ReportAiContentUiActionCopyAddress {
+            PlatformActions.copy(copy.address)
+        }
+    }
+}
+
+/// The report of a text the AI wrote: which text, what is wrong with it, a comment, and the button that sends it.
+struct ReportView: View {
+    @Bindable var model: ReportScreenModel
+    @State private var localization = NativeLocalization.current()
+
+    var body: some View {
+        let strings = ReportText(localization: localization)
+        SheetNavigation(
+            title: strings.text("title"),
+            closeTitle: strings.text("close"),
+            isClosedByReturn: false,
+            onClose: { model.send(ReportAiContentUiEventOnDismiss.shared) }
+        ) {
+            if let state = model.state {
+                ReportForm(model: model, state: state, strings: strings)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .environment(\.locale, localization.locale)
+        .followingAppLanguage($localization)
+        .alert(
+            strings.text("no_email_app_title"),
+            isPresented: Binding(
+                get: { model.unopenedAddress != nil },
+                set: { isShown in if !isShown { model.unopenedAddress = nil } }
+            ),
+            presenting: model.unopenedAddress
+        ) { _ in
+            Button(strings.text("copy")) {
+                model.send(ReportAiContentUiEventOnCopyAddressClick.shared)
+            }
+            Button(strings.text("close"), role: .cancel) {}
+        } message: { address in
+            Text(strings.format("no_email_app", address))
+        }
+    }
+}
+
+private struct ReportForm: View {
+    @Bindable var model: ReportScreenModel
+    let state: ReportAiContentUiState
+    let strings: ReportText
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(strings.place(state))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(strings.format("excerpt", state.content))
+                        .font(.subheadline)
+                        .lineLimit(3)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Section(strings.text("reason_label")) {
+                reasons
+            }
+            .disabled(state.isSending)
+            Section {
+                TextField(
+                    strings.text("comment_label"),
+                    text: $model.comment,
+                    prompt: Text(strings.text("comment_placeholder")),
+                    axis: .vertical
+                )
+                .labelsHidden()
+                .lineLimit(2 ... 6)
+                .disabled(state.isSending)
+                .onChange(of: model.comment) { model.commentChanged() }
+            } header: {
+                Text(strings.text("comment_label"))
+            } footer: {
+                Text(strings.text("note"))
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ReportFooter(state: state, strings: strings, onEvent: model.send)
+        }
+    }
+
+    @ViewBuilder
+    private var reasons: some View {
+        #if os(macOS)
+        Picker(
+            strings.text("reason_label"),
+            selection: Binding(
+                get: { state.selectedReason },
+                set: { reason in
+                    if let reason { model.send(ReportAiContentUiEventOnReasonClick(reason: reason)) }
+                }
+            )
+        ) {
+            ForEach(state.reasons, id: \.name) { reason in
+                Text(strings.reasonName(reason)).tag(Optional(reason))
+            }
+        }
+        .pickerStyle(.radioGroup)
+        .labelsHidden()
+        #else
+        ForEach(state.reasons, id: \.name) { reason in
+            CheckmarkRow(title: strings.reasonName(reason), isSelected: reason == state.selectedReason) {
+                model.send(ReportAiContentUiEventOnReasonClick(reason: reason))
+            }
+        }
+        #endif
+    }
+}
+
+/// What went wrong, beside the button that answers it, in sight even while the form scrolls.
+private struct ReportFooter: View {
+    let state: ReportAiContentUiState
+    let strings: ReportText
+    let onEvent: (any ReportAiContentUiEvent) -> Void
+
+    var body: some View {
+        let failure = ReportFailureKind(state.failure)
+        VStack(spacing: 12) {
+            if let failure {
+                message(failure)
+            }
+            button(failure)
+                .sheetMainButtonStyle()
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(.bar)
+    }
+
+    private func message(_ failure: ReportFailureKind) -> some View {
+        Label {
+            Text(strings.failure(failure))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.openURL, OpenURLAction { _ in
+                    onEvent(ReportAiContentUiEventOnWriteToSupportClick.shared)
+                    return .handled
+                })
+        } icon: {
+            Image(systemName: failure.systemImage)
+                .foregroundStyle(.red)
+        }
+        .padding(12)
+        .background(.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    @ViewBuilder
+    private func button(_ failure: ReportFailureKind?) -> some View {
+        switch failure {
+        case .limitReached:
+            Button { onEvent(ReportAiContentUiEventOnDismiss.shared) } label: {
+                WideButtonLabel(title: strings.text("close"))
+            }
+        case .sessionEnded:
+            Button { onEvent(ReportAiContentUiEventOnLoginClick.shared) } label: {
+                WideButtonLabel(title: strings.text("login"))
+            }
+        case .noConnection, .unavailable:
+            sendButton(title: strings.text("retry"))
+        case nil:
+            sendButton(title: strings.text(state.isSending ? "sending" : "send"))
+        }
+    }
+
+    private func sendButton(title: String) -> some View {
+        Button { onEvent(ReportAiContentUiEventOnSendClick.shared) } label: {
+            WideButtonLabel(title: title)
+        }
+        .disabled(!state.canSend)
+    }
+}
+
+/// Builds the report sheet with its own screen model.
+enum ReportScreens {
+    static func report(route: ReportAiContentNavRoute) -> any NativeSheetScreen {
+        let model = ReportScreenModel(route: route)
+        return SwiftUISheetScreen(
+            rootView: ReportView(model: model),
+            style: .fullHeightSheet,
+            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
+                model.send(ReportAiContentUiEventOnDismiss.shared)
+            },
+            onDispose: model.clear
+        )
+    }
+}

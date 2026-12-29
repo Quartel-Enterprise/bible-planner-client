@@ -271,6 +271,17 @@ enum PlatformActions {
         #endif
     }
 
+    /// Opens `url`, telling when no app takes it, as an email address without an email app.
+    static func open(_ url: URL, onFailure: @escaping () -> Void) {
+        #if os(iOS)
+        UIApplication.shared.open(url, options: [:]) { isOpen in
+            if !isOpen { onFailure() }
+        }
+        #else
+        if !NSWorkspace.shared.open(url) { onFailure() }
+        #endif
+    }
+
     /// The app's own page of the system's notification settings.
     static func openNotificationSettings() {
         #if os(iOS)

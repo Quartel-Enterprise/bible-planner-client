@@ -1,0 +1,29 @@
+/* Strings of the SwiftUI report of what the AI wrote. */
+
+"title" = "Denunciar conteúdo da IA";
+"close" = "Fechar";
+"report" = "Denunciar";
+"reported" = "Denunciado";
+"source_chat" = "Assistente";
+"source_day_study" = "Estudo do dia";
+"source_chapter_study" = "Estudo com IA";
+"excerpt" = "“%@”";
+"reason_label" = "O que há de errado?";
+"reason_offensive" = "Ofensivo ou impróprio";
+"reason_wrong" = "Errado sobre a Bíblia";
+"reason_other" = "Outro motivo";
+"comment_label" = "Conte mais (opcional)";
+"comment_placeholder" = "Em qual parte está o erro?";
+"note" = "O texto da IA vai junto com a denúncia, para nossa equipe ler.";
+"send" = "Enviar denúncia";
+"sending" = "Enviando…";
+"retry" = "Tentar de novo";
+"login" = "Entrar";
+"offline" = "Sem internet. A denúncia não foi enviada, mas o que você escreveu continua aqui. Conecte e tente de novo.";
+"unavailable" = "Não foi possível enviar agora. O que você escreveu continua aqui. Tente de novo em alguns minutos.";
+"session_ended" = "Sua sessão terminou. Entre de novo para enviar. O que você escreveu continua aqui.";
+"limit" = "Você chegou a %ld denúncias hoje, e esta não foi enviada. Tente amanhã ou, se for urgente,";
+"limit_support_link" = "escreva para o suporte";
+"no_email_app_title" = "Nenhum app de e-mail abriu";
+"no_email_app" = "Escreva para nós em %@.";
+"copy" = "Copiar endereço";

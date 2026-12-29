@@ -94,6 +94,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         ProScreens.paywallTeaser(route: route)
     }
 
+    func createReportAiContentScreen(route: ReportAiContentNavRoute) -> any NativeSheetScreen {
+        ReportScreens.report(route: route)
+    }
+
     func createStudyUnlockScreen(route: StudyUnlockNavRoute) -> any NativeSheetScreen {
         ProScreens.studyUnlock(route: route)
     }

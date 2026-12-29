@@ -121,6 +121,8 @@ internal fun DayStudyTabbedContent(
             AiReportButton(
                 isReported = tab in reportedTabs,
                 onClick = { onReportClick(tab) },
+                modifier = Modifier.padding(top = 8.dp),
+                isOutlined = true,
             )
         }
     }
