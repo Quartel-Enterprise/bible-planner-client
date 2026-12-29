@@ -53,6 +53,47 @@ internal class EpisodeSuggestionSelectorEdgeCasesTest {
     }
 
     @Test
+    fun `GIVEN the last episode finished with others skipped WHEN selecting THEN goes on with the first skipped`() {
+        // Given
+        val series = listOf(
+            seriesProgress(
+                bookId = BookId.GEN,
+                episodes = listOf(episode(0)),
+            ),
+            seriesProgress(
+                bookId = BookId.JHN,
+                episodes = listOf(episode(0), episode(1), episode(2)),
+                progress = listOf(
+                    finished(
+                        episode = 0,
+                        savedAt = 10,
+                    ),
+                    finished(
+                        episode = 2,
+                        savedAt = 50,
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val suggestion = selector.findSuggestionOrNull(
+            seriesProgress = series,
+            isPro = true,
+            planBookIds = emptyList(),
+        )
+
+        // Then
+        assertEquals(
+            fromTheStart(
+                bookId = BookId.JHN,
+                number = 1,
+            ),
+            suggestion?.episode,
+        )
+    }
+
+    @Test
     fun `GIVEN Pro lost and nothing free published WHEN selecting THEN offers only where the last series goes on`() {
         // Given
         val series = listOf(

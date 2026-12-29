@@ -10,7 +10,4 @@ internal object EpisodeAnalyticsSources {
     const val DOWNLOAD = "download"
     const val EPISODE_LINK = "episode_link"
     const val EPISODES_SEARCH = "episodes_search"
-
-    // Why: the reason of the Episodes tab's Pro continuation, beside those of EpisodeSuggestionReason.
-    const val PRO_CONTINUATION_REASON = "pro_continuation"
 }

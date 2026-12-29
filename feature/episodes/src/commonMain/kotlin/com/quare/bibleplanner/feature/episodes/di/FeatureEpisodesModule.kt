@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeRefere
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
@@ -72,6 +73,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeListOptions)
     factoryOf(::EpisodeBookUiMapper)
     factoryOf(::EpisodesContinueMapper)
+    factoryOf(::EpisodeSuggestionObserver)
     factoryOf(::EpisodesVoiceSearch)
     factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)

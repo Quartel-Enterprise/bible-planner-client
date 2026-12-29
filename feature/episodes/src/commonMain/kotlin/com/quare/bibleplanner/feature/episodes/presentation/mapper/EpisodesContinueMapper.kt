@@ -9,11 +9,11 @@ import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
-import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesProContinuationUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 
 // Why: the first card of the Episodes tab, from what the selector picked among every series.
 internal class EpisodesContinueMapper(
@@ -74,6 +74,4 @@ internal class EpisodesContinueMapper(
             preferredLanguage = language,
             appLanguage = locale.language,
         )
-
-    private fun EpisodeLocaleModel.getBookName(bookId: BookId): String = bookNames[bookId] ?: bookId.name
 }

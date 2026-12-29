@@ -12,8 +12,8 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
-import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSelector
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.model.Navigator
@@ -22,11 +22,9 @@ import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
-import com.quare.bibleplanner.core.plan.domain.usecase.ObserveUnreadPlanBooks
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
-import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -38,6 +36,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
@@ -81,13 +80,11 @@ class EpisodesViewModel internal constructor(
     private val navigator: Navigator,
     private val listOptions: EpisodeListOptions,
     private val catalogFilter: EpisodeCatalogFilter,
-    suggestionSelector: EpisodeSuggestionSelector,
+    suggestionObserver: EpisodeSuggestionObserver,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
     observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
     localeObserver: EpisodeLocaleObserver,
-    observeIsProUser: ObserveIsProUser,
-    observeUnreadPlanBooks: ObserveUnreadPlanBooks,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodesUiState>
         field = MutableStateFlow<EpisodesUiState>(EpisodesUiState.Loading)
@@ -120,7 +117,7 @@ class EpisodesViewModel internal constructor(
     init {
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
         val catalogState = combine(
-            catalog,
+            suggestionObserver.observe(catalog),
             localeObserver.observeLocale(),
             combine(
                 searchQuery,
@@ -128,25 +125,14 @@ class EpisodesViewModel internal constructor(
                 observeDownloadedBooks(observeEpisodeDownloadedBooks),
                 ::Triple,
             ),
-            combine(
-                observeIsProUser(),
-                observeSessionWithoutPosition(),
-                observePlanBooks(observeUnreadPlanBooks),
-                ::Triple,
-            ),
+            observeSessionWithoutPosition(),
             observeReferenceBooks(),
-        ) { catalogModel, localeModel, (query, options, downloaded), (isProUser, session, planBookIds), bibleBooks ->
+        ) { catalogInput, localeModel, (query, options, downloaded), session, bibleBooks ->
             locale = localeModel
-            isPro = isProUser
-            suggestion = (catalogModel as? EpisodeCatalogModel.Loaded)?.let { loaded ->
-                suggestionSelector.findSuggestionOrNull(
-                    seriesProgress = loaded.series,
-                    isPro = isProUser,
-                    planBookIds = planBookIds,
-                )
-            }
+            isPro = catalogInput.isPro
+            suggestion = catalogInput.suggestion
             toUiState(
-                catalog = catalogModel,
+                catalog = catalogInput.catalog,
                 locale = localeModel,
                 list = EpisodeListInputModel(
                     query = query,
@@ -376,7 +362,7 @@ class EpisodesViewModel internal constructor(
     private fun playProContinuation() {
         playSuggestedEpisode(
             continueEpisode = suggestion?.proContinuation ?: return,
-            reason = EpisodeAnalyticsSources.PRO_CONTINUATION_REASON,
+            reason = EpisodeSuggestionReason.PRO_CONTINUATION_ANALYTICS_VALUE,
         )
     }
 
@@ -539,13 +525,6 @@ class EpisodesViewModel internal constructor(
     ): Flow<EpisodeDownloadedBooksModel> = observeEpisodeDownloadedBooks()
         .onStart { emit(noDownloadedBooks) }
         .catch { emit(noDownloadedBooks) }
-
-    // Why: the tab shows before the plan loads, and a plan that fails to load only leaves its book unsuggested.
-    private fun observePlanBooks(observeUnreadPlanBooks: ObserveUnreadPlanBooks): Flow<List<BookId>> =
-        observeUnreadPlanBooks()
-            .onStart { emit(emptyList()) }
-            .catch { emit(emptyList()) }
-            .distinctUntilChanged()
 
     private fun observeListOptionsWithoutMenus(): Flow<EpisodeListOptionsModel> = listOptions.state
         .map { options ->

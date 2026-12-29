@@ -26,6 +26,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkInp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -142,7 +143,7 @@ class EpisodeLinkViewModel internal constructor(
             ?: episode.languages[latestInput.locale.language]
             ?: episode.languages.values.firstOrNull()
         return EpisodeLinkUiState.Locked(
-            bookName = latestInput.locale.bookNames[bookId] ?: bookId.name,
+            bookName = latestInput.locale.getBookName(bookId),
             episodeNumber = episode.number,
             title = details?.title.orEmpty(),
             introEpisodeNumber = findIntroOrNull(latestInput)?.number,
@@ -201,7 +202,7 @@ class EpisodeLinkViewModel internal constructor(
     ) {
         playbackStarter.startFromLink(
             bookId = bookId,
-            seriesTitle = latestInput.locale.bookNames[bookId] ?: bookId.name,
+            seriesTitle = latestInput.locale.getBookName(bookId),
             episode = episode,
             appLanguage = latestInput.locale.language,
             preferredLanguage = link.language,

@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 
 // Why: every screen that plays an episode checks its lock first, so a Pro episode opens the paywall, not the player.
 internal class EpisodePlaybackRequester(
@@ -40,7 +41,7 @@ internal class EpisodePlaybackRequester(
         )
         val isInPlayer = isAllowed && playbackStarter.start(
             bookId = bookId,
-            seriesTitle = locale.bookNames[bookId] ?: bookId.name,
+            seriesTitle = locale.getBookName(bookId),
             episode = episode,
             appLanguage = locale.language,
             preferredLanguage = preferredLanguage,

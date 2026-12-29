@@ -3,6 +3,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
@@ -98,7 +99,7 @@ private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesConti
     progressPercent = progressPercent,
     durationMinutes = durationMinutes,
     kind = kind.toJsKey(),
-    reason = reason.analyticsValue,
+    reason = reason.toJsKey(),
     isTabIntroduced = isTabIntroduced,
     isFree = isFree,
     isLocked = isLocked,
@@ -111,6 +112,14 @@ private fun EpisodesProContinuationUiModel.toJs(): JsEpisodesProContinuation = J
     episodeNumber = episodeNumber,
     title = title,
 )
+
+private fun EpisodeSuggestionReason.toJsKey(): String = when (this) {
+    EpisodeSuggestionReason.CONTINUE -> "continue"
+    EpisodeSuggestionReason.START -> "start"
+    EpisodeSuggestionReason.READING_PLAN -> "reading_plan"
+    EpisodeSuggestionReason.UP_NEXT -> "up_next"
+    EpisodeSuggestionReason.LISTEN_AGAIN -> "listen_again"
+}
 
 private fun EpisodeBookAccess.toJsKey(): String = when (this) {
     EpisodeBookAccess.FREE_INTRODUCTION -> "free_introduction"

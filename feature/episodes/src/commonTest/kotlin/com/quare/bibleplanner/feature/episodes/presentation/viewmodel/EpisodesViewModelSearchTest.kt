@@ -43,6 +43,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
@@ -1006,7 +1007,11 @@ internal class EpisodesViewModelSearchTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     languagePicker = languagePicker,
                 ),
-                suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                suggestionObserver = EpisodeSuggestionObserver(
+                    suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                    observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
+                    observeUnreadPlanBooks = { MutableStateFlow(emptyList()) },
+                ),
                 continueMapper = EpisodesContinueMapper(
                     languagePicker = languagePicker,
                     rowMapper = EpisodeRowMapper(languagePicker),
@@ -1045,8 +1050,6 @@ internal class EpisodesViewModelSearchTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
                 ),
-                observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
-                observeUnreadPlanBooks = { MutableStateFlow(emptyList()) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

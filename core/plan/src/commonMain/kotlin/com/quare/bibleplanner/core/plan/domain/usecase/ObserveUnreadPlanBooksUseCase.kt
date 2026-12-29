@@ -17,6 +17,7 @@ internal class ObserveUnreadPlanBooksUseCase(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<List<BookId>> = planRepository
         .getSelectedReadingPlanFlow()
+        .distinctUntilChanged()
         .flatMapLatest { readingPlanType -> getPlansByWeek(readingPlanType) }
         .map { weeks ->
             val status = resolvePlanStatus(weeks)

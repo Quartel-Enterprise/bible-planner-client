@@ -36,6 +36,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
@@ -55,7 +56,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -63,6 +66,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodesViewModelSuggestionTest {
@@ -172,17 +176,37 @@ internal class EpisodesViewModelSuggestionTest {
         }
 
     @Test
-    fun `GIVEN a plan not loaded yet WHEN opening the tab THEN shows it with the first introduction`() =
+    fun `GIVEN a plan not loaded yet WHEN a second passes THEN shows the tab with the first introduction`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(planBooks = MutableSharedFlow())
 
             // When
+            advanceTimeBy(1.seconds)
+            runCurrent()
             val state = getLoadedState()
 
             // Then
             assertEquals(3, state.groups.sumOf { group -> group.books.size })
             assertEquals(BookId.GEN, state.continueListening?.bookId)
+        }
+
+    @Test
+    fun `GIVEN a plan slower than the catalog WHEN it loads THEN the first card shown already has the book of the plan`() =
+        viewModelStore.runTest {
+            // Given
+            val planBooks = MutableSharedFlow<List<BookId>>()
+            prepareScenario(planBooks = planBooks)
+            val stateBeforePlan = viewModel.uiState.value
+
+            // When
+            planBooks.emit(listOf(BookId.JHN))
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(EpisodesUiState.Loading, stateBeforePlan)
+            assertEquals(BookId.JHN, getLoadedState().continueListening?.bookId)
         }
 
     @Test
@@ -462,7 +486,11 @@ internal class EpisodesViewModelSuggestionTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     languagePicker = languagePicker,
                 ),
-                suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                suggestionObserver = EpisodeSuggestionObserver(
+                    suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                    observeIsProUser = { isPro },
+                    observeUnreadPlanBooks = { planBooks },
+                ),
                 continueMapper = EpisodesContinueMapper(
                     languagePicker = languagePicker,
                     rowMapper = EpisodeRowMapper(languagePicker),
@@ -501,8 +529,6 @@ internal class EpisodesViewModelSuggestionTest {
                     getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
                     loadEpisodeBookNames = { bookNames },
                 ),
-                observeIsProUser = { isPro },
-                observeUnreadPlanBooks = { planBooks },
             )
         }
     }

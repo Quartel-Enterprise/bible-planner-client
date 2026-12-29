@@ -12,6 +12,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAcc
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 
 // Why: the Episodes tab's rows: every published series with its progress, then the books still coming.
 internal class EpisodeBookUiMapper(
@@ -45,7 +46,7 @@ internal class EpisodeBookUiMapper(
         val summary = progressSummarizer.calculateSummary(seriesProgress)
         return EpisodeBookUiModel(
             bookId = bookId,
-            name = locale.bookNames[bookId] ?: bookId.name,
+            name = locale.getBookName(bookId),
             coverUrl = languagePicker.findCoverUrlOrNull(
                 series = seriesProgress.series,
                 appLanguage = locale.language,
@@ -76,7 +77,7 @@ internal class EpisodeBookUiMapper(
         bookNames: Map<BookId, String>,
     ): EpisodeBookUiModel = EpisodeBookUiModel(
         bookId = bookId,
-        name = bookNames[bookId] ?: bookId.name,
+        name = bookNames.getBookName(bookId),
         coverUrl = null,
         listenedCount = 0,
         episodeCount = 0,

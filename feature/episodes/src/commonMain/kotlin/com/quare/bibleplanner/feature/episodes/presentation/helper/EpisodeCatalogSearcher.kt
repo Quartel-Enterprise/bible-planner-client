@@ -18,6 +18,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchEpisodeUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 
 /*
  * Why: the Episodes tab searches as the Books tab does: a reference ("gn 3", "genesis 3:16") points at the episodes
@@ -150,7 +151,7 @@ internal class EpisodeCatalogSearcher(
             .map { episode ->
                 EpisodeSearchEpisodeUiModel(
                     bookId = bookId,
-                    bookName = locale.bookNames[bookId] ?: bookId.name,
+                    bookName = locale.getBookName(bookId),
                     row = rowMapper.toRow(
                         episode = episode,
                         context = context,

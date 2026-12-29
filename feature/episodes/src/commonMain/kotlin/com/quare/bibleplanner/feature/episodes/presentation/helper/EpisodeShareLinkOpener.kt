@@ -26,6 +26,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkOutcome
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkParseResult
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -121,7 +122,7 @@ class EpisodeShareLinkOpener internal constructor(
         val locale = localeObserver.observeLocale().first()
         val isStarted = playbackStarter.startFromLink(
             bookId = link.bookId,
-            seriesTitle = locale.bookNames[link.bookId] ?: link.bookId.name,
+            seriesTitle = locale.getBookName(link.bookId),
             episode = episode,
             appLanguage = locale.language,
             preferredLanguage = link.language,

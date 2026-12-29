@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
+import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.model.book.BookId
 
@@ -23,7 +24,7 @@ class EpisodeSuggestionSelector(
         isPro: Boolean,
         planBookIds: List<BookId>,
     ): EpisodeSuggestionModel? {
-        val playableSeries = seriesProgress.map { bookSeries -> bookSeries.filterPlayable(isPro) }
+        val playableSeries = if (isPro) seriesProgress else seriesProgress.map { bookSeries -> bookSeries.filterFree() }
         val hasHeardAnything = seriesProgress.any { bookSeries -> bookSeries.isHeard() }
         val continuation = findContinuationOrNull(seriesProgress)
         val (episode, reason) = findPlayableOrNull(
@@ -80,13 +81,19 @@ class EpisodeSuggestionSelector(
         ContinueEpisodeKind.LISTEN_AGAIN -> EpisodeSuggestionReason.LISTEN_AGAIN
     }
 
-    // Why: where the series heard last goes on: the episode it stopped partway, or the next one after the last finished.
+    /*
+     * Why: where the series heard last goes on: the episode it stopped partway, the next one after the last finished, or
+     * the first one skipped when that was the series' last.
+     */
     private fun findContinuationOrNull(seriesProgress: List<EpisodeSeriesProgressModel>): ContinueEpisodeModel? {
         val bookSeries = seriesProgress
-            .filter { bookSeries -> bookSeries.isHeard() }
-            .maxByOrNull { bookSeries ->
-                bookSeries.getHeardProgress().maxOf(EpisodeProgressModel::updatedAtEpochMillis)
-            }
+            .mapNotNull { bookSeries ->
+                bookSeries
+                    .getHeardProgress()
+                    .maxOfOrNull(EpisodeProgressModel::updatedAtEpochMillis)
+                    ?.let { heardAtEpochMillis -> bookSeries to heardAtEpochMillis }
+            }.maxByOrNull { (_, heardAtEpochMillis) -> heardAtEpochMillis }
+            ?.first
             ?: return null
         val started = continueSelector
             .findContinueEpisodeOrNull(listOf(bookSeries))
@@ -101,17 +108,19 @@ class EpisodeSuggestionSelector(
             .maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
             ?: return null
         val finishedNumbers = bookSeries.progress.getFinishedNumbers()
-        return bookSeries.series.episodes
-            .filter { episode -> episode.number > lastFinished.episode && episode.number !in finishedNumbers }
-            .minByOrNull(EpisodeModel::number)
-            ?.let { episode ->
-                ContinueEpisodeModel(
-                    bookId = bookSeries.series.bookId,
-                    episode = episode,
-                    kind = ContinueEpisodeKind.START,
-                    language = null,
-                )
-            }
+        val unfinished = bookSeries.series.episodes
+            .filter { episode -> episode.number !in finishedNumbers }
+            .sortedBy(EpisodeModel::number)
+        val next = unfinished.firstOrNull { episode -> episode.number > lastFinished.episode }
+            ?: unfinished.firstOrNull()
+        return next?.let { episode ->
+            ContinueEpisodeModel(
+                bookId = bookSeries.series.bookId,
+                episode = episode,
+                kind = ContinueEpisodeKind.START,
+                language = null,
+            )
+        }
     }
 
     private fun findPlanEpisodeOrNull(
@@ -124,7 +133,7 @@ class EpisodeSuggestionSelector(
             ?.takeIf { episode -> episode.kind == ContinueEpisodeKind.START }
     }
 
-    private fun EpisodeSeriesProgressModel.filterPlayable(isPro: Boolean): EpisodeSeriesProgressModel = copy(
-        series = series.copy(episodes = series.episodes.filterNot { episode -> episode.isLocked(isPro) }),
+    private fun EpisodeSeriesProgressModel.filterFree(): EpisodeSeriesProgressModel = copy(
+        series = series.copy(episodes = series.episodes.filter { episode -> episode.isFree }),
     )
 }
