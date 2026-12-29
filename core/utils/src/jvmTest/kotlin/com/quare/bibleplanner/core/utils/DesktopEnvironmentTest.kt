@@ -216,31 +216,51 @@ internal class DesktopEnvironmentTest {
     }
 
     @Test
-    fun `GIVEN no variable or a blank one WHEN resolving the directories THEN uses the default ones of the home`() {
+    fun `GIVEN Windows and no usable variable WHEN resolving the app data directory THEN uses the one of the home`() {
         // Given
-        val blankEnvironment = mapOf(
-            "APPDATA" to " ",
-            "LOCALAPPDATA" to " ",
-            "XDG_DATA_HOME" to " ",
-            "XDG_CACHE_HOME" to " ",
-        )
+        System.setProperty("os.name", "Windows 11")
 
         // When
-        val directories = listOf(environment, blankEnvironment).flatMap { variables ->
-            listOf("Windows 11", "Linux").flatMap { osName ->
-                System.setProperty("os.name", osName)
-                listOf(resolveAppDataDirectory(variables::get), resolveAppCacheDirectory(variables::get))
-            }
-        }
+        val directories = resolveWithoutUsableVariable(::resolveAppDataDirectory)
 
         // Then
-        val expected = listOf(
-            File(home, "AppData/Roaming/com.quare.bibleplanner"),
-            File(home, "AppData/Local/com.quare.bibleplanner/Cache"),
-            File(home, ".local/share/com.quare.bibleplanner"),
-            File(home, ".cache/com.quare.bibleplanner"),
-        )
-        assertEquals(expected + expected, directories)
+        assertEquals(setOf(File(home, "AppData/Roaming/com.quare.bibleplanner")), directories)
+    }
+
+    @Test
+    fun `GIVEN Windows and no usable variable WHEN resolving the app cache directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Windows 11")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppCacheDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, "AppData/Local/com.quare.bibleplanner/Cache")), directories)
+    }
+
+    @Test
+    fun `GIVEN Linux and no usable variable WHEN resolving the app data directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppDataDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, ".local/share/com.quare.bibleplanner")), directories)
+    }
+
+    @Test
+    fun `GIVEN Linux and no usable variable WHEN resolving the app cache directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppCacheDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, ".cache/com.quare.bibleplanner")), directories)
     }
 
     @Test
@@ -291,4 +311,9 @@ internal class DesktopEnvironmentTest {
         // Then
         assertFalse(target.exists())
     }
+
+    private fun resolveWithoutUsableVariable(resolve: ((String) -> String?) -> File): Set<File> = setOf(
+        resolve { null },
+        resolve { " " },
+    )
 }
