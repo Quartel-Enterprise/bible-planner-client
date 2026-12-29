@@ -19,6 +19,14 @@ if (-not $signtool) { throw "No signtool.exe in $packages" }
 & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $package[0].FullName
 if ($LASTEXITCODE -ne 0) { throw 'The package was not signed' }
 
+# Once the app's folders exist outside the package, the installed app writes in them instead of its own ones, and this
+# would look for its files in the wrong place. A test that uses the real folders leaves them there.
+foreach ($folder in "$env:LOCALAPPDATA\com.quare.bibleplanner", "$env:APPDATA\com.quare.bibleplanner") {
+    if (Test-Path $folder) {
+        Get-ChildItem $folder -Recurse -ErrorAction SilentlyContinue | Format-Table CreationTime, FullName -Wrap | Out-Host
+        throw "$folder was there before the app was installed: find what made it"
+    }
+}
 Add-AppxPackage -Path $package[0].FullName
 $installed = Get-AppxPackage -Name $manifest.Package.Identity.Name
 $logs = "$env:LOCALAPPDATA\Packages\$($installed.PackageFamilyName)\LocalCache\Local\com.quare.bibleplanner\Logs"
