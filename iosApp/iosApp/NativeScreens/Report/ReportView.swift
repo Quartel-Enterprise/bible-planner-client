@@ -10,6 +10,7 @@ final class ReportScreenModel {
     var comment = ""
     /// The support address, offered to copy when no email app opened.
     var unopenedAddress: String? = nil
+    let copiedNotice = CopiedNoticeModel()
 
     @ObservationIgnored private let connection: ViewModelConnection<ReportAiContentViewModel>
 
@@ -48,6 +49,7 @@ final class ReportScreenModel {
     }
 
     func clear() {
+        copiedNotice.clear()
         connection.clear()
     }
 
@@ -69,6 +71,7 @@ final class ReportScreenModel {
             PlatformActions.open(url) { [weak self] in self?.unopenedAddress = email.address }
         } else if let copy = action as? ReportAiContentUiActionCopyAddress {
             PlatformActions.copy(copy.address)
+            copiedNotice.show(ReportText(localization: .current()).text("address_copied"))
         }
     }
 }
@@ -88,6 +91,7 @@ struct ReportView: View {
         ) {
             if let state = model.state {
                 ReportForm(model: model, state: state, strings: strings)
+                    .copiedNotice(model.copiedNotice, text: strings.text("address_copied"))
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

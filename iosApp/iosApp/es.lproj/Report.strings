@@ -27,3 +27,4 @@
 "no_email_app_title" = "No se abrió ninguna app de correo";
 "no_email_app" = "Escríbenos a %@.";
 "copy" = "Copiar dirección";
+"address_copied" = "Dirección de correo copiada";

@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 
 /*
  * Kotlin enums and sealed types reach Swift as classes, so these Swift enums mirror them to get exhaustive switches.
@@ -88,7 +89,7 @@ struct ReportText: Equatable, LocalizedStringTable {
     private func limit(_ dailyLimit: Int) -> AttributedString {
         var link = AttributedString(text("limit_support_link"))
         link.link = Self.supportLink
-        link.underlineStyle = .single
+        link.underlineStyle = Text.LineStyle.single
         return AttributedString(format("limit", dailyLimit) + " ") + link + AttributedString(".")
     }
 }

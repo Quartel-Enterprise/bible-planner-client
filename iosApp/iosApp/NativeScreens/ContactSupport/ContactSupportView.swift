@@ -6,12 +6,8 @@ import SwiftUI
 @Observable
 final class ContactSupportScreenModel {
     private(set) var state: ContactSupportUiState? = nil
-    /// Shown for a moment after each copy. Here and not in the view: the page and the dialog are two views over this
-    /// model, and one that a resize brings back must not tell an older copy again.
-    private(set) var isCopiedNoticeShown = false
+    let copiedNotice = CopiedNoticeModel()
 
-    @ObservationIgnored private let copiedNoticeDuration: Duration = .seconds(2)
-    @ObservationIgnored private var copiedNotice: Task<Void, Never>?
     @ObservationIgnored private let connection = ViewModelConnection<ContactSupportViewModel> {
         try NativeViewModels.shared.createContactSupport()
     }
@@ -41,7 +37,7 @@ final class ContactSupportScreenModel {
     }
 
     func clear() {
-        copiedNotice?.cancel()
+        copiedNotice.clear()
         connection.clear()
     }
 
@@ -52,20 +48,7 @@ final class ContactSupportScreenModel {
         } else if let copy = action as? ContactSupportUiActionCopy {
             PlatformActions.copy(copy.text)
         } else if action is ContactSupportUiActionNotifyEmailCopied {
-            showCopiedNotice()
-        }
-    }
-
-    private func showCopiedNotice() {
-        let strings = ContactSupportText(localization: NativeLocalization.current())
-        AccessibilityNotification.Announcement(strings.text("email_copied")).post()
-        withAnimation { isCopiedNoticeShown = true }
-        // A new copy shows the notice for its own full duration.
-        copiedNotice?.cancel()
-        copiedNotice = Task { @MainActor [weak self, copiedNoticeDuration] in
-            try? await Task.sleep(for: copiedNoticeDuration)
-            guard !Task.isCancelled else { return }
-            withAnimation { self?.isCopiedNoticeShown = false }
+            copiedNotice.show(ContactSupportText(localization: .current()).text("email_copied"))
         }
     }
 }
@@ -115,12 +98,7 @@ struct ContactSupportView: View {
 
     private func content(strings: ContactSupportText) -> some View {
         ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
-            .overlay(alignment: .bottom) {
-                if model.isCopiedNoticeShown {
-                    CopiedNotice(text: strings.text("email_copied"))
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
+            .copiedNotice(model.copiedNotice, text: strings.text("email_copied"))
     }
 }
 
@@ -176,19 +154,5 @@ private struct ContactSupportList: View {
                 }
             }
         }
-    }
-}
-
-private struct CopiedNotice: View {
-    let text: String
-
-    var body: some View {
-        Label(text, systemImage: "checkmark.circle.fill")
-            .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.regularMaterial, in: Capsule())
-            .padding(.bottom, 16)
-            .accessibilityHidden(true)
     }
 }

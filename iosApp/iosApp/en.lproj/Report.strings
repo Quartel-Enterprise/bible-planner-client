@@ -27,3 +27,4 @@
 "no_email_app_title" = "No email app opened";
 "no_email_app" = "Write to us at %@.";
 "copy" = "Copy address";
+"address_copied" = "Email address copied";
