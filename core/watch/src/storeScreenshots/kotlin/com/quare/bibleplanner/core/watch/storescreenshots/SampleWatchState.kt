@@ -181,45 +181,43 @@ internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = createSta
 internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = createStartingEpisode(
     bookId = BookId.GEN,
     episodeNumber = 0,
-    title = sampleGenesisEpisodeTitles.getValue(tag).first(),
+    title = sampleGenesisEpisodes.first().getTitle(tag),
     minutes = 4,
 )
 
 // Why: every episode of Genesis listened to, since the home's next one is Exodus' ninth.
-internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState {
-    val titles = sampleGenesisEpisodeTitles.getValue(tag)
-    return WatchEpisodeListUiState.Loaded(
-        series = listOf(
-            WatchEpisodeSeriesModel(
-                bookId = BookId.GEN,
-                completedCount = titles.size,
-                episodeCount = titles.size,
-                rows = titles.mapIndexed { number, title ->
-                    WatchEpisodeRowModel(
-                        number = number,
+internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState = WatchEpisodeListUiState.Loaded(
+    series = listOf(
+        WatchEpisodeSeriesModel(
+            bookId = BookId.GEN,
+            completedCount = sampleGenesisEpisodes.size,
+            episodeCount = sampleGenesisEpisodes.size,
+            rows = sampleGenesisEpisodes.mapIndexed { number, episode ->
+                val title = episode.getTitle(tag)
+                WatchEpisodeRowModel(
+                    number = number,
+                    title = title,
+                    minutes = EpisodeLanguageDetailsModel(
                         title = title,
-                        minutes = EpisodeLanguageDetailsModel(
-                            title = title,
-                            durationSeconds = sampleGenesisEpisodeSeconds[number],
-                            thumbnailUrl = null,
-                        ).calculateMinutes(),
-                        status = WatchEpisodeRowStatus.COMPLETED,
-                    )
-                },
-            ),
+                        durationSeconds = episode.seconds,
+                        thumbnailUrl = null,
+                    ).calculateMinutes(),
+                    status = WatchEpisodeRowStatus.COMPLETED,
+                )
+            },
         ),
-    )
-}
+    ),
+)
 
 internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState = WatchEpisodePlayerUiState.Player(
     bookId = BookId.GEN,
     episodeNumber = 0,
-    episodeCount = sampleGenesisEpisodeSeconds.size,
-    title = sampleGenesisEpisodeTitles.getValue(tag).first(),
+    episodeCount = sampleGenesisEpisodes.size,
+    title = sampleGenesisEpisodes.first().getTitle(tag),
     caption = texts.getValue(tag).introductionCaption,
     isPlaying = true,
     positionSeconds = 96,
-    durationSeconds = sampleGenesisEpisodeSeconds.first(),
+    durationSeconds = sampleGenesisEpisodes.first().seconds.toLong(),
     speed = 1f,
     sleepTimer = ListeningSleepTimerOption.OFF,
     isCaptionShown = true,
