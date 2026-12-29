@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
@@ -10,14 +11,17 @@ import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
 import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.series
+import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class EpisodeBookUiMapperTest {
     private val mapper = EpisodeBookUiMapper(
@@ -60,6 +64,7 @@ internal class EpisodeBookUiMapperTest {
         val books = mapper.toBooks(
             catalog = catalog,
             locale = portugueseLocale,
+            isPro = false,
         )
 
         // Then
@@ -74,6 +79,7 @@ internal class EpisodeBookUiMapperTest {
                     percent = 25,
                     isCompleted = false,
                     isComingSoon = false,
+                    unstartedAccess = null,
                 ),
             ),
             books,
@@ -106,6 +112,7 @@ internal class EpisodeBookUiMapperTest {
             .toBooks(
                 catalog = catalog,
                 locale = portugueseLocale,
+                isPro = false,
             ).single()
 
         // Then
@@ -119,6 +126,7 @@ internal class EpisodeBookUiMapperTest {
                 percent = 100,
                 isCompleted = true,
                 isComingSoon = false,
+                unstartedAccess = null,
             ),
             book,
         )
@@ -145,6 +153,7 @@ internal class EpisodeBookUiMapperTest {
             .toBooks(
                 catalog = catalog,
                 locale = portugueseLocale,
+                isPro = false,
             ).single()
 
         // Then
@@ -178,6 +187,7 @@ internal class EpisodeBookUiMapperTest {
             .toBooks(
                 catalog = catalog,
                 locale = portugueseLocale,
+                isPro = false,
             ).map { book -> book.name }
 
         // Then
@@ -204,6 +214,7 @@ internal class EpisodeBookUiMapperTest {
         val books = mapper.toBooks(
             catalog = catalog,
             locale = portugueseLocale,
+            isPro = false,
         )
 
         // Then
@@ -218,6 +229,7 @@ internal class EpisodeBookUiMapperTest {
                     percent = 0,
                     isCompleted = false,
                     isComingSoon = false,
+                    unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                 ),
                 EpisodeBookUiModel(
                     bookId = BookId.GEN,
@@ -228,10 +240,146 @@ internal class EpisodeBookUiMapperTest {
                     percent = 0,
                     isCompleted = false,
                     isComingSoon = true,
+                    unstartedAccess = null,
                 ),
             ),
             books,
         )
+    }
+
+    @Test
+    fun `GIVEN a series without an introduction WHEN mapping the books without Pro THEN marks it as Pro`() {
+        // Given
+        val catalog = createGenesisCatalog(
+            episodeNumber = 1,
+            progress = emptyList(),
+        )
+
+        // When
+        val access = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = false,
+            ).single()
+            .unstartedAccess
+
+        // Then
+        assertEquals(EpisodeBookAccess.PRO, access)
+    }
+
+    @Test
+    fun `GIVEN a series with an introduction WHEN mapping the books for a Pro person THEN marks it as included`() {
+        // Given
+        val catalog = createGenesisCatalog(
+            episodeNumber = 0,
+            progress = emptyList(),
+        )
+
+        // When
+        val access = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = true,
+            ).single()
+            .unstartedAccess
+
+        // Then
+        assertEquals(EpisodeBookAccess.INCLUDED, access)
+    }
+
+    @Test
+    fun `GIVEN a series without an introduction WHEN mapping the books for a Pro person THEN marks it as included`() {
+        // Given
+        val catalog = createGenesisCatalog(
+            episodeNumber = 1,
+            progress = emptyList(),
+        )
+
+        // When
+        val access = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = true,
+            ).single()
+            .unstartedAccess
+
+        // Then
+        assertEquals(EpisodeBookAccess.INCLUDED, access)
+    }
+
+    @Test
+    fun `GIVEN a series heard partway WHEN mapping the books without Pro THEN shows no access`() {
+        // Given
+        val catalog = createGenesisCatalog(
+            episodeNumber = 0,
+            progress = listOf(
+                progress(
+                    episode = 0,
+                    positionSeconds = 100.0,
+                ),
+            ),
+        )
+
+        // When
+        val access = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = false,
+            ).single()
+            .unstartedAccess
+
+        // Then
+        assertNull(access)
+    }
+
+    @Test
+    fun `GIVEN a series with a finished episode WHEN mapping the books for a Pro person THEN shows no access`() {
+        // Given
+        val catalog = createGenesisCatalog(
+            episodeNumber = 1,
+            progress = listOf(
+                progress(
+                    episode = 1,
+                    isFinished = true,
+                ),
+            ),
+        )
+
+        // When
+        val access = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = true,
+            ).single()
+            .unstartedAccess
+
+        // Then
+        assertNull(access)
+    }
+
+    @Test
+    fun `GIVEN a coming soon book WHEN mapping the books for a Pro person THEN shows no access`() {
+        // Given
+        val catalog = createCatalog(
+            series = emptyList(),
+            comingSoonBookIds = listOf(BookId.GEN),
+        )
+
+        // When
+        val book = mapper
+            .toBooks(
+                catalog = catalog,
+                locale = portugueseLocale,
+                isPro = true,
+            ).single()
+
+        // Then
+        assertNull(book.unstartedAccess)
     }
 
     @Test
@@ -274,6 +422,20 @@ internal class EpisodeBookUiMapperTest {
         assertEquals(emptyList(), groups)
     }
 
+    private fun createGenesisCatalog(
+        episodeNumber: Int,
+        progress: List<EpisodeProgressModel>,
+    ): EpisodeCatalogModel.Loaded = createCatalog(
+        series = listOf(
+            seriesProgress(
+                bookId = BookId.GEN,
+                episodes = listOf(episode(episodeNumber)),
+                progress = progress,
+            ),
+        ),
+        comingSoonBookIds = emptyList(),
+    )
+
     private fun createCatalog(
         series: List<EpisodeSeriesProgressModel>,
         comingSoonBookIds: List<BookId>,
@@ -292,6 +454,7 @@ internal class EpisodeBookUiMapperTest {
         percent = 0,
         isCompleted = false,
         isComingSoon = false,
+        unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
     )
 
     private companion object {

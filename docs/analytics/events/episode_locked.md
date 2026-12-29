@@ -12,7 +12,7 @@ On the watch, the player opened on a Pro episode without Pro. It opens no paywal
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events and `EpisodePlayerUiEvent.OnNextEpisodeClick` / `OnEpisodeRowClick`, and `requestDownloadAccess`, reached from `EpisodeSeriesUiEvent.OnDownloadClick` and `EpisodePlayerUiEvent.OnDownloadClick`
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events, `EpisodesUiEvent.OnProContinuationClick` and `EpisodePlayerUiEvent.OnNextEpisodeClick` / `OnEpisodeRowClick`, and `requestDownloadAccess`, reached from `EpisodeSeriesUiEvent.OnDownloadClick` and `EpisodePlayerUiEvent.OnDownloadClick`
 
 `core/watch/.../presentation/episodeplayer/WatchEpisodePlayerPresenter.kt` — once the server says the account is not Pro (always `reason = "not_pro"`)
 

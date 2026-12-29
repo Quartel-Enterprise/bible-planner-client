@@ -705,6 +705,7 @@ internal class EpisodeCatalogSearcherTest {
         percent = 0,
         isCompleted = false,
         isComingSoon = isComingSoon,
+        unstartedAccess = null,
     )
 
     private fun search(

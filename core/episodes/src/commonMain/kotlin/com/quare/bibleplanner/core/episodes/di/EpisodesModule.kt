@@ -43,6 +43,7 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteReposit
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.domain.usecase.ApplyKeptEpisodeVote
@@ -115,6 +116,7 @@ val episodesModule = module {
     factoryOf(::EpisodeLanguagePicker)
     factoryOf(::SeriesProgressSummarizer)
     factoryOf(::ContinueEpisodeSelector)
+    factoryOf(::EpisodeSuggestionSelector)
     factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
     factory<EpisodesRemoteDataSource> {
         EpisodesRemoteDataSourceImpl(

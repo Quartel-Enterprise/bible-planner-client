@@ -62,6 +62,8 @@ internal class EpisodesMapper {
 
         EpisodesEvent.Continue -> EpisodesUiEvent.OnContinueClick
 
+        EpisodesEvent.ContinueWithPro -> EpisodesUiEvent.OnProContinuationClick
+
         EpisodesEvent.Retry -> EpisodesUiEvent.OnRetryClick
 
         EpisodesEvent.OpenFilters -> EpisodesUiEvent.OnToggleFilterMenu
@@ -231,6 +233,17 @@ internal class EpisodesMapper {
                 percent = episode.progressPercent,
                 kind = episode.kind,
                 isLocked = episode.isLocked,
+                minutes = episode.durationMinutes,
+                reason = episode.reason,
+                isTabIntroduced = episode.isTabIntroduced,
+                isFree = episode.isFree,
+                proContinuation = episode.proContinuation?.let { proContinuation ->
+                    ProContinuationState(
+                        bookName = proContinuation.bookName,
+                        episodeNumber = proContinuation.episodeNumber,
+                        title = proContinuation.title,
+                    )
+                },
             )
         },
         episodes = state.searchEpisodes.map { episode ->
@@ -261,6 +274,7 @@ internal class EpisodesMapper {
         percent = book.percent,
         isFinished = book.isCompleted,
         isComingSoon = book.isComingSoon,
+        unstartedAccess = book.unstartedAccess,
     )
 
     private fun mapContinue(action: SeriesContinueUiModel): ContinueActionState = ContinueActionState(

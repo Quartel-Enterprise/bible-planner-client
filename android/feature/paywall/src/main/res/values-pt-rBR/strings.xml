@@ -17,6 +17,8 @@
     <string name="paywall_feature_ai_chat_subtext">Pergunte o que quiser sobre a Bíblia e siga a conversa.</string>
     <string name="paywall_feature_chapter_listening">Ouvir capítulos ilimitado</string>
     <string name="paywall_feature_chapter_listening_subtext">Ouça os capítulos narrados por vozes naturais, sem limite diário.</string>
+    <string name="paywall_feature_episodes">Todos os episódios</string>
+    <string name="paywall_feature_episodes_subtext">Ouça a série completa de cada livro da Bíblia e baixe para ouvir sem internet.</string>
     <string name="paywall_feature_ad_free">Sem anúncios</string>
     <string name="paywall_feature_ad_free_subtext">Leia e estude sem interrupções.</string>
     <string name="paywall_feature_unlimited_notes">Criar Notas Ilimitadas</string>

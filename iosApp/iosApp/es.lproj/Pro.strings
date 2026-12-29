@@ -15,6 +15,8 @@
 "feature_ai_chat_subtext" = "Pregunta lo que quieras sobre la Biblia y sigue la conversación.";
 "feature_chapter_listening" = "Escucha ilimitada de capítulos";
 "feature_chapter_listening_subtext" = "Escucha los capítulos narrados con voces naturales, sin límite diario.";
+"feature_episodes" = "Todos los episodios";
+"feature_episodes_subtext" = "Escucha la serie completa de cada libro de la Biblia y descárgala para oírla sin conexión.";
 "feature_ad_free" = "Sin anuncios";
 "feature_ad_free_subtext" = "Lee y estudia sin interrupciones.";
 "feature_unlimited_notes" = "Crear Notas Ilimitadas";

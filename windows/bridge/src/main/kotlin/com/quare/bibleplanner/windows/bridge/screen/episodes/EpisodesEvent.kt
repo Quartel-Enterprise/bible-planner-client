@@ -42,6 +42,11 @@ internal sealed interface EpisodesEvent {
     @SerialName("continue")
     data object Continue : EpisodesEvent
 
+    // Why: the Pro episode under the first card, which opens the paywall.
+    @Serializable
+    @SerialName("continueWithPro")
+    data object ContinueWithPro : EpisodesEvent
+
     @Serializable
     @SerialName("retry")
     data object Retry : EpisodesEvent

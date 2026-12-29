@@ -12,6 +12,7 @@ public sealed class SeriesCardModel(string bookId) : Observable
     private string? _imageUrl;
     private double _progress;
     private bool _isComingSoon;
+    private bool _hasProgress;
 
     public string BookId { get; } = bookId;
     public string Name { get => _name; private set => Set(ref _name, value); }
@@ -24,6 +25,9 @@ public sealed class SeriesCardModel(string bookId) : Observable
     /// <summary>Nothing to open yet.</summary>
     public bool IsComingSoon { get => _isComingSoon; private set => Set(ref _isComingSoon, value); }
 
+    /// <summary>Whether something of the series was heard, so its bar says how much.</summary>
+    public bool HasProgress { get => _hasProgress; private set => Set(ref _hasProgress, value); }
+
     public string OpenName => $"{Name}, {Details}";
 
     internal void Update(SeriesCardState state, AppStrings strings)
@@ -31,10 +35,11 @@ public sealed class SeriesCardModel(string bookId) : Observable
         Name = state.Name;
         Details = state.IsComingSoon
             ? strings.Get("episode_series_coming_soon")
-            : EpisodeTexts.ProgressOf(state.FinishedCount, state.EpisodeCount, state.Percent, state.IsFinished, strings);
+            : EpisodeTexts.SeriesOf(state, strings);
         ImageUrl = state.ImageUrl;
         Progress = state.Percent;
         IsComingSoon = state.IsComingSoon;
+        HasProgress = !state.IsComingSoon && state.UnstartedAccess is null;
         Notify(nameof(OpenName));
     }
 }

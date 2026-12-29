@@ -28,6 +28,11 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     private IReadOnlyList<SearchSuggestionState> _suggestions = [];
     private bool _canContinue;
     private bool _isContinueLocked;
+    private bool _hasProContinuation;
+    private string _continueReason = "";
+    private string _about = "";
+    private string _proContinuationTitle = "";
+    private string _proContinuationEpisode = "";
     private string _continueTitle = "";
     private string _continuePlace = "";
     private string _continueText = "";
@@ -73,6 +78,16 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     public bool CanContinue { get => _canContinue; private set => Set(ref _canContinue, value); }
 
     public bool IsContinueLocked { get => _isContinueLocked; private set => Set(ref _isContinueLocked, value); }
+    /// <summary>What titles the episode, by why it is offered.</summary>
+    public string ContinueReason { get => _continueReason; private set => Set(ref _continueReason, value); }
+
+    /// <summary>What the episodes are, until something was heard; empty after that.</summary>
+    public string About { get => _about; private set => Set(ref _about, value); }
+
+    /// <summary>Whether the series heard last goes on with a Pro episode, listed under the one to play.</summary>
+    public bool HasProContinuation { get => _hasProContinuation; private set => Set(ref _hasProContinuation, value); }
+    public string ProContinuationTitle { get => _proContinuationTitle; private set => Set(ref _proContinuationTitle, value); }
+    public string ProContinuationEpisode { get => _proContinuationEpisode; private set => Set(ref _proContinuationEpisode, value); }
     public string ContinueTitle { get => _continueTitle; private set => Set(ref _continueTitle, value); }
     public string ContinuePlace { get => _continuePlace; private set => Set(ref _continuePlace, value); }
     public string ContinueText { get => _continueText; private set => Set(ref _continueText, value); }
@@ -130,6 +145,8 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
 
     public Task ContinueAsync() => send(EpisodesEvents.Continue);
 
+    public Task ContinueWithProAsync() => send(EpisodesEvents.ContinueWithPro);
+
     public Task RetryAsync() => send(EpisodesEvents.Retry);
 
     public Task OpenEpisodeAsync(EpisodeModel episode) => send(EpisodesEvents.OpenEpisode(episode.BookId, episode.Number));
@@ -179,11 +196,17 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         CanContinue = episode is not null;
         if (episode is null) return;
         ContinueTitle = episode.Title;
-        ContinuePlace = EpisodeTexts.PlaceOf(episode.BookName, episode.EpisodeNumber, texts.Strings);
-        ContinueText = EpisodeTexts.ContinueOf(episode.Kind, episode.EpisodeNumber, texts.Strings);
+        ContinuePlace = EpisodeTexts.SuggestionPlaceOf(episode, texts.Strings);
+        ContinueReason = EpisodeTexts.SuggestionOf(episode, texts.Strings);
+        About = EpisodeTexts.AboutOf(episode, texts.Strings);
+        ContinueText = EpisodeTexts.ActionOf(episode, texts.Strings);
         ContinueImageUrl = episode.ImageUrl;
         ContinueProgress = episode.Percent;
         IsContinueLocked = episode.IsLocked;
+        HasProContinuation = episode.ProContinuation is not null;
+        if (episode.ProContinuation is not { } next) return;
+        ProContinuationTitle = texts.Strings.Get("episodes_continue_book", next.BookName);
+        ProContinuationEpisode = $"{texts.Strings.Get("episodes_continue_book_episode", next.EpisodeNumber, next.Title)} · {texts.Strings.Get("episodes_pro")}";
     }
 
     private void DrawSections(LoadedEpisodesState state, AppTexts texts)

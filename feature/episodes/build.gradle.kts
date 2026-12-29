@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.chapterListening)
             implementation(projects.core.episodes)
             implementation(projects.core.model)
+            implementation(projects.core.plan)
             api(projects.core.presentation)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.billing)

@@ -19,8 +19,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterListOff
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -124,14 +126,32 @@ private fun EpisodesList(
             state.continueListening?.let { continueListening ->
                 item(key = "continue_title") {
                     EpisodesSectionTitle(
-                        text = stringResource(R.string.episodes_continue_listening),
+                        text = suggestionTitle(
+                            reason = continueListening.reason,
+                            bookName = continueListening.bookName,
+                        ),
                         modifier = Modifier.padding(bottom = sectionTitleSpacing),
                     )
+                }
+                if (!continueListening.isTabIntroduced) {
+                    item(key = "about") {
+                        Text(
+                            text = aboutEpisodes(isIntroductionFree = continueListening.isFree),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                start = 8.dp,
+                                end = 8.dp,
+                                bottom = sectionTitleSpacing,
+                            ),
+                        )
+                    }
                 }
                 item(key = "continue_card") {
                     EpisodesContinueCard(
                         continueListening = continueListening,
                         onClick = { onEvent(EpisodesUiEvent.OnContinueClick) },
+                        onProContinuationClick = { onEvent(EpisodesUiEvent.OnProContinuationClick) },
                     )
                 }
             }

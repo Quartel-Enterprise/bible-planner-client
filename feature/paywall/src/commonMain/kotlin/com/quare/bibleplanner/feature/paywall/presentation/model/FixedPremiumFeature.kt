@@ -5,6 +5,7 @@ enum class FixedPremiumFeature : PremiumFeature {
     AI_CHAPTER_STUDY,
     AI_CHAT,
     CHAPTER_LISTENING,
+    EPISODES,
     AD_FREE,
     HIGHLIGHT_COLORS,
     SHARE_IMAGE_STYLE,

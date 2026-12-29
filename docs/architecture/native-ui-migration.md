@@ -959,8 +959,10 @@ and in the tab's place on a tablet or a phone. Picking another book beside the o
 stack holds one book, and `usePanelPlace` keeps the page's scroll position and the keyboard focus across the two
 layouts. The Episodes tab (`src/features/episodes`, over `EpisodesPresenter`) shows where `MainPresenter` lists it,
 between Books and Profile.
-It draws the series as Books draws the books: a search, the episode to continue, the books' series by group with how
-much was heard, and a row to try again the series that failed beside the others. A series (`EpisodeSeriesPresenter`)
+It draws the series as Books draws the books: a search, the episode to play first, the books' series by group with how
+much was heard, and a row to try again the series that failed beside the others. `EpisodeSuggestionSelector` picks that
+first episode among every series, never one the person can't play while there is one they can: the Pro episode the
+series heard last goes on with is listed under it instead. A series (`EpisodeSeriesPresenter`)
 is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKind`, so the main screen draws a panel
 only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
 close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card

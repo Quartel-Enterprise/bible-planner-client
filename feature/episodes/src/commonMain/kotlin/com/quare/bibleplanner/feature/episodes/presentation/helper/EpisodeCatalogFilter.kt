@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.core.episodes.domain.model.publishedEpisodeNumbers
+import com.quare.bibleplanner.core.episodes.domain.resolver.isHeard
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
@@ -30,7 +30,7 @@ internal class EpisodeCatalogFilter(
         }
         if (offeredFilters.isEmpty()) return { true }
         val startedBookIds = series
-            .filter(::isStarted)
+            .filter(EpisodeSeriesProgressModel::isHeard)
             .map { seriesProgress -> seriesProgress.series.bookId }
             .toSet()
         return { book ->
@@ -75,11 +75,4 @@ internal class EpisodeCatalogFilter(
 
     private val EpisodeBookUiModel.testament: BookTestament
         get() = bookGroupMapper.fromBookId(bookId).testament
-
-    private fun isStarted(seriesProgress: EpisodeSeriesProgressModel): Boolean {
-        val publishedNumbers = seriesProgress.publishedEpisodeNumbers
-        return seriesProgress.progress.any { progress ->
-            progress.episode in publishedNumbers && (progress.isFinished || progress.positionSeconds > 0)
-        }
-    }
 }

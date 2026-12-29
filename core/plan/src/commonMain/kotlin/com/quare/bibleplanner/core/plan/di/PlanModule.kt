@@ -35,6 +35,8 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetScheduledDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.MigratePlanPreferencesToSyncStoreUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ObserveDayCompletionCandidates
 import com.quare.bibleplanner.core.plan.domain.usecase.ObserveDayCompletionCandidatesUseCase
+import com.quare.bibleplanner.core.plan.domain.usecase.ObserveUnreadPlanBooks
+import com.quare.bibleplanner.core.plan.domain.usecase.ObserveUnreadPlanBooksUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.SetPlanStartTimeUseCase
@@ -106,6 +108,7 @@ val planModule = module {
     factoryOf(::GetReadingStreakUseCase).bind<GetReadingStreak>()
     factoryOf(::ObserveDayCompletionCandidatesUseCase).bind<ObserveDayCompletionCandidates>()
     factoryOf(::ResolvePlanStatusUseCase).bind<ResolvePlanStatus>()
+    factoryOf(::ObserveUnreadPlanBooksUseCase).bind<ObserveUnreadPlanBooks>()
     factoryOf(::ClassifyDayTimingUseCase)
     factoryOf(::UpdateDayReadStatusUseCase)
     factoryOf(::SetPlanStartTimeUseCase)

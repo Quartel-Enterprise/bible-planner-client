@@ -4,6 +4,7 @@
 {"type":"openEpisode","bookId":"GEN","episodeNumber":2}
 {"type":"openSeries","bookId":"GEN"}
 {"type":"continue"}
+{"type":"continueWithPro"}
 {"type":"retry"}
 {"type":"openFilters"}
 {"type":"dismissFilters"}

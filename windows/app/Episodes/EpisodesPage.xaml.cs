@@ -71,7 +71,6 @@ public sealed partial class EpisodesPage : UserControl
         DownloadedItem.Text = strings.Get("episodes_filter_downloaded");
         AscendingItem.Text = strings.Get("search_sort_alphabetical_ascending");
         DescendingItem.Text = strings.Get("search_sort_alphabetical_descending");
-        ContinueKicker.Text = strings.Get("episodes_continue_listening");
         Correction.Label = strings.Get("search_did_you_mean");
         EpisodesTitle.Text = strings.Get("episodes_search_episodes");
         PartialFailure.Text = strings.Get("episodes_partial_failed");
@@ -122,6 +121,8 @@ public sealed partial class EpisodesPage : UserControl
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ContinuePicture.Fit(e.NewSize.Width, widest: 192);
 
     private async void OnContinueClick(object sender, RoutedEventArgs e) => await Model.ContinueAsync();
+
+    private async void OnProContinuationClick(object sender, RoutedEventArgs e) => await Model.ContinueWithProAsync();
 
     private async void OnRetryClick(object sender, RoutedEventArgs e) => await Model.RetryAsync();
 

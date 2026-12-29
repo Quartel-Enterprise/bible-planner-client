@@ -404,6 +404,7 @@ internal class EpisodeCatalogFilterTest {
         percent = 0,
         isCompleted = isCompleted,
         isComingSoon = false,
+        unstartedAccess = null,
     )
 
     private fun comingSoonBook(bookId: BookId): EpisodeBookUiModel = EpisodeBookUiModel(
@@ -415,5 +416,6 @@ internal class EpisodeCatalogFilterTest {
         percent = 0,
         isCompleted = false,
         isComingSoon = true,
+        unstartedAccess = null,
     )
 }

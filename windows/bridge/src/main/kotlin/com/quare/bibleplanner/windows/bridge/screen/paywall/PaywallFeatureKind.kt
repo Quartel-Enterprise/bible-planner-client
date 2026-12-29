@@ -5,6 +5,7 @@ internal enum class PaywallFeatureKind {
     ChapterStudy,
     Chat,
     ChapterListening,
+    Episodes,
     AdFree,
     UnlimitedNotes,
     HighlightColors,

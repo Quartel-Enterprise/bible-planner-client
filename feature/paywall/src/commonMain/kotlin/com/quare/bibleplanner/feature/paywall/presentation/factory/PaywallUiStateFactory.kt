@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.paywall.presentation.factory
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
@@ -27,7 +28,10 @@ class PaywallUiStateFactory(
         val storePackages: List<StorePackage>,
     )
 
-    suspend fun create(storeName: String): PaywallInitializationResult {
+    suspend fun create(
+        storeName: String,
+        source: PaywallEntrySource,
+    ): PaywallInitializationResult {
         val maxFreeNotes = getMaxFreeNotesAmount()
         // Why: listening is only sold where it exists (mobile, switched on, a version with narration).
         val (offeringsResult, isChapterListeningAvailable) = coroutineScope {
@@ -72,6 +76,7 @@ class PaywallUiStateFactory(
                             premiumFeatures = buildPremiumFeatures(
                                 maxFreeNotes = maxFreeNotes,
                                 isChapterListeningAvailable = isChapterListeningAvailable,
+                                isOpenedFromEpisodes = source == PaywallEntrySource.EPISODES,
                             ),
                         ),
                         storePackages = offerings,
@@ -88,13 +93,17 @@ class PaywallUiStateFactory(
     private fun buildPremiumFeatures(
         maxFreeNotes: Int,
         isChapterListeningAvailable: Boolean,
+        isOpenedFromEpisodes: Boolean,
     ): List<PremiumFeature> = buildList {
+        // Why: who comes from a locked episode reads first what unlocks it.
+        if (isOpenedFromEpisodes) add(FixedPremiumFeature.EPISODES)
         add(FixedPremiumFeature.AI_DAY_STUDY)
         add(FixedPremiumFeature.AI_CHAPTER_STUDY)
         add(FixedPremiumFeature.AI_CHAT)
         if (isChapterListeningAvailable) {
             add(FixedPremiumFeature.CHAPTER_LISTENING)
         }
+        if (!isOpenedFromEpisodes) add(FixedPremiumFeature.EPISODES)
         add(FixedPremiumFeature.AD_FREE)
         add(UnlimitedNotesPremiumFeature(maxFreeNotes))
         add(FixedPremiumFeature.HIGHLIGHT_COLORS)

@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
@@ -44,6 +46,15 @@ internal class EpisodesStateTest {
                     percent = 40,
                     kind = ContinueEpisodeKind.CONTINUE,
                     isLocked = true,
+                    minutes = 12,
+                    reason = EpisodeSuggestionReason.CONTINUE,
+                    isTabIntroduced = true,
+                    isFree = false,
+                    proContinuation = ProContinuationState(
+                        bookName = "Exodus",
+                        episodeNumber = 1,
+                        title = "An enslaved people",
+                    ),
                 ),
                 episodes = listOf(
                     FoundEpisodeState(
@@ -78,6 +89,7 @@ internal class EpisodesStateTest {
                                 percent = 25,
                                 isFinished = false,
                                 isComingSoon = false,
+                                unstartedAccess = null,
                             ),
                         ),
                     ),
@@ -92,6 +104,7 @@ internal class EpisodesStateTest {
                         percent = 0,
                         isFinished = false,
                         isComingSoon = true,
+                        unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                     ),
                 ),
                 filters = listOf(EpisodeFilterType.OldTestament, EpisodeFilterType.Downloaded),

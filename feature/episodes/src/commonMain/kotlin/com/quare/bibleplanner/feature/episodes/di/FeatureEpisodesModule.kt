@@ -42,6 +42,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUi
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeLinkViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
@@ -70,6 +71,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeCatalogFilter)
     factoryOf(::EpisodeListOptions)
     factoryOf(::EpisodeBookUiMapper)
+    factoryOf(::EpisodesContinueMapper)
     factoryOf(::EpisodesVoiceSearch)
     factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)

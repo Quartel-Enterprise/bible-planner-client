@@ -155,13 +155,15 @@ class BookEpisodesSectionViewModel internal constructor(
         if (continueJob?.isActive == true) return
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
+        val continueEpisode = continueSelector.findContinueEpisodeOrNull(listOf(seriesProgress)) ?: return
         continueJob = viewModelScope.launch {
             playbackRequester
                 .requestContinuePlayback(
-                    seriesProgress = listOf(seriesProgress),
+                    continueEpisode = continueEpisode,
                     isPro = ::awaitIsProUser,
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.BOOK_DETAILS,
+                    reason = null,
                 )?.let { started ->
                     failureWatcher.watch(
                         bookId = started.bookId,

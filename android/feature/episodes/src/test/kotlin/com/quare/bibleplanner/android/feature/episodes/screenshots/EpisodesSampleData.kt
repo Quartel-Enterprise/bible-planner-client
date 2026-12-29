@@ -5,12 +5,14 @@ import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
@@ -36,6 +38,7 @@ private const val SECONDS_PER_MINUTE = 60
 private const val FULL_PERCENT = 100
 private const val GENESIS_EPISODES = 16
 private const val POSITION_SECONDS = 96
+private const val NEXT_EXODUS_MINUTES = 14
 private val pentateuch = listOf(
     SampleSeries(
         bookId = BookId.GEN,
@@ -234,9 +237,14 @@ private fun createContinueListening(locale: String): EpisodesContinueUiModel {
         title = nextExodusTitles.getValue(locale),
         thumbnailUrl = getPicturePath(exodus.slug),
         progressPercent = 0,
+        durationMinutes = NEXT_EXODUS_MINUTES,
         kind = ContinueEpisodeKind.START,
+        reason = EpisodeSuggestionReason.UP_NEXT,
+        isTabIntroduced = true,
+        isFree = false,
         isLocked = false,
         isFinished = false,
+        proContinuation = null,
     )
 }
 
@@ -368,6 +376,7 @@ private fun SampleSeries.toUiModel(locale: String): EpisodeBookUiModel = Episode
     percent = FULL_PERCENT * listenedCount / episodeCount,
     isCompleted = listenedCount == episodeCount,
     isComingSoon = false,
+    unstartedAccess = EpisodeBookAccess.INCLUDED.takeIf { listenedCount == 0 },
 )
 
 private fun getPicturePath(name: String): String = checkNotNull(System.getProperty(EPISODES_DIRECTORY_PROPERTY)) {

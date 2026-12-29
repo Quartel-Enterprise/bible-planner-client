@@ -6,6 +6,7 @@ import {
   CloudOff,
   Download,
   FilterX,
+  Lock,
   Play,
   ScrollText,
   SearchX,
@@ -32,7 +33,7 @@ import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { EpisodeRowItem } from './EpisodeRowItem'
 import { EpisodesFailed, EpisodesMessage, EpisodesScreenSkeleton, EpisodesSkeleton } from './EpisodesStatus'
-import { continueLabel } from './format'
+import { bookDetails, suggestionAction, suggestionBook, suggestionTitle } from './format'
 import {
   isAppCheckFailedStatus,
   isFailedStatus,
@@ -61,41 +62,68 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
   )
 }
 
-/** The episode to go on with: its tile, book, title and what the click does, with a play button's look. */
-function ContinueCard({ episode, onClick }: { episode: EpisodesContinue; onClick: () => void }) {
+interface ContinueCardProps {
+  episode: EpisodesContinue
+  onClick: () => void
+  onProContinuationClick: () => void
+}
+
+/**
+ * The episode to play first: its tile, book, title and what the click does, with a play button's look. Until something
+ * is heard it says what the episodes are, and under it goes the Pro episode the last series goes on with.
+ */
+function ContinueCard({ episode, onClick, onProContinuationClick }: ContinueCardProps) {
   const { episodes: strings } = useMessages()
   const titleId = useId()
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <SectionTitle id={titleId}>{strings.continueListening}</SectionTitle>
-      <div
-        className={cn(
-          'relative flex items-center gap-3.5 overflow-hidden rounded-2xl border bg-card p-3 text-card-foreground',
-          itemHoverTint,
-        )}
-      >
-        <EpisodeTile
-          episodeNumber={episode.episodeNumber}
-          progressPercent={episode.progressPercent}
-          isFinished={episode.isFinished}
-          isLocked={episode.isLocked}
-          imageUrl={episode.thumbnailUrl}
-          className="w-28 sm:w-32"
-        />
-        <button type="button" className={cn(stretchedButton, 'min-w-0 flex-1')} onClick={onClick}>
-          <span className="block text-sm text-muted-foreground">{episode.bookName}</span>
-          <span className="line-clamp-2 font-semibold">{episode.title}</span>
-          <span className="block text-xs font-semibold text-primary">
-            {continueLabel(episode.kind, episode.episodeNumber, strings)}
-            {episode.isLocked && <span className="sr-only">, {strings.statePro}</span>}
+      <SectionTitle id={titleId}>{suggestionTitle(episode, strings)}</SectionTitle>
+      {!episode.isTabIntroduced && (
+        <p className="text-sm text-muted-foreground">
+          {episode.isFree ? `${strings.about} ${strings.aboutFree}` : strings.about}
+        </p>
+      )}
+      <div className="flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground">
+        <div className={cn('relative flex items-center gap-3.5 p-3', itemHoverTint)}>
+          <EpisodeTile
+            episodeNumber={episode.episodeNumber}
+            progressPercent={episode.progressPercent}
+            isFinished={episode.isFinished}
+            isLocked={episode.isLocked}
+            imageUrl={episode.thumbnailUrl}
+            className="w-28 sm:w-32"
+          />
+          <button type="button" className={cn(stretchedButton, 'min-w-0 flex-1')} onClick={onClick}>
+            <span className="block text-sm text-muted-foreground">{suggestionBook(episode, strings)}</span>
+            <span className="line-clamp-2 font-semibold">{episode.title}</span>
+            <span className="block text-xs font-semibold text-primary">
+              {suggestionAction(episode, strings)}
+              {episode.isLocked && <span className="sr-only">, {strings.statePro}</span>}
+            </span>
+          </button>
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          >
+            {episode.isLocked ? <Lock className="size-5" /> : <Play className="size-5 fill-current" />}
           </span>
-        </button>
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-        >
-          <Play className="size-5 fill-current" />
-        </span>
+        </div>
+        {episode.proContinuation && (
+          <button
+            type="button"
+            className={cn('flex min-h-14 items-center gap-3.5 border-t px-4 py-2.5 text-start', itemHoverTint)}
+            onClick={onProContinuationClick}
+          >
+            <Lock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{strings.continueBook(episode.proContinuation.bookName)}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {`${strings.episodeNumber(episode.proContinuation.episodeNumber)} · ${episode.proContinuation.title}`}
+              </span>
+            </span>
+            <span className="text-sm font-medium text-primary">{strings.pro}</span>
+          </button>
+        )}
       </div>
     </section>
   )
@@ -154,10 +182,10 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
           </button>
         </p>
         <p className="text-xs text-muted-foreground tabular-nums">
-          {strings.progress(book.listenedCount, book.episodeCount, book.percent)}
+          {bookDetails(book, strings)}
         </p>
         {book.isCompleted && <EpisodeSeriesCompletedBadge />}
-        <Progress aria-hidden className="mt-0.5 h-1" value={book.percent} />
+        {book.unstartedAccess == null && <Progress aria-hidden className="mt-0.5 h-1" value={book.percent} />}
       </div>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
     </li>
@@ -263,6 +291,9 @@ function LoadedBody({
           episode={state.continueListening}
           onClick={() => {
             events.handleContinueClick()
+          }}
+          onProContinuationClick={() => {
+            events.handleProContinuationClick()
           }}
         />
       )}

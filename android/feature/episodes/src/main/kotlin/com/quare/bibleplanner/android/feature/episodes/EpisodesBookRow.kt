@@ -108,23 +108,7 @@ private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Text(
-                    text = episodeProgressLabel(
-                        listenedCount = book.listenedCount,
-                        episodeCount = book.episodeCount,
-                        percent = book.percent,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (book.isCompleted) EpisodeSeriesCompletedBadge()
-                LinearProgressIndicator(
-                    progress = { book.percent / FULL_PERCENT },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp)
-                        .clearAndSetSemantics {},
-                )
+                EpisodesBookProgressContent(book = book)
             }
         }
         if (!book.isComingSoon) {
@@ -134,5 +118,37 @@ private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+// Why: a series nobody started says what it has and what it costs, since a bar at 0% says neither.
+@Composable
+private fun EpisodesBookProgressContent(book: EpisodeBookUiModel) {
+    val access = book.unstartedAccess
+    Text(
+        text = if (access == null) {
+            episodeProgressLabel(
+                listenedCount = book.listenedCount,
+                episodeCount = book.episodeCount,
+                percent = book.percent,
+            )
+        } else {
+            unstartedSeriesLabel(
+                episodeCount = book.episodeCount,
+                access = access,
+            )
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (book.isCompleted) EpisodeSeriesCompletedBadge()
+    if (access == null) {
+        LinearProgressIndicator(
+            progress = { book.percent / FULL_PERCENT },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp)
+                .clearAndSetSemantics {},
+        )
     }
 }

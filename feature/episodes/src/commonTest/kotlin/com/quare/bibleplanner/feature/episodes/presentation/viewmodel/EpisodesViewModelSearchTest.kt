@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksM
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.testing.book
 import com.quare.bibleplanner.core.episodes.testing.episode
@@ -45,6 +46,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
@@ -983,7 +985,6 @@ internal class EpisodesViewModelSearchTest {
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
-        val continueSelector = ContinueEpisodeSelector()
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
@@ -1005,9 +1006,11 @@ internal class EpisodesViewModelSearchTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     languagePicker = languagePicker,
                 ),
-                continueSelector = continueSelector,
-                languagePicker = languagePicker,
-                rowMapper = EpisodeRowMapper(languagePicker),
+                suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                continueMapper = EpisodesContinueMapper(
+                    languagePicker = languagePicker,
+                    rowMapper = EpisodeRowMapper(languagePicker),
+                ),
                 playbackRequester = EpisodePlaybackRequester(
                     accessGate = EpisodeAccessGate(
                         getAuthenticatedUserId = { userId },
@@ -1020,7 +1023,6 @@ internal class EpisodesViewModelSearchTest {
                         isPlayerScreenAvailable = { false },
                         trackEvent = trackEvent,
                     ),
-                    continueSelector = continueSelector,
                     navigator = navigator,
                     isPlayerScreenAvailable = { false },
                     trackEvent = trackEvent,
@@ -1044,6 +1046,7 @@ internal class EpisodesViewModelSearchTest {
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
                 ),
                 observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
+                observeUnreadPlanBooks = { MutableStateFlow(emptyList()) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

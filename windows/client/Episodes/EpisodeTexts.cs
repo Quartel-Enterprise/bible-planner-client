@@ -12,6 +12,51 @@ internal static class EpisodeTexts
         _ => strings.Get("episode_listen_again"),
     };
 
+    /// <summary>What titles the episode offered first.</summary>
+    public static string SuggestionOf(ContinueEpisodeState episode, AppStrings strings) => episode.Reason switch
+    {
+        EpisodeSuggestionReason.START => strings.Get("episodes_start_here"),
+        EpisodeSuggestionReason.READING_PLAN => strings.Get("episodes_for_your_reading", episode.BookName),
+        EpisodeSuggestionReason.UP_NEXT => strings.Get("episodes_up_next"),
+        EpisodeSuggestionReason.LISTEN_AGAIN => strings.Get("episodes_listen_again_title"),
+        _ => strings.Get("episodes_continue_listening"),
+    };
+
+    /// <summary>What the episodes are, until something was heard; empty after that.</summary>
+    public static string AboutOf(ContinueEpisodeState episode, AppStrings strings)
+    {
+        if (episode.IsTabIntroduced) return "";
+        var about = strings.Get("episodes_about");
+        return episode.IsFree ? $"{about} {strings.Get("episodes_about_free")}" : about;
+    }
+
+    /// <summary>Every introduction has the same title, so the series says which one it is.</summary>
+    public static string SuggestionPlaceOf(ContinueEpisodeState episode, AppStrings strings) => episode.EpisodeNumber == 0
+        ? strings.Get("episodes_book_introduction", episode.BookName)
+        : PlaceOf(episode.BookName, episode.EpisodeNumber, strings);
+
+    /// <summary>What the button of the episode offered first does.</summary>
+    public static string ActionOf(ContinueEpisodeState episode, AppStrings strings) =>
+        episode is { IsFree: true, Kind: ContinueEpisodeKind.START }
+            ? strings.Get("episodes_start_free", episode.Minutes)
+            : ContinueOf(episode.Kind, episode.EpisodeNumber, strings);
+
+    /// <summary>What a series nobody started has and costs, or how much of a started one was heard.</summary>
+    public static string SeriesOf(SeriesCardState series, AppStrings strings)
+    {
+        if (series.UnstartedAccess is not { } access)
+        {
+            return ProgressOf(series.FinishedCount, series.EpisodeCount, series.Percent, series.IsFinished, strings);
+        }
+        var count = strings.GetPlural("episodes_count", series.EpisodeCount);
+        return access switch
+        {
+            EpisodeBookAccess.FREE_INTRODUCTION => $"{count} · {strings.Get("episodes_free_introduction")}",
+            EpisodeBookAccess.PRO => $"{count} · {strings.Get("episodes_pro")}",
+            _ => count,
+        };
+    }
+
     public static string ProgressOf(int finishedCount, int episodeCount, int percent, bool isFinished, AppStrings strings)
     {
         var progress = strings.Get("episode_progress", finishedCount, episodeCount, percent);

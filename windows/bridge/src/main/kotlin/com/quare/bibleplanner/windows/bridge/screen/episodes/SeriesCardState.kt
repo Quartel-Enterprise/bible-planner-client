@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,4 +13,5 @@ internal data class SeriesCardState(
     val percent: Int,
     val isFinished: Boolean,
     val isComingSoon: Boolean,
+    val unstartedAccess: EpisodeBookAccess?,
 )

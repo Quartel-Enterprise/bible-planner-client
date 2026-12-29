@@ -360,13 +360,15 @@ class EpisodeSeriesViewModel internal constructor(
     private fun onContinueClick() {
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
+        val continueEpisode = continueSelector.findContinueEpisodeOrNull(listOf(seriesProgress)) ?: return
         viewModelScope.launch {
             playbackRequester
                 .requestContinuePlayback(
-                    seriesProgress = listOf(seriesProgress),
+                    continueEpisode = continueEpisode,
                     isPro = { currentInput.isPro },
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.EPISODE_SERIES,
+                    reason = null,
                 )?.let { started ->
                     failureWatcher.watch(
                         bookId = started.bookId,

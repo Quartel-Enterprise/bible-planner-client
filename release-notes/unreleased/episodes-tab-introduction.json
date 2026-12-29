@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "The Episodes tab now says what the episodes are and which introductions are free, and suggests one for the book you are reading in your plan.",
+        "pt": "A aba Episódios agora explica o que são os episódios, mostra quais introduções são grátis e sugere uma do livro que você está lendo no plano.",
+        "es": "La pestaña Episodios ahora explica qué son los episodios, muestra qué introducciones son gratis y sugiere una del libro que estás leyendo en tu plan."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "After you finish an episode, the Episodes tab now offers the next one of the same book instead of going back to Genesis.",
+        "pt": "Depois de terminar um episódio, a aba Episódios agora oferece o próximo do mesmo livro, em vez de voltar para Gênesis.",
+        "es": "Al terminar un episodio, la pestaña Episodios ahora ofrece el siguiente del mismo libro en lugar de volver a Génesis."
+      }
+    }
+  ]
+}

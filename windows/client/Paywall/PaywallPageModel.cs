@@ -114,6 +114,7 @@ public sealed class PaywallPageModel(Func<object, Task> send) : Observable
             PaywallFeature.ChapterStudy => "ai_chapter_study",
             PaywallFeature.Chat => "ai_chat",
             PaywallFeature.ChapterListening => "chapter_listening",
+            PaywallFeature.Episodes => "episodes",
             PaywallFeature.AdFree => "ad_free",
             PaywallFeature.UnlimitedNotes => "unlimited_notes",
             PaywallFeature.HighlightColors => "highlight_colors",

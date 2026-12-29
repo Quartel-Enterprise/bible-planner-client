@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterGroup
@@ -17,6 +18,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlay
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesProContinuationUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 
@@ -94,10 +96,27 @@ private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesConti
     title = title,
     thumbnailUrl = thumbnailUrl,
     progressPercent = progressPercent,
+    durationMinutes = durationMinutes,
     kind = kind.toJsKey(),
+    reason = reason.analyticsValue,
+    isTabIntroduced = isTabIntroduced,
+    isFree = isFree,
     isLocked = isLocked,
     isFinished = isFinished,
+    proContinuation = proContinuation?.toJs(),
 )
+
+private fun EpisodesProContinuationUiModel.toJs(): JsEpisodesProContinuation = JsEpisodesProContinuation(
+    bookName = bookName,
+    episodeNumber = episodeNumber,
+    title = title,
+)
+
+private fun EpisodeBookAccess.toJsKey(): String = when (this) {
+    EpisodeBookAccess.FREE_INTRODUCTION -> "free_introduction"
+    EpisodeBookAccess.PRO -> "pro"
+    EpisodeBookAccess.INCLUDED -> "included"
+}
 
 private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGroup(
     key = group.key,
@@ -113,6 +132,7 @@ private fun EpisodeBookUiModel.toJs(): JsEpisodeBook = JsEpisodeBook(
     percent = percent,
     isCompleted = isCompleted,
     isComingSoon = isComingSoon,
+    unstartedAccess = unstartedAccess?.toJsKey(),
 )
 
 internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
