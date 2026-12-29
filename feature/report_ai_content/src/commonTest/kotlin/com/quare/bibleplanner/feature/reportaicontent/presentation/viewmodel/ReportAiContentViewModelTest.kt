@@ -396,24 +396,22 @@ internal class ReportAiContentViewModelTest {
     }
 
     @Test
-    fun `GIVEN a comment typed while sending WHEN it fails THEN keeps the last comment`() = viewModelStore.runTest {
-        // Given
-        prepareScenario()
-        fill()
-        send()
-        type("$COMMENT, and more")
+    fun `GIVEN a comment typed while sending WHEN it fails THEN keeps the one that was sent`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            fill()
+            send()
+            type("$COMMENT, and more")
 
-        // When
-        fail(AiContentReportFailure.Unavailable)
+            // When
+            fail(AiContentReportFailure.Unavailable)
 
-        // Then
-        assertState(
-            filledState.copy(
-                comment = "$COMMENT, and more",
-                failure = AiContentReportFailure.Unavailable,
-            ),
-        )
-    }
+            // Then
+            assertState(
+                filledState.copy(failure = AiContentReportFailure.Unavailable),
+            )
+        }
 
     @Test
     fun `GIVEN a report being sent WHEN there is no connection THEN tracks it as offline`() = viewModelStore.runTest {

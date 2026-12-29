@@ -75,6 +75,11 @@ final class ReportScreenModel {
     private func receive(_ newState: ReportAiContentUiState) {
         let oldFailure = ReportFailureKind(state?.failure)
         state = newState
+        // What was typed between the tap on Send and this state's arrival isn't in the report on its way, so the field
+        // goes back to what is.
+        if newState.isSending, comment != newState.comment {
+            comment = newState.comment
+        }
         guard let failure = ReportFailureKind(newState.failure), failure != oldFailure else { return }
         // VoiceOver stays on the button, so it reads what shows over it.
         let message = ReportText(localization: .current()).failure(failure)
