@@ -1,5 +1,5 @@
 package com.quare.bibleplanner.android.designsystem.study
-
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,18 +17,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
 
+private val plainContentPadding = PaddingValues(end = 12.dp)
+
 // Why: quiet, since it follows every text the AI writes and few of them are ever reported.
 @Composable
 fun AiReportButton(
     isReported: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOutlined: Boolean = false,
 ) {
     TextButton(
         onClick = onClick,
         modifier = modifier,
         enabled = !isReported,
-        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+        border = if (isOutlined) ButtonDefaults.outlinedButtonBorder(enabled = !isReported) else null,
+        // Why: without a border it lines up with the text it follows.
+        contentPadding = if (isOutlined) ButtonDefaults.ButtonWithIconContentPadding else plainContentPadding,
         colors = ButtonDefaults.textButtonColors(
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
