@@ -16,6 +16,10 @@ internal class DesktopEnvironmentTest {
 
     private lateinit var home: File
 
+    // Why: with the real variables these tests created the app's folder on the computer that ran them, and once it exists
+    // Windows writes the logs of an installed app there, where CI's check of the installer doesn't look.
+    private val environment = mutableMapOf<String, String>()
+
     @BeforeTest
     fun setUp() {
         home = Files.createTempDirectory("home").toFile()
@@ -55,7 +59,7 @@ internal class DesktopEnvironmentTest {
         System.setProperty("os.name", "Mac OS X")
 
         // When
-        val directory = resolveAppDataDirectory()
+        val directory = resolveAppDataDirectory(environment::get)
 
         // Then
         assertEquals(File(home, "Library/Application Support/com.quare.bibleplanner"), directory)
@@ -71,7 +75,7 @@ internal class DesktopEnvironmentTest {
         System.setProperty("user.home", home.path)
 
         // When
-        val directory = resolveAppDataDirectory()
+        val directory = resolveAppDataDirectory(environment::get)
 
         // Then
         assertTrue(directory.isAbsolute)
@@ -79,14 +83,29 @@ internal class DesktopEnvironmentTest {
     }
 
     @Test
+    fun `GIVEN a relative XDG cache home WHEN resolving the app cache directory THEN returns an absolute path`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+        home.deleteRecursively()
+        home = File("build/relative-home")
+        environment["XDG_CACHE_HOME"] = home.path
+
+        // When
+        val directory = resolveAppCacheDirectory(environment::get)
+
+        // Then
+        assertTrue(directory.isAbsolute)
+        assertEquals(File(home, "com.quare.bibleplanner").absoluteFile, directory)
+    }
+
+    @Test
     fun `GIVEN Windows WHEN resolving the app data directory THEN creates it under the roaming app data`() {
         // Given
         System.setProperty("os.name", "Windows 11")
-        val appDataRoot = System.getenv("APPDATA")?.takeIf(String::isNotBlank)?.let(::File)
-            ?: File(home, "AppData/Roaming")
+        val appDataRoot = File(home, "moved").also { root -> environment["APPDATA"] = root.path }
 
         // When
-        val directory = resolveAppDataDirectory()
+        val directory = resolveAppDataDirectory(environment::get)
 
         // Then
         assertEquals(File(appDataRoot, "com.quare.bibleplanner").absoluteFile, directory.absoluteFile)
@@ -97,11 +116,10 @@ internal class DesktopEnvironmentTest {
     fun `GIVEN Linux WHEN resolving the app data directory THEN creates it under the XDG data home`() {
         // Given
         System.setProperty("os.name", "Linux")
-        val dataRoot = System.getenv("XDG_DATA_HOME")?.takeIf(String::isNotBlank)?.let(::File)
-            ?: File(home, ".local/share")
+        val dataRoot = File(home, "moved").also { root -> environment["XDG_DATA_HOME"] = root.path }
 
         // When
-        val directory = resolveAppDataDirectory()
+        val directory = resolveAppDataDirectory(environment::get)
 
         // Then
         assertEquals(File(dataRoot, "com.quare.bibleplanner").absoluteFile, directory.absoluteFile)
@@ -114,7 +132,7 @@ internal class DesktopEnvironmentTest {
         System.setProperty("os.name", "Mac OS X")
 
         // When
-        val directory = resolveAppCacheDirectory()
+        val directory = resolveAppCacheDirectory(environment::get)
 
         // Then
         assertEquals(File(home, "Library/Caches/com.quare.bibleplanner"), directory)
@@ -125,11 +143,10 @@ internal class DesktopEnvironmentTest {
     fun `GIVEN Windows WHEN resolving the app cache directory THEN creates a Cache folder under the local app data`() {
         // Given
         System.setProperty("os.name", "Windows 11")
-        val localAppDataRoot = System.getenv("LOCALAPPDATA")?.takeIf(String::isNotBlank)?.let(::File)
-            ?: File(home, "AppData/Local")
+        val localAppDataRoot = File(home, "moved").also { root -> environment["LOCALAPPDATA"] = root.path }
 
         // When
-        val directory = resolveAppCacheDirectory()
+        val directory = resolveAppCacheDirectory(environment::get)
 
         // Then
         assertEquals(File(localAppDataRoot, "com.quare.bibleplanner/Cache").absoluteFile, directory.absoluteFile)
@@ -140,11 +157,10 @@ internal class DesktopEnvironmentTest {
     fun `GIVEN Linux WHEN resolving the app cache directory THEN creates it under the XDG cache home`() {
         // Given
         System.setProperty("os.name", "Linux")
-        val cacheRoot = System.getenv("XDG_CACHE_HOME")?.takeIf(String::isNotBlank)?.let(::File)
-            ?: File(home, ".cache")
+        val cacheRoot = File(home, "moved").also { root -> environment["XDG_CACHE_HOME"] = root.path }
 
         // When
-        val directory = resolveAppCacheDirectory()
+        val directory = resolveAppCacheDirectory(environment::get)
 
         // Then
         assertEquals(File(cacheRoot, "com.quare.bibleplanner").absoluteFile, directory.absoluteFile)
@@ -155,11 +171,10 @@ internal class DesktopEnvironmentTest {
     fun `GIVEN an unknown os WHEN resolving the app cache directory THEN uses the linux cache location`() {
         // Given
         System.setProperty("os.name", "FreeBSD")
-        val cacheRoot = System.getenv("XDG_CACHE_HOME")?.takeIf(String::isNotBlank)?.let(::File)
-            ?: File(home, ".cache")
+        val cacheRoot = File(home, "moved").also { root -> environment["XDG_CACHE_HOME"] = root.path }
 
         // When
-        val directory = resolveAppCacheDirectory()
+        val directory = resolveAppCacheDirectory(environment::get)
 
         // Then
         assertEquals(File(cacheRoot, "com.quare.bibleplanner").absoluteFile, directory.absoluteFile)
@@ -174,7 +189,7 @@ internal class DesktopEnvironmentTest {
         val cachedAudio = File(existing, "chapter.mp3").apply { writeText("audio") }
 
         // When
-        val directory = resolveAppCacheDirectory()
+        val directory = resolveAppCacheDirectory(environment::get)
 
         // Then
         assertEquals(existing, directory)
@@ -189,7 +204,8 @@ internal class DesktopEnvironmentTest {
         // When
         val directoryPairs = osNames.map { osName ->
             System.setProperty("os.name", osName)
-            resolveAppDataDirectory().absoluteFile to resolveAppCacheDirectory().absoluteFile
+            resolveAppDataDirectory(environment::get).absoluteFile to
+                resolveAppCacheDirectory(environment::get).absoluteFile
         }
 
         // Then
@@ -197,6 +213,54 @@ internal class DesktopEnvironmentTest {
             assertNotEquals(dataDirectory, cacheDirectory)
             assertFalse(cacheDirectory.startsWith(dataDirectory))
         }
+    }
+
+    @Test
+    fun `GIVEN Windows and no usable variable WHEN resolving the app data directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Windows 11")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppDataDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, "AppData/Roaming/com.quare.bibleplanner")), directories)
+    }
+
+    @Test
+    fun `GIVEN Windows and no usable variable WHEN resolving the app cache directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Windows 11")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppCacheDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, "AppData/Local/com.quare.bibleplanner/Cache")), directories)
+    }
+
+    @Test
+    fun `GIVEN Linux and no usable variable WHEN resolving the app data directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppDataDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, ".local/share/com.quare.bibleplanner")), directories)
+    }
+
+    @Test
+    fun `GIVEN Linux and no usable variable WHEN resolving the app cache directory THEN uses the one of the home`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+
+        // When
+        val directories = resolveWithoutUsableVariable(::resolveAppCacheDirectory)
+
+        // Then
+        assertEquals(setOf(File(home, ".cache/com.quare.bibleplanner")), directories)
     }
 
     @Test
@@ -247,4 +311,9 @@ internal class DesktopEnvironmentTest {
         // Then
         assertFalse(target.exists())
     }
+
+    private fun resolveWithoutUsableVariable(resolve: ((String) -> String?) -> File): Set<File> = setOf(
+        resolve { null },
+        resolve { " " },
+    )
 }
