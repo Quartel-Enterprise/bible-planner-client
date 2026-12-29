@@ -350,10 +350,15 @@ jobs:
   # After the phone's upload, never next to it: Google Play keeps a single edit active per app, so two
   # uploads at once would step on each other's. It also keeps the watch from going out without the phone app
   # it connects through. finalize doesn't wait on it: a watch Google Play refused never holds the release.
+  #
+  # After the listing's screenshots too, for the same single edit, and in that order: nothing waits on this
+  # job, so retrying a watch Google Play refused repeats this upload alone. The screenshots are only waited
+  # for: skipped or failed, they hold nothing. Hence !cancelled(), with the two jobs it does need asked for
+  # by name.
   wear-upload:
     name: Wear OS — upload to Google Play
-    needs: [plan, wear-build, android-upload]
-    if: ${{ inputs.wear && inputs.android }}
+    needs: [plan, wear-build, android-upload, android-screenshots]
+    if: ${{ !cancelled() && inputs.wear && inputs.android && needs.wear-build.result == 'success' && needs.android-upload.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -402,15 +407,12 @@ jobs:
   # platform and the subject and leaves the verb — render, upload — to them.
   android-screenshots:
     name: Android — store listing screenshots
-    # The watch's upload is only waited for, since Play keeps a single edit active per app: skipped or
-    # failed, it holds nothing. Hence !cancelled(), with the phone's upload asked for by name, which also
-    # leaves out a run without Android.
-    needs: [android-upload, wear-upload]
+    needs: android-upload
     # Play's listing is live the moment it changes, whatever track the build went to — so only a
     # completed production rollout advances it. A beta, a test track or a draft would put next
     # version's screenshots on this version's public listing; dispatch the store-screenshots
     # workflow by hand when one of those graduates.
-    if: ${{ !cancelled() && needs.android-upload.result == 'success' && inputs.screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release }}
+    if: ${{ inputs.screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release }}
     uses: ./.github/workflows/store-screenshots.yml
     with:
       validate_only: false

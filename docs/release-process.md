@@ -25,7 +25,7 @@ flowchart TD
     G -->|approved, wear on with android| WB[wear-build<br/>watch AAB]
     WB --> WU[wear-upload<br/>Google Play, watch track]
     D2 --> WU
-    WU -.->|waited for, never blocks| D3
+    D3 -.->|waited for, never blocks| WU
     G -->|approved| E1[ios-build<br/>IPA]
     G -->|approved| V[ios-prepare-version<br/>editable App Store version]
     G -->|approved, macos picked| M1[macos-build<br/>.pkg]
@@ -55,7 +55,7 @@ flowchart TD
 | `android-upload` | ubuntu | yes | Folds the release notes and uploads the AAB to Google Play with its "What's new" |
 | `android-screenshots` | ubuntu | yes | Only with `screenshots` on. Calls the `store screenshots` workflow: one job renders the Play screenshots, then one job per locale uploads them |
 | `wear-build` | ubuntu | yes | Only when the run has `wear` on, the default, and Android. Checks out the commit `plan` read, builds the watch's signed AAB and saves it as a build artifact |
-| `wear-upload` | ubuntu | yes | Folds the release notes and uploads the watch's AAB to its own track on Google Play, with the phone's "What's new". Runs after `android-upload`, since Play keeps a single edit active per app, and only if that one succeeded. `finalize` doesn't wait on it |
+| `wear-upload` | ubuntu | yes | Folds the release notes and uploads the watch's AAB to its own track on Google Play, with the phone's "What's new". Runs after `android-upload` and, when the run has them, `android-screenshots`, since Play keeps a single edit active per app, and only if the phone's upload succeeded. Nothing waits on it |
 | `ios-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the signed IPA and saves it as a build artifact |
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
@@ -77,18 +77,17 @@ picks up from the job that failed:
 | What failed | What runs again | What does not |
 |-------------|-----------------|---------------|
 | `android-upload` | The upload | The AAB build |
-| `wear-upload` | The watch's upload, and `android-screenshots` in a run with `screenshots` on, which waits for it | The watch's AAB build, the phone's build and upload |
+| `wear-upload` | The watch's upload | The watch's AAB build, the phone's build and upload, the screenshots |
 | `ios-upload` | The binary upload | The IPA build |
-| One locale's upload job of `android-screenshots` | That locale's screenshot upload | The render, and the other locales' uploads |
+| One locale's upload job of `android-screenshots` | That locale's screenshot upload, then `wear-upload`, which waits for the screenshots and finds its bundle already on the track | The render, and the other locales' uploads |
 | `ios-submit` | The listing update and the review submission | The IPA build, the binary upload, the screenshots |
 | `macos-upload` | The binary upload | The package build |
 | `macos-submit` | "What's New" and the review submission | The package build, the binary upload |
 | `react` | The website's build and deploy | Every store job |
 
 Until the Play Console has the [Wear OS](#wear-os) form factor, `wear-upload` fails in every run with
-`wear` on, the default. **Re-run failed jobs** then repeats it whatever else failed, and
-`android-screenshots` with it: in a run with `screenshots` on, turn `wear` off, or the retry of another
-job renders and uploads Play's screenshots again.
+`wear` on, the default. **Re-run failed jobs** then repeats it whatever else failed, and nothing with it:
+no job waits on the watch's upload.
 
 The jobs that depend on the retried one run again after it. Five of them are built for that:
 
@@ -166,7 +165,7 @@ gh workflow run release.yml -f android=false -f ios=false -f macos=true
      ([Wear OS](#wear-os)) its upload fails, which holds nothing of the phone's release.
    - **track** — Android Play Store track: `production` (default), `beta`, `alpha`, `internal`.
    - **complete_android_release** — `true` (default) rolls the Android release out, and the watch's when
-     picked; `false` uploads them to the track as drafts you release manually from the Play Console.
+     `wear` is on; `false` uploads them to the track as drafts you release manually from the Play Console.
    - **submit_for_review** — `true` (default) submits the iOS and macOS builds for App Store
      review; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
    - **screenshots** — `false` (default) leaves Play's listing screenshots as they are; `true` makes
@@ -448,6 +447,8 @@ Google Play serves the watch from a release track of its own, on the phone's own
    `store screenshots` workflow, send them with the phone's, and the releases add the watch's paragraph to the
    description. Run that workflow with `validate_only` on right after, since
    no upload of a watch's screenshots was ever tried. Play's copy only goes up with a release, so run one before step 7, which Google reviews against it.
+   Start that release, and every full one until step 6 has passed, with `wear` off: it is on by default, and once the
+   form factor takes the bundle a full release rolls the watch out to production, untried and without steps 4 and 5.
 4. Declare the bundle's foreground service: the player uses `mediaPlayback`, as
    [on the phone](#foreground-service-declarations).
 5. Under **App content › App access**, give the reviewers an account with Pro, and say that the watch is connected with it
