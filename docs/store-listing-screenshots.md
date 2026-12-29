@@ -385,11 +385,12 @@ channel. `stage-play.mjs` checks both before it stages a language's, and names t
 | 3 | Chapter player | Genesis 1:3. Drawn in Spanish too but left out of its shelf: the app narrates no Spanish version (`UNNARRATED` in `compose.mjs`) |
 | 4 | Day complete | The same reading as Today, done |
 | 5 | Episodes | The second page of the home, on Exodus' next episode |
-| 6 | Episode player | The free introduction to Genesis |
-| 7 | Tile | The same reading as Today, drawn by the renderer the system draws Tiles with (`tiles-renderer`) |
+| 6 | Episode list | Genesis' episodes, every one listened to, since the home's next one is Exodus' |
+| 7 | Episode player | The free introduction to Genesis |
+| 8 | Tile | The same reading as Today, drawn by the renderer the system draws Tiles with (`tiles-renderer`) |
 
 The states are the ones their presenters would hold for the [sample reading](#swiftui-captures) of the other captures
-(`SampleWatchState.kt` in `core/watch/src/storeScreenshots`): day 109 comes from the app's own plan, the rest is written by hand, so keep it in step with
+(`SampleWatchState.kt` and `SampleGenesisEpisodes.kt` in `core/watch/src/storeScreenshots`): day 109 comes from the app's own plan, the rest is written by hand, so keep it in step with
 `shared/src/storeScreenshots` and `shared/src/storeScreenshotsReading`. Every capture shows 9:41, except the Tile, which has no clock.
 
 They go up with the phone's once the Play Console has the Wear OS form factor. Until then `PLAY_HAS_WEAR_OS` in the

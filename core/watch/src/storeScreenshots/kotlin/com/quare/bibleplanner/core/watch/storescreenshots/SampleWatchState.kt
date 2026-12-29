@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeLanguageDetailsModel
+import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayTimingState
@@ -20,6 +22,10 @@ import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
 import com.quare.bibleplanner.core.plan.data.mapper.WeekPlanDtoToModelMapper
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiState
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRowModel
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRowStatus
+import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeSeriesModel
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
@@ -181,6 +187,32 @@ internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = create
     title = texts.getValue(tag).introduction,
     minutes = 4,
 )
+
+// Why: every episode of Genesis listened to, since the home's next one is Exodus' ninth.
+internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState {
+    val titles = sampleGenesisEpisodeTitles.getValue(tag)
+    return WatchEpisodeListUiState.Loaded(
+        series = listOf(
+            WatchEpisodeSeriesModel(
+                bookId = BookId.GEN,
+                completedCount = titles.size,
+                episodeCount = titles.size,
+                rows = titles.mapIndexed { number, title ->
+                    WatchEpisodeRowModel(
+                        number = number,
+                        title = title,
+                        minutes = EpisodeLanguageDetailsModel(
+                            title = title,
+                            durationSeconds = sampleGenesisEpisodeSeconds[number],
+                            thumbnailUrl = null,
+                        ).calculateMinutes(),
+                        status = WatchEpisodeRowStatus.COMPLETED,
+                    )
+                },
+            ),
+        ),
+    )
+}
 
 internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
     val sample = texts.getValue(tag)

@@ -25,7 +25,7 @@ export const METADATA = join(ROOT, "fastlane/metadata/android");
 export const IMAGE_TYPES = { play_phone: "phoneScreenshots", play_tablet_7: "sevenInchScreenshots", play_tablet_10: "tenInchScreenshots" };
 
 // The watch's shelf in order, by the captures' file names (WearPlayArtScreen in :wearApp). Google Play takes eight.
-const WEAR_SHELF = ["today", "reader", "listening", "day_complete", "episodes", "episode_player", "tile"];
+const WEAR_SHELF = ["today", "reader", "listening", "day_complete", "episodes", "episode_list", "episode_player", "tile"];
 const WEAR_MIN_SIZE = 384;
 const MAX_SIZE = 3840;
 const RGB_DEPTH = 8;
