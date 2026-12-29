@@ -41,7 +41,7 @@ import kotlinx.coroutines.runBlocking
  * :wearApp and :watchShared's build for the captures compile this folder. It is the sample reading of the other captures
  * (shared/src/storeScreenshots, which only a build made for the captures has, and the phone's *SampleData): the plan
  * after 108 days (StoreScreenshotsReader.WEEKS_IN), Genesis 1 in the reader and the player (StoreScreenshotsBible),
- * Exodus' next episode and Genesis' free introduction (StoreScreenshotsEpisodes). Keep them in step.
+ * Exodus' next episode, Genesis' episodes and its free introduction (StoreScreenshotsEpisodes). Keep them in step.
  */
 private const val READ_DAYS = 108
 private const val GENESIS_1_VERSES = 31
@@ -64,7 +64,6 @@ private val texts = mapOf(
         ),
         spokenWord = "light",
         nextEpisode = "The Book of the Covenant",
-        introduction = "Before We Begin",
         introductionCaption = "It's the story of all humanity.",
     ),
     "pt-BR" to SampleTexts(
@@ -78,7 +77,6 @@ private val texts = mapOf(
         ),
         spokenWord = "luz",
         nextEpisode = "O livro da aliança",
-        introduction = "Antes de começar",
         introductionCaption = "É a história da humanidade inteira.",
     ),
     "es" to SampleTexts(
@@ -92,7 +90,6 @@ private val texts = mapOf(
         ),
         spokenWord = "luz",
         nextEpisode = "El libro del pacto",
-        introduction = "Antes de empezar",
         introductionCaption = "Es la historia de toda la humanidad.",
     ),
 )
@@ -184,7 +181,7 @@ internal fun createSampleEpisodes(tag: String): WatchEpisodesUiState = createSta
 internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = createStartingEpisode(
     bookId = BookId.GEN,
     episodeNumber = 0,
-    title = texts.getValue(tag).introduction,
+    title = sampleGenesisEpisodeTitles.getValue(tag).first(),
     minutes = 4,
 )
 
@@ -214,24 +211,21 @@ internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState {
     )
 }
 
-internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState {
-    val sample = texts.getValue(tag)
-    return WatchEpisodePlayerUiState.Player(
-        bookId = BookId.GEN,
-        episodeNumber = 0,
-        episodeCount = 16,
-        title = sample.introduction,
-        caption = sample.introductionCaption,
-        isPlaying = true,
-        positionSeconds = 96,
-        durationSeconds = 225,
-        speed = 1f,
-        sleepTimer = ListeningSleepTimerOption.OFF,
-        isCaptionShown = true,
-        isCompleted = false,
-        chapterNumber = null,
-    )
-}
+internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState = WatchEpisodePlayerUiState.Player(
+    bookId = BookId.GEN,
+    episodeNumber = 0,
+    episodeCount = sampleGenesisEpisodeSeconds.size,
+    title = sampleGenesisEpisodeTitles.getValue(tag).first(),
+    caption = texts.getValue(tag).introductionCaption,
+    isPlaying = true,
+    positionSeconds = 96,
+    durationSeconds = sampleGenesisEpisodeSeconds.first(),
+    speed = 1f,
+    sleepTimer = ListeningSleepTimerOption.OFF,
+    isCaptionShown = true,
+    isCompleted = false,
+    chapterNumber = null,
+)
 
 private fun createStartingEpisode(
     bookId: BookId,

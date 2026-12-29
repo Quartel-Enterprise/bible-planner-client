@@ -6,6 +6,5 @@ internal class SampleTexts(
     val verses: List<String>,
     val spokenWord: String,
     val nextEpisode: String,
-    val introduction: String,
     val introductionCaption: String,
 )

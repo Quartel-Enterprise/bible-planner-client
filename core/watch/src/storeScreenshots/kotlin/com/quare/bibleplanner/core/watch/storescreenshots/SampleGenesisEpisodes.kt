@@ -2,7 +2,8 @@ package com.quare.bibleplanner.core.watch.storescreenshots
 
 /*
  * Why: Genesis' episodes with their real titles and lengths, the ones the phone's captures list
- * (StoreScreenshotsEpisodes in shared/src/storeScreenshots): keep both in step.
+ * (StoreScreenshotsEpisodes in shared/src/storeScreenshots, EpisodesSampleData in :android:feature:episodes' tests):
+ * keep the three in step.
  */
 internal val sampleGenesisEpisodeSeconds =
     listOf(225, 751, 861, 865, 796, 771, 852, 833, 681, 743, 648, 658, 667, 701, 663, 701)
