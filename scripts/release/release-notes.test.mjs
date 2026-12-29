@@ -638,19 +638,25 @@ describe("the release workflow", () => {
   test("refreshes the Play listing's screenshots only when a completed production rollout asks for them", () => {
     const job = jobs["android-screenshots"];
     assert.match(workflow, /\n      screenshots:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
-    assert.match(job, /needs: \[android-upload, wear-upload\]\n/);
+    assert.match(job, /needs: android-upload\n/);
     const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(job)[1].split(" && ").sort();
-    assert.deepEqual(terms, ["!cancelled()", "!inputs.prerelease", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'", "needs.android-upload.result == 'success'"]);
-    for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*android-screenshots/.test(text), false, name);
+    assert.deepEqual(terms, ["!inputs.prerelease", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'"]);
+    // Only the watch's upload waits on it, for Play's single edit, and nothing waits on that one.
+    const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*android-screenshots/.test(text)).map(([name]) => name);
+    assert.deepEqual(waiting, ["wear-upload"]);
   });
 
-  test("releases the watch only when asked, after the phone's upload, and holds the release for nothing of it", () => {
-    assert.match(workflow, /\n      wear:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
-    assert.match(jobs.plan, /if: \$\{\{ inputs\.wear && !inputs\.android \}\}/);
-    for (const name of ["wear-build", "wear-upload"]) assert.match(jobs[name], /\n    if: \$\{\{ inputs\.wear \}\}\n/, name);
-    assert.match(jobs["wear-upload"], /needs: \[plan, wear-build, android-upload\]\n/);
+  test("releases the watch unless told not to, only with the phone and after its upload, and holds the release for nothing of it", () => {
+    assert.match(workflow, /\n      wear:\n        description: [^\n]+\n        type: boolean\n        default: true\n/);
+    assert.doesNotMatch(jobs.plan, /inputs\.wear/);
+    assert.match(jobs["wear-build"], /\n    if: \$\{\{ inputs\.wear && inputs\.android \}\}\n/);
+    assert.match(jobs["wear-upload"], /needs: \[plan, wear-build, android-upload, android-screenshots\]\n/);
+    // The screenshots are only waited for: skipped or failed, they don't hold the watch.
+    const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(jobs["wear-upload"])[1].split(" && ").sort();
+    assert.deepEqual(terms, ["!cancelled()", "inputs.android", "inputs.wear", "needs.android-upload.result == 'success'", "needs.wear-build.result == 'success'"]);
+    // A watch Google Play refuses is retried alone: only its own upload waits on a watch job.
     const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwear-/.test(text)).map(([name]) => name);
-    assert.deepEqual(waiting, ["wear-upload", "android-screenshots"]);
+    assert.deepEqual(waiting, ["wear-upload"]);
   });
 
   test("sends a stable version's notes to the site once it is tagged, with nothing waiting on it", () => {

@@ -71,12 +71,13 @@ on:
         description: "Android, Google Play"
         type: boolean
         default: true
-      # Off until the Play Console has the Wear OS form factor (docs/release-process.md, "Wear OS"): before
-      # that Google Play has no track to take the watch's bundle, and wear-upload fails.
+      # On before the Play Console has the Wear OS form factor (docs/release-process.md, "Wear OS"): until
+      # then Google Play has no track to take the watch's bundle and wear-upload fails, which holds nothing
+      # of the phone's release.
       wear:
         description: "Wear OS, Google Play (only with Android)"
         type: boolean
-        default: false
+        default: true
       ios:
         description: "iOS, App Store"
         type: boolean
@@ -147,17 +148,9 @@ jobs:
           exit 1
 
       - name: Validate the platforms
-        if: ${{ !inputs.android && !inputs.wear && !inputs.ios && !inputs.macos }}
+        if: ${{ !inputs.android && !inputs.ios && !inputs.macos }}
         run: |
           echo "::error::Pick at least one platform to release."
-          exit 1
-
-      # The watch's version code is the phone's plus an offset, and Google Play takes each only once. Alone,
-      # the run would take a code no phone build has, and nothing would commit it.
-      - name: Validate the Wear OS inputs
-        if: ${{ inputs.wear && !inputs.android }}
-        run: |
-          echo "::error::The Wear OS app is released with Android, whose version code its own comes from."
           exit 1
 
       # The Mac build takes the run's build number, and only finalize commits it, which needs both
@@ -300,11 +293,14 @@ jobs:
         env:
           PLAY_STORE_JSON_KEY_PATH: ${{ runner.temp }}/play-service-account.json
 
-  # The watch's bundle, apart from the phone's build: one that breaks costs the watch alone.
+  # The watch's bundle, apart from the phone's build: one that breaks costs the watch alone. Only with Android:
+  # the watch's version code is the phone's plus an offset, and Google Play takes each only once, so alone the
+  # run would take a code no phone build has, and nothing would commit it. `wear` is on by default, hence a
+  # condition here in place of a refused run: a run of iOS or of the Mac alone leaves the watch out.
   wear-build:
     name: Wear OS — build the AAB
     needs: plan
-    if: ${{ inputs.wear }}
+    if: ${{ inputs.wear && inputs.android }}
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -354,10 +350,15 @@ jobs:
   # After the phone's upload, never next to it: Google Play keeps a single edit active per app, so two
   # uploads at once would step on each other's. It also keeps the watch from going out without the phone app
   # it connects through. finalize doesn't wait on it: a watch Google Play refused never holds the release.
+  #
+  # After the listing's screenshots too, for the same single edit, and in that order: nothing waits on this
+  # job, so retrying a watch Google Play refused repeats this upload alone. The screenshots are only waited
+  # for: skipped or failed, they hold nothing. Hence !cancelled(), with the two jobs it does need asked for
+  # by name.
   wear-upload:
     name: Wear OS — upload to Google Play
-    needs: [plan, wear-build, android-upload]
-    if: ${{ inputs.wear }}
+    needs: [plan, wear-build, android-upload, android-screenshots]
+    if: ${{ !cancelled() && inputs.wear && inputs.android && needs.wear-build.result == 'success' && needs.android-upload.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -406,15 +407,12 @@ jobs:
   # platform and the subject and leaves the verb — render, upload — to them.
   android-screenshots:
     name: Android — store listing screenshots
-    # The watch's upload is only waited for, since Play keeps a single edit active per app: skipped or
-    # failed, it holds nothing. Hence !cancelled(), with the phone's upload asked for by name, which also
-    # leaves out a run without Android.
-    needs: [android-upload, wear-upload]
+    needs: android-upload
     # Play's listing is live the moment it changes, whatever track the build went to — so only a
     # completed production rollout advances it. A beta, a test track or a draft would put next
     # version's screenshots on this version's public listing; dispatch the store-screenshots
     # workflow by hand when one of those graduates.
-    if: ${{ !cancelled() && needs.android-upload.result == 'success' && inputs.screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release }}
+    if: ${{ inputs.screenshots && !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release }}
     uses: ./.github/workflows/store-screenshots.yml
     with:
       validate_only: false
