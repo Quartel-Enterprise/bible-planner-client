@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -80,6 +82,7 @@ internal fun ReportAiContentContent(
             state = commentFieldState.textFieldState,
             modifier = Modifier.fillMaxWidth(),
             readOnly = uiState.isSending,
+            inputTransformation = InputTransformation.maxLength(ReportAiContentUiState.MAX_COMMENT_LENGTH),
             placeholder = { Text(text = stringResource(R.string.report_ai_content_comment_placeholder)) },
             shape = boxShape,
             lineLimits = TextFieldLineLimits.MultiLine(

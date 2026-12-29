@@ -60,6 +60,7 @@ internal class ReportMailtoFactory(
         val whole = encodeMailtoComponent(text)
         if (whole.length <= maxLength) return whole
         val ellipsis = encodeMailtoComponent(ELLIPSIS)
+        if (ellipsis.length > maxLength) return ""
         return buildString {
             var index = 0
             while (index < text.length) {

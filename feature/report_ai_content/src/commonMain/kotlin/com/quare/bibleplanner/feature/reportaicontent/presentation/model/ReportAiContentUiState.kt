@@ -17,4 +17,9 @@ data class ReportAiContentUiState(
     val reasons: List<AiContentReportReason> = AiContentReportReason.entries
 
     val canSend: Boolean = selectedReason != null && !isSending && failure !is AiContentReportFailure.LimitReached
+
+    // Why: the field stops typing at it, so the comment sent is never shorter than the one on screen.
+    companion object {
+        const val MAX_COMMENT_LENGTH = 1_000
+    }
 }

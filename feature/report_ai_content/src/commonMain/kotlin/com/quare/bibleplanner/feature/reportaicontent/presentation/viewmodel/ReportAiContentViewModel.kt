@@ -66,7 +66,7 @@ class ReportAiContentViewModel internal constructor(
             is ReportAiContentUiEvent.OnReasonClick -> onReasonClick(event.reason)
 
             is ReportAiContentUiEvent.OnCommentChanged -> uiState.update {
-                it.copy(comment = event.text.take(MAX_COMMENT_LENGTH))
+                it.copy(comment = event.text.take(ReportAiContentUiState.MAX_COMMENT_LENGTH))
             }
 
             ReportAiContentUiEvent.OnSendClick -> onSendClick()
@@ -199,7 +199,6 @@ class ReportAiContentViewModel internal constructor(
     }
 
     private companion object {
-        const val MAX_COMMENT_LENGTH = 1_000
         const val SENT_MESSAGE_KEY = "report_ai_content_sent"
     }
 }
