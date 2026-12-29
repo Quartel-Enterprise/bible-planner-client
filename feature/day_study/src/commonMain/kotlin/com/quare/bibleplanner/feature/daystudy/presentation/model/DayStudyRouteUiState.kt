@@ -12,4 +12,5 @@ data class DayStudyRouteUiState(
     val isOpeningStudy: Boolean,
     val passageLabel: String?,
     val platform: Platform,
+    val reportedTabs: Set<DayStudyTab>,
 )

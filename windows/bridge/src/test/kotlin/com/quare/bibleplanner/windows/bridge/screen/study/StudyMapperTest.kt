@@ -102,6 +102,7 @@ internal class StudyMapperTest {
     private val loadedChapter = ChapterStudyContentUiState.Loaded(
         study = chapterStudy,
         keyVerseText = "A verse",
+        isReported = false,
     )
 
     @Test
@@ -692,6 +693,7 @@ internal class StudyMapperTest {
             content = ChapterStudyContentUiState.Loaded(
                 study = chapterStudy.copy(keyVerse = null),
                 keyVerseText = null,
+                isReported = false,
             ),
         )
 
@@ -874,6 +876,7 @@ internal class StudyMapperTest {
         isOpeningStudy = isOpeningStudy,
         passageLabel = passageLabel,
         platform = Platform.Desktop.Windows,
+        reportedTabs = emptySet(),
     )
 
     private fun chapterQuota(

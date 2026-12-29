@@ -7,7 +7,10 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatQuoteUiModel
 
 class ChatMessageUiMapper {
-    fun map(messages: List<ChatMessageModel>): List<ChatMessageUiModel> = messages
+    fun map(
+        messages: List<ChatMessageModel>,
+        reportedContents: Set<String>,
+    ): List<ChatMessageUiModel> = messages
         .distinctBy(ChatMessageModel::id)
         .filterNot { message -> message.isStreaming && message.content.isEmpty() }
         .map { message ->
@@ -18,6 +21,7 @@ class ChatMessageUiMapper {
                 isFromUser = message.role == ChatRoleModel.USER,
                 isStreaming = message.isStreaming,
                 isFailed = message.isFailed,
+                isReported = message.role != ChatRoleModel.USER && message.content in reportedContents,
             )
         }
 

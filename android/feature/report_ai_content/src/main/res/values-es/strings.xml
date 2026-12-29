@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_ai_content_title">Denunciar contenido de la IA</string>
+    <string name="report_ai_content_source_chat">Asistente</string>
+    <string name="report_ai_content_source_day_study">Estudio del día</string>
+    <string name="report_ai_content_source_chapter_study">Estudio con IA</string>
+    <string name="report_ai_content_excerpt">“%1$s”</string>
+    <string name="report_ai_content_reason_label">¿Qué está mal?</string>
+    <string name="report_ai_content_reason_offensive">Ofensivo o inapropiado</string>
+    <string name="report_ai_content_reason_wrong">Incorrecto sobre la Biblia</string>
+    <string name="report_ai_content_reason_other">Otro motivo</string>
+    <string name="report_ai_content_comment_label">Cuéntanos más (opcional)</string>
+    <string name="report_ai_content_comment_placeholder">¿En qué parte está el error?</string>
+    <string name="report_ai_content_note">El texto de la IA va junto con la denuncia, para que nuestro equipo lo lea.</string>
+    <string name="report_ai_content_send">Enviar denuncia</string>
+    <string name="report_ai_content_sending">Enviando…</string>
+    <string name="report_ai_content_retry">Intentar de nuevo</string>
+    <string name="report_ai_content_login">Iniciar sesión</string>
+    <string name="report_ai_content_close">Cerrar</string>
+    <string name="report_ai_content_offline">Sin internet. La denuncia no se envió, pero lo que escribiste sigue aquí. Conéctate e intenta de nuevo.</string>
+    <string name="report_ai_content_unavailable">No se pudo enviar ahora. Lo que escribiste sigue aquí. Intenta de nuevo en unos minutos.</string>
+    <string name="report_ai_content_session_ended">Tu sesión terminó. Inicia sesión de nuevo para enviarla. Lo que escribiste sigue aquí.</string>
+    <string name="report_ai_content_limit">Llegaste a %1$d denuncias hoy, y esta no se envió. Intenta mañana o, si es urgente,</string>
+    <string name="report_ai_content_limit_support_link">escribe a soporte</string>
+    <string name="report_ai_content_no_email_app">No se pudo abrir una app de correo. Escribe a %1$s.</string>
+    <string name="report_ai_content_copy">Copiar</string>
+    <string name="report_ai_content_address_copied">Dirección de correo copiada</string>
+</resources>

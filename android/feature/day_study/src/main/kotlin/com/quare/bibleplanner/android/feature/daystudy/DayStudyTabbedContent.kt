@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
+import com.quare.bibleplanner.android.designsystem.study.AiReportButton
 import com.quare.bibleplanner.android.designsystem.study.ExpandableText
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.core.daystudy.domain.model.FactModel
@@ -87,7 +88,9 @@ private val DayStudyTab.titleRes: Int
 internal fun DayStudyTabbedContent(
     study: DayStudyModel,
     pagerState: PagerState,
+    reportedTabs: Set<DayStudyTab>,
     onAskAiClick: () -> Unit,
+    onReportClick: (DayStudyTab) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -115,6 +118,12 @@ internal fun DayStudyTabbedContent(
             }
             Spacer(modifier = Modifier.height(14.dp))
             AiDisclaimerText()
+            AiReportButton(
+                isReported = tab in reportedTabs,
+                onClick = { onReportClick(tab) },
+                modifier = Modifier.padding(top = 8.dp),
+                isOutlined = true,
+            )
         }
     }
 }

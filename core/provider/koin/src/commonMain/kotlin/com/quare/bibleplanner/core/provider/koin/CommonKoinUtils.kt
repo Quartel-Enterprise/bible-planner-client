@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.koin
 
+import com.quare.bibleplanner.core.aicontentreport.di.aiContentReportModule
 import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
@@ -80,6 +81,7 @@ import com.quare.bibleplanner.feature.profile.di.featureProfileModule
 import com.quare.bibleplanner.feature.readingplan.di.readingPlanModule
 import com.quare.bibleplanner.feature.readingreminder.di.featureReadingReminderModule
 import com.quare.bibleplanner.feature.releasenotes.di.releaseNotesModule
+import com.quare.bibleplanner.feature.reportaicontent.di.reportAiContentModule
 import com.quare.bibleplanner.feature.studysuggestion.di.featureStudySuggestionModule
 import com.quare.bibleplanner.feature.studyunlock.di.featureStudyUnlockModule
 import com.quare.bibleplanner.feature.subscriptiondetails.di.subscriptionDetailsModule
@@ -155,10 +157,12 @@ object CommonKoinUtils {
         accountDetailsModule,
         devicesModule,
         watchLinkModule,
+        aiContentReportModule,
         installAttributionModule,
         profileModule,
         editProfileModule,
         contactSupportModule,
+        reportAiContentModule,
         releaseNotesModule,
         featureLegalModule,
         donationModule,

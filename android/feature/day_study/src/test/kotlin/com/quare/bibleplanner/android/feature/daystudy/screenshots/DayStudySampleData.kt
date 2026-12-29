@@ -263,6 +263,7 @@ internal fun sampleDayStudyUiState(locale: String): DayStudyRouteUiState {
         isOpeningStudy = false,
         passageLabel = study.passageLabel,
         platform = Platform.Android,
+        reportedTabs = emptySet(),
     )
 }
 

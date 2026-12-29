@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.chapterstudy.presentation.model
 
 import com.quare.bibleplanner.core.chapterstudy.domain.model.CrossReferenceModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -56,6 +57,13 @@ sealed interface ChapterStudyUiEvent : UiEvent {
     data object OnAskAiClick : ChapterStudyUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.AI_CHAT_ENTRY_CLICKED,
+        )
+    }
+
+    data object OnReportClick : ChapterStudyUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.AI_CONTENT_REPORT_CLICKED,
+            params = mapOf(AnalyticsParams.SOURCE to AiContentSource.CHAPTER_STUDY.key),
         )
     }
 

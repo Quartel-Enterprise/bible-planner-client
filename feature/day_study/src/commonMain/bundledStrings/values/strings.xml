@@ -1,0 +1,5 @@
+<resources>
+    <string name="day_study_report_tab_summary">Summary</string>
+    <string name="day_study_report_tab_context">Context</string>
+    <string name="day_study_report_tab_questions">Questions</string>
+</resources>

@@ -25,5 +25,6 @@ sealed interface ChapterStudyContentUiState {
     data class Loaded(
         val study: ChapterStudyModel,
         val keyVerseText: String?,
+        val isReported: Boolean,
     ) : ChapterStudyContentUiState
 }

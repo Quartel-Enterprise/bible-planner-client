@@ -117,6 +117,14 @@ the `note-drawings` Storage bucket, and the note's row only names the version it
 (`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't
 upload never holds the notes back. The format is in [note-drawing-format.md](note-drawing-format.md).
 
+### Reports of AI content
+
+`core/ai_content_report` sends what a person reports of the AI's texts to the `report-ai-content` edge function of the
+`bible-planner-api` repo, which stores it and emails the team. `SendAiContentReport` answers with one of the failures the
+form (`feature/report_ai_content`) has a message for, the daily limit included. The texts reported since the app opened
+are kept in memory, by account, for their button to say so (`ObserveReportedAiContent`); the backend answers one reported
+before as a success, without counting it.
+
 ### Watch link
 
 `core/watch_link` connects a watch to an account without a password, through the `watch-link-*` edge functions of the

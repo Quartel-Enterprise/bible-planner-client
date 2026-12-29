@@ -6,6 +6,8 @@ import com.quare.bibleplanner.feature.daystudy.domain.usecase.ObserveDayStudyPan
 import com.quare.bibleplanner.feature.daystudy.domain.usecase.SetDayStudyPanelReadingFractionUseCase
 import com.quare.bibleplanner.feature.daystudy.presentation.factory.DayStudyCardLoader
 import com.quare.bibleplanner.feature.daystudy.presentation.factory.DayStudyCardUiModelFactory
+import com.quare.bibleplanner.feature.daystudy.presentation.factory.LoadDayStudyReportReference
+import com.quare.bibleplanner.feature.daystudy.presentation.factory.LoadDayStudyReportReferenceImpl
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyBackgroundGenerationViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPanelViewModel
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyRouteViewModel
@@ -23,6 +25,7 @@ val featureDayStudyModule = module {
 
     factoryOf(::DayStudyCardUiModelFactory)
     factoryOf(::DayStudyCardLoader)
+    factoryOf(::LoadDayStudyReportReferenceImpl).bind<LoadDayStudyReportReference>()
     viewModelOf(::DayStudyViewModel)
     viewModelOf(::DayStudyRouteViewModel)
     viewModelOf(::DayStudyBackgroundGenerationViewModel)

@@ -162,6 +162,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ConnectWatchNavRoute` | `connect_watch` | `responsive` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
+| `ReportAiContentNavRoute` | `report_ai_content` | `responsive` | `source` |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
 | `DayNavRoute` | `day` | `screen` | `plan_type`, `week_number`, `day_number` |
 | `DayStudyNavRoute` | `day_study` | `screen` | `plan_type`, `week_number`, `day_number` |
@@ -541,6 +542,10 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | Event | Tier | Domain |
 |---|---|---|
 | [ai_content_report_clicked](events/ai_content_report_clicked.md) | P1 | AiContent |
+| [ai_content_report_reason_selected](events/ai_content_report_reason_selected.md) | P2 | AiContent |
+| [ai_content_report_sent](events/ai_content_report_sent.md) | P1 | AiContent |
+| [ai_content_report_failed](events/ai_content_report_failed.md) | P1 | AiContent |
+| [ai_content_report_login_clicked](events/ai_content_report_login_clicked.md) | P2 | AiContent |
 | [ai_content_report_email_opened](events/ai_content_report_email_opened.md) | P1 | AiContent |
 | [ai_content_report_email_copied](events/ai_content_report_email_copied.md) | P2 | AiContent |
 | [ai_content_report_dismissed](events/ai_content_report_dismissed.md) | P2 | AiContent |

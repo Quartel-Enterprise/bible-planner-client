@@ -56,6 +56,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(MobileAppNavRoute::class, MobileAppNavRoute.serializer())
             subclass(ReadNavRoute::class, ReadNavRoute.serializer())
             subclass(ReaderAppearanceNavRoute::class, ReaderAppearanceNavRoute.serializer())
+            subclass(ReportAiContentNavRoute::class, ReportAiContentNavRoute.serializer())
             subclass(DeleteHighlightColorNavRoute::class, DeleteHighlightColorNavRoute.serializer())
             subclass(VerseNoteNavRoute::class, VerseNoteNavRoute.serializer())
             subclass(VerseSelectionNavRoute::class, VerseSelectionNavRoute.serializer())

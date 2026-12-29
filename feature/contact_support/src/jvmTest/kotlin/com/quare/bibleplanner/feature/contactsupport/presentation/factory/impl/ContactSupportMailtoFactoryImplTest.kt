@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.feature.contactsupport.presentation.factory.impl
 
 import bibleplanner.feature.contact_support.generated.strings.BundledStrings
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import kotlinx.coroutines.test.runTest
 import software.quare.loadable.Loadable

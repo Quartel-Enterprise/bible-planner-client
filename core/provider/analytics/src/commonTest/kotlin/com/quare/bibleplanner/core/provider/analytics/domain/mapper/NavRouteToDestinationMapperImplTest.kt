@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.analytics.domain.mapper
 
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
@@ -55,6 +56,7 @@ import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
@@ -114,6 +116,11 @@ class NavRouteToDestinationMapperImplTest {
             ) to ("ai_chat" to DestinationType.SCREEN),
             CongratsNavRoute to ("congrats" to DestinationType.BOTTOM_SHEET),
             ContactSupportNavRoute to ("contact_support" to DestinationType.RESPONSIVE),
+            ReportAiContentNavRoute(
+                source = AiContentSource.CHAT,
+                reference = "Genesis 1",
+                content = "An answer",
+            ) to ("report_ai_content" to DestinationType.RESPONSIVE),
             DayNavRoute(
                 dayNumber = 1,
                 weekNumber = 2,
@@ -608,6 +615,25 @@ class NavRouteToDestinationMapperImplTest {
         )
         assertEquals(
             expected = mapOf(AnalyticsParams.REASON to "highlight_custom_color"),
+            actual = destination?.params,
+        )
+    }
+
+    @Test
+    fun `GIVEN ReportAiContentNavRoute WHEN mapping THEN carries the source and never the text`() {
+        // Given
+        val route = ReportAiContentNavRoute(
+            source = AiContentSource.DAY_STUDY,
+            reference = "Genesis 1-3",
+            content = "The text of the study",
+        )
+
+        // When
+        val destination = mapper.map(route)
+
+        // Then
+        assertEquals(
+            expected = mapOf(AnalyticsParams.SOURCE to "day_study"),
             actual = destination?.params,
         )
     }

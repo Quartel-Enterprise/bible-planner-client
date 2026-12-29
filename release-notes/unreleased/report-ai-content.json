@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android"],
+      "text": {
+        "en": "You can now report an answer from the assistant or an AI study that is wrong or offensive: tap Report below the text.",
+        "pt": "Agora você pode denunciar uma resposta do assistente ou um estudo com IA que esteja errado ou seja ofensivo: toque em Denunciar, abaixo do texto.",
+        "es": "Ahora puedes denunciar una respuesta del asistente o un estudio con IA que esté mal o sea ofensivo: toca Denunciar, debajo del texto."
+      }
+    }
+  ]
+}

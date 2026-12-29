@@ -20,6 +20,7 @@ dependencies {
     implementation(libs.kotlinx.datetime)
     // Why: the screens read the hinge of a foldable to keep panes off it.
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.window)
 
     testImplementation(libs.kotlin.test.junit)
