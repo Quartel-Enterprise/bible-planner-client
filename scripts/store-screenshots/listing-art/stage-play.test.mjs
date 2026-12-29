@@ -59,7 +59,7 @@ test("stages each device's eight images under its image type, in every Play loca
 
   const count = stage(planPlayStaging({ locales: [SPANISH], art: drawnArt("es"), search: drawnGraphic("es"), captures: drawnWatch("es"), metadata }));
 
-  assert.equal(count, 3 * 3 * 8 + 3 + 3 * 6);
+  assert.equal(count, 3 * 3 * 8 + 3 + 3 * 7);
   assert.ok(existsSync(join(metadata, "es-ES", "images", "featureGraphic.png")));
   for (const locale of SPANISH.playLocales) {
     for (const type of ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots"]) {
@@ -100,7 +100,7 @@ test("stages the watch's captures in the order of its shelf, in every Play local
     const folder = join(metadata, locale, "images", "wearScreenshots");
     assert.deepEqual(
       readdirSync(folder).sort(),
-      ["01_today.png", "02_reader.png", "03_day_complete.png", "04_episodes.png", "05_episode_player.png", "06_tile.png"],
+      ["01_today.png", "02_reader.png", "03_day_complete.png", "04_episodes.png", "05_episode_list.png", "06_episode_player.png", "07_tile.png"],
     );
     assert.deepEqual(readFileSync(join(folder, "01_today.png")), pngHeader());
   }

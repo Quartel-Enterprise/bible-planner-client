@@ -13,8 +13,9 @@ import com.quare.bibleplanner.core.utils.locale.Language
 
 /*
  * Why: the published series with their real episode counts, and Genesis' episodes with their real titles and
- * lengths (bible-planner-media), the same the Play shots show (EpisodesSampleData): keep both in sync. The episode that
- * plays is the free introduction, with one of its own scenes and a line of its own script.
+ * lengths (bible-planner-media), the same the Play shots show (EpisodesSampleData) and the Wear OS list
+ * (SampleGenesisEpisodes in core/watch/src/storeScreenshots): keep the three in sync. The episode that plays is the
+ * free introduction, with one of its own scenes and a line of its own script.
  */
 internal class StoreScreenshotsEpisodes(
     private val picturesDirectory: String,
