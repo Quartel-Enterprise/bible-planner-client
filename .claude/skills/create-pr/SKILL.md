@@ -523,7 +523,8 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
     - GitHub refused the merge for another reason: tell the user what the run says, and stop.
   - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run: no macOS runner took it (see
     [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
-    `rerun-unassigned-jobs` does, and `merge-when-green` merges without the job when it is the only
+    `rerun-unassigned-jobs` does, twice, then `retry-unassigned-jobs` every 15 minutes while the
+    macOS queue is quiet, and `merge-when-green` merges without the job when it is the only
     check missing and the other macOS job compiled the change (never without `watch-app`: no other
     job compiles the watch's Swift). Wait again as above.
   - Any other check: read its failed log (`gh run view <run> --log-failed`), reproduce the failure
@@ -570,9 +571,12 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   `merge-when-green`. Report the pending checks (`gh pr checks <pr>`) and stop; the label
   stays on. With Auto-fix on, a cancelled check also shows up only here: re-run it once
   (`gh run rerun <run> --failed`) and start the loop again instead of stopping. A macOS job of
-  `ios-app` that no runner took is the exception: it was re-run twice already, and
-  `merge-when-green` kept waiting for a reason its run prints (both macOS jobs are missing, or the
-  pull request changes what that job alone compiles). Report that and stop.
+  `ios-app` that no runner took is the exception: `merge-when-green` waits for it for a reason its
+  run prints (both macOS jobs are missing, or the pull request changes what that job alone
+  compiles), and `retry-unassigned-jobs` re-runs it when the macOS queue is quiet. Don't re-run it
+  by hand: tell the user what it waits for, and start the loop again, once. After a second two
+  hours with the job still without a runner, report that and stop: the scheduled retry goes on
+  without the session.
 
 Resolving a conflict with `main`, whether `<ci-monitor-event>`, `mergeable` or a failed
 `merge-when-green` run reported it: merge `origin/main` into the branch (a merge commit, never a
