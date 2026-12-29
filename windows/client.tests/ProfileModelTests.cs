@@ -52,7 +52,7 @@ public sealed class ProfileModelTests
     {
         _model.Update(Loaded);
         // The space before AM is a narrow one on some systems.
-        Assert.Matches(@"^Every day at 8:30\sAM$", _model.ReadingReminder);
+        Assert.Matches(@"^Every day at 8:30[ \u202F]AM$", _model.ReadingReminder);
 
         _model.Update(Loaded with { ReadingReminder = new ReminderSummaryState(false, new TimeOnly(8, 30)) });
         Assert.Equal("Off", _model.ReadingReminder);

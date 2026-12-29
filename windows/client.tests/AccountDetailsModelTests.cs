@@ -35,7 +35,7 @@ public sealed class AccountDetailsModelTests
         Assert.Equal(("Ana", "ana@example.com", false), (_model.Title, _model.Email, _model.IsLoading));
         Assert.Equal(("Email", "Jan 5, 2026"), (_model.LoginMethod, _model.CreatedOn));
         // The space before AM is a narrow one on some systems.
-        Assert.Matches(@"^Yesterday, 9:05\sAM$", _model.LastLogin);
+        Assert.Matches(@"^Yesterday, 9:05[ \u202F]AM$", _model.LastLogin);
     }
 
     [Fact]
