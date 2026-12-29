@@ -192,7 +192,7 @@ internal class EpisodesViewModelSuggestionTest {
         }
 
     @Test
-    fun `GIVEN a plan slower than the catalog WHEN it loads THEN the first card shown already has the book of the plan`() =
+    fun `GIVEN a plan slower than the catalog WHEN it loads THEN the first card shown has its book`() =
         viewModelStore.runTest {
             // Given
             val planBooks = MutableSharedFlow<List<BookId>>()
