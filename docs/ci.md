@@ -181,6 +181,29 @@ and one whose branch moved on without a new `ios-app` run (a push the `paths` fi
 that failed on a runner is never the reason for a re-run. `release.yml` is left out: re-run its job by
 hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`.
 
+Those two re-runs join the queue that had just left the job without a runner, so a shortage that
+lasts uses them up in half an hour. `retry-unassigned-jobs.yml` then takes over, every 15 minutes
+(`scripts/ci/retry-unassigned-jobs-rerun-the-job-no-runner-took.sh`): it re-runs the failed jobs of
+the newest `ios-app` run of an open pull request labeled `merge-when-green`, when all of this holds:
+
+- **The run settled.** It completed 10 minutes ago or more, so `rerun-unassigned-jobs.yml` had its
+  turn and left it as it is.
+- **No runner took what didn't pass.** Every job of its last attempt that didn't pass was cancelled
+  without a runner, with GitHub's `not acquired by Runner` annotation. A job that failed on a runner
+  is the pull request's to fix, and a re-run of the failed jobs would run it again too.
+- **The macOS queue is quiet.** No job on a `macos-` or `xcode-` label waits for a runner, and the
+  jobs of the re-run fit in two runners with the ones running, the re-runs of the same pass counted:
+  of the three runners GitHub hands out (see [The macOS queue](#the-macos-queue)), one stays for a
+  push. A run with more jobs than that is re-run only when no macOS job runs at all. The queue is
+  the organization's, so the jobs of Blitz Split count too (the workflow's `QUEUE_REPOS`, whose
+  other repositories have to be public for this one's token to read their runs). A re-run into a
+  full queue takes a runner from a newer push and is cancelled 15 minutes later all the same.
+
+It retries the oldest pull request first, after reading it once more right before the re-run (still
+open, labeled and at the same head), and has no limit of its own: a pull request stops being
+retried when it merges, is closed, loses the label or gets a new commit. Other pull requests are
+left out, since nothing waits on their checks: there, press "Re-run failed jobs".
+
 A pull request labeled `merge-when-green` doesn't always wait for those re-runs: when such a job is
 the only check it lacks, it merges without it (see
 [A macOS job no runner took](#a-macos-job-no-runner-took)). When a run of `main` has no re-run left
@@ -332,8 +355,9 @@ How the script reads each of those:
 So a pull request merges about 15 minutes after the push when one job finds no runner, instead of
 waiting for up to two re-runs of 15 minutes each. When the script can't tell (a request to GitHub
 fails, the pull request's diff is too large to send), the pull request waits, and the step says so in
-a warning. A pull request this leaves waiting is one for a person to decide on: with both jobs
-without a runner after two re-runs, nothing merges it.
+a warning. A pull request this leaves waiting, with both jobs without a runner after two re-runs or
+a change one job alone compiles, is retried by `retry-unassigned-jobs` when the queue is quiet (see
+[macOS runners](#macos-runners)) and merges once the job passes.
 
 After the merge, the `Say which job the pull request merged without` step cancels the run, where
 `rerun-unassigned-jobs` may have started the job again: it would take a Mac for a merged pull
@@ -1035,7 +1059,8 @@ To check a change to `renovate.json` before it merges:
   [Fixes and the review gate](#fixes-and-the-review-gate)). Add it to both lists of
   `merge-when-green.yml` too (see [Merge when green](#merge-when-green)).
 - If it has a macOS job on pull requests or on `main`, add it to the `workflow_run` list of
-  `rerun-unassigned-jobs.yml` (see [macOS runners](#macos-runners)), and ask for no Mac on a change
+  `rerun-unassigned-jobs.yml` and to the runs `retry-unassigned-jobs.yml`'s script looks at, which
+  are `ios-app`'s alone (see [macOS runners](#macos-runners)), and ask for no Mac on a change
   no Apple target compiles, as `ios-app`'s `changes` job does (see
   [What a change reaches](#what-a-change-reaches)): macOS runners are the ones pull requests wait for.
 - Set up Gradle through `./.github/actions/gradle`, pass `secrets.GRADLE_ENCRYPTION_KEY`, and pick
