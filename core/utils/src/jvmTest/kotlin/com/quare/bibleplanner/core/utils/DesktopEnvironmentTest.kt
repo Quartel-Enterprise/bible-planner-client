@@ -83,6 +83,22 @@ internal class DesktopEnvironmentTest {
     }
 
     @Test
+    fun `GIVEN a relative XDG cache home WHEN resolving the app cache directory THEN returns an absolute path`() {
+        // Given
+        System.setProperty("os.name", "Linux")
+        home.deleteRecursively()
+        home = File("build/relative-home")
+        environment["XDG_CACHE_HOME"] = home.path
+
+        // When
+        val directory = resolveAppCacheDirectory(environment::get)
+
+        // Then
+        assertTrue(directory.isAbsolute)
+        assertEquals(File(home, "com.quare.bibleplanner").absoluteFile, directory)
+    }
+
+    @Test
     fun `GIVEN Windows WHEN resolving the app data directory THEN creates it under the roaming app data`() {
         // Given
         System.setProperty("os.name", "Windows 11")

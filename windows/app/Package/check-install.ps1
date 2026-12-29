@@ -23,7 +23,7 @@ if ($LASTEXITCODE -ne 0) { throw 'The package was not signed' }
 # would look for its files in the wrong place. A test that uses the real folders leaves them there.
 foreach ($folder in "$env:LOCALAPPDATA\com.quare.bibleplanner", "$env:APPDATA\com.quare.bibleplanner") {
     if (Test-Path $folder) {
-        Get-ChildItem $folder -Recurse | Format-Table CreationTime, FullName -Wrap | Out-Host
+        Get-ChildItem $folder -Recurse -ErrorAction SilentlyContinue | Format-Table CreationTime, FullName -Wrap | Out-Host
         throw "$folder was there before the app was installed: find what made it"
     }
 }

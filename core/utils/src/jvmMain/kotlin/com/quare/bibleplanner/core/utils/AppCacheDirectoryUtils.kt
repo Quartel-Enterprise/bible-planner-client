@@ -12,24 +12,15 @@ fun resolveAppCacheDirectory(getEnvironmentVariable: (String) -> String? = Syste
         DesktopOs.MAC -> File(userHome, "Library/Caches/$DESKTOP_APP_DIRECTORY_NAME")
 
         DesktopOs.WINDOWS -> File(
-            getWindowsLocalAppDataRoot(userHome, getEnvironmentVariable),
+            resolveRootDirectory(getEnvironmentVariable("LOCALAPPDATA"), File(userHome, "AppData/Local")),
             "$DESKTOP_APP_DIRECTORY_NAME/Cache",
         )
 
-        DesktopOs.LINUX -> File(getLinuxCacheRoot(userHome, getEnvironmentVariable), DESKTOP_APP_DIRECTORY_NAME)
+        DesktopOs.LINUX -> File(
+            resolveRootDirectory(getEnvironmentVariable("XDG_CACHE_HOME"), File(userHome, ".cache")),
+            DESKTOP_APP_DIRECTORY_NAME,
+        )
     }
-    cacheDirectory.mkdirs()
-    return cacheDirectory
+    // Why: XDG_CACHE_HOME may be relative too, as XDG_DATA_HOME in resolveAppDataDirectory.
+    return cacheDirectory.absoluteFile.apply { mkdirs() }
 }
-
-private fun getWindowsLocalAppDataRoot(
-    userHome: String,
-    getEnvironmentVariable: (String) -> String?,
-): String = getEnvironmentVariable("LOCALAPPDATA")?.takeIf(String::isNotBlank)
-    ?: File(userHome, "AppData/Local").absolutePath
-
-private fun getLinuxCacheRoot(
-    userHome: String,
-    getEnvironmentVariable: (String) -> String?,
-): String = getEnvironmentVariable("XDG_CACHE_HOME")?.takeIf(String::isNotBlank)
-    ?: File(userHome, ".cache").absolutePath
