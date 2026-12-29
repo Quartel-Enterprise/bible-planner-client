@@ -3,6 +3,8 @@ package com.quare.bibleplanner.core.sync.data
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
+import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
@@ -18,6 +20,7 @@ import kotlin.time.TimeSource
  */
 internal class SnapshotPuller(
     private val synchronizers: List<Synchronizer>,
+    private val runInTransaction: DatabaseTransactionRunner,
     private val trackEvent: TrackEvent,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
@@ -57,7 +60,7 @@ internal class SnapshotPuller(
         }
         var hasFailure = false
         fetchedSnapshots.forEach { fetchedSnapshot ->
-            suspendRunCatching { runFailingOnTimeout(fetchedSnapshot.getOrThrow()::apply) }
+            suspendRunCatching { runFailingOnTimeout { applyAtOnce(fetchedSnapshot.getOrThrow()) } }
                 .onFailure { error ->
                     hasFailure = true
                     logger.e(error) { "Failed to pull snapshot" }
@@ -69,6 +72,15 @@ internal class SnapshotPuller(
             params = emptyMap(),
         )
         return !hasFailure
+    }
+
+    /*
+     * Why: every row written alone makes each screen that observes the database read it all again, which on a watch
+     * takes seconds per row and leaves the reading of the day wrong for minutes after a sign-in. One transaction per
+     * dataset tells them once, and a dataset that fails leaves nothing half applied without holding the others back.
+     */
+    private suspend fun applyAtOnce(snapshot: FetchedSnapshot) {
+        runInTransaction(snapshot::apply)
     }
 
     private companion object {

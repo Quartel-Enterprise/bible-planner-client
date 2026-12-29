@@ -387,10 +387,53 @@ internal class SnapshotPullerTest {
         assertEquals(listOf("fetched:only", "applied:only", "cleared:only"), events)
     }
 
-    private fun prepareScenario(vararg synchronizers: ScriptedSynchronizer) {
+    @Test
+    fun `GIVEN two snapshots WHEN pulling THEN each one is applied inside a transaction of its own`() = runTest {
+        // Given
+        val events = mutableListOf<String>()
+        prepareScenario(
+            ScriptedSynchronizer(
+                name = "first",
+                events = events,
+            ),
+            ScriptedSynchronizer(
+                name = "second",
+                events = events,
+            ),
+            events = events,
+        )
+
+        // When
+        puller.fetchAndApplyAll()
+
+        // Then
+        assertEquals(
+            listOf(
+                "fetched:first",
+                "fetched:second",
+                "transaction began",
+                "applied:first",
+                "transaction ended",
+                "transaction began",
+                "applied:second",
+                "transaction ended",
+            ),
+            events,
+        )
+    }
+
+    private fun prepareScenario(
+        vararg synchronizers: ScriptedSynchronizer,
+        events: MutableList<String> = mutableListOf(),
+    ) {
         synchronizers.forEach { it.appliedNames = appliedNames }
         puller = SnapshotPuller(
             synchronizers = synchronizers.toList(),
+            runInTransaction = { block ->
+                events += "transaction began"
+                block()
+                events += "transaction ended"
+            },
             trackEvent = { name, _ -> trackedEvents += name },
         )
     }
