@@ -788,7 +788,9 @@ app.
 
 Its third macOS job, `watch-app`, builds [the Apple Watch app](architecture/watchos-app.md) and its widgets (the
 `watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a pull request that reaches them
-(below), and never on `main`: a third job on every push would hold one of the few runners. `xcode-build` compiles the
+(below), and never on `main`: a third job on every push would hold one of the few runners. The scheme Xcode
+makes for a watch app builds the iPhone app that embeds it too, so the job writes the same placeholder
+`GoogleService-Info.plist` as `xcode-build` first (`scripts/ci/ios-app-write-a-placeholder-firebase-file.sh`). `xcode-build` compiles the
 watch app there, inside the iPhone's, on a push that starts the workflow for something else too. It
 restores `xcode-build`'s `~/.konan` entry. `main` saves it only when it has none for that key, and only after the build,
 so an entry always has the watch's library caches in it.
