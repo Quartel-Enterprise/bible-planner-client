@@ -5,20 +5,21 @@ import SwiftUI
 /// or a sheet that comes back rebuilds, so an older copy isn't told again.
 @Observable
 final class CopiedNoticeModel {
-    private(set) var isShown = false
+    /// What the notice says while it shows; nil once it is gone.
+    private(set) var shownText: String?
 
     @ObservationIgnored private let duration: Duration = .seconds(2)
     @ObservationIgnored private var hiding: Task<Void, Never>?
 
     func show(_ text: String) {
         AccessibilityNotification.Announcement(text).post()
-        withAnimation { isShown = true }
+        withAnimation { shownText = text }
         // A new copy shows the notice for its own full duration.
         hiding?.cancel()
         hiding = Task { @MainActor [weak self, duration] in
             try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
-            withAnimation { self?.isShown = false }
+            withAnimation { self?.shownText = nil }
         }
     }
 
@@ -29,9 +30,9 @@ final class CopiedNoticeModel {
 
 extension View {
     /// The notice of a copy over the bottom of the screen that made it.
-    func copiedNotice(_ model: CopiedNoticeModel, text: String) -> some View {
+    func copiedNotice(_ model: CopiedNoticeModel) -> some View {
         overlay(alignment: .bottom) {
-            if model.isShown {
+            if let text = model.shownText {
                 CopiedNotice(text: text)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

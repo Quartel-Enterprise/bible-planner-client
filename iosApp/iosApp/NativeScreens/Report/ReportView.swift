@@ -12,9 +12,11 @@ final class ReportScreenModel {
     var unopenedAddress: String? = nil
     let copiedNotice = CopiedNoticeModel()
 
+    @ObservationIgnored private let route: ReportAiContentNavRoute
     @ObservationIgnored private let connection: ViewModelConnection<ReportAiContentViewModel>
 
     init(route: ReportAiContentNavRoute) {
+        self.route = route
         connection = ViewModelConnection {
             try NativeViewModels.shared.createReportAiContent(route: route)
         }
@@ -34,18 +36,35 @@ final class ReportScreenModel {
         connection.viewModel?.onEvent(event: event)
     }
 
-    /// Keeps the field at the length the report takes, so nothing typed is left out of it.
-    func commentChanged() {
+    /// The X: the ViewModel's dismissal, or, when Koin couldn't build it, the route's own pop.
+    func dismiss() {
+        connection.send(orLeave: route) { viewModel in
+            viewModel.onEvent(event: ReportAiContentUiEventOnDismiss.shared)
+        }
+    }
+
+    /// Keeps the field at the length the report takes, so nothing typed is left out of it. Text added at the end is cut
+    /// to fit; any other change past the limit is undone, as Android's field does, so the end already written stays.
+    func commentChanged(from oldComment: String) {
         let maxLength = Int(ReportAiContentUiState.companion.MAX_COMMENT_LENGTH)
         // Kotlin counts UTF-16 units, of which an emoji takes two or more.
         if comment.utf16.count > maxLength {
-            var shortened = String(comment.prefix(maxLength))
-            while shortened.utf16.count > maxLength {
-                shortened.removeLast()
-            }
-            comment = shortened
+            let isAppended = comment.hasPrefix(oldComment) && oldComment.utf16.count <= maxLength
+            comment = Self.prefix(isAppended ? comment : oldComment, utf16Length: maxLength)
         }
         send(ReportAiContentUiEventOnCommentChanged(text: comment))
+    }
+
+    /// The longest start of `text` within `utf16Length` UTF-16 units, cut between whole characters.
+    private static func prefix(_ text: String, utf16Length: Int) -> String {
+        var length = 0
+        var end = text.startIndex
+        for character in text {
+            length += character.utf16.count
+            guard length <= utf16Length else { break }
+            end = text.index(after: end)
+        }
+        return String(text[..<end])
     }
 
     func clear() {
@@ -87,11 +106,10 @@ struct ReportView: View {
             title: strings.text("title"),
             closeTitle: strings.text("close"),
             isClosedByReturn: false,
-            onClose: { model.send(ReportAiContentUiEventOnDismiss.shared) }
+            onClose: model.dismiss
         ) {
             if let state = model.state {
                 ReportForm(model: model, state: state, strings: strings)
-                    .copiedNotice(model.copiedNotice, text: strings.text("address_copied"))
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -149,7 +167,7 @@ private struct ReportForm: View {
                 .labelsHidden()
                 .lineLimit(2 ... 6)
                 .disabled(state.isSending)
-                .onChange(of: model.comment) { model.commentChanged() }
+                .onChange(of: model.comment) { oldComment, _ in model.commentChanged(from: oldComment) }
             } header: {
                 Text(strings.text("comment_label"))
             } footer: {
@@ -157,6 +175,8 @@ private struct ReportForm: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        // Inside the footer's inset, so the notice sits above its button instead of over it.
+        .copiedNotice(model.copiedNotice)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ReportFooter(state: state, strings: strings, onEvent: model.send)
         }

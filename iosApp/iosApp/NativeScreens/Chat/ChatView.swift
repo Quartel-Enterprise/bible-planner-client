@@ -206,7 +206,12 @@ private struct ChatThreadView: View {
             }
         }
         .onChange(of: state.isAnswering) { _, isAnswering in
-            if isAnswering { isFollowing = true }
+            if isAnswering {
+                isFollowing = true
+            } else if isFollowing {
+                // The finished answer gains its Report button, which would otherwise land under the composer.
+                position.scrollTo(edge: .bottom)
+            }
         }
         .onChange(of: state.messages.first?.id) { oldId, _ in
             // The server's echo of a new conversation's first question opens no other conversation, and must not pull

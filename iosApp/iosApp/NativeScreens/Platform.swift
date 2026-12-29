@@ -263,22 +263,14 @@ extension SearchFieldPlacement {
 
 /// What the screens hand to the system: links, the clipboard and the share sheet.
 enum PlatformActions {
-    static func open(_ url: URL) {
-        #if os(iOS)
-        UIApplication.shared.open(url)
-        #else
-        NSWorkspace.shared.open(url)
-        #endif
-    }
-
-    /// Opens `url`, telling when no app takes it, as an email address without an email app.
-    static func open(_ url: URL, onFailure: @escaping () -> Void) {
+    /// Opens `url`; `onFailure` tells when no app takes it, as an email address without an email app.
+    static func open(_ url: URL, onFailure: (() -> Void)? = nil) {
         #if os(iOS)
         UIApplication.shared.open(url, options: [:]) { isOpen in
-            if !isOpen { onFailure() }
+            if !isOpen { onFailure?() }
         }
         #else
-        if !NSWorkspace.shared.open(url) { onFailure() }
+        if !NSWorkspace.shared.open(url) { onFailure?() }
         #endif
     }
 

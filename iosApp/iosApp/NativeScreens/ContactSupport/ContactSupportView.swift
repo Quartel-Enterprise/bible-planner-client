@@ -98,7 +98,7 @@ struct ContactSupportView: View {
 
     private func content(strings: ContactSupportText) -> some View {
         ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
-            .copiedNotice(model.copiedNotice, text: strings.text("email_copied"))
+            .copiedNotice(model.copiedNotice)
     }
 }
 

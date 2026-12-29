@@ -39,14 +39,14 @@ struct ChatBubble: View {
                 .textSelection(.enabled)
             reportButton
         }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                isFromUser ? Color.accentColor.opacity(Self.userWashOpacity) : GroupedCard.background,
-                in: shape
-            )
-            .frame(maxWidth: .infinity, alignment: isFromUser ? .trailing : .leading)
-            .padding(isFromUser ? Edge.Set.leading : Edge.Set.trailing, 40)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            isFromUser ? Color.accentColor.opacity(Self.userWashOpacity) : GroupedCard.background,
+            in: shape
+        )
+        .frame(maxWidth: .infinity, alignment: isFromUser ? .trailing : .leading)
+        .padding(isFromUser ? Edge.Set.leading : Edge.Set.trailing, 40)
     }
 
     private var shape: UnevenRoundedRectangle {
