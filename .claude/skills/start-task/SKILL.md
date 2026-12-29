@@ -71,13 +71,15 @@ cp local.properties "$WT/local.properties"
 cp androidApp/google-services.json "$WT/androidApp/google-services.json"
 cp iosApp/iosApp/GoogleService-Info.plist "$WT/iosApp/iosApp/GoogleService-Info.plist"
 cp iosApp/macosApp/GoogleService-Info.plist "$WT/iosApp/macosApp/GoogleService-Info.plist"
+cp iosApp/watchApp/GoogleService-Info.plist "$WT/iosApp/watchApp/GoogleService-Info.plist"
 mkdir -p "$WT/.claude" && cp .claude/settings.local.json "$WT/.claude/settings.local.json"
 ```
 
 - `local.properties` has `sdk.dir` and the local secrets; without it Gradle sync fails.
-- `google-services.json` and the two `GoogleService-Info.plist` are required by the Android, iOS and
-  Mac builds; without the Mac's, its app runs with Firebase off and edge functions that require App
-  Check (episodes) refuse it.
+- `google-services.json` and the `GoogleService-Info.plist` files are required by the Android, iOS and
+  Mac builds, and the watch's lets it open the episodes; without the Mac's, its app runs with Firebase
+  off and edge functions that require App Check (episodes) refuse it. A checkout set up before the
+  watch had its file gets it by running `scripts/setup-local-app-check.sh` again.
 - `.claude/settings.local.json` gives the worktree's Claude Code session the same permission
   settings instead of re-prompting for everything.
 

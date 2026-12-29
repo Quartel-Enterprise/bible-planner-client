@@ -470,56 +470,38 @@ What only the builds installed from Google Play can prove, since Play signs them
 ## Apple Watch
 
 The watch app (`watchApp` and `watchWidgets` in `iosApp/iosApp.xcodeproj`, see
-[watchos-app.md](architecture/watchos-app.md)) isn't in the App Store yet, and the iPhone app doesn't carry it: nothing in
-`release.yml` or in the `iosApp` target builds it. It reaches people inside the iPhone app's own build, on the same App
-Store listing, with the same version and build number. So the pull request that embeds it puts it in the next iPhone
-release, and **it can only be opened after the first step below**: until then that release would fail to export for lack of
-their profiles, the iPhone app with it.
+[watchos-app.md](architecture/watchos-app.md)) reaches people inside the iPhone app's own build, on the same App Store
+listing, with the same version and build number: `iosApp` embeds it, so every iPhone release ships it. It has no input of
+its own in `release.yml`, and leaving it out of a version would take it away from the people who have it.
 
-What is ready: both targets build in Release for a watch, unsigned, with the iPhone app's version and build number and
-[the 64-bit slice](architecture/watchos-app.md#the-three-slices) Apple asks for, and
+`ios-build` signs it with the profiles of its two ids and writes `iosApp/watchApp/GoogleService-Info.plist` from the
+`WATCH_GOOGLE_SERVICE_INFO_PLIST` secret, a Firebase app of its own. It fails when the secret or a profile is missing.
+
 `iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
 [those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
 reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it: the
 account's, analytics events under a random id of the install, and crash reports
 ([Analytics and errors](architecture/watchos-app.md#analytics-and-errors)). `PrivacyInfo.xcprivacy` declares the events, and
 Crashlytics' package its reports. `ios-build` already hands the build the keys of the events (`GA_MEASUREMENT_ID` and
-`GA_MEASUREMENT_API_SECRET`), and `ios build` sends the watch's dSYMs to its own Firebase app once the iPhone app carries it.
+`GA_MEASUREMENT_API_SECRET`), and `ios build` sends the watch's dSYMs to its own Firebase app.
 `scripts/upload_dsyms.sh --watch` sends them by hand.
 
-Left to do, in order:
+These exist already: the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and
+`com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`, their App Group
+`group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, where the app writes what the widgets draw, the App Store
+profiles of both ids, the Firebase app, registered in App Check with **DeviceCheck**, and its secret. The Firebase API key
+has no restriction to add the bundle id to.
 
-1. In the Apple Developer account, by an admin of the team:
-   - the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`;
-   - the App Group `group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, which both have: the app writes there what the
-     widgets draw;
-   - their App Store profiles, with `fastlane match appstore`, after adding the two ids to `fastlane/Matchfile`.
-2. In Firebase, for App Check, without which no episode opens, and for the events and errors, which wait for the same file:
-   - an Apple app with the watch's bundle id, and its plist in `iosApp/watchApp/GoogleService-Info.plist`, as a secret of
-     its own for the release, like the iPhone's;
-   - that app registered in App Check with **DeviceCheck**, with the iPhone's `.p8` key: the provider the watch asks for,
-     as the iPhone does;
-   - the bundle id allowed on the Firebase API key, if the key is restricted;
-   - its app id in `scripts/setup-local-app-check.sh`, so debug builds get a token too.
-3. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
-   team: without a signature neither finds the other.
-4. In a pull request, embed it: a dependency of `iosApp` on `watchApp` and an **Embed Watch Content** phase, and in the
-   `ios build` lane the signing settings and the profiles of the two new ids, and in the `ios-build` job of `release.yml` the
-   step that writes `iosApp/watchApp/GoogleService-Info.plist` from its secret, next to the iPhone's. The iPhone's builds
-   then compile the watch app too, in CI and in the release. In the same pull request:
-   - the release note, for every platform: connecting starts on the watch, but its code can be typed in the Profile of the
-     phone, the web and the Mac;
-   - a look at `fastlane/watch-listing/ios/`, whose words have to say what the app does
-     ([The watches' paragraph](store-listing-metadata.md#the-watches-paragraph));
-   - `SHIPS_APPLE_WATCH` on in `scripts/store-screenshots/listing-art/compose.mjs`, so the watch's paragraph goes into
-     the description and its screenshots go with the iPhone's.
-5. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
+Before the first release, in order:
+
+1. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
+   team: without a signature neither finds the other. `scripts/setup-local-app-check.sh` gives the debug build its token.
+2. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
-   before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
-   the watch's are missing. In App Store Connect, give the
+   before the release: the `submit` lane leaves a build without them unsubmitted. In App Store Connect, give the
    reviewers an account with Pro, saying that the watch is connected with it from the iPhone. Without an account the app
    only shows the connect screen.
-6. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
+3. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
    pre-release puts it there without review and releases nothing to the public
    ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 
@@ -753,7 +735,7 @@ environment:
 
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`,
-`GOOGLE_SERVICE_INFO_PLIST` (iOS's, which the Mac build reads too), `APP_STORE_CONNECT_API_KEY_ID`,
+`GOOGLE_SERVICE_INFO_PLIST` (iOS's, which the Mac build reads too), `WATCH_GOOGLE_SERVICE_INFO_PLIST` (the Apple Watch's), `APP_STORE_CONNECT_API_KEY_ID`,
 `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `MATCH_PASSWORD`,
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 (the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`

@@ -164,7 +164,8 @@ five jobs together.
 `xcode-27` is a standard label, free on a public repository like `macos-latest`, on the same machine as
 its M1 (3 cores, 7 GB). The two queue alike: in the `ios-app` runs of mid-December 2026, 14 of 20
 `macos-latest` jobs and 14 of 19 `xcode-27` ones started within 15 seconds, and the others waited 1 to
-11 minutes on both. The `~/.konan` entries of the iOS jobs (`konan-macOS-…`) and the Mac ones
+11 minutes on both. The `~/.konan` entries of the iOS jobs (`konan-ios-watch-macOS-…`, which hold the
+watch's libraries too, since the iPhone app embeds the watch's) and the Mac ones
 (`konan-macos-target-macOS-…`) stay apart, since each holds the library caches of its own target.
 Neither names the Xcode: the iOS entry `macos-latest` had saved restores on `xcode-27`.
 
@@ -316,7 +317,8 @@ merges without that job when all of this holds
 
 - **It is the only check that didn't pass.** With both `xcode-build` and `macos-app` missing nothing built the change
   for an Apple target, and the pull request waits.
-- **It isn't `watch-app`.** No other job compiles the watch's Swift, so a pull request always waits for it.
+- **It isn't `watch-app`.** On a change to the watch app's folders alone no other job compiles the watch's Swift, so a
+  pull request always waits for it.
 - **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
   ended cancelled, without a runner's name and with GitHub's `not acquired by Runner` annotation, and
   the job has no runner now: it ended that way again or waits in a re-run. A job in its first wait is
@@ -769,9 +771,10 @@ app.
 
 Its third macOS job, `watch-app`, builds [the Apple Watch app](architecture/watchos-app.md) and its widgets (the
 `watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a pull request that reaches them
-(below), and never on `main`: a third job on every push would hold one of the few runners for an app no release ships
-yet. So nothing saves a cache for it. It restores `xcode-build`'s `~/.konan` entry for the toolchain and compiles the
-watch's library caches each time.
+(below), and never on `main`: a third job on every push would hold one of the few runners. `xcode-build` compiles the
+watch app there, inside the iPhone's, on a push that starts the workflow for something else too. It
+restores `xcode-build`'s `~/.konan` entry. `main` saves it only when it has none for that key, and only after the build,
+so an entry always has the watch's library caches in it.
 
 ### What a change reaches
 
@@ -783,7 +786,7 @@ workflow leaves out what a change can't reach, at three levels.
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
 start it. `main`'s pushes leave out `watchShared/` and the watch app's folders, whose job never runs
-there, and are otherwise on the pull requests' list, which the script's tests check. The run
+there, their `Info.plist` aside, and are otherwise on the pull requests' list, which the script's tests check. The run
 starts with the `review-gate` job. It is not a required check, so a pull request it skips is not
 held; `merge-when-green` waits for it when it runs.
 
@@ -792,7 +795,8 @@ from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
 the two apps are built from is left once Markdown, the watch app's folders
-(`iosApp/watchApp`, `iosApp/watchWidgets`), the Windows app (`windows/`: its bridge's build script still starts
+(`iosApp/watchApp`, `iosApp/watchWidgets`, but not their `Info.plist`, which Xcode checks against the iPhone
+app's as it embeds the watch's), the Windows app (`windows/`: its bridge's build script still starts
 the run, through `**/*.gradle.kts`, but asks for no Mac, since `build-and-test` and `windows` configure it) and the source sets neither job compiles are taken out.
 Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
@@ -857,6 +861,9 @@ The `screenshot-tests` and `record-screenshots` workflows left with the shared s
 (see [Screenshot tests](testing/screenshot-tests.md)): no native screen has screenshot tests yet.
 
 ## iOS release link
+
+The numbers below are from before the iPhone app carried the Apple Watch's, whose framework the job now links too, once per
+[device slice](architecture/watchos-app.md#the-three-slices). Nobody measured those links yet: expect a longer job.
 
 Most of the release workflow's `ios-build` job is one Gradle task,
 `:shared:linkReleaseFrameworkIosArm64`. Compiling the 79 modules it depends on takes under five

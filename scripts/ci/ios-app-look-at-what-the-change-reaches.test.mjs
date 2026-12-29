@@ -116,6 +116,12 @@ for (const path of [WATCH_SWIFT, "iosApp/watchWidgets/WatchWidgetsBundle.swift",
   });
 }
 
+for (const path of ["iosApp/watchApp/Info.plist", "iosApp/watchWidgets/Info.plist"]) {
+  test(`${path} reaches the iPhone app too, which Xcode checks it against as it embeds the watch's`, () => {
+    assert.deepEqual(reach([path]), { ...NO_KOTLIN, watch: "true" });
+  });
+}
+
 for (const sourceSet of ["jvmTest", "commonTest"]) {
   test(`the watch's ${sourceSet} alone asks for no Mac`, () => {
     assert.deepEqual(reach([`watchShared/src/${sourceSet}/kotlin/WatchModulesTest.kt`]), NOTHING);
@@ -301,11 +307,11 @@ const PATHS = pathsOf("pull_request").map((pattern) => {
 /** Whether a change to this path alone starts the workflow: the last pattern that matches it decides. */
 const starts = (path) => PATHS.reduce((started, { negative, regExp }) => (regExp.test(path) ? !negative : started), false);
 
-// watch-app never runs on main, so a push that reaches nothing else would take two Macs that build none of it.
-test("main starts the workflow on the paths pull requests do, but for the watch app's", () => {
+// watch-app never runs on main, and a push that reaches nothing else would take two Macs for what the pull request built.
+test("main starts the workflow on the paths pull requests do, but for the watch app's, its Info.plists aside", () => {
   const expected = pathsOf("pull_request")
     .filter((pattern) => pattern !== "watchShared/**")
-    .flatMap((pattern) => (pattern === "!**/*.md" ? ["!iosApp/watchApp/**", "!iosApp/watchWidgets/**", pattern] : [pattern]));
+    .flatMap((pattern) => (pattern === "!**/*.md" ? ["!iosApp/watchApp/**", "!iosApp/watchWidgets/**", "iosApp/watchApp/Info.plist", "iosApp/watchWidgets/Info.plist", pattern] : [pattern]));
 
   assert.ok(PATHS.length > 0);
   assert.deepEqual(pathsOf("push"), expected);

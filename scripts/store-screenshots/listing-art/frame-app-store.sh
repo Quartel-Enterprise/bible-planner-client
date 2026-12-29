@@ -12,9 +12,8 @@
 # 2. compose.mjs draws each App Store device into store_listings/listing-art/.
 # 3. stage-app-store.mjs copies it to fastlane/screenshots/<locale>/.
 #
-# The Apple Watch's screenshots, which capture-watch.sh takes and draw-watch.mjs numbers with no art, go along once the
-# watch app is in the App Store build (SHIPS_APPLE_WATCH in compose.mjs). Until then only ART_DEVICES=apple_watch makes
-# them, to be looked at, and nothing stages them.
+# The Apple Watch's screenshots, which capture-watch.sh takes and draw-watch.mjs numbers with no art, go along while the
+# watch app is in the App Store build (SHIPS_APPLE_WATCH in compose.mjs).
 #
 # Needs a Mac with Xcode for the captures, Node 22 and a Chrome (../chrome.mjs finds it). Look at the captures before
 # they go anywhere: a simulator can photograph a screen before it has loaded.
