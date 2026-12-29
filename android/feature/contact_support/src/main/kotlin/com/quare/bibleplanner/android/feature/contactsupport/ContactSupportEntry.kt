@@ -1,9 +1,5 @@
 package com.quare.bibleplanner.android.feature.contactsupport
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.collectAsState
@@ -18,6 +14,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
+import com.quare.bibleplanner.android.designsystem.action.openEmailApp
 import com.quare.bibleplanner.android.designsystem.clipboard.toClipEntry
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
@@ -73,14 +70,4 @@ internal fun ContactSupportNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
             onEvent = viewModel::onEvent,
         )
     }
-}
-
-private fun Context.openEmailApp(mailto: String): Boolean = try {
-    startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-} catch (_: SecurityException) {
-    // Why: a work profile policy or a non-exported mail activity can refuse the launch, like no email app.
-    false
 }

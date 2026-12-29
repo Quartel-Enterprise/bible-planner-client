@@ -2,15 +2,16 @@
 
 **Tier:** P2 | **Domain:** AiContent
 
-Captures the user closing the report without opening the email.
+Captures the user closing the report without sending it.
 
 ## When it fires
 
-The user closes the report dialog with its close button or Escape. One that leaves with its page sends nothing. Windows only: the other apps have no report.
+The user closes the report before it is sent. On Windows, with its close button or Escape: one that leaves with its page sends nothing. Android and Windows: the other apps have no report.
 
 ## Trigger source
 
-`windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.Dismissed`
+- `feature/report_ai_content/src/commonMain/kotlin/com/quare/bibleplanner/feature/reportaicontent/presentation/viewmodel/ReportAiContentViewModel.kt`: `ReportAiContentUiEvent.OnDismiss`
+- Windows: `windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.Dismissed`
 
 ## Parameters
 
@@ -20,6 +21,6 @@ The user closes the report dialog with its close button or Escape. One that leav
 
 ## Notes
 
-- The text reported is never sent, here or to the backend: it only goes in the email the person sends.
+- The text reported is never sent to analytics.
 - It also fires after the address was copied.
 - Related: [ai_content_report_clicked](ai_content_report_clicked.md).

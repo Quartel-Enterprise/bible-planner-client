@@ -46,10 +46,10 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiEvent
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import software.quare.loadable.valueOrNull

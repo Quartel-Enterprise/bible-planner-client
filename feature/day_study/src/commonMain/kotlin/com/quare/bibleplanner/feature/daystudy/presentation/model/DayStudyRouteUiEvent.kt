@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.daystudy.presentation.model
 
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 
 sealed interface DayStudyRouteUiEvent : UiEvent {
@@ -15,6 +17,15 @@ sealed interface DayStudyRouteUiEvent : UiEvent {
     data object OnAskAiClick : DayStudyRouteUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.AI_CHAT_ENTRY_CLICKED,
+        )
+    }
+
+    data class OnReportClick(
+        val tab: DayStudyTab,
+    ) : DayStudyRouteUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.AI_CONTENT_REPORT_CLICKED,
+            params = mapOf(AnalyticsParams.SOURCE to AiContentSource.DAY_STUDY.key),
         )
     }
 

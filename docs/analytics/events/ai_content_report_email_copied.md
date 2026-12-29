@@ -6,11 +6,12 @@ Captures the user copying the support address from the report, as who has no ema
 
 ## When it fires
 
-The user clicks the copy button beside the address in the report dialog, and it is copied. Windows only: the other apps have no report.
+On Android, the user clicks Copy in the message that says no email app opened. On Windows, the copy button beside the address, and it is copied. The other apps have no report.
 
 ## Trigger source
 
-`windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.EmailCopied`
+- `feature/report_ai_content/src/commonMain/kotlin/com/quare/bibleplanner/feature/reportaicontent/presentation/viewmodel/ReportAiContentViewModel.kt`: `ReportAiContentUiEvent.OnCopyAddressClick`
+- Windows: `windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.EmailCopied`
 
 ## Parameters
 
@@ -20,5 +21,5 @@ The user clicks the copy button beside the address in the report dialog, and it 
 
 ## Notes
 
-- The text reported is never sent, here or to the backend: it only goes in the email the person sends.
+- The text reported is never sent to analytics.
 - Related: [ai_content_report_clicked](ai_content_report_clicked.md).

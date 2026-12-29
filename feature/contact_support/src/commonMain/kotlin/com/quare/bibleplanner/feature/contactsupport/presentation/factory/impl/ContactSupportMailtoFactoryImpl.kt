@@ -1,10 +1,10 @@
 package com.quare.bibleplanner.feature.contactsupport.presentation.factory.impl
 
 import bibleplanner.feature.contact_support.generated.strings.BundledStrings
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
+import com.quare.bibleplanner.core.model.support.SupportContact
+import com.quare.bibleplanner.core.utils.mail.EncodeMailtoComponent
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.BuildSupportEmailBody
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportMailtoFactory
-import com.quare.bibleplanner.feature.contactsupport.presentation.factory.EncodeMailtoComponent
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 
 internal class ContactSupportMailtoFactoryImpl(

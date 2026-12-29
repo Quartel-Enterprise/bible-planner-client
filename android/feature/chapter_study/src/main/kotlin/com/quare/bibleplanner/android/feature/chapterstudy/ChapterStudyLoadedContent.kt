@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
+import com.quare.bibleplanner.android.designsystem.study.AiReportButton
 import com.quare.bibleplanner.android.designsystem.study.ExpandableText
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
@@ -96,7 +97,7 @@ internal fun ChapterStudyLoadedContent(
                 onEvent = onEvent,
             )
             ChapterStudyFollowUpSection(
-                study = study,
+                content = content,
                 onEvent = onEvent,
             )
         }
@@ -170,9 +171,10 @@ internal fun ChapterStudyStructureSection(
 
 @Composable
 internal fun ChapterStudyFollowUpSection(
-    study: ChapterStudyModel,
+    content: ChapterStudyContentUiState.Loaded,
     onEvent: (ChapterStudyUiEvent) -> Unit,
 ) {
+    val study = content.study
     if (study.crossReferences.isNotEmpty()) {
         SectionLabel(text = stringResource(R.string.chapter_study_section_cross_references))
         FlowRow(
@@ -195,6 +197,10 @@ internal fun ChapterStudyFollowUpSection(
     }
     Spacer(modifier = Modifier.height(16.dp))
     AiDisclaimerText()
+    AiReportButton(
+        isReported = content.isReported,
+        onClick = { onEvent(ChapterStudyUiEvent.OnReportClick) },
+    )
 }
 
 @Composable

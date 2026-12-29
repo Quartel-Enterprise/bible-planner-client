@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiState
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import com.quare.bibleplanner.feature.themeselection.presentation.model.ThemeSelectionUiState
 import software.quare.loadable.valueOrNull

@@ -23,6 +23,7 @@ kotlin {
             api(projects.core.presentation)
 
             // Core
+            implementation(projects.core.aiContentReport)
             implementation(projects.core.clear)
             implementation(projects.core.model)
             implementation(projects.core.utils)

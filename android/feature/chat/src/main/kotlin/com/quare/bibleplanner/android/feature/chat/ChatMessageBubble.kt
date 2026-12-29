@@ -29,6 +29,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.quare.bibleplanner.android.designsystem.study.AiReportButton
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 
@@ -54,6 +55,7 @@ private val assistantBubbleShape = RoundedCornerShape(
 internal fun ChatMessageBubble(
     message: ChatMessageUiModel,
     modifier: Modifier = Modifier,
+    onReportClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -87,6 +89,12 @@ internal fun ChatMessageBubble(
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
+                )
+            }
+            if (onReportClick != null && message.canBeReported) {
+                AiReportButton(
+                    isReported = message.isReported,
+                    onClick = onReportClick,
                 )
             }
         }

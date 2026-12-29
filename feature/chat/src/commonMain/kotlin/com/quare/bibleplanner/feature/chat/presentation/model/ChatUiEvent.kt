@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.chat.presentation.model
 
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 
 sealed interface ChatUiEvent : UiEvent {
@@ -34,6 +36,15 @@ sealed interface ChatUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.AI_CHAT_RETRY_CLICKED,
             params = emptyMap(),
+        )
+    }
+
+    data class OnReportClick(
+        val messageId: String,
+    ) : ChatUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.AI_CONTENT_REPORT_CLICKED,
+            params = mapOf(AnalyticsParams.SOURCE to AiContentSource.CHAT.key),
         )
     }
 

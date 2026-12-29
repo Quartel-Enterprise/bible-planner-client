@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
+import com.quare.bibleplanner.android.designsystem.study.AiReportButton
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
@@ -48,7 +49,9 @@ internal fun DayStudyTabletopContent(
     pagerState: PagerState,
     isPendingRead: Boolean,
     pendingContent: @Composable () -> Unit,
+    reportedTabs: Set<DayStudyTab>,
     onAskAiClick: () -> Unit,
+    onReportClick: (DayStudyTab) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     TabletopHalvesLayout(
@@ -107,7 +110,9 @@ internal fun DayStudyTabletopContent(
                     DayStudyTabletopControlsColumn(
                         study = openStudy,
                         pagerState = pagerState,
+                        reportedTabs = reportedTabs,
                         onAskAiClick = onAskAiClick,
+                        onReportClick = onReportClick,
                     )
                 } else if (!isPendingRead) {
                     pendingContent()
@@ -161,7 +166,9 @@ private fun ReadingText(text: String) {
 private fun DayStudyTabletopControlsColumn(
     study: DayStudyModel,
     pagerState: PagerState,
+    reportedTabs: Set<DayStudyTab>,
     onAskAiClick: () -> Unit,
+    onReportClick: (DayStudyTab) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         DayStudyTabRow(pagerState = pagerState)
@@ -195,6 +202,10 @@ private fun DayStudyTabletopControlsColumn(
                 Spacer(modifier = Modifier.height(14.dp))
                 AiDisclaimerText()
             }
+            AiReportButton(
+                isReported = tab in reportedTabs,
+                onClick = { onReportClick(tab) },
+            )
         }
     }
 }

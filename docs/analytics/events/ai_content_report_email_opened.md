@@ -2,15 +2,16 @@
 
 **Tier:** P1 | **Domain:** AiContent
 
-Captures the user opening the report in their email app: the last step the app sees of a report.
+Captures the user taking the report to their email app. On Android only who reached the daily limit is offered it; on Windows it is how every report is sent.
 
 ## When it fires
 
-The user clicks the button that opens the email in the report dialog, and an email app opens. Windows only: the other apps have no report.
+On Android, the user clicks the link to support in the message about the daily limit. On Windows, the button that opens the email, and an email app opens. The other apps have no report.
 
 ## Trigger source
 
-`windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.EmailOpened`
+- `feature/report_ai_content/src/commonMain/kotlin/com/quare/bibleplanner/feature/reportaicontent/presentation/viewmodel/ReportAiContentViewModel.kt`: `ReportAiContentUiEvent.OnWriteToSupportClick`
+- Windows: `windows/bridge/src/main/kotlin/com/quare/bibleplanner/windows/bridge/screen/navigation/HandleNavigationEvent.kt`: `NavigationEvent.ReportAiContent` with `AiReportStep.EmailOpened`
 
 ## Parameters
 
@@ -20,6 +21,6 @@ The user clicks the button that opens the email in the report dialog, and an ema
 
 ## Notes
 
-- The text reported is never sent, here or to the backend: it only goes in the email the person sends.
+- The text reported is never sent to analytics: it only goes in the email the person sends.
 - Opening the email app doesn't confirm that the email was sent.
 - Related: [ai_content_report_clicked](ai_content_report_clicked.md).
