@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeRefere
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
@@ -42,6 +43,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUi
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeLinkViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
@@ -70,6 +72,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeCatalogFilter)
     factoryOf(::EpisodeListOptions)
     factoryOf(::EpisodeBookUiMapper)
+    factoryOf(::EpisodesContinueMapper)
+    factoryOf(::EpisodeSuggestionObserver)
     factoryOf(::EpisodesVoiceSearch)
     factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)

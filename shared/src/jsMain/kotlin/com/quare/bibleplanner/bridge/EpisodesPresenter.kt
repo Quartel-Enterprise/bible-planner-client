@@ -47,7 +47,8 @@ class JsEpisodeSearchEpisode internal constructor(
 
 /*
  * Why: the episode the Continue card plays. bookId is the BookId name ("GEN"), bookName and title are already
- * localized, and kind is "continue", "start" or "listen_again", which words the card.
+ * localized, and kind is "continue", "start" or "listen_again", which words the card. reason, which titles it, is
+ * "continue", "start", "reading_plan", "up_next" or "listen_again".
  */
 class JsEpisodesContinue internal constructor(
     val bookId: String,
@@ -56,9 +57,21 @@ class JsEpisodesContinue internal constructor(
     val title: String,
     val thumbnailUrl: String?,
     val progressPercent: Int,
+    val durationMinutes: Int,
     val kind: String,
+    val reason: String,
+    val isTabIntroduced: Boolean,
+    val isFree: Boolean,
     val isLocked: Boolean,
     val isFinished: Boolean,
+    val proContinuation: JsEpisodesProContinuation?,
+)
+
+// Why: the Pro episode the series heard last goes on with, listed under the one the person can play.
+class JsEpisodesProContinuation internal constructor(
+    val bookName: String,
+    val episodeNumber: Int,
+    val title: String,
 )
 
 // Why: key is the BookGroup key ("pentateuch"), whose title loadBookTitles() gives, as on the Books tab.
@@ -77,6 +90,8 @@ class JsEpisodeBook internal constructor(
     val percent: Int,
     val isCompleted: Boolean,
     val isComingSoon: Boolean,
+    // Why: "free_introduction", "pro" or "included" until something of the series is heard, then null.
+    val unstartedAccess: String?,
 )
 
 /*
@@ -257,6 +272,10 @@ class EpisodesPresenter {
 
     fun handleContinueClick() {
         send(EpisodesUiEvent.OnContinueClick)
+    }
+
+    fun handleProContinuationClick() {
+        send(EpisodesUiEvent.OnProContinuationClick)
     }
 
     fun handleRetryClick() {

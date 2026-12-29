@@ -81,6 +81,48 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         }
     }
 
+    /// The first card's title, by why the shared code offers its episode; a reason Kotlin adds later reads as continuing.
+    func suggestionTitle(_ episode: EpisodesContinueUiModel) -> String {
+        switch episode.reason.name {
+        case "START": text("start_here")
+        case "READING_PLAN": format("for_your_reading", episode.bookName)
+        case "UP_NEXT": text("up_next")
+        case "LISTEN_AGAIN": text("listen_again_title")
+        default: text("continue_listening")
+        }
+    }
+
+    /// What the episodes are, until something was heard.
+    func aboutEpisodes(isIntroductionFree: Bool) -> String {
+        isIntroductionFree ? "\(text("about")) \(text("about_free"))" : text("about")
+    }
+
+    /// Every introduction has the same title, so the book beside it says which one it is.
+    func suggestionBook(_ episode: EpisodesContinueUiModel) -> String {
+        episode.episodeNumber == 0 ? format("book_introduction", episode.bookName) : episode.bookName
+    }
+
+    /// "Start · Free · 4 min" for a free episode not started, else the continue button's label.
+    func suggestionAction(_ episode: EpisodesContinueUiModel) -> String {
+        if episode.isFree, ContinueEpisodeKindMirror(episode.kind) == .start {
+            return format("start_free", Int(episode.durationMinutes))
+        }
+        return continueLabel(kind: episode.kind, episodeNumber: episode.episodeNumber)
+    }
+
+    /// What a series nobody started has and costs, or how much of a started one was heard.
+    func bookDetails(_ book: EpisodeBookUiModel) -> String {
+        guard let access = book.unstartedAccess else {
+            return progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent)
+        }
+        let count = episodesCount(book.episodeCount)
+        return switch access.name {
+        case "FREE_INTRODUCTION": "\(count) · \(text("free_introduction"))"
+        case "PRO": "\(count) · \(text("pro"))"
+        default: count
+        }
+    }
+
     /// "3 / 12 completed · 25%", the progress of a series wherever it shows.
     func progress(listened: Int32, total: Int32, percent: Int32) -> String {
         format("progress", Int(listened), Int(total), Int(percent))

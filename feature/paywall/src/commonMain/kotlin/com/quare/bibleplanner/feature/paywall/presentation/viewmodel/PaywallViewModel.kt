@@ -116,7 +116,10 @@ class PaywallViewModel internal constructor(
     private fun loadPlans() {
         uiState.update { PaywallUiState.Loading }
         viewModelScope.launch {
-            val initializationResult = factory.create(storeName)
+            val initializationResult = factory.create(
+                storeName = storeName,
+                source = route.source,
+            )
             storePackages = initializationResult.storePackages
             uiState.update { initializationResult.uiState }
         }

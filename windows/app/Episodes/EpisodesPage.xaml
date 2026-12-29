@@ -50,7 +50,7 @@
                                 TextWrapping="Wrap" />
                             <ProgressBar
                                 AutomationProperties.AccessibilityView="Raw"
-                                Visibility="{x:Bind app:Visible.WhenNot(IsComingSoon), Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.When(HasProgress), Mode=OneWay}"
                                 Value="{x:Bind Progress, Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
@@ -175,9 +175,14 @@
                                     Address="{x:Bind Model.ContinueImageUrl, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <TextBlock
-                                        x:Name="ContinueKicker"
                                         AutomationProperties.HeadingLevel="Level2"
-                                        Style="{StaticResource KickerStyle}" />
+                                        Style="{StaticResource KickerStyle}"
+                                        Text="{x:Bind Model.ContinueReason, Mode=OneWay}" />
+                                    <TextBlock
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{x:Bind Model.About, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind app:Visible.WithText(Model.About), Mode=OneWay}" />
                                     <TextBlock
                                         Style="{StaticResource SubtitleTextBlockStyle}"
                                         Text="{x:Bind Model.ContinueTitle, Mode=OneWay}"
@@ -191,6 +196,18 @@
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon FontSize="14" Glyph="{x:Bind local:EpisodeItem.StateGlyph(x:False, Model.IsContinueLocked), Mode=OneWay}" />
                                             <TextBlock Text="{x:Bind Model.ContinueText, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button
+                                        Margin="0,8,0,0"
+                                        Click="OnProContinuationClick"
+                                        Visibility="{x:Bind app:Visible.When(Model.HasProContinuation), Mode=OneWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontSize="14" Glyph="&#xE72E;" />
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Bind Model.ProContinuationTitle, Mode=OneWay}" />
+                                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.ProContinuationEpisode, Mode=OneWay}" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>

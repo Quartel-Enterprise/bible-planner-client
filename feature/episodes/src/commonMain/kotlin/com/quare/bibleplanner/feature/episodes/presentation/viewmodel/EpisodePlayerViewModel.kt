@@ -55,6 +55,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerS
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -419,7 +420,7 @@ class EpisodePlayerViewModel internal constructor(
         )
         val isInPlayer = isAllowed && playbackStarter.start(
             bookId = bookId,
-            seriesTitle = latestInput.locale.bookNames[bookId] ?: bookId.name,
+            seriesTitle = latestInput.locale.getBookName(bookId),
             episode = episode,
             appLanguage = latestInput.locale.language,
             preferredLanguage = preferredLanguage,

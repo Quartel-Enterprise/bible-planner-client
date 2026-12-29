@@ -187,6 +187,16 @@ sealed interface EpisodesUiEvent : UiEvent {
         )
     }
 
+    // Why: the Pro episode the last series goes on with, tracked as the card's tap and then as the lock it hits.
+    data object OnProContinuationClick : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.EPISODE_SERIES_CONTINUE_CLICKED,
+                AnalyticsEventNames.EPISODE_LOCKED,
+            ),
+        )
+    }
+
     data object OnRetryClick : EpisodesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODES_RETRY_CLICKED,

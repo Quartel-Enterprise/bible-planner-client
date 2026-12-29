@@ -19,7 +19,17 @@ export type EpisodeVote = 'like' | 'dislike'
 /** The id of the open series' title, which names the panel the main screen draws it in. One series shows at a time. */
 export const SERIES_TITLE_ID = 'open-series-title'
 
-/** The episode the Continue card plays; kind is "continue", "start" or "listen_again". */
+/** The Pro episode the series heard last goes on with, listed under the one the person can play. */
+export interface EpisodesProContinuation {
+  readonly bookName: string
+  readonly episodeNumber: number
+  readonly title: string
+}
+
+/**
+ * The episode the first card plays; kind is "continue", "start" or "listen_again", and reason, which titles the card,
+ * "continue", "start", "reading_plan", "up_next" or "listen_again".
+ */
 export interface EpisodesContinue {
   readonly bookId: string
   readonly bookName: string
@@ -28,9 +38,16 @@ export interface EpisodesContinue {
   /** The episode's thumbnail in the language it plays; absent keeps the generic tile. */
   readonly thumbnailUrl: string | null | undefined
   readonly progressPercent: number
+  readonly durationMinutes: number
   readonly kind: string
+  readonly reason: string
+  /** False until something was heard, while the card comes with a line on what the episodes are. */
+  readonly isTabIntroduced: boolean
+  /** A free episode, for someone without Pro. */
+  readonly isFree: boolean
   readonly isLocked: boolean
   readonly isFinished: boolean
+  readonly proContinuation: EpisodesProContinuation | null | undefined
 }
 
 /** A book's series on the Episodes tab: percent is the whole share listened. */
@@ -46,6 +63,8 @@ export interface EpisodeBook {
   readonly isCompleted: boolean
   /** The book's series isn't published yet: no progress, nothing to open. */
   readonly isComingSoon: boolean
+  /** "free_introduction", "pro" or "included" until something of the series is heard, then null. */
+  readonly unstartedAccess: string | null | undefined
 }
 
 /** A book group of the tab: key is the BookGroup key ("pentateuch"), which loadBookTitles() names. */
@@ -103,6 +122,8 @@ export interface EpisodesEvents extends VoiceSearchEvents {
   /** openBookId is the series open beside the list, which the ViewModel closes before opening another. */
   handleBookClick(bookId: string, openBookId: string | null): void
   handleContinueClick(): void
+  /** The Pro episode under the card, which opens the paywall. */
+  handleProContinuationClick(): void
   handleRetryClick(): void
   /** A second pick of the selected order clears it, back to the Bible's order. */
   handleSortOrderSelect(sortOrder: string): void

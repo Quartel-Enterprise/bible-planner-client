@@ -5,17 +5,15 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
-import com.quare.bibleplanner.core.episodes.domain.model.isFree
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
-import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
-import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.model.Navigator
@@ -27,7 +25,6 @@ import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
-import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -39,15 +36,15 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
-import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListOptionsModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
@@ -77,19 +74,17 @@ class EpisodesViewModel internal constructor(
     private val booksRepository: BooksRepository,
     private val playbackController: EpisodePlaybackController,
     private val bookUiMapper: EpisodeBookUiMapper,
-    private val continueSelector: ContinueEpisodeSelector,
-    private val languagePicker: EpisodeLanguagePicker,
-    private val rowMapper: EpisodeRowMapper,
+    private val continueMapper: EpisodesContinueMapper,
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
     private val listOptions: EpisodeListOptions,
     private val catalogFilter: EpisodeCatalogFilter,
+    suggestionObserver: EpisodeSuggestionObserver,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
     observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
     localeObserver: EpisodeLocaleObserver,
-    observeIsProUser: ObserveIsProUser,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodesUiState>
         field = MutableStateFlow<EpisodesUiState>(EpisodesUiState.Loading)
@@ -112,6 +107,7 @@ class EpisodesViewModel internal constructor(
     private var catalogSeries: List<EpisodeSeriesProgressModel> = emptyList()
     private var comingSoonBookIds: Set<BookId> = emptySet()
     private var locale: EpisodeLocaleModel? = null
+    private var suggestion: EpisodeSuggestionModel? = null
     private var lastSearch: EpisodeSearchResultModel? = null
     private val noDownloadedBooks = EpisodeDownloadedBooksModel(
         isSupported = false,
@@ -121,7 +117,7 @@ class EpisodesViewModel internal constructor(
     init {
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
         val catalogState = combine(
-            catalog,
+            suggestionObserver.observe(catalog),
             localeObserver.observeLocale(),
             combine(
                 searchQuery,
@@ -129,17 +125,14 @@ class EpisodesViewModel internal constructor(
                 observeDownloadedBooks(observeEpisodeDownloadedBooks),
                 ::Triple,
             ),
-            combine(
-                observeIsProUser(),
-                observeSessionWithoutPosition(),
-                ::Pair,
-            ),
+            observeSessionWithoutPosition(),
             observeReferenceBooks(),
-        ) { catalogModel, localeModel, (query, options, downloaded), (isProUser, session), bibleBooks ->
+        ) { catalogInput, localeModel, (query, options, downloaded), session, bibleBooks ->
             locale = localeModel
-            isPro = isProUser
+            isPro = catalogInput.isPro
+            suggestion = catalogInput.suggestion
             toUiState(
-                catalog = catalogModel,
+                catalog = catalogInput.catalog,
                 locale = localeModel,
                 list = EpisodeListInputModel(
                     query = query,
@@ -264,6 +257,8 @@ class EpisodesViewModel internal constructor(
 
             EpisodesUiEvent.OnContinueClick -> playContinueEpisode()
 
+            EpisodesUiEvent.OnProContinuationClick -> playProContinuation()
+
             EpisodesUiEvent.OnRetryClick -> retryCount.value++
 
             EpisodesUiEvent.OnToggleSortMenu -> listOptions.toggleSortMenu()
@@ -298,7 +293,6 @@ class EpisodesViewModel internal constructor(
             comingSoonBookIds = catalog.comingSoonBookIds.toSet()
             val query = list.query
             val options = list.options
-            val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
             val filterOptions = catalogFilter.toOptions(
                 options = options.filterOptions,
                 downloaded = list.downloaded,
@@ -310,6 +304,7 @@ class EpisodesViewModel internal constructor(
                 books = bookUiMapper.toBooks(
                     catalog = catalog,
                     locale = locale,
+                    isPro = isPro == true,
                 ),
                 isAllowed = catalogFilter.createPredicate(
                     series = catalog.series,
@@ -327,13 +322,14 @@ class EpisodesViewModel internal constructor(
             lastSearch = search
             EpisodesUiState.Loaded(
                 searchQuery = query,
-                continueListening = continueEpisode
+                continueListening = suggestion
                     ?.takeIf { query.isBlank() && !isFiltering }
-                    ?.let { episode ->
-                        toContinueUiModel(
-                            continueEpisode = episode,
+                    ?.let { currentSuggestion ->
+                        continueMapper.toUiModel(
+                            suggestion = currentSuggestion,
                             series = catalog.series,
                             locale = locale,
+                            isPro = isPro == true,
                         )
                     },
                 groups = if (options.sortOrder == null) bookUiMapper.toGroups(search.books) else emptyList(),
@@ -355,51 +351,35 @@ class EpisodesViewModel internal constructor(
         }
     }
 
-    private fun toContinueUiModel(
-        continueEpisode: ContinueEpisodeModel,
-        series: List<EpisodeSeriesProgressModel>,
-        locale: EpisodeLocaleModel,
-    ): EpisodesContinueUiModel {
-        val episode = continueEpisode.episode
-        // Why: the card reads in the language the episode plays in, the one it was heard in when it was.
-        val language = languagePicker.findPlaybackLanguageOrNull(
-            episode = episode,
-            preferredLanguage = continueEpisode.language,
-            appLanguage = locale.language,
-        )
-        val details = language?.let(episode.languages::get)
-        val progress = series
-            .find { seriesProgress -> seriesProgress.series.bookId == continueEpisode.bookId }
-            ?.progress
-            .orEmpty()
-        return EpisodesContinueUiModel(
-            bookId = continueEpisode.bookId,
-            bookName = locale.bookNames[continueEpisode.bookId] ?: continueEpisode.bookId.name,
-            episodeNumber = episode.number,
-            title = details?.title.orEmpty(),
-            thumbnailUrl = details?.thumbnailUrl,
-            progressPercent = rowMapper.calculateProgressPercent(
-                episode = episode,
-                progress = progress,
-                language = language,
-            ),
-            kind = continueEpisode.kind,
-            // Why: until the subscription is known a Pro episode shows its lock, as it would for a free account.
-            isLocked = !episode.isFree && isPro != true,
-            isFinished = continueEpisode.kind == ContinueEpisodeKind.LISTEN_AGAIN,
+    private fun playContinueEpisode() {
+        val currentSuggestion = suggestion ?: return
+        playSuggestedEpisode(
+            continueEpisode = currentSuggestion.episode,
+            reason = currentSuggestion.reason.analyticsValue,
         )
     }
 
-    private fun playContinueEpisode() {
+    private fun playProContinuation() {
+        playSuggestedEpisode(
+            continueEpisode = suggestion?.proContinuation ?: return,
+            reason = EpisodeSuggestionReason.PRO_CONTINUATION_ANALYTICS_VALUE,
+        )
+    }
+
+    private fun playSuggestedEpisode(
+        continueEpisode: ContinueEpisodeModel,
+        reason: String,
+    ) {
         val currentLocale = locale ?: return
         val isProUser = isPro ?: return
         viewModelScope.launch {
             playbackRequester
                 .requestContinuePlayback(
-                    seriesProgress = catalogSeries,
+                    continueEpisode = continueEpisode,
                     isPro = { isProUser },
                     locale = currentLocale,
                     source = EpisodeAnalyticsSources.EPISODES_TAB,
+                    reason = reason,
                 )?.let { started ->
                     failureWatcher.watch(
                         bookId = started.bookId,

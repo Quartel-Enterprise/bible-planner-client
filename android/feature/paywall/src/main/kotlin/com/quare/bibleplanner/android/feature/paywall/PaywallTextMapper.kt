@@ -23,6 +23,7 @@ internal fun PremiumFeature.toTitle(): Int = when (this) {
     FixedPremiumFeature.AI_CHAPTER_STUDY -> R.string.paywall_feature_ai_chapter_study
     FixedPremiumFeature.AI_CHAT -> R.string.paywall_feature_ai_chat
     FixedPremiumFeature.CHAPTER_LISTENING -> R.string.paywall_feature_chapter_listening
+    FixedPremiumFeature.EPISODES -> R.string.paywall_feature_episodes
     FixedPremiumFeature.AD_FREE -> R.string.paywall_feature_ad_free
     FixedPremiumFeature.HIGHLIGHT_COLORS -> R.string.paywall_feature_highlight_colors
     FixedPremiumFeature.SHARE_IMAGE_STYLE -> R.string.paywall_feature_share_image_style
@@ -35,6 +36,7 @@ internal fun PremiumFeature.toSubtext(): Int = when (this) {
     FixedPremiumFeature.AI_CHAPTER_STUDY -> R.string.paywall_feature_ai_chapter_study_subtext
     FixedPremiumFeature.AI_CHAT -> R.string.paywall_feature_ai_chat_subtext
     FixedPremiumFeature.CHAPTER_LISTENING -> R.string.paywall_feature_chapter_listening_subtext
+    FixedPremiumFeature.EPISODES -> R.string.paywall_feature_episodes_subtext
     FixedPremiumFeature.AD_FREE -> R.string.paywall_feature_ad_free_subtext
     FixedPremiumFeature.HIGHLIGHT_COLORS -> R.string.paywall_feature_highlight_colors_subtext
     FixedPremiumFeature.SHARE_IMAGE_STYLE -> R.string.paywall_feature_share_image_style_subtext

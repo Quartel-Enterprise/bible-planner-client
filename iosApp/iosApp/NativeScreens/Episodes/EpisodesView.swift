@@ -121,10 +121,22 @@ private struct EpisodesContent: View {
     private func list(_ state: EpisodesUiStateLoaded) -> some View {
         List {
             if let continueListening = state.continueListening {
-                Section(strings.text("continue_listening")) {
+                Section {
+                    if !continueListening.isTabIntroduced {
+                        Text(strings.aboutEpisodes(isIntroductionFree: continueListening.isFree))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     EpisodesContinueCard(continueListening: continueListening, strings: strings) {
                         onEvent(EpisodesUiEventOnContinueClick.shared)
                     }
+                    if let proContinuation = continueListening.proContinuation {
+                        EpisodesProContinuationRow(proContinuation: proContinuation, strings: strings) {
+                            onEvent(EpisodesUiEventOnProContinuationClick.shared)
+                        }
+                    }
+                } header: {
+                    Text(strings.suggestionTitle(continueListening))
                 }
             }
             searchSections(state)
@@ -300,7 +312,7 @@ private struct EpisodesContinueCard: View {
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 120
 
     var body: some View {
-        let label = strings.continueLabel(kind: continueListening.kind, episodeNumber: continueListening.episodeNumber)
+        let label = strings.suggestionAction(continueListening)
         Button(action: action) {
             HStack(spacing: 14) {
                 EpisodeTile(
@@ -312,7 +324,7 @@ private struct EpisodesContinueCard: View {
                 )
                 .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(continueListening.bookName)
+                    Text(strings.suggestionBook(continueListening))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(continueListening.title)
@@ -333,9 +345,51 @@ private struct EpisodesContinueCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(continueListening.bookName), \(continueListening.title)")
+        .accessibilityLabel("\(strings.suggestionBook(continueListening)), \(continueListening.title)")
         .accessibilityValue(continueListening.isLocked ? strings.text("state_pro") : "")
         .accessibilityHint(label)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+}
+
+/// Where the series heard last goes on for someone without Pro, under the episode they can play.
+private struct EpisodesProContinuationRow: View {
+    let proContinuation: EpisodesProContinuationUiModel
+    let strings: EpisodesText
+    let action: () -> Void
+
+    var body: some View {
+        let title = strings.format("continue_book", proContinuation.bookName)
+        let episode = strings.format(
+            "continue_book_episode",
+            Int(proContinuation.episodeNumber),
+            proContinuation.title
+        )
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "lock.fill")
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.medium))
+                    Text(episode)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(strings.text("pro"))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(episode), \(strings.text("state_pro"))")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
     }
@@ -363,7 +417,7 @@ private struct EpisodesBookRow: View {
         let completed = book.isCompleted ? strings.text("series_completed") : nil
         return EpisodeSeriesLinkRow(
             title: book.name,
-            progress: strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent),
+            progress: strings.bookDetails(book),
             tileWidth: tileWidth,
             imageUrl: book.coverUrl,
             accessibilityStatus: completed,
@@ -372,8 +426,10 @@ private struct EpisodesBookRow: View {
             if let completed {
                 EpisodeSeriesCompletedBadge(title: completed)
             }
-            ProgressView(value: Double(book.percent), total: 100)
-                .tint(.accentColor)
+            if book.unstartedAccess == nil {
+                ProgressView(value: Double(book.percent), total: 100)
+                    .tint(.accentColor)
+            }
         }
         .padding(.vertical, 2)
     }

@@ -1369,6 +1369,7 @@ export const messages: Record<Locale, Messages> = {
           title: 'Unlimited chapter listening',
           description: 'Hear the chapters narrated by natural voices, with no daily limit.',
         },
+        episodes: { title: 'Every episode', description: 'Listen to the full series of every book of the Bible.' },
         ad_free: { title: 'Ad-free', description: 'Read and study without interruptions.' },
         highlight_colors: {
           title: 'Full highlight palette',
@@ -1696,6 +1697,16 @@ export const messages: Record<Locale, Messages> = {
       search: 'Search series…',
       clearSearch: 'Clear search',
       continueListening: 'Continue listening',
+      startHere: 'Start here',
+      forYourReading: (book) => `For your reading of ${book}`,
+      upNext: 'Up next',
+      listenAgainTitle: 'Listen again',
+      about: 'Each book of the Bible as a series of episodes, with its story and its context.',
+      aboutFree: 'The introductions are free.',
+      startFree: (minutes) => `Start · Free · ${String(minutes)} min`,
+      continueBook: (book) => `Continue ${book}`,
+      freeIntroduction: 'Free introduction',
+      pro: 'Pro',
       partIntroduction: 'Introduction',
       partRange: (first, last) => `Episodes ${String(first)}–${String(last)}`,
       durationMinutes: (minutes) => `${String(minutes)} min`,
@@ -3001,6 +3012,7 @@ export const messages: Record<Locale, Messages> = {
           title: 'Ouvir capítulos ilimitado',
           description: 'Ouça os capítulos narrados por vozes naturais, sem limite diário.',
         },
+        episodes: { title: 'Todos os episódios', description: 'Ouça a série completa de cada livro da Bíblia.' },
         ad_free: { title: 'Sem anúncios', description: 'Leia e estude sem interrupções.' },
         highlight_colors: {
           title: 'Paleta de destaques completa',
@@ -3336,6 +3348,16 @@ export const messages: Record<Locale, Messages> = {
       search: 'Pesquisar série…',
       clearSearch: 'Limpar pesquisa',
       continueListening: 'Continue ouvindo',
+      startHere: 'Comece por aqui',
+      forYourReading: (book) => `Para a sua leitura de ${book}`,
+      upNext: 'Ouça a seguir',
+      listenAgainTitle: 'Ouça de novo',
+      about: 'Cada livro da Bíblia em uma série de episódios, com a história e o contexto.',
+      aboutFree: 'As introduções são grátis.',
+      startFree: (minutes) => `Começar · Grátis · ${String(minutes)} min`,
+      continueBook: (book) => `Continue ${book}`,
+      freeIntroduction: 'Introdução grátis',
+      pro: 'Pro',
       partIntroduction: 'Introdução',
       partRange: (first, last) => `Episódios ${String(first)}–${String(last)}`,
       durationMinutes: (minutes) => `${String(minutes)} min`,
@@ -4648,6 +4670,7 @@ export const messages: Record<Locale, Messages> = {
           title: 'Escucha ilimitada de capítulos',
           description: 'Escucha los capítulos narrados con voces naturales, sin límite diario.',
         },
+        episodes: { title: 'Todos los episodios', description: 'Escucha la serie completa de cada libro de la Biblia.' },
         ad_free: { title: 'Sin anuncios', description: 'Lee y estudia sin interrupciones.' },
         highlight_colors: {
           title: 'Paleta de resaltados completa',
@@ -4981,6 +5004,16 @@ export const messages: Record<Locale, Messages> = {
       search: 'Buscar serie…',
       clearSearch: 'Borrar búsqueda',
       continueListening: 'Sigue escuchando',
+      startHere: 'Empieza por aquí',
+      forYourReading: (book) => `Para tu lectura de ${book}`,
+      upNext: 'A continuación',
+      listenAgainTitle: 'Vuelve a escuchar',
+      about: 'Cada libro de la Biblia en una serie de episodios, con su historia y su contexto.',
+      aboutFree: 'Las introducciones son gratis.',
+      startFree: (minutes) => `Empezar · Gratis · ${String(minutes)} min`,
+      continueBook: (book) => `Continúa ${book}`,
+      freeIntroduction: 'Introducción gratis',
+      pro: 'Pro',
       partIntroduction: 'Introducción',
       partRange: (first, last) => `Episodios ${String(first)}–${String(last)}`,
       durationMinutes: (minutes) => `${String(minutes)} min`,
@@ -5821,6 +5854,16 @@ export interface EpisodesMessages {
   search: string
   clearSearch: string
   continueListening: string
+  startHere: string
+  forYourReading: (book: string) => string
+  upNext: string
+  listenAgainTitle: string
+  about: string
+  aboutFree: string
+  startFree: (minutes: number) => string
+  continueBook: (book: string) => string
+  freeIntroduction: string
+  pro: string
   partIntroduction: string
   partRange: (first: number, last: number) => string
   durationMinutes: (minutes: number) => string
@@ -6271,6 +6314,7 @@ export type PaywallFeatureKey =
   | 'ai_chapter_study'
   | 'ai_chat'
   | 'chapter_listening'
+  | 'episodes'
   | 'ad_free'
   | 'highlight_colors'
   | 'share_image_style'

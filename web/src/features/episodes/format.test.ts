@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { continueLabel, partTitle, rowMeta, rowStateText } from './format'
-import { aPart, aRow } from './testData'
+import { bookDetails, continueLabel, partTitle, rowMeta, rowStateText } from './format'
+import { aBook, aPart, aRow } from './testData'
 
 const strings = messages.en.episodes
+
+describe('bookDetails', () => {
+  it('says what a series nobody started costs, and how much of a started one was heard', () => {
+    const book = aBook({ listenedCount: 0, episodeCount: 16, percent: 0 })
+    expect(bookDetails({ ...book, unstartedAccess: 'free_introduction' }, strings)).toBe('16 episodes · Free introduction')
+    expect(bookDetails({ ...book, unstartedAccess: 'pro' }, strings)).toBe('16 episodes · Pro')
+    expect(bookDetails({ ...book, unstartedAccess: 'included' }, strings)).toBe('16 episodes')
+    expect(bookDetails(aBook(), strings)).toBe('3 / 12 completed · 25%')
+  })
+})
 
 describe('continueLabel', () => {
   it('words the button after what the ViewModel picked', () => {

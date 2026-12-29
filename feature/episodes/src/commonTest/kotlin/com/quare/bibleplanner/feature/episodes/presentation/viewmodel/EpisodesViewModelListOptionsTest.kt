@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksM
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.testing.book
 import com.quare.bibleplanner.core.episodes.testing.episode
@@ -36,9 +37,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
@@ -799,7 +802,6 @@ internal class EpisodesViewModelListOptionsTest {
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
-        val continueSelector = ContinueEpisodeSelector()
         val booksRepository = FakeBooksRepository(bibleBooks)
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
@@ -821,9 +823,15 @@ internal class EpisodesViewModelListOptionsTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     languagePicker = languagePicker,
                 ),
-                continueSelector = continueSelector,
-                languagePicker = languagePicker,
-                rowMapper = EpisodeRowMapper(languagePicker),
+                suggestionObserver = EpisodeSuggestionObserver(
+                    suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                    observeIsProUser = { MutableStateFlow(isPro) },
+                    observeUnreadPlanBooks = { MutableStateFlow(emptyList()) },
+                ),
+                continueMapper = EpisodesContinueMapper(
+                    languagePicker = languagePicker,
+                    rowMapper = EpisodeRowMapper(languagePicker),
+                ),
                 playbackRequester = EpisodePlaybackRequester(
                     accessGate = EpisodeAccessGate(
                         getAuthenticatedUserId = { "user-1" },
@@ -836,7 +844,6 @@ internal class EpisodesViewModelListOptionsTest {
                         isPlayerScreenAvailable = { false },
                         trackEvent = trackEvent,
                     ),
-                    continueSelector = continueSelector,
                     navigator = navigator,
                     isPlayerScreenAvailable = { false },
                     trackEvent = trackEvent,
@@ -859,7 +866,6 @@ internal class EpisodesViewModelListOptionsTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
                 ),
-                observeIsProUser = { MutableStateFlow(isPro) },
             )
         }
     }

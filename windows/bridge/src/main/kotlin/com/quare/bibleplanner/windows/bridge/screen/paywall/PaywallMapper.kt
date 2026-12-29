@@ -56,6 +56,7 @@ internal class PaywallMapper {
         FixedPremiumFeature.AI_CHAPTER_STUDY -> PaywallFeatureKind.ChapterStudy
         FixedPremiumFeature.AI_CHAT -> PaywallFeatureKind.Chat
         FixedPremiumFeature.CHAPTER_LISTENING -> PaywallFeatureKind.ChapterListening
+        FixedPremiumFeature.EPISODES -> PaywallFeatureKind.Episodes
         FixedPremiumFeature.AD_FREE -> PaywallFeatureKind.AdFree
         FixedPremiumFeature.HIGHLIGHT_COLORS -> PaywallFeatureKind.HighlightColors
         FixedPremiumFeature.SHARE_IMAGE_STYLE -> PaywallFeatureKind.ShareImageStyle

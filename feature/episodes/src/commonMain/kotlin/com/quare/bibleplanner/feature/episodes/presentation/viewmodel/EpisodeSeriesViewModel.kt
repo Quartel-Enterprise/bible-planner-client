@@ -45,6 +45,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesI
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -258,7 +259,7 @@ class EpisodeSeriesViewModel internal constructor(
         val items = input.downloads.downloads.map { download ->
             EpisodeDownloadItemUiModel(
                 bookId = download.key.bookId,
-                bookName = input.locale.bookNames[download.key.bookId] ?: download.key.bookId.name,
+                bookName = input.locale.getBookName(download.key.bookId),
                 episodeNumber = download.key.episode,
                 language = download.key.language,
                 sizeBytes = download.sizeBytes,
@@ -300,7 +301,7 @@ class EpisodeSeriesViewModel internal constructor(
             )
             EpisodeSeriesUiState.Loaded(
                 bookId = bookId,
-                bookName = input.locale.bookNames[bookId] ?: bookId.name,
+                bookName = input.locale.getBookName(bookId),
                 coverUrl = languagePicker.findCoverUrlOrNull(
                     series = seriesProgress.series,
                     appLanguage = input.locale.language,
@@ -360,13 +361,15 @@ class EpisodeSeriesViewModel internal constructor(
     private fun onContinueClick() {
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
+        val continueEpisode = continueSelector.findContinueEpisodeOrNull(listOf(seriesProgress)) ?: return
         viewModelScope.launch {
             playbackRequester
                 .requestContinuePlayback(
-                    seriesProgress = listOf(seriesProgress),
+                    continueEpisode = continueEpisode,
                     isPro = { currentInput.isPro },
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.EPISODE_SERIES,
+                    reason = null,
                 )?.let { started ->
                     failureWatcher.watch(
                         bookId = started.bookId,

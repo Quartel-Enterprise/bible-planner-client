@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.paywall.presentation.factory
 
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
@@ -46,7 +47,10 @@ internal class PaywallUiStateFactoryTest {
         prepareScenario(offerings = Result.success(listOf(monthlyPackage, annualPackage)))
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         assertEquals(
@@ -73,6 +77,7 @@ internal class PaywallUiStateFactoryTest {
                         FixedPremiumFeature.AI_CHAPTER_STUDY,
                         FixedPremiumFeature.AI_CHAT,
                         FixedPremiumFeature.CHAPTER_LISTENING,
+                        FixedPremiumFeature.EPISODES,
                         FixedPremiumFeature.AD_FREE,
                         UnlimitedNotesPremiumFeature(MAX_FREE_NOTES),
                         FixedPremiumFeature.HIGHLIGHT_COLORS,
@@ -86,6 +91,36 @@ internal class PaywallUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN the paywall opened from a locked episode WHEN creating THEN lists the episodes first and only once`() =
+        runTest {
+            // Given
+            prepareScenario(offerings = Result.success(listOf(monthlyPackage, annualPackage)))
+
+            // When
+            val result = factory.create(
+                storeName = STORE_NAME,
+                source = PaywallEntrySource.EPISODES,
+            )
+
+            // Then
+            val state = assertIs<PaywallUiState.Success>(result.uiState)
+            assertEquals(
+                expected = listOf(
+                    FixedPremiumFeature.EPISODES,
+                    FixedPremiumFeature.AI_DAY_STUDY,
+                    FixedPremiumFeature.AI_CHAPTER_STUDY,
+                    FixedPremiumFeature.AI_CHAT,
+                    FixedPremiumFeature.CHAPTER_LISTENING,
+                    FixedPremiumFeature.AD_FREE,
+                    UnlimitedNotesPremiumFeature(MAX_FREE_NOTES),
+                    FixedPremiumFeature.HIGHLIGHT_COLORS,
+                    FixedPremiumFeature.SHARE_IMAGE_STYLE,
+                ),
+                actual = state.premiumFeatures,
+            )
+        }
+
+    @Test
     fun `GIVEN chapter listening is unavailable WHEN creating THEN leaves listening out of the premium features`() =
         runTest {
             // Given
@@ -95,7 +130,10 @@ internal class PaywallUiStateFactoryTest {
             )
 
             // When
-            val result = factory.create(STORE_NAME)
+            val result = factory.create(
+                storeName = STORE_NAME,
+                source = PaywallEntrySource.PROFILE_MENU,
+            )
 
             // Then
             val state = assertIs<PaywallUiState.Success>(result.uiState)
@@ -104,6 +142,7 @@ internal class PaywallUiStateFactoryTest {
                     FixedPremiumFeature.AI_DAY_STUDY,
                     FixedPremiumFeature.AI_CHAPTER_STUDY,
                     FixedPremiumFeature.AI_CHAT,
+                    FixedPremiumFeature.EPISODES,
                     FixedPremiumFeature.AD_FREE,
                     UnlimitedNotesPremiumFeature(MAX_FREE_NOTES),
                     FixedPremiumFeature.HIGHLIGHT_COLORS,
@@ -119,7 +158,10 @@ internal class PaywallUiStateFactoryTest {
         prepareScenario(offerings = Result.success(listOf(monthlyPackage)))
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         val state = assertIs<PaywallUiState.Success>(result.uiState)
@@ -133,7 +175,10 @@ internal class PaywallUiStateFactoryTest {
         prepareScenario(offerings = Result.success(listOf(annualPackage)))
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         val state = assertIs<PaywallUiState.Success>(result.uiState)
@@ -148,7 +193,10 @@ internal class PaywallUiStateFactoryTest {
         )
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         val state = assertIs<PaywallUiState.Success>(result.uiState)
@@ -163,7 +211,10 @@ internal class PaywallUiStateFactoryTest {
         )
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         assertEquals(
@@ -178,7 +229,10 @@ internal class PaywallUiStateFactoryTest {
         prepareScenario(offerings = Result.failure(IllegalStateException("boom")))
 
         // When
-        val result = factory.create(STORE_NAME)
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
 
         // Then
         assertEquals(

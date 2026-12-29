@@ -31,6 +31,7 @@ internal class EpisodesEventTest {
                 ),
                 EpisodesEvent.OpenSeries(BookId.GEN),
                 EpisodesEvent.Continue,
+                EpisodesEvent.ContinueWithPro,
                 EpisodesEvent.Retry,
                 EpisodesEvent.OpenFilters,
                 EpisodesEvent.DismissFilters,

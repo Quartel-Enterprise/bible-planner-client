@@ -1872,7 +1872,6 @@ internal class EpisodeSeriesViewModelTest {
                         isPlayerScreenAvailable = { isPlayerScreenAvailable },
                         trackEvent = trackEvent,
                     ),
-                    continueSelector = continueSelector,
                     navigator = navigator,
                     isPlayerScreenAvailable = { isPlayerScreenAvailable },
                     trackEvent = trackEvent,

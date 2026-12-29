@@ -10,6 +10,7 @@ enum PremiumFeatureKind: Hashable {
     case aiChapterStudy
     case aiChat
     case chapterListening
+    case episodes
     case adFree
     case highlightColors
     case shareImageStyle
@@ -25,6 +26,7 @@ enum PremiumFeatureKind: Hashable {
         case "AI_CHAPTER_STUDY": self = .aiChapterStudy
         case "AI_CHAT": self = .aiChat
         case "CHAPTER_LISTENING": self = .chapterListening
+        case "EPISODES": self = .episodes
         case "AD_FREE": self = .adFree
         case "HIGHLIGHT_COLORS": self = .highlightColors
         case "SHARE_IMAGE_STYLE": self = .shareImageStyle
@@ -39,6 +41,7 @@ enum PremiumFeatureKind: Hashable {
         case .aiChapterStudy: "ai_chapter_study"
         case .aiChat: "ai_chat"
         case .chapterListening: "chapter_listening"
+        case .episodes: "episodes"
         case .adFree: "ad_free"
         case .highlightColors: "highlight_colors"
         case .shareImageStyle: "share_image_style"

@@ -5,11 +5,10 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.testing.session
-import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.testing.episode
-import com.quare.bibleplanner.core.episodes.testing.progress
-import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -37,16 +36,11 @@ internal class EpisodePlaybackRequesterTest {
         language = Language.ENGLISH,
         bookNames = mapOf(BookId.GEN to "Genesis"),
     )
-    private val genesisSeries = seriesProgress(
+    private val genesisContinuation = ContinueEpisodeModel(
         bookId = BookId.GEN,
-        episodes = listOf(episode(0), episode(1), episode(2)),
-        progress = listOf(
-            progress(
-                episode = 2,
-                positionSeconds = 30.0,
-                updatedAtEpochMillis = 10,
-            ),
-        ),
+        episode = episode(2),
+        kind = ContinueEpisodeKind.CONTINUE,
+        language = Language.ENGLISH,
     )
     private lateinit var requester: EpisodePlaybackRequester
     private lateinit var controller: FakeEpisodePlaybackController
@@ -221,10 +215,11 @@ internal class EpisodePlaybackRequesterTest {
 
             // When
             val started = requester.requestContinuePlayback(
-                seriesProgress = listOf(genesisSeries),
+                continueEpisode = genesisContinuation,
                 isPro = { true },
                 locale = locale,
                 source = "episodes_tab",
+                reason = null,
             )
 
             // Then
@@ -250,10 +245,11 @@ internal class EpisodePlaybackRequesterTest {
 
             // When
             val started = requester.requestContinuePlayback(
-                seriesProgress = listOf(genesisSeries),
+                continueEpisode = genesisContinuation,
                 isPro = { true },
                 locale = locale,
                 source = "episodes_tab",
+                reason = null,
             )
 
             // Then
@@ -273,25 +269,6 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN nothing to continue WHEN requesting continue playback THEN does nothing`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-
-        // When
-        val started = requester.requestContinuePlayback(
-            seriesProgress = emptyList(),
-            isPro = { true },
-            locale = locale,
-            source = "episodes_tab",
-        )
-
-        // Then
-        assertNull(started)
-        assertTrue(trackedEvents.isEmpty())
-        assertTrue(controller.startedRequests.isEmpty())
-    }
-
-    @Test
     fun `GIVEN a locked episode to continue WHEN requesting continue playback THEN tracks both and returns null`() =
         runTest(testDispatcher) {
             // Given
@@ -299,10 +276,11 @@ internal class EpisodePlaybackRequesterTest {
 
             // When
             val started = requester.requestContinuePlayback(
-                seriesProgress = listOf(genesisSeries),
+                continueEpisode = genesisContinuation,
                 isPro = { false },
                 locale = locale,
                 source = "book_details",
+                reason = null,
             )
 
             // Then
@@ -329,15 +307,82 @@ internal class EpisodePlaybackRequesterTest {
 
             // When
             val started = requester.requestContinuePlayback(
-                seriesProgress = listOf(genesisSeries),
+                continueEpisode = genesisContinuation,
                 isPro = { true },
                 locale = locale,
                 source = "episode_series",
+                reason = null,
             )
 
             // Then
             assertEquals(2, started?.episode?.number)
             assertEquals(1, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN a reason for the episode WHEN continuing THEN tracks the click with it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        requester.requestContinuePlayback(
+            continueEpisode = genesisContinuation,
+            isPro = { true },
+            locale = locale,
+            source = "episodes_tab",
+            reason = "up_next",
+        )
+
+        // Then
+        assertEquals(
+            listOf(
+                "episode_series_continue_clicked" to mapOf<String, Any>(
+                    "book_id" to "gen",
+                    "episode_number" to 2,
+                    "source" to "episodes_tab",
+                    "reason" to "up_next",
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode heard in Portuguese WHEN continuing in English THEN plays it in Portuguese`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            requester.requestContinuePlayback(
+                continueEpisode = genesisContinuation.copy(language = Language.PORTUGUESE_BRAZIL),
+                isPro = { true },
+                locale = locale,
+                source = "episodes_tab",
+                reason = null,
+            )
+
+            // Then
+            assertEquals(Language.PORTUGUESE_BRAZIL, controller.startedRequests.single().language)
+        }
+
+    @Test
+    fun `GIVEN a free episode WHEN continuing THEN plays it without asking for the subscription`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            requester.requestContinuePlayback(
+                continueEpisode = genesisContinuation.copy(episode = episode(0)),
+                isPro = { error("A free episode doesn't wait for the store") },
+                locale = locale,
+                source = "episodes_tab",
+                reason = null,
+            )
+
+            // Then
+            assertEquals(0, controller.startedRequests.single().episode)
         }
 
     private fun TestScope.prepareScenario(
@@ -362,7 +407,6 @@ internal class EpisodePlaybackRequesterTest {
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 trackEvent = trackEvent,
             ),
-            continueSelector = ContinueEpisodeSelector(),
             navigator = navigator,
             isPlayerScreenAvailable = { isPlayerScreenAvailable },
             trackEvent = trackEvent,

@@ -17,8 +17,10 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksM
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
@@ -43,9 +45,12 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOp
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
@@ -243,6 +248,7 @@ internal class EpisodesViewModelTest {
                                 percent = 50,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = null,
                             ),
                             EpisodeBookUiModel(
                                 bookId = BookId.EXO,
@@ -253,6 +259,7 @@ internal class EpisodesViewModelTest {
                                 percent = 0,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                             ),
                         ),
                     ),
@@ -268,6 +275,7 @@ internal class EpisodesViewModelTest {
                                 percent = 0,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                             ),
                         ),
                     ),
@@ -283,6 +291,7 @@ internal class EpisodesViewModelTest {
                                 percent = 0,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                             ),
                         ),
                     ),
@@ -296,7 +305,10 @@ internal class EpisodesViewModelTest {
         viewModelStore.runTest {
             // Given
             val language = Language.PORTUGUESE_BRAZIL
-            prepareScenario(language = language)
+            prepareScenario(
+                language = language,
+                isPro = true,
+            )
 
             // When
             val loadedState = getLoadedState()
@@ -310,9 +322,14 @@ internal class EpisodesViewModelTest {
                     title = "Episode 1",
                     thumbnailUrl = null,
                     progressPercent = 50,
+                    durationMinutes = 10,
                     kind = ContinueEpisodeKind.CONTINUE,
-                    isLocked = true,
+                    reason = EpisodeSuggestionReason.CONTINUE,
+                    isTabIntroduced = true,
+                    isFree = false,
+                    isLocked = false,
                     isFinished = false,
+                    proContinuation = null,
                 ),
                 loadedState.continueListening,
             )
@@ -338,6 +355,7 @@ internal class EpisodesViewModelTest {
                     comingSoonBookIds = emptyList(),
                     hasFailedSeries = false,
                 ),
+                isPro = true,
             )
 
             // When
@@ -510,7 +528,7 @@ internal class EpisodesViewModelTest {
         val state = getLoadedState()
         assertEquals(false, state.isSearchEmpty)
         assertEquals(4, state.groups.sumOf { group -> group.books.size })
-        assertEquals(BookId.GEN, state.continueListening?.bookId)
+        assertEquals(BookId.EXO, state.continueListening?.bookId)
     }
 
     @Test
@@ -729,6 +747,7 @@ internal class EpisodesViewModelTest {
                         "book_id" to "gen",
                         "episode_number" to 1,
                         "source" to "episodes_tab",
+                        "reason" to "continue",
                     ),
                 ),
                 trackedEvents,
@@ -736,13 +755,13 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN a free user WHEN clicking continue on a Pro episode THEN opens the paywall without playing`() =
+    fun `GIVEN a free user WHEN clicking the Pro continuation THEN opens the paywall without playing`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(isPro = false)
 
             // When
-            viewModel.onEvent(EpisodesUiEvent.OnContinueClick)
+            viewModel.onEvent(EpisodesUiEvent.OnProContinuationClick)
 
             // Then
             assertTrue(controller.startedRequests.isEmpty())
@@ -837,6 +856,7 @@ internal class EpisodesViewModelTest {
                 percent = 100,
                 isCompleted = true,
                 isComingSoon = false,
+                unstartedAccess = null,
             ),
             getLoadedState()
                 .groups
@@ -902,6 +922,7 @@ internal class EpisodesViewModelTest {
                                 percent = 0,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                             ),
                         ),
                     ),
@@ -917,6 +938,7 @@ internal class EpisodesViewModelTest {
                                 percent = 0,
                                 isCompleted = false,
                                 isComingSoon = false,
+                                unstartedAccess = EpisodeBookAccess.FREE_INTRODUCTION,
                             ),
                             comingSoonBook(
                                 bookId = BookId.JHN,
@@ -1117,6 +1139,7 @@ internal class EpisodesViewModelTest {
             prepareScenario(
                 catalogModel = createCatalog(illustratedGenesis),
                 language = Language.PORTUGUESE_BRAZIL,
+                isPro = true,
             )
 
             // When
@@ -1199,6 +1222,7 @@ internal class EpisodesViewModelTest {
         percent = 0,
         isCompleted = false,
         isComingSoon = true,
+        unstartedAccess = null,
     )
 
     private fun getLoadedState(): EpisodesUiState.Loaded = viewModel.uiState.value as EpisodesUiState.Loaded
@@ -1219,7 +1243,6 @@ internal class EpisodesViewModelTest {
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
-        val continueSelector = ContinueEpisodeSelector()
         booksRepository = FakeBooksRepository(emptyList())
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
@@ -1242,9 +1265,15 @@ internal class EpisodesViewModelTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     languagePicker = languagePicker,
                 ),
-                continueSelector = continueSelector,
-                languagePicker = languagePicker,
-                rowMapper = EpisodeRowMapper(languagePicker),
+                suggestionObserver = EpisodeSuggestionObserver(
+                    suggestionSelector = EpisodeSuggestionSelector(ContinueEpisodeSelector()),
+                    observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
+                    observeUnreadPlanBooks = { MutableStateFlow(emptyList()) },
+                ),
+                continueMapper = EpisodesContinueMapper(
+                    languagePicker = languagePicker,
+                    rowMapper = EpisodeRowMapper(languagePicker),
+                ),
                 playbackRequester = EpisodePlaybackRequester(
                     accessGate = EpisodeAccessGate(
                         getAuthenticatedUserId = { "user-1" },
@@ -1257,7 +1286,6 @@ internal class EpisodesViewModelTest {
                         isPlayerScreenAvailable = { false },
                         trackEvent = trackEvent,
                     ),
-                    continueSelector = continueSelector,
                     navigator = navigator,
                     isPlayerScreenAvailable = { false },
                     trackEvent = trackEvent,
@@ -1283,7 +1311,6 @@ internal class EpisodesViewModelTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
                 ),
-                observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

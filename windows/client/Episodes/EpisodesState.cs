@@ -55,7 +55,33 @@ public sealed record ContinueEpisodeState(
     string? ImageUrl,
     int Percent,
     ContinueEpisodeKind Kind,
-    bool IsLocked);
+    bool IsLocked,
+    int Minutes,
+    EpisodeSuggestionReason Reason,
+    bool IsTabIntroduced,
+    bool IsFree,
+    ProContinuationState? ProContinuation);
+
+/// <summary>Why the shared code offers an episode first, which titles it.</summary>
+public enum EpisodeSuggestionReason
+{
+    CONTINUE,
+    START,
+    READING_PLAN,
+    UP_NEXT,
+    LISTEN_AGAIN,
+}
+
+/// <summary>The Pro episode the series heard last goes on with, under the one the person can play.</summary>
+public sealed record ProContinuationState(string BookName, int EpisodeNumber, string Title);
+
+/// <summary>What a series nobody started costs.</summary>
+public enum EpisodeBookAccess
+{
+    FREE_INTRODUCTION,
+    PRO,
+    INCLUDED,
+}
 
 public sealed record FoundEpisodeState(string BookId, string BookName, EpisodeState Episode);
 
@@ -69,7 +95,8 @@ public sealed record SeriesCardState(
     int EpisodeCount,
     int Percent,
     bool IsFinished,
-    bool IsComingSoon);
+    bool IsComingSoon,
+    EpisodeBookAccess? UnstartedAccess);
 
 /// <summary>The chapters are null for an episode about none, like a book's introduction. Percents go from 0 to 100.</summary>
 public sealed record EpisodeState(

@@ -36,6 +36,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedCo
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
@@ -296,7 +297,7 @@ internal class EpisodePlayerUiStateMapper(
             )
         }
         return EpisodePlayerUiState.Stopped(
-            bookName = input.locale.bookNames[bookId] ?: bookId.name,
+            bookName = input.locale.getBookName(bookId),
             episodeNumber = local.episodeNumber,
             title = language?.let { safeLanguage -> episode.languages[safeLanguage]?.title },
             isTheaterModeEnabled = local.isTheaterModeEnabled,

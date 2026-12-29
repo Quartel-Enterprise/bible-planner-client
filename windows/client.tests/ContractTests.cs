@@ -796,7 +796,19 @@ public sealed class ContractTests
         Assert.Equal(new SearchSuggestionState("JOB", "Job"), Assert.Single(episodes.SearchCorrection!.Suggestions));
         Assert.Equal(new ReferenceNoticeState("Genesis", 99, null, 50), episodes.ReferenceNotice);
         Assert.Equal(
-            new ContinueEpisodeState("Genesis", 2, "The fall", "https://example.com/2.webp", 40, ContinueEpisodeKind.CONTINUE, true),
+            new ContinueEpisodeState(
+                "Genesis",
+                2,
+                "The fall",
+                "https://example.com/2.webp",
+                40,
+                ContinueEpisodeKind.CONTINUE,
+                true,
+                12,
+                EpisodeSuggestionReason.CONTINUE,
+                true,
+                false,
+                new("Exodus", 1, "An enslaved people")),
             episodes.ContinueListening);
         Assert.Equal(
             new FoundEpisodeState(
@@ -806,8 +818,8 @@ public sealed class ContractTests
             Assert.Single(episodes.Episodes));
         var group = Assert.Single(episodes.Groups);
         Assert.Equal("pentateuch", group.Key);
-        Assert.Equal(new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false), Assert.Single(group.Series));
-        Assert.Equal(new("OBA", "Obadiah", null, 0, 0, 0, false, true), Assert.Single(episodes.SortedSeries));
+        Assert.Equal(new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false, null), Assert.Single(group.Series));
+        Assert.Equal(new("OBA", "Obadiah", null, 0, 0, 0, false, true, EpisodeBookAccess.FREE_INTRODUCTION), Assert.Single(episodes.SortedSeries));
         Assert.Equal([EpisodeFilter.OldTestament, EpisodeFilter.Downloaded], episodes.Filters);
         Assert.Equal(NameSortOrder.AlphabeticalDescending, episodes.SortOrder);
         Assert.Equal(
@@ -923,6 +935,7 @@ public sealed class ContractTests
             EpisodesEvents.OpenEpisode("GEN", 2),
             EpisodesEvents.OpenSeries("GEN"),
             EpisodesEvents.Continue,
+            EpisodesEvents.ContinueWithPro,
             EpisodesEvents.Retry,
             EpisodesEvents.OpenFilters,
             EpisodesEvents.DismissFilters,

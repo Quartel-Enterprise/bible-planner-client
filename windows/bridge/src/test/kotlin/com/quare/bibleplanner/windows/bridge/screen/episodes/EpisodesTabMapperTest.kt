@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
@@ -17,6 +18,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlay
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchEpisodeUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesProContinuationUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
@@ -64,6 +66,7 @@ internal class EpisodesTabMapperTest {
         percent = 25,
         isCompleted = false,
         isComingSoon = false,
+        unstartedAccess = null,
     )
     private val genesisCard = SeriesCardState(
         bookId = "GEN",
@@ -74,6 +77,7 @@ internal class EpisodesTabMapperTest {
         percent = 25,
         isFinished = false,
         isComingSoon = false,
+        unstartedAccess = null,
     )
     private val obadiah = EpisodeBookUiModel(
         bookId = BookId.OBA,
@@ -84,6 +88,7 @@ internal class EpisodesTabMapperTest {
         percent = 0,
         isCompleted = false,
         isComingSoon = true,
+        unstartedAccess = null,
     )
     private val obadiahCard = SeriesCardState(
         bookId = "OBA",
@@ -94,6 +99,7 @@ internal class EpisodesTabMapperTest {
         percent = 0,
         isFinished = false,
         isComingSoon = true,
+        unstartedAccess = null,
     )
     private val jonah = SearchSuggestionModel(
         id = BookId.JON,
@@ -201,9 +207,19 @@ internal class EpisodesTabMapperTest {
                 title = "The fall",
                 thumbnailUrl = "https://example.com/2.webp",
                 progressPercent = 40,
+                durationMinutes = 12,
                 kind = ContinueEpisodeKind.CONTINUE,
+                reason = EpisodeSuggestionReason.CONTINUE,
+                isTabIntroduced = true,
+                isFree = false,
                 isLocked = true,
                 isFinished = false,
+                proContinuation = EpisodesProContinuationUiModel(
+                    bookId = BookId.EXO,
+                    bookName = "Exodus",
+                    episodeNumber = 1,
+                    title = "An enslaved people",
+                ),
             ),
             searchEpisodes = listOf(
                 EpisodeSearchEpisodeUiModel(
@@ -258,6 +274,15 @@ internal class EpisodesTabMapperTest {
                         percent = 40,
                         kind = ContinueEpisodeKind.CONTINUE,
                         isLocked = true,
+                        minutes = 12,
+                        reason = EpisodeSuggestionReason.CONTINUE,
+                        isTabIntroduced = true,
+                        isFree = false,
+                        proContinuation = ProContinuationState(
+                            bookName = "Exodus",
+                            episodeNumber = 1,
+                            title = "An enslaved people",
+                        ),
                     ),
                     episodes = listOf(
                         FoundEpisodeState(
@@ -396,6 +421,7 @@ internal class EpisodesTabMapperTest {
             ),
             EpisodesEvent.OpenSeries(BookId.GEN),
             EpisodesEvent.Continue,
+            EpisodesEvent.ContinueWithPro,
             EpisodesEvent.Retry,
             EpisodesEvent.OpenFilters,
             EpisodesEvent.DismissFilters,
@@ -427,6 +453,7 @@ internal class EpisodesTabMapperTest {
                     openBookId = null,
                 ),
                 EpisodesUiEvent.OnContinueClick,
+                EpisodesUiEvent.OnProContinuationClick,
                 EpisodesUiEvent.OnRetryClick,
                 EpisodesUiEvent.OnToggleFilterMenu,
                 EpisodesUiEvent.OnDismissFilterMenu,

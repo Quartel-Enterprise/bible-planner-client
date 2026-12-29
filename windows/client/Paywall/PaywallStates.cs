@@ -21,6 +21,7 @@ public enum PaywallFeature
     ChapterStudy,
     Chat,
     ChapterListening,
+    Episodes,
     AdFree,
     UnlimitedNotes,
     HighlightColors,

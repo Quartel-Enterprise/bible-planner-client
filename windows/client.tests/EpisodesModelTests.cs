@@ -9,8 +9,8 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class EpisodesModelTests
 {
-    private static readonly SeriesCardState Genesis = new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false);
-    private static readonly SeriesCardState Obadiah = new("OBA", "Obadiah", null, 0, 0, 0, false, true);
+    private static readonly SeriesCardState Genesis = new("GEN", "Genesis", "https://example.com/gen.webp", 1, 4, 25, false, false, null);
+    private static readonly SeriesCardState Obadiah = new("OBA", "Obadiah", null, 0, 0, 0, false, true, null);
     private static readonly EpisodeState Creation =
         new(1, "The creation", null, 1, 2, 12, 40, false, true, EpisodePlayback.PLAYING, EpisodeDownload.None, 0);
     private static readonly LoadedEpisodesState Series = new(
@@ -94,12 +94,45 @@ public sealed class EpisodesModelTests
     }
 
     [Theory]
+    [InlineData(EpisodeSuggestionReason.CONTINUE, "Continue listening")]
+    [InlineData(EpisodeSuggestionReason.START, "Start here")]
+    [InlineData(EpisodeSuggestionReason.READING_PLAN, "For your reading of Genesis")]
+    [InlineData(EpisodeSuggestionReason.UP_NEXT, "Up next")]
+    [InlineData(EpisodeSuggestionReason.LISTEN_AGAIN, "Listen again")]
+    public void Titles_the_episode_by_why_it_is_offered(EpisodeSuggestionReason reason, string title)
+    {
+        Show(Series with { ContinueListening = new("Genesis", 0, "Before We Begin", null, 0, ContinueEpisodeKind.START, false, 4, reason, true, true, null) });
+
+        Assert.Equal((title, "", "Start · Free · 4 min"), (_model.ContinueReason, _model.About, _model.ContinueText));
+        Assert.Equal("Genesis · Introduction", _model.ContinuePlace);
+        Assert.False(_model.HasProContinuation);
+    }
+
+    [Fact]
+    public async Task Introduces_the_tab_and_offers_where_the_last_series_goes_on_with_Pro()
+    {
+        Show(Series with
+        {
+            ContinueListening = new(
+                "Exodus", 0, "Before We Begin", null, 0, ContinueEpisodeKind.START, false, 5,
+                EpisodeSuggestionReason.START, false, true, new("Genesis", 1, "In the Beginning")),
+        });
+        await _model.ContinueWithProAsync();
+
+        Assert.EndsWith("The introductions are free.", _model.About);
+        Assert.Equal(
+            (true, "Continue Genesis", "Ep. 1 · In the Beginning · Pro"),
+            (_model.HasProContinuation, _model.ProContinuationTitle, _model.ProContinuationEpisode));
+        Assert.Equal(["""{"type":"continueWithPro"}"""], _recorder.Sent);
+    }
+
+    [Theory]
     [InlineData(ContinueEpisodeKind.CONTINUE, "Continue · Ep. 2")]
     [InlineData(ContinueEpisodeKind.START, "Start · Ep. 2")]
     [InlineData(ContinueEpisodeKind.LISTEN_AGAIN, "Listen again")]
     public async Task Offers_the_episode_to_go_on_with(ContinueEpisodeKind kind, string text)
     {
-        Show(Series with { ContinueListening = new("Genesis", 2, "The fall", null, 40, kind, true) });
+        Show(Series with { ContinueListening = new("Genesis", 2, "The fall", null, 40, kind, true, 12, EpisodeSuggestionReason.CONTINUE, true, false, null) });
         await _model.ContinueAsync();
 
         Assert.True(_model.CanContinue);

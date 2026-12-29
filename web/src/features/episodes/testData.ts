@@ -31,7 +31,7 @@ import type {
 /** Builders of the presenters' plain values, so each test states only what it is about. */
 
 export function aBook(overrides: Partial<EpisodeBook> = {}): EpisodeBook {
-  return { bookId: 'GEN', name: 'Genesis', coverUrl: null, listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, isComingSoon: false, ...overrides }
+  return { bookId: 'GEN', name: 'Genesis', coverUrl: null, listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, isComingSoon: false, unstartedAccess: null, ...overrides }
 }
 
 export function aContinue(overrides: Partial<EpisodesContinue> = {}): EpisodesContinue {
@@ -42,9 +42,14 @@ export function aContinue(overrides: Partial<EpisodesContinue> = {}): EpisodesCo
     episodeNumber: 4,
     title: 'The flood',
     progressPercent: 40,
+    durationMinutes: 14,
     kind: 'continue',
+    reason: 'continue',
+    isTabIntroduced: true,
+    isFree: false,
     isLocked: false,
     isFinished: false,
+    proContinuation: null,
     ...overrides,
   }
 }
@@ -95,6 +100,7 @@ export function fakeEpisodesEvents() {
     handleSearchClear: vi.fn<() => void>(),
     handleBookClick: vi.fn<(bookId: string, openBookId: string | null) => void>(),
     handleContinueClick: vi.fn<() => void>(),
+    handleProContinuationClick: vi.fn<() => void>(),
     handleRetryClick: vi.fn<() => void>(),
     handleSortOrderSelect: vi.fn<(sortOrder: string) => void>(),
     handleSortMenuOpenChange: vi.fn<(isOpen: boolean) => void>(),

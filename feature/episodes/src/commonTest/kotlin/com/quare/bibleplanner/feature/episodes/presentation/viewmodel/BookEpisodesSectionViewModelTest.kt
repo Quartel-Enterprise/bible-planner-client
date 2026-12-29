@@ -656,7 +656,6 @@ internal class BookEpisodesSectionViewModelTest {
                         isPlayerScreenAvailable = { false },
                         trackEvent = trackEvent,
                     ),
-                    continueSelector = continueSelector,
                     navigator = navigator,
                     isPlayerScreenAvailable = { false },
                     trackEvent = trackEvent,

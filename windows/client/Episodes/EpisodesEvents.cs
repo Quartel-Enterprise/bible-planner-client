@@ -7,6 +7,7 @@ public static class EpisodesEvents
 {
     public static readonly object SubmitSearch = new { type = "submitSearch" };
     public static readonly object Continue = new { type = "continue" };
+    public static readonly object ContinueWithPro = new { type = "continueWithPro" };
     public static readonly object Retry = new { type = "retry" };
     public static readonly object OpenFilters = new { type = "openFilters" };
     public static readonly object DismissFilters = new { type = "dismissFilters" };

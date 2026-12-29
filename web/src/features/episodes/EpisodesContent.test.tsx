@@ -110,6 +110,45 @@ describe('EpisodesContent', () => {
     expect(within(card).getByRole('button').textContent).toContain('Listen again, Pro episode')
   })
 
+  it('introduces the tab and its free introduction to someone who never heard an episode', () => {
+    renderContent(
+      anEpisodesState({
+        continueListening: aContinue({
+          episodeNumber: 0,
+          title: 'Before We Begin',
+          kind: 'start',
+          reason: 'start',
+          durationMinutes: 4,
+          isTabIntroduced: false,
+          isFree: true,
+        }),
+      }),
+    )
+
+    const card = screen.getByRole('region', { name: 'Start here' })
+    expect(card.textContent).toContain('The introductions are free.')
+    expect(card.textContent).toContain('Genesis · Introduction')
+    expect(within(card).getByRole('button').textContent).toContain('Start · Free · 4 min')
+  })
+
+  it('opens the Pro episode listed under the one to play apart from it', () => {
+    const events = renderContent(
+      anEpisodesState({
+        continueListening: aContinue({
+          reason: 'reading_plan',
+          bookName: 'John',
+          proContinuation: { bookName: 'Genesis', episodeNumber: 1, title: 'In the Beginning' },
+        }),
+      }),
+    )
+
+    const card = screen.getByRole('region', { name: 'For your reading of John' })
+    fireEvent.click(within(card).getByRole('button', { name: /Continue Genesis.*Ep\. 1 · In the Beginning.*Pro/ }))
+
+    expect(events.handleProContinuationClick).toHaveBeenCalledOnce()
+    expect(events.handleContinueClick).not.toHaveBeenCalled()
+  })
+
   it('leaves the card out while searching, and says when no series matched', () => {
     renderContent(anEpisodesState({ searchQuery: 'xyz', continueListening: null, groups: [], isSearchEmpty: true }))
 
