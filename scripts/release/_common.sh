@@ -12,6 +12,10 @@ WORKFLOW="release.yml"
 # shellcheck disable=SC2034 # Why: read by the scripts that source this file.
 MACOS_DEFAULT="false"
 
+# The same for the Wear OS app (the workflow's `wear` input), which only goes out with Android.
+# shellcheck disable=SC2034 # Why: read by the scripts that source this file.
+WEAR_DEFAULT="true"
+
 # Dispatches the release workflow with the given inputs, then waits for the
 # new run to appear and prints its URL.
 #
@@ -26,7 +30,7 @@ dispatch_release() {
   local submit="$7"
   local prerelease="$8"
   local screenshots="${9:-false}"
-  local wear="${10:-false}"
+  local wear="${10:-$WEAR_DEFAULT}"
 
   local before
   before="$(gh run list --workflow="$WORKFLOW" --repo "$REPO" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"

@@ -91,9 +91,11 @@ fi
 # Only with Android, whose version code the watch's comes from.
 wear="false"
 if [ "$android" = "true" ]; then
-  echo "Release the Wear OS app too? (It needs the Wear OS form factor in the Play Console)"
-  case "$(ask 'wear? [y/N]: ')" in
-    ""|[Nn]*) ;;
+  echo "Release the Wear OS app too? (Its upload fails until the Play Console has the Wear OS form factor)"
+  if [ "$WEAR_DEFAULT" = "true" ]; then wear_hint="Y/n"; else wear_hint="y/N"; fi
+  case "$(ask "wear? [$wear_hint]: ")" in
+    "")       wear="$WEAR_DEFAULT" ;;
+    [Nn]*)    ;;
     [Yy]*)    wear="true" ;;
     *)        echo "Invalid option." >&2; exit 1 ;;
   esac

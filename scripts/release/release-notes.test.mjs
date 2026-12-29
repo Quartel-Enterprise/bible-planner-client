@@ -644,10 +644,10 @@ describe("the release workflow", () => {
     for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*android-screenshots/.test(text), false, name);
   });
 
-  test("releases the watch only when asked, after the phone's upload, and holds the release for nothing of it", () => {
-    assert.match(workflow, /\n      wear:\n        description: [^\n]+\n        type: boolean\n        default: false\n/);
-    assert.match(jobs.plan, /if: \$\{\{ inputs\.wear && !inputs\.android \}\}/);
-    for (const name of ["wear-build", "wear-upload"]) assert.match(jobs[name], /\n    if: \$\{\{ inputs\.wear \}\}\n/, name);
+  test("releases the watch unless told not to, only with the phone and after its upload, and holds the release for nothing of it", () => {
+    assert.match(workflow, /\n      wear:\n        description: [^\n]+\n        type: boolean\n        default: true\n/);
+    assert.doesNotMatch(jobs.plan, /inputs\.wear/);
+    for (const name of ["wear-build", "wear-upload"]) assert.match(jobs[name], /\n    if: \$\{\{ inputs\.wear && inputs\.android \}\}\n/, name);
     assert.match(jobs["wear-upload"], /needs: \[plan, wear-build, android-upload\]\n/);
     const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwear-/.test(text)).map(([name]) => name);
     assert.deepEqual(waiting, ["wear-upload", "android-screenshots"]);
