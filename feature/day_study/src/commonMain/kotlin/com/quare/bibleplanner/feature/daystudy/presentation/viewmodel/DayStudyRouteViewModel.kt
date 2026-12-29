@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.aicontentreport.domain.usecase.ObserveReportedAiContent
 import com.quare.bibleplanner.core.books.util.getReadingLabel
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
@@ -13,6 +14,7 @@ import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyQuotaUseCa
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.HasCachedStudyUseCase
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -23,6 +25,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
 import com.quare.bibleplanner.core.model.route.toDayNavRoute
@@ -36,6 +39,8 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.feature.daystudy.presentation.factory.DayStudyCardLoader
+import com.quare.bibleplanner.feature.daystudy.presentation.factory.LoadDayStudyReportReference
+import com.quare.bibleplanner.feature.daystudy.presentation.mapper.toReportText
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
@@ -44,12 +49,14 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenera
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
+import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import com.quare.bibleplanner.feature.daystudy.presentation.model.toPhaseIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -77,6 +84,8 @@ class DayStudyRouteViewModel internal constructor(
     private val cardLoader: DayStudyCardLoader,
     private val navigator: Navigator,
     private val studyUnlockResultStore: StudyUnlockResultStore,
+    private val observeReportedAiContent: ObserveReportedAiContent,
+    private val loadReportReference: LoadDayStudyReportReference,
     route: DayStudyNavRoute,
     platform: Platform,
     trackEvent: TrackEvent,
@@ -91,6 +100,7 @@ class DayStudyRouteViewModel internal constructor(
                 isOpeningStudy = false,
                 passageLabel = null,
                 platform = platform,
+                reportedTabs = emptySet(),
             ),
         )
 
@@ -114,6 +124,7 @@ class DayStudyRouteViewModel internal constructor(
         generationCoordinator.setActive(jobKey)
         observePassages()
         observeRewardedUnlock()
+        observeReportedTabs()
     }
 
     override fun handleEvent(event: DayStudyRouteUiEvent) {
@@ -121,6 +132,7 @@ class DayStudyRouteViewModel internal constructor(
             DayStudyRouteUiEvent.OnCardClick -> onCardClick()
             DayStudyRouteUiEvent.OnRetryClick -> onRetryClick()
             DayStudyRouteUiEvent.OnAskAiClick -> onAskAiClick()
+            is DayStudyRouteUiEvent.OnReportClick -> onReportClick(event.tab)
         }
     }
 
@@ -139,6 +151,33 @@ class DayStudyRouteViewModel internal constructor(
                 chapterNumber = null,
             ),
         )
+    }
+
+    private fun observeReportedTabs() {
+        combine(
+            uiState.map { state -> state.openStudy }.distinctUntilChanged(),
+            observeReportedAiContent(AiContentSource.DAY_STUDY),
+        ) { study, reportedContents ->
+            DayStudyTab.entries.filter { tab -> study?.toReportText(tab) in reportedContents }.toSet()
+        }.onEach { tabs -> uiState.update { it.copy(reportedTabs = tabs) } }
+            .launchIn(viewModelScope)
+    }
+
+    private fun onReportClick(tab: DayStudyTab) {
+        val study = uiState.value.openStudy ?: return
+        if (tab in uiState.value.reportedTabs) return
+        viewModelScope.launch {
+            navigator.navigate(
+                ReportAiContentNavRoute(
+                    source = AiContentSource.DAY_STUDY,
+                    reference = loadReportReference(
+                        passageLabel = study.passageLabel,
+                        tab = tab,
+                    ),
+                    content = study.toReportText(tab),
+                ),
+            )
+        }
     }
 
     private fun onRetryClick() {

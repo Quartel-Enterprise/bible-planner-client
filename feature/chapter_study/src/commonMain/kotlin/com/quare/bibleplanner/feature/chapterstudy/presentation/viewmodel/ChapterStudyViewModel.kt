@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.PendingVerseFocusModel
 import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusStore
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
@@ -25,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
@@ -37,6 +39,7 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.chapterstudy.domain.usecase.ChapterStudyUseCases
+import com.quare.bibleplanner.feature.chapterstudy.presentation.mapper.toReportText
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiEvent
@@ -83,6 +86,7 @@ class ChapterStudyViewModel internal constructor(
     )
 
     private var isBesideReader: Boolean = false
+    private var reportedContents: Set<String> = emptySet()
 
     val uiState: StateFlow<ChapterStudyUiState>
         field = MutableStateFlow<ChapterStudyUiState>(
@@ -101,13 +105,17 @@ class ChapterStudyViewModel internal constructor(
         viewModelScope.launch { resolveChapterLabel() }
         viewModelScope.launch { openStudy() }
         observeRewardedUnlock()
+        observeReportedContents()
     }
 
     // Why: a label that fails to load stays null, so each UI falls back to its own reference.
     private suspend fun resolveChapterLabel() {
-        val label = suspendRunCatching { loadChapterLabel(target.bookId, target.chapterNumber) }.getOrNull()
+        val label = loadChapterLabelOrNull()
         uiState.update { it.copy(chapterLabel = label) }
     }
+
+    private suspend fun loadChapterLabelOrNull(): String? =
+        suspendRunCatching { loadChapterLabel(target.bookId, target.chapterNumber) }.getOrNull()
 
     private fun observeRewardedUnlock() {
         viewModelScope.launch {
@@ -125,6 +133,7 @@ class ChapterStudyViewModel internal constructor(
             ChapterStudyUiEvent.OnShareKeyVerseClick -> onShareKeyVerseClick()
             is ChapterStudyUiEvent.OnCrossReferenceClick -> onCrossReferenceClick(event.reference)
             ChapterStudyUiEvent.OnAskAiClick -> onAskAiClick()
+            ChapterStudyUiEvent.OnReportClick -> onReportClick()
             is ChapterStudyUiEvent.OnWidthClassChanged -> isBesideReader = event.isWide
         }
     }
@@ -353,6 +362,7 @@ class ChapterStudyViewModel internal constructor(
             ChapterStudyContentUiState.Loaded(
                 study = study,
                 keyVerseText = study.keyVerse?.let { keyVerse -> loadKeyVerseText(keyVerse) },
+                isReported = study.toReportText() in reportedContents,
             ),
         )
         trackEvent(
@@ -448,6 +458,31 @@ class ChapterStudyViewModel internal constructor(
                 chapterNumber = target.chapterNumber,
             ),
         )
+    }
+
+    private fun observeReportedContents() {
+        viewModelScope.launch {
+            useCases.observeReportedAiContent(AiContentSource.CHAPTER_STUDY).collect { contents ->
+                reportedContents = contents
+                val loaded = uiState.value.content as? ChapterStudyContentUiState.Loaded ?: return@collect
+                showContent(loaded.copy(isReported = loaded.study.toReportText() in contents))
+            }
+        }
+    }
+
+    private fun onReportClick() {
+        val loaded = uiState.value.content as? ChapterStudyContentUiState.Loaded ?: return
+        if (loaded.isReported) return
+        viewModelScope.launch {
+            val label = uiState.value.chapterLabel ?: loadChapterLabelOrNull()
+            navigator.navigate(
+                ReportAiContentNavRoute(
+                    source = AiContentSource.CHAPTER_STUDY,
+                    reference = label ?: "${target.bookId.name} ${target.chapterNumber}",
+                    content = loaded.study.toReportText(),
+                ),
+            )
+        }
     }
 
     private fun KeyVerseModel.toVerseNumbers(): List<Int> = (startVerse..endVerse).toList()

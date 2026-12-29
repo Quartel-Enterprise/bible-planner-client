@@ -35,7 +35,8 @@ public sealed class EpisodesModelTests
             new AppStrings("en"),
             new Dictionary<string, string>(),
             new Dictionary<string, string> { ["pentateuch"] = "Pentateuch", ["minor_prophets"] = "Minor Prophets" },
-            new Dictionary<string, string>()));
+            new Dictionary<string, string>(),
+            "support@example.com"));
     }
 
     [Fact]

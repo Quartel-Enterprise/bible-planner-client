@@ -164,7 +164,8 @@ private struct ChatThreadView: View {
                             isFromUser: message.isFromUser,
                             isStreaming: message.isStreaming,
                             quotes: message.quotes,
-                            quotePostScriptName: quotePostScriptName
+                            quotePostScriptName: quotePostScriptName,
+                            reportButton: reportButton(for: message)
                         )
                     }
                 }
@@ -205,7 +206,12 @@ private struct ChatThreadView: View {
             }
         }
         .onChange(of: state.isAnswering) { _, isAnswering in
-            if isAnswering { isFollowing = true }
+            if isAnswering {
+                isFollowing = true
+            } else if isFollowing {
+                // The finished answer gains its Report button, which would otherwise land under the composer.
+                position.scrollTo(edge: .bottom)
+            }
         }
         .onChange(of: state.messages.first?.id) { oldId, _ in
             // The server's echo of a new conversation's first question opens no other conversation, and must not pull
@@ -227,6 +233,15 @@ private struct ChatThreadView: View {
                     model.reportComposerHeight(height)
                 }
         }
+    }
+
+    private func reportButton(for message: ChatMessageUiModel) -> AiReportButton? {
+        guard message.canBeReported else { return nil }
+        return AiReportButton(
+            isReported: message.isReported,
+            strings: ReportText(localization: strings.localization),
+            action: { model.send(ChatUiEventOnReportClick(messageId: message.id)) }
+        )
     }
 
     private func failureCard(_ kind: ChatFailureKind) -> some View {

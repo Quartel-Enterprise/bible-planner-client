@@ -2,7 +2,7 @@ name: windows-package
 
 # Builds the package of the Windows app for the Microsoft Store, with the production keys, and keeps it as the
 # windows-package artifact, which is uploaded by hand to the Partner Center. The Store signs it.
-# Run it from the Actions tab on main: the Production environment asks for its approval. The package has the version of
+# Run it from the Actions tab on main, the only branch the Production environment takes. The package has the version of
 # version.xcconfig, and the Store only takes one above the last.
 # windows.yml is what tests the app and installs its package: this one would report to the real analytics if it opened it.
 # See docs/architecture/windows-app.md, "The installer".

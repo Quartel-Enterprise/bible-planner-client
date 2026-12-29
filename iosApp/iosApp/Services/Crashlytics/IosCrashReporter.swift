@@ -1,5 +1,9 @@
 import FirebaseCrashlytics
+#if os(watchOS)
+import WatchShared
+#else
 import Shared
+#endif
 
 class IosCrashReporter: CrashReporter {
     func setCollectionEnabled(enabled: Bool) {

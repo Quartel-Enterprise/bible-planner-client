@@ -27,21 +27,26 @@ struct ChatBubble: View {
     /// in. The screen loads it once, so a bubble the lazy thread draws again doesn't flash the system serif and change
     /// its height.
     var quotePostScriptName: String? = nil
+    /// The report button of a whole answer of the AI, under its text; nil for any other message.
+    var reportButton: AiReportButton? = nil
     @ScaledMetric(relativeTo: .body) private var quoteSize: CGFloat = ChatBubble.bodyPointSize
 
     var body: some View {
-        content
-            .font(.body)
-            .foregroundStyle(.primary)
-            .textSelection(.enabled)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                isFromUser ? Color.accentColor.opacity(Self.userWashOpacity) : GroupedCard.background,
-                in: shape
-            )
-            .frame(maxWidth: .infinity, alignment: isFromUser ? .trailing : .leading)
-            .padding(isFromUser ? Edge.Set.leading : Edge.Set.trailing, 40)
+        VStack(alignment: .leading, spacing: 8) {
+            content
+                .font(.body)
+                .foregroundStyle(.primary)
+                .textSelection(.enabled)
+            reportButton
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            isFromUser ? Color.accentColor.opacity(Self.userWashOpacity) : GroupedCard.background,
+            in: shape
+        )
+        .frame(maxWidth: .infinity, alignment: isFromUser ? .trailing : .leading)
+        .padding(isFromUser ? Edge.Set.leading : Edge.Set.trailing, 40)
     }
 
     private var shape: UnevenRoundedRectangle {

@@ -21,6 +21,15 @@ enum DayStudyTabKind: CaseIterable, Hashable {
     case summary
     case context
     case questions
+
+    /// The tab as the shared code names it.
+    var sharedTab: DayStudyTab {
+        switch self {
+        case .summary: .summary
+        case .context: .context
+        case .questions: .questions
+        }
+    }
 }
 
 /// Maps the chapter and day studies' state to text in the in-app language.

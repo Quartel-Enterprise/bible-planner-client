@@ -11,7 +11,9 @@ Events flow through the `AnalyticsService` abstraction in `core/provider/analyti
 - **Android**: `AndroidAnalyticsService` delegates to the Firebase Analytics SDK.
 - **iOS**: `IosAnalyticsService.swift` delegates to the Firebase iOS SDK (linked via SPM), injected through Koin.
 - **Native macOS app**: the same `IosAnalyticsService.swift`, compiled into the `macosApp` target with the `FirebaseAnalyticsCore` product, as iOS links it. Events go to the iOS app's Firebase app, which the Mac shares since it has the same bundle id (`com.quare.bibleplanner.BiblePlanner`, a universal purchase), with what Firebase's Apple SDK attaches on its own (app instance id, device and OS, app version), plus a `platform = macos` user property that `MacApp` sets once Firebase is configured, so Mac users can be told apart from iOS's in reports. `MacApp` configures Firebase only when the bundle has its gitignored `GoogleService-Info.plist`; without one, Kotlin binds `SilentAnalyticsService` and nothing is sent. Sharing the iOS Firebase app also means Mac crashes show up in the iOS app's Crashlytics, and a Remote Config condition needs `device.os` (as the existing ones use) to tell the Mac from iOS.
-- **Windows**: `WindowsAnalyticsService`, in the app's bridge (`windows/bridge`), posts each event to GA4's Measurement Protocol, since Firebase has no SDK for Windows. The events go to a data stream of their own, with a `platform = windows` user property, a random id per install and a session that ends after 30 minutes without events, as Firebase's does. Only an installed app sends: a run from a checkout is silent. See [Analytics and crash reports](../architecture/windows-app.md#analytics-and-crash-reports).
+- **Windows**: `MeasurementProtocolAnalyticsService`, bound by the app's bridge (`windows/bridge`), posts each event to GA4's Measurement Protocol, since Firebase has no SDK for Windows. The sender is `:core:provider:measurement_protocol`, which the Apple Watch app shares. The events go to a data stream of their own, with a `platform = windows` user property, a random id per install and a session that ends after 30 minutes without events, as Firebase's does. Only an installed app sends: a run from a checkout is silent. See [Analytics and crash reports](../architecture/windows-app.md#analytics-and-crash-reports).
+- **Wear OS**: `AndroidAnalyticsService`, as the phone, whose Firebase app it shares. Nothing marks its events but its screens and what Firebase attaches: the device and an app version code of its own.
+- **Apple Watch**: the Measurement Protocol too, since Google's Analytics SDK has no watchOS version. Its events share Windows' data stream, told apart by a `platform = watchos` user property, and one that finds no network is sent later. A build without the watch's `GoogleService-Info.plist` is silent. See [Analytics and errors](../architecture/watchos-app.md#analytics-and-errors).
 - **Web and the JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target runs tests and tools, besides the Windows app's bridge, which brings its own service; `agent-cli` binds a recording service to print the events an action logs.
 
 `AnalyticsService` exposes `setUserProperty` and `logEvent(name, params)`. ViewModels never touch `AnalyticsService` directly — they go through the `TrackEvent` use case (`core/provider/analytics/.../domain/usecase/TrackEvent.kt`). This folder is the source of truth for *what* to track; the sections below describe *how* tracking is enforced in code.
@@ -87,7 +89,7 @@ Parameters shared across many events are defined once here; event files referenc
 
 ## Auto-collected events
 
-Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually. Windows gets **none** of them, since the Measurement Protocol only has what the app posts and refuses these names, and its engagement time isn't measured: compare Windows by its events and `screen_view`s.
+Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually. Windows and the Apple Watch get **none** of them, since the Measurement Protocol only has what the app posts and refuses these names, and their engagement time isn't measured: compare them by their events and `screen_view`s.
 
 ### Purchase revenue
 
@@ -162,6 +164,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ConnectWatchNavRoute` | `connect_watch` | `responsive` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
+| `ReportAiContentNavRoute` | `report_ai_content` | `responsive` | `source` |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
 | `DayNavRoute` | `day` | `screen` | `plan_type`, `week_number`, `day_number` |
 | `DayStudyNavRoute` | `day_study` | `screen` | `plan_type`, `week_number`, `day_number` |
@@ -535,6 +538,19 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [ai_chat_conversation_selected](events/ai_chat_conversation_selected.md) | P2 | AiChat |
 | [ai_chat_conversation_deleted](events/ai_chat_conversation_deleted.md) | P2 | AiChat |
 | [ai_chat_conversation_renamed](events/ai_chat_conversation_renamed.md) | P3 | AiChat |
+
+### AI content
+
+| Event | Tier | Domain |
+|---|---|---|
+| [ai_content_report_clicked](events/ai_content_report_clicked.md) | P1 | AiContent |
+| [ai_content_report_reason_selected](events/ai_content_report_reason_selected.md) | P2 | AiContent |
+| [ai_content_report_sent](events/ai_content_report_sent.md) | P1 | AiContent |
+| [ai_content_report_failed](events/ai_content_report_failed.md) | P1 | AiContent |
+| [ai_content_report_login_clicked](events/ai_content_report_login_clicked.md) | P2 | AiContent |
+| [ai_content_report_email_opened](events/ai_content_report_email_opened.md) | P1 | AiContent |
+| [ai_content_report_email_copied](events/ai_content_report_email_copied.md) | P2 | AiContent |
+| [ai_content_report_dismissed](events/ai_content_report_dismissed.md) | P2 | AiContent |
 
 ### Bible versions
 

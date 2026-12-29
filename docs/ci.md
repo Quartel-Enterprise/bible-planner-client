@@ -164,7 +164,8 @@ five jobs together.
 `xcode-27` is a standard label, free on a public repository like `macos-latest`, on the same machine as
 its M1 (3 cores, 7 GB). The two queue alike: in the `ios-app` runs of mid-December 2026, 14 of 20
 `macos-latest` jobs and 14 of 19 `xcode-27` ones started within 15 seconds, and the others waited 1 to
-11 minutes on both. The `~/.konan` entries of the iOS jobs (`konan-macOS-…`) and the Mac ones
+11 minutes on both. The `~/.konan` entries of the iOS jobs (`konan-ios-watch-macOS-…`, which hold the
+watch's libraries too, since the iPhone app embeds the watch's) and the Mac ones
 (`konan-macos-target-macOS-…`) stay apart, since each holds the library caches of its own target.
 Neither names the Xcode: the iOS entry `macos-latest` had saved restores on `xcode-27`.
 
@@ -180,6 +181,30 @@ On a pull request it also has to be open with that commit as its head, which lea
 and one whose branch moved on without a new `ios-app` run (a push the `paths` filter skipped). A job
 that failed on a runner is never the reason for a re-run. `release.yml` is left out: re-run its job by
 hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`.
+
+Those two re-runs join the queue that had just left the job without a runner, so a shortage that
+lasts uses them up in half an hour. `retry-unassigned-jobs.yml` then takes over, every 15 minutes
+(`scripts/ci/retry-unassigned-jobs-rerun-the-job-no-runner-took.sh`): it re-runs the failed jobs of
+the newest `ios-app` run of an open pull request labeled `merge-when-green`, when all of this holds:
+
+- **The run settled.** It completed 10 minutes ago or more, so `rerun-unassigned-jobs.yml` had its
+  turn and left it as it is.
+- **No runner took what didn't pass.** Every job of its last attempt that didn't pass was cancelled
+  without a runner, with GitHub's `not acquired by Runner` annotation. A job that failed on a runner
+  is the pull request's to fix, and a re-run of the failed jobs would run it again too.
+- **The macOS queue is quiet.** No job on a `macos-` or `xcode-` label waits for a runner, and the
+  jobs of the re-run fit in two runners with the ones running, the re-runs of the same pass counted:
+  of the three runners GitHub hands out (see [The macOS queue](#the-macos-queue)), one stays for a
+  push. A run with more jobs than that is re-run only when no macOS job runs at all. The queue is
+  the organization's, so the jobs of Blitz Split count too (the workflow's `QUEUE_REPOS`, whose
+  other repositories have to be public for this one's token to read their runs: one that can't be
+  read is left out with a warning). A re-run into a full queue takes a runner from a newer push and
+  is cancelled 15 minutes later all the same.
+
+It retries the oldest pull request first, after reading it once more right before the re-run (still
+open, labeled and at the same head), and has no limit of its own: a pull request stops being
+retried when it merges, is closed, loses the label or gets a new commit. Other pull requests are
+left out, since nothing waits on their checks: there, press "Re-run failed jobs".
 
 A pull request labeled `merge-when-green` doesn't always wait for those re-runs: when such a job is
 the only check it lacks, it merges without it (see
@@ -292,7 +317,8 @@ merges without that job when all of this holds
 
 - **It is the only check that didn't pass.** With both `xcode-build` and `macos-app` missing nothing built the change
   for an Apple target, and the pull request waits.
-- **It isn't `watch-app`.** No other job compiles the watch's Swift, so a pull request always waits for it.
+- **It isn't `watch-app`.** On a change to the watch app's folders alone no other job compiles the watch's Swift, so a
+  pull request always waits for it.
 - **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
   ended cancelled, without a runner's name and with GitHub's `not acquired by Runner` annotation, and
   the job has no runner now: it ended that way again or waits in a re-run. A job in its first wait is
@@ -332,8 +358,9 @@ How the script reads each of those:
 So a pull request merges about 15 minutes after the push when one job finds no runner, instead of
 waiting for up to two re-runs of 15 minutes each. When the script can't tell (a request to GitHub
 fails, the pull request's diff is too large to send), the pull request waits, and the step says so in
-a warning. A pull request this leaves waiting is one for a person to decide on: with both jobs
-without a runner after two re-runs, nothing merges it.
+a warning. A pull request this leaves waiting, with both jobs without a runner after two re-runs or
+a change one job alone compiles, is retried by `retry-unassigned-jobs` when the queue is quiet (see
+[macOS runners](#macos-runners)) and merges once the job passes.
 
 After the merge, the `Say which job the pull request merged without` step cancels the run, where
 `rerun-unassigned-jobs` may have started the job again: it would take a Mac for a merged pull
@@ -744,9 +771,10 @@ app.
 
 Its third macOS job, `watch-app`, builds [the Apple Watch app](architecture/watchos-app.md) and its widgets (the
 `watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a pull request that reaches them
-(below), and never on `main`: a third job on every push would hold one of the few runners for an app no release ships
-yet. So nothing saves a cache for it. It restores `xcode-build`'s `~/.konan` entry for the toolchain and compiles the
-watch's library caches each time.
+(below), and never on `main`: a third job on every push would hold one of the few runners. `xcode-build` compiles the
+watch app there, inside the iPhone's, on a push that starts the workflow for something else too. It
+restores `xcode-build`'s `~/.konan` entry. `main` saves it only when it has none for that key, and only after the build,
+so an entry always has the watch's library caches in it.
 
 ### What a change reaches
 
@@ -758,7 +786,7 @@ workflow leaves out what a change can't reach, at three levels.
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
 start it. `main`'s pushes leave out `watchShared/` and the watch app's folders, whose job never runs
-there, and are otherwise on the pull requests' list, which the script's tests check. The run
+there, their `Info.plist` aside, and are otherwise on the pull requests' list, which the script's tests check. The run
 starts with the `review-gate` job. It is not a required check, so a pull request it skips is not
 held; `merge-when-green` waits for it when it runs.
 
@@ -767,7 +795,8 @@ from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
 the two apps are built from is left once Markdown, the watch app's folders
-(`iosApp/watchApp`, `iosApp/watchWidgets`), the Windows app (`windows/`: its bridge's build script still starts
+(`iosApp/watchApp`, `iosApp/watchWidgets`, but not their `Info.plist`, which Xcode checks against the iPhone
+app's as it embeds the watch's), the Windows app (`windows/`: its bridge's build script still starts
 the run, through `**/*.gradle.kts`, but asks for no Mac, since `build-and-test` and `windows` configure it) and the source sets neither job compiles are taken out.
 Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
@@ -785,9 +814,9 @@ start nothing, on the pull request and on `main`. The script reads both paths of
 
 `watch-app` follows an answer of its own, `watch`: a change to those folders, to `watchShared/`, to
 `core/watch/` and `core/presentation/`, the presenters and the bridge to them the watch's Swift calls, to
-`core/provider/app_check/`, whose token provider it implements, to `shared/src/storeScreenshotsReading/` and
+`core/provider/app_check/` and `core/provider/crashlytics/`, whose token provider and crash reporter it implements, to `shared/src/storeScreenshotsReading/` and
 `shared/src/appleStoreScreenshotsStorage/`, whose sample reading its Debug build compiles too, to
-`NativeLocalization.swift`, `ListeningSpeedNumber.swift`, `UserClock.swift`, `AppCheckConfiguration.swift` and `lora.ttf`, which it takes from the iPhone
+`NativeLocalization.swift`, `ListeningSpeedNumber.swift`, `UserClock.swift`, `AppCheckConfiguration.swift`, `IosCrashReporter.swift` and `lora.ttf`, which it takes from the iPhone
 app, to the Xcode project, its Swift packages or its settings, or to
 what every build reads (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`, the
 workflow). A change to another module doesn't ask for it, since `build-and-test`'s `watchos` job
@@ -832,6 +861,9 @@ The `screenshot-tests` and `record-screenshots` workflows left with the shared s
 (see [Screenshot tests](testing/screenshot-tests.md)): no native screen has screenshot tests yet.
 
 ## iOS release link
+
+The numbers below are from before the iPhone app carried the Apple Watch's, whose framework the job now links too, once per
+[device slice](architecture/watchos-app.md#the-three-slices). Nobody measured those links yet: expect a longer job.
 
 Most of the release workflow's `ios-build` job is one Gradle task,
 `:shared:linkReleaseFrameworkIosArm64`. Compiling the 79 modules it depends on takes under five
@@ -943,8 +975,8 @@ waits for the reading plan to show (`windows/app/Package/check-install.ps1`). La
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).
 
-`windows-package.yml` builds the package for the Microsoft Store. It runs only by hand, on `main`, and waits for the
-`Production` environment's approval, since it bakes the production keys in. `scripts/write_windows_package_properties.sh`
+`windows-package.yml` builds the package for the Microsoft Store. It runs only by hand, on `main`, in the
+`Production` environment, since it bakes the production keys in. `scripts/write_windows_package_properties.sh`
 keeps only the keys the app needs and fails, naming them, when one is missing. The ones `LOCAL_PROPERTIES` doesn't have can
 be secrets of their own: `REVENUECAT_WEB_BILLING_API_KEY`, `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEASUREMENT_ID`,
 `GA_MEASUREMENT_API_SECRET` and `SENTRY_DSN`. The package is the `windows-package` artifact, kept for a day.
@@ -1035,7 +1067,8 @@ To check a change to `renovate.json` before it merges:
   [Fixes and the review gate](#fixes-and-the-review-gate)). Add it to both lists of
   `merge-when-green.yml` too (see [Merge when green](#merge-when-green)).
 - If it has a macOS job on pull requests or on `main`, add it to the `workflow_run` list of
-  `rerun-unassigned-jobs.yml` (see [macOS runners](#macos-runners)), and ask for no Mac on a change
+  `rerun-unassigned-jobs.yml` and to the runs `retry-unassigned-jobs.yml`'s script looks at, which
+  are `ios-app`'s alone (see [macOS runners](#macos-runners)), and ask for no Mac on a change
   no Apple target compiles, as `ios-app`'s `changes` job does (see
   [What a change reaches](#what-a-change-reaches)): macOS runners are the ones pull requests wait for.
 - Set up Gradle through `./.github/actions/gradle`, pass `secrets.GRADLE_ENCRYPTION_KEY`, and pick

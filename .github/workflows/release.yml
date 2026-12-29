@@ -476,8 +476,11 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+          key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          # The second key is the entry from before the iPhone app embedded the watch's: warmer than none until main saves a new one.
+          restore-keys: |
+            konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+            konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
       - name: Set up fastlane
         uses: ./.github/actions/fastlane
@@ -494,10 +497,33 @@ jobs:
       - name: Decode Firebase config and local properties
         env:
           GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+          WATCH_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.WATCH_GOOGLE_SERVICE_INFO_PLIST }}
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
         run: |
+          # The watch's is a Firebase app of its own. Without it the watch app builds, but no episode opens on it.
+          if [ -z "$WATCH_GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "::error::The WATCH_GOOGLE_SERVICE_INFO_PLIST secret is missing (docs/release-process.md, \"Apple Watch\")."
+            exit 1
+          fi
+          echo "$WATCH_GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/watchApp/GoogleService-Info.plist
+          plutil -lint iosApp/watchApp/GoogleService-Info.plist
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+
+      # The Apple Watch app sends its events to GA4 with these keys, which LOCAL_PROPERTIES doesn't have. Without them,
+      # or without its GoogleService-Info.plist, which the step above writes, it would ship
+      # silent (docs/architecture/watchos-app.md, "Analytics and errors").
+      - name: Add the watch's analytics keys to the local properties
+        env:
+          GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}
+          GA_MEASUREMENT_API_SECRET: ${{ secrets.GA_MEASUREMENT_API_SECRET }}
+        run: |
+          if [ -z "$GA_MEASUREMENT_ID" ] || [ -z "$GA_MEASUREMENT_API_SECRET" ]; then
+            echo "::error::The GA_MEASUREMENT_ID or GA_MEASUREMENT_API_SECRET secret is missing."
+            exit 1
+          fi
+          printf 'GA_MEASUREMENT_ID=%s\nGA_MEASUREMENT_API_SECRET=%s\n' \
+            "$GA_MEASUREMENT_ID" "$GA_MEASUREMENT_API_SECRET" >> local.properties
 
       - name: Build the signed IPA
         run: fastlane ios build

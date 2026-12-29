@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.chat.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -18,7 +19,6 @@ import com.quare.bibleplanner.feature.chat.domain.coordinator.ChatStreamCoordina
 import com.quare.bibleplanner.feature.chat.domain.model.ChatContextModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
-import com.quare.bibleplanner.feature.chat.domain.model.ChatQuotaModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendModel
@@ -30,6 +30,7 @@ import com.quare.bibleplanner.feature.chat.presentation.answer.ChatAnswerWait
 import com.quare.bibleplanner.feature.chat.presentation.draft.ChatDraftAutosave
 import com.quare.bibleplanner.feature.chat.presentation.mapper.ChatConversationGroupMapper
 import com.quare.bibleplanner.feature.chat.presentation.mapper.ChatMessageUiMapper
+import com.quare.bibleplanner.feature.chat.presentation.mapper.applyQuota
 import com.quare.bibleplanner.feature.chat.presentation.mapper.applySend
 import com.quare.bibleplanner.feature.chat.presentation.mapper.cancelRename
 import com.quare.bibleplanner.feature.chat.presentation.mapper.closeDelete
@@ -39,10 +40,10 @@ import com.quare.bibleplanner.feature.chat.presentation.mapper.findLatestOf
 import com.quare.bibleplanner.feature.chat.presentation.mapper.getThreadKeyOrNull
 import com.quare.bibleplanner.feature.chat.presentation.mapper.isReadingOf
 import com.quare.bibleplanner.feature.chat.presentation.mapper.startRename
+import com.quare.bibleplanner.feature.chat.presentation.mapper.toReportRouteOrNull
 import com.quare.bibleplanner.feature.chat.presentation.mapper.toggleActionsOf
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatHistoryUiState
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatInputMode
-import com.quare.bibleplanner.feature.chat.presentation.model.ChatQuotaUiModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiAction
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiEvent
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiState
@@ -97,6 +98,7 @@ class ChatViewModel internal constructor(
     private var cooldownJob: Job? = null
     private var suggestionsJob: Job? = null
     private var threadMessages: List<ChatMessageModel> = emptyList()
+    private var reportedContents: Set<String> = emptySet()
     private var newestMessage: Pair<String, Boolean>? = null
     private val currentThreadKey: MutableStateFlow<String> = MutableStateFlow(NEW_THREAD_KEY)
     private var isLoggedIn: Boolean = false
@@ -106,6 +108,7 @@ class ChatViewModel internal constructor(
         observeAuthentication()
         observeConversations()
         observeMessages()
+        observeReportedContents()
         observeQuota()
         observeSend()
         useCases.syncRemoteChanges()
@@ -130,6 +133,11 @@ class ChatViewModel internal constructor(
             }
 
             ChatUiEvent.OnRetryClick -> onRetryClick()
+
+            is ChatUiEvent.OnReportClick ->
+                uiState.value
+                    .toReportRouteOrNull(event.messageId)
+                    ?.let(navigator::navigate)
 
             ChatUiEvent.OnSubscribeClick ->
                 navigator.navigate(PaywallNavRoute(PaywallEntrySource.CHAT))
@@ -269,7 +277,7 @@ class ChatViewModel internal constructor(
     private fun applyMessages(messages: List<ChatMessageModel>) {
         threadMessages = messages
         val isAwaitingAnswer = answerWait.isAwaitingAnswer(messages)
-        uiState.update { it.copy(messages = messageUiMapper.map(messages)) }
+        showMessages()
         refreshThinking(isAwaitingAnswer)
         answerWait.watch(
             scope = viewModelScope,
@@ -278,6 +286,23 @@ class ChatViewModel internal constructor(
             onWaitOver = { refreshThinking(isAwaitingAnswer = false) },
         )
         scrollOnNewMessage(messages)
+    }
+
+    private fun observeReportedContents() {
+        viewModelScope.launch {
+            useCases.observeReportedAiContent(AiContentSource.CHAT).collect { contents ->
+                reportedContents = contents
+                showMessages()
+            }
+        }
+    }
+
+    private fun showMessages() {
+        val messages = messageUiMapper.map(
+            messages = threadMessages,
+            reportedContents = reportedContents,
+        )
+        uiState.update { it.copy(messages = messages) }
     }
 
     /*
@@ -298,22 +323,7 @@ class ChatViewModel internal constructor(
 
     private fun observeQuota() {
         viewModelScope.launch {
-            useCases.observeQuota().collect(::onQuotaChanged)
-        }
-    }
-
-    private fun onQuotaChanged(quota: ChatQuotaModel?) {
-        uiState.update { state ->
-            state.copy(
-                quota = quota
-                    ?.takeIf { !it.isPro }
-                    ?.let { ChatQuotaUiModel(it.remainingFree) },
-                inputMode = when {
-                    quota?.isExhausted == true -> ChatInputMode.LOCKED
-                    state.inputMode == ChatInputMode.COOLDOWN -> ChatInputMode.COOLDOWN
-                    else -> ChatInputMode.ENABLED
-                },
-            )
+            useCases.observeQuota().collect { quota -> uiState.update { it.applyQuota(quota) } }
         }
     }
 

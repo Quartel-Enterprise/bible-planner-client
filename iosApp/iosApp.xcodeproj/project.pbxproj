@@ -11,6 +11,7 @@
 		DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000000C /* GoogleSignIn */; };
 		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
 		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
+		A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000074 /* FirebaseCrashlytics */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
@@ -32,6 +33,7 @@
 		CBF3A71E2F8B2E75008E92ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CBF3A71D2F8B2E75008E92ED /* SwiftUI.framework */; };
 		CBF3A72F2F8B2E76008E92ED /* BibleDownloadWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CBF3A7192F8B2E75008E92ED /* BibleDownloadWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3A7C0000000000000000021 /* watchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000012 /* watchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3A7C0000000000000000026 /* BiblePlannerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A3A7C0000000000000000002 /* BiblePlannerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +57,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A3A7C0000000000000000011;
 			remoteInfo = watchWidgets;
+		};
+		A3A7C0000000000000000027 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8B42730B58F3367CF457C9F9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3A7C0000000000000000001;
+			remoteInfo = watchApp;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -81,6 +90,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A3A7C0000000000000000028 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A3A7C0000000000000000026 /* BiblePlannerWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -90,7 +110,7 @@
 		CBF3A71D2F8B2E75008E92ED /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		DD3E0F000000000000000002 /* BiblePlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEE5C0000000000000000001 /* iosAppStoreScreenshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppStoreScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A3A7C0000000000000000002 /* BiblePlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3A7C0000000000000000002 /* BiblePlannerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiblePlannerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3A7C0000000000000000012 /* watchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = watchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -124,6 +144,7 @@
 				NativeScreens/NativeLocalization.swift,
 				NativeScreens/UserClock.swift,
 				Services/AppCheck/AppCheckConfiguration.swift,
+				Services/Crashlytics/IosCrashReporter.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
 		};
@@ -303,6 +324,7 @@
 			files = (
 				A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */,
 				A3A7C0000000000000000071 /* FirebaseCore in Frameworks */,
+				A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -337,7 +359,7 @@
 				7EDE84642348A1E60E5BAA36 /* BiblePlanner.app */,
 				CBF3A7192F8B2E75008E92ED /* BibleDownloadWidgetExtension.appex */,
 				DD3E0F000000000000000002 /* BiblePlanner.app */,
-				A3A7C0000000000000000002 /* BiblePlanner.app */,
+				A3A7C0000000000000000002 /* BiblePlannerWatch.app */,
 				A3A7C0000000000000000012 /* watchWidgets.appex */,
 				EEE5C0000000000000000001 /* iosAppStoreScreenshots.xctest */,
 			);
@@ -365,6 +387,7 @@
 				CE11CC1C73696E55F7B5242E /* Frameworks */,
 				BAAB7040C3404B8E1A7CC3DB /* Resources */,
 				CBF3A7342F8B2E76008E92ED /* Embed Foundation Extensions */,
+				A3A7C0000000000000000028 /* Embed Watch Content */,
 				AC0DEB0C0000000000000001 /* Add App Check debug token */,
 				D5C0A11C0000000000000001 /* Upload Crashlytics dSYMs */,
 			);
@@ -372,6 +395,7 @@
 			);
 			dependencies = (
 				CBF3A72E2F8B2E76008E92ED /* PBXTargetDependency */,
+				A3A7C0000000000000000029 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				81EF5F9566A19BB28725937C /* iosApp */,
@@ -483,6 +507,7 @@
 				A3A7C0000000000000000032 /* Resources */,
 				A3A7C0000000000000000023 /* Embed Foundation Extensions */,
 				AC0DEB0C0000000000000003 /* Add App Check debug token */,
+				A3A7C0000000000000000076 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
 			);
@@ -496,9 +521,10 @@
 			packageProductDependencies = (
 				A3A7C0000000000000000070 /* FirebaseCore */,
 				A3A7C0000000000000000072 /* FirebaseAppCheck */,
+				A3A7C0000000000000000074 /* FirebaseCrashlytics */,
 			);
 			productName = watchApp;
-			productReference = A3A7C0000000000000000002 /* BiblePlanner.app */;
+			productReference = A3A7C0000000000000000002 /* BiblePlannerWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A3A7C0000000000000000011 /* watchWidgets */ = {
@@ -711,6 +737,26 @@
 			shellPath = /bin/sh;
 			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/macosApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no macosApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 		};
+		A3A7C0000000000000000076 /* Upload Crashlytics dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${EXECUTABLE_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/watchApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no watchApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
 		AC0DEB0C0000000000000001 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -855,6 +901,11 @@
 			isa = PBXTargetDependency;
 			target = A3A7C0000000000000000011 /* watchWidgets */;
 			targetProxy = A3A7C0000000000000000022 /* PBXContainerItemProxy */;
+		};
+		A3A7C0000000000000000029 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A3A7C0000000000000000001 /* watchApp */;
+			targetProxy = A3A7C0000000000000000027 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1231,6 +1282,7 @@
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
+				PRODUCT_NAME = BiblePlannerWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1264,6 +1316,7 @@
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(TEAM_ID).watchkitapp";
+				PRODUCT_NAME = BiblePlannerWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1457,6 +1510,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAppCheck;
+		};
+		A3A7C0000000000000000074 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 		DD3E0F000000000000000010 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;

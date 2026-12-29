@@ -44,6 +44,32 @@ internal class PreferencesExtensionsTest {
         assertEquals(2, value)
     }
 
+    @Test
+    fun `GIVEN an unset key WHEN reading or creating it THEN stores the created value and returns it`() = runTest {
+        // When
+        val value = dataStore.readOrCreate(counterKey) { 1 }
+
+        // Then
+        assertEquals(1, value)
+        assertEquals(1, dataStore.read(counterKey))
+    }
+
+    @Test
+    fun `GIVEN a written key WHEN reading or creating it THEN keeps the written value`() = runTest {
+        // Given
+        dataStore.write(
+            key = counterKey,
+            value = 1,
+        )
+
+        // When
+        val value = dataStore.readOrCreate(counterKey) { 2 }
+
+        // Then
+        assertEquals(1, value)
+        assertEquals(1, dataStore.read(counterKey))
+    }
+
     @BeforeTest
     fun setUp() {
         dataStore = InMemoryPreferencesDataStore()

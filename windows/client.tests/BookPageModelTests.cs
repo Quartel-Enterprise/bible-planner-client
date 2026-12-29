@@ -38,7 +38,8 @@ public sealed class BookPageModelTests
             new AppStrings("en"),
             new Dictionary<string, string> { ["RUT"] = "Ruth" },
             new Dictionary<string, string> { ["historical_books"] = "Historical Books" },
-            new Dictionary<string, string>()));
+            new Dictionary<string, string>(),
+            "support@example.com"));
     }
 
     [Fact]

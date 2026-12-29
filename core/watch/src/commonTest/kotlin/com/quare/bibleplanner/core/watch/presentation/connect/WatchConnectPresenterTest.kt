@@ -467,6 +467,62 @@ internal class WatchConnectPresenterTest {
         }
 
     @Test
+    fun `GIVEN a watch nobody connected WHEN using a code THEN says it is getting one until it arrives`() = runTest {
+        // Given
+        prepareScenario(connection = ::waitForApproval)
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(
+                WatchConnectUiState.Welcome,
+                WatchConnectUiState.GettingCode,
+                WatchConnectUiState.Code(
+                    code = "K7M 2QD",
+                    validMinutes = 10,
+                ),
+            ),
+            states.withoutLoading(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a paired phone attempt that failed WHEN trying again THEN says it is asking the phone`() = runTest {
+        // Given
+        prepareScenario(startResults = List(2) { WatchLinkStartResult.NoConnection })
+        presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
+        runCurrent()
+        states.clear()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(WatchConnectUiState.Connecting, WatchConnectUiState.NoConnection), states)
+    }
+
+    @Test
+    fun `GIVEN a code attempt that failed WHEN trying again THEN says it is getting a code`() = runTest {
+        // Given
+        prepareScenario(startResults = List(2) { WatchLinkStartResult.NoConnection })
+        presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+        runCurrent()
+        states.clear()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(WatchConnectUiState.GettingCode, WatchConnectUiState.NoConnection), states)
+    }
+
+    @Test
     fun `GIVEN a phone still answering WHEN switching to the code THEN its late answer changes nothing`() = runTest {
         // Given
         val lateAnswer = CompletableDeferred<PhoneApprovalResult>()

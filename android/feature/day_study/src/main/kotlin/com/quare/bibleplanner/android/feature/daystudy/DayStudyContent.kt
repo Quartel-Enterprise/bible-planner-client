@@ -204,7 +204,9 @@ private fun DayStudyPane(
             // Why: a study on its way has nothing to touch, so it is read above; an error or an offer has a button.
             isPendingRead = generation != null || (generationError == null && !isHeroShown),
             pendingContent = pendingContent,
+            reportedTabs = state.reportedTabs,
             onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
+            onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
             onNavigateBack = onNavigateBack,
         )
         return
@@ -214,7 +216,9 @@ private fun DayStudyPane(
             DayStudyTabbedContent(
                 study = openStudy,
                 pagerState = pagerState,
+                reportedTabs = state.reportedTabs,
                 onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
+                onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
             )
         } else {
             pendingContent()

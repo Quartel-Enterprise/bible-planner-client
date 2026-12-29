@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -42,6 +43,7 @@ internal class ObserveAppState(
                 bookNames = getBookNames(language).mapKeys { (bookId, _) -> bookId.name },
                 bookGroupTitles = getBookGroupTitles(language).mapKeys { (group, _) -> group.key },
                 testamentTitles = getTestamentTitles(language).mapKeys { (testament, _) -> testament.name },
+                supportEmail = SupportContact.EMAIL,
             )
         }
 }

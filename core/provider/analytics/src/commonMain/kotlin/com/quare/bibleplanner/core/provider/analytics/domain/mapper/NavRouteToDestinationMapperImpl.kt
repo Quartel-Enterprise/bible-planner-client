@@ -50,6 +50,7 @@ import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
@@ -124,6 +125,11 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         is ConnectWatchNavRoute -> createResponsiveDestination("connect_watch")
 
         is ContactSupportNavRoute -> createResponsiveDestination("contact_support")
+
+        is ReportAiContentNavRoute -> createResponsiveDestination(
+            name = "report_ai_content",
+            params = mapOf(AnalyticsParams.SOURCE to route.source.key),
+        )
 
         is DayNavRoute -> createScreenDestination(
             name = "day",

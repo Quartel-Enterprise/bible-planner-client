@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.chapterstudy.domain.usecase
 
+import com.quare.bibleplanner.core.aicontentreport.domain.usecase.ObserveReportedAiContent
 import com.quare.bibleplanner.core.books.domain.usecase.GetVersesShareContent
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.FindCachedChapterStudy
@@ -22,4 +23,5 @@ internal data class ChapterStudyUseCases(
     val getAccess: GetChapterStudyAccess,
     val getQuota: GetChapterStudyQuota,
     val prepareRewardedUnlockOffer: PrepareRewardedUnlockOffer,
+    val observeReportedAiContent: ObserveReportedAiContent,
 )

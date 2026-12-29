@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
@@ -82,6 +83,8 @@ interface NativeScreenFactory {
     fun createPaywallScreen(route: PaywallNavRoute): NativeScreen
 
     fun createPaywallTeaserScreen(route: PaywallTeaserNavRoute): NativeSheetScreen
+
+    fun createReportAiContentScreen(route: ReportAiContentNavRoute): NativeSheetScreen
 
     fun createStudyUnlockScreen(route: StudyUnlockNavRoute): NativeSheetScreen
 

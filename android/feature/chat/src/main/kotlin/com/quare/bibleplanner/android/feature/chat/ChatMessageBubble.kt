@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.quare.bibleplanner.android.designsystem.study.AiReportButton
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 
@@ -54,6 +54,7 @@ private val assistantBubbleShape = RoundedCornerShape(
 internal fun ChatMessageBubble(
     message: ChatMessageUiModel,
     modifier: Modifier = Modifier,
+    onReportClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -64,7 +65,7 @@ internal fun ChatMessageBubble(
             modifier = Modifier.fillMaxWidth(BUBBLE_MAX_WIDTH_FRACTION),
             horizontalAlignment = if (message.isFromUser) Alignment.End else Alignment.Start,
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .background(
                         color = if (message.isFromUser) {
@@ -88,6 +89,12 @@ internal fun ChatMessageBubble(
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
+                if (onReportClick != null && message.canBeReported) {
+                    AiReportButton(
+                        isReported = message.isReported,
+                        onClick = onReportClick,
+                    )
+                }
             }
         }
     }

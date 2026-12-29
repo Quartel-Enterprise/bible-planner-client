@@ -29,6 +29,7 @@
 "connect" = "Conectar";
 "connect_note" = "O relógio usa a conta do Bible Planner do iPhone.";
 "connecting" = "Pegando a conta no iPhone…";
+"getting_code" = "Gerando um código…";
 "connected" = "Conectado";
 "downloading_plan" = "Baixando seu plano…";
 "iphone_signed_out_title" = "Entre na sua conta no iPhone";

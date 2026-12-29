@@ -80,6 +80,7 @@ internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
             isFromUser = true,
             isStreaming = false,
             isFailed = false,
+            isReported = false,
         ),
         ChatMessageUiModel(
             id = "answer",
@@ -88,6 +89,7 @@ internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
             isFromUser = false,
             isStreaming = false,
             isFailed = false,
+            isReported = false,
         ),
     ),
     pendingQuestion = null,

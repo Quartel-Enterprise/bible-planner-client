@@ -3,6 +3,10 @@ package com.quare.bibleplanner.wear
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 
 internal fun passage(
     chapterNumber: Int,
@@ -20,4 +24,20 @@ internal fun passage(
     ),
     isRead = isRead,
     chapterRanges = chapterNumber.toString(),
+)
+
+internal fun planDay(): PlanDayLocationModel = PlanDayLocationModel(
+    dayNumber = 3,
+    weekNumber = 13,
+    readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+)
+
+internal fun reading(mode: PlanMode): WatchTodayUiState.Reading = WatchTodayUiState.Reading(
+    mode = mode,
+    day = planDay(),
+    dayIndex = 87,
+    totalDays = 365,
+    passages = listOf(passage(chapterNumber = 3)),
+    streakDays = 12,
+    queuedMarks = null,
 )

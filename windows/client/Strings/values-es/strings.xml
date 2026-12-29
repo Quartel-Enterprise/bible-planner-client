@@ -33,4 +33,9 @@
     <string name="windows_color_lightness">Brillo</string>
     <string name="windows_copy_link">Copiar enlace</string>
     <string name="windows_copy_link_at">Copiar enlace en %1$s</string>
+    <string name="windows_report">Denunciar</string>
+    <string name="windows_report_title">Denunciar contenido de la IA</string>
+    <string name="windows_report_description">Abriremos tu app de correo con el texto ya en el mensaje. Cuenta qué tiene de malo y envíalo.</string>
+    <string name="windows_report_subject">Denuncia de contenido de la IA</string>
+    <string name="windows_report_question">¿Qué tiene de malo y en qué parte?</string>
 </resources>

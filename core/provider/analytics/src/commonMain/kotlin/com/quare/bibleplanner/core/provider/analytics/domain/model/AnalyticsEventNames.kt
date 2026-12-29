@@ -87,6 +87,15 @@ object AnalyticsEventNames {
     const val AI_CHAT_CONVERSATION_RENAMED = "ai_chat_conversation_renamed"
     const val AI_CHAT_CONVERSATION_DELETED = "ai_chat_conversation_deleted"
 
+    const val AI_CONTENT_REPORT_CLICKED = "ai_content_report_clicked"
+    const val AI_CONTENT_REPORT_EMAIL_OPENED = "ai_content_report_email_opened"
+    const val AI_CONTENT_REPORT_EMAIL_COPIED = "ai_content_report_email_copied"
+    const val AI_CONTENT_REPORT_DISMISSED = "ai_content_report_dismissed"
+    const val AI_CONTENT_REPORT_REASON_SELECTED = "ai_content_report_reason_selected"
+    const val AI_CONTENT_REPORT_SENT = "ai_content_report_sent"
+    const val AI_CONTENT_REPORT_FAILED = "ai_content_report_failed"
+    const val AI_CONTENT_REPORT_LOGIN_CLICKED = "ai_content_report_login_clicked"
+
     const val BIBLE_VERSION_SELECTED = "bible_version_selected"
     const val BIBLE_VERSION_MANAGE_CLICKED = "bible_version_manage_clicked"
     const val BIBLE_VERSION_DOWNLOAD_STARTED = "bible_version_download_started"

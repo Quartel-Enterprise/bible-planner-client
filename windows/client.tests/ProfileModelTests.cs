@@ -51,8 +51,8 @@ public sealed class ProfileModelTests
     public void Says_when_it_reminds_of_the_reading()
     {
         _model.Update(Loaded);
-        // The space before AM is a narrow one.
-        Assert.Matches(@"^Every day at 8:30\sAM$", _model.ReadingReminder);
+        // The space before AM is a narrow one on some systems.
+        Assert.Matches(@"^Every day at 8:30[ \u202F]AM$", _model.ReadingReminder);
 
         _model.Update(Loaded with { ReadingReminder = new ReminderSummaryState(false, new TimeOnly(8, 30)) });
         Assert.Equal("Off", _model.ReadingReminder);

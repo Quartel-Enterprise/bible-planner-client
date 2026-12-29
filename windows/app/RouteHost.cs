@@ -309,7 +309,7 @@ public sealed class RouteHost(
                 view = crop;
                 break;
             case RouteKind.DayStudy:
-                var dayStudy = new DayStudyPage(Send, showNotice, texts);
+                var dayStudy = new DayStudyPage(Send, dialogs, TellReport, showNotice, texts);
                 screen = bridge.OpenAsync<DayStudyState>(
                     "dayStudy",
                     route.Id,
@@ -319,12 +319,12 @@ public sealed class RouteHost(
                 view = dayStudy;
                 break;
             case RouteKind.ChapterStudy:
-                var chapterStudy = new ChapterStudyPage(Send, texts);
+                var chapterStudy = new ChapterStudyPage(Send, dialogs, TellReport, texts);
                 screen = bridge.OpenAsync<ChapterStudyState>("chapterStudy", route.Id, chapterStudy.Model.Update, _ => { }, Fail);
                 view = chapterStudy;
                 break;
             case RouteKind.Chat:
-                var chat = new ChatPage(Send, dialogs, texts);
+                var chat = new ChatPage(Send, dialogs, TellReport, texts);
                 screen = bridge.OpenAsync<ChatState>(
                     "chat",
                     route.Id,
@@ -839,6 +839,11 @@ public sealed class RouteHost(
 
     /// <summary>Asks for the entry with this id to be taken off the back stack, wherever it is by now.</summary>
     public event Action<int>? CloseRequested;
+
+    /// <summary>What a person did about a report of what the AI wrote.</summary>
+    public event Action<AiReport, AiReportStep>? ReportTold;
+
+    private void TellReport(AiReport report, AiReportStep step) => ReportTold?.Invoke(report, step);
 
     private void Leave(OpenPage page)
     {

@@ -9,20 +9,45 @@ it: its own session, database and downloads, with the iPhone off or out of reach
 every feature, AdMob and RevenueCat; this one takes only `core` modules. `assertModuleGraph` refuses `:shared`, a feature
 or `:core:provider:{ads,billing,koin}` in it.
 
-Swift starts it with `initializeKoinForWatch(appCheckTokenProvider:)` (see App Check below). Its Koin graph is `watchModules`, a list of its own, plus
-`watchPlatformModule`, what only the watch binds. The app links no Firebase Analytics nor Crashlytics, so both services
-are the silent ones, and remote config comes from the Supabase proxy, as on the web.
+Swift starts it with `initializeKoinForWatch(firebaseServices:)` (see App Check and [Analytics and errors](#analytics-and-errors)
+below). Its Koin graph is `watchModules`, a list of its own, plus `watchPlatformModule`, what only the watch binds, and
+`createWatchReportingModule`, what only a build with the watch's Firebase file has. Remote config comes from the Supabase
+proxy, as on the web.
 
 **App Check.** The functions that answer only the genuine app, the episodes' among them, need a Firebase App Check token.
-`WatchAppCheck` gives Kotlin one from DeviceCheck, as the iPhone app does, with `FirebaseCore` and `FirebaseAppCheck` alone. The
+`WatchAppCheckTokenProvider` gives Kotlin one from DeviceCheck, as the iPhone app does. The
 watch is an app of its own in Firebase, by its bundle id, with its own gitignored `iosApp/watchApp/GoogleService-Info.plist`.
-Without that file, as today and on CI, Firebase stays off, no token is sent, and the episodes show "Try again". A Debug build sends the fixed debug token of `local.properties`,
-as the iPhone's does, once that token is registered with the watch's Firebase app too. When that app exists, add its id to
-`scripts/setup-local-app-check.sh`, which downloads the file and registers the token.
+The release writes it from the `WATCH_GOOGLE_SERVICE_INFO_PLIST` secret. Without that file, as in the CI's builds, Firebase
+stays off, no token is sent, and the episodes show "Try again". A Debug build sends the fixed debug token of `local.properties`,
+as the iPhone's does, once that token is registered with the watch's Firebase app too:
+`scripts/setup-local-app-check.sh` downloads the file and registers the token.
 
 `WatchModulesTest` checks on the JVM that every class `watchModules` builds through a constructor finds its
 dependencies. A definition written as a lambda behind an interface is out of its reach, and so is a binding the watch lacks and the
 JVM has, like the analytics service. Start the app after adding either.
+
+## Analytics and errors
+
+Both are off in a build without `iosApp/watchApp/GoogleService-Info.plist`, as on CI, and in a store screenshots launch.
+
+- **Events** go to GA4 by its Measurement Protocol, with the code the Windows app uses
+  (`:core:provider:measurement_protocol`): Google's Analytics SDK has no watchOS version, its binary included. They go to the
+  data stream Windows' go to, told apart by the `platform = watchos` user property, with the `is_tester` one the iPhone sets.
+  The keys, `GA_MEASUREMENT_ID` and `GA_MEASUREMENT_API_SECRET` of `local.properties`, are compiled into `WatchShared`
+  alone. As on the iPhone, a Debug build sends them too. An event that doesn't go out, for lack of a network, waits in memory,
+  in order, for up to the 72 hours GA4 takes it for: it is lost only if the system ends the app before.
+  One whose answer was lost after GA4 got it counts twice.
+- **Errors** go to Firebase Crashlytics, in the watch's own Firebase app, from a Release build only, as the iPhone's: what the
+  shared code logs as an error with its exception, as a non-fatal, and an unhandled Kotlin exception, as a crash. Both are
+  sent when the app starts again, as on the iPhone.
+- **What Crashlytics misses.** On watchOS it
+  [records no signal nor Mach exception](https://github.com/firebase/firebase-ios-sdk#additional-crashlytics-notes-for-watchos),
+  so a crash of Swift code (a forced `nil`, a `fatalError`, one inside SwiftUI) or an app the system ended never reaches it.
+  Xcode's Organizer lists the crashes of people who share theirs with developers. Firebase supports watchOS by its
+  community, not officially.
+
+To see it work, filter the console by the app's process: each event logs `Sent the event <name>`, or that it wasn't sent.
+Launched with `-FIRDebugEnabled`, Crashlytics logs what it records and sends.
 
 ## Listening
 
@@ -71,10 +96,10 @@ and their `Info.plist`, `TEAM_ID` being empty unless `Config.xcconfig` sets it, 
 exist in the Apple Developer account, and be in both provisioning profiles, before a signed build. Unsigned, there is no
 shared folder, and the widgets keep asking to connect the account.
 
-**The iPhone app doesn't embed the watch app yet**, so no release ships it. The release would fail to export an app with a
-target it has no profile for. So embedding needs the two bundle ids and their provisioning profiles in the Apple Developer
-account, then both targets in what the `ios build` lane signs: its `update_code_signing_settings` calls and
-`provisioningProfiles` (`fastlane/Fastfile`), and `fastlane/Matchfile`.
+**The iPhone app carries the watch app**: `iosApp` depends on `watchApp` and copies it into its own bundle, in the
+**Embed Watch Content** phase. So every build of the iPhone app builds the watch's too, and every iPhone release ships it.
+The `ios build` lane signs each target with a profile of its own, the four of `IOS_BUNDLE_IDS` (`fastlane/Fastfile`), and
+`fastlane/Matchfile` lists the same ids: a target with no profile fails the export, the iPhone app with it.
 
 ## Screens
 

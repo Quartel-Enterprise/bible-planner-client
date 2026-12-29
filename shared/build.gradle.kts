@@ -100,6 +100,8 @@ kotlin {
             export(projects.feature.syncStatus)
             export(projects.feature.accountDetails)
             export(projects.feature.connectWatch)
+            export(projects.feature.reportAiContent)
+            export(projects.core.aiContentReport)
             export(projects.feature.editProfile)
             export(projects.feature.logout)
             export(projects.feature.deleteAccount)
@@ -221,6 +223,9 @@ kotlin {
             api(projects.core.dayStudy)
             // Why: the SwiftUI chat reaches its ViewModel and the send failure model through the framework.
             api(projects.feature.chat)
+            // Why: the SwiftUI report sheet reaches its ViewModel and the report's reasons and failures.
+            api(projects.feature.reportAiContent)
+            api(projects.core.aiContentReport)
             // Why: the delete notes and delete Bible version alerts reach their ViewModels through the framework.
             api(projects.feature.deleteNotes)
             api(projects.feature.deleteVersion)

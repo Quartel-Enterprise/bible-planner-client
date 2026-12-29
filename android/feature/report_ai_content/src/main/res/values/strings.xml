@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_ai_content_title">Report AI content</string>
+    <string name="report_ai_content_source_chat">Assistant</string>
+    <string name="report_ai_content_source_day_study">Daily study</string>
+    <string name="report_ai_content_source_chapter_study">AI study</string>
+    <string name="report_ai_content_excerpt">“%1$s”</string>
+    <string name="report_ai_content_reason_label">What is wrong?</string>
+    <string name="report_ai_content_reason_offensive">Offensive or inappropriate</string>
+    <string name="report_ai_content_reason_wrong">Wrong about the Bible</string>
+    <string name="report_ai_content_reason_other">Another reason</string>
+    <string name="report_ai_content_comment_label">Tell us more (optional)</string>
+    <string name="report_ai_content_comment_placeholder">Which part is wrong?</string>
+    <string name="report_ai_content_note">The AI\'s text goes with the report, for our team to read.</string>
+    <string name="report_ai_content_send">Send report</string>
+    <string name="report_ai_content_sending">Sending…</string>
+    <string name="report_ai_content_retry">Try again</string>
+    <string name="report_ai_content_login">Log in</string>
+    <string name="report_ai_content_close">Close</string>
+    <string name="report_ai_content_offline">No internet. The report wasn\'t sent, but what you wrote is still here. Connect and try again.</string>
+    <string name="report_ai_content_unavailable">We couldn\'t send it right now. What you wrote is still here. Try again in a few minutes.</string>
+    <string name="report_ai_content_session_ended">Your session ended. Log in again to send it. What you wrote is still here.</string>
+    <string name="report_ai_content_limit">You reached the limit of %1$d reports a day, and this one wasn\'t sent. Try tomorrow or, if it is urgent,</string>
+    <string name="report_ai_content_limit_support_link">write to support</string>
+    <string name="report_ai_content_no_email_app">Couldn\'t open an email app. Write to %1$s.</string>
+    <string name="report_ai_content_copy">Copy</string>
+    <string name="report_ai_content_address_copied">Email address copied</string>
+</resources>

@@ -27,7 +27,7 @@ SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
 NAME="Store screenshots watch"
 DEVICE="Apple Watch Series 12 (46mm)"
 DERIVED_DATA="$ROOT/iosApp/build/DerivedData"
-APP="$DERIVED_DATA/Build/Products/Debug-watchsimulator/BiblePlanner.app"
+APP="$DERIVED_DATA/Build/Products/Debug-watchsimulator/BiblePlannerWatch.app"
 SHOWN_MINUTE=$((9 * 60 + 41))
 # How long after a start its minute comes: the simulator's boot, the install and Today's database.
 LEAD_SECONDS=55

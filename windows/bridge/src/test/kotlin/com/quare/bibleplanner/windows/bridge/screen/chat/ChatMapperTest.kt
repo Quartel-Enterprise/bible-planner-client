@@ -103,11 +103,13 @@ internal class ChatMapperTest {
                     isFromUser = false,
                     isStreaming = true,
                     isFailed = false,
+                    isReported = false,
                 ),
                 message().copy(
                     id = "m3",
                     isFromUser = false,
                     isFailed = true,
+                    isReported = false,
                 ),
             ),
         )
@@ -568,6 +570,7 @@ internal class ChatMapperTest {
         isFromUser = true,
         isStreaming = false,
         isFailed = false,
+        isReported = false,
     )
 
     private fun emptyGroup(

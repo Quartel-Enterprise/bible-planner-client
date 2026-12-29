@@ -12,7 +12,7 @@ struct WatchApp: App {
             return
         }
         #endif
-        WatchKoinKt.initializeKoinForWatch(appCheckTokenProvider: WatchAppCheck.start())
+        WatchKoinKt.initializeKoinForWatch(firebaseServices: WatchFirebase.start())
         WatchGlancePublisher.start()
     }
 
