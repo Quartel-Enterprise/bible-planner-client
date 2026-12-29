@@ -26,7 +26,7 @@ tests=true
 watch=true
 
 # What runs the jobs themselves: a change to it runs all of them, so it is seen working before it
-# merges.
+# merges, unless no runner takes a job and merge-when-green merges without it.
 own='^\.github/workflows/ios-app\.yml$|^\.github/actions/(gradle|select-xcode)/|^scripts/ci/ios-app-[^/]*\.sh$'
 # What the build of every module reads: the convention plugins, the version catalog and the wrapper,
 # the root's scripts and properties, and the app version the root script hands to every module.

@@ -20,9 +20,11 @@
 #             last runner that took it, whatever came after.
 #   spared    not the only job that reads what the pull request changes. xcode-build and macos-app
 #             are each waited for on what it alone compiles or tests, down to the lines of a Swift
-#             file under an `#if os(…)`. What each builds its own way from the same files (the
-#             workflow, the Xcode project, the Gradle build, an `expect`) is not waited for: the
-#             other job read those files, and main's run builds them for both.
+#             file under an `#if os(…)`, the files the Xcode project has its target leave out, and
+#             an `expect` whose `actual` the change wrote for the other app alone. What each builds
+#             its own way from the same files (the workflow, the rest of the Xcode project, the
+#             Gradle build) is not waited for: the other job read those files, and main's run
+#             builds them for both.
 #
 # A request to GitHub that fails ends the script with an error, and the step takes that for no answer.
 #
@@ -186,13 +188,59 @@ if [ "$job" = xcode-build ]; then
   fi
 fi
 
-# Only the Swift both apps compile is read line by line.
-if ! grep -q -E '^iosApp/(iosApp|exportedNativeBridge)/.*\.swift$' <<< "$files"; then
+# The diff is read for three things only: the Swift both apps compile, the Xcode project, and Kotlin
+# next to a source set of the other app's own.
+theirs='(^|/)src/ios(Arm64|SimulatorArm64|AndWatchos)?Main/'
+if [ "$job" = xcode-build ]; then
+  theirs='(^|/)src/macos(Arm64)?Main/'
+fi
+if ! grep -q -E "^iosApp/(iosApp|exportedNativeBridge)/.*\\.swift\$|^iosApp/iosApp\\.xcodeproj/project\\.pbxproj\$|$theirs" <<< "$files"; then
   answer
 fi
 
 # A diff too large for GitHub to send fails here, and the pull request waits.
 diff=$(gh api -H "Accept: application/vnd.github.diff" "repos/$GH_REPO/pulls/$PR_NUMBER")
+
+# An `expect` whose `actual` may be the other app's alone: the change declares or touches one, in a
+# line that declares it, one next to it, or the one git names after the hunk's `@@`, and it also
+# changes a source set only the other job compiles. This job's `actual` may be the one missing.
+if grep -q -E "$theirs" <<< "$files" && awk '
+    /^diff --git / { kotlin = ($0 ~ /\.kt"?$/); hunk = 0; next }
+    /^@@ / { hunk = 1 }
+    kotlin && hunk && /[^A-Za-z0-9_]expect[ \t]+(fun|class|val|var|object|interface|enum|annotation|value|sealed|abstract|open|data|suspend|inline|infix|operator|tailrec)([^A-Za-z0-9_]|$)/ { found = 1 }
+    END { exit found ? 0 : 1 }' <<< "$diff"; then
+  wait_for_it "#$PR_NUMBER changes an expect and a source set only the other job compiles: the actual for $job may be missing."
+fi
+
+# The Xcode project says which files of a folder each target leaves out, one a line of a list. A line
+# such a list gains or loses changes what that target compiles: the Mac's for macos-app, any other
+# target's for xcode-build. A hunk that starts inside a list doesn't show whose it is, and then the
+# job is waited for.
+mine=mac
+if [ "$job" = xcode-build ]; then
+  mine=ios
+fi
+if awk -v mine="$mine" '
+    /^diff --git / { project = ($0 ~ /iosApp\/iosApp\.xcodeproj\/project\.pbxproj"?$/); hunk = 0; next }
+    /^@@ / { hunk = 1; target = "?"; list = "?"; next }
+    !project || !hunk { next }
+    {
+      changed = ($0 ~ /^[+-]/)
+      text = substr($0, 2)
+      if (match(text, /folder in "[^"]+" target/)) {
+        target = (text ~ /folder in "macosApp" target/) ? "mac" : "ios"
+      } else if (text ~ /membershipExceptions = \($/) {
+        list = target
+      } else if (text ~ /= \($/ || text ~ /^[ \t]*\);$/) {
+        list = "no"
+        if (text ~ /\);$/) target = "?"
+      } else if (changed && list != "no" && text ~ /^[ \t]+([^ \t=;{}()"]+|"[^"]*"),$/ && text !~ /\/\*/) {
+        if (list == "?" || list == mine) found = 1
+      }
+    }
+    END { exit found ? 0 : 1 }' <<< "$diff"; then
+  wait_for_it "#$PR_NUMBER changes the files the Xcode project has a target of $job leave out, or a list this can't place."
+fi
 
 # The Swift both apps compile has lines only one of them does, under an `#if os(…)`. For each such
 # file the diff changes, one line: its path, whether a line it gains or loses is itself an `#if`,
