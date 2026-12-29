@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.windows.bridge.screen.help
 
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiAction
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiEvent
 import com.quare.bibleplanner.feature.connectwatch.presentation.model.ConnectWatchUiState
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiAction
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiEvent
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState

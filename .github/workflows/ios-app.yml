@@ -386,7 +386,7 @@ jobs:
           key: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-ios-watch-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
-      # xcodebuild resolves the packages of the whole project, though the watch links only Firebase's App Check.
+      # xcodebuild resolves the packages of the whole project, though the watch links only Firebase's App Check and Crashlytics.
       - name: Restore the Swift packages
         uses: actions/cache/restore@v6
         with:

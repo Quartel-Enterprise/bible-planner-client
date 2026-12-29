@@ -11,6 +11,7 @@
 		DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000000C /* GoogleSignIn */; };
 		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
 		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
+		A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000074 /* FirebaseCrashlytics */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
@@ -143,6 +144,7 @@
 				NativeScreens/NativeLocalization.swift,
 				NativeScreens/UserClock.swift,
 				Services/AppCheck/AppCheckConfiguration.swift,
+				Services/Crashlytics/IosCrashReporter.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
 		};
@@ -322,6 +324,7 @@
 			files = (
 				A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */,
 				A3A7C0000000000000000071 /* FirebaseCore in Frameworks */,
+				A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -504,6 +507,7 @@
 				A3A7C0000000000000000032 /* Resources */,
 				A3A7C0000000000000000023 /* Embed Foundation Extensions */,
 				AC0DEB0C0000000000000003 /* Add App Check debug token */,
+				A3A7C0000000000000000076 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
 			);
@@ -517,6 +521,7 @@
 			packageProductDependencies = (
 				A3A7C0000000000000000070 /* FirebaseCore */,
 				A3A7C0000000000000000072 /* FirebaseAppCheck */,
+				A3A7C0000000000000000074 /* FirebaseCrashlytics */,
 			);
 			productName = watchApp;
 			productReference = A3A7C0000000000000000002 /* BiblePlanner.app */;
@@ -731,6 +736,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/macosApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no macosApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+		A3A7C0000000000000000076 /* Upload Crashlytics dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${EXECUTABLE_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/watchApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no watchApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 		};
 		AC0DEB0C0000000000000001 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1483,6 +1508,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAppCheck;
+		};
+		A3A7C0000000000000000074 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 		DD3E0F000000000000000010 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;

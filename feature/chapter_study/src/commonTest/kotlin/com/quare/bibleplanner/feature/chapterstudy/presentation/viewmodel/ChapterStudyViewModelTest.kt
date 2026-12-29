@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.chapterstudy.testing.FakeChapterStudyGenerati
 import com.quare.bibleplanner.core.chapterstudy.testing.createChapterStudy
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
@@ -24,18 +25,21 @@ import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserReason
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.feature.chapterstudy.domain.usecase.ChapterStudyUseCases
+import com.quare.bibleplanner.feature.chapterstudy.presentation.mapper.toReportText
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiEvent
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -49,8 +53,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ChapterStudyViewModelTest {
@@ -62,11 +68,18 @@ internal class ChapterStudyViewModelTest {
         chapterNumber = 3,
     )
     private val study: ChapterStudyModel = createChapterStudy()
+    private val shortStudy: ChapterStudyModel = study.copy(
+        outline = emptyList(),
+        peopleAndPlaces = emptyList(),
+        keyVerse = null,
+        reflectionQuestions = emptyList(),
+    )
     private val targetParams: Map<String, Any> = mapOf(
         "book_id" to "GEN",
         "chapter_number" to 3,
     )
     private val navigator = Navigator()
+    private val reportedContents: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())
     private var isConnected = true
     private var accessChecks = 0
     private val freeQuota = ChapterStudyQuotaModel(
@@ -108,6 +121,7 @@ internal class ChapterStudyViewModelTest {
                 expected = ChapterStudyContentUiState.Loaded(
                     study = study,
                     keyVerseText = KEY_VERSE_TEXT,
+                    isReported = false,
                 ),
                 actual = viewModel.uiState.value.content,
             )
@@ -318,6 +332,7 @@ internal class ChapterStudyViewModelTest {
                 expected = ChapterStudyContentUiState.Loaded(
                     study = study,
                     keyVerseText = KEY_VERSE_TEXT,
+                    isReported = false,
                 ),
                 actual = viewModel.uiState.value.content,
             )
@@ -979,6 +994,187 @@ internal class ChapterStudyViewModelTest {
         )
     }
 
+    @Test
+    fun `GIVEN a study WHEN reporting it THEN opens the form with its text and tracks the click`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(cachedStudy = shortStudy)
+            settle()
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+            settle()
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.CHAPTER_STUDY,
+                            reference = CHAPTER_LABEL,
+                            content = SHORT_STUDY_TEXT,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+            assertEquals(
+                expected = listOf("ai_content_report_clicked" to mapOf<String, Any>("source" to "chapter_study")),
+                actual = trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN book names that failed at first WHEN reporting the study THEN the reference is the chapter label`() =
+        runTest(testDispatcher) {
+            // Given
+            var attempts = 0
+            prepareScenario(
+                cachedStudy = shortStudy,
+                loadChapterLabel = { _, _ -> if (attempts++ == 0) error("resources unavailable") else CHAPTER_LABEL },
+            )
+            settle()
+
+            // When
+            viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+            settle()
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.CHAPTER_STUDY,
+                            reference = CHAPTER_LABEL,
+                            content = SHORT_STUDY_TEXT,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the book names fail to load WHEN reporting the study THEN the reference is the book and chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                cachedStudy = shortStudy,
+                loadChapterLabel = { _, _ -> error("resources unavailable") },
+            )
+            settle()
+
+            // When
+            viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+            settle()
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.CHAPTER_STUDY,
+                            reference = "GEN 3",
+                            content = SHORT_STUDY_TEXT,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a study already reported WHEN reporting it THEN opens nothing and tracks the click`() =
+        runTest(testDispatcher) {
+            // Given
+            reportedContents.value = setOf(SHORT_STUDY_TEXT)
+            prepareScenario(cachedStudy = shortStudy)
+            settle()
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+            settle()
+
+            // Then
+            assertEquals(
+                expected = emptyList(),
+                actual = commands,
+            )
+            assertEquals(
+                expected = listOf("ai_content_report_clicked"),
+                actual = trackedEvents.map { (name) -> name },
+            )
+        }
+
+    @Test
+    fun `GIVEN no study on screen WHEN reporting THEN opens nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isConnected = false)
+        settle()
+
+        // When
+        viewModel.onEvent(ChapterStudyUiEvent.OnReportClick)
+        settle()
+
+        // Then
+        assertEquals(
+            expected = emptyList(),
+            actual = commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN a study reported before WHEN it loads THEN it is reported`() = runTest(testDispatcher) {
+        // Given
+        reportedContents.value = setOf(SHORT_STUDY_TEXT)
+        prepareScenario(cachedStudy = shortStudy)
+
+        // When
+        settle()
+
+        // Then
+        assertTrue(loadedContent().isReported)
+    }
+
+    @Test
+    fun `GIVEN an open study WHEN its report is sent THEN it becomes reported and stays on screen`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(cachedStudy = study)
+            settle()
+            val contentBefore = loadedContent()
+
+            // When
+            reportedContents.value = setOf(study.toReportText())
+            settle()
+
+            // Then
+            assertFalse(contentBefore.isReported)
+            assertEquals(
+                expected = contentBefore.copy(isReported = true),
+                actual = loadedContent(),
+            )
+        }
+
+    @Test
+    fun `GIVEN an open study WHEN another study is reported THEN it is not reported`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(cachedStudy = shortStudy)
+        settle()
+
+        // When
+        reportedContents.value = setOf("Another chapter")
+        settle()
+
+        // Then
+        assertFalse(loadedContent().isReported)
+    }
+
+    private fun loadedContent(): ChapterStudyContentUiState.Loaded =
+        assertIs<ChapterStudyContentUiState.Loaded>(viewModel.uiState.value.content)
+
     private fun TestScope.settle() {
         advanceUntilIdle()
         runCurrent()
@@ -1034,6 +1230,7 @@ internal class ChapterStudyViewModelTest {
                 },
                 getQuota = { quota },
                 prepareRewardedUnlockOffer = { isRewardedUnlockOffered },
+                observeReportedAiContent = { reportedContents },
             ),
             generationCoordinator = coordinator,
             pendingVerseFocusStore = pendingVerseFocusStore,
@@ -1054,5 +1251,7 @@ internal class ChapterStudyViewModelTest {
         const val REWARDED_REQUEST_KEY = "chapter_study|GEN|3"
         const val KEY_VERSE_TEXT = "I will put hostility between you and the woman."
         const val CHAPTER_LABEL = "Genesis 3"
+        const val SHORT_STUDY_TEXT = "The serpent leads the woman to doubt the word of God.\n\n" +
+            "Chapter 3 explains where sin and death come from."
     }
 }

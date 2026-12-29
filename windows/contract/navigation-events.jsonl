@@ -1,3 +1,4 @@
 {"type":"close","route":2}
 {"type":"showTab","tab":"Books"}
 {"type":"clickTab","tab":"Profile"}
+{"type":"reportAiContent","source":"DayStudy","step":"EmailOpened"}

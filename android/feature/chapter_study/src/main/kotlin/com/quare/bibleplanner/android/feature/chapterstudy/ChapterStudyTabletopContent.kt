@@ -170,7 +170,7 @@ private fun ChapterStudyTabletopSectionsRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             ChapterStudyFollowUpSection(
-                study = content.study,
+                content = content,
                 onEvent = onEvent,
             )
         }

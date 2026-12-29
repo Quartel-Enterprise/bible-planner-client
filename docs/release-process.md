@@ -479,29 +479,30 @@ its own in `release.yml`, and leaving it out of a version would take it away fro
 
 `iosApp/watchApp/PrivacyInfo.xcprivacy` declares the system calls Apple asks a reason for. A library that adds another of
 [those calls](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) needs its
-reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it.
+reason there. The data the watch collects is the iPhone's, without ads, so the listing's App Privacy answers cover it: the
+account's, analytics events under a random id of the install, and crash reports
+([Analytics and errors](architecture/watchos-app.md#analytics-and-errors)). `PrivacyInfo.xcprivacy` declares the events, and
+Crashlytics' package its reports. `ios-build` already hands the build the keys of the events (`GA_MEASUREMENT_ID` and
+`GA_MEASUREMENT_API_SECRET`), and `ios build` sends the watch's dSYMs to its own Firebase app.
+`scripts/upload_dsyms.sh --watch` sends them by hand.
 
 These exist already: the App IDs `com.quare.bibleplanner.BiblePlanner.watchkitapp` and
 `com.quare.bibleplanner.BiblePlanner.watchkitapp.widgets`, their App Group
-`group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, where the app writes what the widgets draw, the Firebase app and
-its secret. The Firebase API key has no restriction to add the bundle id to.
+`group.com.quare.bibleplanner.BiblePlanner.watchkitapp`, where the app writes what the widgets draw, the App Store
+profiles of both ids, the Firebase app, registered in App Check with **DeviceCheck**, and its secret. The Firebase API key
+has no restriction to add the bundle id to.
 
 Before the first release, in order:
 
-1. The App Store profiles of the two ids, by an admin of the team: `fastlane match appstore`, which reads them from
-   `fastlane/Matchfile`. Until then the iPhone's release fails, so **the change that embeds the watch app merges after
-   this step**.
-2. In Firebase, register the watch's app in App Check with **DeviceCheck**, with the iPhone's `.p8` key. Without it no
-   episode opens on the watch.
-3. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
+1. Run the app on a real watch paired with an iPhone and go through the list below. Build both from Xcode, signed by the
    team: without a signature neither finds the other. `scripts/setup-local-app-check.sh` gives the debug build its token.
-4. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
+2. Send the [Apple Watch screenshots](store-listing-screenshots.md#apple-watch-captures), which App Store Connect requires of
    an app with a watch app: make the whole set and [send it](store-listing-screenshots.md#sending-a-set-made-on-a-mac)
    before the release: the `submit` lane only looks for a locale with no screenshots at all, so it wouldn't notice that
    the watch's are missing. In App Store Connect, give the
    reviewers an account with Pro, saying that the watch is connected with it from the iPhone. Without an account the app
    only shows the connect screen.
-5. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
+3. Try the TestFlight build on the watch before the release: only there does App Check answer for the real app. A
    pre-release puts it there without review and releases nothing to the public
    ([the beta example](#example--pre-release-beta-of-240)). Play episode 0.
 
@@ -517,6 +518,11 @@ What to try on a real watch. Screens were seen on the simulator with sample data
   one starts, from Now Playing, and the volume on the crown, also after scrolling the player's options.
 - A Pro episode with and without Pro.
 - Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.
+
+After the release, `watch_link_finished` with the `paired_phone` method is what says whether connecting through the iPhone works
+(GA4, `platform = watchos`, among the web's events, since the stream is a web one), and the watch's app in Crashlytics has the errors. The reports read `platform`, `method` and
+`result` from custom dimensions, registered on December 28, 2026 (**Admin › Data display › Custom definitions**): another
+parameter needs one of its own, and GA4 doesn't fill in the days before.
 
 ## Mac App Store
 

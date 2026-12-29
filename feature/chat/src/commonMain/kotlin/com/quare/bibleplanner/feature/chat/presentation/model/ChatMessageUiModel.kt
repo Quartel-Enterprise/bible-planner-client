@@ -8,4 +8,8 @@ data class ChatMessageUiModel(
     val isFromUser: Boolean,
     val isStreaming: Boolean,
     val isFailed: Boolean,
-)
+    val isReported: Boolean,
+) {
+    // Why: only a whole answer of the AI, which is what the stores ask a way to report.
+    val canBeReported: Boolean = !isFromUser && !isStreaming && !isFailed
+}

@@ -10,7 +10,7 @@ This skill adds a whole new language to Bible Planner. English in
 lives in a `values-<qualifier>/strings.xml` next to it, in every module that has strings.
 
 The `translations` workflow runs [`scripts/check_translations.py`](../../../scripts/check_translations.py)
-on every pull request. It fails when a locale listed in its `REQUIRED_LOCALES` is missing a file, is
+on the pull requests that change a `strings.xml`, the script or the workflow, and on every push to `main`. It fails when a locale listed in its `REQUIRED_LOCALES` is missing a file, is
 missing a key, or declares a key the English file doesn't. Adding the new locale there is what turns
 "a translation" into "a supported language": from then on, nobody can add an English string without
 translating it into this language too.

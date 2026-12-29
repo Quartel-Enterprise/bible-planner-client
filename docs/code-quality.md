@@ -181,15 +181,15 @@ full Gradle configuration it needs.
 
 ## String resources
 
-Two scripts guard the `strings.xml` files, and the `translations` workflow runs both of them on every
-pull request — and on every push to `main`:
+Two scripts guard the `strings.xml` files, and the `translations` workflow runs them on every push to
+`main`, and on the pull requests that touch a `strings.xml` or, for the second one, code that reads a string:
 
 ```bash
 python3 scripts/check_translations.py   # every string exists in values-pt-rBR and values-es
 python3 scripts/check_unused_strings.py # every string is referenced by the code
 ```
 
-The same workflow runs `python3 scripts/check_ios_translations.py` for the SwiftUI screens' tables: every
+The same workflow runs `python3 scripts/check_ios_translations.py`, on the pull requests that change the SwiftUI screens' tables: every
 `.strings` and `.stringsdict` table in the `en.lproj` of `iosApp/iosApp` and `iosApp/watchApp` must exist in `pt-BR.lproj` and
 `es.lproj` with the same keys, and each key (each plural variant, in a `.stringsdict`) must use the same
 format specifiers in every language.

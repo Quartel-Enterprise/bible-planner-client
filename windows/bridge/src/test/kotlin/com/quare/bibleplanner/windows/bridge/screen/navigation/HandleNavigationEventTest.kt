@@ -104,4 +104,30 @@ internal class HandleNavigationEventTest {
         )
         assertEquals(emptyList(), shownDestinations)
     }
+
+    @Test
+    fun `GIVEN what the AI wrote in each place WHEN reporting it THEN tracks the step with only its place`() {
+        // Given
+        val events = listOf(
+            NavigationEvent.ReportAiContent(AiContentSource.Chat, AiReportStep.Clicked),
+            NavigationEvent.ReportAiContent(AiContentSource.DayStudy, AiReportStep.EmailOpened),
+            NavigationEvent.ReportAiContent(AiContentSource.ChapterStudy, AiReportStep.EmailCopied),
+            NavigationEvent.ReportAiContent(AiContentSource.Chat, AiReportStep.Dismissed),
+        )
+
+        // When
+        events.forEach(handleNavigationEvent::invoke)
+
+        // Then
+        assertEquals(
+            listOf(
+                "ai_content_report_clicked" to mapOf<String, Any>("source" to "ai_chat"),
+                "ai_content_report_email_opened" to mapOf<String, Any>("source" to "day_study"),
+                "ai_content_report_email_copied" to mapOf<String, Any>("source" to "chapter_study"),
+                "ai_content_report_dismissed" to mapOf<String, Any>("source" to "ai_chat"),
+            ),
+            trackedEvents,
+        )
+        assertEquals(emptyList(), shownDestinations)
+    }
 }

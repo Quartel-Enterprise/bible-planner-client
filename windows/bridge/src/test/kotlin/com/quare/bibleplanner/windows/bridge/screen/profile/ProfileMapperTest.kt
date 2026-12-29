@@ -118,7 +118,7 @@ internal class ProfileMapperTest {
                 account = accountWithoutProfile(AccountStatus.Loading),
                 canBecomePro = true,
                 isPro = false,
-                canDonate = true,
+                canDonate = false,
                 annotations = AnnotationsSummaryState(
                     highlightCount = 2,
                     savedCount = 1,
@@ -227,7 +227,7 @@ internal class ProfileMapperTest {
     }
 
     @Test
-    fun `GIVEN the donations shown and hidden and loading WHEN mapping the state THEN can donate only when shown`() {
+    fun `GIVEN the donations shown and hidden and loading WHEN mapping the state THEN can never donate`() {
         // Given
         val states = listOf(
             Loadable.Loaded(true),
@@ -239,7 +239,7 @@ internal class ProfileMapperTest {
         val canDonate = states.map { state -> mapper.mapState(state).canDonate }
 
         // Then
-        assertEquals(listOf(true, false, false), canDonate)
+        assertEquals(listOf(false, false, false), canDonate)
     }
 
     @Test

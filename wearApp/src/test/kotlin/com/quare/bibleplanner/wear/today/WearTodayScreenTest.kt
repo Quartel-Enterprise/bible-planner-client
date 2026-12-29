@@ -3,28 +3,23 @@ package com.quare.bibleplanner.wear.today
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
-import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.passage
+import com.quare.bibleplanner.wear.planDay
+import com.quare.bibleplanner.wear.reading
 import org.junit.Test
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
@@ -32,12 +27,6 @@ import kotlin.test.assertTrue
 
 class WearTodayScreenTest : WearScreenTest() {
     private val events = mutableListOf<WatchTodayUiEvent>()
-    private val day = PlanDayLocationModel(
-        dayNumber = 3,
-        weekNumber = 13,
-        readingPlanType = ReadingPlanType.CHRONOLOGICAL,
-    )
-
     private val manyPassages = (3..7).map { number -> passage(chapterNumber = number) }
 
     @Test
@@ -249,7 +238,7 @@ class WearTodayScreenTest : WearScreenTest() {
         prepareScenario(
             WatchTodayUiState.UpToDate(
                 mode = PlanMode.CaughtUp,
-                nextDay = day,
+                nextDay = planDay(),
                 nextDayIndex = 88,
                 nextPassages = listOf(passage(chapterNumber = 4)),
                 streakDays = 5,
@@ -282,28 +271,6 @@ class WearTodayScreenTest : WearScreenTest() {
         compose.onNodeWithText("Plan complete!").assertExists()
         assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnOpenOnPhoneClick), events)
     }
-
-    private fun getTextLayout(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose
-            .onNodeWithText(text)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout -> getLayout(layouts) }
-        return layouts.single()
-    }
-
-    private fun getButtonBounds(text: String): DpRect = compose
-        .onNode(hasText(text) and hasClickAction())
-        .getBoundsInRoot()
-
-    private fun reading(mode: PlanMode): WatchTodayUiState.Reading = WatchTodayUiState.Reading(
-        mode = mode,
-        day = day,
-        dayIndex = 87,
-        totalDays = 365,
-        passages = listOf(passage(chapterNumber = 3)),
-        streakDays = 12,
-        queuedMarks = null,
-    )
 
     private fun prepareScenario(
         state: WatchTodayUiState,

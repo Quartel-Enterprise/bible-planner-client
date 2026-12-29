@@ -33,4 +33,9 @@
     <string name="windows_color_lightness">Brightness</string>
     <string name="windows_copy_link">Copy link</string>
     <string name="windows_copy_link_at">Copy link at %1$s</string>
+    <string name="windows_report">Report</string>
+    <string name="windows_report_title">Report AI content</string>
+    <string name="windows_report_description">We\u2019ll open your email app with the text already in the message. Say what is wrong with it and send.</string>
+    <string name="windows_report_subject">AI content report</string>
+    <string name="windows_report_question">What is wrong, and in which part?</string>
 </resources>

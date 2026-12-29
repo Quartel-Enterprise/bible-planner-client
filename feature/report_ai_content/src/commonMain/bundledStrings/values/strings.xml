@@ -1,0 +1,15 @@
+<resources>
+    <string name="report_ai_content_sent">Report sent. Thank you for telling us.</string>
+    <string name="report_ai_content_no_reading">no reading</string>
+    <string name="report_ai_content_email_subject">AI content report</string>
+    <string name="report_ai_content_email_place">Where</string>
+    <string name="report_ai_content_email_reason">Reason</string>
+    <string name="report_ai_content_email_comment">Comment</string>
+    <string name="report_ai_content_email_text">What the AI wrote</string>
+    <string name="report_ai_content_source_chat">Assistant</string>
+    <string name="report_ai_content_source_day_study">Daily study</string>
+    <string name="report_ai_content_source_chapter_study">AI study</string>
+    <string name="report_ai_content_reason_offensive">Offensive or inappropriate</string>
+    <string name="report_ai_content_reason_wrong">Wrong about the Bible</string>
+    <string name="report_ai_content_reason_other">Another reason</string>
+</resources>

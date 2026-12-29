@@ -1,0 +1,15 @@
+<resources>
+    <string name="report_ai_content_sent">Denúncia enviada. Obrigado por avisar.</string>
+    <string name="report_ai_content_no_reading">sem leitura</string>
+    <string name="report_ai_content_email_subject">Denúncia de conteúdo da IA</string>
+    <string name="report_ai_content_email_place">Onde</string>
+    <string name="report_ai_content_email_reason">Motivo</string>
+    <string name="report_ai_content_email_comment">Comentário</string>
+    <string name="report_ai_content_email_text">O que a IA escreveu</string>
+    <string name="report_ai_content_source_chat">Assistente</string>
+    <string name="report_ai_content_source_day_study">Estudo do dia</string>
+    <string name="report_ai_content_source_chapter_study">Estudo com IA</string>
+    <string name="report_ai_content_reason_offensive">Ofensivo ou impróprio</string>
+    <string name="report_ai_content_reason_wrong">Errado sobre a Bíblia</string>
+    <string name="report_ai_content_reason_other">Outro motivo</string>
+</resources>

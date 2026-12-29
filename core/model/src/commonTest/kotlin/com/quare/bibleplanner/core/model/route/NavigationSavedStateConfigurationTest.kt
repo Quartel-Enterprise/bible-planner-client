@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.model.route
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import kotlinx.serialization.PolymorphicSerializer
 import kotlin.test.Test
@@ -142,6 +143,16 @@ internal class NavigationSavedStateConfigurationTest {
         StudySuggestionNavRoute,
         SubscriptionDetailsNavRoute,
         ThemeNavRoute,
+        ReportAiContentNavRoute(
+            source = AiContentSource.DAY_STUDY,
+            reference = "Gn 1-3",
+            content = "The text of the study",
+        ),
+        ReportAiContentNavRoute(
+            source = AiContentSource.CHAT,
+            reference = null,
+            content = "An answer",
+        ),
     )
 
     @Test

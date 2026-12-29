@@ -23,10 +23,31 @@
                         Background="{ThemeResource FlashRowBrush}"
                         CornerRadius="8"
                         Visibility="{x:Bind app:Visible.When(IsFromUser), Mode=OneWay}" />
-                    <TextBlock
-                        local:ChatText.Segments="{x:Bind local:ChatText.Boxed(Segments), Mode=OneWay}"
-                        IsTextSelectionEnabled="True"
-                        TextWrapping="Wrap" />
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            local:ChatText.Segments="{x:Bind local:ChatText.Boxed(Segments), Mode=OneWay}"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Margin="-8,0,0,-4"
+                            Padding="8,4"
+                            AutomationProperties.Name="{x:Bind ReportName, Mode=OneWay}"
+                            Click="OnReportClick"
+                            Style="{StaticResource RowButtonStyle}"
+                            Tag="{x:Bind}"
+                            Visibility="{x:Bind app:Visible.WithText(Report), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Glyph="&#xE7C1;" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Report, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
         </DataTemplate>

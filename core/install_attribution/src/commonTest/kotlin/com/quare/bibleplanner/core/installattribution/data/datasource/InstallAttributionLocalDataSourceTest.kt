@@ -2,7 +2,10 @@ package com.quare.bibleplanner.core.installattribution.data.datasource
 
 import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,6 +54,22 @@ class InstallAttributionLocalDataSourceTest {
         assertEquals(
             expected = first,
             actual = second,
+        )
+    }
+
+    @Test
+    fun `GIVEN no install id WHEN two callers read it at once THEN both get the id that stays`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val installIds = List(2) { async { dataSource.getOrCreateInstallId() } }.awaitAll()
+
+        // Then
+        val storedId = dataSource.getOrCreateInstallId()
+        assertEquals(
+            expected = listOf(storedId, storedId),
+            actual = installIds,
         )
     }
 
@@ -110,7 +129,10 @@ class InstallAttributionLocalDataSourceTest {
     }
 
     private fun prepareScenario() {
-        dataStore = FakePreferencesDataStore(emptyPreferences())
+        dataStore = FakePreferencesDataStore(
+            initial = emptyPreferences(),
+            beforeWrite = ::yield,
+        )
         dataSource = InstallAttributionLocalDataSource(dataStore)
     }
 

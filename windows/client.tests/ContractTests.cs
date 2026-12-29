@@ -25,6 +25,7 @@ using BiblePlanner.Client.ReleaseNotes;
 using BiblePlanner.Client.Reminders;
 using BiblePlanner.Client.Search;
 using BiblePlanner.Client.SignIn;
+using BiblePlanner.Client.Store;
 using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Subscription;
 using BiblePlanner.Client.Verses;
@@ -60,6 +61,7 @@ public sealed class ContractTests
         Assert.Equal("GEN in PORTUGUESE_BRAZIL", state.BookNames["GEN"]);
         Assert.Equal("Pentateuch in PORTUGUESE_BRAZIL", state.BookGroupTitles["pentateuch"]);
         Assert.Equal("OldTestament in PORTUGUESE_BRAZIL", state.TestamentTitles["OldTestament"]);
+        Assert.Equal("quare.software@gmail.com", state.SupportEmail);
     }
 
     [Fact]
@@ -159,7 +161,8 @@ public sealed class ContractTests
             "navigation-events.jsonl",
             NavigationEvents.Close(2),
             NavigationEvents.ShowTab(MainTab.Books),
-            NavigationEvents.ClickTab(MainTab.Profile));
+            NavigationEvents.ClickTab(MainTab.Profile),
+            NavigationEvents.ReportAiContent(AiContentSource.DayStudy, AiReportStep.EmailOpened));
     }
 
     [Fact]
@@ -1194,6 +1197,20 @@ public sealed class ContractTests
             ReminderEvents.Resume,
             ReminderEvents.Dismiss);
     }
+
+    [Fact]
+    public void Reads_the_requests_for_the_stores_key_the_bridge_writes() =>
+        Assert.Equal(
+            [new StoreKeyRequest(Id: 3, Ticket: "the.store.ticket")],
+            File.ReadLines(PathOf("store-key-requests.jsonl"))
+                .Select(line => JsonSerializer.Deserialize<StoreKeyRequest>(line, BridgeJson.Options)));
+
+    [Fact]
+    public void Writes_the_answers_with_the_stores_key_the_bridge_reads() =>
+        Assert.Equal(
+            File.ReadLines(PathOf("store-key-answers.jsonl")),
+            new[] { new StoreKeyAnswer(Id: 3, Key: "the.store.key"), new StoreKeyAnswer(Id: 4, Key: null) }
+                .Select(answer => JsonSerializer.Serialize(answer, BridgeJson.Options)));
 
     [Fact]
     public void Reads_the_audio_commands_the_bridge_writes()

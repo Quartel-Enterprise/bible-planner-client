@@ -1,16 +1,25 @@
 package com.quare.bibleplanner.windows.bridge.samplereading
 
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsClock
+import com.quare.bibleplanner.storescreenshots.StoreScreenshotsMedia
+import com.quare.bibleplanner.storescreenshots.StoreScreenshotsNarration
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsReader
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsRun
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsScreen
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsSeed
+import com.quare.bibleplanner.storescreenshots.StoreScreenshotsTimeline
+import com.quare.bibleplanner.storescreenshots.createSilentAudio
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModule
+import com.quare.bibleplanner.storescreenshots.getSampleLanguage
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import java.io.File
 
 private const val THEME_VARIABLE = "BIBLE_PLANNER_SAMPLE_READING"
+private const val LANGUAGE_VARIABLE = "BIBLE_PLANNER_SAMPLE_LANGUAGE"
+private const val PICTURES_VARIABLE = "BIBLE_PLANNER_SAMPLE_PICTURES"
+private const val LISTING_VARIABLE = "BIBLE_PLANNER_SAMPLE_LISTING"
+private const val DEFAULT_LANGUAGE_TAG = "en-US"
 private const val DARK_THEME = "dark"
 private const val LIGHT_THEME = "light"
 private const val DATA_MARKER = "sample-reading"
@@ -18,7 +27,9 @@ private const val PREFERENCES_FACTORY_PROPERTY = "java.util.prefs.PreferencesFac
 
 /*
  * Why: only a build with -Pbibleplanner.storeScreenshots=true compiles this file; every other one gets the twin in
- * storeScreenshotsOff. The variable is the theme, `dark` or `light`, and scripts/readme-hero/capture-windows.ps1 sets it.
+ * storeScreenshotsOff. The variable is the theme, `dark` or `light`. scripts/readme-hero/capture-windows.ps1 sets it alone,
+ * for the plan in English; scripts/store-screenshots/capture-windows.ps1 adds the language, the episodes' pictures
+ * (scripts/store-screenshots/episodes) and, when it walks past the plan, what the listing's other screens show.
  */
 internal fun createSampleReadingOrNull(): SampleReading? {
     val theme = System.getenv(THEME_VARIABLE) ?: return null
@@ -27,10 +38,15 @@ internal fun createSampleReadingOrNull(): SampleReading? {
     }
     // Why: the seed marks days as read, which must never reach the plan of whoever runs it. Only the script marks folders.
     check(listOf("APPDATA", "LOCALAPPDATA").all(::isMarked)) {
-        "The sample reading needs data folders of its own: run scripts/readme-hero/capture-windows.ps1"
+        "The sample reading needs data folders of its own: run a capture-windows.ps1 of scripts"
     }
     System.setProperty(PREFERENCES_FACTORY_PROPERTY, InMemoryPreferencesFactory::class.java.name)
-    return StoreScreenshotsReadingOnWindows(isDark = theme == DARK_THEME)
+    return StoreScreenshotsReadingOnWindows(
+        picturesFolder = System.getenv(PICTURES_VARIABLE)?.let(::File),
+        hasListingScreens = System.getenv(LISTING_VARIABLE).toBoolean(),
+        languageTag = System.getenv(LANGUAGE_VARIABLE) ?: DEFAULT_LANGUAGE_TAG,
+        isDark = theme == DARK_THEME,
+    )
 }
 
 private fun isMarked(variable: String): Boolean {
@@ -39,16 +55,27 @@ private fun isMarked(variable: String): Boolean {
 }
 
 private class StoreScreenshotsReadingOnWindows(
+    private val picturesFolder: File?,
+    private val hasListingScreens: Boolean,
+    languageTag: String,
     isDark: Boolean,
 ) : SampleReading {
     private val run = StoreScreenshotsRun(
-        languageTag = "en-US",
+        languageTag = languageTag,
         isDark = isDark,
         screen = StoreScreenshotsScreen.PLAN,
     )
     private val clock = StoreScreenshotsClock()
 
-    override val modules: List<Module> = listOf(
+    // Why: the app opens once per language and the script walks through it, so every screen's part is there at once.
+    private val listingScreens = listOf(
+        StoreScreenshotsScreen.EPISODES,
+        StoreScreenshotsScreen.ANNOTATIONS,
+        StoreScreenshotsScreen.CHAT,
+    )
+
+    override val modules: List<Module> = listOfNotNull(
+        picturesFolder?.let(::createMediaModule),
         createStoreScreenshotsModule(
             run = run,
             clock = clock,
@@ -56,10 +83,30 @@ private class StoreScreenshotsReadingOnWindows(
     )
 
     override suspend fun seed(koin: Koin) {
-        StoreScreenshotsSeed(
+        val seed = StoreScreenshotsSeed(
             koin = koin,
             clock = clock,
             reader = StoreScreenshotsReader.WEEKS_IN,
-        ).seed(run)
+        )
+        seed.seedReading(run)
+        if (hasListingScreens) {
+            listingScreens.forEach { screen -> seed.seedScreen(run.copy(screen = screen)) }
+        }
     }
+
+    private fun createMediaModule(picturesFolder: File): Module = StoreScreenshotsMedia(
+        language = getSampleLanguage(run.languageTag),
+        // Why: escaped, with the slash before the drive that a file:// address takes, so a # or % in the path holds.
+        picturesDirectory = picturesFolder.absoluteFile
+            .toURI()
+            .rawPath
+            .trimEnd('/'),
+        silentAudioPath = writeSilentAudio(),
+        narrationVerses = StoreScreenshotsNarration.createStillVerses(),
+        introductionTimeline = StoreScreenshotsTimeline.STILL,
+    ).createModule()
+
+    private fun writeSilentAudio(): String = File(System.getenv("LOCALAPPDATA"), "silence.wav")
+        .apply { writeBytes(createSilentAudio()) }
+        .path
 }

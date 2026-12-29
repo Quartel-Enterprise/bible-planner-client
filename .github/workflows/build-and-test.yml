@@ -104,8 +104,9 @@ jobs:
   # The Node scripts that lay the store listing's art out and stage it (scripts/store-screenshots). Drawing needs the
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
   # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, of the keys
-  # scripts/build_web_site.sh lets into the published website, of what ios-app.yml takes a change to reach and of
-  # the job merge-when-green.yml merges without, which no other job reaches.
+  # scripts/build_web_site.sh lets into the published website and scripts/write_windows_package_properties.sh into the
+  # Microsoft Store's package, of what ios-app.yml takes a change to reach, of the job merge-when-green.yml merges
+  # without and of the one retry-unassigned-jobs.yml re-runs, which no other job reaches.
   store-art-scripts:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
@@ -140,6 +141,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/build_web_site.test.mjs
 
+      - name: Test the Windows package's keys
+        if: ${{ !cancelled() }}
+        run: node --test scripts/write_windows_package_properties.test.mjs
+
       # What ios-app.yml asks a Mac for on a pull request, and the steps its macos-app job skips: a rule that is wrong
       # there builds too little without failing anything (docs/ci.md, "What a change reaches").
       - name: Test what the iOS app workflow takes a change to reach
@@ -151,6 +156,18 @@ jobs:
       - name: Test which job a pull request merges without
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs
+
+      # The job retry-unassigned-jobs.yml re-runs on a schedule: a rule that is wrong there re-runs a job that really
+      # failed, or takes the runners a push waits for (docs/ci.md, "macOS runners").
+      - name: Test which job no runner took is retried
+        if: ${{ !cancelled() }}
+        run: node --test scripts/ci/retry-unassigned-jobs-rerun-the-job-no-runner-took.test.mjs
+
+      # The checks translations.yml skips on a pull request: a rule that is wrong there skips a required check without
+      # failing anything (docs/ci.md, "Translations check").
+      - name: Test what the translations workflow takes a change to touch
+        if: ${{ !cancelled() }}
+        run: node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs
 
   # The Kotlin of the Apple Watch app (docs/architecture/watchos-app.md). Kotlin compiles a klib for an Apple target on
   # Linux, so a watch actual that is missing or no longer compiles fails here without one of the few macOS runners.

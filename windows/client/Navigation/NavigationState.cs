@@ -1,3 +1,5 @@
+using BiblePlanner.Client.Help;
+
 namespace BiblePlanner.Client.Navigation;
 
 /// <summary>The back stack of the shared code, from the bottom to what is on top.</summary>
@@ -70,4 +72,7 @@ public static class NavigationEvents
 
     /// <summary>A press on a tab, also on the one already picked.</summary>
     public static object ClickTab(MainTab tab) => new { type = "clickTab", tab };
+
+    /// <summary>What a person did about a report of what the AI wrote, never the text.</summary>
+    public static object ReportAiContent(AiContentSource source, AiReportStep step) => new { type = "reportAiContent", source, step };
 }

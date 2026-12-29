@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Planner Bíblico</string>
-    <string name="wear_kicker_new">TU PRIMERA LECTURA</string>
+    <string name="wear_kicker_new">PRIMERA LECTURA</string>
     <string name="wear_kicker_today">LECTURA DE HOY</string>
-    <string name="wear_kicker_behind">CONTINÚA DONDE LO DEJASTE</string>
+    <string name="wear_kicker_behind">SIGUE LEYENDO</string>
     <string name="wear_kicker_caught_up">ESTÁS AL DÍA</string>
     <string name="wear_kicker_ahead">VAS ADELANTADO</string>
     <string name="wear_overdue">Atrasado</string>
@@ -41,6 +41,7 @@
     <string name="wear_episodes_kicker">EPISODIOS</string>
     <string name="wear_connect_message">El reloj usa la cuenta de Bible Planner del teléfono.</string>
     <string name="wear_connecting">Obteniendo la cuenta del teléfono…</string>
+    <string name="wear_getting_code">Generando un código…</string>
     <string name="wear_connected_title">Conectado</string>
     <string name="wear_connected_message">Descargando tu plan…</string>
     <string name="wear_phone_signed_out_title">Inicia sesión en el teléfono</string>

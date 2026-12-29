@@ -1,4 +1,7 @@
+using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Help;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Studies;
 using Microsoft.UI.Xaml;
@@ -11,12 +14,19 @@ namespace BiblePlanner.App.Studies;
 public sealed partial class DayStudyPage : UserControl, IRoutePage
 {
     private readonly Action<string> _showNotice;
+    private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
+    private readonly Action<AiReport, AiReportStep> _tellReport;
     private AppStrings _strings;
 
-    public DayStudyPage(Func<object, Task> send, Action<string> showNotice, AppTexts texts)
+    public DayStudyPage(
+        Func<object, Task> send,
+        DialogQueue dialogs,
+        Action<AiReport, AiReportStep> tellReport,
+        Action<string> showNotice,
+        AppTexts texts)
     {
-        (_showNotice, _strings) = (showNotice, texts.Strings);
+        (_own, _showNotice, _tellReport, _strings) = (new PageDialogs(dialogs), showNotice, tellReport, texts.Strings);
         Model = new DayStudyPageModel(send);
         InitializeComponent();
         PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.OpenAsync, Model.RetryAsync);
@@ -44,6 +54,8 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         AskAiText.Text = _strings.Get("day_study_chat_entry_title");
         AutomationProperties.SetName(AskAiButton, AskAiText.Text);
         Disclaimer.Text = _strings.Get("study_ai_disclaimer");
+        ReportText.Text = _strings.Get("windows_report");
+        AutomationProperties.SetName(ReportButton, ReportText.Text);
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
     }
@@ -55,9 +67,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         if (notice.Text(_strings) is { } text) _showNotice(text);
     }
 
-    public void Leave()
-    {
-    }
+    public void Leave() => _own.Close();
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
@@ -82,5 +92,15 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         ContextPanel.Visibility = Visible.When(sender.SelectedItem == ContextTab);
         QuestionsPanel.Visibility = Visible.When(sender.SelectedItem == QuestionsTab);
         Scroller.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    private DayStudyTab OpenTab =>
+        Tabs.SelectedItem == ContextTab ? DayStudyTab.Context
+        : Tabs.SelectedItem == QuestionsTab ? DayStudyTab.Questions
+        : DayStudyTab.Summary;
+
+    private void OnReportClick(object sender, RoutedEventArgs e)
+    {
+        if (Model.Report(OpenTab) is { } report) ReportDialog.Open(_own, _strings, report, _tellReport);
     }
 }

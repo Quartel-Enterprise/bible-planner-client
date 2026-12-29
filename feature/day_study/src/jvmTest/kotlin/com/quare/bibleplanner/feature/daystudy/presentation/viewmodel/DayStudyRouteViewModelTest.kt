@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.daystudy.testing.FakeDayStudyGenerationCoordi
 import com.quare.bibleplanner.core.daystudy.testing.FakeDayStudyRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.plan.ChapterModel
@@ -34,6 +35,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
@@ -58,6 +60,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenera
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
+import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +90,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class DayStudyRouteViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val studyUnlockResultStore = StudyUnlockResultStore()
+    private val reportedContents: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())
     private var isRewardedUnlockOffered = false
     private val testTimeout = 5.seconds
     private val route = DayStudyNavRoute(
@@ -820,6 +824,139 @@ internal class DayStudyRouteViewModelTest {
         assertEquals(listOf(jobKey), coordinator.clearedKeys)
     }
 
+    @Test
+    fun `GIVEN an open study WHEN reporting a tab THEN opens the form with its text and tracks the click`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenarioWithOpenStudy()
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(DayStudyRouteUiEvent.OnReportClick(DayStudyTab.CONTEXT))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.DAY_STUDY,
+                            reference = "Genesis 1 (CONTEXT)",
+                            content = CONTEXT_TEXT,
+                        ),
+                    ),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf("ai_content_report_clicked" to mapOf<String, Any>("source" to "day_study")),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a tab already reported WHEN reporting it THEN opens nothing and tracks the click`() =
+        viewModelStore.runTest {
+            // Given
+            reportedContents.value = setOf(CONTEXT_TEXT)
+            prepareScenarioWithOpenStudy()
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(DayStudyRouteUiEvent.OnReportClick(DayStudyTab.CONTEXT))
+            runCurrent()
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertEquals(listOf("ai_content_report_clicked"), trackedEvents.map { (name) -> name })
+        }
+
+    @Test
+    fun `GIVEN a tab already reported WHEN reporting another one THEN opens the form`() = viewModelStore.runTest {
+        // Given
+        reportedContents.value = setOf(CONTEXT_TEXT)
+        prepareScenarioWithOpenStudy()
+
+        // When
+        viewModel.onEvent(DayStudyRouteUiEvent.OnReportClick(DayStudyTab.SUMMARY))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf<NavigationCommand>(
+                NavigationCommand.Navigate(
+                    ReportAiContentNavRoute(
+                        source = AiContentSource.DAY_STUDY,
+                        reference = "Genesis 1 (SUMMARY)",
+                        content = "In the beginning\n\nCreation: Six days\n\nGod creates",
+                    ),
+                ),
+            ),
+            commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN no study open WHEN reporting a tab THEN opens nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        awaitPassages()
+
+        // When
+        viewModel.onEvent(DayStudyRouteUiEvent.OnReportClick(DayStudyTab.SUMMARY))
+        runCurrent()
+
+        // Then
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a text reported before WHEN its study opens THEN only its tab is reported`() = viewModelStore.runTest {
+        // Given
+        reportedContents.value = setOf(CONTEXT_TEXT)
+        prepareCachedStudy()
+        awaitPassages()
+        val reportedBeforeOpening = viewModel.uiState.value.reportedTabs
+
+        // When
+        viewModel.onEvent(DayStudyRouteUiEvent.OnCardClick)
+        runCurrent()
+
+        // Then
+        assertEquals(emptySet(), reportedBeforeOpening)
+        assertEquals(setOf(DayStudyTab.CONTEXT), viewModel.uiState.value.reportedTabs)
+    }
+
+    @Test
+    fun `GIVEN an open study WHEN the report of a tab is sent THEN that tab becomes reported`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenarioWithOpenStudy()
+            val reportedBeforeSending = viewModel.uiState.value.reportedTabs
+
+            // When
+            reportedContents.value = setOf(CONTEXT_TEXT)
+            runCurrent()
+
+            // Then
+            assertEquals(emptySet(), reportedBeforeSending)
+            assertEquals(setOf(DayStudyTab.CONTEXT), viewModel.uiState.value.reportedTabs)
+        }
+
+    private suspend fun TestScope.prepareScenarioWithOpenStudy() {
+        prepareCachedStudy()
+        awaitPassages()
+        viewModel.onEvent(DayStudyRouteUiEvent.OnCardClick)
+        runCurrent()
+    }
+
+    private fun TestScope.prepareCachedStudy() {
+        prepareScenario(
+            hasCached = true,
+            events = listOf(DayStudyGenerationEventModel.Completed(study)),
+        )
+    }
+
     private suspend fun TestScope.awaitPassages(): DayStudyRouteUiState {
         val state = viewModel.uiState.first { it.passageLabel != null }
         runCurrent()
@@ -953,6 +1090,8 @@ internal class DayStudyRouteViewModelTest {
                 ),
                 navigator = navigator,
                 studyUnlockResultStore = studyUnlockResultStore,
+                observeReportedAiContent = { reportedContents },
+                loadReportReference = { passageLabel, tab -> "$passageLabel ($tab)" },
                 route = route,
                 platform = Platform.Android,
                 trackEvent = trackEvent,
@@ -960,5 +1099,9 @@ internal class DayStudyRouteViewModelTest {
         }
         backgroundScope.launch { viewModel.uiAction.collect { actions += it } }
         backgroundScope.launch { navigator.commands.collect { commands += it } }
+    }
+
+    private companion object {
+        const val CONTEXT_TEXT = "Ancient Near East"
     }
 }

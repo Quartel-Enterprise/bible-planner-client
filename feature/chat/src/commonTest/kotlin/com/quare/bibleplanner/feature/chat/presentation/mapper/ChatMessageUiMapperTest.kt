@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.chat.presentation.mapper
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
+import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatQuoteUiModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +36,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages)
+        val mapped = mapUnreported(messages)
 
         // Then
         assertEquals(listOf("question"), mapped.map { it.id })
@@ -55,7 +56,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages).single()
+        val mapped = mapUnreported(messages).single()
 
         // Then
         assertEquals("Caim matou", mapped.text)
@@ -82,7 +83,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages)
+        val mapped = mapUnreported(messages)
 
         // Then
         assertEquals(listOf("answer"), mapped.map { it.id })
@@ -101,7 +102,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages).single()
+        val mapped = mapUnreported(messages).single()
 
         // Then
         assertTrue(mapped.isFailed)
@@ -114,7 +115,7 @@ internal class ChatMessageUiMapperTest {
         val quotes = emptyList<ChatQuoteModel>()
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -134,7 +135,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -167,7 +168,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -200,7 +201,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -225,7 +226,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -254,7 +255,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -287,7 +288,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -316,7 +317,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -341,7 +342,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -365,7 +366,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -394,7 +395,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -423,7 +424,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -456,7 +457,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -489,7 +490,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(listOf(answer(quotes))).single()
+        val mapped = mapUnreported(listOf(answer(quotes))).single()
 
         // Then
         assertEquals(
@@ -525,7 +526,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages).single()
+        val mapped = mapUnreported(messages).single()
 
         // Then
         assertEquals(
@@ -559,7 +560,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val mapped = mapper.map(messages)
+        val mapped = mapUnreported(messages)
 
         // Then
         assertEquals(
@@ -567,6 +568,61 @@ internal class ChatMessageUiMapperTest {
             actual = mapped.map { message -> message.quotes.size },
         )
     }
+
+    @Test
+    fun `GIVEN an answer whose text was reported WHEN mapping THEN only it is reported`() {
+        // Given
+        val messages = listOf(
+            message(
+                id = "reported",
+                role = ChatRoleModel.ASSISTANT,
+                content = "Caim matou Abel por inveja.",
+            ),
+            message(
+                id = "other",
+                role = ChatRoleModel.ASSISTANT,
+                content = "Sete era filho de Adão.",
+            ),
+        )
+
+        // When
+        val mapped = mapper.map(
+            messages = messages,
+            reportedContents = setOf("Caim matou Abel por inveja."),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf("reported" to true, "other" to false),
+            actual = mapped.map { it.id to it.isReported },
+        )
+    }
+
+    @Test
+    fun `GIVEN a message of the person with a reported text WHEN mapping THEN it is not reported`() {
+        // Given
+        val messages = listOf(
+            message(
+                id = "question",
+                role = ChatRoleModel.USER,
+                content = "Caim matou Abel por inveja.",
+            ),
+        )
+
+        // When
+        val mapped = mapper.map(
+            messages = messages,
+            reportedContents = setOf("Caim matou Abel por inveja."),
+        )
+
+        // Then
+        assertFalse(mapped.single().isReported)
+    }
+
+    private fun mapUnreported(messages: List<ChatMessageModel>): List<ChatMessageUiModel> = mapper.map(
+        messages = messages,
+        reportedContents = emptySet(),
+    )
 
     private fun answer(quotes: List<ChatQuoteModel>): ChatMessageModel = message(
         id = "answer",
@@ -614,7 +670,7 @@ internal class ChatMessageUiMapperTest {
         )
 
         // When
-        val quotes = mapper.map(messages).single().quotes
+        val quotes = mapUnreported(messages).single().quotes
 
         // Then
         assertEquals(

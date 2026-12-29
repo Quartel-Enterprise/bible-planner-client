@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsSe
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
+import com.quare.bibleplanner.core.provider.measurementprotocol.MeasurementProtocolAnalyticsService
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.di.initializeInProcessKoin
@@ -24,7 +25,6 @@ import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
-import com.quare.bibleplanner.windows.bridge.reporting.WindowsAnalyticsService
 import com.quare.bibleplanner.windows.bridge.reporting.WindowsAppException
 import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
@@ -72,7 +72,8 @@ private fun runBridge() {
             jvmLoginModule,
             languageProviderModule,
             createWindowsAppCheckModule(
-                AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                debugConfig = AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                isDevelopment = isDevelopment,
             ),
             createWindowsBillingModule(isDevelopment),
             windowsAudioModule,
@@ -128,6 +129,8 @@ private fun runBridge() {
         session.closeAll()
         withTimeoutOrNull(closingSavesTimeout) { closingSaves.joinAll() }
         appHolder.clear()
-        withTimeoutOrNull(lastEventsTimeout) { (koin.get<AnalyticsService>() as? WindowsAnalyticsService)?.finish() }
+        withTimeoutOrNull(lastEventsTimeout) {
+            (koin.get<AnalyticsService>() as? MeasurementProtocolAnalyticsService)?.finish()
+        }
     }
 }

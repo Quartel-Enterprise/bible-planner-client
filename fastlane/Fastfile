@@ -608,6 +608,21 @@ platform :ios do
         gsp_path: File.join(repo_root, "iosApp/iosApp/GoogleService-Info.plist"),
         binary_path: upload_symbols,
       )
+
+      # The Apple Watch app's go to its own Firebase app. Taken from where the archive built them, since both apps' dSYMs
+      # have the same name.
+      watch_dsym = File.join(
+        derived_data,
+        "Build/Intermediates.noindex/ArchiveIntermediates/iosApp/BuildProductsPath/Release-watchos/BiblePlanner.app.dSYM",
+      )
+      watch_plist = File.join(repo_root, "iosApp/watchApp/GoogleService-Info.plist")
+      if File.exist?(watch_dsym) && File.exist?(watch_plist)
+        upload_symbols_to_crashlytics(
+          dsym_path: watch_dsym,
+          gsp_path: watch_plist,
+          binary_path: upload_symbols,
+        )
+      end
     rescue => e
       UI.error("Could not upload dSYMs to Crashlytics, continuing: #{e.message}")
     end

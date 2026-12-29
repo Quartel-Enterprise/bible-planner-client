@@ -348,6 +348,7 @@ private fun ChatMessageList(
                     isFromUser = false,
                     isStreaming = false,
                     isFailed = false,
+                    isReported = false,
                 ),
                 modifier = Modifier.centeredContent(),
             )
@@ -367,6 +368,7 @@ private fun ChatMessageList(
                 ChatMessageBubble(
                     message = message,
                     modifier = Modifier.centeredContent(),
+                    onReportClick = { onEvent(ChatUiEvent.OnReportClick(message.id)) },
                 )
             }
         }
@@ -380,6 +382,7 @@ private fun ChatMessageList(
                         isFromUser = true,
                         isStreaming = false,
                         isFailed = false,
+                        isReported = false,
                     ),
                     modifier = Modifier.centeredContent(),
                 )

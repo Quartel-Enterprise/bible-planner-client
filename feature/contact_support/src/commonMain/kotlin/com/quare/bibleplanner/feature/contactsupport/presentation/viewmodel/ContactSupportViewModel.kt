@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.contactsupport.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.support.SupportContact
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
@@ -9,7 +10,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
-import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportMailtoFactory
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportUiStateFactory
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiAction

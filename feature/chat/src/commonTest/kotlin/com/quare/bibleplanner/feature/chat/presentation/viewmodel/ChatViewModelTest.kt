@@ -2,12 +2,14 @@ package com.quare.bibleplanner.feature.chat.presentation.viewmodel
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
@@ -84,6 +86,7 @@ internal class ChatViewModelTest {
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
     private val navigator = Navigator()
     private val authenticatedUserId = MutableStateFlow<String?>("user-1")
+    private val reportedContents: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())
     private var chatContext: ChatContextModel? = null
     private var contextGate: CompletableDeferred<Unit>? = null
     private var chatSuggestions: List<String> = emptyList()
@@ -2296,6 +2299,124 @@ internal class ChatViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN an answer about a reading WHEN reporting it THEN opens the form and tracks the click`() =
+        runTest(testDispatcher) {
+            // Given
+            val commands = mutableListOf<NavigationCommand>()
+            backgroundScope.launch { navigator.commands.collect(commands::add) }
+            val viewModel = createViewModelWithAnswer(ANSWER)
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnReportClick("answer-1"))
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReportAiContentNavRoute(
+                            source = AiContentSource.CHAT,
+                            reference = "Gênesis 4-7",
+                            content = ANSWER,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+            assertEquals(
+                expected = listOf("ai_content_report_clicked" to mapOf<String, Any>("source" to "ai_chat")),
+                actual = trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an answer already reported WHEN reporting it THEN opens nothing and tracks the click`() =
+        runTest(testDispatcher) {
+            // Given
+            reportedContents.value = setOf(ANSWER)
+            val commands = mutableListOf<NavigationCommand>()
+            backgroundScope.launch { navigator.commands.collect(commands::add) }
+            val viewModel = createViewModelWithAnswer(ANSWER)
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnReportClick("answer-1"))
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                expected = listOf("ai_content_report_clicked"),
+                actual = trackedEvents.map { (name) -> name },
+            )
+        }
+
+    @Test
+    fun `GIVEN an open thread WHEN reporting a message that does not exist THEN opens nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val commands = mutableListOf<NavigationCommand>()
+            backgroundScope.launch { navigator.commands.collect(commands::add) }
+            val viewModel = createViewModelWithAnswer(ANSWER)
+
+            // When
+            viewModel.onEvent(ChatUiEvent.OnReportClick("missing"))
+
+            // Then
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an open thread WHEN a report is sent THEN the answer becomes reported without a new message`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createViewModelWithAnswer(ANSWER)
+            val reportedBefore = viewModel.uiState.value.messages
+                .filter { it.isReported }
+
+            // When
+            reportedContents.value = setOf(ANSWER)
+
+            // Then
+            assertTrue(reportedBefore.isEmpty())
+            assertEquals(
+                expected = listOf("question-1" to false, "answer-1" to true),
+                actual = viewModel.uiState.value.messages
+                    .map { it.id to it.isReported },
+            )
+        }
+
+    @Test
+    fun `GIVEN a question with the same text as the answer WHEN it is reported THEN the question is not`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = createViewModelWithAnswer(SUGGESTION)
+
+            // When
+            reportedContents.value = setOf(SUGGESTION)
+
+            // Then
+            assertEquals(
+                expected = listOf("question-1" to false, "answer-1" to true),
+                actual = viewModel.uiState.value.messages
+                    .map { it.id to it.isReported },
+            )
+        }
+
+    private fun createViewModelWithAnswer(content: String): ChatViewModel {
+        repository.conversations.value = listOf(conversation(planDay = null))
+        repository.messages.value = mapOf(
+            CONVERSATION_ID to listOf(
+                question(),
+                answer(
+                    content = content,
+                    isStreaming = false,
+                ),
+            ),
+        )
+        return createViewModel().also { it.onEvent(ChatUiEvent.OnConversationClick(CONVERSATION_ID)) }
+    }
+
     private fun streamAnswer(tokens: List<String>) {
         tokens.forEach { content ->
             repository.messages.value = mapOf(
@@ -2423,6 +2544,7 @@ internal class ChatViewModelTest {
                 contextGate?.await()
                 chatContext
             },
+            observeReportedAiContent = { reportedContents },
         ),
         coordinator = coordinator,
         messageUiMapper = ChatMessageUiMapper(),
@@ -2433,6 +2555,7 @@ internal class ChatViewModelTest {
 
     private companion object {
         const val SUGGESTION = "Por que Caim matou Abel?"
+        const val ANSWER = "Caim matou Abel por inveja."
         const val STARTER = "Resuma esta leitura"
         const val DAY_DRAFT_KEY = "day:CHRONOLOGICAL:1:4"
         const val CONVERSATION_ID = "day-conversation"

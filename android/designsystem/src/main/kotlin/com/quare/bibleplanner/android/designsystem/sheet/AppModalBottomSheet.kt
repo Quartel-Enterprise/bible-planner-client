@@ -44,7 +44,7 @@ fun AppModalBottomSheet(
     isTapOutsideIgnored: Boolean = false,
     snackbarHostState: SnackbarHostState? = null,
     headerAction: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
-    footer: (@Composable () -> Unit)? = null,
+    footer: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
     content: @Composable ColumnScope.(sheetCloseGuard: SheetCloseGuard) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
@@ -96,7 +96,7 @@ fun AppModalBottomSheet(
                             bottom = bottomPadding,
                         ),
                     ) {
-                        safeFooter()
+                        safeFooter(sheetCloseGuard)
                     }
                 }
             }

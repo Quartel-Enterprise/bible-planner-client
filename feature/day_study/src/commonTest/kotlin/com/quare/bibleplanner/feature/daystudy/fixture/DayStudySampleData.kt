@@ -263,6 +263,7 @@ internal fun dayStudyUiState(
         isOpeningStudy = false,
         passageLabel = study.passageLabel,
         platform = platform,
+        reportedTabs = emptySet(),
     )
 }
 

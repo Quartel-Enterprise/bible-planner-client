@@ -19,6 +19,7 @@ kotlin {
             api(projects.core.presentation)
 
             // Core
+            implementation(projects.core.aiContentReport)
             implementation(projects.core.chapterStudy)
             implementation(projects.core.books)
             implementation(projects.core.model)

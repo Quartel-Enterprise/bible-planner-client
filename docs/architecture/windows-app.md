@@ -76,12 +76,17 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
 
+The package that goes to the Store is made by the [`windows-package`](../ci.md#windows-app) workflow, with the production keys,
+and uploaded by hand to the Partner Center. The Store only takes a version above the last one it got.
+The listing and the answers of the submission are in [Microsoft Store](../microsoft-store.md).
+
 The app in `bin/installer` runs without being installed and behaves as an installed one: it reports to the real analytics and
 charges real purchases.
 
 Windows gives an installed app a private copy of what it writes to `%APPDATA%`, `%LOCALAPPDATA%` and the registry, and deletes it
 with the app. It still reads what was already there, so on a developer's computer it starts from the data and the sign-in of the
-runs from the checkout.
+runs from the checkout. Once `com.quare.bibleplanner` exists in one of the real folders, though, the installed app writes there and not
+in a copy, its logs included. So no test may use the real folders: `check-install.ps1` fails on CI when one was left.
 
 Two things fail only in an installed app. Java can't connect to a socket file in the temporary folder, which is moved too and which
 its network needs, so `BridgeProcess` sends it to TCP. And a program from outside the package, as `cmd`, can't start the package's
@@ -181,6 +186,11 @@ that would repeat it may never come: the model remembers what it sent to empty t
 and asks for a new name or a confirmation, by itself, and tells the ViewModel the answer as the steps it knows. The page keeps the
 end in view until the person scrolls up.
 
+The Store wants a way to report what the AI writes, so each whole answer and both study pages have a button for it, which only
+this app draws. `AiReport` writes the email to support with the text in it, the open tab's for a day's study, cut where an address
+gets too long. `ReportDialog` opens it. The text goes nowhere else: the bridge only hears of the clicks, for the analytics
+(`NavigationEvent.ReportAiContent`).
+
 ### Listening to a chapter
 
 The app plays the audio with Windows' own player (`WindowsAudio`), which decodes the chapters' MP3 and the episodes' AAC and
@@ -232,12 +242,22 @@ apart by a key that a renewed grant doesn't change. The page tells whether it is
 every page (`EpisodeBar`) steps aside, and whether its window is (`setVisible`), so nothing crosses while it is minimized.
 The keys go by the character they type, named as the shared `EpisodePlayerShortcut` does.
 
-The edge functions only give the episodes to an app that passes App Check, and Firebase has none for Windows. A
-development build passes with the project's debug token: `:windows:bridge:bridgeRuntime` also writes
+The edge functions only give the episodes to an app that passes App Check, and Firebase has none for Windows. In an
+installed app the Microsoft Store vouches for it instead (`LoadStoreAppCheckToken`):
+
+1. The process asks `get-windows-app-check`, of the backend, for a ticket.
+2. It asks the app, through the `storeKey` screen, for the Store's key with it (`StoreKey`), since the Store wants the window.
+3. It exchanges the key for a token of an hour. The next ones come from the same key, until the Store refuses it.
+
+Without a key, as for who isn't signed in to the Microsoft Store, no token goes and the tab says it couldn't verify the app.
+It asks again after a minute at the earliest, since every call to an edge function wants the token. The Store only answers for
+an app it installed, and only once it is certified: a package installed by hand gets no key.
+
+A development build passes with the project's debug token: `:windows:bridge:bridgeRuntime` also writes
 `build/app-check-debug.properties`, from the `APP_CHECK_WINDOWS_APP_ID` and `APP_CHECK_WINDOWS_API_KEY` of
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
-`DebugAppCheckTokenProvider` trades it for a real token. The file is beside the runtime and not in it, so an installer
-never takes it. Without it, and in any installed app, no token goes and the tab says it couldn't verify the app.
+`FirebaseExchangeDebugToken` trades it for a real token. The file is beside the runtime and not in it, so an installer
+never takes it. A development build without it sends no token.
 
 ### The subscription
 
@@ -250,8 +270,9 @@ sandbox, with a test card; an installed app pays for real.
 
 The profile opens the subscription's page (`SubscriptionPage`). A plan is only changed and canceled in RevenueCat's
 subscriber portal here, so `SubscriptionMapper` leaves out what a store's app does: a change that waits for the renewal,
-one on its way and Apple's subscriptions. The donations (`DonationDialog`) and the Pix code over them are dialogs. Only
-the dialog on top is open, so coming back from the code opens the donations anew, with every way closed.
+one on its way and Apple's subscriptions. The donations (`DonationDialog`) and the Pix code over them are
+dialogs, which nothing opens: `ProfileMapper` hides their row, since the Microsoft Store refuses them (see
+[The texts](../microsoft-store.md#the-texts)).
 
 ### The profile's help
 
@@ -277,10 +298,10 @@ Windows keeps one list of them for the app, so a run on another data folder, or 
 
 ### Analytics and crash reports
 
-Firebase has no SDK for Windows, so an installed app reports in two other ways, both from the bridge (`reporting/`):
+Firebase has no SDK for Windows, so an installed app reports in two other ways, both from the bridge (`di/WindowsReportingModule.kt`):
 
 - **Analytics** go to GA4 by its [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4),
-  with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
+  through `:core:provider:measurement_protocol`, with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
 - **Crash reports** go to [Sentry](https://sentry.io): what ends the process, what the shared code logs as an error with its
   exception, as Crashlytics gets, and the app's own failures, which cross as `appFailure` with their C# stack. The computer's
   name is never sent, and the home folder, named after the person, is `~` in the messages. A crash of Windows' own code, under
@@ -328,7 +349,8 @@ The README's image shows the app on a sample reading, which only a build with a 
 
 ### Not there yet
 
-An installed app has no way to pass App Check yet, so it would load no episode. The episode
+Whether the Store gives a key for a free app, and what it answers who isn't signed in, is only known once the app is
+certified: until then no installed app has loaded an episode. The episode
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's

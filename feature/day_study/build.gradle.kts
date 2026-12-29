@@ -1,6 +1,7 @@
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
 }
 
 kotlin {
@@ -20,6 +21,7 @@ kotlin {
             api(projects.core.presentation)
 
             // Core
+            implementation(projects.core.aiContentReport)
             implementation(projects.core.chapterStudy)
             implementation(projects.core.dayStudy)
             implementation(projects.core.model)

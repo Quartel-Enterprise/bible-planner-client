@@ -30,6 +30,7 @@ core/
 └── provider/
     ├── koin/        # Koin initialization — register new modules here
     ├── platform/    # Platform detection (expect/actual)
+    ├── measurement_protocol/ # GA4 by HTTP, for the apps Google's Analytics SDK has no version for: Windows and the Apple Watch
     ├── room/        # Room database, DAOs, entities
     └── data_store/  # DataStore setup
 feature/

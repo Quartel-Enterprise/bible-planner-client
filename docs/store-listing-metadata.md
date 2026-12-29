@@ -5,6 +5,8 @@ is **versioned here, not typed into the consoles**. The release lanes upload it,
 what the listings say. Edit the copy in a pull request; a change made in the Play Console or App
 Store Connect survives only until the next release overwrites it.
 
+The Microsoft Store's copy is apart, in `windows/store-listing`: see [Microsoft Store](microsoft-store.md).
+
 This is the sibling of [Store listing screenshots](store-listing-screenshots.md), which covers the
 images. The screenshots are generated from the app's real screens; the copy below is written by
 hand.
@@ -61,7 +63,8 @@ paragraph. The upload lanes add it to a throwaway copy of the listing
 | App Store, Apple Watch | `SHIPS_APPLE_WATCH` | `scripts/store-screenshots/listing-art/compose.mjs` |
 
 The Mac's listing never gets it. A description edited so that the heading is gone, or grown past 4000 characters with
-the paragraph, fails `watch-listing.test.mjs`, which the `translations` workflow runs on every pull request. So does a locale with no paragraph. Should one reach a
+the paragraph, fails `watch-listing.test.mjs`, which the `translations` workflow runs on the pull requests that change the
+listing text or that script. So does a locale with no paragraph. Should one reach a
 release anyway, the lanes send that listing without the watch's paragraph and say so in the log, instead of holding the
 build back; `upload_listing`, which sends text alone, fails.
 
