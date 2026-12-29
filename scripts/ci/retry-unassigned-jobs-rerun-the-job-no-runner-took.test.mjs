@@ -78,22 +78,23 @@ const inTheQueue = (status, label) => ({ status, labels: [label] });
  * jobs of the repository's runs that aren't over, and `otherQueue` those of the repository it shares the runners with.
  */
 const github = ({ pulls = [], queue = [], otherQueue = [] }) => {
+  const settled = (run) => ({ status: "completed", conclusion: "failure", created_at: "2026-12-28T10:00:00Z", updated_at: SETTLED, ...run });
   const answers = { "pr list": [] };
   let id = 1000;
-  for (const { number, run: runId = number * 100, attempt = 3, status = "completed", ended = SETTLED, jobs = [], runs, now = {} } of pulls) {
+  for (const { number, run: runId = number * 100, attempt = 3, status = "completed", conclusion = "failure", ended = SETTLED, jobs = [], runs, now = {} } of pulls) {
     const head = `head-of-${number}`;
     answers["pr list"].push({ number, headRefOid: head });
     answers[`repos/${REPO}/pulls/${number}`] = { state: "open", head: { sha: head }, labels: [{ name: "chore" }, { name: "merge-when-green" }], ...now };
     answers[`repos/${REPO}/actions/runs?head_sha=${head}&event=pull_request&per_page=100`] = {
-      workflow_runs: runs ?? [
-        { id: runId, path: ".github/workflows/ios-app.yml", run_attempt: attempt, status, created_at: "2026-12-28T10:00:00Z", updated_at: ended },
-        { id: runId + 1, path: ".github/workflows/build-and-test.yml", run_attempt: 1, status: "completed", created_at: "2026-12-28T10:30:00Z", updated_at: SETTLED },
-      ],
+      workflow_runs: (runs ?? [
+        { id: runId, path: ".github/workflows/ios-app.yml", run_attempt: attempt, status, conclusion: status === "completed" ? conclusion : null, updated_at: ended },
+        { id: runId + 1, path: ".github/workflows/build-and-test.yml", run_attempt: 1, created_at: "2026-12-28T10:30:00Z" },
+      ]).map(settled),
     };
     answers[`repos/${REPO}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`] = {
       jobs: [
-        // A job of an earlier attempt, which the listing of an attempt can carry: it says nothing of this one.
-        { id: 1, run_attempt: attempt - 1, ...failed("xcode-build") },
+        // What an earlier attempt made of a job the last one ran again: it says nothing of this one.
+        ...jobs.map((job) => ({ id: 1, run_attempt: attempt - 1, ...failed(job.name) })),
         ...jobs.map(({ annotations = [], ...job }) => {
           id += 1;
           answers[`repos/${REPO}/check-runs/${id}/annotations`] = annotations;
@@ -159,6 +160,13 @@ test("a job that failed on a runner is never re-run", () => {
   assert.deepEqual(rerun(), []);
 });
 
+test("a job that failed on a runner in an earlier attempt, and wasn't run again, is never re-run", () => {
+  const answers = github({ pulls: [waitingFor(7, { jobs: [untaken("macos-app")] })] });
+  answers[`repos/${REPO}/actions/runs/700/attempts/3/jobs?per_page=100`].jobs.push({ id: 2, run_attempt: 2, ...failed("xcode-build") });
+  run(answers);
+  assert.deepEqual(rerun(), []);
+});
+
 test("a job someone cancelled while it waited is not re-run", () => {
   run(github({ pulls: [waitingFor(7, { jobs: [cancelledWhileItWaited("macos-app"), passed("xcode-build")] })] }));
   assert.deepEqual(rerun(), []);
@@ -169,17 +177,31 @@ test("a run in which every job passed is not re-run", () => {
   assert.deepEqual(rerun(), []);
 });
 
+test("the jobs of a run that passed, or that just ended, are not asked for", () => {
+  for (const state of [{ conclusion: "success" }, { ended: JUST_ENDED }, { status: "in_progress" }]) {
+    run(github({ pulls: [waitingFor(7, state)] }));
+    assert.deepEqual(calls().filter((call) => call.includes("/jobs?")), [], JSON.stringify(state));
+    rmSync(join(folder, "gh.log"));
+  }
+});
+
 test("a head with no ios-app run is not re-run", () => {
-  const runs = [{ id: 701, path: ".github/workflows/build-and-test.yml", run_attempt: 1, status: "completed", created_at: SETTLED, updated_at: SETTLED }];
+  const runs = [{ id: 701, path: ".github/workflows/build-and-test.yml", run_attempt: 1 }];
   const result = run(github({ pulls: [waitingFor(7, { runs })] }));
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(rerun(), []);
 });
 
 test("the newest ios-app run of the head is the one re-run", () => {
-  const ofIosApp = (id, created_at) => ({ id, path: ".github/workflows/ios-app.yml", run_attempt: 3, status: "completed", created_at, updated_at: SETTLED });
+  const ofIosApp = (id, created_at) => ({ id, path: ".github/workflows/ios-app.yml", run_attempt: 3, created_at });
   const runs = [ofIosApp(699, "2026-12-28T09:00:00Z"), ofIosApp(700, "2026-12-28T10:00:00Z"), ofIosApp(698, "2026-12-28T08:00:00Z")];
   run(github({ pulls: [waitingFor(7, { runs })] }));
+  assert.deepEqual(rerun(), [700]);
+
+  // Two of the same second, listed newest first as GitHub does: the one with the higher id.
+  rmSync(join(folder, "gh.log"));
+  const sameSecond = [ofIosApp(700, "2026-12-28T10:00:00Z"), ofIosApp(699, "2026-12-28T10:00:00Z")];
+  run(github({ pulls: [waitingFor(7, { runs: sameSecond })] }));
   assert.deepEqual(rerun(), [700]);
 });
 
@@ -248,10 +270,22 @@ test("a pull request that moved on since the pass began is not re-run", () => {
   }
 });
 
-test("a pull request that can't be read again is not re-run", () => {
+test("a pull request that can't be read again is not re-run, and isn't said to have moved on", () => {
   const result = run(github({ pulls: [waitingFor(7), waitingFor(8)] }), { GH_FAILS: `repos/${REPO}/pulls/7` });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(rerun(), [800]);
+  assert.match(result.stdout, /::warning::#7 could not be read again: not re-run\./);
+  assert.doesNotMatch(result.stdout, /#7 is no longer open/);
+});
+
+test("the queue of another repository that can't be read is left out with a warning", () => {
+  for (const request of [`repos/${OTHER_REPO}/actions/runs?status=queued&per_page=100`, `repos/${OTHER_REPO}/actions/runs/9000/jobs?per_page=100`]) {
+    const result = run(github({ pulls: [waitingFor(7)], otherQueue: [inTheQueue("queued", "macos-latest")] }), { GH_FAILS: request });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(rerun(), [700], request);
+    assert.match(result.stdout, /::warning::The macOS queue of quartel\/split could not be read/);
+    rmSync(join(folder, "gh.log"));
+  }
 });
 
 test("the pull requests are retried from the oldest", () => {
@@ -275,9 +309,6 @@ test("a request GitHub refuses fails the script, and nothing is re-run", () => {
     `repos/${REPO}/actions/runs?status=queued&per_page=100`,
     `repos/${REPO}/actions/runs?status=in_progress&per_page=100`,
     `repos/${REPO}/actions/runs/9000/jobs?per_page=100`,
-    `repos/${OTHER_REPO}/actions/runs?status=queued&per_page=100`,
-    `repos/${OTHER_REPO}/actions/runs?status=in_progress&per_page=100`,
-    `repos/${OTHER_REPO}/actions/runs/9000/jobs?per_page=100`,
   ];
   for (const request of refused) {
     const queue = [inTheQueue("in_progress", "ubuntu-latest")];

@@ -196,8 +196,9 @@ the newest `ios-app` run of an open pull request labeled `merge-when-green`, whe
   of the three runners GitHub hands out (see [The macOS queue](#the-macos-queue)), one stays for a
   push. A run with more jobs than that is re-run only when no macOS job runs at all. The queue is
   the organization's, so the jobs of Blitz Split count too (the workflow's `QUEUE_REPOS`, whose
-  other repositories have to be public for this one's token to read their runs). A re-run into a
-  full queue takes a runner from a newer push and is cancelled 15 minutes later all the same.
+  other repositories have to be public for this one's token to read their runs: one that can't be
+  read is left out with a warning). A re-run into a full queue takes a runner from a newer push and
+  is cancelled 15 minutes later all the same.
 
 It retries the oldest pull request first, after reading it once more right before the re-run (still
 open, labeled and at the same head), and has no limit of its own: a pull request stops being

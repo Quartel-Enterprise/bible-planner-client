@@ -40,8 +40,10 @@ now=${NOW:-$(date -u +%s)}
 # $(…), and an empty answer would read as "nothing to retry".
 untaken_jobs() {
   local run_id=$1 attempt=$2 unpassed id name runner conclusion found names="" count=0
+  # Each job as the newest attempt that ran it left it: one that failed on a runner earlier and that
+  # the last attempt didn't run again (someone re-ran another job alone) is still a failure.
   unpassed=$(ATTEMPT=$attempt gh api --paginate "repos/$GH_REPO/actions/runs/$run_id/attempts/$attempt/jobs?per_page=100" \
-    --jq '.jobs[] | select(.run_attempt == (env.ATTEMPT | tonumber))
+    --jq '[.jobs[] | select(.run_attempt <= (env.ATTEMPT | tonumber))] | group_by(.name) | map(max_by(.run_attempt))[]
       | select(.conclusion != "success" and .conclusion != "skipped")
       | "\(.id) \(.conclusion // "none") \(if (.runner_name // "") == "" then "-" else "taken" end) \(.name)"') || return 1
   while read -r id conclusion runner name; do
@@ -77,10 +79,11 @@ macos_jobs_in_the_queue() {
 }
 
 # Whether a pull request is still open, labeled and at this head: the pass read it a while ago.
+# Returns 1 when it moved on, and 2 when GitHub didn't say.
 still_waits() {
   local as_it_is
   as_it_is=$(gh api "repos/$GH_REPO/pulls/$1" \
-    --jq '"\(.state) \(.head.sha) \(any(.labels[]; .name == "merge-when-green"))"') || return 1
+    --jq '"\(.state) \(.head.sha) \(any(.labels[]; .name == "merge-when-green"))"') || return 2
   [ "$as_it_is" = "open $2 true" ]
 }
 
@@ -93,17 +96,18 @@ while read -r pr sha; do
   [ -z "$pr" ] && continue
   # The newest run: a pull request marked ready for review or reopened gets another one of the same commit.
   run=$(gh api "repos/$GH_REPO/actions/runs?head_sha=$sha&event=pull_request&per_page=100" \
-    | jq -c '[.workflow_runs[] | select(.path == ".github/workflows/ios-app.yml")] | sort_by(.created_at) | last // empty')
-  if [ -z "$run" ] || [ "$(jq -r .status <<< "$run")" != completed ]; then
+    | jq -c '[.workflow_runs[] | select(.path == ".github/workflows/ios-app.yml")] | sort_by(.created_at, .id) | last // empty')
+  # A run that passed has no job to retry, and neither has one still going.
+  if [ -z "$run" ] || [ "$(jq -r '.status == "completed" and .conclusion != "success"' <<< "$run")" != true ]; then
     continue
   fi
   run_id=$(jq -r .id <<< "$run")
-  untaken=$(untaken_jobs "$run_id" "$(jq -r .run_attempt <<< "$run")")
-  if [ -z "$untaken" ]; then
-    continue
-  fi
   if [ "$((now - $(jq -r '.updated_at | fromdate' <<< "$run")))" -lt "$((SETTLED_MINUTES * 60))" ]; then
     echo "#$pr: run $run_id ended less than $SETTLED_MINUTES minutes ago: left to rerun-unassigned-jobs for now."
+    continue
+  fi
+  untaken=$(untaken_jobs "$run_id" "$(jq -r .run_attempt <<< "$run")")
+  if [ -z "$untaken" ]; then
     continue
   fi
   retries+="$pr $sha $run_id $untaken"$'\n'
@@ -114,9 +118,17 @@ if [ -z "$retries" ]; then
   exit 0
 fi
 
+# This repository's queue has to be read. Another's that can't be (made private, renamed, a refused
+# token) is left out with a warning, rather than stopping every retry from then on.
 queue=""
 for repo in $QUEUE_REPOS; do
-  queue+=$(macos_jobs_in_the_queue "$repo")$'\n'
+  if of_the_repo=$(macos_jobs_in_the_queue "$repo"); then
+    queue+=$of_the_repo$'\n'
+  elif [ "$repo" = "$GH_REPO" ]; then
+    exit 1
+  else
+    echo "::warning::The macOS queue of $repo could not be read: its jobs are not counted."
+  fi
 done
 waiting=$(grep -c -x queued <<< "$queue" || true)
 busy=$(grep -c -x in_progress <<< "$queue" || true)
@@ -137,7 +149,12 @@ while read -r pr sha run_id jobs names; do
   # concurrency group, which a re-run of this one would cancel, and nothing reads the checks of a
   # pull request that merged, closed or lost its label. A push in the second or two after this still
   # loses its run to the re-run, as in rerun-unassigned-jobs.yml.
-  if ! still_waits "$pr" "$sha"; then
+  moved=0
+  still_waits "$pr" "$sha" || moved=$?
+  if [ "$moved" -eq 2 ]; then
+    echo "::warning::#$pr could not be read again: not re-run."
+    continue
+  elif [ "$moved" -ne 0 ]; then
     echo "#$pr is no longer open, labeled and at $sha: not re-run."
     continue
   fi

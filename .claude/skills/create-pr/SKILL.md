@@ -574,7 +574,9 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   `ios-app` that no runner took is the exception: `merge-when-green` waits for it for a reason its
   run prints (both macOS jobs are missing, or the pull request changes what that job alone
   compiles), and `retry-unassigned-jobs` re-runs it when the macOS queue is quiet. Don't re-run it
-  by hand: tell the user what it waits for, and start the loop again.
+  by hand: tell the user what it waits for, and start the loop again, once. After a second two
+  hours with the job still without a runner, report that and stop: the scheduled retry goes on
+  without the session.
 
 Resolving a conflict with `main`, whether `<ci-monitor-event>`, `mergeable` or a failed
 `merge-when-green` run reported it: merge `origin/main` into the branch (a merge commit, never a
