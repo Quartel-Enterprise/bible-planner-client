@@ -98,8 +98,9 @@ public sealed class ClassArchiveTests : IDisposable
     [Fact]
     public void Never_uses_an_archive_the_jvm_did_not_finish()
     {
-        // A program that is on every Windows and fails with the JVM's arguments.
-        var failing = _runtime with { JavaExecutable = Path.Combine(Environment.SystemDirectory, "where.exe") };
+        // A program that is on every computer of its system, and that fails with the JVM's arguments and says why.
+        var program = OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "where.exe") : "/bin/cat";
+        var failing = _runtime with { JavaExecutable = program };
         var archive = ClassArchive.Open(failing, _folder, Path.Combine(_folder, "bridge.args"));
         var name = Path.GetFileName(archive.Arguments().Single(IsListing).Split('=')[1]).Replace(".lst.part", "", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder, name + ".new"), "half an archive");
