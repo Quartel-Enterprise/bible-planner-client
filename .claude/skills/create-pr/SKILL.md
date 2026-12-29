@@ -393,8 +393,9 @@ gh pr edit --add-label merge-when-green
 
 The workflow squash merges the pull request once every check on its head commit has passed and
 every review conversation is resolved, including the checks of the fix commit the opening
-`ai-review` pushes. One check doesn't hold it: a macOS job of `ios-app` that no runner took, when it
-is the only one missing and other jobs read what the pull request changes. The workflow then merges
+`ai-review` pushes. One check doesn't hold it: a macOS job of `ios-app` that no runner took, when a
+job that passed built what the pull request changes (`macos-app` and `watch-app` can both be missing
+next to a green `xcode-build`). The workflow then merges
 without it and says so in a comment (see
 [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)), so don't merge past such a job by
 hand, and wait when the workflow waits for it. The label is this project's merge, not GitHub's
@@ -524,9 +525,9 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run: no macOS runner took it (see
     [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
     `rerun-unassigned-jobs` does, twice, then `retry-unassigned-jobs` every 15 minutes while the
-    macOS queue is quiet, and `merge-when-green` merges without the job when it is the only
-    check missing and the other macOS job compiled the change (never without `watch-app`: no other
-    job compiles the watch's Swift). Wait again as above.
+    macOS queue is quiet, and `merge-when-green` merges without the job after its first wait when
+    a job that passed built the change (never without both `xcode-build` and `macos-app`, and
+    without `watch-app` only when `xcode-build` passed). Wait again as above.
   - Any other check: read its failed log (`gh run view <run> --log-failed`), reproduce the failure
     locally on the failing module or task alone, through `heavy-check.sh` (`:<module>:jvmTest`, the
     failing `compileKotlin*` or `lintDebug` task, a UI test on the task's emulator as
@@ -572,8 +573,7 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   stays on. With Auto-fix on, a cancelled check also shows up only here: re-run it once
   (`gh run rerun <run> --failed`) and start the loop again instead of stopping. A macOS job of
   `ios-app` that no runner took is the exception: `merge-when-green` waits for it for a reason its
-  run prints (both macOS jobs are missing, or the pull request changes what that job alone
-  compiles), and `retry-unassigned-jobs` re-runs it when the macOS queue is quiet. Don't re-run it
+  run prints (see [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)), and `retry-unassigned-jobs` re-runs it when the macOS queue is quiet. Don't re-run it
   by hand: tell the user what it waits for, and start the loop again, once. After a second two
   hours with the job still without a runner, report that and stop: the scheduled retry goes on
   without the session.

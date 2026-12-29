@@ -164,27 +164,7 @@ jobs:
       # without it, but the "Upload Crashlytics dSYMs" build phase validates it first and fails the
       # build when it is missing. These values point at no Firebase project: this build never runs.
       - name: Write a placeholder GoogleService-Info.plist
-        run: |
-          cat > iosApp/iosApp/GoogleService-Info.plist <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>API_KEY</key>
-            <string>placeholder</string>
-            <key>GCM_SENDER_ID</key>
-            <string>000000000000</string>
-            <key>PLIST_VERSION</key>
-            <string>1</string>
-            <key>BUNDLE_ID</key>
-            <string>com.quare.bibleplanner.BiblePlanner</string>
-            <key>PROJECT_ID</key>
-            <string>placeholder</string>
-            <key>GOOGLE_APP_ID</key>
-            <string>1:000000000000:ios:0000000000000000000000</string>
-          </dict>
-          </plist>
-          EOF
+        run: bash scripts/ci/ios-app-write-a-placeholder-firebase-file.sh
 
       # The Swift packages (Firebase, Google Sign-In, ads) only change with Package.resolved, and both
       # apps resolve the same ones: fetching them took 1 to 2.5 minutes per job.
@@ -401,6 +381,11 @@ jobs:
           path: iosApp/build/DerivedData/SourcePackages
           key: spm-${{ runner.os }}-${{ github.event.repository.name }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
+
+      # The scheme Xcode makes for a watch app builds the iPhone app that embeds it too, and that app's
+      # "Upload Crashlytics dSYMs" build phase needs the file, as in xcode-build.
+      - name: Write a placeholder GoogleService-Info.plist
+        run: bash scripts/ci/ios-app-write-a-placeholder-firebase-file.sh
 
       - name: Build the watch app and its widgets for the watchOS simulator
         run: >-

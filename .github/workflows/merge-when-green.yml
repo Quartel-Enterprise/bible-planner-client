@@ -14,8 +14,8 @@ name: merge-when-green
 # (see review-gate.yml) don't count as failed: once every conversation is resolved, this workflow
 # re-runs them and merges when they pass.
 #
-# A macOS job of ios-app that no runner took doesn't hold the pull request either, when it is the only
-# check missing and other jobs read what the pull request changes: see docs/ci.md, "A macOS job no
+# A macOS job of ios-app that no runner took doesn't hold the pull request either, when a job
+# that passed built what the pull request changes: see docs/ci.md, "A macOS job no
 # runner took".
 on:
   pull_request:
@@ -117,15 +117,15 @@ jobs:
           unfinished=$(jq -c '[.[] | select(.bucket != "pass" and .bucket != "skipping")
             | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)]' <<< "$others")
 
-          # A macOS job of ios-app that no runner took doesn't hold the pull request: when one check
-          # of that workflow is all that is unfinished, the script answers with the job the pull
+          # A macOS job of ios-app that no runner took doesn't hold the pull request: when checks
+          # of that workflow are all that is unfinished, the script answers with the jobs the pull
           # request can merge without (docs/ci.md, "A macOS job no runner took"). No run checks the
           # repository out for it: the two scripts are read now that they are needed, at the commit
           # this workflow's own file comes from, main's on a workflow_run and the pull request's merge
           # on a label. A request that fails, the script's or one of these, leaves the pull request
           # waiting, as an unfinished check does.
           set_aside=""
-          if [ "$(jq 'length == 1 and .[0].workflow == "ios-app"' <<< "$unfinished")" = true ]; then
+          if [ "$(jq 'length > 0 and all(.[]; .workflow == "ios-app")' <<< "$unfinished")" = true ]; then
             scripts="$RUNNER_TEMP/merge-when-green"
             mkdir -p "$scripts"
             set_aside=$(
@@ -146,7 +146,7 @@ jobs:
             jq -r '.[] | "\(.name): \(.bucket)"' <<< "$unfinished"
             exit 0
           fi
-          # The run of the job set aside may be waiting for a runner again, in a re-run.
+          # The run of the jobs set aside may be waiting for a runner again, in a re-run.
           set_aside_run=$(jq -r '.run // 0' <<< "${set_aside:-null}")
 
           # A job waiting on another (the checks behind review-gate) has no check until it starts, so

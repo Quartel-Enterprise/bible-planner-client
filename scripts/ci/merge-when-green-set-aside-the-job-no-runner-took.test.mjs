@@ -136,6 +136,9 @@ const withoutARunner = (job, rest = {}) => github({ attempts: [[untaken(job), pa
 /** A check that didn't pass, as the workflow's step lists them. */
 const unfinished = (name, bucket = "cancel", workflow = "ios-app") => ({ name, workflow, bucket });
 
+/** The script's answer for one job set aside. */
+const aside = (job, attempts = 1) => ({ jobs: [{ name: job, attempts }], run: RUN });
+
 const environment = (checks) => ({ PR_NUMBER: String(PR), HEAD_SHA: HEAD, UNFINISHED: JSON.stringify(checks) });
 
 /** The script's answer for a pull request with these checks left: the job set aside, or null. */
@@ -155,21 +158,21 @@ const adding = (path, ...lines) => [`diff --git a/${path} b/${path}`, `--- a/${p
 
 for (const job of JOBS) {
   test(`${job} that no runner took is set aside when it is the only check left`, () => {
-    assert.deepEqual(setAside([unfinished(job)], withoutARunner(job)), { job, run: RUN, attempts: 1 });
+    assert.deepEqual(setAside([unfinished(job)], withoutARunner(job)), aside(job));
   });
 }
 
 test("a job that waits for a runner again, in a re-run, is set aside", () => {
   const answers = github({ attempts: [[untaken("xcode-build"), untaken("macos-app")], [passed("xcode-build"), untaken("macos-app")], [waiting("macos-app")]] });
 
-  assert.deepEqual(setAside([unfinished("macos-app", "pending")], answers), { job: "macos-app", run: RUN, attempts: 2 });
+  assert.deepEqual(setAside([unfinished("macos-app", "pending")], answers), aside("macos-app", 2));
 });
 
 test("an attempt that didn't run the job doesn't count", () => {
   // The second attempt re-ran review-gate alone.
   const answers = github({ attempts: [[passed("xcode-build"), untaken("macos-app")], [passed("review-gate / wait for review")], [waiting("macos-app")]] });
 
-  assert.deepEqual(setAside([unfinished("macos-app", "pending")], answers), { job: "macos-app", run: RUN, attempts: 1 });
+  assert.deepEqual(setAside([unfinished("macos-app", "pending")], answers), aside("macos-app"));
 });
 
 test("a job in its first wait for a runner is waited for", () => {
@@ -212,7 +215,7 @@ test("a job that failed on a runner is waited for, though it waits for one again
 test("a job that passed on a runner is set aside when a re-run of the whole run finds none", () => {
   const answers = github({ attempts: [[passed("xcode-build"), failed("macos-app")], [passed("macos-app")], [passed("xcode-build"), untaken("macos-app")]] });
 
-  assert.deepEqual(setAside([unfinished("macos-app")], answers), { job: "macos-app", run: RUN, attempts: 1 });
+  assert.deepEqual(setAside([unfinished("macos-app")], answers), aside("macos-app"));
 });
 
 test("the newest ios-app run of the head is the one read", () => {
@@ -222,7 +225,7 @@ test("the newest ios-app run of the head is the one read", () => {
     { id: 900, path: ".github/workflows/build-and-test.yml", run_attempt: 1, created_at: "2026-12-22T23:50:00Z" },
   ];
 
-  assert.deepEqual(setAside([unfinished("macos-app")], withoutARunner("macos-app", { runs })), { job: "macos-app", run: RUN, attempts: 1 });
+  assert.deepEqual(setAside([unfinished("macos-app")], withoutARunner("macos-app", { runs })), aside("macos-app"));
 });
 
 test("a head with no ios-app run sets nothing aside", () => {
@@ -236,7 +239,8 @@ for (const [title, checks] of [
   ["another check next to the job", [unfinished("macos-app"), unfinished("build", "pending", "build-and-test")]],
   ["a check of another workflow", [unfinished("build", "cancel", "build-and-test")]],
   ["a job of ios-app that needs no Mac", [unfinished("changes")]],
-  ["the watch app's job", [unfinished("watch-app")]],
+  ["xcode-build next to the watch app's job", [unfinished("xcode-build"), unfinished("watch-app")]],
+  ["all three macOS jobs", [unfinished("xcode-build"), unfinished("macos-app"), unfinished("watch-app")]],
   ["a job that ran and failed", [unfinished("macos-app", "fail")]],
   ["nothing", []],
 ]) {
@@ -248,29 +252,81 @@ for (const [title, checks] of [
   });
 }
 
-// What the pull request changes: what each job builds its own way.
+// The watch app's job, whose app xcode-build builds inside the iPhone's.
+
+test("watch-app that no runner took is set aside when xcode-build passed", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), passed("macos-app"), untaken("watch-app")]] });
+
+  assert.deepEqual(setAside([unfinished("watch-app")], answers), aside("watch-app"));
+});
+
+test("watch-app and macos-app that no runner took are both set aside when xcode-build passed", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), untaken("macos-app"), untaken("watch-app")], [untaken("macos-app"), waiting("watch-app")]] });
+
+  const checks = [unfinished("macos-app"), unfinished("watch-app", "pending")];
+
+  assert.deepEqual(setAside(checks, answers), { jobs: [{ name: "macos-app", attempts: 2 }, { name: "watch-app", attempts: 1 }], run: RUN });
+});
+
+// A change to the watch app's folders alone skips xcode-build: nothing else compiled the watch's Swift.
+test("watch-app is waited for when the change skipped xcode-build", () => {
+  const skipped = { name: "xcode-build", status: "completed", conclusion: "skipped", runner_name: "" };
+  const answers = github({ attempts: [[skipped, untaken("watch-app")]] });
+
+  assert.equal(setAside([unfinished("watch-app")], answers), null);
+});
+
+for (const job of JOBS) {
+  test(`${job} is waited for when the change skipped the other app's job`, () => {
+    const skipped = { name: other(job), status: "completed", conclusion: "skipped", runner_name: "" };
+
+    assert.equal(setAside([unfinished(job)], github({ attempts: [[untaken(job), skipped]] })), null);
+  });
+}
+
+test("a pull request with no Swift both apps compile is not asked for its diff", () => {
+  assert.equal(merges("macos-app", { files: [KOTLIN] }), true);
+  assert.deepEqual(calls().filter((call) => call.endsWith(`pulls/${PR}`)), []);
+});
+
+test("watch-app is waited for when the run has no xcode-build", () => {
+  assert.equal(setAside([unfinished("watch-app")], github({ attempts: [[untaken("watch-app")]] })), null);
+});
+
+test("watch-app in its first wait for a runner is waited for", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), waiting("watch-app")]] });
+
+  assert.equal(setAside([unfinished("watch-app", "pending")], answers), null);
+});
+
+test("macos-app next to watch-app is still waited for on what it alone compiles", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), untaken("macos-app"), untaken("watch-app")]], files: [SWIFT, "iosApp/macosApp/MacApp.swift"] });
+
+  assert.equal(setAside([unfinished("macos-app"), unfinished("watch-app")], answers), null);
+});
+
+test("neither watch-app nor macos-app is set aside while the other still has a runner", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), untaken("macos-app"), running("watch-app")]] });
+
+  assert.equal(setAside([unfinished("macos-app"), unfinished("watch-app", "pending")], answers), null);
+});
+
+// What each job builds its own way from files the other reads too: one wait without a runner is enough.
 
 for (const file of [
   ".github/workflows/ios-app.yml",
   ".github/actions/gradle/action.yml",
-  ".github/actions/select-xcode/action.yml",
   "scripts/ci/ios-app-look-at-what-the-change-reaches.sh",
   "iosApp/iosApp.xcodeproj/project.pbxproj",
-  // What ios-app-look-at-what-the-change-reaches.sh takes for the build of every module, and a module's own script.
   "build-logic/convention/src/main/kotlin/KotlinMultiplatformConventionPlugin.kt",
   "gradle/libs.versions.toml",
-  "gradle/wrapper/gradle-wrapper.properties",
   "gradle.properties",
-  "gradlew",
   "settings.gradle.kts",
-  "build.gradle.kts",
   "core/provider/billing/build.gradle.kts",
 ]) {
-  for (const job of JOBS) {
-    test(`${job} is waited for on a change to ${file}`, () => {
-      assert.equal(merges(job, { files: [SWIFT, file] }), false);
-    });
-  }
+  test(`neither job is waited for on a change to ${file}`, () => {
+    assert.deepEqual([merges("xcode-build", { files: [SWIFT, file] }), merges("macos-app", { files: [SWIFT, file] })], [true, true]);
+  });
 }
 
 // What one job alone compiles, or tests.
@@ -350,38 +406,48 @@ test("the Xcode project is not read for a change outside the iOS app's folder, n
   assert.deepEqual(calls().filter((call) => call.includes("project.pbxproj")), []);
 });
 
-// An expect.
+// An expect whose actual the change may have written for one app alone.
 
-for (const line of [
-  "+expect fun platformName(): String",
-  "+internal expect class PhotoSizeReader",
-  "+    expect val isMac: Boolean",
-  "+@Suppress(\"unused\") expect object Clock",
-  "+public expect suspend fun load(): Verse",
-  "+expect\tfun tabbed(): Unit",
-  "-expect fun platformName(): String",
-  // A parameter of a declaration over several lines, and a member of a class: the line with `expect` stays.
-  " expect fun createDataStore(\n+    name: String,",
-  "+    val model: String",
-]) {
-  // The last line is a member of the class git names after the hunk's @@.
-  const diff = adding(KOTLIN, line).replace("@@ -1,2 +1,3 @@", line.includes("model") ? "@@ -1,2 +1,3 @@ internal expect class DeviceInfoProvider() {" : "@@ -1,2 +1,3 @@");
+const IOS_ACTUAL = "core/date/src/iosMain/kotlin/PlatformName.ios.kt";
+const MAC_ACTUAL = "core/date/src/macosMain/kotlin/PlatformName.macos.kt";
 
-  test(`both jobs are waited for on a change to an expect: ${line.trim().split("\n").at(-1)}`, () => {
-    assert.deepEqual([merges("xcode-build", { diff }), merges("macos-app", { diff })], [false, false]);
+for (const line of ["+expect fun platformName(): String", "+internal expect class PhotoSizeReader", " expect fun createDataStore(\n+    name: String,"]) {
+  const diff = adding(KOTLIN, line);
+
+  test(`a job is waited for on an expect next to the other app's own source set: ${line.trim().split("\n").at(-1)}`, () => {
+    assert.equal(merges("macos-app", { files: [KOTLIN, IOS_ACTUAL], diff }), false);
+    assert.equal(merges("xcode-build", { files: [KOTLIN, MAC_ACTUAL], diff }), false);
   });
 }
 
-for (const [title, diff] of [
-  ["a change away from every expect", adding(KOTLIN, "+val name = \"Bible\"")],
-  ["an expect in a line before the first hunk", `diff --git a/${KOTLIN} b/${KOTLIN}\n--- a/expect fun.kt\n+++ b/expect fun.kt\n@@ -1 +1 @@\n package bible`],
-  ["an actual", adding(KOTLIN, "+actual fun platformName(): String = \"mac\"")],
-  ["a call to kotlin.test's expect", adding(KOTLIN, "+        expect(4) { 2 + 2 }")],
-  ["a name that only starts or ends with it", adding(KOTLIN, "+val expected = unexpect fun")],
-  ["the word in a file that is not Kotlin", adding("docs/ci.md", "+we expect fun here")],
+test("neither job is waited for on an expect whose actuals are in code both compile", () => {
+  const rest = { files: [KOTLIN, "core/date/src/appleMain/kotlin/PlatformName.apple.kt"], diff: adding(KOTLIN, "+expect fun platformName(): String") };
+
+  assert.deepEqual([merges("xcode-build", rest), merges("macos-app", rest)], [true, true]);
+});
+
+test("macos-app is not waited for on a change to an iPhone source set with no expect", () => {
+  assert.equal(merges("macos-app", { files: [KOTLIN, IOS_ACTUAL], diff: adding(KOTLIN, "+actual fun platformName(): String = \"ios\"") }), true);
+});
+
+// The files the Xcode project has a target leave out.
+
+const PBXPROJ = "iosApp/iosApp.xcodeproj/project.pbxproj";
+/** The diff of a pull request that changes the Xcode project with these lines, each with its diff prefix. */
+const project = (...lines) => [`diff --git a/${PBXPROJ} b/${PBXPROJ}`, `--- a/${PBXPROJ}`, `+++ b/${PBXPROJ}`, "@@ -150,6 +150,5 @@", ...lines].join("\n");
+const exceptionsOf = (target, ...entries) => [`\t\tDD3 /* Exceptions for "iosApp" folder in "${target}" target */ = {`, "\t\t\tisa = PBXFileSystemSynchronizedBuildFileExceptionSet;", "\t\t\tmembershipExceptions = (", "\t\t\t\tContentView.swift,", ...entries].map((line) => (/^[+-]/.test(line) ? line : ` ${line}`));
+
+for (const [title, lines, waitedFor] of [
+  ["a file the Mac's target no longer leaves out", exceptionsOf("macosApp", "-\t\t\t\tNativeScreens/NativeSheetPresenter.swift,"), ["macos-app"]],
+  ["a file the watch's target leaves out now", exceptionsOf("watchApp", '+\t\t\t\t"Fonts/lora bold.ttf",'), ["xcode-build"]],
+  ["a list of files left out whose target the hunk doesn't show", [" \t\t\t\tContentView.swift,", "-\t\t\t\tiOSApp.swift,", " \t\t\t);"], JOBS],
+  ["a build phase the iPhone's target gains", [" \t\t\tbuildPhases = (", "+\t\t\t\tA3A7 /* Embed Watch Content */,", " \t\t\t);"], []],
+  ["a build setting", [" \t\t\t\tMARKETING_VERSION = 2.16.0;", "+\t\t\t\tSKIP_INSTALL = YES;"], []],
 ]) {
-  test(`neither job is waited for with ${title}`, () => {
-    assert.deepEqual([merges("xcode-build", { diff }), merges("macos-app", { diff })], [true, true]);
+  test(`the Xcode project with ${title} waits for ${waitedFor.join(" and ") || "neither job"}`, () => {
+    const rest = { files: [PBXPROJ], diff: project(...lines) };
+
+    assert.deepEqual(JOBS.filter((job) => !merges(job, rest)), waitedFor);
   });
 }
 
@@ -581,7 +647,7 @@ test("the workflow merges a pull request whose only check left is a job no runne
   const handed = everyCheckPassed([...GREEN, check("macos-app", "ios-app", "cancel")], withoutARunner("macos-app"));
 
   assert.equal(handed.pr, String(PR));
-  assert.deepEqual(JSON.parse(handed.set_aside), { job: "macos-app", run: RUN, attempts: 1 });
+  assert.deepEqual(JSON.parse(handed.set_aside), aside("macos-app"));
   const kept = readFileSync(join(folder, "merge-when-green", "say-which-job-the-pull-request-merged-without.sh"), "utf8");
   assert.equal(kept.trimEnd(), readFileSync(SAY, "utf8").trimEnd());
 });
@@ -593,7 +659,7 @@ test("the workflow doesn't wait for the run the job waits in again", () => {
   const handed = everyCheckPassed([...GREEN, check("macos-app", "ios-app", "pending")], answers, runs);
 
   assert.equal(handed.pr, String(PR));
-  assert.deepEqual(JSON.parse(handed.set_aside), { job: "macos-app", run: RUN, attempts: 1 });
+  assert.deepEqual(JSON.parse(handed.set_aside), aside("macos-app"));
 });
 
 test("the workflow still waits for another run of the head", () => {
@@ -630,7 +696,6 @@ for (const [title, lost] of [
 for (const [title, checks] of [
   ["a green pull request", [...GREEN, check("macos-app", "ios-app")]],
   ["a pull request another workflow holds", [...GREEN, check("unit-tests", "build-and-test", "pending")]],
-  ["a pull request both macOS jobs hold", [...GREEN.slice(0, 3), check("xcode-build", "ios-app", "cancel"), check("macos-app", "ios-app", "cancel")]],
 ]) {
   test(`the workflow reads no script for ${title}`, () => {
     const handed = everyCheckPassed(checks, {});
@@ -641,6 +706,23 @@ for (const [title, checks] of [
   });
 }
 
+test("the workflow waits for a pull request both apps' jobs hold, and asks nothing about its run", () => {
+  const handed = everyCheckPassed([...GREEN.slice(0, 3), check("xcode-build", "ios-app", "cancel"), check("macos-app", "ios-app", "cancel")], {});
+
+  assert.equal(handed.pr, undefined);
+  assert.match(handed.said, /not green yet:\nxcode-build: cancel\nmacos-app: cancel/);
+  assert.deepEqual(calls().filter((call) => call.includes("event=pull_request")), []);
+});
+
+test("the workflow merges a pull request whose checks left are macos-app and watch-app, which no runner took", () => {
+  const answers = github({ attempts: [[passed("xcode-build"), untaken("macos-app"), untaken("watch-app")]] });
+
+  const handed = everyCheckPassed([...GREEN, check("macos-app", "ios-app", "cancel"), check("watch-app", "ios-app", "cancel")], answers);
+
+  assert.equal(handed.pr, String(PR));
+  assert.deepEqual(JSON.parse(handed.set_aside).jobs.map(({ name }) => name), ["macos-app", "watch-app"]);
+});
+
 test("the workflow checks nothing out, and speaks of the job only after a merge", () => {
   const say = "      - name: Say which job the pull request merged without\n        if: steps.merge.outcome == 'success' && steps.green.outputs.set_aside != ''\n";
 
@@ -650,15 +732,14 @@ test("the workflow checks nothing out, and speaks of the job only after a merge"
   assert.match(MERGE_WHEN_GREEN, /\n {6}actions: write\n {6}checks: read\n {6}contents: read\n {6}pull-requests: write\n/);
 });
 
-// watch-app is always waited for: no other job compiles the watch's Swift.
-const ALWAYS_WAITED_FOR = ["watch-app"];
-
-test("the jobs set aside are the ones ios-app runs on a Mac, but for the ones always waited for", () => {
+test("the jobs set aside are the ones ios-app runs on a Mac", () => {
   const onAMac = [...IOS_APP.matchAll(/\n {2}([\w-]+):\n(?: {4}.*\n)*? {4}runs-on: xcode-27\n/g)].map(([, job]) => job);
-  const named = [...readFileSync(SET_ASIDE, "utf8").matchAll(/\.\[0\]\.name == "([\w-]+)"/g)].map(([, job]) => job);
+  // The one filter that names the jobs: the line of the script that reads the checks that didn't pass.
+  const [filter] = readFileSync(SET_ASIDE, "utf8").match(/^ +and \(\.name == .*\)$/m);
+  const named = [...filter.matchAll(/\.name == "([\w-]+)"/g)].map(([, job]) => job);
 
   assert.ok(onAMac.length > 0);
-  assert.deepEqual([...named, ...ALWAYS_WAITED_FOR].toSorted(), onAMac.toSorted());
+  assert.deepEqual(named.toSorted(), onAMac.toSorted());
 });
 
 test("a job no runner took is told apart the same way where it is re-run and where it is set aside", () => {
@@ -671,7 +752,7 @@ test("a job no runner took is told apart the same way where it is re-run and whe
 // What is said afterwards.
 
 test("the merged pull request is told which job it merged without, and the run is cancelled first", () => {
-  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify({ job: "macos-app", run: RUN, attempts: 2 }) });
+  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify(aside("macos-app", 2)) });
 
   assert.equal(status, 0, stderr);
   const [cancel, comment] = calls();
@@ -680,8 +761,30 @@ test("the merged pull request is told which job it merged without, and the run i
   assert.match(readFileSync(join(folder, "gh.log"), "utf8"), /\n\n<!-- merged-without: macos-app -->\n$/);
 });
 
+test("a pull request that merged without two jobs is told of both, with a marker for each", () => {
+  const answer = { jobs: [{ name: "macos-app", attempts: 3 }, { name: "watch-app", attempts: 1 }], run: RUN };
+
+  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify(answer) });
+
+  assert.equal(status, 0, stderr);
+  const log = readFileSync(join(folder, "gh.log"), "utf8");
+  assert.match(log, /Merged without `macos-app` and `watch-app`: each waited for a macOS runner \(`macos-app` 3 times, `watch-app` once\) and none took it/);
+  assert.match(log, /is the first to run `macos-app` on it\. `xcode-build` built the watch app inside the iPhone's/);
+  assert.match(log, /\n\n<!-- merged-without: macos-app -->\n$/);
+  assert.doesNotMatch(log, /merged-without: watch-app/);
+});
+
+test("a pull request that merged without watch-app alone is not told to look at main's run", () => {
+  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify(aside("watch-app")) });
+
+  assert.equal(status, 0, stderr);
+  const log = readFileSync(join(folder, "gh.log"), "utf8");
+  assert.match(log, /Merged without `watch-app`: it waited for a macOS runner once and none took it/);
+  assert.doesNotMatch(log, /is the first to run|merged-without:/);
+});
+
 test("a run that can't be cancelled doesn't keep the comment back", () => {
-  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify({ job: "xcode-build", run: RUN, attempts: 1 }), GH_FAILS: "run cancel" });
+  const { status, stderr } = run(SAY, {}, { PR_NUMBER: String(PR), SET_ASIDE: JSON.stringify(aside("xcode-build")), GH_FAILS: "run cancel" });
 
   assert.equal(status, 0, stderr);
   assert.match(calls()[1], /^pr comment 7 --body Merged without `xcode-build`: it waited for a macOS runner once and none took it/);
