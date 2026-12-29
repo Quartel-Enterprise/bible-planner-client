@@ -146,6 +146,13 @@ private struct ChapterStudyLoadedView: View {
                 }
                 StudyDisclaimer(strings: strings)
                     .padding(.top, 12)
+                AiReportButton(
+                    isReported: loaded.isReported,
+                    strings: ReportText(localization: strings.localization),
+                    isOutlined: true,
+                    action: { onEvent(ChapterStudyUiEventOnReportClick.shared) }
+                )
+                .padding(.top, 6)
             }
             .padding(.horizontal, 16)
             .padding(.top, isWide ? 20 : 12)

@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
@@ -85,6 +86,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.player.Chapter
 import com.quare.bibleplanner.feature.readingplan.presentation.viewmodel.ReadingPlanViewModel
 import com.quare.bibleplanner.feature.readingreminder.presentation.viewmodel.ReadingReminderViewModel
 import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.ReleaseNotesViewModel
+import com.quare.bibleplanner.feature.reportaicontent.presentation.viewmodel.ReportAiContentViewModel
 import com.quare.bibleplanner.feature.studysuggestion.presentation.viewmodel.StudySuggestionViewModel
 import com.quare.bibleplanner.feature.studyunlock.presentation.viewmodel.StudyUnlockViewModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel.SubscriptionDetailsViewModel
@@ -202,6 +204,12 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createStudyUnlock(route: StudyUnlockNavRoute): ViewModelHolder<StudyUnlockViewModel> =
         ViewModelHolder(StudyUnlockViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createReportAiContent(route: ReportAiContentNavRoute): ViewModelHolder<ReportAiContentViewModel> =
+        ViewModelHolder(ReportAiContentViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
         }
 

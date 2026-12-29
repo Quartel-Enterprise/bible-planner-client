@@ -66,7 +66,9 @@ private struct DayStudyContent: View {
             DayStudyTabsView(
                 study: study,
                 strings: strings,
-                onAskAiClick: { onEvent(DayStudyRouteUiEventOnAskAiClick.shared) }
+                reportedTabs: state.reportedTabs,
+                onAskAiClick: { onEvent(DayStudyRouteUiEventOnAskAiClick.shared) },
+                onReportClick: { tab in onEvent(DayStudyRouteUiEventOnReportClick(tab: tab)) }
             )
         } else if let error = state.generationError {
             StudyErrorView(strings: strings, isOffline: error == .offline) {
@@ -94,7 +96,9 @@ private struct DayStudyContent: View {
 private struct DayStudyTabsView: View {
     let study: DayStudyModel
     let strings: StudyText
+    let reportedTabs: Set<DayStudyTab>
     let onAskAiClick: () -> Void
+    let onReportClick: (DayStudyTab) -> Void
 
     @State private var selectedTab: DayStudyTabKind = .summary
     /// The chapters, questions and texts open on each tab, kept here so they stay open when their tab shows again, as
@@ -124,6 +128,13 @@ private struct DayStudyTabsView: View {
                     }
                     StudyDisclaimer(strings: strings)
                         .padding(.top, 14)
+                    AiReportButton(
+                        isReported: reportedTabs.contains(selectedTab.sharedTab),
+                        strings: ReportText(localization: strings.localization),
+                        isOutlined: true,
+                        action: { onReportClick(selectedTab.sharedTab) }
+                    )
+                    .padding(.top, 14)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)

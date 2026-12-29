@@ -6,7 +6,7 @@ Captures the user closing the report without sending it.
 
 ## When it fires
 
-The user closes the report before it is sent. On Windows, with its close button or Escape: one that leaves with its page sends nothing. Android and Windows: the other apps have no report.
+The user closes the report before it is sent. On Windows, with its close button or Escape: one that leaves with its page sends nothing. Android, iPhone, Mac and Windows: the web has no report.
 
 ## Trigger source
 

@@ -2,11 +2,11 @@
 
 **Tier:** P1 | **Domain:** AiContent
 
-Captures the user taking the report to their email app. On Android only who reached the daily limit is offered it; on Windows it is how every report is sent.
+Captures the user taking the report to their email app. On Android, iPhone and Mac only who reached the daily limit is offered it; on Windows it is how every report is sent.
 
 ## When it fires
 
-On Android, the user clicks the link to support in the message about the daily limit. On Windows, the button that opens the email, and an email app opens. The other apps have no report.
+On Android, iPhone and Mac, the user clicks the link to support in the message about the daily limit. On Windows, the button that opens the email, and an email app opens. The web has no report.
 
 ## Trigger source
 

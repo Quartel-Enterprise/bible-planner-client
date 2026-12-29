@@ -1,0 +1,30 @@
+/* Strings of the SwiftUI report of what the AI wrote. */
+
+"title" = "Report AI content";
+"close" = "Close";
+"report" = "Report";
+"reported" = "Reported";
+"source_chat" = "Assistant";
+"source_day_study" = "Daily study";
+"source_chapter_study" = "AI study";
+"excerpt" = "“%@”";
+"reason_label" = "What is wrong?";
+"reason_offensive" = "Offensive or inappropriate";
+"reason_wrong" = "Wrong about the Bible";
+"reason_other" = "Another reason";
+"comment_label" = "Tell us more (optional)";
+"comment_placeholder" = "Which part is wrong?";
+"note" = "The AI’s text goes with the report, for our team to read.";
+"send" = "Send report";
+"sending" = "Sending…";
+"retry" = "Try again";
+"login" = "Log in";
+"offline" = "No internet. The report wasn’t sent, but what you wrote is still here. Connect and try again.";
+"unavailable" = "We couldn’t send it right now. What you wrote is still here. Try again in a few minutes.";
+"session_ended" = "Your session ended. Log in again to send it. What you wrote is still here.";
+"limit" = "You reached the limit of %ld reports a day, and this one wasn’t sent. Try tomorrow or, if it is urgent,";
+"limit_support_link" = "write to support";
+"no_email_app_title" = "No email app opened";
+"no_email_app" = "Write to us at %@.";
+"copy" = "Copy address";
+"address_copied" = "Email address copied";

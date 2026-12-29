@@ -6,7 +6,7 @@ Captures the user copying the support address from the report, as who has no ema
 
 ## When it fires
 
-On Android, the user clicks Copy in the message that says no email app opened. On Windows, the copy button beside the address, and it is copied. The other apps have no report.
+On Android, iPhone and Mac, the user clicks Copy in the message that says no email app opened. On Windows, the copy button beside the address, and it is copied. The web has no report.
 
 ## Trigger source
 

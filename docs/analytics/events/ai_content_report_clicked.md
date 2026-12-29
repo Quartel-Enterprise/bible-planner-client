@@ -6,7 +6,7 @@ Captures the user starting a report of what the AI wrote. A rise after a change 
 
 ## When it fires
 
-The user clicks Report under a chat answer or a study. Android and Windows: the other apps have no report.
+The user clicks Report under a chat answer or a study. Android, iPhone, Mac and Windows: the web has no report.
 
 ## Trigger source
 

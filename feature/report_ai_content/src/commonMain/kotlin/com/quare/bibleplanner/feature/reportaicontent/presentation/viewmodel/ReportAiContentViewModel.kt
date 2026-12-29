@@ -66,21 +66,19 @@ class ReportAiContentViewModel internal constructor(
     override fun handleEvent(event: ReportAiContentUiEvent) {
         when (event) {
             is ReportAiContentUiEvent.OnReasonClick -> onReasonClick(event.reason)
-
-            is ReportAiContentUiEvent.OnCommentChanged -> uiState.update {
-                it.copy(comment = event.text.take(ReportAiContentUiState.MAX_COMMENT_LENGTH))
-            }
-
+            is ReportAiContentUiEvent.OnCommentChanged -> onCommentChanged(event.text)
             ReportAiContentUiEvent.OnSendClick -> onSendClick()
-
             ReportAiContentUiEvent.OnLoginClick -> onLoginClick()
-
             ReportAiContentUiEvent.OnWriteToSupportClick -> onWriteToSupportClick()
-
             ReportAiContentUiEvent.OnCopyAddressClick -> onCopyAddressClick()
-
             ReportAiContentUiEvent.OnDismiss -> onDismiss()
         }
+    }
+
+    // Why: the report on its way already has its comment, so what the field sends meanwhile would be lost unsaid.
+    private fun onCommentChanged(text: String) {
+        if (uiState.value.isSending) return
+        uiState.update { it.copy(comment = text.take(ReportAiContentUiState.MAX_COMMENT_LENGTH)) }
     }
 
     private fun onReasonClick(reason: AiContentReportReason) {

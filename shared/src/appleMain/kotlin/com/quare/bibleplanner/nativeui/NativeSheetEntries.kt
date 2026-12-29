@@ -31,6 +31,7 @@ import com.quare.bibleplanner.core.model.route.PixQrNavRoute
 import com.quare.bibleplanner.core.model.route.ReaderAppearanceNavRoute
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.model.route.ReportAiContentNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
@@ -92,6 +93,8 @@ internal class NativeSheetEntries(
         is LoginNavRoute -> { -> screenFactory.createLoginScreen(key) }
 
         is PaywallTeaserNavRoute -> { -> screenFactory.createPaywallTeaserScreen(key) }
+
+        is ReportAiContentNavRoute -> { -> screenFactory.createReportAiContentScreen(key) }
 
         is StudyUnlockNavRoute -> { -> screenFactory.createStudyUnlockScreen(key) }
 
