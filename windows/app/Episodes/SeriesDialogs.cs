@@ -1,4 +1,5 @@
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.App.Episodes;

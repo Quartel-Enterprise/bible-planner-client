@@ -106,7 +106,7 @@ struct EpisodesText: Equatable, LocalizedStringTable {
 
     /// Every introduction has the same title, so the book beside it says which one it is.
     func suggestionBook(_ episode: EpisodesContinueUiModel) -> String {
-        episode.episodeNumber == 0 ? format("book_introduction", episode.bookName) : episode.bookName
+        isIntroduction(episode.episodeNumber) ? format("book_introduction", episode.bookName) : episode.bookName
     }
 
     /// "Start · Free · 4 min" for a free episode not started, else the continue button's label.

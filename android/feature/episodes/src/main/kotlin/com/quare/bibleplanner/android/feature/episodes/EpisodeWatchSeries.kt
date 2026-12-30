@@ -141,10 +141,9 @@ internal fun EpisodeWatchRow(
             ) {
                 if (isCurrent) CurrentEpisodeKickerRow(row.playback)
                 Text(
-                    text = stringResource(
-                        R.string.episode_player_row_title,
-                        row.number,
-                        row.title,
+                    text = numberedEpisodeTitle(
+                        episodeNumber = row.number,
+                        title = row.title,
                     ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,

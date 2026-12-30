@@ -149,6 +149,11 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         } ?? episode(state.episodeNumber)
     }
 
+    /// "3. The fall"; the row of an introduction says what it is under its title, where the others say their chapters.
+    func rowTitle(_ row: EpisodeRowUiModel) -> String {
+        isIntroduction(row.number) ? row.title : format("row_title", Int(row.number), row.title)
+    }
+
     /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.
     func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
         chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")

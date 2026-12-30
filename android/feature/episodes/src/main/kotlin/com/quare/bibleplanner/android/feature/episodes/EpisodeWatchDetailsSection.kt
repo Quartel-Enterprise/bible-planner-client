@@ -319,7 +319,6 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
     ).joinToString(META_SEPARATOR)
 }
 
-// Why: "Episode 1 of 16", or "Episode 1" until the series has loaded its count.
 @Composable
 internal fun EpisodePlayerUiState.Loaded.toEpisodeLabel(): String = fullEpisodeNumberLabel(
     episodeNumber = episodeNumber,

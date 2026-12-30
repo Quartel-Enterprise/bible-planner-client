@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.android.designsystem.episode.isIntroduction
 
-// Why: "Ep. 2", or "Introduction" for episode 0.
 @Composable
 internal fun episodeNumberLabel(episodeNumber: Int): String = if (isIntroduction(episodeNumber)) {
     stringResource(R.string.episodes_part_introduction)
@@ -15,7 +14,6 @@ internal fun episodeNumberLabel(episodeNumber: Int): String = if (isIntroduction
     )
 }
 
-// Why: "Episode 1 of 16", or "Episode 1" until the series has loaded its count.
 @Composable
 internal fun fullEpisodeNumberLabel(
     episodeNumber: Int,
@@ -35,7 +33,21 @@ internal fun fullEpisodeNumberLabel(
     )
 }
 
-// Why: "Genesis · Ep. 2", or "Genesis · Introduction".
+// Why: the row says "Introduction" under the title already, where the others say their chapters.
+@Composable
+internal fun numberedEpisodeTitle(
+    episodeNumber: Int,
+    title: String,
+): String = if (isIntroduction(episodeNumber)) {
+    title
+} else {
+    stringResource(
+        R.string.episode_player_row_title,
+        episodeNumber,
+        title,
+    )
+}
+
 @Composable
 internal fun episodeOfBookLabel(
     bookName: String,

@@ -713,7 +713,7 @@ export interface Messages {
 }
 
 // Why: a series counts from its introduction, which people know by its name rather than by a number.
-const INTRODUCTION = 0
+export const INTRODUCTION = 0
 
 function introducedBy(introduction: string, numbered: (episode: number) => string): (episode: number) => string {
   return (episode) => (episode === INTRODUCTION ? introduction : numbered(episode))
@@ -1766,7 +1766,7 @@ export const messages: Record<Locale, Messages> = {
       open: 'Open',
       proEpisode: (episode) => `Episode ${String(episode)} · Pro`,
       learnPro: 'See Pro',
-      listenIntro: (episode) => `Listen to episode ${String(episode)}`,
+      listenIntro: 'Listen to the introduction',
       unavailableTitle: "This episode isn't available",
       unavailableMessage: "The link may be incomplete, or the episode isn't published yet.",
       seeEpisodes: 'See episodes',
@@ -3422,7 +3422,7 @@ export const messages: Record<Locale, Messages> = {
       open: 'Abrir',
       proEpisode: (episode) => `Episódio ${String(episode)} · Pro`,
       learnPro: 'Conhecer o Pro',
-      listenIntro: (episode) => `Ouvir o episódio ${String(episode)}`,
+      listenIntro: 'Ouvir a introdução',
       unavailableTitle: 'Este episódio não está disponível',
       unavailableMessage: 'O link pode estar incompleto, ou o episódio ainda não foi publicado.',
       seeEpisodes: 'Ver episódios',
@@ -5082,7 +5082,7 @@ export const messages: Record<Locale, Messages> = {
       open: 'Abrir',
       proEpisode: (episode) => `Episodio ${String(episode)} · Pro`,
       learnPro: 'Conocer Pro',
-      listenIntro: (episode) => `Escuchar el episodio ${String(episode)}`,
+      listenIntro: 'Escuchar la introducción',
       unavailableTitle: 'Este episodio no está disponible',
       unavailableMessage: 'Puede que el enlace esté incompleto o que el episodio aún no se haya publicado.',
       seeEpisodes: 'Ver episodios',
@@ -5933,7 +5933,7 @@ export interface EpisodeLinkMessages {
   open: string
   proEpisode: (episode: number) => string
   learnPro: string
-  listenIntro: (episode: number) => string
+  listenIntro: string
   unavailableTitle: string
   unavailableMessage: string
   seeEpisodes: string
