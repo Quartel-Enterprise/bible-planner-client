@@ -19,6 +19,7 @@ public sealed class WindowPlace
     private readonly WindowMemory? _memory;
     private double _scale;
     private bool _isFullScreen;
+    private bool _opensMaximized;
 
     /// <summary>Before the window first shows, so it never flashes somewhere else.</summary>
     /// <param name="testArea">Where an automated run stays, which neither reads nor changes what the person left.</param>
@@ -29,16 +30,29 @@ public sealed class WindowPlace
         _memory = testArea is null ? WindowMemory.In(Environment.GetEnvironmentVariable("APPDATA")) : null;
         var saved = _memory?.Load();
         var place = WindowPlacement.Open(saved, testArea is { } area ? [ScreenOf(area)] : Screens());
-        // Twice, since going to a screen of another scale changes the size on the way.
-        for (var i = 0; i < 2; i++) window.MoveAndResize(new RectInt32(place.X, place.Y, place.Width, place.Height));
+        var rect = new RectInt32(place.X, place.Y, place.Width, place.Height);
+        window.MoveAndResize(rect);
+        // Going to a screen of another scale changes the size on the way.
+        if (window.Size.Width != rect.Width || window.Size.Height != rect.Height) window.MoveAndResize(rect);
         // As it goes back to, before it is maximized.
         Observe();
         window.Changed += (_, args) =>
         {
             if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange) OnChanged();
         };
-        if (saved is { IsMaximized: true }) _presenter.Maximize();
+        _opensMaximized = saved is { IsMaximized: true };
         _saveTimer.Tick += (_, _) => Save();
+    }
+
+    /// <summary>
+    /// Maximizes a window left like that, as it first shows. Windows shows one as it maximizes it, so any sooner it would be
+    /// seen empty.
+    /// </summary>
+    public void Present()
+    {
+        if (!_opensMaximized) return;
+        _opensMaximized = false;
+        _presenter.Maximize();
     }
 
     public void SetFullScreen(bool isOn)
@@ -94,10 +108,14 @@ public sealed class WindowPlace
     // The one Windows chose for the window comes first.
     private List<Screen> Screens()
     {
-        List<Screen> screens = [ScreenOf(DisplayArea.GetFromWindowId(_window.Id, DisplayAreaFallback.Nearest))];
+        var first = DisplayArea.GetFromWindowId(_window.Id, DisplayAreaFallback.Nearest);
+        List<Screen> screens = [ScreenOf(first)];
         // By its index: going through the list with foreach throws.
         var areas = DisplayArea.FindAll();
-        for (var i = 0; i < areas.Count; i++) screens.Add(ScreenOf(areas[i]));
+        for (var i = 0; i < areas.Count; i++)
+        {
+            if (areas[i].DisplayId.Value != first.DisplayId.Value) screens.Add(ScreenOf(areas[i]));
+        }
         return screens;
     }
 

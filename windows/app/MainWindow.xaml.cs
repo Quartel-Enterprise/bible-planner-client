@@ -136,6 +136,7 @@ public sealed partial class MainWindow : Window
     // An automated run must not take the focus from what the person is doing.
     public void Present()
     {
+        _place.Present();
         if (TestArea is null) Activate();
         else AppWindow.Show(activateWindow: false);
     }

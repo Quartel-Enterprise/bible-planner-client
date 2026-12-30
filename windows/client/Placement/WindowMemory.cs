@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Bridge;
 
 namespace BiblePlanner.Client.Placement;
@@ -19,7 +20,7 @@ public sealed class WindowMemory(string dataFolder)
     /// which would take a run on made-up data to the person's own.
     /// </summary>
     public static WindowMemory? In(string? appData) =>
-        string.IsNullOrEmpty(appData) ? null : new WindowMemory(Path.Combine(appData, "com.quare.bibleplanner"));
+        string.IsNullOrEmpty(appData) ? null : new WindowMemory(Path.Combine(appData, AppFolder.Name));
 
     /// <summary>Reads how it was left. A file that can't be read is as none.</summary>
     public SavedWindow? Load()
