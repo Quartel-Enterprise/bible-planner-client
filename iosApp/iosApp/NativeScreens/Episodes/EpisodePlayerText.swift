@@ -154,8 +154,20 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         isIntroduction(row.number) ? row.title : format("row_title", Int(row.number), row.title)
     }
 
+    /// "Genesis 3–5 · 15 min", where an episode of the series list sits in the book and how long it is, or
+    /// "Introduction · 4 min".
+    ///
+    /// Why: a long book's line wraps in a narrow row, and the system would also break it after the dash of "3–5" or
+    /// inside "15 min". A word joiner and no-break spaces keep each of them whole.
+    func rowDetails(_ row: EpisodeRowUiModel, bookName: String) -> String {
+        let duration = format("duration_minutes", Int(row.durationMinutes))
+        let wholePassage = rowPassage(row, bookName: bookName).replacingOccurrences(of: "–", with: "–\u{2060}")
+        let wholeDuration = duration.replacingOccurrences(of: " ", with: "\u{00A0}")
+        return "\(wholePassage)\u{00A0}· \(wholeDuration)"
+    }
+
     /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction says it is one.
-    func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
+    private func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
         if isIntroduction(row.number) { return text("introduction") }
         return chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
     }

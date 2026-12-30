@@ -14,11 +14,13 @@ import kotlinx.serialization.json.put
 /*
  * Why: the Storage the app downloads its Bible versions from, faked once for every fake of the whole Supabase project
  * (the end-to-end tests' FakeSupabaseServer, the App Store captures' StoreScreenshotsServer). It serves versions.json,
- * the bucket's version folders, each version's metadata.json and its chapter files. A book file is not found, so the
- * app falls back to the chapter files, which it asks for only for the chapters it has.
+ * the bucket's version folders, each version's metadata.json and its chapter files, and one file for each book in
+ * bookChapters, which has the chapters of a book by its directory. Any other book file is not found, so the app falls
+ * back to the chapter files, which it asks for only for the chapters it has.
  */
 class FakeBibleStorage(
     private val bibles: List<FakeStorageBible>,
+    private val bookChapters: Map<String, Set<Int>>,
     private val verseTexts: FakeVerseTexts,
 ) {
     // Why: null for a request that isn't Storage's, which the fake of the whole project answers itself.
@@ -43,7 +45,8 @@ class FakeBibleStorage(
         }
     }
 
-    // Why: <version>/metadata.json, or <version>/<book directory>/<chapter>.json.
+    // Why: <version>/metadata.json, <version>/<book directory>/<chapter>.json, or
+    // <version>/books/<content version>/<book directory>.json.
     private fun respondBibleFile(
         scope: MockRequestHandleScope,
         segments: List<String>,
@@ -60,8 +63,39 @@ class FakeBibleStorage(
                 ).toString(),
             )
 
+            BOOK_SEGMENTS -> respondBook(
+                scope = scope,
+                bible = bible,
+                bookDirectory = segments.last().removeSuffix(JSON_EXTENSION),
+            )
+
             else -> scope.respondNotFound()
         }
+    }
+
+    private fun respondBook(
+        scope: MockRequestHandleScope,
+        bible: FakeStorageBible,
+        bookDirectory: String,
+    ): HttpResponseData {
+        val chapters = bookChapters[bookDirectory] ?: return scope.respondNotFound()
+        val book = buildJsonObject {
+            put(
+                key = "chapters",
+                element = buildJsonArray {
+                    chapters.forEach { chapter ->
+                        add(
+                            createChapter(
+                                bible = bible,
+                                bookDirectory = bookDirectory,
+                                chapter = chapter,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+        return scope.respondJson(content = book.toString())
     }
 
     private fun createFolders(): JsonArray = buildJsonArray {
@@ -167,6 +201,7 @@ class FakeBibleStorage(
         const val JSON_EXTENSION = ".json"
         const val METADATA_SEGMENTS = 2
         const val CHAPTER_SEGMENTS = 3
+        const val BOOK_SEGMENTS = 4
         const val CONTENT_VERSION = "1"
         const val BIBLE_CHAPTERS = 1189
     }
