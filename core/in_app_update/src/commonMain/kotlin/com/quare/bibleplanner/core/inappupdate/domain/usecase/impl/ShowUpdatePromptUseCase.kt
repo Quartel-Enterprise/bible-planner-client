@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.core.inappupdate.domain.usecase.impl
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.inappupdate.domain.PromptedVersionPreferences
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptPreferences
+import com.quare.bibleplanner.core.inappupdate.domain.model.PromptedVersionModel
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.InstallDownloadedUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ShowUpdatePrompt
@@ -20,6 +22,7 @@ internal class ShowUpdatePromptUseCase(
     private val installDownloadedUpdate: InstallDownloadedUpdate,
     private val navigator: Navigator,
     private val updatePromptPreferences: UpdatePromptPreferences,
+    private val promptedVersionPreferences: PromptedVersionPreferences,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val trackEvent: TrackEvent,
 ) : ShowUpdatePrompt {
@@ -42,6 +45,7 @@ internal class ShowUpdatePromptUseCase(
         availability: UpdateAvailability.Available,
         source: String,
     ) {
+        recordPromptedVersion(availability.versionId)
         if (platform.isAndroid()) {
             trackEvent(
                 name = AnalyticsEventNames.UPDATE_PROMPT_SHOWN,
@@ -56,5 +60,21 @@ internal class ShowUpdatePromptUseCase(
                 ),
             )
         }
+    }
+
+    // Why: a store can answer with the older version for a while, and that must not make the newer one start over.
+    private suspend fun recordPromptedVersion(versionId: String) {
+        val previous = promptedVersionPreferences.getPromptedVersion()
+        val isNewerVersion = previous == null || previous.isOlderThan(versionId)
+        promptedVersionPreferences.setPromptedVersion(
+            if (isNewerVersion) {
+                PromptedVersionModel(
+                    versionId = versionId,
+                    promptCount = 1,
+                )
+            } else {
+                previous.copy(promptCount = previous.promptCount + 1)
+            },
+        )
     }
 }

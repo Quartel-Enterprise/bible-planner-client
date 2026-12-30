@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.inappupdate.di
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CompleteUpdateInstall
+import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveHasLeftApp
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveUpdateDownloadState
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.StartUpdate
 import kotlinx.coroutines.flow.emptyFlow
@@ -13,5 +14,6 @@ internal actual val platformInAppUpdateModule: Module = module {
     factory<CheckForUpdate> { CheckForUpdate { UpdateAvailability.NotAvailable } }
     factory<StartUpdate> { StartUpdate { } }
     factory<ObserveUpdateDownloadState> { ObserveUpdateDownloadState { emptyFlow() } }
+    factory<ObserveHasLeftApp> { ObserveHasLeftApp { emptyFlow() } }
     factory<CompleteUpdateInstall> { CompleteUpdateInstall { } }
 }
