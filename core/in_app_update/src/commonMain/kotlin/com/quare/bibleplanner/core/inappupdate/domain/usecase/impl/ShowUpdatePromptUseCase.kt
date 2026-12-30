@@ -15,7 +15,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.isAndroid
-import com.quare.bibleplanner.core.utils.version.VersionComparator
 
 internal class ShowUpdatePromptUseCase(
     private val platform: Platform,
@@ -66,7 +65,7 @@ internal class ShowUpdatePromptUseCase(
     // Why: a store can answer with the older version for a while, and that must not make the newer one start over.
     private suspend fun recordPromptedVersion(versionId: String) {
         val previous = promptedVersionPreferences.getPromptedVersion()
-        val isNewerVersion = previous == null || VersionComparator.compare(versionId, previous.versionId) > 0
+        val isNewerVersion = previous == null || previous.isOlderThan(versionId)
         promptedVersionPreferences.setPromptedVersion(
             if (isNewerVersion) {
                 PromptedVersionModel(
