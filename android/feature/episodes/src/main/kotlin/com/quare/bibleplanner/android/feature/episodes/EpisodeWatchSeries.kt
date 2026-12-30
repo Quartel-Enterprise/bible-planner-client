@@ -35,6 +35,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDown
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
+private const val EN_DASH = "–"
+private const val WORD_JOINER = '⁠'
+private const val NO_BREAK_SPACE = ' '
 private val rowShape = RoundedCornerShape(16.dp)
 private val rowMinHeight = 79.dp
 private val thumbnailWidth = 112.dp
@@ -186,7 +189,11 @@ private fun CurrentEpisodeKickerRow(playback: EpisodeRowPlayback) {
     }
 }
 
-// Why: the drawings fill their whole frame, so the length goes in the text ("Genesis 3–5 · 15 min"), not over them.
+/*
+ * Why: the drawings fill their whole frame, so the length goes in the text ("Genesis 3–5 · 15 min"), not over them.
+ * Where the line wraps, the balanced break alone may still split "3–5" after its dash or "15 min" at its space, so a
+ * word joiner and no-break spaces keep each of them whole, as on Apple.
+ */
 @Composable
 private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
     val passage = chaptersText(
@@ -198,5 +205,7 @@ private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
         R.string.episodes_duration_minutes,
         durationMinutes,
     )
-    return "$passage$META_SEPARATOR$duration"
+    val wholePassage = passage.replace(EN_DASH, "$EN_DASH$WORD_JOINER")
+    val wholeDuration = duration.replace(' ', NO_BREAK_SPACE)
+    return "$wholePassage$NO_BREAK_SPACE· $wholeDuration"
 }
