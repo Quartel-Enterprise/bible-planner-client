@@ -12,6 +12,7 @@
 		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
 		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
 		A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000074 /* FirebaseCrashlytics */; };
+		A3A7C00000000000000000F3 /* libwebp in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C00000000000000000F2 /* libwebp */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
@@ -325,6 +326,7 @@
 				A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */,
 				A3A7C0000000000000000071 /* FirebaseCore in Frameworks */,
 				A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */,
+				A3A7C00000000000000000F3 /* libwebp in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -522,6 +524,7 @@
 				A3A7C0000000000000000070 /* FirebaseCore */,
 				A3A7C0000000000000000072 /* FirebaseAppCheck */,
 				A3A7C0000000000000000074 /* FirebaseCrashlytics */,
+				A3A7C00000000000000000F2 /* libwebp */,
 			);
 			productName = watchApp;
 			productReference = A3A7C0000000000000000002 /* BiblePlannerWatch.app */;
@@ -597,6 +600,7 @@
 				AAA1B0C00000000000000006 /* XCLocalSwiftPackageReference "exportedNativeBridge" */,
 				BBB2C0D00000000000000002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				A3A7C00000000000000000F1 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 60DAEEE332E57B6736AFBE21 /* Products */;
@@ -1494,9 +1498,22 @@
 				minimumVersion = 5.116.0;
 			};
 		};
+		A3A7C00000000000000000F1 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SDWebImage/libwebp-Xcode.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.6.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A3A7C00000000000000000F2 /* libwebp */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A3A7C00000000000000000F1 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */;
+			productName = libwebp;
+		};
 		DD3E0F00000000000000001C /* RevenueCat */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;

@@ -90,7 +90,6 @@ internal class ObserveReleaseNotesUseCaseTest {
                     notesOf("2.20.0", "2.21.0", "2.22.0"),
                 ),
                 platform = Platform.Desktop.Windows,
-                firstWindowsVersion = "2.20.0",
             )
 
             // When
@@ -117,7 +116,6 @@ internal class ObserveReleaseNotesUseCaseTest {
     private fun prepareScenario(
         emissions: List<List<ReleaseNoteModel>>,
         platform: Platform = Platform.Android,
-        firstWindowsVersion: String? = null,
     ) {
         useCase = ObserveReleaseNotesUseCase(
             releaseNotesRepository = object : ReleaseNotesRepository {
@@ -128,7 +126,7 @@ internal class ObserveReleaseNotesUseCaseTest {
             platformVersionsFilter = PlatformVersionsFilter(
                 platform = platform,
                 installed = "2.20.0",
-                firstWindowsVersion = firstWindowsVersion,
+                firstWindowsVersion = "2.20.0",
             ),
         )
     }

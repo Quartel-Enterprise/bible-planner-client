@@ -11,11 +11,15 @@ struct WatchEpisodeListScreen: View {
             onAction: handle
         ) { uiState, presenter in
             content(uiState, onEvent: presenter.onEvent)
+                .navigationTitle { title(uiState) }
         }
-        .navigationTitle {
-            Text(WatchText.text("all_episodes"))
-                .foregroundStyle(.tint)
-        }
+    }
+
+    /// The app's color is hard to read over the first series' cover.
+    private func title(_ uiState: any WatchEpisodeListUiState) -> some View {
+        let isOverCover = (uiState as? WatchEpisodeListUiStateLoaded)?.series.first?.coverUrl != nil
+        return Text(WatchText.text("all_episodes"))
+            .foregroundStyle(isOverCover ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
     }
 
     @ViewBuilder private func content(
@@ -24,9 +28,16 @@ struct WatchEpisodeListScreen: View {
     ) -> some View {
         switch uiState {
         case let state as WatchEpisodeListUiStateLoaded:
-            List {
-                ForEach(state.series, id: \.bookId) { series in
-                    WatchEpisodeSeriesSection(series: series, onEvent: onEvent)
+            GeometryReader { screen in
+                List {
+                    ForEach(state.series, id: \.bookId) { series in
+                        WatchEpisodeSeriesSection(
+                            series: series,
+                            isFirst: series.bookId == state.series.first?.bookId,
+                            screen: screen,
+                            onEvent: onEvent
+                        )
+                    }
                 }
             }
         case let state as WatchEpisodeListUiStateUnavailable:
@@ -49,7 +60,24 @@ struct WatchEpisodeListScreen: View {
 
 private struct WatchEpisodeSeriesSection: View {
     let series: WatchEpisodeSeriesModel
+    let isFirst: Bool
+    let screen: GeometryProxy
     let onEvent: (any WatchEpisodeListUiEvent) -> Void
+
+    @State private var cover: WatchCover
+
+    init(
+        series: WatchEpisodeSeriesModel,
+        isFirst: Bool,
+        screen: GeometryProxy,
+        onEvent: @escaping (any WatchEpisodeListUiEvent) -> Void
+    ) {
+        self.series = series
+        self.isFirst = isFirst
+        self.screen = screen
+        self.onEvent = onEvent
+        _cover = State(initialValue: .initial(url: series.coverUrl))
+    }
 
     var body: some View {
         Section {
@@ -61,15 +89,40 @@ private struct WatchEpisodeSeriesSection: View {
                 }
             }
         } header: {
-            VStack(alignment: .leading) {
-                Text(WatchScreens.shared.getBookName(bookId: series.bookId))
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text(WatchText.text("episodes_completed", Int(series.completedCount), Int(series.episodeCount)))
-                    .font(.footnote)
-            }
-            .textCase(nil)
+            header
+                .textCase(nil)
+                .watchCover($cover, url: series.coverUrl)
         }
+    }
+
+    @ViewBuilder private var header: some View {
+        if cover == .missing {
+            VStack(alignment: .leading) { names }
+        } else {
+            VStack { names }
+                .frame(maxWidth: .infinity, minHeight: coverHeight, alignment: .bottom)
+                .background(alignment: .bottom) {
+                    WatchCoverImage(cover: cover, width: coverWidth, topShade: isFirst ? WatchCoverImage.clockShade : 1)
+                }
+        }
+    }
+
+    @ViewBuilder private var names: some View {
+        Text(WatchScreens.shared.getBookName(bookId: series.bookId))
+            .font(.headline)
+            .foregroundStyle(.primary)
+        Text(WatchText.text("episodes_completed", Int(series.completedCount), Int(series.episodeCount)))
+            .font(.footnote)
+    }
+
+    private var coverWidth: CGFloat {
+        screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing
+    }
+
+    /// The first one goes up behind the clock, so the list only gives it the height below that.
+    private var coverHeight: CGFloat {
+        let height = coverWidth / WatchCoverImage.aspectRatio
+        return isFirst ? max(height - screen.safeAreaInsets.top, 0) : height
     }
 }
 

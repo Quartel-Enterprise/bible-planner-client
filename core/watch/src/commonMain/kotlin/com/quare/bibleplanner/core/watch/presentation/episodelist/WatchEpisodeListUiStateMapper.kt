@@ -45,6 +45,10 @@ internal class WatchEpisodeListUiStateMapper(
             .toSet()
         return WatchEpisodeSeriesModel(
             bookId = series.bookId,
+            coverUrl = languagePicker.findCoverUrlOrNull(
+                series = series,
+                appLanguage = episodes.language,
+            ),
             completedCount = summary.listenedCount,
             episodeCount = summary.episodeCount,
             rows = series.episodes

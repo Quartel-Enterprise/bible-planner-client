@@ -1,7 +1,7 @@
 # Third-party notices
 
 Some licenses require the app to ship a notice and the license text with every copy (LGPL, MPL, an
-Apache `NOTICE` file). No app the project ships carries such a library today.
+Apache `NOTICE` file, BSD). Of the apps the project ships, only the Apple Watch one carries such a library: `libwebp`, below.
 
 [JLayer](http://www.javazoom.net/javalayer/javalayer.html) (`javazoom:jlayer`, LGPL 2.1) decodes
 chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. Neither is distributed, so it needs no notice.
@@ -46,3 +46,7 @@ The Wear OS app draws Scripture in [Lora](https://github.com/cyrealtype/Lora-Cyr
 and the Apple Watch app in the iPhone app's copy of it (`iosApp/iosApp/Fonts/lora.ttf`), unmodified, under the SIL Open Font License 1.1: Copyright 2011 The Lora Project Authors
 (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora". The font file carries the copyright and a
 link to the license in its own metadata.
+
+The Apple Watch app opens the server's WebP pictures with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause,
+copyright 2010 Google Inc.), unmodified, from the [libwebp-Xcode](https://github.com/SDWebImage/libwebp-Xcode) Swift package. Its license text is in
+the app's bundle, `iosApp/watchApp/Licenses/libwebp.txt`.

@@ -81,6 +81,16 @@ private struct ReadingPlanContent: View {
         #endif
     }
 
+    /// The room between the two lists off the fold. A grouped list keeps a margin on its inner side on an iPad, but
+    /// none on an iPhone, where the cards of the two would touch.
+    private var listSpacing: CGFloat {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone ? 16 : 0
+        #else
+        0
+        #endif
+    }
+
     /// An iPhone names the tab in its tab bar, so the navigation bar holds the plan order where a title would be. An
     /// iPad's bar holds the tabs themselves and a Mac's toolbar the window's title, so there the order opens the
     /// overview.
@@ -147,14 +157,18 @@ private struct ReadingPlanContent: View {
     private var lists: some View {
         Group {
             if isSplit {
-                HStack(spacing: 0) {
-                    List { overviewSections }
-                        .frame(maxWidth: overviewMaxWidth)
-                    List { weekSections }
-                        .withFloatingShortcut(room: floatingShortcutMode == nil ? 0 : floatingShortcutRoom) {
-                            floatingShortcut
-                        }
+                FoldColumnsReader { foldColumns in
+                    HStack(spacing: foldColumns?.gap ?? listSpacing) {
+                        List { overviewSections }
+                            .frame(width: foldColumns?.leadingWidth)
+                            .frame(maxWidth: foldColumns == nil ? overviewMaxWidth : nil)
+                        List { weekSections }
+                            .withFloatingShortcut(room: floatingShortcutMode == nil ? 0 : floatingShortcutRoom) {
+                                floatingShortcut
+                            }
+                    }
                 }
+                .background(Color(uiColor: .systemGroupedBackground))
             } else {
                 List {
                     overviewSections

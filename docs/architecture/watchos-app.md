@@ -86,6 +86,10 @@ The same player plays the books' episodes, with [Wear OS's rules](wear-app.md#ep
 subscription is made and has no button. When an episode ends with the wrist down, `KeepWatchosAwake` holds the app running for the
 countdown to the next one.
 
+The covers follow Wear OS's rules too. `WatchCover` downloads them, and the system's `URLCache` keeps
+them. watchOS opens no WebP, the format of the server's pictures, so `WatchWebpDecoder` does it with `libwebp`. The system's
+Now Playing goes without the picture for that reason.
+
 ## The Xcode targets
 
 Both are in `iosApp/iosApp.xcodeproj`, for watchOS 10 and later:
