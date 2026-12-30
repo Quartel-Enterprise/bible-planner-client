@@ -47,6 +47,14 @@ public sealed class StudyModelTests
         Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
     }
 
+    [Fact]
+    public void Has_no_button_on_the_card_of_a_generation_whose_offer_is_not_known()
+    {
+        _card.Update(new DayStudyCardState(null, 1, false));
+
+        Assert.Equal(("Generating your study…", true, ""), (_card.Study.Title, _card.Study.IsGenerating, _card.Button));
+    }
+
     [Theory]
     [InlineData("en")]
     [InlineData("pt-BR")]
@@ -61,6 +69,12 @@ public sealed class StudyModelTests
 
             Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
             Assert.True(_card.LongestButton.Length >= _card.Button.Length, _card.Button);
+        }
+        for (var phase = 0; phase < 4; phase++)
+        {
+            _card.Update(new DayStudyCardState(Free, phase, false));
+
+            Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
         }
     }
 

@@ -69,17 +69,18 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         (Badge, Button, Error) = ("", "", "");
     }
 
-    /// <summary>All that <see cref="Subtitle"/> may say of an offer.</summary>
-    internal static IEnumerable<string> OfferSubtitles(StudyWording wording, AppStrings strings) =>
+    /// <summary>All that <see cref="Subtitle"/> may say on a card.</summary>
+    internal static IEnumerable<string> CardSubtitles(StudyWording wording, AppStrings strings) =>
     [
         strings.Get(wording.Name("view_hint")),
         strings.Get(wording.Name("generate_hint")),
         strings.Get(wording.Name("generate_hint_pro")),
         strings.Get(wording.Name("exhausted_subtitle"), 0),
+        .. wording.Phases.Select(phase => strings.Get(wording.Name(phase))),
     ];
 
     /// <summary>All that <see cref="Button"/> may say.</summary>
-    internal static IEnumerable<string> OfferButtons(StudyWording wording, AppStrings strings) =>
+    internal static IEnumerable<string> CardButtons(StudyWording wording, AppStrings strings) =>
         new[] { "view", "generate", "subscribe" }.Select(name => strings.Get(wording.Name(name)));
 
     private static string ErrorText(StudyError? error, AppStrings strings) => error switch

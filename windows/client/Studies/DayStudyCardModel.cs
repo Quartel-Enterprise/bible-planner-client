@@ -30,8 +30,8 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
-        LongestSubtitle = Longest(PendingStudyModel.OfferSubtitles(Wording, texts.Strings));
-        LongestButton = Longest(PendingStudyModel.OfferButtons(Wording, texts.Strings));
+        LongestSubtitle = Longest(PendingStudyModel.CardSubtitles(Wording, texts.Strings));
+        LongestButton = Longest(PendingStudyModel.CardButtons(Wording, texts.Strings));
         Draw();
     }
 
@@ -58,6 +58,12 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
             return;
         }
         Study.Update(state.Offer, state.Phase, error: null, state.IsOpening && state.Phase is null, texts.Strings);
-        Button = state.Phase is null ? Study.Button : texts.Strings.Get("day_study_card_view");
+        // A click does nothing until the offer is known, though the study may be on its way by then.
+        Button = state switch
+        {
+            { Offer: null } => "",
+            { Phase: null } => Study.Button,
+            _ => texts.Strings.Get("day_study_card_view"),
+        };
     }
 }
