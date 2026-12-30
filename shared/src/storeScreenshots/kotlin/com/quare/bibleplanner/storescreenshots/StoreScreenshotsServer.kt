@@ -24,6 +24,7 @@ internal class StoreScreenshotsServer(
 ) {
     private val storage = FakeBibleStorage(
         bibles = StoreScreenshotsBible.bibles,
+        bookChapters = emptyMap(),
         verseTexts = StoreScreenshotsBible::versesOf,
     )
 
