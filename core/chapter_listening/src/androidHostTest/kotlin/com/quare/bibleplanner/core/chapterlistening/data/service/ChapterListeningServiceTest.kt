@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import android.app.Application
+import android.app.Notification
 import android.content.Intent
 import android.view.KeyEvent
 import androidx.media3.exoplayer.ExoPlayer
@@ -149,6 +150,7 @@ internal class ChapterListeningServiceTest {
             RecordingServiceExtension.CATEGORY,
             shadowOf(controller.get()).lastForegroundNotification.category,
         )
+        assertTrue(isNotificationOngoing())
     }
 
     @Test
@@ -163,6 +165,21 @@ internal class ChapterListeningServiceTest {
         // Then
         assertTrue(extension.titles.isEmpty())
     }
+
+    @Test
+    fun `GIVEN no extension WHEN a chapter plays THEN the notification stays as Media3 makes it`() {
+        // Given
+        player.show(createNowPlaying())
+
+        // When
+        startService()
+
+        // Then
+        assertFalse(isNotificationOngoing())
+    }
+
+    private fun isNotificationOngoing(): Boolean =
+        shadowOf(controller.get()).lastForegroundNotification.flags and Notification.FLAG_ONGOING_EVENT != 0
 
     private fun bindExtension(): RecordingServiceExtension = RecordingServiceExtension(
         RuntimeEnvironment.getApplication(),

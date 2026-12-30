@@ -8,11 +8,14 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchNowPlaying
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 // Why: leaving a player doesn't stop it, and this is the way back to it from anywhere in the app.
 class WatchNowPlayingPresenter internal constructor(
@@ -20,18 +23,18 @@ class WatchNowPlayingPresenter internal constructor(
     private val observeWatchNowPlaying: ObserveWatchNowPlaying,
     private val trackEvent: TrackEvent,
 ) {
-    val uiState: StateFlow<WatchNowPlayingModel?>
-        field = MutableStateFlow<WatchNowPlayingModel?>(null)
+    private val stopTimeout: Duration = 5.seconds
+
+    // Why: nobody sees it with the app in the background, where the audio may go on for an hour.
+    val uiState: StateFlow<WatchNowPlayingModel?> = observeWatchNowPlaying().stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
+        initialValue = null,
+    )
 
     // Why: the system may ask for the player before the app is on screen.
     private val actionChannel = Channel<WatchNowPlayingUiAction>(Channel.BUFFERED)
     val uiAction: Flow<WatchNowPlayingUiAction> = actionChannel.receiveAsFlow()
-
-    init {
-        coroutineScope.launch {
-            observeWatchNowPlaying().collect { nowPlaying -> uiState.value = nowPlaying }
-        }
-    }
 
     fun onEvent(event: WatchNowPlayingUiEvent) {
         when (event) {

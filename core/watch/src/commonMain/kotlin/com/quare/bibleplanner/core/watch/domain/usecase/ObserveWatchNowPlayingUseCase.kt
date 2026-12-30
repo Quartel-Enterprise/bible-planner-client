@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterLis
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveListeningAudioOwner
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -17,9 +16,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /*
- * Why: a session that ended, failed or stopped at the free limit has nothing to go on with, and opening its screen would
- * start it over. A chapter and an episode may both be paused, so the last one heard wins while it has something to go on
- * with. With neither holding the audio the episode wins, as in the phone's mini player.
+ * Why: opening the screen of a session that ended or stopped at the free limit would start it over. A chapter that lost
+ * its connection stays, for its screen to try again. A chapter and an episode may both be paused, so the last one heard
+ * wins while it has something to go on with. With neither holding the audio the episode wins, as in the phone's mini player.
  */
 internal class ObserveWatchNowPlayingUseCase(
     private val observeListeningAudioOwner: ObserveListeningAudioOwner,
@@ -37,20 +36,26 @@ internal class ObserveWatchNowPlayingUseCase(
     }.distinctUntilChanged()
 
     private fun observeListening(): Flow<WatchNowPlayingModel?> {
-        // Why: the player's state changes on every word read, and the title only with the chapter.
         val titles = mutableMapOf<ChapterLocationModel, String>()
         return combine(
-            chapterListeningController.state,
+            chapterListeningController.state
+                .map { state -> state.session?.takeUnless(ListeningSessionModel::isOver) }
+                .distinctUntilChanged(::isSamePlayback),
             watchListeningOriginHolder.origin,
-        ) { state, origin ->
-            state.session
-                ?.takeIf { session -> session.status.canGoOn() }
+        ) { session, origin ->
+            session
                 ?.toNowPlaying(
                     origin = origin,
                     getTitle = { chapter -> titles.getOrPut(chapter) { getListeningChapterTitle(chapter) } },
                 )
         }.distinctUntilChanged()
     }
+
+    // Why: the session changes on every word read, and only these say what is playing and which screen shows it.
+    private fun isSamePlayback(
+        old: ListeningSessionModel?,
+        new: ListeningSessionModel?,
+    ): Boolean = old?.segment == new?.segment && old?.day == new?.day && old?.isPlaying == new?.isPlaying
 
     private fun observeEpisode(): Flow<WatchNowPlayingModel?> = episodePlaybackController.state
         .map { state ->
@@ -81,22 +86,4 @@ internal class ObserveWatchNowPlayingUseCase(
         bookId = bookId,
         episodeNumber = episode,
     )
-
-    private fun ListeningStatusModel.canGoOn(): Boolean = when (this) {
-        ListeningStatusModel.PREPARING,
-        ListeningStatusModel.PLAYING,
-        ListeningStatusModel.PAUSED,
-        ListeningStatusModel.INTERRUPTED,
-        -> true
-
-        ListeningStatusModel.NEEDS_CONNECTION,
-        ListeningStatusModel.NEEDS_SIGN_IN,
-        ListeningStatusModel.VERSION_UNAVAILABLE,
-        ListeningStatusModel.AUDIO_UNAVAILABLE,
-        ListeningStatusModel.NARRATION_PAUSED,
-        ListeningStatusModel.LIMIT_REACHED,
-        ListeningStatusModel.NEXT_LOCKED,
-        ListeningStatusModel.FINISHED,
-        -> false
-    }
 }
