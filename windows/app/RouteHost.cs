@@ -62,7 +62,7 @@ public sealed class RouteHost(
     DialogQueue dialogs,
     nint window,
     Action<bool> onPageChanged,
-    Action<string> showNotice,
+    Action<AppNotice> showNotice,
     Action<bool> setFullScreen)
 {
     // As long as the other apps take.
@@ -237,7 +237,7 @@ public sealed class RouteHost(
                     route.Id,
                     book.SeriesModel.Update,
                     // In the app's language now, which may have changed since the page opened.
-                    action => showNotice(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!.TextOf((_texts ?? texts).Strings)),
+                    action => showNotice(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!.ToNotice((_texts ?? texts).Strings)),
                     message => AppLog.Write($"The book's series didn't open: {message}"));
                 screen = bridge.OpenAsync<BookDetailsState>("bookDetails", route.Id, book.Model.Update, _ => { }, Fail);
                 view = book;
@@ -433,7 +433,7 @@ public sealed class RouteHost(
 
     private void ShowCompletionNotice(CompletionAction action)
     {
-        if (_texts is { } texts && action.Text(texts.Strings) is { } text) showNotice(text);
+        if (_texts is { } texts && action.ToNotice(texts.Strings) is { } notice) showNotice(notice);
     }
 
     private static async void OpenLink(JsonElement action) =>
@@ -441,7 +441,7 @@ public sealed class RouteHost(
 
     private void ShowPhotoNotice(JsonElement action)
     {
-        if (_texts is { } texts) showNotice(action.Deserialize<PhotoAction>(BridgeJson.Options)!.Text(texts.Strings));
+        if (_texts is { } texts) showNotice(action.Deserialize<PhotoAction>(BridgeJson.Options)!.ToNotice(texts.Strings));
     }
 
     private void OpenPanel(BridgeClient bridge, RouteState route, AppTexts texts)
@@ -469,7 +469,7 @@ public sealed class RouteHost(
     private void Copy(string text)
     {
         // Nothing says it was when it wasn't.
-        if (Copying.TryCopy(text) && _texts is { } texts) showNotice(texts.Strings.Get("verse_selection_copied_to_clipboard"));
+        if (Copying.TryCopy(text) && _texts is { } texts) showNotice(AppNotice.Success(texts.Strings.Get("verse_selection_copied_to_clipboard")));
     }
 
     private void OpenDialog(BridgeClient bridge, RouteState route, AppTexts texts)
@@ -579,7 +579,7 @@ public sealed class RouteHost(
                 {
                     login.Update(state);
                     Show(login);
-                }, action => _ = Browser.OpenAsync(action.Deserialize<LoginAction>(BridgeJson.Options)!.Url), Fail);
+                }, action => _ = login.OpenPageAsync(action.Deserialize<LoginAction>(BridgeJson.Options)!.Url), Fail);
                 break;
             case RouteKind.LoginWarning:
                 screen = bridge.OpenAsync<LoginWarningState>("loginWarning", route.Id, warning => Show(new QuestionDialog(
@@ -605,7 +605,7 @@ public sealed class RouteHost(
                     switch (action.Deserialize<LogoutAction>(BridgeJson.Options)?.Type)
                     {
                         case LogoutAction.SignedOut:
-                            showNotice(strings.Get("logout_success_message"));
+                            showNotice(AppNotice.Success(strings.Get("logout_success_message")));
                             break;
                         case LogoutAction.Error:
                             logout.ShowError();
@@ -627,7 +627,7 @@ public sealed class RouteHost(
                 {
                     rename.Start(state.Name);
                     Show(rename);
-                }, _ => showNotice(strings.Get("rename_device_error")), Fail);
+                }, _ => showNotice(AppNotice.Error(strings.Get("rename_device_error"))), Fail);
                 break;
             case RouteKind.EditName:
                 var name = new NameDialog(
@@ -644,7 +644,7 @@ public sealed class RouteHost(
                     if (!state.IsLoaded || _overlay is not null) return;
                     name.Start(state.Name ?? "");
                     Show(name);
-                }, _ => showNotice(strings.Get("edit_profile_name_updated")), Fail);
+                }, _ => showNotice(AppNotice.Success(strings.Get("edit_profile_name_updated"))), Fail);
                 break;
             case RouteKind.Support:
                 var support = new SupportDialog(texts, Send);
@@ -660,9 +660,9 @@ public sealed class RouteHost(
                 {
                     watch.Update(state);
                     Show(watch);
-                }, action => showNotice(strings.Get(
+                }, action => showNotice(AppNotice.Success(strings.Get(
                     "connect_watch_connected",
-                    action.Deserialize<WatchAction>(BridgeJson.Options)!.DeviceName)), Fail);
+                    action.Deserialize<WatchAction>(BridgeJson.Options)!.DeviceName))), Fail);
                 break;
             case RouteKind.MobileApp:
                 var mobileApp = new MobileAppDialog(strings, Send);
@@ -693,7 +693,7 @@ public sealed class RouteHost(
                     "deleteColor",
                     route.Id,
                     _ => Show(new DeleteColorDialog(strings, Send)),
-                    action => showNotice(action.Deserialize<DeleteColorAction>(BridgeJson.Options)!.Text(strings)),
+                    action => showNotice(action.Deserialize<DeleteColorAction>(BridgeJson.Options)!.ToNotice(strings)),
                     Fail);
                 break;
             case RouteKind.InAppUpdate:
@@ -723,10 +723,10 @@ public sealed class RouteHost(
                     Show(photo);
                 }, action =>
                 {
-                    var message = action.Deserialize<PhotoAction>(BridgeJson.Options)!.Message;
+                    var answer = action.Deserialize<PhotoAction>(BridgeJson.Options)!;
                     // One refused is said in the dialog, which stays; one changed closes it.
-                    if (message is EditProfileMessage.PHOTO_UNREADABLE or EditProfileMessage.PHOTO_TOO_LARGE) photo.ShowError(message);
-                    else showNotice(PhotoAction.TextOf(message, strings));
+                    if (answer.IsRefused) photo.ShowError(answer.Message);
+                    else showNotice(answer.ToNotice(strings));
                 }, Fail);
                 break;
             case RouteKind.DeleteAccount:
@@ -736,7 +736,7 @@ public sealed class RouteHost(
                     switch (action.Deserialize<DeleteAccountAction>(BridgeJson.Options)?.Type)
                     {
                         case DeleteAccountAction.Deleted:
-                            showNotice(strings.Get("delete_account_success_message"));
+                            showNotice(AppNotice.Success(strings.Get("delete_account_success_message")));
                             break;
                         case DeleteAccountAction.Error:
                             deletion.ShowError();
@@ -813,7 +813,7 @@ public sealed class RouteHost(
                     strings.Get("paywall_teaser_subscribe"),
                     strings.Get(limit.TextNames.Dismiss),
                     () => Send(DialogEvents.Confirm),
-                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
+                    () => Send(DialogEvents.Cancel)) { DefaultButton = ContentDialogButton.Primary }), _ => { }, Fail);
                 break;
             case RouteKind.Congrats:
                 screen = bridge.OpenAsync<EmptyState>("congrats", route.Id, _ => Show(new QuestionDialog(
@@ -835,7 +835,7 @@ public sealed class RouteHost(
                     strings.Get("add_notes_free_warning_see_plans"),
                     strings.Get("add_notes_free_warning_cancel"),
                     () => Send(DialogEvents.Confirm),
-                    () => Send(DialogEvents.Cancel))), _ => { }, Fail);
+                    () => Send(DialogEvents.Cancel)) { DefaultButton = ContentDialogButton.Primary }), _ => { }, Fail);
                 break;
         }
         _dialogScreen = screen;

@@ -32,6 +32,10 @@ Android draws handwritten notes with [androidx.ink](https://developer.android.co
 (`android/note_drawing/src/main/res/drawable`) are `ink_pen`, `ink_highlighter` and `ink_eraser` of
 [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE` file).
 
+The Windows app draws the sparkle of the AI studies and the watch of its "Connect watch" row (`windows/app/Drawings.cs`) with the
+`auto_awesome` and `watch` icons of [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE`
+file), copied as one path each.
+
 The store buttons of the web's download page (`web/public/download/index.html`) draw the App Store's mark with
 the `apple` icon of [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0) and Google Play's with the
 `logo-google-playstore` icon of [Ionicons](https://github.com/ionic-team/ionicons) (MIT license, copyright Ionic),

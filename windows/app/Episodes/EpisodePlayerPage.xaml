@@ -61,8 +61,10 @@
                         LargeChange="30"
                         SmallChange="5"
                         StepFrequency="0.1" />
+                    <!-- Where the time goes when it has no room beside the buttons. -->
+                    <Border x:Name="TimeUnderSlider" />
                     <Grid>
-                        <StackPanel Orientation="Horizontal" Spacing="4">
+                        <StackPanel x:Name="PlayButtons" Orientation="Horizontal" Spacing="4">
                             <Button
                                 x:Name="PreviousButton"
                                 Click="OnPreviousClick"
@@ -80,6 +82,7 @@
                             </Button>
                             <Button
                                 x:Name="PlayButton"
+                                MinHeight="{StaticResource ClickableSize}"
                                 AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
                                 Click="OnPlayClick"
                                 Style="{StaticResource AccentButtonStyle}"
@@ -101,6 +104,7 @@
                                 <FontIcon FontSize="16" Glyph="&#xE893;" />
                             </Button>
                             <TextBlock
+                                x:Name="TimeText"
                                 Margin="8,0"
                                 VerticalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -153,12 +157,15 @@
                     <Grid ColumnSpacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button
+                                MinHeight="{StaticResource ClickableSize}"
                                 AutomationProperties.Name="{x:Bind Model.FinishedName, Mode=OneWay}"
                                 Click="OnFinishedClick"
                                 ToolTipService.ToolTip="{x:Bind Model.FinishedName, Mode=OneWay}">
-                                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Model.IsFinished), Mode=OneWay}" />
+                                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.FinishedGlyph(Model.IsFinished), Mode=OneWay}" />
                             </Button>
+                            <!-- One less under it than Windows gives, or its ring makes it taller than the others. -->
                             <Button
+                                Padding="11,5"
                                 AutomationProperties.Name="{x:Bind Model.DownloadName, Mode=OneWay}"
                                 Click="OnDownloadClick"
                                 ToolTipService.ToolTip="{x:Bind Model.DownloadName, Mode=OneWay}"
@@ -176,7 +183,7 @@
                                     <FontIcon FontSize="16" Glyph="{x:Bind local:EpisodeItem.DownloadGlyph(Model.IsDownloading, Model.IsDownloaded), Mode=OneWay}" />
                                 </Grid>
                             </Button>
-                            <Button x:Name="ShareButton">
+                            <Button x:Name="ShareButton" MinHeight="{StaticResource ClickableSize}">
                                 <FontIcon FontSize="16" Glyph="&#xE72D;" />
                                 <Button.Flyout>
                                     <MenuFlyout Opening="OnShareOpening">
@@ -190,10 +197,10 @@
                             HorizontalAlignment="Right"
                             Orientation="Horizontal"
                             Spacing="4">
-                            <ToggleButton x:Name="LikeButton" Click="OnLikeClick">
+                            <ToggleButton x:Name="LikeButton" MinHeight="{StaticResource ClickableSize}" Click="OnLikeClick">
                                 <FontIcon FontSize="16" Glyph="&#xE8E1;" />
                             </ToggleButton>
-                            <ToggleButton x:Name="DislikeButton" Click="OnDislikeClick">
+                            <ToggleButton x:Name="DislikeButton" MinHeight="{StaticResource ClickableSize}" Click="OnDislikeClick">
                                 <FontIcon FontSize="16" Glyph="&#xE8E0;" />
                             </ToggleButton>
                         </StackPanel>

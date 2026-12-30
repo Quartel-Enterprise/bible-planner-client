@@ -78,13 +78,16 @@
                         <ColumnDefinition x:Name="DatesColumn" Width="0" />
                     </Grid.ColumnDefinitions>
 
-                    <Grid Grid.ColumnSpan="2" ColumnSpacing="8">
+                    <Grid x:Name="Header" Grid.ColumnSpan="2" ColumnSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
+                        <StackPanel x:Name="Titles" Spacing="2">
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Week, Mode=OneWay}" />
                             <TextBlock
                                 AutomationProperties.HeadingLevel="Level1"
@@ -92,27 +95,28 @@
                                 Text="{x:Bind Model.Title, Mode=OneWay}" />
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Progress, Mode=OneWay}" />
                         </StackPanel>
-                        <Button
-                            x:Name="AskAiButton"
+                        <StackPanel
+                            x:Name="DayButtons"
                             Grid.Column="1"
                             VerticalAlignment="Bottom"
-                            Click="OnAskAiClick">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="16" Glyph="&#xE8F2;" />
-                                <TextBlock x:Name="AskAiText" />
-                            </StackPanel>
-                        </Button>
-                        <Button
-                            x:Name="ToggleDayButton"
-                            Grid.Column="2"
-                            VerticalAlignment="Bottom"
-                            AutomationProperties.Name="{x:Bind Model.ToggleText, Mode=OneWay}"
-                            Click="OnToggleDayClick">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ToggleGlyph(Model.IsRead), Mode=OneWay}" />
-                                <TextBlock Text="{x:Bind Model.ToggleText, Mode=OneWay}" />
-                            </StackPanel>
-                        </Button>
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Button x:Name="AskAiButton" Click="OnAskAiClick">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="16" Glyph="&#xE8F2;" />
+                                    <TextBlock x:Name="AskAiText" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="ToggleDayButton"
+                                AutomationProperties.Name="{x:Bind Model.ToggleText, Mode=OneWay}"
+                                Click="OnToggleDayClick">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ToggleGlyph(Model.IsRead), Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind Model.ToggleText, Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
 
                     <!-- One row, so the card leaves no gap while it isn't there. -->
@@ -140,10 +144,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
-                                    FontSize="20"
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                    Glyph="{x:Bind studies:PendingStudyView.OfferGlyph(Study.Study.IsLocked), Mode=OneWay}" />
+                                <studies:StudyOfferIcon
+                                    Width="20"
+                                    Height="20"
+                                    IsLocked="{x:Bind Study.Study.IsLocked, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock
                                         AutomationProperties.HeadingLevel="Level2"

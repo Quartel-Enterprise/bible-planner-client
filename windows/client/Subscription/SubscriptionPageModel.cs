@@ -22,7 +22,6 @@ public sealed record CancellationQuestion(
 /// <summary>A Pro subscription: draws nothing, only turns the shared state into what the page binds to.</summary>
 public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
 {
-    private static readonly string[] PerkNames = ["day_study", "chat", "listening", "ad_free"];
     private readonly LeaveOnce _leave = new(send, SubscriptionEvents.Back, TimeProvider.System);
     private SubscriptionState? _state;
     private AppTexts? _texts;
@@ -93,7 +92,6 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
-        Perks = [.. PerkNames.Select(name => texts.Strings.Get($"subscription_details_perk_{name}"))];
         Draw();
     }
 
@@ -160,6 +158,8 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
     private void Draw()
     {
         if (_state is not { } state || _texts is not { } texts) return;
+        string[] perks = [.. state.Perks.Select(perk => texts.Strings.Get(PerkText(perk)))];
+        if (!perks.SequenceEqual(Perks)) Perks = perks;
         IsLoading = state.Content == SubscriptionContent.Loading;
         IsFree = state.Content == SubscriptionContent.Free;
         if (state.Loaded is { } loaded) DrawLoaded(loaded, texts);
@@ -244,6 +244,15 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
         SubscriptionManagement.APP_STORE_ELSEWHERE or SubscriptionManagement.APP_STORE_OTHER_APP =>
             (strings.Get("subscription_details_app_store_elsewhere_banner"), ""),
         _ => ("", ""),
+    };
+
+    private static string PerkText(ProPerk perk) => perk switch
+    {
+        ProPerk.DAY_STUDY => "subscription_details_perk_day_study",
+        ProPerk.CHAT => "subscription_details_perk_chat",
+        ProPerk.LISTENING => "subscription_details_perk_listening",
+        ProPerk.AD_FREE => "subscription_details_perk_ad_free",
+        _ => throw new ArgumentOutOfRangeException(nameof(perk), perk, null),
     };
 
     private static string PlanName(SubscriptionPlan plan, AppStrings strings) =>

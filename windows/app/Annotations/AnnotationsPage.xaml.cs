@@ -16,7 +16,7 @@ namespace BiblePlanner.App.Annotations;
 public sealed partial class AnnotationsPage : UserControl, IRoutePage
 {
     private readonly DialogQueue _dialogs;
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly MenuReporter _bookMenu;
     private readonly MenuReporter _periodMenu;
     private AppStrings _strings;
@@ -24,7 +24,7 @@ public sealed partial class AnnotationsPage : UserControl, IRoutePage
     private RouteDialog? _removalDialog;
     private MenuFlyout? _itemMenu;
 
-    public AnnotationsPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
+    public AnnotationsPage(Func<object, Task> send, DialogQueue dialogs, Action<AppNotice> showNotice, AppTexts texts)
     {
         (_dialogs, _showNotice, _strings) = (dialogs, showNotice, texts.Strings);
         Model = new AnnotationsPageModel(send);
@@ -56,7 +56,7 @@ public sealed partial class AnnotationsPage : UserControl, IRoutePage
 
     public void Handle(AnnotationsAction action)
     {
-        if (action.Type == AnnotationsAction.Removed) _showNotice(_strings.Get("annotations_annotation_removed"));
+        if (action.Type == AnnotationsAction.Removed) _showNotice(AppNotice.Success(_strings.Get("annotations_annotation_removed")));
     }
 
     public void Leave()

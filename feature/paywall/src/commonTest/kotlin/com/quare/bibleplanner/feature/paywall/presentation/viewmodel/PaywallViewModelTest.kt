@@ -11,6 +11,9 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdAvailability
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdResult
+import com.quare.bibleplanner.core.provider.ads.testing.FakeRewardedAdService
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
@@ -1862,6 +1865,11 @@ internal class PaywallViewModelTest {
                 },
                 getMaxFreeNotesAmount = GetMaxFreeNotesAmountUseCase(FakeGetIntRemoteConfig()),
                 observeIsChapterListeningEnabled = { flowOf(false) },
+                rewardedAdService = FakeRewardedAdService(
+                    isSupported = true,
+                    showResult = RewardedAdResult.Dismissed,
+                    availability = RewardedAdAvailability.IDLE,
+                ),
             ),
             trackCustomPaywallImpression = { paywallImpressions++ },
             trackEvent = { name, params -> recordedEvents += name to params },

@@ -12,6 +12,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     private const string SortedKey = "";
 
     private readonly EchoedText _echoedSearch = new();
+    private readonly SortPick _sortPick = new();
     private EpisodesState? _state;
     private AppTexts? _texts;
     private bool _isLoading = true;
@@ -146,8 +147,10 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
 
     public Task DismissSortAsync() => send(EpisodesEvents.DismissSort);
 
-    /// <summary>Picking the order in use again goes back to the Bible's, as the shared code decides.</summary>
-    public Task SelectSortOrderAsync(NameSortOrder sortOrder) => send(EpisodesEvents.SelectSortOrder(sortOrder));
+    /// <param name="sortOrder">Null for the Bible's own.</param>
+    public Task SelectSortOrderAsync(NameSortOrder? sortOrder) => _sortPick.Pick(sortOrder) is { } pick
+        ? send(EpisodesEvents.SelectSortOrder(pick))
+        : DismissSortAsync();
 
     public Task ContinueAsync() => send(EpisodesEvents.Continue);
 
@@ -168,6 +171,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         {
             Search = _echoedSearch.Text;
             SortOrder = loaded.SortOrder;
+            _sortPick.Sync(loaded.SortOrder);
             if (!Filters.SequenceEqual(loaded.Filters)) Filters = loaded.Filters;
             HasFailedSeries = loaded.HasFailedSeries;
             DrawSearch(loaded, texts);

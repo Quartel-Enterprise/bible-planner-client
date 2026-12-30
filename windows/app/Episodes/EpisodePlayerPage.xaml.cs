@@ -19,15 +19,18 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     // Under it, the series goes under the picture.
     private const double WidePage = 900;
     private const double SideWidth = 380;
+    // Of the page without what is beside the picture, its padding included.
+    private const double TimeBesideButtonsWidth = 500;
     private const double SideUnderHeight = 480;
     // Leaves the title in view under the picture.
     private const double TallestPicture = 0.68;
     private const double TallestInTheater = 0.8;
 
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly Action<bool> _setFullScreen;
     private readonly EpisodeStage _stage;
     private readonly SeekSlider _seek;
+    private readonly Thickness _timeMargin;
     private readonly PageDialogs _own;
     private AppTexts _texts;
     private XamlRoot? _root;
@@ -37,7 +40,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     public EpisodePlayerPage(
         Func<object, Task> send,
         DialogQueue dialogs,
-        Action<string> showNotice,
+        Action<AppNotice> showNotice,
         Action<bool> setFullScreen,
         AppTexts texts)
     {
@@ -47,8 +50,14 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         InitializeComponent();
         StageHost.Child = _stage = new EpisodeStage(Model, texts);
         _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
+        _timeMargin = TimeText.Margin;
         ApplyTexts(texts);
         SideBar.SelectedItem = EpisodesItem;
+        // The picture takes what they leave of the whole screen, and they are lower with the time beside the buttons.
+        Controls.SizeChanged += (_, _) =>
+        {
+            if (IsFullScreen) SizeStage();
+        };
         Model.PropertyChanged += OnModelChanged;
         // Not before, since the screen the page tells is still opening.
         Loaded += OnLoaded;
@@ -88,7 +97,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     public void Handle(EpisodePlayerAction action)
     {
         if (action.Frame is { } frame) Model.Move(frame);
-        if (action.Notice is { } notice) _showNotice(notice.TextOf(_texts.Strings));
+        if (action.Notice is { } notice) _showNotice(notice.ToNotice(_texts.Strings));
     }
 
     public void Leave()
@@ -226,6 +235,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         _isArranging = false;
         var isWide = hasRoom && !Model.IsTheaterOn;
         SideColumn.Width = new GridLength(isWide && !IsFullScreen ? SideWidth : 0);
+        PlaceTime(Layout.ActualWidth - SideColumn.Width.Value >= TimeBesideButtonsWidth);
         // Not only narrowed, or the keyboard would still reach what is out of view.
         SideBeside.Visibility = SideUnder.Visibility = Details.Visibility = Visible.When(Model.IsLoaded && !IsFullScreen);
         MoveSide(isWide ? SideBeside : SideUnder);
@@ -235,6 +245,11 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         StageHost.CornerRadius = new CornerRadius(IsFullScreen ? 0 : 8);
         Scroller.VerticalScrollMode = IsFullScreen ? ScrollMode.Disabled : ScrollMode.Auto;
         Scroller.VerticalScrollBarVisibility = IsFullScreen ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        SizeStage();
+    }
+
+    private void SizeStage()
+    {
         var width = Layout.ActualWidth - SideColumn.Width.Value - 2 * Player.Padding.Left;
         if (IsFullScreen)
         {
@@ -245,6 +260,22 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         var height = Math.Min(width * 9 / 16, Layout.ActualHeight * (Model.IsTheaterOn ? TallestInTheater : TallestPicture));
         StageHost.Height = Math.Max(0, height);
         StageHost.Width = StageHost.Height * 16 / 9;
+    }
+
+    private void PlaceTime(bool isBesideButtons)
+    {
+        if (isBesideButtons == (TimeUnderSlider.Child is null)) return;
+        if (isBesideButtons)
+        {
+            TimeUnderSlider.Child = null;
+            PlayButtons.Children.Add(TimeText);
+        }
+        else
+        {
+            PlayButtons.Children.Remove(TimeText);
+            TimeUnderSlider.Child = TimeText;
+        }
+        TimeText.Margin = isBesideButtons ? _timeMargin : new Thickness(0, 0, 0, 8);
     }
 
     private void MoveSide(Border place)
@@ -392,7 +423,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private async Task CopyAsync(bool isAtPosition)
     {
         if (Model.LinkOf(isAtPosition) is not { } link || !Copying.TryCopy(link)) return;
-        _showNotice(_texts.Strings.Get("verse_selection_copied_to_clipboard"));
+        _showNotice(AppNotice.Success(_texts.Strings.Get("verse_selection_copied_to_clipboard")));
         await Model.ReportLinkAsync(isAtPosition);
     }
 

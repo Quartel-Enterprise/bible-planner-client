@@ -17,6 +17,7 @@ kotlin {
             api(projects.core.presentation)
             implementation(projects.core.utils)
             implementation(projects.core.provider.platform)
+            implementation(projects.core.provider.ads)
             implementation(projects.core.provider.billing)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.chapterListening)
@@ -35,6 +36,7 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.provider.ads.testing)
             implementation(projects.core.remoteConfig)
         }
     }

@@ -10,12 +10,17 @@
         Padding="8"
         Style="{StaticResource CardStyle}"
         Visibility="{x:Bind app:Visible.When(Model.IsShown), Mode=OneWay}">
-        <Grid ColumnSpacing="8">
+        <Grid x:Name="Row" ColumnSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button
+                x:Name="OpenButton"
                 Padding="8"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -23,12 +28,13 @@
                 Click="OnOpenClick"
                 IsEnabled="{x:Bind Model.CanOpen, Mode=OneWay}"
                 Style="{StaticResource RowButtonStyle}">
-                <Grid ColumnSpacing="12">
+                <Grid x:Name="Series" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <local:EpisodePicture
+                        x:Name="Picture"
                         Width="112"
                         Height="63"
                         Address="{x:Bind Model.ImageUrl, Mode=OneWay}" />
@@ -36,15 +42,17 @@
                         Grid.Column="1"
                         VerticalAlignment="Center"
                         Spacing="4">
-                        <TextBlock
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="{x:Bind Model.Title, Mode=OneWay}"
-                            TextWrapping="Wrap" />
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind Model.Details, Mode=OneWay}"
-                            TextWrapping="Wrap" />
+                        <StackPanel x:Name="Texts" HorizontalAlignment="Left" Spacing="4">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Model.Title, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Model.Details, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
                         <ProgressBar
                             AutomationProperties.AccessibilityView="Raw"
                             Visibility="{x:Bind app:Visible.When(Model.CanOpen), Mode=OneWay}"
@@ -53,6 +61,7 @@
                 </Grid>
             </Button>
             <Button
+                x:Name="ContinueButton"
                 Grid.Column="1"
                 Margin="0,0,8,0"
                 VerticalAlignment="Center"

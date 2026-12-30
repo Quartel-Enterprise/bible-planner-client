@@ -6,4 +6,7 @@ public static class LineBreaks
     public static string Normalize(string text) => text
         .Replace("\r\n", "\n", StringComparison.Ordinal)
         .Replace('\r', '\n');
+
+    /// <summary>On one line, for where there is room for no more: a control that doesn't wrap still breaks at these.</summary>
+    public static string Join(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

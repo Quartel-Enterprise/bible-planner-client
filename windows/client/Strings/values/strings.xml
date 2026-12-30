@@ -9,6 +9,7 @@
     <string name="windows_listening_finished">Chapter finished · click play to hear it again</string>
     <string name="windows_view_options">View options</string>
     <string name="windows_click_to_download">Click to download</string>
+    <string name="windows_sort_bible_order">Bible order</string>
     <string name="windows_card_background_violet">Violet</string>
     <string name="windows_card_background_midnight">Midnight</string>
     <string name="windows_card_background_parchment">Parchment</string>
@@ -32,7 +33,7 @@
     <string name="windows_reading_reminder_description">It only reminds you if today\u2019s reading isn\u2019t marked yet, even with the app closed.</string>
     <string name="windows_reading_reminder_blocked">Notifications are turned off on this PC. Turn them on to get the reminder.</string>
     <string name="windows_checkout_waiting">Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.</string>
-    <string name="windows_checkout_reopen">Open again</string>
+    <string name="windows_reopen_page">Open again</string>
     <string name="windows_custom_color_hint">Right-click a custom color to remove it from the palette</string>
     <string name="windows_note_icon_description">Marks the verses you wrote notes on; click it to open the note</string>
     <string name="windows_annotations_empty_body">While reading, click a verse to highlight, save or add a note. Everything shows up here.</string>

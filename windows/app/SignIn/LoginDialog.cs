@@ -18,28 +18,42 @@ public sealed partial class LoginDialog : RouteDialog
     private readonly AppStrings _strings;
     private readonly Func<object, Task> _send;
     private readonly StackPanel _providers = new() { Spacing = 8 };
-    private readonly StackPanel _waiting;
+    private readonly Grid _waiting;
+    private readonly Button _reopen;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
     private string _termsUrl = "";
     private string _privacyUrl = "";
+    private readonly SignInPage _page = new();
 
     public LoginDialog(AppStrings strings, Func<object, Task> send)
     {
         (_strings, _send) = (strings, send);
         Title = strings.Get("login_title");
         CloseButtonText = strings.Get("login_not_now");
-        _waiting = new StackPanel
+        var text = new TextBlock
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 12,
-            Visibility = Visibility.Collapsed,
-            Children =
-            {
-                new ProgressRing { Width = 20, Height = 20 },
-                new TextBlock { Text = strings.Get("windows_login_in_browser"), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 },
-            },
+            Text = strings.Get("windows_login_in_browser"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        AutomationProperties.SetLiveSetting(_waiting.Children[1], AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(text, AutomationLiveSetting.Polite);
+        _reopen = new Button
+        {
+            Content = strings.Get("windows_reopen_page"),
+            // Its own and not the row's, which would keep the room while there is no button.
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+        };
+        _reopen.Click += async (_, _) => await Browser.OpenAsync(_page.Address);
+        Grid.SetColumn(text, 1);
+        Grid.SetColumn(_reopen, 2);
+        _waiting = new Grid
+        {
+            ColumnDefinitions = { new() { Width = GridLength.Auto }, new(), new() { Width = GridLength.Auto } },
+            Visibility = Visibility.Collapsed,
+            Children = { new ProgressRing { Width = 20, Height = 20, Margin = new Thickness(0, 0, 12, 0) }, text, _reopen },
+        };
         Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _waiting, CreateTerms() } };
     }
 
@@ -52,7 +66,12 @@ public sealed partial class LoginDialog : RouteDialog
         }
         var isWaiting = state.LoadingProvider is not null;
         foreach (var button in _providers.Children) ((Button)button).IsEnabled = !isWaiting;
+        // Its button goes with the wait, and the focus it had would fall out of what the dialog offers.
+        var hadFocus = !isWaiting && FocusWithin.Find(_reopen) is not null;
         _waiting.Visibility = Visible.When(isWaiting);
+        if (hadFocus) (_providers.Children.FirstOrDefault() as Button)?.Focus(FocusState.Programmatic);
+        _page.Update(state);
+        ShowReopen();
         _error.IsOpen = state.Error is not null;
         _error.Message = state.Error switch
         {
@@ -63,9 +82,19 @@ public sealed partial class LoginDialog : RouteDialog
         };
     }
 
+    /// <summary>Opens the provider's page, and offers it again while the sign-in waits for it.</summary>
+    public async Task OpenPageAsync(string url)
+    {
+        _page.Open(url);
+        ShowReopen();
+        await Browser.OpenAsync(url);
+    }
+
     protected override Task ConfirmAsync() => CancelAsync();
 
     protected override Task CancelAsync() => _send(LoginEvents.Dismiss);
+
+    private void ShowReopen() => _reopen.Visibility = Visible.When(_page.Address is not null);
 
     private Button CreateButton(LoginProvider provider)
     {

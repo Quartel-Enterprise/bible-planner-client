@@ -19,8 +19,6 @@ public sealed partial class PendingStudyView : UserControl
 
     public PendingStudyModel Model { get; }
 
-    public static string OfferGlyph(bool isLocked) => isLocked ? "\uE72E" : "\uE945";
-
     /// <summary>A step still to come is dimmed.</summary>
     public static double PhaseOpacity(bool isDone, bool isActive) => isDone || isActive ? 1 : 0.6;
 
