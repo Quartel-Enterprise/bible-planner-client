@@ -287,7 +287,7 @@ describe('BookDetailsContent', () => {
         </I18nProvider>,
       )
 
-      expect(screen.getByRole('button', { name: 'Marcar Todos como Não Lidos', hidden: true })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Marcar todos como não lidos', hidden: true })).toBeTruthy()
       const dialog = screen.getByRole('alertdialog', { name: 'Marcar todos como não lidos?' })
       expect(within(dialog).getByText('Os 4 capítulos de Rute voltam a ficar como não lidos.')).toBeTruthy()
       expect(within(dialog).getByRole('button', { name: 'Desmarcar' })).toBeTruthy()
@@ -308,7 +308,7 @@ describe('BookDetailsContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('button', { name: 'Marcar Todos como Lidos' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Progresso de Leitura' }).textContent).toContain('1 / 4 lidos')
+    expect(screen.getByRole('button', { name: 'Marcar todos como lidos' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Progresso de leitura' }).textContent).toContain('1 / 4 lidos')
   })
 })

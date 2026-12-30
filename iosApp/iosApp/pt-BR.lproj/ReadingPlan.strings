@@ -7,8 +7,8 @@
 "loading" = "Carregando…";
 "more_options" = "Mais opções";
 "edit_start_day" = "Data de início do plano";
-"delete_progress" = "Deletar progresso";
-"no_progress_to_delete" = "Você não tem nenhum progresso para deletar ainda.";
+"delete_progress" = "Excluir progresso";
+"no_progress_to_delete" = "Você não tem nenhum progresso para excluir ainda.";
 "progress_title" = "Progresso do plano";
 "progress_days_completed" = "%1$ld de %2$ld dias";
 "week_number" = "Semana %ld";
