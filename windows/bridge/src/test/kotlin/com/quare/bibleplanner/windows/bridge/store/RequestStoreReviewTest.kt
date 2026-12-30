@@ -125,6 +125,19 @@ internal class RequestStoreReviewTest {
     }
 
     @Test
+    fun `GIVEN a screen that never opens WHEN asking for a review THEN it was not shown after the limit`() = runTest {
+        // Given
+        prepareScenario(isScreenOpen = false)
+
+        // When
+        val wasAsked = requestStoreReview()
+
+        // Then
+        assertFalse(wasAsked)
+        assertEquals(timeout.inWholeMilliseconds, currentTime)
+    }
+
+    @Test
     fun `GIVEN a review waiting WHEN asking for another THEN it is refused right away without asking the app again`() =
         runTest {
             // Given

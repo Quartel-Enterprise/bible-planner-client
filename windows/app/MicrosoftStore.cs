@@ -13,6 +13,8 @@ internal static class MicrosoftStore
     // Given the window once, as the Store's own samples keep it: the next request, made weeks later, reuses it.
     private static StoreContext? _store;
 
+    private static bool _isAskingForReview;
+
     /// <summary>What to answer the shared code, always something: whoever asked waits for it.</summary>
     /// <param name="window">The app's window, without which the Store refuses a desktop app.</param>
     public static async Task<object> AnswerAsync(nint window, StoreRequest request) => request.Type switch
@@ -44,7 +46,9 @@ internal static class MicrosoftStore
     // Whether the Store's dialog came up. It ends when the person closes it, with a review or without one.
     private static async Task<bool> RequestReviewAsync(nint window)
     {
-        if (!PackageIdentity.IsPackaged) return false;
+        // The shared code gives up on a request whose screen closed, while the Store still shows its dialog.
+        if (!PackageIdentity.IsPackaged || _isAskingForReview) return false;
+        _isAskingForReview = true;
         try
         {
             var result = await GetStore(window).RequestRateAndReviewAppAsync();
@@ -57,6 +61,10 @@ internal static class MicrosoftStore
             // Nobody waits for it on screen, and the next milestone asks again.
             AppLog.Write($"The Microsoft Store failed to ask for a review: {exception.Message}");
             return false;
+        }
+        finally
+        {
+            _isAskingForReview = false;
         }
     }
 

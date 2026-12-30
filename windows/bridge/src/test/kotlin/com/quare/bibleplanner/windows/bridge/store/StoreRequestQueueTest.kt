@@ -188,7 +188,7 @@ internal class StoreRequestQueueTest {
 
     // In the background, since a request nobody answers waits forever and would keep the test from ending.
     private fun TestScope.request(createRequest: (id: Int) -> StoreRequest): Deferred<StoreAnswer> {
-        val answer = backgroundScope.async { queue.request(createRequest) }
+        val answer = backgroundScope.async { queue.request(createRequest = createRequest) }
         runCurrent()
         return answer
     }
