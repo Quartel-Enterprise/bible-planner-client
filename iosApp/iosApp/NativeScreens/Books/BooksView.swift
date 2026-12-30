@@ -334,7 +334,7 @@ private struct BooksContent: View {
 
     private func bookRows(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
         ForEach(books, id: \.id) { book in
-            let isOpen = sidePane.openItemId == book.id.name
+            let isOpen = sidePane.shownBookId == book.id.name
             BookRow(
                 book: book,
                 searchQuery: state.highlightQuery,
@@ -394,7 +394,7 @@ private struct BooksContent: View {
                 density: density,
                 searchQuery: state.highlightQuery,
                 strings: strings,
-                isOpen: sidePane.openItemId == book.id.name,
+                isOpen: sidePane.shownBookId == book.id.name,
                 onEvent: onEvent
             )
         }

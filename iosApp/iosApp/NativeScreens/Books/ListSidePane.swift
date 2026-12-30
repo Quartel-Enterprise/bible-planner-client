@@ -10,8 +10,11 @@ final class ListSidePane {
 
     /// Pops the book beside the list; nil with none.
     @ObservationIgnored var closeOpenItem: (() -> Void)?
-    /// The `BookId` name of the book beside the list, so its row is marked and a tap on it leaves it open.
-    var openItemId: String?
+    /// The `BookId` name of the book beside the list, so a tap on its own row leaves it open. Set by the tap itself,
+    /// before the root says whether the book is beside the list or over it.
+    @ObservationIgnored var openItemId: String?
+    /// The `BookId` name of the book the root draws beside the Books list, whose row is marked; nil for a series.
+    var shownBookId: String?
 
     /// Before the list opens `bookId`: the book beside it leaves first, unless it is that same book.
     func willOpen(bookId: String) -> Bool {

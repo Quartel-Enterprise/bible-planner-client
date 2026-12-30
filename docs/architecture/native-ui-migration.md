@@ -681,7 +681,7 @@ with the SwiftUI screens, without Compose:
   that narrows or widens only changes that page's frame and bar and its view never leaves the window. One
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
   switch or the Mac's Back command pops it too. The list marks the open book's row or card
-  (`ListSidePane.openItemId`) with `GroupedCard.selectedRowBackground`, the fill of every row whose item is open beside
+  (`ListSidePane.shownBookId`) with `GroupedCard.selectedRowBackground`, the fill of every row whose item is open beside
   its list, in Profile and in the chat's history too. A page pushed from the book (the reader) covers both.
 - The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
   it (`NativeRootTabsModel.tabs`), which is every Apple platform. A series opened from it is a
