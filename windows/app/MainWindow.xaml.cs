@@ -268,8 +268,8 @@ public sealed partial class MainWindow : Window
         var screen = _storeScreen;
         try
         {
-            // A day read on another device can reach a milestone with nobody looking at this one, and the next one asks again.
-            var answer = request.Type == StoreRequest.Review && (IsMinimized || TestArea is not null)
+            // The Store's dialog would take the focus an automated run must leave alone.
+            var answer = request.Type == StoreRequest.Review && TestArea is not null
                 ? StoreAnswers.Review(request.Id, wasShown: false)
                 : await MicrosoftStore.AnswerAsync(WindowNative.GetWindowHandle(this), request);
             await RouteHost.SendAsync(screen, answer);
@@ -602,11 +602,9 @@ public sealed partial class MainWindow : Window
         if (args.DidPresenterChange || args.DidSizeChange || args.DidVisibilityChange) await UpdateForegroundAsync();
     }
 
-    private bool IsMinimized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
-
     private async Task UpdateForegroundAsync()
     {
-        var isForeground = !IsMinimized;
+        var isForeground = AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
         if (_bridge is not { } bridge || _planScreen is null || isForeground == _isForeground) return;
         _isForeground = isForeground;
         await bridge.SetForegroundAsync(isForeground);

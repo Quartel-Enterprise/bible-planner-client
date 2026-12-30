@@ -38,10 +38,10 @@ internal static class Browser
 
     public static async Task OpenAsync(string? url)
     {
-        if (OpenableAddress.From(url) is not { } address)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || !OpenableAddress.Allows(address))
         {
             // Or a sign-in would wait for a page that never opened with nothing in the log to say why.
-            AppLog.Write($"Not an address to open: {(Uri.TryCreate(url, UriKind.Absolute, out var other) ? other.Scheme : "no address")}");
+            AppLog.Write($"Not an address to open: {address?.Scheme ?? "no address"}");
             return;
         }
         try

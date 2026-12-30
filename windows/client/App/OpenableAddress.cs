@@ -6,9 +6,6 @@ public static class OpenableAddress
     /// <summary>The app's own review form in the Microsoft Store, as the shared GetAppReviewLinkUseCase writes it (store-review-link.txt, of the contract).</summary>
     public const string StoreReview = "ms-windows-store://review/?ProductId=9PLK9PWG0G7W";
 
-    /// <summary>A web page or the review form, or null for anything else, another page of the Store included.</summary>
-    public static Uri? From(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || url == StoreReview)
-            ? address
-            : null;
+    /// <summary>A web page and the review form, and nothing else, another page of the Store included.</summary>
+    public static bool Allows(Uri address) => address.Scheme == Uri.UriSchemeHttps || address.OriginalString == StoreReview;
 }

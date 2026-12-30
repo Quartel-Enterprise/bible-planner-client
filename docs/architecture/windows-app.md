@@ -263,14 +263,14 @@ never takes it. A development build without it sends no token.
 
 Only the app can ask the Store for something, since a desktop app has to give it its window. So the `store` screen, open while
 the app is, takes each request to the app as an action (`StoreRequest`) and brings back its answer (`StoreAnswer`), matched by
-id. `MicrosoftStore` asks, on the window's thread and always through the same `StoreContext`, and answers every request, a
-failure included. The Store knows nothing of a run without the package, which gets no key and no review.
+id. `MicrosoftStore` asks, on the window's thread and always through the same `StoreContext`, and answers a failure too, except
+once the window is closing, when whoever asked is ending as well. The Store knows nothing of a run without the package, which gets no key and no review.
 
 `RequestStoreReview` stands for the shared `RequestInAppReview`, so `:core:review` decides when to ask, as on the other
-platforms. The Store draws its own dialog (`RequestRateAndReviewAppAsync`) and answers once the person closes it: true
-whatever they did there, false when it failed to come up. Whoever asked waits meanwhile, for five minutes at most: a failure is
-told at once, so a request the app got and hasn't answered by then has its dialog up and counts as shown. A second request
-made over the first gets false, and so does one with the window minimized or in an automated run.
+platforms. The Store draws its own dialog (`RequestRateAndReviewAppAsync`), tells a failure soon, and answers for a dialog only
+once the person closes it. The shared code records the prompt after the answer, so it doesn't wait for the person: a request the
+app got and hasn't answered in 20 seconds counts as shown. One made with the window minimized, over a dialog still up or in an
+automated run gets false.
 
 "Rate the app", in the profile, never asks for that dialog: it opens the app's review form in the Store
 (`GetAppReviewLinkUseCase`). `OpenableAddress` lets the app open web pages and exactly that address.

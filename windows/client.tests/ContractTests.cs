@@ -1275,5 +1275,5 @@ public sealed class ContractTests
     private static T Read<T>(string file) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(PathOf(file)), BridgeJson.Options)!;
 
-    private static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "contract", file);
+    internal static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "contract", file);
 }
