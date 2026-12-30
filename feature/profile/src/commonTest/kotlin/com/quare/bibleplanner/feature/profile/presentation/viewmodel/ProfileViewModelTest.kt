@@ -47,6 +47,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.provider.ads.testing.FakeAdsConsentService
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
+import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppReviewLinkUseCase
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
@@ -388,7 +389,7 @@ internal class ProfileViewModelTest {
         }
 
     @Test
-    fun `GIVEN the chooser in spanish WHEN picking the app store THEN opens the listing and closes the chooser`() =
+    fun `GIVEN the chooser in spanish WHEN picking the app store THEN opens its review and closes the chooser`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -405,7 +406,9 @@ internal class ProfileViewModelTest {
             // Then
             assertEquals(
                 expected = listOf<ProfileUiAction>(
-                    ProfileUiAction.OpenLink("https://apps.apple.com/es/app/bible-planner-reading-plans/id6756151777"),
+                    ProfileUiAction.OpenLink(
+                        "https://apps.apple.com/es/app/bible-planner-reading-plans/id6756151777?action=write-review",
+                    ),
                 ),
                 actual = actions,
             )
@@ -504,7 +507,9 @@ internal class ProfileViewModelTest {
                     ProfileUiAction.OpenLink(
                         "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en",
                     ),
-                    ProfileUiAction.OpenLink("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777"),
+                    ProfileUiAction.OpenLink(
+                        "https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777?action=write-review",
+                    ),
                 ),
                 actual = actions,
             )
@@ -534,7 +539,7 @@ internal class ProfileViewModelTest {
         }
 
     @Test
-    fun `GIVEN the ios app WHEN tapping rate app THEN opens the app store without a chooser`() =
+    fun `GIVEN the ios app WHEN tapping rate app THEN opens the app store review without a chooser`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(platform = Platform.Ios)
@@ -547,7 +552,7 @@ internal class ProfileViewModelTest {
             // Then
             assertEquals(
                 expected = listOf<ProfileUiAction>(
-                    ProfileUiAction.OpenLink("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777"),
+                    ProfileUiAction.OpenLink("https://apps.apple.com/app/id6756151777?action=write-review"),
                 ),
                 actual = actions,
             )
@@ -1018,9 +1023,12 @@ internal class ProfileViewModelTest {
             ),
             getInstagramUrl = GetInstagramUrlUseCase(languageProvider),
             platform = platform,
-            getAppStoreLink = GetAppStoreLinkUseCase(
+            getAppReviewLink = GetAppReviewLinkUseCase(
                 platform = platform,
-                languageProvider = languageProvider,
+                getAppStoreLink = GetAppStoreLinkUseCase(
+                    platform = platform,
+                    languageProvider = languageProvider,
+                ),
             ),
             isConnected = { isConnected },
             checkForUpdate = checkForUpdate,
