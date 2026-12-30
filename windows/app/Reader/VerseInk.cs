@@ -42,6 +42,16 @@ public sealed class VerseInk
         typeof(VerseInk),
         new PropertyMetadata(null, (sender, _) => Draw((RichTextBlock)sender)));
 
+    /// <summary>
+    /// The color of the verse's number, which can't take it from the theme by itself: a link in a text isn't an element, so it
+    /// would follow Windows' theme and not the app's.
+    /// </summary>
+    public static readonly DependencyProperty NumberBrushProperty = DependencyProperty.RegisterAttached(
+        "NumberBrush",
+        typeof(Brush),
+        typeof(VerseInk),
+        new PropertyMetadata(null, (sender, _) => DrawNumber((RichTextBlock)sender)));
+
     private VerseInk()
     {
     }
@@ -62,6 +72,10 @@ public sealed class VerseInk
 
     public static void SetPhraseBrush(DependencyObject element, Brush? value) => element.SetValue(PhraseBrushProperty, value);
 
+    public static Brush? GetNumberBrush(DependencyObject element) => (Brush?)element.GetValue(NumberBrushProperty);
+
+    public static void SetNumberBrush(DependencyObject element, Brush? value) => element.SetValue(NumberBrushProperty, value);
+
     public static object Boxed(VerseMarks marks) => marks;
 
     public static SolidColorBrush BrushOf(HighlightColor color, double opacity = 1) =>
@@ -80,6 +94,14 @@ public sealed class VerseInk
 
     private static Run? TextOf(RichTextBlock block) =>
         (block.Blocks.FirstOrDefault() as Paragraph)?.Inlines.LastOrDefault() as Run;
+
+    /// <summary>Also for a block that just loaded, whose color came before its text.</summary>
+    public static void DrawNumber(RichTextBlock block)
+    {
+        if (NumberOf(block) is not { } number) return;
+        if (GetNumberBrush(block) is { } brush) number.Foreground = brush;
+        else number.ClearValue(TextElement.ForegroundProperty);
+    }
 
     private static void Draw(RichTextBlock block)
     {

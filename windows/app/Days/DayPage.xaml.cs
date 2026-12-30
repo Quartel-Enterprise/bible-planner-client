@@ -33,6 +33,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
         InitializeComponent();
         ApplyTexts(texts);
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
+        SideBySide.Follow(Header, Titles, DayButtons, PlaceButtons);
         Model.DatePickerChanged += ShowDatePicker;
         Model.PropertyChanged += (_, change) =>
         {
@@ -100,6 +101,15 @@ public sealed partial class DayPage : UserControl, IRoutePage
         Grid.SetRow(NotesCard, hasTwoColumns ? 2 : 3);
         // One gap less, since the row the dates leave empty would keep its own.
         Grid.SetRowSpan(NotesCard, hasTwoColumns ? 2 : 1);
+    }
+
+    private void PlaceButtons(bool isBesideTitle)
+    {
+        Grid.SetColumnSpan(Titles, isBesideTitle ? 1 : 2);
+        Grid.SetRow(DayButtons, isBesideTitle ? 0 : 1);
+        Grid.SetColumn(DayButtons, isBesideTitle ? 1 : 0);
+        Grid.SetColumnSpan(DayButtons, isBesideTitle ? 1 : 2);
+        DayButtons.Margin = new Thickness(0, isBesideTitle ? 0 : 12, 0, 0);
     }
 
     private async void OnPassageClick(object sender, RoutedEventArgs e)
