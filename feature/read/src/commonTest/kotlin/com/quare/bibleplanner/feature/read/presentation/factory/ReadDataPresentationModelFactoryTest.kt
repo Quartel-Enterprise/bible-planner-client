@@ -403,6 +403,7 @@ internal class ReadDataPresentationModelFactoryTest {
                 planRepository = planRepository,
                 booksRepository = booksRepository,
             ),
+            observeFirstReadingDownload = { flowOf(false) },
             observeChapterAnnotations = {
                 flowOf(
                     ChapterAnnotations(

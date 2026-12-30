@@ -8,6 +8,8 @@ import com.quare.bibleplanner.feature.read.domain.repository.ReaderSettingsRepos
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
+import com.quare.bibleplanner.feature.read.domain.usecase.IsFirstReadingDownloadAutomatic
+import com.quare.bibleplanner.feature.read.domain.usecase.ObserveFirstReadingDownload
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadSelectionUseCases
@@ -21,6 +23,7 @@ import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderVerticalReadi
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetAdjacentListeningChapterUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetNextChapterUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetPreviousChapterUseCase
+import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveFirstReadingDownloadUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveReaderSettingsUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.SetReaderFocusAidUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.SetReaderFontSizeUseCase
@@ -33,6 +36,7 @@ import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppeara
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.DayCompletionReviewRequester
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
 import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorViewModel
+import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.factory.ReadDataPresentationModelFactory
 import com.quare.bibleplanner.feature.read.presentation.listening.ChapterListeningGate
@@ -70,6 +74,9 @@ val featureReadModule = module {
     factoryOf(::SetReaderVerticalReadingUseCase).bind<SetReaderVerticalReading>()
     factoryOf(::SetReaderNoteIconUseCase).bind<SetReaderNoteIcon>()
 
+    factory { IsFirstReadingDownloadAutomatic { false } }
+    factoryOf(::ObserveFirstReadingDownloadUseCase).bind<ObserveFirstReadingDownload>()
+    factoryOf(::ReadVersionDownloader)
     factoryOf(::GetReadNavigationSuggestionsModelUseCase)
     singleOf(::PhraseHintRepositoryImpl).bind<PhraseHintRepository>()
     factoryOf(::ReadStudyUseCases)

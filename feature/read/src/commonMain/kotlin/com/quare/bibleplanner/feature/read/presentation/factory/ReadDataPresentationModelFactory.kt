@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterAnnotations
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
+import com.quare.bibleplanner.feature.read.domain.usecase.ObserveFirstReadingDownload
 import com.quare.bibleplanner.feature.read.presentation.mapper.ChapterVersesUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterLoadResult
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
@@ -39,6 +40,7 @@ internal class ReadDataPresentationModelFactory(
     private val getSelectedBibleFlow: GetSelectedBibleFlowUseCase,
     private val getReadNavigationSuggestionsModelFlow: GetReadNavigationSuggestionsModelUseCase,
     private val observeChapterAnnotations: ObserveChapterAnnotations,
+    private val observeFirstReadingDownload: ObserveFirstReadingDownload,
     private val chapterVersesUiModelMapper: ChapterVersesUiModelMapper,
 ) : ObserveReadData {
     override fun invoke(
@@ -65,7 +67,8 @@ internal class ReadDataPresentationModelFactory(
                     combine(chapterFlows) { results -> results.toList() },
                     getSelectedVersionIdFlow(),
                     observeSelectedBible(),
-                ) { chapterResults, versionId, selectedBible ->
+                    observeFirstReadingDownload(),
+                ) { chapterResults, versionId, selectedBible, isFirstReadingDownload ->
                     val chapterResult = chapterResults[prependedChapters.size]
                     val chapter = (chapterResult as? ChapterLoadResult.Loaded)?.chapter
                     ReadDataUiModel(
@@ -85,6 +88,7 @@ internal class ReadDataPresentationModelFactory(
                                 .drop(prependedChapters.size + 1)
                                 .mapNotNull { (it as? ChapterLoadResult.Loaded)?.chapter },
                             selectedBible = selectedBible,
+                            isFirstReadingDownload = isFirstReadingDownload,
                         ),
                     )
                 },
@@ -101,6 +105,7 @@ internal class ReadDataPresentationModelFactory(
         precedingChapters: List<ReadChapterUiModel>,
         followingChapters: List<ReadChapterUiModel>,
         selectedBible: Loadable<BibleModel?>,
+        isFirstReadingDownload: Boolean,
     ): ReadContentUiState = when (chapterResult) {
         ChapterLoadResult.ChapterMissing -> ReadContentUiState.Error.Unknown(
             errorUiEvent = ReadUiEvent.OnRetryClick,
@@ -111,7 +116,12 @@ internal class ReadDataPresentationModelFactory(
             ReadContentUiState.Error.ChapterNotFound(
                 errorUiEvent = ReadUiEvent.ManageBibleVersions,
                 selectedBibleVersionName = bible?.version?.name.orEmpty(),
-                downloadStatus = bible?.downloadStatus ?: DownloadStatusModel.NotStarted,
+                downloadStatus = if (isFirstReadingDownload) {
+                    // Why: it is about to start by itself, so the screen never offers it as if it had to be asked for.
+                    DownloadStatusModel.InProgress.Downloading(progress = 0f)
+                } else {
+                    bible?.downloadStatus ?: DownloadStatusModel.NotStarted
+                },
                 versionSizeInBytes = bible?.version?.size,
             )
         } ?: ReadContentUiState.Loading

@@ -71,6 +71,7 @@ import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFa
 import com.quare.bibleplanner.feature.read.fixture.readSelectionUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.DayCompletionReviewRequester
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
+import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
 import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
@@ -2860,6 +2861,7 @@ internal class ReadViewModelTest {
         getChapterStudyAccess: GetChapterStudyAccess = GetChapterStudyAccess { error("unused") },
         prefetchChapterStudyStatus: PrefetchChapterStudyStatus = PrefetchChapterStudyStatus { },
         isPhraseHintPending: Boolean = false,
+        isFirstReadingDownload: Flow<Boolean> = flowOf(false),
     ) {
         pendingVerseFocusStore = PendingVerseFocusStore()
         chapterStudyAccessTargets = mutableListOf()
@@ -2982,9 +2984,14 @@ internal class ReadViewModelTest {
                         chapterStudyBadgeLoader = ReadChapterStudyBadgeLoader(studyUseCases),
                         uiStateMapper = ReadUiStateMapper(),
                         requestLoginNudgeIfNeeded = { },
-                        downloaderFacade = downloaderFacade,
-                        getSelectedVersionIdFlow = getSelectedVersionIdFlow,
-                        requestDownloadNotificationPermission = { notificationPermissionRequests++ },
+                        versionDownloader = ReadVersionDownloader(
+                            downloaderFacade = downloaderFacade,
+                            getSelectedVersionIdFlow = getSelectedVersionIdFlow,
+                            initializeBibleVersions = { error("unused") },
+                            observeFirstReadingDownload = { isFirstReadingDownload },
+                            requestDownloadNotificationPermission = { notificationPermissionRequests++ },
+                            trackEvent = trackEvent,
+                        ),
                         observeReaderSettings = { settings },
                         shortcutsHandler = ReadShortcutsHandler(
                             navigator = navigator,
