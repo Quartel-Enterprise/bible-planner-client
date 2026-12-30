@@ -975,7 +975,6 @@ private struct ReadTextColumn: ViewModifier {
 /// The chapter while it loads: the shape of its header and of a few verses.
 private struct ReadSkeleton: View {
     private static let lineWidths: [CGFloat] = [1, 1, 0.92, 1, 0.64, 1, 0.8]
-    private static let lineHeight: CGFloat = 16
 
     let label: String
     let maxWidth: CGFloat
@@ -992,12 +991,7 @@ private struct ReadSkeleton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
                 ForEach(Array(Self.lineWidths.enumerated()), id: \.offset) { _, width in
-                    // Of the room the lines are given, never of the scroll view's, which they would hold at its first width.
-                    GeometryReader { proxy in
-                        SkeletonBlock(height: Self.lineHeight)
-                            .frame(width: proxy.size.width * width)
-                    }
-                    .frame(height: Self.lineHeight)
+                    SkeletonLine(fraction: width, height: 16)
                 }
             }
             .padding(.horizontal, 20)
