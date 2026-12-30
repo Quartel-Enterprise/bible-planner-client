@@ -61,10 +61,11 @@ object WatchScreens {
         WatchNowPlayingPresenter,
         WatchNowPlayingState,
         WatchNowPlayingUiAction,
-    > = createHolder(
-        getUiState = { presenter -> presenter.uiState.map(::WatchNowPlayingState) },
-        getUiAction = WatchNowPlayingPresenter::uiAction,
-    )
+    > =
+        createHolder(
+            getUiState = { presenter -> presenter.uiState.map(::WatchNowPlayingState) },
+            getUiAction = WatchNowPlayingPresenter::uiAction,
+        )
 
     @Throws(Exception::class)
     fun createToday(): WatchPresenterHolder<WatchTodayPresenter, WatchTodayUiState, WatchTodayUiAction> = createHolder(

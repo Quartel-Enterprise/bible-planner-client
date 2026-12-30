@@ -71,6 +71,12 @@ after the finger scrolls the options (from watchOS 11, which tells when a scroll
 passage have no button, since the watch can't bring the iPhone to the front: they say where the subscription is made.
 Leaving the player doesn't stop it: the system's Now Playing controls it too.
 
+**Going back to the player.** Outside the app the system does what [Wear OS's Ongoing Activity](wear-app.md#going-back-to-the-player)
+does: Now Playing shows the session the app publishes, chapter or episode, with its controls. Inside, `WatchNowPlayingButton`
+takes the place of the first line of Today and Episodes, with Wear OS's presenter and rules. It is hardly taller than that
+line, and goes into the gap under the clock: on a 42 mm watch a taller one makes the page scroll, and the crown then scrolls
+it instead of changing the page.
+
 A pull request that adds a screen binds what only it needs, and adds its presenter to the ones `WatchModulesTest` reads.
 
 ## Episodes

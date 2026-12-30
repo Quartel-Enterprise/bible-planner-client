@@ -9,13 +9,13 @@ The episode's mini player, which floats over every screen while an episode plays
 Tap on the mini player's video, away from its play/pause and stop buttons. It opens the episode player where the platform draws it (Android, iOS, macOS and
 the React web app); elsewhere (the shared Compose screens) the tap plays or pauses the episode instead.
 
-On the Wear OS app, tap on the episode's title at the top of Today or Episodes, which opens its player.
+On the watch apps, tap on the episode's title at the top of Today or Episodes, which opens its player.
 
 ## Trigger source
 
 `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodeMiniPlayerViewModel.kt` — `EpisodeMiniPlayerUiEvent` `OnClick` (manual)
 
-On the Wear OS app: `core/watch/.../presentation/nowplaying/WatchNowPlayingPresenter.kt` — `WatchNowPlayingUiEvent.OnClick` (manual)
+On the watch apps: `core/watch/.../presentation/nowplaying/WatchNowPlayingPresenter.kt` — `WatchNowPlayingUiEvent.OnClick` (manual)
 
 ## Parameters
 

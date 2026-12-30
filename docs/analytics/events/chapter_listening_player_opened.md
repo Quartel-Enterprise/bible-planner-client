@@ -2,7 +2,7 @@
 
 **Tier:** P2 | **Domain:** Listening
 
-The expanded player was opened from the mini player, or, on the Wear OS app, from the button of the home pages.
+The expanded player was opened from the mini player, or, on the watch apps, from the button of the home pages.
 
 ## When it fires
 
@@ -12,7 +12,7 @@ Tap on the title of the mini player. On the watch, tap on what is playing, at th
 
 `feature/read/.../presentation/listening/ReadListeningViewModel.kt` and `miniplayer/ListeningMiniPlayerViewModel.kt` — `ReadListeningUiEvent.OnMiniPlayerClick`.
 
-On the Wear OS app: `core/watch/.../presentation/nowplaying/WatchNowPlayingPresenter.kt` — `WatchNowPlayingUiEvent.OnClick`.
+On the watch apps: `core/watch/.../presentation/nowplaying/WatchNowPlayingPresenter.kt` — `WatchNowPlayingUiEvent.OnClick`.
 
 ## Parameters
 
