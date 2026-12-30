@@ -37,7 +37,13 @@ struct WatchEpisodeListScreen: View {
 
     private func handle(_ action: any WatchEpisodeListUiAction) {
         guard let action = action as? WatchEpisodeListUiActionOpenPlayer else { return }
-        onOpenPlayer(WatchEpisodeRoute(bookId: action.bookId, episodeNumber: Int(action.episodeNumber)))
+        onOpenPlayer(
+            WatchEpisodeRoute(
+                bookId: action.bookId,
+                episodeNumber: Int(action.episodeNumber),
+                shouldResume: true
+            )
+        )
     }
 }
 

@@ -64,6 +64,9 @@
 "next_chapter" = "Siguiente · %1$@";
 "mark_as_unread" = "Marcar como no leído";
 "listen" = "Escuchar";
+"now_playing" = "Reproduciendo";
+"now_playing_paused" = "En pausa";
+"now_playing_open" = "Abre el reproductor";
 "listen_to_chapter" = "Escuchar capítulo";
 "dismiss" = "Descartar";
 "listening_verse" = "Versículo %1$ld de %2$ld";

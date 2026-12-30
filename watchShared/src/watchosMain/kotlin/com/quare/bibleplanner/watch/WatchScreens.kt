@@ -29,6 +29,8 @@ import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiSt
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingPresenter
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingUiAction
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
@@ -40,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 
@@ -51,6 +54,16 @@ object WatchScreens {
     fun createConnect(): WatchPresenterHolder<WatchConnectPresenter, WatchConnectUiState, Unit> = createHolder(
         getUiState = WatchConnectPresenter::uiState,
         getUiAction = { emptyFlow() },
+    )
+
+    @Throws(Exception::class)
+    fun createNowPlaying(): WatchPresenterHolder<
+        WatchNowPlayingPresenter,
+        WatchNowPlayingState,
+        WatchNowPlayingUiAction,
+    > = createHolder(
+        getUiState = { presenter -> presenter.uiState.map(::WatchNowPlayingState) },
+        getUiAction = WatchNowPlayingPresenter::uiAction,
     )
 
     @Throws(Exception::class)
@@ -114,12 +127,12 @@ object WatchScreens {
     fun createEpisodePlayer(
         bookId: BookId,
         episodeNumber: Int,
+        shouldResume: Boolean,
     ): WatchPresenterHolder<WatchEpisodePlayerPresenter, WatchEpisodePlayerUiState, WatchEpisodePlayerUiAction> =
         createHolder(
             bookId,
             episodeNumber,
-            // Why: shouldResume. The Apple Watch only opens an episode to listen to it.
-            true,
+            shouldResume,
             getUiState = WatchEpisodePlayerPresenter::uiState,
             getUiAction = WatchEpisodePlayerPresenter::uiAction,
         )

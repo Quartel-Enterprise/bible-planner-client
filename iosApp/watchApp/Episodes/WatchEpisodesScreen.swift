@@ -3,6 +3,8 @@ import WatchShared
 
 /// The home's second page: the episode to go on with.
 struct WatchEpisodesScreen: View {
+    let nowPlaying: (any WatchNowPlayingModel)?
+    let onOpenNowPlaying: () -> Void
     let onOpenList: () -> Void
     let onOpenPlayer: (WatchEpisodeRoute) -> Void
 
@@ -11,7 +13,12 @@ struct WatchEpisodesScreen: View {
             createHolder: { try WatchScreens.shared.createEpisodes() },
             onAction: handle
         ) { uiState, presenter in
-            WatchEpisodesView(uiState: uiState, onEvent: presenter.onEvent)
+            WatchEpisodesView(
+                uiState: uiState,
+                nowPlaying: nowPlaying,
+                onOpenNowPlaying: onOpenNowPlaying,
+                onEvent: presenter.onEvent
+            )
         }
     }
 
@@ -19,7 +26,13 @@ struct WatchEpisodesScreen: View {
         switch action {
         case is WatchEpisodesUiActionOpenEpisodeList: onOpenList()
         case let action as WatchEpisodesUiActionOpenPlayer:
-            onOpenPlayer(WatchEpisodeRoute(bookId: action.bookId, episodeNumber: Int(action.episodeNumber)))
+            onOpenPlayer(
+                WatchEpisodeRoute(
+                    bookId: action.bookId,
+                    episodeNumber: Int(action.episodeNumber),
+                    shouldResume: true
+                )
+            )
         default: break
         }
     }
@@ -28,6 +41,8 @@ struct WatchEpisodesScreen: View {
 /// Not private: a store screenshot draws it over the sample reading (WatchStoreScreenshotsView).
 struct WatchEpisodesView: View {
     let uiState: any WatchEpisodesUiState
+    let nowPlaying: (any WatchNowPlayingModel)?
+    let onOpenNowPlaying: () -> Void
     let onEvent: (any WatchEpisodesUiEvent) -> Void
 
     var body: some View {
@@ -35,12 +50,19 @@ struct WatchEpisodesView: View {
         case let state as WatchEpisodesUiStateLoaded: episode(state)
         case is WatchEpisodesUiStateNothingPublished:
             WatchTextPage {
-                WatchKicker(text: WatchText.text("episodes_kicker"))
+                WatchNowPlayingLine(nowPlaying: nowPlaying, onClick: onOpenNowPlaying) {
+                    WatchKicker(text: WatchText.text("episodes_kicker"))
+                }
                 Text(WatchText.text("episodes_nothing_published"))
                     .foregroundStyle(.secondary)
             }
         case let state as WatchEpisodesUiStateUnavailable:
-            WatchEpisodesUnavailablePage(reason: state.reason) { onEvent(WatchEpisodesUiEventOnRetryClick.shared) }
+            WatchEpisodesUnavailablePage(
+                reason: state.reason,
+                nowPlaying: nowPlaying,
+                onOpenNowPlaying: onOpenNowPlaying,
+                onRetryClick: { onEvent(WatchEpisodesUiEventOnRetryClick.shared) }
+            )
         default: ProgressView()
         }
     }
@@ -51,7 +73,9 @@ struct WatchEpisodesView: View {
             emphasis: .primary,
             onButtonClick: { onEvent(WatchEpisodesUiEventOnListenClick.shared) }
         ) {
-            WatchKicker(text: kicker(of: state))
+            WatchNowPlayingLine(nowPlaying: nowPlaying, onClick: onOpenNowPlaying) {
+                WatchKicker(text: kicker(of: state))
+            }
             Text(state.title)
                 .font(.title3.bold())
             Text(
