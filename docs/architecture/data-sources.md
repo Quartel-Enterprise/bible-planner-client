@@ -153,7 +153,9 @@ token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so 
 shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
 own provider over that one, which finds the secret only in a debug build made on a machine that has
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
-type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs. With a secret,
+type fills (`androidDevSignInModule`), the iOS and the Mac app from an Info.plist key only their Debug build gets
+(`appleDevSignInModule`, written by `scripts/add-dev-sign-in-secret.sh`), the agent CLI from the variable its script
+sets when it runs. With a secret,
 `LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick` signs in, and
-`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android). Nothing in the
+`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android, the `-TestAccount` launch argument on iOS and on the Mac). Nothing in the
 app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

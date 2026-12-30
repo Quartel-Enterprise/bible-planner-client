@@ -98,8 +98,9 @@ nothing needs registering again: the skills create a fresh emulator per task. It
 APP_CHECK_DEBUG_TOKEN=<a UUID v4>
 ```
 
-The Android debug build reads it at build time, and the iOS, Mac and Apple Watch Debug builds get it from the
-"Add App Check debug token" build phase, which writes it into the built `Info.plist`. An
+The Android debug build reads it at build time, and the iOS, Mac and Apple Watch Debug builds get it from
+`scripts/add-app-check-debug-token.sh`, which their "Add debug secrets" build phase ("Add App Check debug token" on
+the watch) runs to write it into the built `Info.plist`. An
 `APP_CHECK_DEBUG_TOKEN` environment variable overrides it (for CI). Release builds never carry it. To
 start one, generate a UUID (`uuidgen | tr 'A-Z' 'a-z'`) and register it once per Firebase app (the
 Android, iOS and macOS, and Apple Watch apps) in the Firebase console: App Check → Apps → the app's ⋮ menu → Manage
@@ -149,7 +150,7 @@ DEV_SIGN_IN_SECRET=<the secret>
 ```
 
 Keep the secret to letters and digits (it is 64 hexadecimal ones): the Android build writes it into a string resource
-as it is.
+as it is, and the Apple builds into their Info.plist.
 
 Without it, or in a release build, nothing offers the test accounts. Only a debug build made on a machine that has
 the key carries the secret, as it carries the App Check debug token: a release build never does, and the builds of CI
@@ -163,10 +164,17 @@ start already signed in:
 | Where | The login's buttons | Starting signed in |
 | --- | --- | --- |
 | Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
+| iOS and iPadOS | yes | `xcrun simctl launch <simulator> com.quare.bibleplanner.BiblePlanner -TestAccount pro` |
+| Mac | yes | `open -n iosApp/build/DerivedData/Build/Products/Debug/BiblePlanner.app --args -TestAccount pro` |
 | [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.
+
+The Apple apps find the secret in the `DevSignInSecret` key of their built Info.plist, which
+`scripts/add-dev-sign-in-secret.sh` writes in the "Add debug secrets" build phase of a Debug build only, next to the
+App Check debug token, and removes in any other configuration. On a simulator the sign-in also needs a signed build
+(no `CODE_SIGNING_ALLOWED=NO`), as everything behind App Check does.
 
 ## Build and run the Android app
 
