@@ -14,7 +14,10 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 
 private val readingTopPadding = 16.dp
 
-// Why: opened like a book the study splits as it does standing like a laptop: the text on one page, the cards on the other.
+/*
+ * Why: opened like a book the study splits as it does standing like a laptop: the text on one page, the cards on the
+ * other.
+ */
 @Composable
 internal fun DayStudyBookContent(
     split: WindowFoldPaneSplit,

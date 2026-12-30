@@ -121,14 +121,14 @@ internal fun DayStudyContent(
         }
     } else {
         // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
+        val contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable()
         Scaffold(
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier.bookEndHalf(
                         split = bookSplit,
-                        startInset = ScaffoldDefaults.contentWindowInsets
-                            .asStable()
+                        startInset = contentWindowInsets
                             .asPaddingValues()
                             .calculateStartPadding(LocalLayoutDirection.current),
                     ),
@@ -156,7 +156,7 @@ internal fun DayStudyContent(
                     windowInsets = TopAppBarDefaults.windowInsets.asStable(),
                 )
             },
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
+            contentWindowInsets = contentWindowInsets,
         ) { paddingValues ->
             DayStudyPane(
                 state = state,
@@ -226,18 +226,22 @@ private fun DayStudyPane(
             else -> DayStudySkeleton()
         }
     }
+    // Why: a new generation replaces the study in view, so its progress shows instead of the study it replaces.
+    val shownStudy = openStudy.takeIf { generation == null }
+    val onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) }
+    val onReportClick = { tab: DayStudyTab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) }
     if (tabletopFold != null) {
         DayStudyTabletopContent(
             fold = tabletopFold,
             passageLabel = state.passageLabel,
-            openStudy = openStudy.takeIf { generation == null },
+            openStudy = shownStudy,
             pagerState = pagerState,
             // Why: a study on its way has nothing to touch, so it is read above; an error or an offer has a button.
             isPendingRead = generation != null || (generationError == null && !isHeroShown),
             pendingContent = pendingContent,
             reportedTabs = state.reportedTabs,
-            onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-            onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+            onAskAiClick = onAskAiClick,
+            onReportClick = onReportClick,
             onNavigateBack = onNavigateBack,
         )
         return
@@ -246,24 +250,24 @@ private fun DayStudyPane(
         DayStudyBookContent(
             split = bookSplit,
             startInset = bookStartInset,
-            openStudy = openStudy.takeIf { generation == null },
+            openStudy = shownStudy,
             pagerState = pagerState,
             pendingContent = pendingContent,
             reportedTabs = state.reportedTabs,
-            onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-            onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+            onAskAiClick = onAskAiClick,
+            onReportClick = onReportClick,
             modifier = modifier,
         )
         return
     }
     Box(modifier = modifier.fillMaxSize()) {
-        if (openStudy != null && generation == null) {
+        if (shownStudy != null) {
             DayStudyTabbedContent(
-                study = openStudy,
+                study = shownStudy,
                 pagerState = pagerState,
                 reportedTabs = state.reportedTabs,
-                onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-                onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+                onAskAiClick = onAskAiClick,
+                onReportClick = onReportClick,
             )
         } else {
             pendingContent()

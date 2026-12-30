@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 fun BookHalvesLayout(
     split: WindowFoldPaneSplit,
     startInset: Dp,
+    end: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    end: @Composable () -> Unit = {},
     start: @Composable () -> Unit,
 ) {
     Row(modifier = modifier.fillMaxSize()) {
