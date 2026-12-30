@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On an open iPhone Duo, Mark as Read, Study and the Bible version stay at the top of the chapter as you read.",
+        "pt": "No iPhone Duo aberto, Marcar como Lido, Estudo e a versão da Bíblia continuam no topo do capítulo durante a leitura.",
+        "es": "En el iPhone Duo abierto, Marcar como Leído, Estudio y la versión de la Biblia siguen arriba del capítulo mientras lees."
+      }
+    }
+  ]
+}
