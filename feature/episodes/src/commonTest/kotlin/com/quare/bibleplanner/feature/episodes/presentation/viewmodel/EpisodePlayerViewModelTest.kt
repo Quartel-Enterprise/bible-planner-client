@@ -36,10 +36,8 @@ import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
-import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -371,7 +369,7 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN nothing playing and signed out WHEN a Pro episode loads THEN opens the paywall and login warning`() =
+    fun `GIVEN nothing playing and signed out WHEN a Pro episode loads THEN opens the paywall`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -389,7 +387,6 @@ internal class EpisodePlayerViewModelTest {
             assertEquals<List<NavigationCommand>>(
                 listOf(
                     NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
                 ),
                 commands,
             )
@@ -1695,27 +1692,25 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN signed out WHEN tapping the locked next episode THEN opens the paywall and the login warning`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                isPro = false,
-                userId = null,
-            )
+    fun `GIVEN signed out WHEN tapping the locked next episode THEN opens the paywall`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            isPro = false,
+            userId = null,
+        )
 
-            // When
-            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
 
-            // Then
-            assertTrue(controller.startedRequests.isEmpty())
-            assertEquals<List<NavigationCommand>>(
-                listOf(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertEquals<List<NavigationCommand>>(
+            listOf(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN the last episode WHEN tapping the next episode THEN neither tracks nor starts anything`() =
@@ -1862,29 +1857,27 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN signed out WHEN tapping the locked previous episode THEN opens the paywall and the login warning`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                session = episodeSession(episode = 2),
-                isPro = false,
-                userId = null,
-                savedState = SavedStateHandle(mapOf("episode_number" to 2)),
-            )
+    fun `GIVEN signed out WHEN tapping the locked previous episode THEN opens the paywall`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            session = episodeSession(episode = 2),
+            isPro = false,
+            userId = null,
+            savedState = SavedStateHandle(mapOf("episode_number" to 2)),
+        )
 
-            // When
-            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
 
-            // Then
-            assertTrue(controller.startedRequests.isEmpty())
-            assertEquals<List<NavigationCommand>>(
-                listOf(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertEquals<List<NavigationCommand>>(
+            listOf(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN the introduction WHEN tapping the previous episode THEN neither tracks nor starts anything`() =
@@ -2625,27 +2618,25 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN signed out WHEN tapping a locked row THEN opens the paywall and the login warning`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                isPro = false,
-                userId = null,
-            )
+    fun `GIVEN signed out WHEN tapping a locked row THEN opens the paywall`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            isPro = false,
+            userId = null,
+        )
 
-            // When
-            viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 2))
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 2))
 
-            // Then
-            assertTrue(controller.startedRequests.isEmpty())
-            assertEquals<List<NavigationCommand>>(
-                listOf(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertEquals<List<NavigationCommand>>(
+            listOf(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN a free user WHEN tapping the introduction row THEN plays it in place`() = viewModelStore.runTest {

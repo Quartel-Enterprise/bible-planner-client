@@ -13,9 +13,7 @@ import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
-import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
@@ -541,26 +539,24 @@ internal class EpisodeLinkViewModelTest {
         }
 
     @Test
-    fun `GIVEN a locked episode signed out WHEN tapping Pro THEN opens the paywall and the login warning`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                isPro = false,
-                userId = null,
-            )
+    fun `GIVEN a locked episode signed out WHEN tapping Pro THEN opens the paywall`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            isPro = false,
+            userId = null,
+        )
 
-            // When
-            viewModel.onEvent(EpisodeLinkUiEvent.OnProClick)
+        // When
+        viewModel.onEvent(EpisodeLinkUiEvent.OnProClick)
 
-            // Then
-            assertEquals<List<NavigationCommand>>(
-                listOf(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertEquals<List<NavigationCommand>>(
+            listOf(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN a locked episode WHEN tapping the introduction THEN opens its player in the link language`() =
