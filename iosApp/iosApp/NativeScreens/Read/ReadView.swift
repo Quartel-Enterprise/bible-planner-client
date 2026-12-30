@@ -92,6 +92,9 @@ private struct ReadContent: View {
         )
         text(style: style)
             #if os(iOS)
+            // Why: `marginPageInset` grows with `readerWidth`, so the width measured is the room the reader is given, never
+            // its content's: content wider than that would widen the inset, which would widen the content, without end.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
             .background { ReadFoldReader(fold: $verticalFold) }
             #endif
@@ -267,23 +270,12 @@ private struct ReadContent: View {
         if let success = state.content as? ReadContentUiStateSuccess {
             chapters(success.chapters, style: style)
         } else if let error = state.content as? any ReadContentUiStateError {
-            besideMarginPage {
-                ReadErrorView(header: state.header, error: error, strings: strings, onEvent: model.send)
-            }
+            ReadErrorView(header: state.header, error: error, strings: strings, onEvent: model.send)
+                .padding(.trailing, marginPageInset)
         } else {
-            besideMarginPage {
-                ReadSkeleton(label: strings.text("loading"), maxWidth: readingColumnMaxWidth)
-            }
+            ReadSkeleton(label: strings.text("loading"), maxWidth: readingColumnMaxWidth)
+                .padding(.trailing, marginPageInset)
         }
-    }
-
-    /// Keeps what stands in for the text off the margin's page.
-    private func besideMarginPage(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
-            // Why: the inset grows with `readerWidth`, which is measured around this. Content that didn't get as narrow
-            // as it leaves would widen the reader, which would widen the inset, without end.
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .padding(.trailing, marginPageInset)
     }
 
     private func chapters(_ chapters: [ReadChapterUiModel], style: ReadTextStyle) -> some View {
