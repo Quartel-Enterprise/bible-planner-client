@@ -264,10 +264,15 @@
                 Visibility="{x:Bind app:Visible.WhenNot(Model.IsMissing), Mode=OneWay}" />
         </StackPanel>
 
+        <!-- Takes the focus, so the keys scroll it, with no outline around all of the text. -->
         <ScrollViewer
             x:Name="Scroller"
             Grid.Row="1"
+            AutomationProperties.Name="{x:Bind Model.Title, Mode=OneWay}"
+            IsTabStop="True"
+            KeyDown="OnTextKeyDown"
             SizeChanged="OnSizeChanged"
+            UseSystemFocusVisuals="False"
             ViewChanged="OnViewChanged"
             Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->

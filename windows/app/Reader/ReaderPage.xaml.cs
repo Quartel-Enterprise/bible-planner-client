@@ -9,6 +9,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
+using Windows.System;
+using Windows.UI.Core;
 
 namespace BiblePlanner.App.Reader;
 
@@ -33,6 +35,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private bool _isFollowingVoice = true;
     // A scroll still on its way, which the voice must not pull back from: where it ends says whether to follow.
     private bool _isScrolling;
+    // The text just came, and the keys that scroll it only reach what has the focus.
+    private bool _wantsFocus;
+    private bool _hasFocused;
 
     public ReaderPage(Func<object, Task> send, Func<object, Task> sendListening, AppTexts texts)
     {
@@ -52,7 +57,13 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
-            if (change.PropertyName == nameof(Model.IsLoaded)) ApplyStyle();
+            if (change.PropertyName == nameof(Model.IsLoaded))
+            {
+                ApplyStyle();
+                // One that comes under another page only takes it the first time: the page gives back what had it.
+                _wantsFocus = Model.IsLoaded && (Visibility == Visibility.Visible || !_hasFocused);
+                DispatcherQueue.TryEnqueue(FocusText);
+            }
             // Which chapter the button is for.
             if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
         };
@@ -67,6 +78,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         {
             Listening.Show(Visibility == Visibility.Visible);
             DispatcherQueue.TryEnqueue(FollowVoice);
+            DispatcherQueue.TryEnqueue(FocusText);
         });
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
@@ -189,6 +201,30 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         ShowFocus();
         FollowVoice();
         DispatcherQueue.TryEnqueue(Follow);
+        DispatcherQueue.TryEnqueue(FocusText);
+    }
+
+    private void FocusText()
+    {
+        if (!_wantsFocus || Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
+        _wantsFocus = false;
+        _hasFocused = true;
+        // A dialog or a menu over the text keeps it.
+        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is not ToolTip)) return;
+        Scroller.Focus(FocusState.Programmatic);
+    }
+
+    // The space bar goes a page on, as in a browser, but presses the button or the number in focus.
+    private void OnTextKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Space || !ReferenceEquals(e.OriginalSource, Scroller)) return;
+        e.Handled = true;
+        var isBack = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+        // Less what stands over the end of the text, and a line to go on from.
+        var page = Math.Max(
+            Model.Style.LineHeight,
+            Scroller.ViewportHeight - BottomStack.ActualHeight - Ruler.Reserve - Model.Style.LineHeight);
+        Scroller.ChangeView(null, Math.Clamp(Offset + (isBack ? -page : page), 0, Scroller.ScrollableHeight), null);
     }
 
     // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.

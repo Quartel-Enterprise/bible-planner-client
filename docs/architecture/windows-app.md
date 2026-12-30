@@ -220,6 +220,19 @@ which goes with the mouse, or by a handle that the arrow keys move too. The shad
 still be selected. `RulerBand`, in the client, is where the band is, never past the text nor under its own buttons. It is
 turned on in the reader's appearance menu and off there or from its buttons; the lines are the shared code's to count.
 
+### The keyboard and the controls
+
+A page whose text scrolls gives it the focus once it loads, as `ReaderPage` does, or the keys go to the first button of its bar. The
+text draws no outline around itself (`UseSystemFocusVisuals`) and takes the space bar only while it has the focus itself, so the
+numbers, the sliders and the ruler keep their keys.
+
+`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
+keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
+
+A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
+least 32x32, which `RowButtonStyle` sees to. What is read is only softened where its text has the main color (`Visible.DimWhen`):
+the secondary color is as soft as 4.5:1 allows.
+
 ### The contrast
 
 `ContrastColors` gives the app's medium and high contrast by changing the color of a few brushes, which every control
