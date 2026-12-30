@@ -2,7 +2,7 @@ import { CropPhotoPresenter, type JsCropPhotoRoute, type JsCropPhotoState } from
 
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
-import { photoMessageText } from '@/features/edit-profile/format'
+import { photoMessageText } from '@/lib/photoMessage'
 import { useMessages } from '@/i18n/I18nProvider'
 import { CropPhotoContent } from './CropPhotoContent'
 

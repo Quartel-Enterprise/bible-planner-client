@@ -2,10 +2,10 @@ import { act, createEvent, fireEvent, render, screen } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
+import { setPhraseDragging, useShownAfterPhraseDrag } from '@/lib/phraseDrag'
+import { revealSelectedPhrase } from '@/lib/revealPhrase'
 import { layOutVerses } from './fakeTextLayout'
-import { setPhraseDragging, useShownAfterPhraseDrag } from './phraseDrag'
 import { ReadContent } from './ReadContent'
-import { revealSelectedPhrase } from './revealPhrase'
 import { aChapter, aState, aVerse, bookNames, fakeEvents } from './testData'
 import type { ReadState } from './model'
 import { versePointAt } from './versePosition'

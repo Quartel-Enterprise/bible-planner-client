@@ -38,9 +38,9 @@ enum AppCheckConfiguration {
 
     #if DEBUG
     /// The debug provider reads the token from the environment before making one of its own: AppCheckCore reads
-    /// `AppCheckDebugToken`, the Firebase wrapper the documented `FIRAAppCheckDebugToken`, so both are set. The Debug
-    /// build's "Add App Check debug token" phase puts it in Info.plist; setting it here, and not in the scheme, reaches
-    /// a launch from simctl or Finder too, so a new simulator needs no new registration.
+    /// `AppCheckDebugToken`, the Firebase wrapper the documented `FIRAAppCheckDebugToken`, so both are set. A Debug
+    /// build's scripts/add-app-check-debug-token.sh puts it in Info.plist; setting it here, and not in the scheme,
+    /// reaches a launch from simctl or Finder too, so a new simulator needs no new registration.
     private static func useFixedDebugToken() {
         guard let token = Bundle.main.object(forInfoDictionaryKey: debugTokenKey) as? String, !token.isEmpty else {
             return

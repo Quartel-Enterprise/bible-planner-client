@@ -7,12 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
-import { NoteDrawingById } from '@/features/note-drawing/NoteDrawingPreview'
+import { HandwritingIcon } from '@/components/note-drawing/HandwritingIcon'
+import { NoteDrawingById } from '@/components/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
+import { highlightBackground } from '@/lib/highlightColors'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'
-import { highlightBackground, passageTitle } from './format'
+import { passageTitle } from './format'
 import type { AnnotationItem, AnnotationsEvents, BookNames } from './model'
 
 /** The passage's marks: its highlight color behind an icon for each of highlighted, saved and noted. */

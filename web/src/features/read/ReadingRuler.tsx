@@ -1,6 +1,7 @@
-import { Minus, Plus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 
+import { RulerHeightStepper } from '@/components/RulerHeightStepper'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cssPixels } from '@/lib/cssPixels'
@@ -9,7 +10,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { isInDialog } from '@/lib/isInDialog'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { readerLineHeight, readerWideQuery } from './readerFonts'
+import { readerLineHeight, readerWideQuery } from '@/lib/readerFonts'
 import type { ReadEvents, ReaderSettings } from './model'
 
 /** The room the band adds around the lines it lights, which the reader spaces by readerLineHeight. */
@@ -219,55 +220,6 @@ function RulerHandle({
         <span className="h-0.5 w-2 rounded-full bg-muted-foreground" />
       </span>
     </span>
-  )
-}
-
-/** The band's height as a stepper: the ruler's own bar and the appearance sheet both draw it. */
-export function RulerHeightStepper({
-  lines,
-  minLines,
-  maxLines,
-  onStep,
-}: {
-  lines: number
-  minLines: number
-  maxLines: number
-  onStep: (delta: number) => void
-}) {
-  const { read: strings } = useMessages()
-  return (
-    <div role="group" aria-label={strings.rulerHeight} className="flex">
-      <Button
-        variant="outline"
-        size="icon"
-        className="size-8 rounded-e-none"
-        aria-label={strings.rulerDecreaseHeight}
-        disabled={lines <= minLines}
-        onClick={() => {
-          onStep(-1)
-        }}
-      >
-        <Minus aria-hidden />
-      </Button>
-      <span
-        aria-live="polite"
-        className="-ms-px flex h-8 min-w-[4.5rem] items-center justify-center border-y px-2.5 text-sm font-medium whitespace-nowrap"
-      >
-        {strings.rulerLines(lines)}
-      </span>
-      <Button
-        variant="outline"
-        size="icon"
-        className="-ms-px size-8 rounded-s-none"
-        aria-label={strings.rulerIncreaseHeight}
-        disabled={lines >= maxLines}
-        onClick={() => {
-          onStep(1)
-        }}
-      >
-        <Plus aria-hidden />
-      </Button>
-    </div>
   )
 }
 

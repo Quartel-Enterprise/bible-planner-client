@@ -1,44 +1,7 @@
 import { vi } from 'vitest'
 
-import type {
-  ListeningPlayer,
-  ListeningPlayerEvents,
-  ListeningPlayerState,
-  MiniPlayerEventKey,
-  ReadListeningEvents,
-  ReadListeningState,
-} from './model'
-
-export function aPlayer(overrides: Partial<ListeningPlayer> = {}): ListeningPlayer {
-  return {
-    chapter: { bookId: 'GEN', chapterNumber: 1 },
-    verseNumber: 2,
-    verseText: 'The earth was without form.',
-    wordTarget: null,
-    wordStart: null,
-    wordEnd: null,
-    hasWordTimings: true,
-    verseIndex: 1,
-    verseCount: 31,
-    status: 'playing',
-    progress: 0.25,
-    elapsedText: '1:05',
-    remainingText: '3:15',
-    totalText: '4:20',
-    bibleVersionId: 'acf',
-    versionAbbreviation: 'ACF',
-    dayChapterCount: null,
-    dayChapterIndex: null,
-    lockedChapter: null,
-    ...overrides,
-  }
-}
-
-export function aListeningState(overrides: Partial<ReadListeningState> = {}): ReadListeningState {
-  const state = { isAvailable: true, player: null, finishOffer: null, ...overrides }
-  // Why: the reader draws the mini player of a chapter holding the audio unless a test says an episode holds it.
-  return { ...state, miniPlayer: 'miniPlayer' in overrides ? overrides.miniPlayer : state.player }
-}
+import { aPlayer } from '@/components/listening/testData'
+import type { ListeningPlayerEvents, ListeningPlayerState } from './model'
 
 export function aPlayerState(overrides: Partial<ListeningPlayerState> = {}): ListeningPlayerState {
   return {
@@ -54,16 +17,6 @@ export function aPlayerState(overrides: Partial<ListeningPlayerState> = {}): Lis
     isWordHighlightEnabled: true,
     ...overrides,
   }
-}
-
-export function fakeReadListeningEvents() {
-  return {
-    handleListenClick: vi.fn<(bookId: string, chapterNumber: number, isFromBottomBar: boolean) => void>(),
-    handleMiniPlayerEvent: vi.fn<(key: MiniPlayerEventKey) => void>(),
-    handleFinishOfferDismissClick: vi.fn<() => void>(),
-    handleBackToVerseClick: vi.fn<() => void>(),
-    handleShownChange: vi.fn<(isShown: boolean) => void>(),
-  } satisfies ReadListeningEvents
 }
 
 export function fakePlayerEvents() {

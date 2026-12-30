@@ -1,7 +1,7 @@
 import { DeleteAccountPresenter, type JsDeleteAccountState } from 'bibleplanner-shared'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
-import { useOutcome } from '@/features/account/useOutcome'
+import { useOutcome } from '@/components/account/useOutcome'
 import { useMessages } from '@/i18n/I18nProvider'
 import { DeleteAccountContent } from './DeleteAccountContent'
 

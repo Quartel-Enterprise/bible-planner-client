@@ -6,18 +6,23 @@ import {
   type JsBookDetailsRoute,
   type JsBookDetailsState,
 } from 'bibleplanner-shared'
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 
 import { useBookNames } from '@/bridge/useBookNames'
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { useLoaded, type Loader } from '@/bridge/useLoaded'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
-import { BookEpisodesSection } from '@/features/episodes/BookEpisodesSection'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { BookDetailsContent } from './BookDetailsContent'
 
+interface Props {
+  route: JsBookDetailsRoute
+  /** The card of the book's series of episodes, which the app draws: it belongs to the episodes. */
+  episodes: ReactNode
+}
+
 /** A book over the shared BookDetailsViewModel, through its presenter; the route is its back stack entry's. */
-export function BookDetailsScreen({ route }: { route: JsBookDetailsRoute }) {
+export function BookDetailsScreen({ route, episodes }: Props) {
   const presenter = usePresenter(() => new BookDetailsPresenter(route))
   const state = useWatch(presenter, (p, onChange: (state: JsBookDetailsState | null | undefined) => void) =>
     p.observeState(onChange),
@@ -41,7 +46,7 @@ export function BookDetailsScreen({ route }: { route: JsBookDetailsRoute }) {
       groupTitle={state ? (titles?.groups.get(state.groupKey) ?? '') : ''}
       synopsis={synopsis}
       events={presenter}
-      episodes={<BookEpisodesSection route={route} />}
+      episodes={episodes}
     />
   )
 }

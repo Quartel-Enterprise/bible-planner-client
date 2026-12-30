@@ -26,9 +26,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Avatar } from '@/features/profile/Avatar'
-import { accountName } from '@/features/profile/format'
-import { SkeletonText } from '@/features/profile/ProfileRow'
+import { Avatar } from '@/components/Avatar'
+import { accountName } from '@/lib/accountName'
+import { SkeletonText } from '@/components/SkeletonText'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'

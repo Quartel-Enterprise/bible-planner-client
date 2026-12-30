@@ -3,9 +3,9 @@ import { useMemo } from 'react'
 
 import { SheetDialog } from '@/components/SheetDialog'
 import { Button } from '@/components/ui/button'
-import type { RatingStore } from '@/features/profile/model'
 import { useMessages } from '@/i18n/I18nProvider'
 import { pngDataUrl } from '@/lib/bytes'
+import type { RatingStore } from '@/lib/ratingStore'
 import { useOnce } from '@/lib/useOnce'
 
 /** The stores the dialog opens, by their RatingStore name. */

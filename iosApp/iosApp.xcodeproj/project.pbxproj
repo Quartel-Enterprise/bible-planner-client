@@ -390,7 +390,7 @@
 				BAAB7040C3404B8E1A7CC3DB /* Resources */,
 				CBF3A7342F8B2E76008E92ED /* Embed Foundation Extensions */,
 				A3A7C0000000000000000028 /* Embed Watch Content */,
-				AC0DEB0C0000000000000001 /* Add App Check debug token */,
+				AC0DEB0C0000000000000001 /* Add debug secrets */,
 				D5C0A11C0000000000000001 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
@@ -451,7 +451,7 @@
 				DD3E0F000000000000000005 /* Sources */,
 				DD3E0F000000000000000006 /* Frameworks */,
 				DD3E0F000000000000000007 /* Resources */,
-				AC0DEB0C0000000000000002 /* Add App Check debug token */,
+				AC0DEB0C0000000000000002 /* Add debug secrets */,
 				DD3E0F000000000000000014 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
@@ -761,7 +761,7 @@
 			shellPath = /bin/sh;
 			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/watchApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no watchApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 		};
-		AC0DEB0C0000000000000001 /* Add App Check debug token */ = {
+		AC0DEB0C0000000000000001 /* Add debug secrets */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -772,17 +772,18 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
+				"$(SRCROOT)/../scripts/add-dev-sign-in-secret.sh",
 			);
-			name = "Add App Check debug token";
+			name = "Add debug secrets";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\" && \"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
-		AC0DEB0C0000000000000002 /* Add App Check debug token */ = {
+		AC0DEB0C0000000000000002 /* Add debug secrets */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -793,15 +794,16 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
+				"$(SRCROOT)/../scripts/add-dev-sign-in-secret.sh",
 			);
-			name = "Add App Check debug token";
+			name = "Add debug secrets";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\" && \"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
 		AC0DEB0C0000000000000003 /* Add debug secrets */ = {
 			isa = PBXShellScriptBuildPhase;

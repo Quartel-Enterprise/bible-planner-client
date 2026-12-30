@@ -2,7 +2,7 @@ import { Bookmark, BookmarkCheck, Copy, NotebookPen, Share2, SquarePen, X, type 
 import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { revealSelectedPhrase } from '@/features/read/revealPhrase'
+import { revealSelectedPhrase } from '@/lib/revealPhrase'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cssPixels } from '@/lib/cssPixels'
 import { bookName } from '@/lib/format'

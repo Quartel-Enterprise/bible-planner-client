@@ -9,6 +9,14 @@ Never store serialized JSON in a column. Model a parent entity plus one child en
 with `@Relation` POJOs from a `@Transaction` query, and replace them in a `@Transaction` DAO method that upserts the
 parent and deletes and reinserts the children.
 
+A new table goes in `AppDatabase` (`:core:provider:room`), the app's one database. Room generates the check of the whole
+schema, `onValidateSchema`, as suspend functions that the JVM limits to 64 KB each, and splits it by a count of
+statements whose default (300) left every table in one function: one more failed the jvm and Android compile with
+"Method too large". `room.validationSplitSize` in the module's `build.gradle.kts` lowers the count to 100, so a new
+table adds a part instead of growing one, and `SchemaValidationSplitTest` fails if a Room release stops taking the
+option. If the error comes back, lower that number before keeping the state anywhere else. Room splits between tables,
+never inside one, so a lower number can't help a single table whose own checks pass the limit: split that table instead.
+
 ### Bundled files
 
 Place files in `src/commonMain/bundledFiles/` and apply the `bibleplanner.kotlin.bundledFiles` plugin. Its
@@ -98,14 +106,14 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
 
 Highlights are two parallel stores (`core/verse_annotations`), each with a table on the backend: `verse_highlights` (a
 whole verse) and `verse_highlight_ranges` (a phrase inside it). In Room both live in `verse_highlights`, where a
-`startOffset` of `WHOLE_VERSE` marks the first kind, because one more entity takes the generated `onValidateSchema` over
-the JVM's method size limit; each DAO reads and writes its own kind only. A range is keyed by its start offset, in
-UTF-16 code units of the verse text exactly as stored, so a range whose start moves is a new row plus a tombstone of the
-old one. `HighlightRangePainter` holds the rules (a new colour takes the part it covers, the same colour merges with a
-range it overlaps or touches) for both a write and a read: rows of two devices may overlap, and painting them from the
-oldest to the newest leaves the overlap to the newest. A range whose `quote` no longer matches the verse text is shown
-as a highlight of the whole verse (`VersePhraseHighlights.displacedHighlight`). Words are found by `WordBoundaries.kt`
-in `:core:utils`, which chapter listening shares.
+`startOffset` of `WHOLE_VERSE` marks the first kind: the table ships that way, and a table of their own would move rows
+on every device for no change in behavior; each DAO reads and writes its own kind only. A range is keyed by its start
+offset, in UTF-16 code units of the verse text exactly as stored, so a range whose start moves is a new row plus a
+tombstone of the old one. `HighlightRangePainter` holds the rules (a new colour takes the part it covers, the same
+colour merges with a range it overlaps or touches) for both a write and a read: rows of two devices may overlap, and
+painting them from the oldest to the newest leaves the overlap to the newest. A range whose `quote` no longer matches
+the verse text is shown as a highlight of the whole verse (`VersePhraseHighlights.displacedHighlight`). Words are found
+by `WordBoundaries.kt` in `:core:utils`, which chapter listening shares.
 
 Scalar settings share one generic table (`SyncedPreferenceDao`): a new synced setting is just a new key, reusing the
 same pending flag and Last-Write-Wins mechanics, with no sync plumbing of its own.
@@ -153,14 +161,15 @@ token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so 
 shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
 own provider over that one, which finds the secret only in a debug build made on a machine that has
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
-type fills (`androidDevSignInModule`), the Wear OS app the same way (`wearAppModule`), the Apple Watch app from an
-`Info.plist` key only its Debug build gets (`watchPlatformModule`), the agent CLI from the variable its script sets when
-it runs, the Windows bridge from the file Gradle writes beside its runtime (`createWindowsDevSignInModule`), and the web
-from what only its dev server hands to `startBiblePlanner` (no build of the site reads the key; and the web counts as a
-debug build only on `localhost` or `127.0.0.1`, so a dev server opened at another address offers no test account). With
-a secret, `LoginUiState.testAccounts` lists the accounts for the login to draw (on the watches,
-`WatchConnectUiState.Welcome` and `SessionEnded` list them on Connect), `LoginUiEvent.TestAccountClick` signs in, and
-`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android and Wear OS, a launch
-argument on the Apple Watch, the `BIBLE_PLANNER_TEST_ACCOUNT` environment variable on Windows, the `test_account`
+type fills (`androidDevSignInModule`), the Wear OS app the same way (`wearAppModule`), the iOS and the Mac app from an
+Info.plist key only their Debug build gets (`appleDevSignInModule`, written by `scripts/add-dev-sign-in-secret.sh`), the
+Apple Watch app from the same key (`watchPlatformModule`), the agent CLI from the variable its script sets when it runs,
+the Windows bridge from the file Gradle writes beside its runtime (`createWindowsDevSignInModule`), and the web from what
+only its dev server hands to `startBiblePlanner` (no build of the site reads the key; and the web counts as a debug build
+only on `localhost` or `127.0.0.1`, so a dev server opened at another address offers no test account). With a secret,
+`LoginUiState.testAccounts` lists the accounts for the login to draw (on the watches, `WatchConnectUiState.Welcome` and
+`SessionEnded` list them on Connect), `LoginUiEvent.TestAccountClick` signs in, and `SignInToTestAccountAtLaunch` does
+it for the account a launch names (an intent extra on Android and Wear OS, the `-TestAccount` launch argument on iOS, on
+the Mac and on the Apple Watch, the `BIBLE_PLANNER_TEST_ACCOUNT` environment variable on Windows, the `test_account`
 parameter of the dev server's address on the web). Nothing in the app makes an account Pro: the `PRO` one has a
 promotional entitlement in RevenueCat.

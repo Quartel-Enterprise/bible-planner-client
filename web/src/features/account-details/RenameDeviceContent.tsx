@@ -1,4 +1,4 @@
-import { TextPromptDialog } from '@/features/account/TextPromptDialog'
+import { TextPromptDialog } from '@/components/account/TextPromptDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { RenameDeviceEvents } from './model'
 

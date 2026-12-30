@@ -1,4 +1,4 @@
-import type { AddressHistory } from '@/features/episode-link/link'
+import type { AddressHistory } from '@/lib/addressHistory'
 
 const PARAMETER = 'test_account'
 

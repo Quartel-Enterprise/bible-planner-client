@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { ReadingPlanMessages } from '@/i18n/messages'
-import { readingLabel, shortPlanDate } from './format'
+import { readingLabel } from '@/lib/format'
+import { shortPlanDate } from './format'
 import type { BookNames, PlanDayRef, PlanStatus, ReadingPlanEvents } from './model'
 
 interface Props {

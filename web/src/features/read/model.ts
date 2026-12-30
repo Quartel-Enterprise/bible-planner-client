@@ -1,14 +1,13 @@
-import type { NoteDrawingState } from '@/features/note-drawing/model'
+import type { ListeningChapter, ListeningPlayer, MiniPlayerEventKey } from '@/components/listening/model'
+import type { NoteDrawingState } from '@/components/note-drawing/model'
+import type { ChapterRef } from '@/lib/chapter'
 
 /*
  * The shapes of the shared library's reader types that the screen reads (JsReadState and the rest of
  * ReadPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-export interface ReadChapterLink {
-  readonly bookId: string
-  readonly chapterNumber: number
-}
+export type ReadChapterLink = ChapterRef
 
 export interface ReadVerse {
   readonly number: number
@@ -185,6 +184,32 @@ export interface ReadEvents {
   handlePhraseHintDismissClick(): void
   /** The finish offer's button, for the chapter that finished playing, which may not be the one in view. */
   handleListeningMarkReadClick(bookId: string, chapterNumber: number): void
+}
+
+export interface ListeningFinishOffer {
+  readonly chapter: ListeningChapter
+  /** The chapter that went on playing after it, null when listening stopped there. */
+  readonly playingChapter: ListeningChapter | null | undefined
+}
+
+export interface ReadListeningState {
+  /** The Remote Config switch for the selected version. */
+  readonly isAvailable: boolean
+  /** The session, whichever chapter it plays, null while nothing plays. */
+  readonly player: ListeningPlayer | null | undefined
+  /** The player while the chapter holds the audio; null while an episode plays over it, which shows its own. */
+  readonly miniPlayer: ListeningPlayer | null | undefined
+  readonly finishOffer: ListeningFinishOffer | null | undefined
+}
+
+/** What the reader sends about listening: ReadListeningPresenter's handle methods, or a test's fake. */
+export interface ReadListeningEvents {
+  handleListenClick(bookId: string, chapterNumber: number, isFromBottomBar: boolean): void
+  handleMiniPlayerEvent(key: MiniPlayerEventKey): void
+  handleFinishOfferDismissClick(): void
+  /** The back-to-verse chip was used; the screen scrolls to the verse itself. */
+  handleBackToVerseClick(): void
+  handleShownChange(isShown: boolean): void
 }
 
 export type { BookNames } from '@/lib/format'

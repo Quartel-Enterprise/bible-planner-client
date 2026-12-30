@@ -1,4 +1,4 @@
-import type { NoteDrawingState } from '@/features/note-drawing/model'
+import type { NoteDrawingState } from '@/components/note-drawing/model'
 
 /*
  * The shapes of the shared library's verse note types that the editor reads (JsVerseNoteState in

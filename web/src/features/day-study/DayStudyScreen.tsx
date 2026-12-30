@@ -2,7 +2,7 @@ import { DayStudyPresenter, type JsDayStudyRoute, type JsDayStudyState, type JsS
 
 import { Snackbar } from '@/components/Snackbar'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
-import { studyMessageText } from '@/features/study/format'
+import { studyMessageText } from '@/components/study/format'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useSnackbarMessage } from '@/lib/useSnackbarMessage'
 import { DayStudyContent } from './DayStudyContent'

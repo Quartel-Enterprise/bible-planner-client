@@ -118,7 +118,7 @@ PencilKit: the Mac only shows drawings, and a list row or a margin needs no canv
 React only shows drawings. `JsNoteDrawing` already brings each stroke as the points the line goes through and the width
 at each one.
 
-`NoteDrawingImage` (`web/src/features/note-drawing`) draws them as an SVG: ink with no color is `currentColor`, so it
+`NoteDrawingImage` (`web/src/components/note-drawing`) draws them as an SVG: ink with no color is `currentColor`, so it
 follows the theme; the marker goes under the pen, each of its strokes see-through as a whole; and a line is cut into
 another path where its width changes, since an SVG path has only one. The view keeps the canvas's width and leaves out
 the empty paper above and below what is written.

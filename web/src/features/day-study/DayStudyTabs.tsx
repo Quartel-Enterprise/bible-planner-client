@@ -2,7 +2,7 @@ import { ArrowRight, CircleCheck, CircleHelp, MessageCircle, ScrollText, Zap } f
 import type { ReactNode } from 'react'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AiDisclaimer, ExpandableText, StudySectionLabel, StudyTopicCard } from '@/features/study/StudyParts'
+import { AiDisclaimer, ExpandableText, StudySectionLabel, StudyTopicCard } from '@/components/study/StudyParts'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { DayStudy, DayStudyEvents } from './model'
 

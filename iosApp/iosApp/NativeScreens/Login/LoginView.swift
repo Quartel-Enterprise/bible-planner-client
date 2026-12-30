@@ -52,7 +52,24 @@ struct LoginView: View {
                     .padding(.bottom, 2)
                 if let state = model.state {
                     ForEach(state.enabledProviders, id: \.self) { provider in
-                        providerButton(provider, isLoading: state.loadingProvider == provider, strings: strings)
+                        providerButton(
+                            provider,
+                            isLoading: state.loadingProvider == provider,
+                            isEnabled: state.loadingTestAccount == nil,
+                            strings: strings
+                        )
+                    }
+                    // Only a Debug build with the developers' secret lists accounts here (docs/getting-started.md).
+                    ForEach(state.testAccounts, id: \.self) { account in
+                        if let kind = TestAccountKind(account) {
+                            OutlinedSignInButton(
+                                title: strings.testAccountTitle(kind),
+                                logoName: nil,
+                                isLoading: state.loadingTestAccount == account,
+                                isEnabled: !state.isSigningIn,
+                                action: { model.start(account) }
+                            )
+                        }
                     }
                     if let error = state.error.flatMap({ LoginErrorKind($0) }) {
                         Text(strings.errorMessage(error))
@@ -132,13 +149,18 @@ struct LoginView: View {
     }
 
     @ViewBuilder
-    private func providerButton(_ provider: LoginProvider, isLoading: Bool, strings: LoginText) -> some View {
+    private func providerButton(
+        _ provider: LoginProvider,
+        isLoading: Bool,
+        isEnabled: Bool,
+        strings: LoginText
+    ) -> some View {
         switch LoginProviderKind(provider) {
         case .apple:
             AppleSignInButton(action: { model.start(provider) })
                 .frame(height: SignInButtonMetrics.height)
-                .allowsHitTesting(!isLoading)
-                .opacity(isLoading ? 0.7 : 1)
+                .allowsHitTesting(isEnabled && !isLoading)
+                .opacity(isEnabled && !isLoading ? 1 : 0.7)
                 .overlay {
                     if isLoading {
                         ProgressView()
@@ -146,9 +168,11 @@ struct LoginView: View {
                     }
                 }
         case .google:
-            GoogleSignInButton(
+            OutlinedSignInButton(
                 title: strings.text("continue_with_google"),
+                logoName: "GoogleLogo",
                 isLoading: isLoading,
+                isEnabled: isEnabled,
                 action: { model.start(provider) }
             )
         case nil:
@@ -238,10 +262,14 @@ private final class AppleIDButtonCoordinator: NSObject {
     }
 }
 
-/// A Google button sized and shaped like Apple's, with Google's logo.
-private struct GoogleSignInButton: View {
+/// A button sized and shaped like Apple's: Google's, with its logo, and a test account's, with none.
+private struct OutlinedSignInButton: View {
     let title: String
+    let logoName: String?
     let isLoading: Bool
+    /// False for Google's while a test account signs in, and for a test account's while any sign-in runs: two would
+    /// race for the session.
+    let isEnabled: Bool
     let action: () -> Void
 
     var body: some View {
@@ -252,8 +280,8 @@ private struct GoogleSignInButton: View {
                 if isLoading {
                     ProgressView()
                         .controlSize(SignInButtonMetrics.spinnerSize)
-                } else {
-                    Image("GoogleLogo")
+                } else if let logoName {
+                    Image(logoName)
                         .resizable()
                         .frame(width: SignInButtonMetrics.googleLogoSize, height: SignInButtonMetrics.googleLogoSize)
                         .accessibilityHidden(true)
@@ -268,7 +296,7 @@ private struct GoogleSignInButton: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .disabled(isLoading)
-        .opacity(isLoading ? 0.7 : 1)
+        .disabled(!isEnabled || isLoading)
+        .opacity(isEnabled && !isLoading ? 1 : 0.7)
     }
 }

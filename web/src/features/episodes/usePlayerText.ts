@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { languageName } from '@/features/bible-version/format'
+import { languageName } from '@/lib/format'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 
 /**

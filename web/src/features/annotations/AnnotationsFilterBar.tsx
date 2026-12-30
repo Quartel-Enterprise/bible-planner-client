@@ -27,10 +27,11 @@ import {
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { AnnotationPeriodKey, AnnotationTypeKey } from '@/i18n/messages'
 import { bookName, labelOf } from '@/lib/format'
+import { swatchColor } from '@/lib/highlightColors'
 import { keyedLookup } from '@/lib/keyed'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'
-import { colorName, periodLabel, swatchColor } from './format'
+import { colorName, periodLabel } from './format'
 import type { AnnotationColorFilter, AnnotationsContent, AnnotationsEvents, BookNames } from './model'
 
 const typeIcons: Record<AnnotationTypeKey, LucideIcon> = {

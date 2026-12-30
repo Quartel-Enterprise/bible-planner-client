@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { revealSelectedPhrase } from '@/features/read/revealPhrase'
+import { revealSelectedPhrase } from '@/lib/revealPhrase'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { VerseSelectionContent } from './VerseSelectionContent'
 import type { VerseSelectionState } from './model'
 import { aPicker, aSelection, bookNames, fakeEvents } from './testData'
 
-vi.mock('@/features/read/revealPhrase', () => ({ revealSelectedPhrase: vi.fn() }))
+vi.mock('@/lib/revealPhrase', () => ({ revealSelectedPhrase: vi.fn() }))
 
 function renderPanel(state: VerseSelectionState, events = fakeEvents()) {
   const view = render(<VerseSelectionContent state={state} bookNames={bookNames} events={events} />)

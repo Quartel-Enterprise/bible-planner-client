@@ -1,9 +1,9 @@
-import type { HighlightColor } from '@/features/annotations/model'
-
 /*
  * The shapes of the shared library's note drawings (NoteDrawingJsTypes.kt), so the components take plain objects in
  * tests and the real classes in the app.
  */
+
+import type { HighlightColor } from '@/lib/highlightColors'
 
 /** A list of numbers: the library's Float64Array, or an array in tests. */
 export type Numbers = ArrayLike<number>
