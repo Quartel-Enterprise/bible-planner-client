@@ -23,11 +23,12 @@
                 <FontIcon
                     FontSize="18"
                     Glyph="{x:Bind Glyph}"
-                    Visibility="{x:Bind app:Visible.WithText(Glyph)}" />
+                    Visibility="{x:Bind app:Visible.WhenNot(IsDrawn)}" />
                 <app:DrawnIcon
+                    x:Name="DrawnPicture"
                     Width="18"
                     Height="18"
-                    Visibility="{x:Bind app:Visible.WithoutText(Glyph)}"
+                    x:Load="{x:Bind IsDrawn}"
                     Drawing="{x:Bind Drawing}" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextWrapping="Wrap" />

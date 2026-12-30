@@ -9,8 +9,6 @@ public static class Visible
 
     public static Visibility WithText(string? text) => When(HasText(text));
 
-    public static Visibility WithoutText(string? text) => WhenNot(HasText(text));
-
     public static bool HasText(string? text) => !string.IsNullOrEmpty(text);
 
     public static Visibility With(object? value) => When(value is not null);

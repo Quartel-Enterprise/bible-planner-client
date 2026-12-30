@@ -39,6 +39,7 @@ public sealed partial class ProfileRow : UserControl
 
     /// <summary>In place of the glyph, when the font has none.</summary>
     public Drawing Drawing { get; set; }
+    public bool IsDrawn => Drawing != Drawing.None;
 
     public ProfileItem Item { get; set; }
 

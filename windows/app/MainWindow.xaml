@@ -29,10 +29,7 @@
                 <ImageIconSource>
                     <ImageIconSource.ImageSource>
                         <!-- A picture of its own: from the .ico it takes the smallest one, whatever the display's scale. -->
-                        <BitmapImage
-                            DecodePixelType="Logical"
-                            DecodePixelWidth="16"
-                            UriSource="ms-appx:///Assets/TitleIcon.png" />
+                        <BitmapImage UriSource="ms-appx:///Assets/TitleIcon.png" />
                     </ImageIconSource.ImageSource>
                 </ImageIconSource>
             </TitleBar.IconSource>

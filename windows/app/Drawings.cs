@@ -12,7 +12,8 @@ public enum Drawing
 }
 
 /// <summary>
-/// The icons drawn as the Android app does, from Material Icons (see docs/third-party-notices.md), on a square of 24.
+/// The icons Android takes from Material Icons (see docs/third-party-notices.md), on a square of 24. The watch is the outlined one, to go
+/// with the lines of the font's icons beside it.
 /// </summary>
 public static class Drawings
 {
