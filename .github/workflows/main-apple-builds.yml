@@ -1,0 +1,42 @@
+name: main-apple-builds
+
+# Tells the merged pull requests when a macOS job of ios-app fails on main. Pull requests don't run
+# those jobs unless they are labeled run-apple-builds, so main's run is the first to build most
+# changes for the iPhone and the Mac, and a comment on each pull request merged since the job last
+# passed is how its author hears of a break. See docs/ci.md, "A break on main".
+on:
+  workflow_run:
+    workflows:
+      - ios-app
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  tell:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      # The script is main's own: a workflow_run's commit is the default branch's, and nothing is
+      # checked out.
+      - name: Tell the pull requests merged since the job passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+        run: |
+          script="$RUNNER_TEMP/tell-the-pull-requests-merged-since-the-job-passed.sh"
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GH_REPO/contents/scripts/ci/main-apple-builds-tell-the-pull-requests-merged-since-the-job-passed.sh?ref=$GITHUB_SHA" \
+            > "$script"
+          bash "$script"

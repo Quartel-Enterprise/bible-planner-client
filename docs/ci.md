@@ -120,21 +120,25 @@ was a 429 or a 5xx.
 The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app`, `web`
 and `windows`) each have one `concurrency` group per ref, which cancels a run in
 progress only on a pull request (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`).
-`ui-tests` also runs from `schedule` and `workflow_dispatch`, so it cancels on
+`ui-tests` and `ios-app` also run from `workflow_dispatch` (and `ui-tests` from `schedule`), so they cancel on
 any ref but `main` (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`), and group a run
-`run-ui-tests` dispatched with the pull request's own runs through its `pr` input.
+`run-ui-tests` or `run-apple-builds` dispatched with the pull request's own runs through its `pr` input.
 On `main` a run always finishes: pull requests restore `main`'s entries, and a cancelled run saves
-none, so the next pull requests would recompile from scratch. The runs of one workflow wait for each
+none, so the next pull requests would recompile from scratch. For `ios-app` there is a second reason:
+`main`'s run is the first to build most changes for Apple (see [iOS app build](#ios-app-build)), merges
+come every 20 to 40 minutes and a run takes 25 to 40, so a run that a newer merge cancelled would on a
+busy day never end, and a break would never be seen. The runs of one workflow wait for each
 other instead, and while one runs a newer push replaces the one waiting: a burst of merges runs the
 first commit and the last one, and skips those in between, which the last run covers anyway.
 
 A replaced run shows as cancelled on its commit in `main`'s history. It means a newer push took its
 place, not that it failed. When the last run of a burst fails, the cause can be any commit since the
-previous run: re-run the workflow on the commits in between to find which one. On a pull request a re-run stays in the pull request's group, so re-running an older commit's run cancels the newest commit's run in progress. A re-run of a run
+previous run: re-run the workflow on the commits in between to find which one. For `ios-app`,
+`main-apple-builds` names their pull requests (see [A break on main](#a-break-on-main)). On a pull request a re-run stays in the pull request's group, so re-running an older commit's run cancels the newest commit's run in progress. A re-run of a run
 on `main` (`github.run_attempt` above 1) gets a group of its own, its run id: in `main`'s group it
 would replace the push waiting in the queue, the newest commit, which no run would then check.
 
-Before this every commit had a group of its own. Merges came every 20 to 40 minutes during the
+Before this every commit had a group of its own, and until 2026-12-30 every pull request ran the macOS jobs too. Merges came every 20 to 40 minutes during the
 native UI migration while `ios-app` took 25 to 40, so two or three runs of `main` were often going at
 once, each holding macOS runners. GitHub runs only a few macOS jobs at a time per account, and pull
 requests queued behind those runs for up to 22 minutes before their `xcode-build`, `ios` or
@@ -171,49 +175,26 @@ Neither names the Xcode: the iOS entry `macos-latest` had saved restores on `xco
 
 When GitHub is short of hosted macOS arm64 runners, a job waits for one for 15 minutes and is then
 cancelled with `The job was not acquired by Runner of type hosted even after multiple attempts`. No
-step ran, but its run completes failed, which reads as a broken build and keeps `merge-when-green` from
-merging. On 2026-12-15 that was 8 of the 88 `ios-app` runs. `rerun-unassigned-jobs.yml` runs when
+step ran, but its run completes failed, which reads as a broken build and, on a pull request labeled
+`run-apple-builds`, keeps `merge-when-green` from merging. On 2026-12-15 that was 8 of the 88 `ios-app` runs. `rerun-unassigned-jobs.yml` runs when
 `ios-app` completes failed and re-runs the failed jobs of a run that has such a job, at most twice per
 run: it counts the earlier attempts that ended this way, not the re-runs `merge-when-green` and
 `run-checks` make of a run `review-gate` held. Only the newest run of its branch is re-run, since a
 re-run of an older one would cancel the run of the push after it, which shares its concurrency group.
 On a pull request it also has to be open with that commit as its head, which leaves out a closed one
-and one whose branch moved on without a new `ios-app` run (a push the `paths` filter skipped). A job
+and one whose branch moved on. A job
 that failed on a runner is never the reason for a re-run. `release.yml` is left out: re-run its job by
-hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`.
+hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`. A run that
+`run-apple-builds` dispatched is re-run like a push's, without the look at the pull request.
 
-Those two re-runs join the queue that had just left the job without a runner, so a shortage that
-lasts uses them up in half an hour. `retry-unassigned-jobs.yml` then takes over, every 15 minutes
-(`scripts/ci/retry-unassigned-jobs-rerun-the-job-no-runner-took.sh`): it re-runs the failed jobs of
-the newest `ios-app` run of an open pull request labeled `merge-when-green`, when all of this holds:
-
-- **The run settled.** It completed 10 minutes ago or more, so `rerun-unassigned-jobs.yml` had its
-  turn and left it as it is.
-- **No runner took what didn't pass.** Every job of its last attempt that didn't pass was cancelled
-  without a runner, with GitHub's `not acquired by Runner` annotation. A job that failed on a runner
-  is the pull request's to fix, and a re-run of the failed jobs would run it again too.
-- **The macOS queue is quiet.** No job on a `macos-` or `xcode-` label waits for a runner, and the
-  jobs of the re-run fit in two runners with the ones running, the re-runs of the same pass counted:
-  of the three runners GitHub hands out (see [The macOS queue](#the-macos-queue)), one stays for a
-  push. A run with more jobs than that is re-run only when no macOS job runs at all. The queue is
-  the organization's, so the jobs of Blitz Split count too (the workflow's `QUEUE_REPOS`, whose
-  other repositories have to be public for this one's token to read their runs: one that can't be
-  read is left out with a warning). A re-run into a full queue takes a runner from a newer push and
-  is cancelled 15 minutes later all the same.
-
-It retries the oldest pull request first, after reading it once more right before the re-run (still
-open, labeled and at the same head), and has no limit of its own: a pull request stops being
-retried when it merges, is closed, loses the label or gets a new commit. Other pull requests are
-left out, since nothing waits on their checks: there, press "Re-run failed jobs".
-
-A pull request labeled `merge-when-green` doesn't always wait for those re-runs: when a job that
-passed built the change, it merges without it (see
-[A macOS job no runner took](#a-macos-job-no-runner-took)). When a run of `main` has no re-run left
-for a job, the workflow's last step looks at the pull request of each commit since the last run of
-`main` in which a runner took that job: this run's own, those of the pushes it replaced in the queue
-(see [Concurrency on main](#concurrency-on-main)) and those of a run before it that ended the same
-way. It tells in a comment the ones that had merged without the same job: `main`'s run was the first
-that would have run it.
+After those two re-runs nothing runs the job again. On `main` the next push's run builds what this one
+missed. On a labeled pull request, press "Re-run failed jobs". To leave the build to `main`'s run
+instead, take the label off and push (merging `main` in is enough): the cancelled checks stay on the
+old head, which `merge-when-green` never takes for green, and the new head's run skips the jobs. Until 2026-12-30, when every pull request ran these jobs, a scheduled
+`retry-unassigned-jobs` workflow re-ran them while the queue was quiet and `merge-when-green` merged a
+pull request without a job no runner took when the other app's job had built the change, in a script
+of 300 lines that read the diff for what only that job compiled. Both left with the jobs: a pull
+request that asks for a Mac now says so with a label, and waits for it.
 
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
 plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build`,
@@ -263,7 +244,15 @@ push cancelling the jobs of the one before):
 
 Holding the macOS jobs back saves runner-minutes (7% and 26% in those two rows) but no time: the wait
 it removes comes back as the Linux build it waits for. What shortens the way to green is more runners
-or less work per push:
+or less work per push, and neither came: no runner was added, and the trims saved 4%. So since
+2026-12-30 a pull request asks for no Mac at all unless it is labeled `run-apple-builds` (see
+[iOS app build](#ios-app-build)). What the jobs caught didn't pay for the wait: from 2026-12-27 to
+2026-12-30, of the pull requests' macOS job attempts, 237 were cancelled without a runner, 122 passed, 12
+were cancelled by a newer push and 2 failed, both `watch-app` on the two pull requests that changed
+how the watch app is built. On the afternoon of the 30th, 9 `ios-app` runs were queued, the oldest
+for three hours, with 11 of the 12 open pull requests labeled `merge-when-green`. With the pull
+requests out of the queue, `main`'s runs have the runners to themselves, Blitz Split's aside. What
+would still shorten a labeled pull request's wait:
 
 - **A Mac of our own as one more runner.** A self-hosted runner is free of GitHub's charges on a
   public repository. It needs what a public repository asks of one: an approval before any outside
@@ -290,7 +279,8 @@ auto-merge is not enough here: it waits only for the required checks, and most c
 required. On a pull request labeled `run-ui-tests` it also requires `ui-tests` to have
 run on the head commit (not only the skipped checks of a push before the
 label), so it waits for the run the label dispatched, and that run's completion starts it like a
-pull request workflow's.
+pull request workflow's. `run-apple-builds` asks the same of `ios-app`. The step's `ON_REQUEST` names
+each label and its workflow.
 
 The workflow runs when the label is added and each time a pull request workflow completes, so the
 last check to finish is the one that triggers the merge. A push to the pull request moves its head
@@ -307,94 +297,9 @@ A green pull request with an unresolved review conversation is not merged: the w
 label and comments on the pull request instead. See
 [Unresolved conversations](#unresolved-conversations).
 
-### A macOS job no runner took
-
-GitHub hands out fewer macOS runners than `ios-app` asks for (see
-[The macOS queue](#the-macos-queue)), so a pull request can sit green but for a job that never
-started: cancelled after 15 minutes without a runner, re-run, cancelled again. `merge-when-green`
-merges without that job, or without `macos-app` and `watch-app` together, when all of this holds
-(`scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.sh`):
-
-- **A job that passed built the change.** `xcode-build` and `macos-app` each compile most of what the other
-  does, so one of them can be missing, never both: with both missing nothing built the change for an Apple
-  target, and the pull request waits. `watch-app` can be missing, alone or next to `macos-app`, when
-  `xcode-build` ran on this head and passed: it builds the watch app inside the iPhone's. A change to the
-  watch app's folders alone skips `xcode-build`, so `watch-app` is waited for, and so it is next to a
-  missing `xcode-build`.
-- **No runner took it, at least once.** In the newest `ios-app` run of the head, an attempt of the job
-  ended cancelled, without a runner's name and with GitHub's `not acquired by Runner` annotation, and
-  the job has no runner now: it ended that way again or waits in a re-run. One wait of 15 minutes is
-  enough: no re-run is waited for. A job in its first wait is
-  waited for, and so is one a runner took. One that failed on the last runner that took it stays a
-  failure whatever came after: `rerun-unassigned-jobs` re-runs every failed job of the run, the one
-  that really failed too, and that re-run may find no runner.
-- **The pull request changes nothing that job alone compiles.** `xcode-build` and `macos-app` are each
-  waited for on what it alone compiles or tests:
-
-  | Waited for | On a change to |
-  |---|---|
-  | `macos-app` | A `macosMain`, `macosTest`, `macosArm64Main` or `macosArm64Test` source set, `iosApp/macosApp/`, and what only its tests run: an `appleTest` source set and the `appleMain` of `:core:image` and `:core:provider:billing` |
-  | `xcode-build` | An `iosMain`, `iosArm64Main`, `iosSimulatorArm64Main` or `iosAndWatchosMain` source set, `iosApp/BibleDownloadWidget/`, `iosApp/iosAppStoreScreenshots/`, and the files of `iosApp/iosApp` the Mac's target leaves out |
-  | The one whose app compiles them | The lines of a Swift file under an `#if os(…)` |
-  | The one whose target they are of | The files the Xcode project has a target leave out: the Mac's for `macos-app`, any other target's for `xcode-build` |
-  | The one whose `actual` may be missing | An `expect`, in a pull request that also changes a source set only the other job compiles (`iosMain` and the like for `macos-app`, `macosMain` for `xcode-build`) |
-  | Both | An `#if` that comes or goes in a Swift file, and a list of files left out whose target the diff doesn't show |
-
-  What each job builds its own way from files the other reads too is not waited for: `ios-app.yml`, its
-  actions and scripts, the rest of `iosApp/iosApp.xcodeproj/`, what configures the Gradle build (every
-  `*.gradle.kts`, the version catalog) and an `expect` whose `actual`s are in code both compile. So a
-  change to a job's own steps can merge without that job having run them. Until 2026-12-29 both jobs were waited for on those, which left a
-  pull request waiting for the scheduled retry, 45 minutes or more, on about half the changes. The job
-  that passed read the same files, the break that only the other target shows is rare, and `main`'s run
-  builds both: a comment on the pull request says when it didn't (see [macOS runners](#macos-runners)).
-
-How the script reads each of those:
-
-- **A moved file** counts by the path it left too.
-- **The files the Mac's target leaves out** are its exceptions for the `iosApp` folder in
-  `project.pbxproj`, read at the pull request's head. When the project doesn't say, `xcode-build` is
-  waited for.
-- **The files a target leaves out** are the lines a `membershipExceptions` list of `project.pbxproj`
-  gains or loses in the diff, under the `Exceptions for … in "<target>" target` that the same hunk
-  shows. A hunk that starts inside a list doesn't show whose it is, and both jobs are waited for.
-- **An `expect`** is a hunk of a Kotlin file with a line that declares one: the line the hunk
-  changes, one next to it, or the one git names after the hunk's `@@`. It is only looked for when
-  the pull request changes a source set of the other app's own, where an `actual` for that app
-  alone would be.
-- **Swift under an `#if os(…)`.** About a third of the Swift files both apps compile have lines only
-  one of them does. The script reads each changed file at the head and takes each changed line for
-  one both apps compile, one app's (`#if os(iOS)`, `#if os(macOS)`, their negations, and the `#else`
-  of each, which is the other app's) or one it can't tell (any other condition on the platform,
-  where both jobs are waited for). A removed line counts as the two around the place it left. An
-  `#if`, `#elseif`, `#else` or `#endif` that the change adds or removes moves code between the two
-  apps, so both jobs are waited for.
-- **The Apple-only tests' modules** are the ones `macos-app`'s `Run the Apple-only tests` step names:
-  the script's tests fail when the two lists differ.
-
-So a pull request merges about 15 minutes after the push when one job finds no runner, instead of
-waiting for up to two re-runs of 15 minutes each. When the script can't tell (a request to GitHub
-fails, the pull request's diff is too large to send), the pull request waits, and the step says so in
-a warning. A pull request this leaves waiting, with `xcode-build` and `macos-app` both without a runner
-after two re-runs or a change one job alone compiles, is retried by `retry-unassigned-jobs` when the queue is quiet (see
-[macOS runners](#macos-runners)) and merges once the job passes.
-
-After the merge, the `Say which job the pull request merged without` step cancels the run, where
-`rerun-unassigned-jobs` may have started the job again: it would take a Mac for a merged pull
-request. Then it comments on the pull request, which is the record that the job never ran on that
-change, with a line for each job when there are two. `main`'s `ios-app` run of the merge is the first to run it
-(`watch-app` aside, which never runs there: `xcode-build` builds the watch app), and when no runner takes it there
-either, `rerun-unassigned-jobs` adds a second comment (see [macOS runners](#macos-runners)). A
-re-run that `rerun-unassigned-jobs` starts in the second between the merge and the cancel is left to
-GitHub's 15 minutes.
-
-Neither workflow checks the repository out for this. Each reads the scripts it needs through the
-contents API, only once it needs them (checks of `ios-app` are all that is unfinished, or a run of
-`main` has no re-run left), at the commit its own file comes from: `main`'s on a `workflow_run`, the
-pull request's merge on a label, where the workflow's file is the pull request's too. The scripts'
-tests (`node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs`, in
-`build-and-test`'s `store-art-scripts` job) answer each request with a stand-in for `gh`, run the
-workflows' steps as they are written, and fail when `ios-app` gains a macOS job the script doesn't
-name: decide then what that job waits for.
+The workflow checks nothing out and reads no script. The tests of its `Check whether every check
+passed` step (`node --test scripts/ci/merge-when-green-check-whether-every-check-passed.test.mjs`, in
+`build-and-test`'s `store-art-scripts` job) run the step as it is written against a stand-in for `gh`.
 
 The merge uses the `MERGE_WHEN_GREEN_TOKEN` secret, not `GITHUB_TOKEN`: a merge made with
 `GITHUB_TOKEN` triggers no other workflow, so the push to `main` would run no checks and
@@ -598,8 +503,8 @@ time. Now the review fixes what it found, and the checks wait for it:
   under the fix commit, so they open no thread, and only the others as inline comments. Without a
   push, every finding is an inline comment, as before.
 - **The checks wait.** `build-and-test`, `static-analysis`,
-  `module-graph`, `ios-app`, `web` and `windows` start with a `review-gate` job, the reusable
-  `review-gate.yml`. On the commit a pull request opened with, or a draft was marked ready for review
+  `module-graph`, `ios-app` (on a pull request labeled `run-apple-builds`), `web` and `windows` start with a
+  `review-gate` job, the reusable `review-gate.yml`. On the commit a pull request opened with, or a draft was marked ready for review
   on (those workflows add `ready_for_review` to their `pull_request` types for it), and on the
   review's fix commit (a push by `claude[bot]`), it waits for the `ai-review` run of the reviewed
   commit to end, checking once a minute: six workflows wait on the same review with
@@ -673,7 +578,9 @@ bypass, so this applies to admins too.
 
 The slow tests stay out of every pull request's checks, as in Blitz Split: a pull request runs the
 unit tests, the ViewModel tests, the coverage rules, lint and the builds (`build-and-test`,
-`static-analysis`, `duplication`, `module-graph`, `translations`, `ios-app`, `web` and `windows`). The
+`static-analysis`, `duplication`, `module-graph`, `translations`, `web` and `windows`). The Apple
+apps' builds are off it too, since 2026-12-30, for the runners they wait for: see
+[iOS app build](#ios-app-build). The
 [UI tests](#ui-tests) (with the end-to-end flows) and the screenshot tests (since removed)
 took the longest of any check, the emulator and the iOS simulator failed most often for reasons
 that had nothing to do with the change (a corrupt SDK download, a lost runner, no macOS runner at
@@ -736,7 +643,63 @@ builds the [App Store capture](store-listing-screenshots.md#swiftui-captures) UI
 `CODE_SIGNING_ALLOWED=NO` and `ARCHS=arm64` (no x86_64 slice). Nothing else compiles the Swift code before `release.yml` does, and the
 SwiftUI screens of the [native UI migration](architecture/native-ui-migration.md) are in Swift, so
 without it a Swift compile error, or a change to a Kotlin type that Swift no longer compiles against,
-would merge and only fail the next release.
+would only fail the next release, weeks and dozens of commits later.
+
+Its macOS jobs run:
+
+- **On every push to `main`** that touches what the Apple apps are built from (see
+  [What a change reaches](#what-a-change-reaches)). This is the run that builds most changes for Apple
+  for the first time, half an hour to an hour after the merge. It never waits behind pull requests,
+  and nobody waits for it.
+- **On a pull request labeled `run-apple-builds`**, like `run-ui-tests` (see
+  [Tests off the pull request path](#tests-off-the-pull-request-path)): the label stays on, every push
+  runs the jobs on the merge commit, the `run-apple-builds` workflow dispatches `ios-app` for the head
+  the label was added on, and `merge-when-green` waits for them. On an unlabeled pull request the
+  workflow starts and skips every job, so it starts no runner.
+- **By hand**, from the Actions tab (`workflow_dispatch`), on any branch.
+
+Until 2026-12-30 they ran on every pull request. GitHub hands out about three macOS runners (see
+[The macOS queue](#the-macos-queue)), so most pull requests sat green but for a job that waited for
+a runner, for hours on a busy day, while the jobs almost never failed. A fix on top of `main` is one
+more pull request; the wait held every pull request.
+
+### When to ask for the Apple builds
+
+The label brings the wait back for its pull request and takes runners from `main`'s run, so it is the
+exception, never a default. Add `run-apple-builds` when only a Mac can check the change and no local
+build did:
+
+- a bump of Kotlin, of the Xcode the jobs select, or of a Swift package;
+- a change to `ios-app.yml`, its actions or scripts, or to the Xcode project's targets and build phases;
+- code only one Apple target compiles: a `macosMain` or `iosMain` source set, the watch app, Swift
+  under an `#if os(…)`.
+
+A change to Swift or Kotlin that both apps compile doesn't need it, however large, nor does one its
+author built on a Mac before pushing. Remove the label to stop: the next push skips the jobs, and
+`merge-when-green` no longer waits for them. Without a push it still does: the checks of the labeled
+run stay on the head commit.
+
+### A break on main
+
+When a macOS job fails on a runner in a run of `main`, `main-apple-builds` comments on each pull request
+merged since that job last passed on `main`
+(`scripts/ci/main-apple-builds-tell-the-pull-requests-merged-since-the-job-passed.sh`): the job, the
+step it failed at, the run, and the other pull requests in that range, since a run of `main` also
+stands for the pushes it replaced in the queue (see [Concurrency on main](#concurrency-on-main)) and
+the runs before it may have ended without a runner. A pull request is told once per job, so one told
+when its own run failed isn't told again while `main` stays red, and the ones merged meanwhile are.
+A job no runner took is not a break: `rerun-unassigned-jobs` re-runs it (see
+[macOS runners](#macos-runners)).
+
+Fix a break in a pull request of its own, labeled `run-apple-builds`, so the fix is built before it
+merges. Until it merges, the Apple apps don't build from `main`: a checkout taken meanwhile fails the
+same way locally, and a release would fail in `ios-build` or `macos-build`, which compile and sign the
+apps themselves. Before a release, look at the last `ios-app` run of `main`.
+
+The workflow checks nothing out: it reads the script through the contents API at `main`'s commit, as a
+`workflow_run` always runs `main`'s file. The script's tests
+(`node --test scripts/ci/main-apple-builds-tell-the-pull-requests-merged-since-the-job-passed.test.mjs`,
+in `build-and-test`'s `store-art-scripts` job) answer each request with a stand-in for `gh`.
 
 - **Kotlin.** The project's `Compile Kotlin Framework` build phase runs
   `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, in Debug with `-Pbibleplanner.storeScreenshots=true`,
@@ -787,8 +750,8 @@ instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the o
 app.
 
 Its third macOS job, `watch-app`, builds [the Apple Watch app](architecture/watchos-app.md) and its widgets (the
-`watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a pull request that reaches them
-(below), and never on `main`: a third job on every push would hold one of the few runners. The scheme Xcode
+`watchApp` target) for the watchOS simulator, Debug and unsigned. It runs only on a labeled pull request that reaches
+them (below) or from the Actions tab, and never on a push to `main`: a third job on every push would hold one of the few runners. The scheme Xcode
 makes for a watch app builds the iPhone app that embeds it too, so the job writes the same placeholder
 `GoogleService-Info.plist` as `xcode-build` first (`scripts/ci/ios-app-write-a-placeholder-firebase-file.sh`). `xcode-build` compiles the
 watch app there, inside the iPhone's, on a push that starts the workflow for something else too. It
@@ -800,16 +763,18 @@ so an entry always has the watch's library caches in it.
 Each run asks for up to three of the few macOS runners (see [The macOS queue](#the-macos-queue)), so the
 workflow leaves out what a change can't reach, at three levels.
 
-**What starts it.** A pull request, or a push to `main`, that touches `iosApp/`, `shared/`, `watchShared/`,
+**What starts it.** A push to `main` that touches `iosApp/`, `shared/`, `watchShared/`,
 `feature/`, `core/`, `build-logic/`, the Gradle files, `.github/actions/gradle/`,
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
-start it. `main`'s pushes leave out `watchShared/` and the watch app's folders, whose job never runs
-there, their `Info.plist` aside, and are otherwise on the pull requests' list, which the script's tests check. The run
-starts with the `review-gate` job. It is not a required check, so a pull request it skips is not
-held; `merge-when-green` waits for it when it runs.
+start it. The watch app's folders do, though `watch-app` never runs there: `xcode-build` builds the
+watch app inside the iPhone's, and no job built a change to it on an unlabeled pull request. Such a
+push runs `macos-app` too, for nothing: `main` has no `changes` job to tell. A pull request starts it whatever it changes, with no `paths`: a
+labeled one then always has a run for `merge-when-green` to wait for, and the `changes` job below
+leaves out what the list above does. On a labeled pull request the run
+starts with the `review-gate` job. It is not a required check.
 
-**What asks for a Mac.** On a pull request, the `changes` job reads the paths the change touches,
+**What asks for a Mac.** On a labeled pull request, the `changes` job reads the paths the change touches,
 from GitHub's merge of the pull request against its base
 (`scripts/ci/ios-app-look-at-what-the-change-reaches.sh`). It runs on Linux, which no pull request
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
@@ -826,7 +791,7 @@ someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 Leaving the bridge's build script out takes a small risk: Gradle configures it on a Mac too, so one that
 fails there alone, or that reaches into another project, first shows up on `main`'s run.
 
-`paths` could leave those source sets out before a run even starts, and doesn't. GitHub doesn't say
+`main`'s `paths` could leave those source sets out before a run even starts, and doesn't. GitHub doesn't say
 whether its filter sees the path a file was moved from, and a file moved from `commonMain` into
 `androidMain` takes it away from the Apple code that used it: a filter on the new path alone would
 start nothing, on the pull request and on `main`. The script reads both paths of a moved file.
@@ -853,23 +818,22 @@ modules on purpose: the watch's Swift reads a few of its types, and far more pul
   Both tested modules sit under `core/`, and so does every module they depend on, all the way
   down.
 
-A change to the workflow, to the Gradle or the Xcode action or to the script runs all of it, so it
-is seen working before it merges, unless no runner takes a job: `merge-when-green` then merges without
-it, and `main`'s run is the first to run that job's new steps (see
-[A macOS job no runner took](#a-macos-job-no-runner-took)). So does a diff that fails or lists no file, and a `changes` job
-that fails. So does every run of `main`, `watch-app` aside, where that job is skipped: a run of `main` also stands for
+A change to the workflow, to the Gradle or the Xcode action or to the script runs all of it on a
+labeled pull request, so it is seen working before it merges: label such a change (see
+[When to ask for the Apple builds](#when-to-ask-for-the-apple-builds)). So does a diff that fails or lists no file, and a `changes` job
+that fails. So does a branch built from the Actions tab, and every run of `main`, `watch-app` aside, where that job is skipped: a run of `main` also stands for
 the pushes it replaced in the queue (see [Concurrency on main](#concurrency-on-main)), which its own
 diff wouldn't list.
 
 The script's tests (`node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs`, in
 `build-and-test`'s `store-art-scripts` job) hold the workflow to the script: every path that starts
-it asks for a Mac, the Windows bridge's build script aside, and the jobs and steps read the answers. They also follow what the build scripts
+it on `main` asks for a Mac on a pull request, the Windows bridge's build script aside, and the jobs and steps read the answers. They also follow what the build scripts
 of the Apple-only tests' modules depend on, module after module, with the modules the convention
 plugins of `build-logic` name, and fail when one sits outside `core/`: widen the script's `tests`
 rule then. The module graph's rules (see [Module graph](code-quality.md#module-graph)) wouldn't hold
 that: they leave the test source sets out.
 
-Both jobs run on every other change, a Swift one included: the folder `iosApp/iosApp` belongs to both
+Both jobs run on every other change of a labeled pull request, a Swift one included: the folder `iosApp/iosApp` belongs to both
 apps' targets (the Mac's leaves 13 of its files out), so only a change to `iosApp/macosApp/` alone
 could spare `xcode-build`, which one pull request in a fortnight was. Replayed over the pull
 requests' runs since `macos-app` gained its tests step, at 16:28 UTC of 2026-12-15 (268 runs, 3,150
@@ -1047,7 +1011,9 @@ Quartel-Enterprise actions.
   the CI runtimes, the runner labels and the Android SDK levels change only when the build needs them.
 - Renovate's pull requests get ai-review like a person's: `ai-review.yml` lists `renovate` in the action's
   `allowed-bots`, without which claude-code-action refuses a run a bot started and the `review` job fails.
-- Renovate never merges. Its pull requests run the checks like any other: read the release notes it links, fix what
+- Renovate never merges, and sets no label. Add `run-apple-builds` to one that moves Kotlin or a Swift package before
+  `merge-when-green` (see [When to ask for the Apple builds](#when-to-ask-for-the-apple-builds)): nothing else links
+  the Apple apps before it merges. Its pull requests run the other checks like any other: read the release notes it links, fix what
   breaks on the branch (or run the `bump-versions` skill for a major that needs code changes), and add
   `merge-when-green`. Once anyone (or ai-review's fix commit) pushes to a Renovate branch, Renovate stops rebasing it:
   merge `main` into it by hand instead, and never tick the pull request's rebase checkbox, which would throw those
@@ -1087,10 +1053,10 @@ To check a change to `renovate.json` before it merges:
   same `pull_request` types and `if` as the other callers, and make its other jobs need it (see
   [Fixes and the review gate](#fixes-and-the-review-gate)). Add it to both lists of
   `merge-when-green.yml` too (see [Merge when green](#merge-when-green)).
-- If it has a macOS job on pull requests or on `main`, add it to the `workflow_run` list of
-  `rerun-unassigned-jobs.yml` and to the runs `retry-unassigned-jobs.yml`'s script looks at, which
-  are `ios-app`'s alone (see [macOS runners](#macos-runners)), and ask for no Mac on a change
-  no Apple target compiles, as `ios-app`'s `changes` job does (see
-  [What a change reaches](#what-a-change-reaches)): macOS runners are the ones pull requests wait for.
+- If it has a macOS job, keep it off the pull request path, as `ios-app` is (see
+  [iOS app build](#ios-app-build)): macOS runners are the ones pull requests waited for. Add it to the
+  `workflow_run` list of `rerun-unassigned-jobs.yml` (see [macOS runners](#macos-runners)), and ask
+  for no Mac on a change no Apple target compiles, as `ios-app`'s `changes` job does (see
+  [What a change reaches](#what-a-change-reaches)).
 - Set up Gradle through `./.github/actions/gradle`, pass `secrets.GRADLE_ENCRYPTION_KEY`, and pick
   one of the two cache switches above if the job is not a default reader.
