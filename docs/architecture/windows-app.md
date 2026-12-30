@@ -16,8 +16,10 @@ a JVM process the app starts, `:windows:bridge`. Why this way, and the options l
 
 The texts are Android's `strings.xml` files, linked into `windows/client`, so each one is written and translated once. A
 screen links its feature's file in `BiblePlanner.Client.csproj`. Texts only Windows has go in `windows/client/Strings`, in
-the same format, which `scripts/check_translations.py` checks too. So does one of Android's that says to tap, to hold or to pick
-from the gallery: here the person clicks, and the device is a PC.
+the same format, which `scripts/check_translations.py` checks too.
+
+Android's texts that say to tap, to hold or to pick from the gallery, or that call this computer an "aparelho", get a version of
+their own there. The ones about any of the person's devices stay Android's, and so does "this device" where it fits a PC.
 
 The reader's fonts are Android's files too, linked in `BiblePlanner.App.csproj`. `ReaderFonts` names each family as the file
 does, which for a variable font may be the name of one of its weights: any other name falls back to the system's font with no error.
