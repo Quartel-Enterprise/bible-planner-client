@@ -161,7 +161,12 @@ internal class WatchListeningUiStateMapper(
     private fun ListeningSessionModel.findNextChapterOrNull(): ChapterLocationModel? = day
         ?.takeIf { mode == ListeningModeModel.DAY_READING }
         ?.segments
-        ?.let { segments -> segments.getOrNull(segments.indexOf(segment) + 1) }
+        ?.let { segments ->
+            segments
+                .indexOf(segment)
+                .takeIf { index -> index >= 0 }
+                ?.let { index -> segments.getOrNull(index + 1) }
+        }
         ?.chapter
 
     private fun ChapterListeningBlockReason.toUiState(versionId: String): WatchListeningUiState = when (this) {

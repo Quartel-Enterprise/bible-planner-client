@@ -711,6 +711,24 @@ internal class WatchListeningPresenterTest {
         }
 
     @Test
+    fun `GIVEN the next chapter refused WHEN the one still playing stops THEN closes the screen`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED)
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // When
+        controller.setSession(null)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchListeningUiAction>(WatchListeningUiAction.Close), actions)
+    }
+
+    @Test
     fun `GIVEN the next chapter refused WHEN retrying THEN goes back to the one still playing`() = runTest {
         // Given
         prepareScenario()

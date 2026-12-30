@@ -34,11 +34,12 @@ internal fun ReadVerseText(
 ) {
     val scrollState = rememberScrollState()
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    // Why: kept from one verse to the next, so a new verse isn't drawn for a frame at the style's height before its layout.
+    var measuredLineHeightPx by remember { mutableStateOf<Float?>(null) }
     val style = MaterialTheme.typography.bodyMedium.copy(fontFamily = scriptureFontFamily)
     // Why: the font is taller than the style's line height, which would cut the bottom of the letters of the last line.
     val lineHeight = with(LocalDensity.current) {
-        layout?.let { result -> ceil(result.size.height / result.lineCount.toFloat()).toDp() }
-            ?: style.lineHeight.toDp()
+        measuredLineHeightPx?.toDp() ?: style.lineHeight.toDp()
     }
     val firstChar = readRange?.first ?: 0
     BoxWithConstraints(modifier = modifier) {
@@ -72,7 +73,10 @@ internal fun ReadVerseText(
                     enabled = readRange == null,
                 ),
             textAlign = TextAlign.Center,
-            onTextLayout = { result -> layout = result },
+            onTextLayout = { result ->
+                layout = result
+                measuredLineHeightPx = ceil(result.size.height / result.lineCount.toFloat())
+            },
             style = style,
         )
     }

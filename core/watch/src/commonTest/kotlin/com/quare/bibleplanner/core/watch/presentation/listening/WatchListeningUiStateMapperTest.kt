@@ -602,6 +602,24 @@ internal class WatchListeningUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a part of a chapter the day does not read WHEN it plays THEN there is no next one`() = runTest {
+        // Given
+        val session = daySession(genesis2).copy(
+            segment = ListeningSegmentModel(
+                chapter = genesis2,
+                startVerse = 1,
+                endVerse = 10,
+            ),
+        )
+
+        // When
+        val player = mapPlayer(listeningState(session))
+
+        // Then
+        assertNull(player.nextTitle)
+    }
+
+    @Test
     fun `GIVEN a device the system names WHEN a chapter plays THEN shows where the sound comes out`() = runTest {
         // Given
         val device = headphones

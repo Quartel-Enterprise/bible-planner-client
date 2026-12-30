@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
@@ -167,17 +166,18 @@ class WatchListeningPresenter internal constructor(
         }.collect { state -> uiState.value = state }
     }
 
-    // Why: the notification, the headset and the sign-out stop the player too, not only this screen.
+    /*
+     * Why: the notification, the headset and the sign-out stop the player too, not only this screen. Once started, it keeps
+     * watching while a refused next chapter shows the limit over the one still playing.
+     */
     private suspend fun closeWhenStopped() {
-        request.collectLatest { currentRequest ->
-            if (currentRequest !is WatchListeningRequest.Started) return@collectLatest
-            controller.state
-                .map { state -> state.session != null }
-                .distinctUntilChanged()
-                .dropWhile { hasSession -> !hasSession }
-                .first { hasSession -> !hasSession }
-            actionChannel.send(WatchListeningUiAction.Close)
-        }
+        request.first { currentRequest -> currentRequest is WatchListeningRequest.Started }
+        controller.state
+            .map { state -> state.session != null }
+            .distinctUntilChanged()
+            .dropWhile { hasSession -> !hasSession }
+            .first { hasSession -> !hasSession }
+        actionChannel.send(WatchListeningUiAction.Close)
     }
 
     private fun start() {
