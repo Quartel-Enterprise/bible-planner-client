@@ -2,6 +2,8 @@
 
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.provider.crashlytics.CallbackCrashReporter
@@ -24,18 +26,21 @@ private var appScope: CoroutineScope? = null
  * Why: the React app calls this once before it creates any presenter, the JS analogue of the iOS App init that
  * starts Koin. It also initializes the app's content, as the Compose root's AppViewModel does on the other platforms:
  * without it the books table stays empty and the Books tab finds nothing. A second call is ignored. The page brings
- * the App Check token from its Firebase SDK, as the Apple apps bring their Swift provider, and, where it reports its
- * errors, what records one in Crashlytics.
+ * the App Check token from its Firebase SDK, as the Apple apps bring their Swift provider, where it reports its
+ * errors, what records one in Crashlytics, and the test accounts' secret, which only the dev server has: null
+ * everywhere else, and then no test account is offered.
  */
 fun startBiblePlanner(
     getAppCheckToken: () -> Promise<String?>,
     recordError: ((Throwable) -> Unit)?,
+    devSignInSecret: String?,
 ) {
     if (appScope != null) return
     initializeKoinForWeb(
         overrideModules = listOfNotNull(
             createAppCheckModule(getAppCheckToken),
             recordError?.let(::createCrashReporterModule),
+            devSignInSecret?.let(::createDevSignInModule),
         ),
     )
     val koin = KoinPlatform.getKoin()
@@ -46,6 +51,14 @@ fun startBiblePlanner(
     initializeAppContent(scope)
 }
 
+/*
+ * Why: the dev server opens the app signed in to the test account its address names (?test_account=pro), with no
+ * click. Any other page ignores it, as it has no secret, and so does one with an account already signed in.
+ */
+fun signInToTestAccountAtLaunch(accountName: String) {
+    KoinPlatform.getKoin().get<SignInToTestAccountAtLaunch>()(accountName)
+}
+
 private fun createAppCheckModule(getAppCheckToken: () -> Promise<String?>): Module = module {
     // Why: a rejected Promise awaits as a JS Error, not a Kotlin Exception, which suspendRunCatching wouldn't catch.
     single { AppCheckTokenProvider { getAppCheckToken().catch { null }.await() } }
@@ -53,6 +66,10 @@ private fun createAppCheckModule(getAppCheckToken: () -> Promise<String?>): Modu
 
 private fun createCrashReporterModule(recordError: (Throwable) -> Unit): Module = module {
     single<CrashReporter> { CallbackCrashReporter(recordError) }
+}
+
+private fun createDevSignInModule(secret: String): Module = module {
+    factory { DevSignInSecretProvider { secret } }
 }
 
 /*

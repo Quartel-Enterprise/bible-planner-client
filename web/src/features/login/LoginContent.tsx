@@ -10,7 +10,7 @@ import { keyedLookup } from '@/lib/keyed'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { loginErrorText, providerButtonClassName } from './format'
-import type { LoginEvents, LoginLinks, LoginState } from './model'
+import { isSigningIn, type LoginEvents, type LoginLinks, type LoginState } from './model'
 import { ProviderLogo } from './ProviderLogo'
 
 /** A provider's button label; a key Kotlin adds later shows as it is. */
@@ -18,14 +18,18 @@ function providerLabel(provider: string, strings: LoginMessages): string {
   return keyedLookup(strings.continueWith, provider, provider)
 }
 
+/** A test account's button label; a key Kotlin adds later shows as it is. */
+function testAccountLabel(account: string, strings: LoginMessages): string {
+  return keyedLookup(strings.testAccount, account, account)
+}
+
 /*
- * Why: every provider button is off while one starts, since starting a sign-in sends the page to the provider's OAuth
- * page and a second start would race it.
+ * Why: every sign-in button is off while one sign-in runs, since starting a provider's sends the page to its OAuth
+ * page and a second start, or a test account's sign-in, would race it.
  */
 function ProviderButtons({ state, events }: { state: LoginState; events: LoginEvents }) {
   const { login: strings } = useMessages()
   const { loadingProvider } = state
-  const isStarting = loadingProvider != null
   return (
     <div className="flex flex-col gap-3">
       {state.providers.map((provider) => {
@@ -35,7 +39,7 @@ function ProviderButtons({ state, events }: { state: LoginState; events: LoginEv
             key={provider}
             variant="outline"
             className={cn('h-10 w-full gap-2.5', providerButtonClassName(provider))}
-            disabled={isStarting}
+            disabled={isSigningIn(state)}
             aria-busy={isLoading}
             onClick={() => {
               events.handleProviderClick(provider)
@@ -43,6 +47,34 @@ function ProviderButtons({ state, events }: { state: LoginState; events: LoginEv
           >
             {isLoading ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <ProviderLogo provider={provider} />}
             {providerLabel(provider, strings)}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+// Why: only the dev server that has the test accounts' secret lists any, so the people who use the app never see these.
+function TestAccountButtons({ state, events }: { state: LoginState; events: LoginEvents }) {
+  const { login: strings } = useMessages()
+  if (state.testAccounts.length === 0) return null
+  return (
+    <div className="flex flex-col gap-3">
+      {state.testAccounts.map((account) => {
+        const isLoading = account === state.loadingTestAccount
+        return (
+          <Button
+            key={account}
+            variant="secondary"
+            className="h-10 w-full gap-2.5"
+            disabled={isSigningIn(state)}
+            aria-busy={isLoading}
+            onClick={() => {
+              events.handleTestAccountClick(account)
+            }}
+          >
+            {isLoading && <Loader2 aria-hidden className="size-5 animate-spin" />}
+            {testAccountLabel(account, strings)}
           </Button>
         )
       })}
@@ -76,6 +108,7 @@ export function LoginContent({
       }}
     >
       {state ? <ProviderButtons state={state} events={events} /> : <LoadingState />}
+      {state && <TestAccountButtons state={state} events={events} />}
       {state?.error && (
         <p role="alert" className="text-center text-sm text-destructive">
           {loginErrorText(state.error, strings)}
