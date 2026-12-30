@@ -3046,6 +3046,7 @@ internal class ReadViewModelTest {
                         uiStateMapper = ReadUiStateMapper(),
                         requestLoginNudgeIfNeeded = { },
                         versionDownloader = ReadVersionDownloader(
+                            isFirstReadingDownloadAutomatic = { true },
                             downloaderFacade = downloaderFacade,
                             getSelectedVersionIdFlow = getSelectedVersionIdFlow,
                             initializeBibleVersions = { error("unused") },

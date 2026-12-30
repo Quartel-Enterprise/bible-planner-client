@@ -74,6 +74,7 @@ internal class ReadDataPresentationModelFactoryTest {
         hasPendingUpdate = false,
     )
     private val stallTimeout = 8.seconds
+    private val startStallTimeout = 20.seconds
     private lateinit var factory: ReadDataPresentationModelFactory
 
     @Test
@@ -369,6 +370,34 @@ internal class ReadDataPresentationModelFactoryTest {
     }
 
     @Test
+    fun `GIVEN a download without its first chapter WHEN 20 seconds pass THEN it is stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0f)))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(startStallTimeout)
+        runCurrent()
+
+        // Then
+        assertTrue(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a download without its first chapter WHEN less than 20 seconds pass THEN it is not stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0f)))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(startStallTimeout - 1.milliseconds)
+        runCurrent()
+
+        // Then
+        assertFalse(states.any { state -> state.isDownloadStalled })
+    }
+
+    @Test
     fun `GIVEN a slow download WHEN it moves every 7 seconds THEN it is never stalled`() = runTest {
         // Given
         val bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0f))
@@ -440,7 +469,7 @@ internal class ReadDataPresentationModelFactoryTest {
     @Test
     fun `GIVEN a stalled download WHEN another version starts downloading THEN the new one is not stalled`() = runTest {
         // Given
-        val stalled = bibleWith(DownloadStatusModel.InProgress.Downloading(progress = 0f))
+        val stalled = bibleWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f))
         val bibleRepository = FakeBibleRepository(
             bibles = listOf(stalled),
             selectedVersionId = versionId,

@@ -76,7 +76,8 @@ val featureReadModule = module {
 
     factory { IsFirstReadingDownloadAutomatic { false } }
     factoryOf(::ObserveReadingBibleUseCase).bind<ObserveReadingBible>()
-    factoryOf(::ReadVersionDownloader)
+    // Why: one for every open reader, so that two of them start the first reading's download only once.
+    singleOf(::ReadVersionDownloader)
     factoryOf(::GetReadNavigationSuggestionsModelUseCase)
     singleOf(::PhraseHintRepositoryImpl).bind<PhraseHintRepository>()
     factoryOf(::ReadStudyUseCases)

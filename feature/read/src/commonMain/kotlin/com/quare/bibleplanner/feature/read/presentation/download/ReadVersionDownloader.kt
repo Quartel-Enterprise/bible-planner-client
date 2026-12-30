@@ -10,18 +10,23 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermission
 import com.quare.bibleplanner.core.sync.domain.model.InitialSyncStatus
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveInitialSyncStatus
+import com.quare.bibleplanner.feature.read.domain.usecase.IsFirstReadingDownloadAutomatic
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReadingBible
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class ReadVersionDownloader(
+    private val isFirstReadingDownloadAutomatic: IsFirstReadingDownloadAutomatic,
     private val downloaderFacade: BibleVersionDownloaderFacade,
     private val getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
     private val initializeBibleVersions: InitializeBibleVersionsUseCase,
@@ -31,11 +36,19 @@ internal class ReadVersionDownloader(
     private val trackEvent: TrackEvent,
 ) {
     private val versionsArrivalTimeout: Duration = 3.seconds
+    private val accountDataTimeout: Duration = 15.seconds
+    private val downloadStartTimeout: Duration = 3.seconds
+    private val firstReadingMutex = Mutex()
 
     suspend fun download(content: ReadContentUiState) {
         val missing = content as? ReadContentUiState.Error.ChapterNotFound
-        // Why: a first run without a connection has no list of versions, and none can be downloaded before it.
-        if (missing?.selectedBibleVersionName?.isEmpty() == true && !loadVersions()) return
+        /*
+         * Why: a first run without a connection has no list of versions, and none can be downloaded before it. Only where
+         * the first reading downloads by itself does the screen say so; elsewhere the tap always asks for the download.
+         */
+        val shouldLoadVersions = isFirstReadingDownloadAutomatic() &&
+            missing?.selectedBibleVersionName?.isEmpty() == true
+        if (shouldLoadVersions && !loadVersions()) return
         val versionId = getSelectedVersionIdFlow().first()
         val isStalled = missing?.isDownloadStalled == true
         // Why: asking for a download that is still trying changes nothing, so the stalled one makes room for a new one.
@@ -60,6 +73,7 @@ internal class ReadVersionDownloader(
 
     // Why: collected for as long as the reader is open, since the list of versions may only load later.
     suspend fun downloadForFirstReading(content: Flow<ReadContentUiState>) {
+        if (!isFirstReadingDownloadAutomatic()) return
         combine(
             content.map { state -> state is ReadContentUiState.Error.ChapterNotFound },
             observeReadingBible(),
@@ -67,17 +81,31 @@ internal class ReadVersionDownloader(
             .distinctUntilChanged()
             .collect { shouldDownload ->
                 if (!shouldDownload) return@collect
-                // Why: the account may bring another version, which only takes the place of one that didn't start.
-                observeInitialSyncStatus().first { status -> status != InitialSyncStatus.BRINGING_DATA }
-                // Why: read again, since the account or a deletion may have changed it meanwhile.
-                if (observeReadingBible().first().isFirstReadingDownload) {
-                    start(
-                        versionId = getSelectedVersionIdFlow().first(),
-                        isResume = false,
-                        source = SOURCE_FIRST_READING,
-                    )
+                /*
+                 * Why: the account may bring another version, which only takes the place of one that didn't start. A slow
+                 * account is not waited for any longer, since the screen already says that the version is downloading.
+                 */
+                withTimeoutOrNull(accountDataTimeout) {
+                    observeInitialSyncStatus().first { status -> status != InitialSyncStatus.BRINGING_DATA }
                 }
+                startFirstReading()
             }
+    }
+
+    private suspend fun startFirstReading() {
+        firstReadingMutex.withLock {
+            // Why: read again, since the account, a deletion or another open reader may have changed it meanwhile.
+            if (!observeReadingBible().first().isFirstReadingDownload) return
+            start(
+                versionId = getSelectedVersionIdFlow().first(),
+                isResume = false,
+                source = SOURCE_FIRST_READING,
+            )
+            // Why: the download takes a moment to show as started, and until then another reader would start it too.
+            withTimeoutOrNull(downloadStartTimeout) {
+                observeReadingBible().firstOrNull { reading -> !reading.isFirstReadingDownload }
+            }
+        }
     }
 
     private fun start(

@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 internal class ReadVersionDownloaderTest {
     private val versionId = "ACF"
@@ -109,6 +111,61 @@ internal class ReadVersionDownloaderTest {
         // Then
         assertEquals(listOf("load versions"), downloaderFacade.calls)
         assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an app that waits for a tap and no list of versions WHEN tapping download THEN downloads right away`() =
+        runTest {
+            // Given
+            isFirstReading.value = false
+            hasVersions.value = false
+            prepareScenario(isAutomatic = false)
+
+            // When
+            downloader.download(missingChapter(versionName = ""))
+
+            // Then
+            assertEquals(
+                expected = listOf("download ACF"),
+                actual = downloaderFacade.calls,
+            )
+        }
+
+    @Test
+    fun `GIVEN two open readers WHEN both miss their chapter THEN starts and tracks the download once`() = runTest {
+        // Given
+        prepareScenario()
+        openReader()
+        openReader()
+
+        // When
+        content.value = missingChapter()
+        runCurrent()
+        isFirstReading.value = false
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("download ACF"), downloaderFacade.calls)
+        assertEquals(1, trackedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN the account data on its way WHEN it takes 15 seconds THEN downloads the version`() = runTest {
+        // Given
+        syncStatus.value = InitialSyncStatus.BRINGING_DATA
+        content.value = missingChapter()
+        prepareScenario()
+        openReader()
+
+        // When
+        advanceTimeBy(15.seconds)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf("download ACF"),
+            actual = downloaderFacade.calls,
+        )
     }
 
     @Test
@@ -441,10 +498,12 @@ internal class ReadVersionDownloaderTest {
                 )
             }
         },
+        isAutomatic: Boolean = true,
         onLoadVersions: () -> Unit = {},
     ) {
         downloaderFacade = FakeBibleVersionDownloaderFacade()
         downloader = ReadVersionDownloader(
+            isFirstReadingDownloadAutomatic = { isAutomatic },
             downloaderFacade = downloaderFacade,
             getSelectedVersionIdFlow = { flowOf(versionId) },
             initializeBibleVersions = {

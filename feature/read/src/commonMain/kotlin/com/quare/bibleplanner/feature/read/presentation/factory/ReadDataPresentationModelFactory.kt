@@ -47,6 +47,9 @@ internal class ReadDataPresentationModelFactory(
 ) : ObserveReadData {
     private val downloadStallTimeout: Duration = 8.seconds
 
+    // Why: before its first chapter a download prepares the books and asks for several at once, which shows no progress.
+    private val downloadStartStallTimeout: Duration = 20.seconds
+
     override fun invoke(
         bookId: BookId,
         chapterNumber: Int,
@@ -107,8 +110,9 @@ internal class ReadDataPresentationModelFactory(
                     isStalled = false,
                 ).toLoaded(),
             )
-            if (reading.bible?.downloadStatus is DownloadStatusModel.InProgress.Downloading) {
-                delay(downloadStallTimeout)
+            val status = reading.bible?.downloadStatus
+            if (status is DownloadStatusModel.InProgress.Downloading) {
+                delay(if (status.progress > 0f) downloadStallTimeout else downloadStartStallTimeout)
                 emit(
                     ReadingDownload(
                         reading = reading,
