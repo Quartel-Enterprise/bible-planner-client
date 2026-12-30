@@ -59,9 +59,9 @@ struct WatchEpisodesView: View {
         case let state as WatchEpisodesUiStateUnavailable:
             WatchEpisodesUnavailablePage(
                 reason: state.reason,
+                onRetryClick: { onEvent(WatchEpisodesUiEventOnRetryClick.shared) },
                 nowPlaying: nowPlaying,
-                onOpenNowPlaying: onOpenNowPlaying,
-                onRetryClick: { onEvent(WatchEpisodesUiEventOnRetryClick.shared) }
+                onOpenNowPlaying: onOpenNowPlaying
             )
         default: ProgressView()
         }

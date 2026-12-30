@@ -6,9 +6,9 @@ struct WatchEpisodesUnavailablePage: View {
     let reason: WatchEpisodesUnavailableReason
     var noConnectionNote = "episodes_no_connection_note"
     var unavailableTitle = "episodes_unavailable_title"
+    let onRetryClick: () -> Void
     var nowPlaying: (any WatchNowPlayingModel)?
     var onOpenNowPlaying: () -> Void = {}
-    let onRetryClick: () -> Void
 
     private var isOffline: Bool {
         reason == .noConnection
