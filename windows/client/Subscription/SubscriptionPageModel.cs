@@ -222,6 +222,9 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
                     : "subscription_details_renews"),
                 DateText(state.ExpirationDate, texts)),
             new(
+                strings.Get("subscription_details_validity"),
+                state.IsEndless ? strings.Get("subscription_details_no_end_date") : ""),
+            new(
                 strings.Get(isGranted ? "subscription_details_since" : "subscription_details_purchase_date"),
                 DateText(state.PurchaseDate, texts)),
             new(strings.Get("subscription_details_origin"), state.Store switch

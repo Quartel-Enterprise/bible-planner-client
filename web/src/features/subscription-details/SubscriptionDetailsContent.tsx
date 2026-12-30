@@ -44,6 +44,7 @@ function StatusCard({ state, strings }: Omit<SectionProps, 'events'>) {
   const store = keyedLookup(strings.stores, state.store, null)
   const expirationLabel = isGranted ? strings.validUntil : isCanceled(state) ? strings.proUntil : strings.renews
   const rows: [string, string][] = []
+  if (state.isEndless) rows.push([strings.validity, strings.noEndDate])
   if (expiration) rows.push([expirationLabel, expiration])
   if (state.pendingTargetPlan) {
     rows.push([strings.pendingRowLabel(pendingDate), planName(strings, state.pendingTargetPlan)])

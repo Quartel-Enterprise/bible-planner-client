@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.date.ObserveSystemTimeZone
 import com.quare.bibleplanner.core.model.Navigator
@@ -53,6 +54,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.NetworkConnectivityObserver
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class SubscriptionDetailsViewModel(
@@ -61,6 +64,7 @@ class SubscriptionDetailsViewModel(
     private val undoSubscriptionPlanChange: UndoSubscriptionPlanChange,
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
     private val localDateTimeProvider: LocalDateTimeProvider,
+    private val currentTimestampProvider: CurrentTimestampProvider,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
@@ -134,6 +138,9 @@ class SubscriptionDetailsViewModel(
     // Why: a second tap while a store's page opens would open it twice and count the tap twice.
     private var openPageJob: Job? = null
     private val openPageRepeatGuard = 1.seconds
+
+    // Why: fifty years; no plan sold lasts anywhere near it.
+    private val endlessThreshold = (50 * 365).days
 
     override fun handleEvent(event: SubscriptionDetailsUiEvent) {
         if (event == SubscriptionDetailsUiEvent.Dismiss) {
@@ -213,10 +220,14 @@ class SubscriptionDetailsViewModel(
         }
         // Why: a confirmation whose subject went away (a cancel from another device) closes, and never comes back.
         if (dialog != interaction.dialog) this.interaction.update { it.copy(dialog = null) }
+        val isEndless = status.expirationTimestamp?.let(::isTooFarToMatter) == true
         return SubscriptionDetailsUiState.Loaded(
             planType = status.planType,
             purchaseDate = status.purchaseTimestamp?.let(localDateTimeProvider::getLocalDateTime),
-            expirationDate = status.expirationTimestamp?.let(localDateTimeProvider::getLocalDateTime),
+            expirationDate = status.expirationTimestamp
+                ?.takeUnless { isEndless }
+                ?.let(localDateTimeProvider::getLocalDateTime),
+            isEndless = isEndless,
             willRenew = status.willRenew,
             store = status.store,
             management = management,
@@ -238,6 +249,9 @@ class SubscriptionDetailsViewModel(
             perks = perks,
         )
     }
+
+    private fun isTooFarToMatter(expirationTimestamp: Long): Boolean =
+        (expirationTimestamp - currentTimestampProvider.getCurrentTimestamp()).milliseconds > endlessThreshold
 
     private fun managementOf(status: SubscriptionStatus.Pro): SubscriptionManagement {
         val soldHere = appSubscriptionCatalog.isSold(status.productIdentifier)

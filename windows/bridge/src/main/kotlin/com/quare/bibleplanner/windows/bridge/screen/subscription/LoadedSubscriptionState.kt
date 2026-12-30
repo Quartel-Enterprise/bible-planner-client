@@ -16,6 +16,7 @@ internal data class LoadedSubscriptionState(
     val plan: ProPlanType,
     val purchaseDate: LocalDate?,
     val expirationDate: LocalDate?,
+    val isEndless: Boolean,
     val willRenew: Boolean,
     val store: PurchaseStore?,
     val management: SubscriptionManagement,

@@ -11,6 +11,8 @@ sealed interface SubscriptionDetailsUiState {
         val planType: ProPlanType,
         val purchaseDate: LocalDateTime?,
         val expirationDate: LocalDateTime?,
+        // Why: an access granted for life ends centuries from now, a date that means nothing to who reads it.
+        val isEndless: Boolean,
         val willRenew: Boolean,
         val store: PurchaseStore?,
         val management: SubscriptionManagement,

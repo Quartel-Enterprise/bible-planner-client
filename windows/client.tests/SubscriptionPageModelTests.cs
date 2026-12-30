@@ -9,6 +9,7 @@ public sealed class SubscriptionPageModelTests
         SubscriptionPlan.MONTHLY,
         new DateOnly(2026, 12, 1),
         new DateOnly(2027, 1, 1),
+        IsEndless: false,
         WillRenew: true,
         SubscriptionStore.WEB,
         SubscriptionManagement.PORTAL,
@@ -91,6 +92,21 @@ public sealed class SubscriptionPageModelTests
         Assert.Equal(("Pro · Granted access", "No charge", "Active"), (_model.Title, _model.Price, _model.Status));
         Assert.Equal([new SubscriptionFact("Valid until", "Jan 1, 2027")], _model.Facts);
         Assert.Equal((false, false, ""), (_model.IsOffline, _model.CanCancel, _model.Manage));
+    }
+
+    [Fact]
+    public void Says_that_one_granted_for_life_has_no_end()
+    {
+        Show(Monthly with
+        {
+            Management = SubscriptionManagement.GRANTED,
+            Store = null,
+            PurchaseDate = null,
+            ExpirationDate = null,
+            IsEndless = true,
+        });
+
+        Assert.Equal([new SubscriptionFact("Validity", "No end date")], _model.Facts);
     }
 
     [Fact]

@@ -26,6 +26,8 @@
     <string name="subscription_details_granted_banner">The Bible Planner team granted this Pro access. As there is no charge, there is no plan to change and no subscription to cancel.</string>
     <string name="subscription_details_since">Since</string>
     <string name="subscription_details_valid_until">Valid until</string>
+    <string name="subscription_details_validity">Validity</string>
+    <string name="subscription_details_no_end_date">No end date</string>
     <string name="subscription_details_website_banner">You subscribed on the website. Changing plans and canceling happen in the subscriber portal.</string>
     <string name="subscription_details_manage_on_website">Manage on the website</string>
     <string name="subscription_details_google_play_banner">You subscribed on Google Play. To change plans or cancel, use Google Play, which also opens on the web.</string>

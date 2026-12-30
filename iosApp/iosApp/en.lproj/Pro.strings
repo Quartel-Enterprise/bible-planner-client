@@ -121,6 +121,8 @@
 "subscription_granted_banner" = "The Bible Planner team granted this Pro access. As there is no charge, there is no plan to change and no subscription to cancel.";
 "subscription_since" = "Since";
 "subscription_valid_until" = "Valid until";
+"subscription_validity" = "Validity";
+"subscription_no_end_date" = "No end date";
 "subscription_website_banner" = "You subscribed on the website. Changing plans and canceling happen in the subscriber portal.";
 "subscription_manage_on_website" = "Manage on the website";
 "subscription_google_play_banner" = "You subscribed on Google Play. To change plans or cancel, use Google Play, which also opens on the web.";

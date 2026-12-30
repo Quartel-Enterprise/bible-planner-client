@@ -1491,6 +1491,8 @@ export const messages: Record<Locale, Messages> = {
       grantedBanner: 'The Bible Planner team granted this Pro access. As there is no charge, there is no plan to change and no subscription to cancel.',
       since: 'Since',
       validUntil: 'Valid until',
+      validity: 'Validity',
+      noEndDate: 'No end date',
       websiteBanner: 'You subscribed on the website. Changing plans and canceling happen in the subscriber portal.',
       manageOnWebsite: 'Manage on the website',
       googlePlayBanner: 'You subscribed on Google Play. To change plans or cancel, use Google Play, which also opens on the web.',
@@ -2830,7 +2832,7 @@ export const messages: Record<Locale, Messages> = {
       dynamicColorsInfo: 'Informação',
       contrast: 'Contraste',
       contrasts: { standard: 'Padrão', medium: 'Médio', high: 'Alto' },
-      themeSyncDescription: 'Salva seu tema na conta e aplica em todos os aparelhos',
+      themeSyncDescription: 'Salva seu tema na conta e aplica em todos os dispositivos',
       languageTitle: 'Idioma do aplicativo',
       languageSyncDescription: 'Mantenha seu idioma igual em todos os seus dispositivos',
       syncTitle: 'Sincronizar entre dispositivos',
@@ -2941,7 +2943,7 @@ export const messages: Record<Locale, Messages> = {
         disabled: 'Você não verá mais a sugestão ao concluir o dia',
         mode_blocked: 'Ative a sugestão para escolher como ela aparece',
       },
-      syncDescription: 'Salva sua sugestão de estudo na conta e aplica em todos os aparelhos',
+      syncDescription: 'Salva sua sugestão de estudo na conta e aplica em todos os dispositivos',
       ok: 'OK',
     },
     readerAppearance: {
@@ -3138,6 +3140,8 @@ export const messages: Record<Locale, Messages> = {
       grantedBanner: 'Este acesso Pro foi liberado pela equipe do Bible Planner. Como não há cobrança, não há plano para trocar nem assinatura para cancelar.',
       since: 'Desde',
       validUntil: 'Válido até',
+      validity: 'Validade',
+      noEndDate: 'Sem data para acabar',
       websiteBanner: 'Você assinou pelo site. Trocar de plano e cancelar são feitos no portal do assinante.',
       manageOnWebsite: 'Gerenciar no site',
       googlePlayBanner: 'Você assinou pela Google Play. Para trocar de plano ou cancelar, use a Google Play, que também abre na web.',
@@ -4800,6 +4804,8 @@ export const messages: Record<Locale, Messages> = {
       grantedBanner: 'El equipo de Bible Planner te dio este acceso Pro. Como no hay cargo, no hay plan que cambiar ni suscripción que cancelar.',
       since: 'Desde',
       validUntil: 'Válido hasta',
+      validity: 'Vigencia',
+      noEndDate: 'Sin fecha de finalización',
       websiteBanner: 'Te suscribiste en el sitio web. Cambiar de plan y cancelar se hacen en el portal del suscriptor.',
       manageOnWebsite: 'Gestionar en el sitio web',
       googlePlayBanner: 'Te suscribiste en Google Play. Para cambiar de plan o cancelar, usa Google Play, que también se abre en la web.',
@@ -6441,6 +6447,8 @@ export interface SubscriptionDetailsMessages {
   grantedBanner: string
   since: string
   validUntil: string
+  validity: string
+  noEndDate: string
   websiteBanner: string
   manageOnWebsite: string
   googlePlayBanner: string

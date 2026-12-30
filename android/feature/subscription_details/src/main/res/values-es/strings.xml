@@ -26,6 +26,8 @@
     <string name="subscription_details_granted_banner">El equipo de Bible Planner te dio este acceso Pro. Como no hay cargo, no hay plan que cambiar ni suscripción que cancelar.</string>
     <string name="subscription_details_since">Desde</string>
     <string name="subscription_details_valid_until">Válido hasta</string>
+    <string name="subscription_details_validity">Vigencia</string>
+    <string name="subscription_details_no_end_date">Sin fecha de finalización</string>
     <string name="subscription_details_website_banner">Te suscribiste en el sitio web. Cambiar de plan y cancelar se hacen en el portal del suscriptor.</string>
     <string name="subscription_details_manage_on_website">Gestionar en el sitio web</string>
     <string name="subscription_details_google_play_banner">Te suscribiste en Google Play. Para cambiar de plan o cancelar, usa Google Play, que también se abre en la web.</string>

@@ -63,6 +63,7 @@ public sealed record LoadedSubscriptionState(
     SubscriptionPlan Plan,
     DateOnly? PurchaseDate,
     DateOnly? ExpirationDate,
+    bool IsEndless,
     bool WillRenew,
     SubscriptionStore? Store,
     SubscriptionManagement Management,

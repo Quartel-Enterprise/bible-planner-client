@@ -175,7 +175,7 @@
     <string name="wear_now_playing_open">Abrir o player</string>
     <string name="wear_bible_version">Versão da Bíblia</string>
     <string name="wear_versions_sync_title">Sincronizar entre dispositivos</string>
-    <string name="wear_versions_sync_on">Em todos os aparelhos</string>
+    <string name="wear_versions_sync_on">Em todos os dispositivos</string>
     <string name="wear_versions_sync_off">Só neste relógio</string>
     <string name="wear_versions_no_connection_message">Conecte-se à internet para ver as versões da Bíblia.</string>
     <string name="wear_versions_failed_title">Não foi possível carregar as versões</string>
