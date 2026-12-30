@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.signin
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
@@ -19,6 +20,7 @@ internal class LoginEventTest {
         assertEquals(
             listOf(
                 LoginEvent.SignIn(provider = LoginProvider.APPLE),
+                LoginEvent.SignInToTestAccount(account = TestAccount.PRO),
                 LoginEvent.Dismiss,
             ),
             events,

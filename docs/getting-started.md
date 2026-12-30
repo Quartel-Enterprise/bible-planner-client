@@ -167,6 +167,7 @@ start already signed in:
 | --- | --- | --- |
 | Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
 | [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
+| [Windows](architecture/windows-app.md#signing-in) | yes, in a run from the checkout | start the app with the `BIBLE_PLANNER_TEST_ACCOUNT` environment variable set to `free` or `pro` |
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.

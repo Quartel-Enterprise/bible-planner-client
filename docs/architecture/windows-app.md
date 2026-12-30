@@ -172,6 +172,13 @@ ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferen
 
 "Open again" opens that same page, for one closed by accident. Its address carries the sign-in, so it never goes to the log.
 
+A run from a checkout also offers the [test accounts](../getting-started.md#test-accounts), which sign in with no browser:
+`:windows:bridge:bridgeRuntime` writes their secret to `build/dev-sign-in.properties`, from the `DEV_SIGN_IN_SECRET` of
+`local.properties`, and the app hands its path to the process (`-Dbibleplanner.devSignIn`), as it does with
+[App Check's debug token](#the-episodes). The file is beside the runtime and not in it, so an installer never takes it, and an
+installed app is no development build either: it shows no such button. With `BIBLE_PLANNER_TEST_ACCOUNT` set to `free` or
+`pro`, which the process inherits from the app, such a run starts signed in to that account.
+
 ### Notices
 
 What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the

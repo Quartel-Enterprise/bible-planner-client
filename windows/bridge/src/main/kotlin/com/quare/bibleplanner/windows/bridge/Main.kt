@@ -2,10 +2,10 @@ package com.quare.bibleplanner.windows.bridge
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.AppViewModel
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
-import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
@@ -16,10 +16,13 @@ import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
+import com.quare.bibleplanner.windows.bridge.appcheck.readAppCheckDebugConfigOrNull
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
+import com.quare.bibleplanner.windows.bridge.devsignin.readDevSignInSecretOrNull
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsBillingModule
+import com.quare.bibleplanner.windows.bridge.di.createWindowsDevSignInModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
@@ -48,6 +51,7 @@ private val lastSavesDelay: Duration = 1.seconds
 private val readMarksTimeout: Duration = 15.seconds
 private val closingSavesTimeout: Duration = 15.seconds
 private val lastEventsTimeout: Duration = 2.seconds
+private const val TEST_ACCOUNT_VARIABLE = "BIBLE_PLANNER_TEST_ACCOUNT"
 
 fun main() {
     // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
@@ -74,10 +78,13 @@ private fun runBridge() {
             jvmLoginModule,
             languageProviderModule,
             createWindowsAppCheckModule(
-                debugConfig = AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                debugConfig = readAppCheckDebugConfigOrNull(System.getProperty("bibleplanner.appCheckDebug")),
                 isDevelopment = isDevelopment,
             ),
             createWindowsBillingModule(isDevelopment),
+            createWindowsDevSignInModule(
+                secret = readDevSignInSecretOrNull(System.getProperty("bibleplanner.devSignIn")),
+            ),
             windowsAudioModule,
             windowsEpisodesModule,
             windowsReaderModule,
@@ -104,6 +111,14 @@ private fun runBridge() {
             applyLocale = koin.get(),
         )
         val appHolder = ViewModelHolder(AppViewModel::class) { koin.get() }
+        /*
+         * Why: an automated run names the test account to start signed in to, as BIBLE_PLANNER_TEST_AREA names its
+         * window's area. Read first, so a start without it, as every start of an installed app is, builds nothing of
+         * the sign-in.
+         */
+        System.getenv(TEST_ACCOUNT_VARIABLE)?.let { accountName ->
+            koin.get<SignInToTestAccountAtLaunch>()(accountName)
+        }
         val closingSaves = ClosingSaves(koin.get<ApplicationScope>())
         val session = BridgeSession(
             screenFactories = createScreenFactories(

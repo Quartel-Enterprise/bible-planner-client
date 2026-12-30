@@ -10,7 +10,7 @@ public sealed class BridgeRuntimeTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
-    public void Gives_an_installed_app_no_debug_token()
+    public void Gives_an_installed_app_no_debug_token_and_no_test_account()
     {
         Directory.CreateDirectory(Path.Combine(_folder, "bridge"));
         var java = Directory.CreateDirectory(Path.Combine(_folder, "runtime", "bin")).FullName;
@@ -20,10 +20,13 @@ public sealed class BridgeRuntimeTests : IDisposable
 
         Assert.Equal(new BridgeRuntime(Path.Combine(java, "java.exe"), Path.Combine(_folder, "bridge")), runtime);
         Assert.False(runtime.IsDevelopment);
+        Assert.DoesNotContain(
+            BridgeProcess.ArgumentsFor(runtime, "bridge.args", classArchive: null),
+            argument => argument.StartsWith("-Dbibleplanner.devSignIn=", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Gives_a_development_build_the_token_beside_its_jars()
+    public void Gives_a_development_build_the_token_and_the_test_accounts_beside_its_jars()
     {
         var build = Path.Combine(_folder, "windows", "bridge", "build");
         Directory.CreateDirectory(Path.Combine(build, "bridge-runtime"));
@@ -33,6 +36,7 @@ public sealed class BridgeRuntimeTests : IDisposable
 
         Assert.Equal(Path.Combine(build, "bridge-runtime"), runtime.JarFolder);
         Assert.Equal(Path.Combine(build, "app-check-debug.properties"), runtime.AppCheckDebugFile);
+        Assert.Equal(Path.Combine(build, "dev-sign-in.properties"), runtime.DevSignInFile);
         Assert.True(runtime.IsDevelopment);
     }
 
@@ -50,14 +54,15 @@ public sealed class BridgeRuntimeTests : IDisposable
     }
 
     [Fact]
-    public void Starts_a_development_build_as_one_with_its_token()
+    public void Starts_a_development_build_as_one_with_its_token_and_its_test_accounts()
     {
-        var runtime = new BridgeRuntime("java.exe", _folder, "token.properties", IsDevelopment: true);
+        var runtime = new BridgeRuntime("java.exe", _folder, "token.properties", "accounts.properties", IsDevelopment: true);
 
         var arguments = BridgeProcess.ArgumentsFor(runtime, "bridge.args", classArchive: null).ToList();
 
         Assert.Contains("-Dbibleplanner.debug=true", arguments);
         Assert.Contains("-Dbibleplanner.appCheckDebug=token.properties", arguments);
+        Assert.Contains("-Dbibleplanner.devSignIn=accounts.properties", arguments);
         Assert.Equal(["@bridge.args", "com.quare.bibleplanner.windows.bridge.MainKt"], arguments[^2..]);
     }
 }
