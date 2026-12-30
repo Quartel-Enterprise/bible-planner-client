@@ -3,6 +3,7 @@ package com.quare.bibleplanner
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.devsignin.di.appleDevSignInModule
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentDataSource
 import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdDataSource
@@ -65,6 +66,7 @@ fun initializeKoinForIos(
                 appleAppLanguageModule,
                 appleLanguageProviderModule,
                 appleLoginModule,
+                appleDevSignInModule,
                 languageProviderModule,
                 createAppleReviewModule(reviewRequester),
                 module {

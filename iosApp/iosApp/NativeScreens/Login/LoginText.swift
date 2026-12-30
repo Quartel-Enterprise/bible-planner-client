@@ -14,6 +14,15 @@ enum LoginProviderKind: String {
     }
 }
 
+enum TestAccountKind: String {
+    case free = "FREE"
+    case pro = "PRO"
+
+    init?(_ account: TestAccount) {
+        self.init(rawValue: account.name)
+    }
+}
+
 enum LoginErrorKind: String {
     case connection = "CONNECTION"
     case emailRequired = "EMAIL_REQUIRED"
@@ -57,6 +66,13 @@ struct LoginText: Equatable, LocalizedStringTable {
         case .connection: text("error_connection")
         case .emailRequired: text("error_email_required")
         case .generic: text("error_try_again_later")
+        }
+    }
+
+    func testAccountTitle(_ account: TestAccountKind) -> String {
+        switch account {
+        case .free: text("test_account_free")
+        case .pro: text("test_account_pro")
         }
     }
 

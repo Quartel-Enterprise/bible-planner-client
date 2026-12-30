@@ -46,6 +46,8 @@ struct MacApp: App {
         if storeScreenshotsRun != nil {
             StoreScreenshots.shared.seedAndOpen()
             StoreScreenshotsRun.openWindowIfLaunchedBehind()
+        } else {
+            TestAccountLaunch.signInIfAsked()
         }
         #endif
         nativeScreenFactory = SwiftUINativeScreenFactory()

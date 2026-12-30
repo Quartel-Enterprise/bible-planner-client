@@ -38,6 +38,13 @@ final class LoginScreenModel {
         send(LoginUiEventSocialLoginClick(provider: provider))
     }
 
+    /// A Debug build's test account (docs/getting-started.md). The ViewModel signs in itself, with no system sheet,
+    /// and drops the click while another sign-in runs.
+    func start(_ account: TestAccount) {
+        guard !isClosing, signInTask == nil else { return }
+        send(LoginUiEventTestAccountClick(account: account))
+    }
+
     func close(with event: LoginUiEvent) {
         guard !isClosing else { return }
         isClosing = true
