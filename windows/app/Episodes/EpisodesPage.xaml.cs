@@ -69,6 +69,7 @@ public sealed partial class EpisodesPage : UserControl
         InProgressItem.Text = strings.Get("episodes_filter_in_progress");
         CompletedItem.Text = strings.Get("episodes_filter_completed");
         DownloadedItem.Text = strings.Get("episodes_filter_downloaded");
+        BibleOrderItem.Text = strings.Get("windows_sort_bible_order");
         AscendingItem.Text = strings.Get("search_sort_alphabetical_ascending");
         DescendingItem.Text = strings.Get("search_sort_alphabetical_descending");
         Correction.Label = strings.Get("search_did_you_mean");
@@ -88,9 +89,9 @@ public sealed partial class EpisodesPage : UserControl
     private void ShowOptions()
     {
         foreach (var item in _filterItems) item.IsChecked = Model.Filters.Contains((EpisodeFilter)item.Tag);
-        foreach (var item in new[] { AscendingItem, DescendingItem })
+        foreach (var item in new[] { BibleOrderItem, AscendingItem, DescendingItem })
         {
-            item.IsChecked = Model.SortOrder == (NameSortOrder)item.Tag;
+            item.IsChecked = Model.SortOrder == (NameSortOrder?)item.Tag;
         }
     }
 
@@ -115,7 +116,7 @@ public sealed partial class EpisodesPage : UserControl
     {
         _sortMenu.Pick();
         ShowOptions();
-        await Model.SelectSortOrderAsync((NameSortOrder)((FrameworkElement)sender).Tag);
+        await Model.SelectSortOrderAsync((NameSortOrder?)((FrameworkElement)sender).Tag);
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ContinuePicture.Fit(e.NewSize.Width, widest: 192);

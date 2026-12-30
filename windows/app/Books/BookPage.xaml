@@ -20,7 +20,7 @@
                 Style="{StaticResource RowButtonStyle}"
                 Tag="{x:Bind}">
                 <Grid
-                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                    Background="{ThemeResource ChapterBrush}"
                     CornerRadius="6">
                     <Border
                         Background="{ThemeResource FlashRowBrush}"

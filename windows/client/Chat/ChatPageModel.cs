@@ -274,7 +274,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
                 [.. group.Conversations.Select(conversation => new ConversationModel(
                     conversation.Id,
                     conversation.Title,
-                    conversation.Preview ?? "",
+                    LineBreaks.Join(conversation.Preview ?? ""),
                     RelativeTimeTexts.Of(conversation.LastActive, texts),
                     conversation.IsActive,
                     $"{strings.Get("chat_conversation_options")}, {conversation.Title}"))])),
