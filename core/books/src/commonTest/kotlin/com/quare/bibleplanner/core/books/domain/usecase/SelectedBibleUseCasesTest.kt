@@ -278,6 +278,20 @@ internal class SelectedBibleUseCasesTest {
             )
         }
 
+    @Test
+    fun `GIVEN the version sync on WHEN turning it off THEN observing it answers off`() = runTest {
+        // Given
+        prepareScenario(bibles = emptyList())
+        val observeSyncEnabled = ObserveBibleVersionSyncEnabledUseCase(repository)
+        val isEnabledBefore = observeSyncEnabled().first()
+
+        // When
+        SetBibleVersionSyncEnabledUseCase(repository)(false)
+
+        // Then
+        assertEquals(true to false, isEnabledBefore to observeSyncEnabled().first())
+    }
+
     private fun bible(
         id: String,
         isSelected: Boolean,

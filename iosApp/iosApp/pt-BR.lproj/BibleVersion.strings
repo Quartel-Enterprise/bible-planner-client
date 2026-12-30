@@ -2,6 +2,7 @@
 
 "title" = "Versão da Bíblia";
 "description" = "Baixe para ler offline e escolha sua versão padrão.";
+"sync_description" = "Quando ativo, a versão que você escolhe vale em todos os seus dispositivos. Quando não, cada um mantém a sua.";
 "download" = "Baixar";
 "pause" = "Pausar";
 "resume" = "Retomar";

@@ -32,4 +32,5 @@ private fun LoginWarningReason.toMessageResource(): Int = when (this) {
     LoginWarningReason.Preferences.Theme -> R.string.login_warning_message_theme
     LoginWarningReason.Preferences.Language -> R.string.login_warning_message_language
     LoginWarningReason.Preferences.StudySuggestion -> R.string.login_warning_message_study_suggestion
+    LoginWarningReason.Preferences.BibleVersion -> R.string.login_warning_message_bible_version
 }

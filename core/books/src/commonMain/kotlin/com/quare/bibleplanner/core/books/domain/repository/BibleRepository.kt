@@ -13,7 +13,7 @@ interface BibleRepository {
 
     /*
      * Why: the account's version, null until there is one. It differs from the selected one while this device has not
-     * downloaded what another device picked.
+     * downloaded what another device picked, and stays behind for as long as the sync is off.
      */
     fun observeSyncedVersionId(): Flow<String?>
 
@@ -25,6 +25,12 @@ interface BibleRepository {
      * The language's default is not a pick, so it stays on this device.
      */
     suspend fun seedSyncedVersionId()
+
+    // Why: the account's choice, not this device's: on, a pick on any device reaches the others; off, each keeps its own.
+    fun observeSyncEnabled(): Flow<Boolean>
+
+    // Why: turned on, the version picked on this device becomes the account's. The language's default is not a pick.
+    suspend fun setSyncEnabled(isEnabled: Boolean)
 
     // Why: only this device's, so it goes back to the language's default. The account's is cleared with the synced data.
     suspend fun clearSelectedVersionId()

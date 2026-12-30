@@ -35,6 +35,7 @@ public sealed record LoginWarningState(string Reason)
         "episodes" => "login_warning_message_episodes",
         "preferences_theme" => "login_warning_message_theme",
         "preferences_language" => "login_warning_message_language",
+        "preferences_bible_version" => "login_warning_message_bible_version",
         "preferences_study_suggestion" => "login_warning_message_study_suggestion",
         _ => null,
     };

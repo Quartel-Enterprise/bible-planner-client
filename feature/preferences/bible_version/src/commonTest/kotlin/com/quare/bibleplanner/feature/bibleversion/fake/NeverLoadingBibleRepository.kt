@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 
 internal class NeverLoadingBibleRepository : BibleRepository {
     private val bibles = MutableSharedFlow<List<BibleModel>>()
@@ -19,6 +20,10 @@ internal class NeverLoadingBibleRepository : BibleRepository {
     override suspend fun applySyncedVersionId(id: String) = error("Unexpected call")
 
     override suspend fun seedSyncedVersionId() = error("Unexpected call")
+
+    override fun observeSyncEnabled(): Flow<Boolean> = flowOf(true)
+
+    override suspend fun setSyncEnabled(isEnabled: Boolean) = error("Unexpected call")
 
     override suspend fun clearSelectedVersionId() = error("Unexpected call")
 }

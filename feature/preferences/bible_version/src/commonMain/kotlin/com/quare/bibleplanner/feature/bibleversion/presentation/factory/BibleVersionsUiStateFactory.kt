@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.factory
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
+import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabled
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
@@ -15,18 +17,24 @@ import kotlinx.coroutines.flow.combine
 internal class BibleVersionsUiStateFactory(
     private val getBibleVersions: GetBibleVersionsByLanguageUseCase,
     private val matcher: BibleVersionMatcher,
+    private val observeSyncEnabled: ObserveBibleVersionSyncEnabled,
+    private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
 ) {
     // Why: the versions are already on the device, so the list follows every keystroke with no request to wait for.
     fun create(filters: Flow<BibleVersionFilters>): Flow<BibleVersionsUiState> = combine(
         getBibleVersions(),
         filters,
-    ) { data, currentFilters ->
+        observeSyncEnabled(),
+        observeAuthenticatedUserId(),
+    ) { data, currentFilters, isSyncEnabled, userId ->
         if (data.isEmpty()) {
             BibleVersionsUiState.Error
         } else {
             createSuccess(
                 data = data,
                 filters = currentFilters,
+                isSyncEnabled = isSyncEnabled,
+                isLoggedIn = userId != null,
             )
         }
     }
@@ -34,6 +42,8 @@ internal class BibleVersionsUiStateFactory(
     private fun createSuccess(
         data: Map<Language, List<BibleModel>>,
         filters: BibleVersionFilters,
+        isSyncEnabled: Boolean,
+        isLoggedIn: Boolean,
     ): BibleVersionsUiState.Success {
         val match = matcher.findMatch(
             query = filters.query,
@@ -66,6 +76,8 @@ internal class BibleVersionsUiStateFactory(
                 )
             },
             isFilterMenuVisible = filters.isFilterMenuVisible,
+            isSyncEnabled = isSyncEnabled,
+            isLoggedIn = isLoggedIn,
         )
     }
 }

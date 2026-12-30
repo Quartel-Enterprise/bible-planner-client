@@ -13,6 +13,7 @@ class FakeBibleRepository(
     private val defaultVersionId = selectedVersionId
     val selectedVersionId = MutableStateFlow(selectedVersionId)
     val syncedVersionId = MutableStateFlow<String?>(null)
+    val isSyncEnabled = MutableStateFlow(true)
     val selectedVersionIds = mutableListOf<String>()
     val appliedVersionIds = mutableListOf<String>()
     var syncedVersionSeeds = 0
@@ -38,6 +39,12 @@ class FakeBibleRepository(
 
     override suspend fun seedSyncedVersionId() {
         syncedVersionSeeds += 1
+    }
+
+    override fun observeSyncEnabled(): Flow<Boolean> = isSyncEnabled
+
+    override suspend fun setSyncEnabled(isEnabled: Boolean) {
+        isSyncEnabled.value = isEnabled
     }
 
     override suspend fun clearSelectedVersionId() {

@@ -12,5 +12,6 @@ enum class WatchScreen(
     DAY(screenName = "watch_day"),
     READER(screenName = "watch_reader"),
     LISTENING(screenName = "watch_listening"),
+    BIBLE_VERSION(screenName = "watch_bible_version"),
     DAY_COMPLETE(screenName = "watch_day_complete"),
 }

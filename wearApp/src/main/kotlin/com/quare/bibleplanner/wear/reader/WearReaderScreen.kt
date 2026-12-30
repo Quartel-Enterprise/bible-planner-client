@@ -20,6 +20,7 @@ import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.EdgeButtonScreen
 import com.quare.bibleplanner.wear.component.IconCompactButton
 import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.OpenCompactButton
 import com.quare.bibleplanner.wear.component.SecondaryText
 
 @Composable
@@ -35,6 +36,15 @@ internal fun WearReaderScreen(
                 content = content,
                 title = uiState.getTitle(),
                 onRetryClick = { onEvent(WatchReaderUiEvent.OnRetryClick) },
+                actions = {
+                    // Why: a version picked offline may have no text here, while the one read before still does.
+                    item {
+                        OpenCompactButton(
+                            text = uiState.versionId,
+                            onClick = { onEvent(WatchReaderUiEvent.OnVersionClick) },
+                        )
+                    }
+                },
             )
 
             is WatchReaderContent.Verses -> ChapterScreen(
@@ -59,7 +69,10 @@ private fun ChapterScreen(
         isCrownScrollEnabled = true,
         onButtonClick = { onEvent(WatchReaderUiEvent.OnReadToggle) },
     ) {
-        headerItems(state)
+        headerItems(
+            state = state,
+            onVersionClick = { onEvent(WatchReaderUiEvent.OnVersionClick) },
+        )
         items(
             items = verses,
             key = WatchVerseModel::number,
@@ -84,7 +97,10 @@ private fun ChapterScreen(
     }
 }
 
-private fun TransformingLazyColumnScope.headerItems(state: WatchReaderUiState.Loaded) {
+private fun TransformingLazyColumnScope.headerItems(
+    state: WatchReaderUiState.Loaded,
+    onVersionClick: () -> Unit,
+) {
     item {
         Text(
             text = state.getTitle(),
@@ -96,10 +112,15 @@ private fun TransformingLazyColumnScope.headerItems(state: WatchReaderUiState.Lo
         SecondaryText(
             text = stringResource(
                 R.string.wear_reader_position,
-                state.versionId,
                 state.position,
                 state.totalPassages,
             ),
+        )
+    }
+    item {
+        OpenCompactButton(
+            text = state.versionId,
+            onClick = onVersionClick,
         )
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.ScreenScaffold
@@ -116,6 +118,19 @@ private fun LoadedDayScreen(
                             state.remainingDays,
                         ),
                     )
+                }
+            }
+            item {
+                FilledTonalButton(
+                    onClick = { onEvent(WatchDayUiEvent.OnVersionClick) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec)
+                        .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    secondaryLabel = { Text(text = state.versionId) },
+                ) {
+                    Text(text = stringResource(R.string.wear_bible_version))
                 }
             }
             state.lastSyncTimestamp?.let { timestamp ->

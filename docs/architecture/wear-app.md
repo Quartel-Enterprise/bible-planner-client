@@ -27,7 +27,7 @@ it a scope that outlives the composition.
 
 - **Home** is a vertical pager of two pages, Today and Episodes, switched with the crown. So the lists inside a page
   don't take the crown: a text too long for the screen, at a large font size, scrolls by touch.
-- **The day**, **the reader**, **the players**, **the episodes** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
+- **The day**, **the reader**, **the players**, **the episodes**, **the Bible versions** and **Day complete** are `WearRoute`s on top of it, dismissed by a swipe.
 
 ## The account
 
@@ -73,6 +73,17 @@ connection changes what comes next, and only once the account's first sync ended
 each time the app starts: a version corrected on the server drops the chapters stored one by one. `WearSyncWorker` does
 the same after a sync made with the app closed. Any other chapter is downloaded when the reader opens it, through `DownloadChapter` in `core/books`. A chapter stays stored once
 read: a year of them is a few megabytes of text.
+
+**Changing the version.** The version in the reader's header and Bible version, at the end of the day, open the list of
+versions (`WatchBibleVersionPresenter`), grouped as on the phone. Every version can be picked, since the watch downloads
+chapters. A pick goes through `SetSelectedVersion`, as on the phone, and closes the list. The upcoming chapters are then
+downloaded in the new version, and the reader open under the list says it is downloading its chapter. With no connection it
+says so, with a way back to the list: the chapters of the version read before are still on the watch. Listening follows the
+version by the phone's rule: one with no narration says so in the player.
+
+"Sync across devices", above the versions, is the switch of the other apps' version screen, and one for the whole account
+(`BIBLE_VERSION_SYNC_ENABLED`). On, a version picked on any device reaches the others. Off, each keeps its own, the watch
+too. Turned on, the version picked on that device becomes everyone's.
 
 The reader moves inside the day only: its "next" is the day's next chapter. It uses Lora, the phone reader's default
 font, from a copy in `wearApp/src/main/res/font`, because the watch can't depend on `:android:designsystem`.

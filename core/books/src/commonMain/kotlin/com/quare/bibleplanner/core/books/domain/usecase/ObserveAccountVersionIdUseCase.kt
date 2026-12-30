@@ -15,8 +15,9 @@ internal class ObserveAccountVersionIdUseCase(
         bibleRepository.observeSyncedVersionId(),
         bibleRepository.getSelectedVersionIdFlow(),
         bibleVersionDao.getAllVersionsFlow(),
-    ) { syncedVersionId, selectedVersionId, versions ->
-        syncedVersionId?.let { versionId ->
+        bibleRepository.observeSyncEnabled(),
+    ) { syncedVersionId, selectedVersionId, versions, isSyncEnabled ->
+        syncedVersionId?.takeIf { isSyncEnabled }?.let { versionId ->
             versions.findVersionToSwitchTo(
                 syncedVersionId = versionId,
                 selectedVersionId = selectedVersionId,

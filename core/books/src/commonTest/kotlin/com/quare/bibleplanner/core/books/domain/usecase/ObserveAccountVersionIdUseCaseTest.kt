@@ -71,6 +71,38 @@ internal class ObserveAccountVersionIdUseCaseTest {
         assertEquals(listOf("NIV"), versionIds)
     }
 
+    @Test
+    fun `GIVEN the sync off WHEN the account has another version THEN answers the one of this device`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = "ACF",
+            isSyncEnabled = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("NIV"), versionIds)
+    }
+
+    @Test
+    fun `GIVEN the sync off WHEN it is turned on THEN moves on to the version of the account`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = "ACF",
+            isSyncEnabled = false,
+        )
+        runCurrent()
+
+        // When
+        repository.isSyncEnabled.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("NIV", "ACF"), versionIds)
+    }
+
     private fun version(
         id: String,
         status: DownloadStatus,
@@ -84,12 +116,14 @@ internal class ObserveAccountVersionIdUseCaseTest {
     private fun TestScope.prepareScenario(
         syncedVersionId: String?,
         selectedVersionStatus: DownloadStatus = DownloadStatus.NOT_STARTED,
+        isSyncEnabled: Boolean = true,
     ) {
         repository = FakeBibleRepository(
             bibles = emptyList(),
             selectedVersionId = "NIV",
         )
         repository.syncedVersionId.value = syncedVersionId
+        repository.isSyncEnabled.value = isSyncEnabled
         val observeAccountVersionId = ObserveAccountVersionIdUseCase(
             bibleRepository = repository,
             bibleVersionDao = FakeBibleVersionDao(

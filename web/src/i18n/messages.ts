@@ -1229,6 +1229,8 @@ export const messages: Record<Locale, Messages> = {
     bibleVersion: {
       title: 'Bible Version',
       description: 'Download to read offline and choose your default version.',
+      syncDescription:
+        'When on, the version you pick is used on all your devices. When off, each one keeps its own.',
       download: 'Download',
       pause: 'Pause',
       resume: 'Resume',
@@ -1337,6 +1339,7 @@ export const messages: Record<Locale, Messages> = {
         preferences_theme: 'Log in first to keep your theme synced across all your devices.',
         preferences_language: 'Log in first to keep your language synced across all your devices.',
         preferences_study_suggestion: 'Log in first to keep your study suggestion setting synced across all your devices.',
+        preferences_bible_version: 'Log in first to keep your Bible version synced across all your devices.',
       },
       login: 'Log in',
       dismiss: 'Not now',
@@ -2867,6 +2870,8 @@ export const messages: Record<Locale, Messages> = {
     bibleVersion: {
       title: 'Versão da Bíblia',
       description: 'Baixe para ler offline e escolha sua versão padrão.',
+      syncDescription:
+        'Quando ativo, a versão que você escolhe vale em todos os seus dispositivos. Quando não, cada um mantém a sua.',
       download: 'Baixar',
       pause: 'Pausar',
       resume: 'Retomar',
@@ -2980,6 +2985,7 @@ export const messages: Record<Locale, Messages> = {
         preferences_language: 'Faça login primeiro para manter seu idioma sincronizado em todos os seus dispositivos.',
         preferences_study_suggestion:
           'Faça login primeiro para manter sua sugestão de estudo sincronizada em todos os seus dispositivos.',
+        preferences_bible_version: 'Faça login primeiro para manter sua versão da Bíblia sincronizada em todos os seus dispositivos.',
       },
       login: 'Fazer login',
       dismiss: 'Agora não',
@@ -4521,6 +4527,8 @@ export const messages: Record<Locale, Messages> = {
     bibleVersion: {
       title: 'Versión de la Biblia',
       description: 'Descarga para leer sin conexión y elige tu versión predeterminada.',
+      syncDescription:
+        'Si está activo, la versión que eliges se usa en todos tus dispositivos. Si no, cada uno conserva la suya.',
       download: 'Descargar',
       pause: 'Pausar',
       resume: 'Reanudar',
@@ -4635,6 +4643,7 @@ export const messages: Record<Locale, Messages> = {
         preferences_language: 'Inicia sesión primero para mantener tu idioma sincronizado en todos tus dispositivos.',
         preferences_study_suggestion:
           'Inicia sesión primero para mantener tu sugerencia de estudio sincronizada en todos tus dispositivos.',
+        preferences_bible_version: 'Inicia sesión primero para mantener tu versión de la Biblia sincronizada en todos tus dispositivos.',
       },
       login: 'Iniciar sesión',
       dismiss: 'Ahora no',
@@ -5731,6 +5740,8 @@ export type ReleaseNotesTabKey = 'latest' | 'upcoming' | 'past_versions'
 export interface BibleVersionMessages {
   title: string
   description: string
+  /** Under the "Sync across devices" switch. */
+  syncDescription: string
   download: string
   pause: string
   resume: string
@@ -6290,6 +6301,7 @@ export type LoginWarningReasonKey =
   | 'preferences_theme'
   | 'preferences_language'
   | 'preferences_study_suggestion'
+  | 'preferences_bible_version'
 
 /** The login warning, from android/feature/login_warning's strings.xml (the chapter study shares the day's message). */
 export interface LoginWarningMessages {

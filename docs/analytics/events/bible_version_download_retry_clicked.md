@@ -12,12 +12,13 @@ The bible version manager fails to load its list and shows a retry affordance; t
 
 `feature/preferences/bible_version/.../BibleVersionViewModel.kt` — `BibleVersionUiEvent.TryToDownloadBibleVersionsAgain`
 
+`core/watch/.../presentation/version/WatchBibleVersionUiEvent.kt` — `WatchBibleVersionUiEvent.OnRetryClick` (`source=watch_bible_version`)
+
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-
-None.
+| `source` | string | `watch_bible_version` | Only on the watch |
 
 ## Notes
 

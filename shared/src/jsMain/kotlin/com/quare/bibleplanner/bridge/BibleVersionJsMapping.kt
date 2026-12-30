@@ -40,6 +40,8 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
             }.toTypedArray(),
         isFiltering = isFiltering,
         hasNoResults = hasNoResults,
+        isSyncEnabled = isSyncEnabled,
+        isLoggedIn = isLoggedIn,
     )
 }
 
@@ -51,6 +53,8 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
     filterOptions = emptyArray(),
     isFiltering = false,
     hasNoResults = false,
+    isSyncEnabled = false,
+    isLoggedIn = false,
 )
 
 private fun BibleVersionFilterType.toJsKey(): String = when (this) {

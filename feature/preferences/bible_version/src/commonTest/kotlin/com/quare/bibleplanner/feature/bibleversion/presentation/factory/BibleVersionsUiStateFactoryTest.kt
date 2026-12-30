@@ -1,22 +1,25 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.factory
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
+import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,6 +67,8 @@ internal class BibleVersionsUiStateFactoryTest {
         name = "Reina Valora",
         downloadStatus = DownloadStatusModel.NotStarted,
     )
+    private val isSyncEnabled = MutableStateFlow(true)
+    private val authenticatedUserId = MutableStateFlow<String?>("user")
     private lateinit var factory: BibleVersionsUiStateFactory
 
     @Test
@@ -96,6 +101,8 @@ internal class BibleVersionsUiStateFactoryTest {
                     ),
                 ),
                 isFilterMenuVisible = false,
+                isSyncEnabled = true,
+                isLoggedIn = true,
             ),
             actual = state,
         )
@@ -384,6 +391,72 @@ internal class BibleVersionsUiStateFactoryTest {
         assertTrue(assertIs<BibleVersionsUiState.Success>(state).isFilterMenuVisible)
     }
 
+    @Test
+    fun `GIVEN the sync off WHEN creating the state THEN shows it as off for the logged in user`() = runTest {
+        // Given
+        prepareScenario(bibles = listOf(acf))
+        isSyncEnabled.value = false
+
+        // When
+        val state = createState(filters())
+
+        // Then
+        val success = assertIs<BibleVersionsUiState.Success>(state)
+        assertFalse(success.isSyncEnabled)
+        assertTrue(success.isLoggedIn)
+    }
+
+    @Test
+    fun `GIVEN nobody logged in WHEN creating the state THEN shows the user as logged out`() = runTest {
+        // Given
+        prepareScenario(bibles = listOf(acf))
+        authenticatedUserId.value = null
+
+        // When
+        val state = createState(filters())
+
+        // Then
+        assertFalse(assertIs<BibleVersionsUiState.Success>(state).isLoggedIn)
+    }
+
+    @Test
+    fun `GIVEN the screen open WHEN another device turns the sync off THEN the state follows it`() = runTest {
+        // Given
+        prepareScenario(bibles = listOf(acf))
+        val states = mutableListOf<BibleVersionsUiState>()
+        backgroundScope.launch { factory.create(flowOf(filters())).collect(states::add) }
+        runCurrent()
+
+        // When
+        isSyncEnabled.value = false
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(true, false),
+            actual = states.map { state -> assertIs<BibleVersionsUiState.Success>(state).isSyncEnabled },
+        )
+    }
+
+    @Test
+    fun `GIVEN the screen open WHEN the user logs out THEN the state follows the account`() = runTest {
+        // Given
+        prepareScenario(bibles = listOf(acf))
+        val states = mutableListOf<BibleVersionsUiState>()
+        backgroundScope.launch { factory.create(flowOf(filters())).collect(states::add) }
+        runCurrent()
+
+        // When
+        authenticatedUserId.value = null
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(true, false),
+            actual = states.map { state -> assertIs<BibleVersionsUiState.Success>(state).isLoggedIn },
+        )
+    }
+
     private suspend fun createState(filters: BibleVersionFilters): BibleVersionsUiState =
         factory.create(flowOf(filters)).first()
 
@@ -411,6 +484,8 @@ internal class BibleVersionsUiStateFactoryTest {
                 getAppLanguageFlow = { flowOf(appLanguage) },
             ),
             matcher = BibleVersionMatcher(MatchNamesUseCase()),
+            observeSyncEnabled = { isSyncEnabled },
+            observeAuthenticatedUserId = { authenticatedUserId },
         )
     }
 }

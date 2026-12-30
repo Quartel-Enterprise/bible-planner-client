@@ -155,6 +155,7 @@ public sealed class ProfileModelTests
     [InlineData("preferences_theme")]
     [InlineData("preferences_language")]
     [InlineData("preferences_study_suggestion")]
+    [InlineData("preferences_bible_version")]
     public void Has_a_text_for_every_reason_to_log_in(string reason) =>
         Assert.NotEmpty(Recorder.Texts().Strings.Get(new LoginWarningState(reason).TextName!));
 

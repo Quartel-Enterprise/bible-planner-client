@@ -110,7 +110,10 @@ and DataStore the one this device reads in. `ObserveSelectedVersionSyncUseCase` 
 device that has its current version downloaded waits until the new one is downloaded too, and the version picker marks
 the one it waits for (`BibleModel.isWaitingForDownload`). Only a version someone picked is synced, never the default of
 the app's language, and one picked signed out is provisional, so it never replaces the version of the account signed in
-to later.
+to later. "Sync across devices", on the version screen, is one switch for the whole account
+(`BIBLE_VERSION_SYNC_ENABLED`), on until someone turns it off, unlike the theme's and the language's. While it is off a
+pick is only written to DataStore and nobody follows the account's version; turned on again, the version picked on that
+device becomes the account's.
 
 A verse note's drawing is the one synced thing that isn't a row: its strokes are a file per note, on the device and in
 the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`

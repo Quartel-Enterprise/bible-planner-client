@@ -23,6 +23,8 @@ class JsBibleVersionsState internal constructor(
     val filterOptions: Array<JsFilterOption>,
     val isFiltering: Boolean,
     val hasNoResults: Boolean,
+    val isSyncEnabled: Boolean,
+    val isLoggedIn: Boolean,
 )
 
 // Why: language is the Language's locale tag ("en", "pt-BR", "es"), as the other presenters give it; the web names it.
@@ -112,6 +114,15 @@ class BibleVersionPresenter {
 
     fun handleClearFilters() {
         send(BibleVersionUiEvent.OnClearFiltersClick)
+    }
+
+    fun handleSyncToggle(isOn: Boolean) {
+        send(BibleVersionUiEvent.SyncToggleClicked(isOn))
+    }
+
+    // Why: logged out, the switch stays tappable, so the tap can explain that syncing needs an account.
+    fun handleSyncBlockedClick() {
+        send(BibleVersionUiEvent.SyncToggleBlockedClicked)
     }
 
     fun handleRetry() {

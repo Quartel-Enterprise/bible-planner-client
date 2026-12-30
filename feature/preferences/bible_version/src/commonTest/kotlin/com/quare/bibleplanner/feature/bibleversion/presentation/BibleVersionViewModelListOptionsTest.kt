@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
+import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersionUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -15,13 +17,11 @@ import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionMod
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
 import com.quare.bibleplanner.feature.bibleversion.fake.NoOpDeleteVerseDao
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingDownloadNotifier
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingNotificationPermissionRequester
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
@@ -743,6 +743,7 @@ internal class BibleVersionViewModelListOptionsTest {
         states = mutableListOf()
         viewModel = BibleVersionViewModel(
             setSelectedVersion = SetSelectedVersionUseCase(bibleRepository),
+            setSyncEnabled = bibleRepository::setSyncEnabled,
             downloaderFacade = downloaderFacade,
             initializeBibleVersions = {},
             updateBibleVersion = UpdateBibleVersionUseCase(
@@ -766,6 +767,8 @@ internal class BibleVersionViewModelListOptionsTest {
                     getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
                 ),
                 matcher = BibleVersionMatcher(MatchNamesUseCase()),
+                observeSyncEnabled = { bibleRepository.isSyncEnabled },
+                observeAuthenticatedUserId = { flowOf("user") },
             ),
         )
         backgroundScope.launch { viewModel.uiState.collect { states += it } }
