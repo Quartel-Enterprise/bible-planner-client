@@ -98,7 +98,9 @@ public sealed class VerseInk
     /// <summary>Also for a block that just loaded, whose color came before its text.</summary>
     public static void DrawNumber(RichTextBlock block)
     {
-        if (NumberOf(block) is { } number && GetNumberBrush(block) is { } brush) number.Foreground = brush;
+        if (NumberOf(block) is not { } number) return;
+        if (GetNumberBrush(block) is { } brush) number.Foreground = brush;
+        else number.ClearValue(TextElement.ForegroundProperty);
     }
 
     private static void Draw(RichTextBlock block)
