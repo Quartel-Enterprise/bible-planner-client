@@ -234,8 +234,10 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         IsLoaded = state.Content == ReaderContent.Loaded;
         // The chapters added are gone with it, so their neighbors can be asked for again.
         if (!CanGrow) (_startReachedAt, _endReachedAt) = (null, null);
-        Title = Shown()?.Title ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
-        StudyName = Chapters.FirstOrDefault(chapter => chapter.Chapter == ShownChapter)?.StudyName
+        var opened = new ChapterLinkState(state.BookId, state.ChapterNumber);
+        var shown = Shown();
+        Title = shown?.Title ?? NameOf(opened, texts);
+        StudyName = (shown ?? Chapters.FirstOrDefault(chapter => chapter.Chapter == opened))?.StudyName
             ?? strings.Get("read_chapter_study_card_title");
     }
 
