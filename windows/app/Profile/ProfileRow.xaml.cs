@@ -46,8 +46,13 @@ public sealed partial class ProfileRow : UserControl
     /// <summary>Whether it opens outside the app, in the browser or in the Microsoft Store.</summary>
     public bool IsLink { get; set; }
 
+    /// <summary>Whether the subtitle is cut to fit one line, like an email, instead of going on under it.</summary>
+    public bool IsOneLine { get; set; }
+
     public static string FullName(string title, string subtitle, string note) =>
         string.Join(", ", new[] { title, subtitle, note }.Where(text => text != ""));
+
+    public static string? TipOf(bool isOneLine, string subtitle) => isOneLine ? Visible.TipWith(subtitle) : null;
 
     public static string EndGlyph(bool isLink) => isLink ? "\uE8A7" : "\uE76C";
 

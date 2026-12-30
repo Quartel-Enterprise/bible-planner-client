@@ -72,6 +72,8 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
 
     public void Leave() => _own.Close();
 
+    public bool FocusText() => _textFocus.TakeBack();
+
     public Task GoBackAsync() => Model.GoBackAsync();
 
     private void ShowStudy()

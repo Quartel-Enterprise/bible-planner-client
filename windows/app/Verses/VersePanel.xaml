@@ -41,150 +41,170 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer Background="{ThemeResource LayerFillColorDefaultBrush}">
-        <StackPanel Padding="20,16" Spacing="12">
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock
-                    VerticalAlignment="Center"
-                    AutomationProperties.HeadingLevel="Level2"
-                    AutomationProperties.LiveSetting="Polite"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                    Text="{x:Bind Model.Title, Mode=OneWay}"
-                    TextWrapping="Wrap" />
-                <Button
-                    x:Name="CloseButton"
-                    Grid.Column="1"
-                    Click="OnCloseClick"
-                    Style="{StaticResource RowButtonStyle}">
-                    <FontIcon FontSize="12" Glyph="&#xE711;" />
-                </Button>
-            </Grid>
-            <StackPanel Spacing="8" Visibility="{x:Bind app:Visible.WithText(Model.Phrase), Mode=OneWay}">
-                <TextBlock
-                    FontStyle="Italic"
-                    MaxLines="3"
-                    Text="{x:Bind Model.Phrase, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap" />
-                <Button Click="OnWholeVersesClick" Content="{x:Bind Model.WholeVersesText, Mode=OneWay}" />
-            </StackPanel>
-            <ItemsRepeater
-                Margin="-6,0"
-                ItemTemplate="{StaticResource ColorTemplate}"
-                ItemsSource="{x:Bind Model.Colors}">
-                <ItemsRepeater.Layout>
-                    <UniformGridLayout MinColumnSpacing="4" MinRowSpacing="4" />
-                </ItemsRepeater.Layout>
-            </ItemsRepeater>
-            <TextBlock
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind Model.Hint, Mode=OneWay}"
-                Visibility="{x:Bind app:Visible.WithText(Model.Hint), Mode=OneWay}" />
-            <Button
-                x:Name="PickerButton"
-                HorizontalAlignment="Stretch"
-                AutomationProperties.Name="{x:Bind Model.PickerName, Mode=OneWay}"
-                Click="OnPickerClick"
-                Visibility="{x:Bind app:Visible.WhenNot(Model.Picker.IsOpen), Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon FontSize="16" Glyph="{x:Bind local:VersePanel.PickerGlyph(Model.IsPickerLocked), Mode=OneWay}" />
-                    <TextBlock x:Name="PickerText" />
-                </StackPanel>
-            </Button>
-            <Border
-                Padding="16"
-                Style="{StaticResource CardStyle}"
-                Visibility="{x:Bind app:Visible.When(Model.Picker.IsOpen), Mode=OneWay}">
-                <StackPanel Spacing="12">
-                    <Border
-                        Height="32"
-                        Background="{x:Bind local:VersePanel.PickedSwatch(Model.Picker.Color), Mode=OneWay}"
-                        CornerRadius="4" />
-                    <local:ColorSliders x:Name="Sliders" />
-                    <TextBox
-                        x:Name="CodeBox"
-                        IsSpellCheckEnabled="False"
-                        TextChanged="OnCodeChanged" />
-                    <TextBlock
-                        AutomationProperties.LiveSetting="Polite"
-                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind Model.Picker.Error, Mode=OneWay}"
-                        Visibility="{x:Bind app:Visible.WithText(Model.Picker.Error), Mode=OneWay}" />
+    <Grid Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <!-- From the top, so what stays in view under the scroll comes right after a short content. -->
+        <Grid VerticalAlignment="Top">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer>
+                <StackPanel Padding="20,16" Spacing="12">
                     <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.HeadingLevel="Level2"
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Model.Title, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="CloseButton"
+                            Grid.Column="1"
+                            Click="OnCloseClick"
+                            Style="{StaticResource RowButtonStyle}">
+                            <FontIcon FontSize="12" Glyph="&#xE711;" />
+                        </Button>
+                    </Grid>
+                    <StackPanel Spacing="8" Visibility="{x:Bind app:Visible.WithText(Model.Phrase), Mode=OneWay}">
+                        <TextBlock
+                            FontStyle="Italic"
+                            MaxLines="3"
+                            Text="{x:Bind Model.Phrase, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                        <Button Click="OnWholeVersesClick" Content="{x:Bind Model.WholeVersesText, Mode=OneWay}" />
+                    </StackPanel>
+                    <ItemsRepeater
+                        Margin="-6,0"
+                        ItemTemplate="{StaticResource ColorTemplate}"
+                        ItemsSource="{x:Bind Model.Colors}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinColumnSpacing="4" MinRowSpacing="4" />
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Model.Hint, Mode=OneWay}"
+                        Visibility="{x:Bind app:Visible.WithText(Model.Hint), Mode=OneWay}" />
+                    <Button
+                        x:Name="PickerButton"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{x:Bind Model.PickerName, Mode=OneWay}"
+                        Click="OnPickerClick"
+                        Visibility="{x:Bind app:Visible.WhenNot(Model.Picker.IsOpen), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="{x:Bind local:VersePanel.PickerGlyph(Model.IsPickerLocked), Mode=OneWay}" />
+                            <TextBlock x:Name="PickerText" />
+                        </StackPanel>
+                    </Button>
+                    <Border
+                        Padding="16"
+                        Style="{StaticResource CardStyle}"
+                        Visibility="{x:Bind app:Visible.When(Model.Picker.IsOpen), Mode=OneWay}">
+                        <StackPanel Spacing="12">
+                            <Border
+                                Height="32"
+                                Background="{x:Bind local:VersePanel.PickedSwatch(Model.Picker.Color), Mode=OneWay}"
+                                CornerRadius="4" />
+                            <local:ColorSliders x:Name="Sliders" />
+                            <TextBox
+                                x:Name="CodeBox"
+                                IsSpellCheckEnabled="False"
+                                TextChanged="OnCodeChanged" />
+                            <TextBlock
+                                AutomationProperties.LiveSetting="Polite"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Model.Picker.Error, Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WithText(Model.Picker.Error), Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Away while a color is made, whose own buttons take their place. -->
+                    <Grid
+                        ColumnSpacing="8"
+                        RowSpacing="8"
+                        Visibility="{x:Bind app:Visible.WhenNot(Model.Picker.IsOpen), Mode=OneWay}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button
-                            x:Name="ApplyButton"
                             HorizontalAlignment="Stretch"
-                            Click="OnApplyClick"
-                            IsEnabled="{x:Bind Model.Picker.CanApply, Mode=OneWay}"
-                            Style="{StaticResource AccentButtonStyle}" />
+                            AutomationProperties.Name="{x:Bind Model.SaveText, Mode=OneWay}"
+                            Click="OnSaveClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="{x:Bind local:VersePanel.SaveGlyph(Model.IsSaved), Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind Model.SaveText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
                         <Button
-                            x:Name="CancelButton"
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
-                            Click="OnCancelClick" />
+                            AutomationProperties.Name="{x:Bind Model.NoteText, Mode=OneWay}"
+                            Click="OnNoteClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="&#xE70B;" />
+                                <TextBlock Text="{x:Bind Model.NoteText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="ShareButton"
+                            Grid.Row="1"
+                            HorizontalAlignment="Stretch"
+                            Click="OnShareClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="&#xE72D;" />
+                                <TextBlock x:Name="ShareText" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="CopyButton"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Click="OnCopyClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                                <TextBlock x:Name="CopyText" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
                 </StackPanel>
-            </Border>
-            <Grid ColumnSpacing="8" RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            </ScrollViewer>
+            <!-- Out of what scrolls, or a narrow window hides that the color still has to be applied. -->
+            <Grid
+                Grid.Row="1"
+                Padding="20,12,20,16"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0"
+                ColumnSpacing="8"
+                Visibility="{x:Bind app:Visible.When(Model.Picker.IsOpen), Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Button
+                    x:Name="ApplyButton"
                     HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="{x:Bind Model.SaveText, Mode=OneWay}"
-                    Click="OnSaveClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="{x:Bind local:VersePanel.SaveGlyph(Model.IsSaved), Mode=OneWay}" />
-                        <TextBlock Text="{x:Bind Model.SaveText, Mode=OneWay}" />
-                    </StackPanel>
-                </Button>
+                    Click="OnApplyClick"
+                    IsEnabled="{x:Bind Model.Picker.CanApply, Mode=OneWay}"
+                    Style="{StaticResource AccentButtonStyle}" />
                 <Button
+                    x:Name="CancelButton"
                     Grid.Column="1"
                     HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="{x:Bind Model.NoteText, Mode=OneWay}"
-                    Click="OnNoteClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="&#xE70B;" />
-                        <TextBlock Text="{x:Bind Model.NoteText, Mode=OneWay}" />
-                    </StackPanel>
-                </Button>
-                <Button
-                    x:Name="ShareButton"
-                    Grid.Row="1"
-                    HorizontalAlignment="Stretch"
-                    Click="OnShareClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="&#xE72D;" />
-                        <TextBlock x:Name="ShareText" />
-                    </StackPanel>
-                </Button>
-                <Button
-                    x:Name="CopyButton"
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    HorizontalAlignment="Stretch"
-                    Click="OnCopyClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
-                        <TextBlock x:Name="CopyText" />
-                    </StackPanel>
-                </Button>
+                    Click="OnCancelClick" />
             </Grid>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

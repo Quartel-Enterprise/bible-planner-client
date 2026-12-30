@@ -128,9 +128,6 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var appearance = strings.Get("read_reader_appearance");
         AutomationProperties.SetName(AppearanceButton, appearance);
         ToolTipService.SetToolTip(AppearanceButton, appearance);
-        var study = strings.Get("read_chapter_study_card_title");
-        AutomationProperties.SetName(StudyButton, study);
-        ToolTipService.SetToolTip(StudyButton, study);
         var annotations = strings.Get("annotations_title");
         AutomationProperties.SetName(AnnotationsButton, annotations);
         ToolTipService.SetToolTip(AnnotationsButton, annotations);
@@ -170,6 +167,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     /// <summary>Suggests something under the text, or nothing anymore.</summary>
     public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
+
+    public bool FocusText() => _textFocus.TakeBack();
 
     public void Leave() => EndFlash();
 

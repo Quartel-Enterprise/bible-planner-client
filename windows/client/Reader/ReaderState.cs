@@ -36,11 +36,13 @@ public enum ReaderContent
 
 public sealed record ChapterLinkState(string BookId, int ChapterNumber);
 
+/// <param name="FreeStudiesLeft">Null while it isn't known, and when the chapter's study takes none of them.</param>
 public sealed record ReaderChapterState(
     string BookId,
     int ChapterNumber,
     string VersionId,
     bool IsRead,
+    int? FreeStudiesLeft,
     IReadOnlyList<VerseState> Verses);
 
 /// <param name="Heading">The title of the section the verse starts.</param>

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Tapping a locked highlight color now says that the first colors are free and that Pro gives you the whole palette, besides the colors you mix yourself.",
+        "pt": "Tocar em uma cor de destaque bloqueada agora diz que as primeiras cores são grátis e que o Pro libera a paleta inteira, além das cores que você cria.",
+        "es": "Tocar un color de resaltado bloqueado ahora dice que los primeros colores son gratis y que Pro te da toda la paleta, además de los colores que creas."
+      }
+    }
+  ]
+}
