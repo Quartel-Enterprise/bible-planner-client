@@ -19,7 +19,8 @@ public sealed class VersionsPageModelTests
         [new("pt-BR", [Nvi])],
         SearchQuery: "",
         SearchCorrection: null,
-        [new(null, false), new("pt-BR", true)]);
+        [new(null, false), new("pt-BR", true)],
+        IsSyncOn: true);
 
     private readonly Recorder _shared = new();
     private readonly VersionsPageModel _model;
@@ -119,7 +120,7 @@ public sealed class VersionsPageModelTests
         _model.Update(Loaded with { Groups = [] });
         Assert.Equal("No version matches the filters you picked.", _model.NoResults);
 
-        _model.Update(new VersionsState(VersionsStatus.Failed, [], "", null, []));
+        _model.Update(new VersionsState(VersionsStatus.Failed, [], "", null, [], false));
         Assert.Equal(("", true), (_model.NoResults, _model.IsFailed));
     }
 
@@ -129,7 +130,7 @@ public sealed class VersionsPageModelTests
         _model.Update(Loaded);
         await _model.SearchAsync("n");
 
-        _model.Update(new VersionsState(VersionsStatus.Loading, [], "", null, []));
+        _model.Update(new VersionsState(VersionsStatus.Loading, [], "", null, [], false));
 
         Assert.Equal("n", _model.Search);
     }

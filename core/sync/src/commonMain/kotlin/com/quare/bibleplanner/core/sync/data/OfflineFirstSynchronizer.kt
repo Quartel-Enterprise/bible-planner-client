@@ -82,10 +82,12 @@ class OfflineFirstSynchronizer<E, D>(
     }
 
     override suspend fun fetchSnapshot(): FetchedSnapshot {
-        val userId = getAuthenticatedUserId() ?: return FetchedSnapshot {}
+        val userId = getAuthenticatedUserId() ?: return FetchedSnapshot { _ -> }
         val dtos = remoteStore.fetch(userId)
-        return FetchedSnapshot {
-            dtos.forEach { localStore.applyRemote(it) }
+        return FetchedSnapshot { runInTransaction ->
+            dtos.chunked(SNAPSHOT_CHUNK_SIZE).forEach { chunk ->
+                runInTransaction { chunk.forEach { localStore.applyRemote(it) } }
+            }
             localStore.adoptProvisionalDefaults(currentTimestampProvider.getCurrentTimestamp())
         }
     }
@@ -96,5 +98,11 @@ class OfflineFirstSynchronizer<E, D>(
 
     private companion object {
         const val BACKOFF_FACTOR = 2
+
+        /*
+         * Why: a transaction per chunk, not per dataset. A write made meanwhile waits for one chunk at most, a sync cut
+         * short keeps the chunks already written, and a row that fails only undoes its own chunk.
+         */
+        const val SNAPSHOT_CHUNK_SIZE = 500
     }
 }

@@ -169,6 +169,10 @@
                     x:Name="Description"
                     Style="{StaticResource SecondaryTextStyle}"
                     TextWrapping="Wrap" />
+                <ContentControl
+                    x:Name="SyncHost"
+                    HorizontalContentAlignment="Stretch"
+                    IsTabStop="False" />
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

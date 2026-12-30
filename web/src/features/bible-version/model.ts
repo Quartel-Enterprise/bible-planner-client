@@ -3,6 +3,7 @@
  * BibleVersionPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { SyncEvents } from '@/features/preferences/model'
 import type { ListFilterOption } from '@/features/search/ListMenus'
 import type { SearchCorrection } from '@/features/search/model'
 
@@ -47,10 +48,13 @@ export interface BibleVersionsState {
   readonly isFiltering: boolean
   /** Nothing matches the search and the filters, so the screen offers to clear them. */
   readonly hasNoResults: boolean
+  /** Whether the version picked here is the one of the account's other devices too. */
+  readonly isSyncEnabled: boolean
+  readonly isLoggedIn: boolean
 }
 
 /** The events the screen sends: BibleVersionPresenter's handle methods, or a test's fake. */
-export interface BibleVersionEvents {
+export interface BibleVersionEvents extends SyncEvents {
   handleSelect(versionId: string): void
   handleDownload(versionId: string): void
   handlePause(versionId: string): void

@@ -43,6 +43,10 @@ sealed interface LoginWarningReason {
         data object StudySuggestion : Preferences {
             override val key: String = "preferences_study_suggestion"
         }
+
+        data object BibleVersion : Preferences {
+            override val key: String = "preferences_bible_version"
+        }
     }
 
     companion object {
@@ -56,6 +60,7 @@ sealed interface LoginWarningReason {
             Preferences.Theme,
             Preferences.Language,
             Preferences.StudySuggestion,
+            Preferences.BibleVersion,
         ).first { it.key == key }
     }
 }

@@ -189,9 +189,20 @@ struct BibleVersionView: View {
                     Text(strings.text("description"))
                         .foregroundStyle(.secondary)
                 }
-                let languageNames = PreferencesText(localization: localization)
+                let preferences = PreferencesText(localization: localization)
+                Section {
+                    SyncAcrossDevicesToggle(
+                        title: preferences.text("sync_title"),
+                        isOn: success.isSyncEnabled,
+                        isLoggedIn: success.isLoggedIn,
+                        onToggle: { model.send(BibleVersionUiEventSyncToggleClicked(isNewValueOn: $0)) },
+                        onBlockedTap: { model.send(BibleVersionUiEventSyncToggleBlockedClicked.shared) }
+                    )
+                } footer: {
+                    Text(strings.text("sync_description"))
+                }
                 ForEach(success.groups, id: \.language) { group in
-                    Section(languageNames.languageName(group.language)) {
+                    Section(preferences.languageName(group.language)) {
                         ForEach(group.versions, id: \.version.id) { bible in
                             BibleVersionRow(bible: bible, strings: strings, onEvent: model.send)
                         }

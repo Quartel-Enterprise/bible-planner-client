@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
@@ -21,7 +22,6 @@ import com.quare.bibleplanner.feature.bibleversion.fake.NeverLoadingBibleReposit
 import com.quare.bibleplanner.feature.bibleversion.fake.NoOpDeleteVerseDao
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingDownloadNotifier
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingNotificationPermissionRequester
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBibleUpdateItem
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBibleUpdatesUiEvent
 import kotlinx.coroutines.CompletableDeferred

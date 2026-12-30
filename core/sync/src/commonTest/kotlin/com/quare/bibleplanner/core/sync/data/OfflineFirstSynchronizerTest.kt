@@ -23,6 +23,7 @@ internal class OfflineFirstSynchronizerTest {
     private lateinit var remote: FakeRemoteStore
     private lateinit var userId: MutableStateFlow<String?>
     private lateinit var sync: OfflineFirstSynchronizer<String, String>
+    private val rowsPerTransaction = mutableListOf<Int>()
 
     @Test
     fun `GIVEN pending and online WHEN syncing THEN pushes mapped dtos and marks them synced`() = runTest {
@@ -109,11 +110,44 @@ internal class OfflineFirstSynchronizerTest {
         remote.snapshot = listOf("GEN", "EXO")
 
         // When
-        sync.fetchSnapshot().apply()
+        sync.fetchSnapshot().apply(::runInTransaction)
 
         // Then
         assertEquals(listOf("GEN", "EXO"), local.applyRemoteCalls)
     }
+
+    @Test
+    fun `GIVEN more rows than a chunk holds WHEN pulling THEN each chunk is written in a transaction of its own`() =
+        runTest {
+            // Given
+            prepareScenario(online = true)
+            remote.snapshot = List(1_001) { index -> "row-$index" }
+
+            // When
+            sync.fetchSnapshot().apply(::runInTransaction)
+
+            // Then
+            assertEquals(listOf(500, 500, 1), rowsPerTransaction)
+            assertEquals(remote.snapshot, local.applyRemoteCalls)
+        }
+
+    @Test
+    fun `GIVEN a row failing in the second chunk WHEN pulling THEN the first stays and the rest is not tried`() =
+        runTest {
+            // Given
+            prepareScenario(online = true)
+            remote.snapshot = List(1_001) { index -> "row-$index" }
+            local.failingRow = "row-700"
+
+            // When
+            val result = runCatching { sync.fetchSnapshot().apply(::runInTransaction) }
+
+            // Then
+            assertTrue(result.isFailure)
+            assertEquals(listOf(500), rowsPerTransaction)
+            assertEquals("row-699", local.applyRemoteCalls.last())
+            assertTrue(local.adoptProvisionalDefaultsCalls.isEmpty())
+        }
 
     @Test
     fun `GIVEN a remote snapshot WHEN only fetching THEN nothing is applied locally yet`() = runTest {
@@ -136,7 +170,7 @@ internal class OfflineFirstSynchronizerTest {
         remote.snapshot = listOf("GEN")
 
         // When
-        sync.fetchSnapshot().apply()
+        sync.fetchSnapshot().apply(::runInTransaction)
 
         // Then
         assertEquals(listOf(NOW), local.adoptProvisionalDefaultsCalls)
@@ -150,7 +184,7 @@ internal class OfflineFirstSynchronizerTest {
         userId.value = null
 
         // When
-        sync.fetchSnapshot().apply()
+        sync.fetchSnapshot().apply(::runInTransaction)
 
         // Then
         assertTrue(local.adoptProvisionalDefaultsCalls.isEmpty())
@@ -175,7 +209,15 @@ internal class OfflineFirstSynchronizerTest {
         runCurrent()
     }
 
+    // Counts the rows of a transaction only once it ends, as a real one writes nothing when its block throws.
+    private suspend fun runInTransaction(block: suspend () -> Unit) {
+        val rowsBefore = local.applyRemoteCalls.size
+        block()
+        rowsPerTransaction += local.applyRemoteCalls.size - rowsBefore
+    }
+
     private fun prepareScenario(online: Boolean) {
+        rowsPerTransaction.clear()
         local = FakeLocalStore()
         remote = FakeRemoteStore()
         userId = MutableStateFlow("user-1")
@@ -200,6 +242,7 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
     val applyRemoteCalls = mutableListOf<String>()
     val adoptProvisionalDefaultsCalls = mutableListOf<Long>()
     var appliedBeforeAdopting = emptyList<String>()
+    var failingRow: String? = null
 
     override fun observePending(): Flow<List<String>> = pending
 
@@ -210,6 +253,7 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
     }
 
     override suspend fun applyRemote(dto: String) {
+        if (dto == failingRow) error("apply failed")
         applyRemoteCalls += dto
     }
 

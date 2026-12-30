@@ -482,6 +482,252 @@ internal class BibleRepositoryImplTest {
         assertEquals(1 to 0, waitingBefore to waitingAfter)
     }
 
+    @Test
+    fun `GIVEN an account that never touched the switch WHEN observing the sync THEN it is on`() = runTest {
+        // Given
+        prepareScenario(appLanguage = Language.ENGLISH)
+
+        // When
+        val isSyncEnabled = repository.observeSyncEnabled().first()
+
+        // Then
+        assertTrue(isSyncEnabled)
+    }
+
+    @Test
+    fun `GIVEN a switch value that is not a boolean WHEN observing the sync THEN it is on`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            syncEnabledValue = "maybe",
+        )
+
+        // When
+        val isSyncEnabled = repository.observeSyncEnabled().first()
+
+        // Then
+        assertTrue(isSyncEnabled)
+    }
+
+    @Test
+    fun `GIVEN the sync on WHEN another device turns it off THEN it is off here too`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            syncEnabledValue = "true",
+        )
+        val isSyncEnabledBefore = repository.observeSyncEnabled().first()
+
+        // When
+        syncedPreferenceDao.applyRemote(
+            key = SyncedPreferenceKeys.BIBLE_VERSION_SYNC_ENABLED,
+            value = "false",
+            remoteUpdatedAt = 1L,
+        )
+
+        // Then
+        assertEquals(true to false, isSyncEnabledBefore to repository.observeSyncEnabled().first())
+    }
+
+    @Test
+    fun `GIVEN the sync off WHEN picking another version THEN selects it here and leaves the account as it was`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "WEB",
+                syncEnabledValue = "false",
+            )
+            val rowsBefore = syncedPreferenceDao.rows.value
+
+            // When
+            val isChange = repository.updateSelectedVersionId("KJV")
+            runCurrent()
+
+            // Then
+            assertTrue(isChange)
+            assertEquals("KJV", repository.getSelectedVersionIdFlow().first())
+            assertEquals(rowsBefore, syncedPreferenceDao.rows.value)
+        }
+
+    @Test
+    fun `GIVEN the sync off and another version in the account WHEN picking the current one THEN it is no change`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "KJV",
+                syncEnabledValue = "false",
+            )
+
+            // When
+            val isChange = repository.updateSelectedVersionId("WEB")
+
+            // Then
+            assertFalse(isChange)
+            assertEquals(emptyList(), syncedPreferenceDao.localWrites)
+        }
+
+    @Test
+    fun `GIVEN the sync off and nothing picked WHEN picking the default of the language THEN it is no change`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                syncEnabledValue = "false",
+            )
+
+            // When
+            val isChange = repository.updateSelectedVersionId("NIV")
+
+            // Then
+            assertFalse(isChange)
+            assertEquals("NIV", repository.getSelectedVersionIdFlow().first())
+        }
+
+    @Test
+    fun `GIVEN a version picked here WHEN turning the sync off THEN queues only the switch and keeps the version`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "KJV",
+            )
+
+            // When
+            repository.updateSyncEnabled(false)
+
+            // Then
+            assertEquals(listOf(syncSwitch(isEnabled = false)), syncedPreferenceDao.localWrites)
+            assertEquals("WEB", repository.getSelectedVersionIdFlow().first())
+            assertFalse(repository.observeSyncEnabled().first())
+        }
+
+    @Test
+    fun `GIVEN a version picked with the sync off WHEN turning it on THEN queues the version before the switch`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "KJV",
+                syncEnabledValue = "false",
+            )
+
+            // When
+            repository.updateSyncEnabled(true)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    syncedVersion(
+                        versionId = "WEB",
+                        updatedAt = now,
+                        pendingSync = true,
+                    ),
+                    syncSwitch(isEnabled = true),
+                ),
+                actual = syncedPreferenceDao.localWrites,
+            )
+            assertEquals("WEB", repository.getSelectedVersionIdFlow().first())
+        }
+
+    @Test
+    fun `GIVEN only the default of the language WHEN turning the sync on THEN it becomes the one of the account`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                syncedVersionId = "KJV",
+                syncEnabledValue = "false",
+            )
+
+            // When
+            repository.updateSyncEnabled(true)
+
+            // Then
+            assertEquals(listOf("NIV", "true"), syncedPreferenceDao.localWrites.map(SyncedPreferenceEntity::value))
+            assertEquals("NIV", repository.observeSyncedVersionId().first())
+        }
+
+    @Test
+    fun `GIVEN a screen that closes right after the tap WHEN turning the sync on THEN still queues both writes`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncEnabledValue = "false",
+            )
+
+            // When
+            launch {
+                cancel()
+                repository.updateSyncEnabled(true)
+            }
+            runCurrent()
+
+            // Then
+            assertEquals(listOf("WEB", "true"), syncedPreferenceDao.localWrites.map(SyncedPreferenceEntity::value))
+        }
+
+    @Test
+    fun `GIVEN the sync off and another version in the account WHEN observing the bibles THEN none is waiting`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "KJV",
+                syncEnabledValue = "false",
+            )
+
+            // When
+            val bibles = repository.getBiblesFlow().first()
+
+            // Then
+            assertEquals(emptyList(), bibles.filter { it.isWaitingForDownload })
+        }
+
+    @Test
+    fun `GIVEN a version waiting WHEN turning the sync off THEN it is no longer marked`() = runTest {
+        // Given
+        prepareScenario(
+            appLanguage = Language.ENGLISH,
+            storedVersionId = "WEB",
+            syncedVersionId = "KJV",
+        )
+        val waitingBefore = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
+
+        // When
+        repository.updateSyncEnabled(false)
+        runCurrent()
+
+        // Then
+        val waitingAfter = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
+        assertEquals(1 to 0, waitingBefore to waitingAfter)
+    }
+
+    @Test
+    fun `GIVEN the sync already on WHEN turning it on again THEN keeps the version just picked on another device`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                storedVersionId = "WEB",
+                syncedVersionId = "KJV",
+            )
+
+            // When
+            repository.updateSyncEnabled(true)
+
+            // Then
+            assertEquals("KJV", repository.observeSyncedVersionId().first())
+        }
+
     private fun storedSyncedVersions(): List<SyncedPreferenceEntity> = syncedPreferenceDao.rows.value.values
         .toList()
 
@@ -502,6 +748,13 @@ internal class BibleRepositoryImplTest {
         pendingSync = pendingSync,
     )
 
+    private fun syncSwitch(isEnabled: Boolean): SyncedPreferenceEntity = SyncedPreferenceEntity(
+        key = SyncedPreferenceKeys.BIBLE_VERSION_SYNC_ENABLED,
+        value = isEnabled.toString(),
+        updatedAt = now,
+        pendingSync = true,
+    )
+
     private fun bible(
         version: VersionModel,
         downloadedChapters: Int,
@@ -520,12 +773,14 @@ internal class BibleRepositoryImplTest {
         appLanguage: Language,
         storedVersionId: String? = null,
         syncedVersionId: String? = null,
+        syncEnabledValue: String? = null,
         isSignedOut: IsSignedOut = IsSignedOut { false },
     ) {
         syncedPreferenceDao = FakeSyncedPreferenceDao(
-            initialValues = syncedVersionId
-                ?.let { versionId -> mapOf(SyncedPreferenceKeys.SELECTED_BIBLE_VERSION to versionId) }
-                .orEmpty(),
+            initialValues = buildMap {
+                syncedVersionId?.let { value -> put(SyncedPreferenceKeys.SELECTED_BIBLE_VERSION, value) }
+                syncEnabledValue?.let { value -> put(SyncedPreferenceKeys.BIBLE_VERSION_SYNC_ENABLED, value) }
+            },
         )
         val preferences = storedVersionId?.let { versionId ->
             mutablePreferencesOf(stringPreferencesKey("selected_bible_version") to versionId)

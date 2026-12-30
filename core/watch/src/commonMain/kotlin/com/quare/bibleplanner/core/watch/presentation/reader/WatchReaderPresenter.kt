@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
+import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -77,11 +78,13 @@ class WatchReaderPresenter internal constructor(
     }
 
     fun onEvent(event: WatchReaderUiEvent) {
+        event.analytics.trackAutomatically(trackEvent)
         when (event) {
             WatchReaderUiEvent.OnReadToggle -> toggleRead()
             WatchReaderUiEvent.OnListenClick -> openListening()
             WatchReaderUiEvent.OnNextClick -> openNext()
             WatchReaderUiEvent.OnRetryClick -> retry()
+            WatchReaderUiEvent.OnVersionClick -> openVersions()
         }
     }
 
@@ -171,7 +174,7 @@ class WatchReaderPresenter internal constructor(
         val state = uiState.value as? WatchReaderUiState.Loaded ?: return
         trackEvent(
             name = AnalyticsEventNames.READ_RETRY_CLICKED,
-            params = mapOf(AnalyticsParams.SOURCE to SOURCE_VALUE),
+            params = mapOf(AnalyticsParams.SOURCE to READER_SOURCE),
         )
         coroutineScope.launch { watchChapterTextLoader.download(observeChapterRef(state.position - 1).first()) }
     }
@@ -185,7 +188,7 @@ class WatchReaderPresenter internal constructor(
                 day = day,
                 row = row,
                 isRead = !state.passage.isRead,
-                source = SOURCE_VALUE,
+                source = READER_SOURCE,
             )
             if (isDayCompleted) actionChannel.send(WatchReaderUiAction.ShowDayComplete(day))
         }
@@ -200,7 +203,7 @@ class WatchReaderPresenter internal constructor(
         trackEvent(
             name = AnalyticsEventNames.CHAPTER_LISTENING_ENTRY_CLICKED,
             params = mapOf(
-                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.SOURCE to READER_SOURCE,
                 AnalyticsParams.IS_ACTIVE to isActive,
             ),
         )
@@ -214,6 +217,10 @@ class WatchReaderPresenter internal constructor(
         }
     }
 
+    private fun openVersions() {
+        coroutineScope.launch { actionChannel.send(WatchReaderUiAction.OpenVersions) }
+    }
+
     private fun openNext() {
         val state = uiState.value as? WatchReaderUiState.Loaded ?: return
         val nextPassage = state.nextPassage ?: return
@@ -223,7 +230,7 @@ class WatchReaderPresenter internal constructor(
                 AnalyticsParams.DIRECTION to NEXT_DIRECTION,
                 AnalyticsParams.BOOK_ID to nextPassage.bookId.name.lowercase(),
                 AnalyticsParams.CHAPTER_NUMBER to nextPassage.toChapterNumber(),
-                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.SOURCE to READER_SOURCE,
             ),
         )
         coroutineScope.launch {
@@ -237,7 +244,6 @@ class WatchReaderPresenter internal constructor(
     }
 
     private companion object {
-        const val SOURCE_VALUE = "watch_reader"
         const val NEXT_DIRECTION = "next"
     }
 }

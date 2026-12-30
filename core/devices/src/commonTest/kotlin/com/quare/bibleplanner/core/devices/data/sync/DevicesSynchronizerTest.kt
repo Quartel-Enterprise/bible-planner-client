@@ -296,12 +296,38 @@ class DevicesSynchronizerTest {
         )
 
         // When
-        synchronizer.fetchSnapshot().apply()
+        synchronizer.fetchSnapshot().apply { block -> block() }
 
         // Then
         assertEquals(
             expected = listOf("row-1"),
             actual = dao.rows.value.map { it.id },
+        )
+    }
+
+    @Test
+    fun `GIVEN a remote snapshot WHEN pulling THEN its rows and the removals land in one transaction`() = runTest {
+        // Given
+        val rowsPerTransaction = mutableListOf<List<String>>()
+        prepareScenario(
+            initialRows = listOf(
+                entity(
+                    id = "row-2",
+                    isPending = false,
+                ),
+            ),
+        )
+
+        // When
+        synchronizer.fetchSnapshot().apply { block ->
+            block()
+            rowsPerTransaction += dao.rows.value.map { it.id }
+        }
+
+        // Then
+        assertEquals(
+            expected = listOf(emptyList()),
+            actual = rowsPerTransaction,
         )
     }
 
@@ -318,7 +344,7 @@ class DevicesSynchronizerTest {
         )
 
         // When
-        synchronizer.fetchSnapshot().apply()
+        synchronizer.fetchSnapshot().apply { block -> block() }
 
         // Then
         assertTrue(dao.rows.value.isEmpty())
@@ -338,7 +364,7 @@ class DevicesSynchronizerTest {
         )
 
         // When
-        synchronizer.fetchSnapshot().apply()
+        synchronizer.fetchSnapshot().apply { block -> block() }
 
         // Then
         assertTrue(supabase.requests.isEmpty())

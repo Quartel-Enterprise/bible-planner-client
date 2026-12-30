@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.sync.data
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
@@ -18,6 +19,7 @@ import kotlin.time.TimeSource
  */
 internal class SnapshotPuller(
     private val synchronizers: List<Synchronizer>,
+    private val runInTransaction: DatabaseTransactionRunner,
     private val trackEvent: TrackEvent,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
@@ -57,7 +59,7 @@ internal class SnapshotPuller(
         }
         var hasFailure = false
         fetchedSnapshots.forEach { fetchedSnapshot ->
-            suspendRunCatching { runFailingOnTimeout(fetchedSnapshot.getOrThrow()::apply) }
+            suspendRunCatching { runFailingOnTimeout { fetchedSnapshot.getOrThrow().apply(runInTransaction::invoke) } }
                 .onFailure { error ->
                     hasFailure = true
                     logger.e(error) { "Failed to pull snapshot" }

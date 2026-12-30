@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.bibleversion.domain.usecase
+package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
+// Why: the order every list of versions has, the app's language first.
 class GetBibleVersionsByLanguageUseCase(
     private val repository: BibleRepository,
     private val getAppLanguageFlow: GetAppLanguageFlow,

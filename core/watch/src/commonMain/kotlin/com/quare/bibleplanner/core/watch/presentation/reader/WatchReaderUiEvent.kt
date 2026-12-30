@@ -1,7 +1,10 @@
 package com.quare.bibleplanner.core.watch.presentation.reader
 
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+
+internal const val READER_SOURCE = "watch_reader"
 
 sealed interface WatchReaderUiEvent {
     val analytics: EventAnalytics
@@ -29,5 +32,12 @@ sealed interface WatchReaderUiEvent {
 
     data object OnRetryClick : WatchReaderUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.READ_RETRY_CLICKED)
+    }
+
+    data object OnVersionClick : WatchReaderUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,
+            params = mapOf(AnalyticsParams.SOURCE to READER_SOURCE),
+        )
     }
 }

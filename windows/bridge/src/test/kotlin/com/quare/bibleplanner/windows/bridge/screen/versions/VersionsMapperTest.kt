@@ -79,6 +79,10 @@ internal class VersionsMapperTest {
         ),
         sizeInBytes = null,
     )
+    private val syncEvents = listOf(
+        VersionsEvent.SetSync(isOn = true),
+        VersionsEvent.SetSync(isOn = false),
+    )
     private val naaSuggestion = SearchSuggestionModel(
         id = "NAA",
         name = "Nova Almeida",
@@ -112,6 +116,7 @@ internal class VersionsMapperTest {
                     searchQuery = "",
                     searchCorrection = null,
                     filters = emptyList(),
+                    isSyncOn = false,
                 )
             },
             versionsStates,
@@ -163,6 +168,7 @@ internal class VersionsMapperTest {
                 searchQuery = "n",
                 searchCorrection = null,
                 filters = emptyList(),
+                isSyncOn = true,
             ),
             versionsState,
         )
@@ -365,6 +371,93 @@ internal class VersionsMapperTest {
     }
 
     @Test
+    fun `GIVEN the sync saved on and off WHEN mapping the state THEN it is on only while logged in`() {
+        // Given
+        val states = listOf(
+            true to true,
+            true to false,
+            false to true,
+            false to false,
+        ).map { (isLoggedIn, isSyncEnabled) ->
+            success(
+                isSyncEnabled = isSyncEnabled,
+                isLoggedIn = isLoggedIn,
+            )
+        }
+
+        // When
+        val syncs = states.map { state -> mapper.mapState(state).isSyncOn }
+
+        // Then
+        assertEquals(listOf(true, false, false, false), syncs)
+    }
+
+    @Test
+    fun `GIVEN someone logged in WHEN switching the sync THEN sends the new value`() {
+        // Given
+        val state = success(isLoggedIn = true)
+
+        // When
+        val events = syncEvents.map { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf<BibleVersionUiEvent?>(
+                BibleVersionUiEvent.SyncToggleClicked(isNewValueOn = true),
+                BibleVersionUiEvent.SyncToggleClicked(isNewValueOn = false),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN nobody logged in WHEN switching the sync THEN asks to log in`() {
+        // Given
+        val state = success(isLoggedIn = false)
+
+        // When
+        val events = syncEvents.map { event ->
+            mapper.mapEventOrNull(
+                event = event,
+                state = state,
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf<BibleVersionUiEvent?>(
+                BibleVersionUiEvent.SyncToggleBlockedClicked,
+                BibleVersionUiEvent.SyncToggleBlockedClicked,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN versions that load and that failed WHEN switching the sync THEN there is no event`() {
+        // Given
+        val states = listOf(BibleVersionsUiState.Loading, BibleVersionsUiState.Error)
+
+        // When
+        val events = states.flatMap { state ->
+            syncEvents.mapNotNull { event ->
+                mapper.mapEventOrNull(
+                    event = event,
+                    state = state,
+                )
+            }
+        }
+
+        // Then
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
     fun `GIVEN a deletion asked and one that runs WHEN mapping it THEN only the second is deleting`() {
         // Given
         val uiStates = listOf(DeleteVersionUiState.Idle, DeleteVersionUiState.Loading)
@@ -459,11 +552,15 @@ internal class VersionsMapperTest {
         searchQuery: String = "",
         searchCorrection: SearchCorrectionModel<String>? = null,
         filterOptions: List<FilterOptionModel<BibleVersionFilterType>> = emptyList(),
+        isSyncEnabled: Boolean = true,
+        isLoggedIn: Boolean = true,
     ): BibleVersionsUiState.Success = BibleVersionsUiState.Success(
         groups = groups,
         searchQuery = searchQuery,
         searchCorrection = searchCorrection,
         filterOptions = filterOptions,
         isFilterMenuVisible = false,
+        isSyncEnabled = isSyncEnabled,
+        isLoggedIn = isLoggedIn,
     )
 }

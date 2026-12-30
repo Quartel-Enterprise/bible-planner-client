@@ -492,6 +492,63 @@ internal class WatchReaderPresenterTest {
         }
 
     @Test
+    fun `GIVEN a chapter on screen WHEN the version changes and the server takes long THEN shows it downloading`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            chapterServer.isAnswering.value = false
+
+            // When
+            selectedVersionId.value = OTHER_VERSION_ID
+            val state = loadedState()
+
+            // Then
+            assertEquals(OTHER_VERSION_ID, state.versionId)
+            assertEquals(WatchReaderContent.Downloading, state.content)
+        }
+
+    @Test
+    fun `GIVEN a version without the chapter offline WHEN going back to the previous one THEN shows its text again`() =
+        runTest {
+            // Given
+            prepareScenario(isOnline = false)
+            chapterServer.store(genesis(1))
+            runCurrent()
+            selectedVersionId.value = OTHER_VERSION_ID
+            runCurrent()
+
+            // When
+            selectedVersionId.value = VERSION_ID
+            val state = loadedState()
+
+            // Then
+            assertEquals(VERSION_ID, state.versionId)
+            assertEquals(WatchReaderContent.Verses(versesOf(genesis(1))), state.content)
+        }
+
+    @Test
+    fun `GIVEN a chapter on screen WHEN tapping its version THEN opens the versions and tracks the tap once`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchReaderUiEvent.OnVersionClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<WatchReaderUiAction>(WatchReaderUiAction.OpenVersions), actions)
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>(
+                    "bible_version_manage_clicked" to mapOf("source" to "watch_reader"),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
     fun `GIVEN a chapter with another after it WHEN tapping next THEN opens the next row and tracks the tap`() =
         runTest {
             // Given

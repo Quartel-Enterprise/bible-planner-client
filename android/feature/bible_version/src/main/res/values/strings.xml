@@ -2,6 +2,7 @@
 <resources>
     <string name="bible_version_title">Bible Version</string>
     <string name="bible_version_description">Download to read offline and choose your default version.</string>
+    <string name="bible_version_sync_description">When on, the version you pick is used on all your devices. When off, each one keeps its own.</string>
     <string name="bible_version_download">Download</string>
     <string name="bible_version_pause">Pause</string>
     <string name="bible_version_resume">Resume</string>

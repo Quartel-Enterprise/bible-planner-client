@@ -268,7 +268,7 @@ public sealed class ContractTests
     {
         var state = Read<VersionsState>("bible-versions-state.json");
 
-        Assert.Equal((VersionsStatus.Loaded, "nvj"), (state.Status, state.SearchQuery));
+        Assert.Equal((VersionsStatus.Loaded, "nvj", true), (state.Status, state.SearchQuery, state.IsSyncOn));
         var group = Assert.Single(state.Groups);
         Assert.Equal("pt-BR", group.Language);
         Assert.Equal(
@@ -341,6 +341,7 @@ public sealed class ContractTests
             VersionsEvents.ToggleFilter(null),
             VersionsEvents.ToggleFilter("pt-BR"),
             VersionsEvents.ClearFilters,
+            PreferenceEvents.SetSync(true),
             VersionsEvents.Retry,
             VersionsEvents.Back);
         AssertWrites(

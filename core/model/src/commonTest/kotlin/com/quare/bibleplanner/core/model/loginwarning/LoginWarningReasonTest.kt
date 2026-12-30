@@ -15,6 +15,7 @@ internal class LoginWarningReasonTest {
         LoginWarningReason.Preferences.Theme,
         LoginWarningReason.Preferences.Language,
         LoginWarningReason.Preferences.StudySuggestion,
+        LoginWarningReason.Preferences.BibleVersion,
     )
 
     @Test
@@ -49,6 +50,7 @@ internal class LoginWarningReasonTest {
                 "preferences_theme",
                 "preferences_language",
                 "preferences_study_suggestion",
+                "preferences_bible_version",
             ),
             keys,
         )

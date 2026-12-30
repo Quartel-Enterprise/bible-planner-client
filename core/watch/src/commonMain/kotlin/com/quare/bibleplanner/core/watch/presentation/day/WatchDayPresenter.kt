@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.presentation.day
 
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
+import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
@@ -11,6 +12,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +30,7 @@ class WatchDayPresenter internal constructor(
     private val watchSyncRepository: WatchSyncRepository,
     private val watchDayPassagesMapper: WatchDayPassagesMapper,
     private val markDayPassage: MarkDayPassage,
+    private val getSelectedVersionId: GetSelectedVersionIdFlow,
     private val trackEvent: TrackEvent,
 ) {
     val uiState: StateFlow<WatchDayUiState>
@@ -42,9 +45,11 @@ class WatchDayPresenter internal constructor(
     }
 
     fun onEvent(event: WatchDayUiEvent) {
+        event.analytics.trackAutomatically(trackEvent)
         when (event) {
             is WatchDayUiEvent.OnPassageReadToggle -> togglePassage(event.row)
             is WatchDayUiEvent.OnPassageClick -> openReader(event.row)
+            WatchDayUiEvent.OnVersionClick -> openVersions()
         }
     }
 
@@ -54,9 +59,11 @@ class WatchDayPresenter internal constructor(
                 observeWatchPlan(),
                 booksRepository.getBooksFlow(),
                 watchSyncRepository.observeLastSyncTimestamp(),
-            ) { plan, books, lastSyncTimestamp ->
+                getSelectedVersionId(),
+            ) { plan, books, lastSyncTimestamp, versionId ->
                 plan.toUiState(
                     books = books,
+                    versionId = versionId,
                     lastSyncTimestamp = lastSyncTimestamp,
                 )
             }.collect { state ->
@@ -72,7 +79,7 @@ class WatchDayPresenter internal constructor(
                 day = day,
                 row = row,
                 isRead = !row.passage.isRead,
-                source = SOURCE_VALUE,
+                source = DAY_SOURCE,
             )
             if (isDayCompleted) actionChannel.send(WatchDayUiAction.ShowDayComplete(day))
         }
@@ -89,7 +96,7 @@ class WatchDayPresenter internal constructor(
             name = AnalyticsEventNames.CHAPTER_CLICKED,
             params = mapOf(
                 AnalyticsParams.CHAPTER_NUMBER to row.chapterNumber,
-                AnalyticsParams.SOURCE to SOURCE_VALUE,
+                AnalyticsParams.SOURCE to DAY_SOURCE,
             ),
         )
         coroutineScope.launch {
@@ -102,8 +109,13 @@ class WatchDayPresenter internal constructor(
         }
     }
 
+    private fun openVersions() {
+        coroutineScope.launch { actionChannel.send(WatchDayUiAction.OpenVersions) }
+    }
+
     private fun WatchPlanModel.toUiState(
         books: List<BookDataModel>,
+        versionId: String,
         lastSyncTimestamp: Long?,
     ): WatchDayUiState? {
         val planDay = findDay(day) ?: return null
@@ -118,11 +130,8 @@ class WatchDayPresenter internal constructor(
             ),
             readDays = status.readDays,
             totalDays = status.totalDays,
+            versionId = versionId,
             lastSyncTimestamp = lastSyncTimestamp,
         )
-    }
-
-    private companion object {
-        const val SOURCE_VALUE = "watch_day"
     }
 }

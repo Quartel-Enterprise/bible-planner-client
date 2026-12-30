@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.helper
 
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.domain.model.NameMatchCorrection
 import com.quare.bibleplanner.core.search.domain.model.NameMatchResult
@@ -8,7 +9,6 @@ import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -13,4 +13,6 @@ sealed interface WatchDayUiAction {
     ) : WatchDayUiAction
 
     data object Close : WatchDayUiAction
+
+    data object OpenVersions : WatchDayUiAction
 }

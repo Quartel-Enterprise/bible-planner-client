@@ -3,9 +3,12 @@ package com.quare.bibleplanner.feature.bibleversion.presentation
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SetBibleVersionSyncEnabled
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -34,6 +37,7 @@ import kotlinx.coroutines.launch
 
 class BibleVersionViewModel internal constructor(
     private val setSelectedVersion: SetSelectedVersion,
+    private val setSyncEnabled: SetBibleVersionSyncEnabled,
     private val downloaderFacade: BibleVersionDownloaderFacade,
     private val initializeBibleVersions: InitializeBibleVersionsUseCase,
     private val updateBibleVersion: UpdateBibleVersionUseCase,
@@ -91,6 +95,12 @@ class BibleVersionViewModel internal constructor(
             is BibleVersionUiEvent.OnToggleFilter -> toggleFilter(event.filterType)
 
             BibleVersionUiEvent.OnClearFiltersClick -> clearFilters()
+
+            is BibleVersionUiEvent.SyncToggleClicked -> toggleSync(event.isNewValueOn)
+
+            BibleVersionUiEvent.SyncToggleBlockedClicked -> navigator.navigate(
+                LoginWarningNavRoute(LoginWarningReason.Preferences.BibleVersion.key),
+            )
 
             BibleVersionUiEvent.TryToDownloadBibleVersionsAgain -> {
                 viewModelScope.launch {
@@ -219,6 +229,10 @@ class BibleVersionViewModel internal constructor(
                 )
             }
         }
+    }
+
+    private fun toggleSync(isNewValueOn: Boolean) {
+        viewModelScope.launch { setSyncEnabled(isNewValueOn) }
     }
 
     private fun dismiss() {

@@ -67,6 +67,7 @@ internal class VersionsStateTest {
                     isSelected = false,
                 ),
             ),
+            isSyncOn = true,
         )
 
         // When
