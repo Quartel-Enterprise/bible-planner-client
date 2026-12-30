@@ -15,13 +15,22 @@ const links: LoginLinks = {
 function fakeEvents() {
   return {
     handleProviderClick: vi.fn<(provider: string) => void>(),
+    handleTestAccountClick: vi.fn<(account: string) => void>(),
     handleNotNow: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies LoginEvents
 }
 
 function aState(overrides: Partial<LoginState> = {}): LoginState {
-  return { providers: ['google', 'apple'], loadingProvider: null, error: null, ...overrides }
+  return {
+    providers: ['google', 'apple'],
+    loadingProvider: null,
+    testAccounts: [],
+    loadingTestAccount: null,
+    isSigningIn: false,
+    error: null,
+    ...overrides,
+  }
 }
 
 describe('LoginContent', () => {
@@ -37,12 +46,48 @@ describe('LoginContent', () => {
   })
 
   it('shows the provider starting as busy and turns every provider off meanwhile', () => {
-    render(<LoginContent state={aState({ loadingProvider: 'google' })} links={links} events={fakeEvents()} />)
+    render(<LoginContent state={aState({ loadingProvider: 'google', isSigningIn: true })} links={links} events={fakeEvents()} />)
 
     const google = screen.getByRole<HTMLButtonElement>('button', { name: 'Continue with Google' })
     expect(google.getAttribute('aria-busy')).toBe('true')
     expect(google.disabled).toBe(true)
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue with Apple' }).disabled).toBe(true)
+  })
+
+  it('offers no test account where the state lists none', () => {
+    render(<LoginContent state={aState()} links={links} events={fakeEvents()} />)
+
+    expect(screen.queryByRole('button', { name: /Test account/ })).toBeNull()
+  })
+
+  it('offers each test account listed and signs in to the one clicked', () => {
+    const events = fakeEvents()
+    render(<LoginContent state={aState({ testAccounts: ['free', 'pro'] })} links={links} events={events} />)
+
+    const buttons = screen.getAllByRole('button', { name: /Test account/ })
+    expect(buttons.map((button) => button.textContent)).toEqual(['Test account: Free', 'Test account: Pro'])
+    fireEvent.click(screen.getByRole('button', { name: 'Test account: Pro' }))
+
+    expect(events.handleTestAccountClick.mock.calls).toEqual([['pro']])
+    expect(events.handleProviderClick).not.toHaveBeenCalled()
+  })
+
+  it('shows the test account signing in as busy and turns every sign-in off meanwhile', () => {
+    const state = aState({ testAccounts: ['free', 'pro'], loadingTestAccount: 'pro', isSigningIn: true })
+    render(<LoginContent state={state} links={links} events={fakeEvents()} />)
+
+    const pro = screen.getByRole<HTMLButtonElement>('button', { name: 'Test account: Pro' })
+    expect(pro.getAttribute('aria-busy')).toBe('true')
+    expect(pro.disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Test account: Free' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue with Google' }).disabled).toBe(true)
+  })
+
+  it('turns the test accounts off while a provider starts', () => {
+    const state = aState({ testAccounts: ['free', 'pro'], loadingProvider: 'google', isSigningIn: true })
+    render(<LoginContent state={state} links={links} events={fakeEvents()} />)
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Test account: Free' }).disabled).toBe(true)
   })
 
   it('announces the error of the last try', () => {
@@ -87,6 +132,16 @@ describe('LoginContent', () => {
 
     expect(screen.getByRole('dialog', { name: 'Iniciar sesión' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeTruthy()
+  })
+
+  it('names the test accounts in the provider locale', () => {
+    render(
+      <I18nProvider locale="pt-BR">
+        <LoginContent state={aState({ testAccounts: ['free'] })} links={links} events={fakeEvents()} />
+      </I18nProvider>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Conta de teste: Free' })).toBeTruthy()
   })
 })
 

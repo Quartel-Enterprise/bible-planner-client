@@ -5,9 +5,13 @@ import { App } from '@/app/App'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
 import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
+import { takeTestAccount } from '@/features/login/testAccount'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { applyDocumentLocale, detectLocale } from '@/i18n/locale'
 import './index.css'
+
+// Why: only the dev server signs in to a test account, so no other page reads or changes its address for one.
+const testAccount = import.meta.env.DEV ? takeTestAccount(window.location, window.history) : null
 
 /*
  * Why: a share link's address (/e/<book>/<number>) is read before anything else, and the address goes back to the
@@ -32,7 +36,7 @@ const render = (node: ReactNode) => {
 
 try {
   await startStoreScreenshotsIfAsked()
-  startShared()
+  startShared(testAccount)
   render(
     <RootErrorBoundary>
       <App addressLink={addressLink} />

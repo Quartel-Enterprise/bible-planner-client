@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
+import { loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
@@ -84,20 +84,36 @@ function publicFolderPages(): Plugin {
 const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properties')
 
 /*
- * Why: the other platforms read the App Check debug token from local.properties, which start-task copies into each
- * worktree, so the dev server takes it from there too unless web/.env.development.local or the shell sets one.
+ * Why: read as Gradle and scripts/setup-local-app-check.sh read it, the last line winning and `=` or `:` with spaces
+ * around it, so the dev server takes the value the other platforms' debug builds take.
  */
-function useLocalDebugToken() {
-  if (process.env.VITE_APPCHECK_DEBUG_TOKEN !== undefined || !fs.existsSync(localPropertiesFile)) return
-  // Why: read as Gradle and scripts/setup-local-app-check.sh read it, the last line winning and `=` or `:` with spaces
-  // around it, so the dev server sends the token the script registered.
-  const token = fs
+function readLocalProperty(key: string): string | undefined {
+  if (!fs.existsSync(localPropertiesFile)) return undefined
+  return fs
     .readFileSync(localPropertiesFile, 'utf8')
     .split(/\r?\n/)
-    .map((entry) => /^\s*APP_CHECK_DEBUG_TOKEN\s*[=:]\s*(.*)$/.exec(entry)?.[1]?.trim())
+    .map((entry) => new RegExp(`^\\s*${key}\\s*[=:]\\s*(.*)$`).exec(entry)?.[1]?.trim())
     .filter((value) => value !== undefined)
     .at(-1)
-  if (token !== undefined && token !== '') process.env.VITE_APPCHECK_DEBUG_TOKEN = token
+}
+
+/*
+ * Why: the other platforms read the App Check debug token and the test accounts' secret (docs/getting-started.md)
+ * from local.properties, which start-task copies into each worktree, so the dev server takes them from there too
+ * unless web/.env.development.local or the shell sets one. Only the dev server: a build never reads them.
+ */
+function useLocalProperty(key: string, variable: string, env: Record<string, string>) {
+  if (Object.hasOwn(env, variable)) return
+  const value = readLocalProperty(key)
+  if (value !== undefined && value !== '') process.env[variable] = value
+}
+
+function useLocalSecrets(mode: string) {
+  // Why: Vite reads the .env files only after this config, and the shell's variables win over them there, so one set
+  // here would also win over web/.env.development.local. What that file sets is looked up first.
+  const env = loadEnv(mode, import.meta.dirname, 'VITE_')
+  useLocalProperty('APP_CHECK_DEBUG_TOKEN', 'VITE_APPCHECK_DEBUG_TOKEN', env)
+  useLocalProperty('DEV_SIGN_IN_SECRET', 'VITE_DEV_SIGN_IN_SECRET', env)
 }
 
 const config: ViteUserConfig = {
@@ -134,6 +150,6 @@ const config: ViteUserConfig = {
 }
 
 export default defineConfig(({ command, mode }) => {
-  if (command === 'serve' && mode === 'development') useLocalDebugToken()
+  if (command === 'serve' && mode === 'development') useLocalSecrets(mode)
   return config
 })
