@@ -131,10 +131,9 @@ private fun EpisodeSearchRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.episodes_search_episode_label,
-                        episode.bookName,
-                        row.number,
+                    text = episodeOfBookLabel(
+                        bookName = episode.bookName,
+                        episodeNumber = row.number,
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

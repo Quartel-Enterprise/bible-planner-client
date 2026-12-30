@@ -20,6 +20,8 @@ dependencies {
     api(projects.core.image)
     implementation(projects.core.presentation)
     implementation(libs.androidx.compose.materialIconsExtended)
+    // Why: the Episodes tab, a series and a book name the episode to go on with by the kind the shared code picked.
+    implementation(projects.core.episodes)
     implementation(projects.core.date)
     implementation(projects.core.verseAnnotations)
     implementation(libs.coil.compose)

@@ -13,11 +13,11 @@ public sealed record DownloadedEpisodeRow(DownloadedEpisodeState Episode, string
     [
         .. downloads.Episodes.Select(episode => new DownloadedEpisodeRow(
             episode,
-            texts.Strings.Get("episodes_downloads_item", episode.BookName, episode.EpisodeNumber),
+            EpisodeTexts.PlaceOf(episode.BookName, episode.EpisodeNumber, texts.Strings),
             texts.Strings.Get(
                 "episodes_downloads_item_details",
                 texts.LanguageName(episode.Language),
                 DownloadTexts.Size(episode.Bytes, texts.Strings)),
-            texts.Strings.Get("episodes_downloads_remove_item", episode.BookName, episode.EpisodeNumber))),
+            EpisodeTexts.RemovalOf(episode.BookName, episode.EpisodeNumber, texts.Strings))),
     ];
 }

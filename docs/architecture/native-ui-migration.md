@@ -904,7 +904,7 @@ what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel
 slug (`FindEpisodeBookId`) and the episode in its series, then starts it itself, at the link's point and in its audio
 (`EpisodePlaybackStarter.startAt`; one already loaded to go on only moves to that point), and opens its player, which
 finds it playing. Otherwise it holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o Pro"
-opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" plays the free introduction) or the
+opens the paywall through the same access gate as a tap, "Ouvir a introdução" plays the free introduction) or the
 unavailable one (no such book or episode, or not published: "Ver episódios" leaves for the Episodes tab). A series
 that couldn't load (offline) shows the Episodes tab's own failure with its retry instead, so an outage never reads as a
 missing episode; only a Pro episode waits for the subscription to be known. The paywall
