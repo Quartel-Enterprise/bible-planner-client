@@ -241,6 +241,10 @@ drawn with them then takes at once. Windows locks its own, so App.xaml has them 
 the inside of Windows' controls names by itself, such as a button's text, keeps Windows' colors. Windows' contrast themes
 come first: they never read these brushes.
 
+The number of a verse is a `Hyperlink` inside a text, which isn't an element, so a `{ThemeResource}` on it follows Windows'
+theme and not the app's. Its color goes through its text block instead (`VerseInk.NumberBrush`). It is the only link with a
+color of its own: the others keep the one links come with, which follows the app.
+
 ### The episodes
 
 The Episodes tab, a series' page (`EpisodesPage`, `SeriesPage`) and the card of a book's series on its page
