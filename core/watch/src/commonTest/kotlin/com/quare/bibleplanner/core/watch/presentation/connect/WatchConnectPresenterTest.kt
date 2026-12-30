@@ -1415,25 +1415,29 @@ internal class WatchConnectPresenterTest {
     }
 
     @Test
-    fun `GIVEN a test sign-in still running WHEN going back THEN returns to the start and its answer is ignored`() =
-        runTest {
-            // Given
-            prepareScenario(
-                isTestSignInAvailable = true,
-                testSignIn = ::signInToTestAccountInOneSecond,
-            )
-            runCurrent()
-            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
-            runCurrent()
+    fun `GIVEN a test sign-in still running WHEN going back THEN stays on it until the watch is signed in`() = runTest {
+        // Given
+        prepareScenario(
+            isTestSignInAvailable = true,
+            testSignIn = ::signInToTestAccountInOneSecond,
+        )
+        runCurrent()
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        runCurrent()
 
-            // When
-            presenter.onEvent(WatchConnectUiEvent.OnBack)
-            advanceTimeBy(2.seconds)
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnBack)
+        runCurrent()
+        val stateAfterGoingBack = presenter.uiState.value
+        advanceTimeBy(2.seconds)
 
-            // Then
-            assertEquals(WatchConnectUiState.Welcome(testAccounts = TestAccount.entries), presenter.uiState.value)
-            assertEquals(0, downloads)
-        }
+        // Then
+        // The real sign-in runs in the application's scope, which leaving the screen doesn't cancel.
+        assertEquals(WatchConnectUiState.Connecting, stateAfterGoingBack)
+        assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+        assertEquals(1, downloads)
+        assertEquals(emptyList(), trackedEvents)
+    }
 
     private fun List<WatchConnectUiState>.withoutLoading(): List<WatchConnectUiState> =
         filterNot { state -> state == WatchConnectUiState.Loading }

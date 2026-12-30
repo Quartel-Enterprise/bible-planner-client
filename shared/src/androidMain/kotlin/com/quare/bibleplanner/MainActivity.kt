@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
+import com.quare.bibleplanner.core.devsignin.launch.getLaunchTestAccountName
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -157,9 +158,8 @@ class MainActivity : ComponentActivity() {
 
     // Why: `adb shell am start --es test_account pro` opens a debug build signed in; any other build ignores it.
     private fun handleTestAccount(intent: Intent?) {
-        if (intent == null || intent.isReopenedFromRecents()) return
         // Why: read first, so a launch without it, as every launch of a shipped app is, builds nothing of the sign-in.
-        val accountName = intent.getStringExtra(EXTRA_TEST_ACCOUNT) ?: return
+        val accountName = intent?.getLaunchTestAccountName() ?: return
         signInToTestAccountAtLaunch(accountName)
     }
 
@@ -176,9 +176,5 @@ class MainActivity : ComponentActivity() {
         } else {
             light(color, color)
         }
-    }
-
-    private companion object {
-        const val EXTRA_TEST_ACCOUNT = "test_account"
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
+import com.quare.bibleplanner.core.devsignin.launch.getLaunchTestAccountName
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.wear.nowplaying.isOpenPlayer
 import org.koin.android.ext.android.inject
@@ -56,14 +57,8 @@ class WearActivity : ComponentActivity() {
 
     // Why: `adb shell am start --es test_account pro` opens a debug build signed in; any other build ignores it.
     private fun handleTestAccount(intent: Intent) {
-        // Why: the recents hand the first intent over again, and would sign in again a watch signed out since.
-        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         // Why: read first, so a launch without it, as every launch of a shipped app is, builds nothing of the sign-in.
-        val accountName = intent.getStringExtra(EXTRA_TEST_ACCOUNT) ?: return
+        val accountName = intent.getLaunchTestAccountName() ?: return
         signInToTestAccountAtLaunch(accountName)
-    }
-
-    private companion object {
-        const val EXTRA_TEST_ACCOUNT = "test_account"
     }
 }

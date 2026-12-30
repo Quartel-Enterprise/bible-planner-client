@@ -79,6 +79,12 @@ class WatchConnectPresenter internal constructor(
     // Why: "Try again" repeats the test sign-in that failed, and it is null once a real connection is asked for.
     private var lastTestAccount: TestAccount? = null
 
+    /*
+     * Why: the sign-in runs in the application's scope, so leaving the screen wouldn't stop it: the watch would sign in
+     * behind the start screen, and a second tap there would queue another account after it. So it can't be left.
+     */
+    private var isSigningInToTestAccount = false
+
     private val logger = Logger.withTag(LOG_TAG)
 
     init {
@@ -285,8 +291,11 @@ class WatchConnectPresenter internal constructor(
         lastTestAccount = account
         connectionJob?.cancel()
         connectionState.value = WatchConnectUiState.Connecting
+        isSigningInToTestAccount = true
         connectionJob = coroutineScope.launch {
-            signInToTestAccount(account)
+            val result = signInToTestAccount(account)
+            isSigningInToTestAccount = false
+            result
                 .onSuccess {
                     // Why: the sign-in is over, so a later "Try again" or swipe back belongs to a watch link again.
                     lastTestAccount = null
@@ -355,6 +364,7 @@ class WatchConnectPresenter internal constructor(
     }
 
     private fun leave() {
+        if (isSigningInToTestAccount) return
         connectionJob?.cancel()
         // Why: leaving a test sign-in dismisses no watch link, and none of it is tracked.
         val isLeavingWatchLink = lastTestAccount == null
