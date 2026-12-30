@@ -86,7 +86,7 @@ private struct ChapterStudyLoadedView: View {
     var body: some View {
         let study = loaded.study
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            StudyColumns(spacing: 8) {
                 if isWide {
                     StudyPaneHeader(
                         title: strings.text("chapter_title"),
@@ -108,6 +108,7 @@ private struct ChapterStudyLoadedView: View {
                     StudySectionLabel(text: strings.text("chapter_section_outline"))
                     outlineCard(study.outline)
                 }
+            } trailing: {
                 if !study.peopleAndPlaces.isEmpty {
                     StudySectionLabel(text: strings.text("chapter_section_people_and_places"))
                     StudyFlowLayout(spacing: 8).callAsFunction {
@@ -154,11 +155,8 @@ private struct ChapterStudyLoadedView: View {
                 )
                 .padding(.top, 6)
             }
-            .padding(.horizontal, 16)
             .padding(.top, isWide ? 20 : 12)
             .padding(.bottom, 24)
-            .frame(maxWidth: studyContentMaxWidth)
-            .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isWide {

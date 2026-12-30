@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On an open iPhone Duo, the day and chapter studies now lay out in two columns, one on each side of the fold.",
+        "pt": "No iPhone Duo aberto, os estudos do dia e do capítulo agora aparecem em duas colunas, uma de cada lado da dobra.",
+        "es": "En el iPhone Duo abierto, los estudios del día y del capítulo ahora se muestran en dos columnas, una a cada lado del pliegue."
+      }
+    }
+  ]
+}

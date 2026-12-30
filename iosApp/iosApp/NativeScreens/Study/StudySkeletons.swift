@@ -8,25 +8,23 @@ enum StudySkeletonKind {
 
 /// A study while it loads: blocks in the shape of the study it becomes, labelled once for VoiceOver.
 struct StudySkeleton: View {
-    private static let horizontalPadding: CGFloat = 16
-
     let kind: StudySkeletonKind
     let label: String
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                switch kind {
-                case .day: day
-                case .chapter: chapter
+        StudyFoldSide(maxWidth: studyTextMaxWidth) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch kind {
+                    case .day: day
+                    case .chapter: chapter
+                    }
                 }
+                .padding(.top, 8)
             }
-            .padding(.horizontal, Self.horizontalPadding)
-            .padding(.top, 8)
-            .frame(maxWidth: studyContentMaxWidth)
-            .frame(maxWidth: .infinity)
+            .scrollDisabled(true)
         }
-        .scrollDisabled(true)
+        .padding(.horizontal, studyHorizontalPadding)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
@@ -69,8 +67,7 @@ struct StudySkeleton: View {
         }
     }
 
-    /// Each line a share of the text column, kept to the column's width and less its padding, so a line never runs past
-    /// the blocks beside it on an iPad or a Mac.
+    /// Each line a share of the text column it is in, so a line never runs past the blocks beside it on an iPad or a Mac.
     private func lines(widths: [CGFloat]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(widths.enumerated()), id: \.offset) { _, width in
