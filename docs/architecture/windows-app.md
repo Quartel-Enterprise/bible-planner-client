@@ -138,9 +138,9 @@ leaves the stack at once (`ObserveNavigationState`). Don't draw a button that on
 ### A narrow window
 
 The window goes down to 480 units, and Windows breaks a word when its column is narrower than it. So where a title shares
-its row with buttons, the page moves the buttons under it by its own width: the day's (`PlaceButtons`) and the series' on a
-book's page (`PlaceButton`). The episode player moves its time under the slider, and the reader's bar keeps the picture of
-its read button and gives up the words.
+its row with buttons, `SideBySide` measures both, whatever the language and the size of text, and the page moves the buttons
+under the title when they don't fit: the day's and the series' on a book's page. The episode player moves its time under the
+slider, and the reader's bar keeps the picture of its read button and gives up the words.
 
 ### Buttons and brushes of its own
 

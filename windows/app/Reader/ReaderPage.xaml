@@ -181,7 +181,6 @@
                 MinHeight="32"
                 AutomationProperties.Name="{x:Bind Model.ReadText, Mode=OneWay}"
                 Click="OnReadClick"
-                ToolTipService.ToolTip="{x:Bind Model.ReadText, Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.HasReadButton), Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Model.IsRead), Mode=OneWay}" />

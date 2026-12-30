@@ -14,8 +14,6 @@ public sealed partial class DayPage : UserControl, IRoutePage
 {
     private const double TwoColumnWidth = 860;
     private const double DatesWidth = 320;
-    // Under it the title and its buttons don't fit side by side.
-    private const double TitleBesideButtonsWidth = 600;
 
     private readonly DialogQueue _dialogs;
     private readonly Action<string> _showNotice;
@@ -34,11 +32,8 @@ public sealed partial class DayPage : UserControl, IRoutePage
         Study = new DayStudyCardModel(sendToStudy);
         InitializeComponent();
         ApplyTexts(texts);
-        SizeChanged += (_, size) =>
-        {
-            ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
-            PlaceButtons(size.NewSize.Width >= TitleBesideButtonsWidth);
-        };
+        SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
+        SideBySide.Follow(Header, Titles, DayButtons, PlaceButtons);
         Model.DatePickerChanged += ShowDatePicker;
         Model.PropertyChanged += (_, change) =>
         {
@@ -110,6 +105,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
 
     private void PlaceButtons(bool isBesideTitle)
     {
+        Grid.SetColumnSpan(Titles, isBesideTitle ? 1 : 2);
         Grid.SetRow(DayButtons, isBesideTitle ? 0 : 1);
         Grid.SetColumn(DayButtons, isBesideTitle ? 1 : 0);
         Grid.SetColumnSpan(DayButtons, isBesideTitle ? 1 : 2);
