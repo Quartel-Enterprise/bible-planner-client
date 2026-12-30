@@ -111,7 +111,7 @@ public sealed class PaywallPageModelTests
         Assert.Equal(errors.Length, errors.Distinct().Count());
         Assert.Contains(errors, error => error!.Contains("Stripe", StringComparison.Ordinal));
         Assert.Null(new PaywallAction("openLink", Url: "https://example.com").ToNotice(strings));
-        foreach (var name in new[] { "windows_checkout_waiting", "windows_checkout_reopen", "congrats_title", "congrats_message", "congrats_button" })
+        foreach (var name in new[] { "windows_checkout_waiting", "windows_reopen_page", "congrats_title", "congrats_message", "congrats_button" })
             Assert.NotEqual("", strings.Get(name));
     }
 }

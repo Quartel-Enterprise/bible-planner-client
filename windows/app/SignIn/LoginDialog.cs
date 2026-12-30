@@ -23,8 +23,7 @@ public sealed partial class LoginDialog : RouteDialog
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
     private string _termsUrl = "";
     private string _privacyUrl = "";
-    // The provider's, for one closed by accident. It carries the sign-in, so it is never logged.
-    private string? _page;
+    private readonly SignInPage _page = new();
 
     public LoginDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -40,19 +39,20 @@ public sealed partial class LoginDialog : RouteDialog
         AutomationProperties.SetLiveSetting(text, AutomationLiveSetting.Polite);
         _reopen = new Button
         {
-            Content = strings.Get("windows_checkout_reopen"),
+            Content = strings.Get("windows_reopen_page"),
+            // Its own and not the row's, which would keep the room while there is no button.
+            Margin = new Thickness(12, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
         };
-        _reopen.Click += async (_, _) => await Browser.OpenAsync(_page);
+        _reopen.Click += async (_, _) => await Browser.OpenAsync(_page.Address);
         Grid.SetColumn(text, 1);
         Grid.SetColumn(_reopen, 2);
         _waiting = new Grid
         {
-            ColumnSpacing = 12,
             ColumnDefinitions = { new() { Width = GridLength.Auto }, new(), new() { Width = GridLength.Auto } },
             Visibility = Visibility.Collapsed,
-            Children = { new ProgressRing { Width = 20, Height = 20 }, text, _reopen },
+            Children = { new ProgressRing { Width = 20, Height = 20, Margin = new Thickness(0, 0, 12, 0) }, text, _reopen },
         };
         Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _waiting, CreateTerms() } };
     }
@@ -70,7 +70,8 @@ public sealed partial class LoginDialog : RouteDialog
         var hadFocus = !isWaiting && FocusWithin.Find(_reopen) is not null;
         _waiting.Visibility = Visible.When(isWaiting);
         if (hadFocus) (_providers.Children.FirstOrDefault() as Button)?.Focus(FocusState.Programmatic);
-        if (!isWaiting) ForgetPage();
+        _page.Update(state);
+        ShowReopen();
         _error.IsOpen = state.Error is not null;
         _error.Message = state.Error switch
         {
@@ -84,8 +85,8 @@ public sealed partial class LoginDialog : RouteDialog
     /// <summary>Opens the provider's page, and offers it again while the sign-in waits for it.</summary>
     public async Task OpenPageAsync(string url)
     {
-        _page = url;
-        _reopen.Visibility = Visibility.Visible;
+        _page.Open(url);
+        ShowReopen();
         await Browser.OpenAsync(url);
     }
 
@@ -93,11 +94,7 @@ public sealed partial class LoginDialog : RouteDialog
 
     protected override Task CancelAsync() => _send(LoginEvents.Dismiss);
 
-    private void ForgetPage()
-    {
-        _page = null;
-        _reopen.Visibility = Visibility.Collapsed;
-    }
+    private void ShowReopen() => _reopen.Visibility = Visible.When(_page.Address is not null);
 
     private Button CreateButton(LoginProvider provider)
     {

@@ -153,8 +153,9 @@ ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferen
 ### Notices
 
 What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the
-person asked for and couldn't be done, being offline included, a success for what was done, and information for the rest. The
-client picks the kind along with the text.
+person asked for and failed, being offline included, a success for what was done, and information for the rest. So is a refusal
+that nothing went wrong in: a limit reached, a wait, or a payment canceled or that may still go through. The client picks the
+kind along with the text.
 
 ### The profile's photo
 

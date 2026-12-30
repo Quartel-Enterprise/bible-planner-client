@@ -42,7 +42,7 @@ public sealed partial class PaywallPage : UserControl, IRoutePage
         PlansTitle.Text = strings.Get("paywall_choose_your_plan");
         FeaturesTitle.Text = strings.Get("paywall_what_you_unlock");
         WaitingText.Text = strings.Get("windows_checkout_waiting");
-        ReopenButton.Content = strings.Get("windows_checkout_reopen");
+        ReopenButton.Content = strings.Get("windows_reopen_page");
         RestoreButton.Content = strings.Get("paywall_restore_purchase");
         TermsButton.Content = strings.Get("paywall_terms_of_service");
         PrivacyButton.Content = strings.Get("paywall_privacy_policy");
