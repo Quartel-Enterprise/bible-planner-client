@@ -11,7 +11,7 @@ public sealed partial class MiniPlayerBar : UserControl
 {
     public MiniPlayerBar()
     {
-        FocusWithin.WatchHiding(this, Model, nameof(Model.IsShown), () => Model.IsShown, () => FocusLost?.Invoke());
+        FocusWithin.WatchHiding(this, Model, () => FocusLost?.Invoke());
         InitializeComponent();
     }
 

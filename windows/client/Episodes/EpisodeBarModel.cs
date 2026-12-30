@@ -3,7 +3,7 @@ using BiblePlanner.Client.App;
 namespace BiblePlanner.Client.Episodes;
 
 /// <summary>The bar under every page while an episode plays: turns the shared state into what it binds to.</summary>
-public sealed class EpisodeBarModel : Observable
+public sealed class EpisodeBarModel : Observable, IHideable
 {
     private Func<object, Task> _send = _ => Task.CompletedTask;
     private EpisodeBarState _state = new((EpisodePlayingState?)null);

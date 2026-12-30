@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using BiblePlanner.Client;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -27,13 +27,10 @@ internal static class FocusWithin
     /// </summary>
     /// <param name="element">What gets hidden.</param>
     /// <param name="model">What says so.</param>
-    /// <param name="property">The model's property that shows it.</param>
-    /// <param name="isShown">What the property says now.</param>
     /// <param name="onLost">What to do about the focus.</param>
-    public static void WatchHiding(
-        FrameworkElement element, INotifyPropertyChanged model, string property, Func<bool> isShown, Action onLost) =>
+    public static void WatchHiding(FrameworkElement element, IHideable model, Action onLost) =>
         model.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == property && !isShown() && Find(element) is not null) onLost();
+            if (change.PropertyName == nameof(IHideable.IsShown) && !model.IsShown && Find(element) is not null) onLost();
         };
 }
