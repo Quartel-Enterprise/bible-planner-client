@@ -11,10 +11,11 @@ parent and deletes and reinserts the children.
 
 A new table goes in `AppDatabase` (`:core:provider:room`), the app's one database. Room generates the check of the
 whole schema, `onValidateSchema`, as suspend functions that the JVM limits to 64 KB each, and splits it by a count of
-statements whose default (300) left all 32 tables in one function: a 33rd failed `compileKotlinJvm` with "Method too
-large". `room.validationSplitSize` in the module's `build.gradle.kts` lowers the count to 100, so each part checks about
-ten tables and a new table adds a part. If the error comes back (a table with very many columns), lower that number
-before keeping the state anywhere else.
+statements whose default (300) left all 32 tables in one function: a 33rd failed the jvm and Android compile with
+"Method too large". `room.validationSplitSize` in the module's `build.gradle.kts` lowers the count to 100, so each part
+checks about ten tables and a new table adds a part. If the error comes back, lower that number before keeping the
+state anywhere else. Room splits between tables, never inside one, so a lower number can't help a single table whose
+own checks pass the limit: split that table instead.
 
 ### Bundled files
 
