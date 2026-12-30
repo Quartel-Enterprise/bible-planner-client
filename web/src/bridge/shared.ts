@@ -23,15 +23,15 @@ export function startShared(recordError: ErrorRecorder | null, testAccount: stri
     startBiblePlanner(noToken, null, null)
     return
   }
-  // Why: only these fields, each behind DEV, so a production build drops the debug token and the secret instead of
-  // inlining all the env.
+  // Why: only these fields, the token behind DEV and the secret behind the dev server's own flag, so a build drops
+  // them instead of inlining all the env: the secret even from a build made in development mode.
   startBiblePlanner(
     startAppCheck({
       DEV: import.meta.env.DEV,
       VITE_APPCHECK_DEBUG_TOKEN: import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined,
     }),
     recordError,
-    import.meta.env.DEV ? (import.meta.env.VITE_DEV_SIGN_IN_SECRET ?? null) : null,
+    __DEV_SERVER__ ? (import.meta.env.VITE_DEV_SIGN_IN_SECRET ?? null) : null,
   )
   if (testAccount !== null) signInToTestAccountAtLaunch(testAccount)
 }

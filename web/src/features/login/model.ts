@@ -14,8 +14,6 @@ export interface LoginState {
   readonly testAccounts: readonly string[]
   /** The test account signing in, null when none is. */
   readonly loadingTestAccount: string | null | undefined
-  /** Whether any sign-in runs, a provider's or a test account's. */
-  readonly isSigningIn: boolean
   /** The LoginError key of the last try ("connection", "email_required", "generic"), null when it didn't fail. */
   readonly error: string | null | undefined
 }
@@ -29,4 +27,9 @@ export interface LoginEvents {
   handleTestAccountClick(account: string): void
   handleNotNow(): void
   handleDismiss(): void
+}
+
+/** Whether any sign-in runs, a provider's or a test account's: one at a time, or two would race for the session. */
+export function isSigningIn(state: LoginState): boolean {
+  return state.loadingProvider != null || state.loadingTestAccount != null
 }

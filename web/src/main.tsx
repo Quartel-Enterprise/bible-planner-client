@@ -12,7 +12,7 @@ import { applyDocumentLocale, detectLocale } from '@/i18n/locale'
 import './index.css'
 
 // Why: only the dev server signs in to a test account, so no other page reads or changes its address for one.
-const testAccount = import.meta.env.DEV ? takeTestAccount(window.location, window.history) : null
+const testAccount = __DEV_SERVER__ ? takeTestAccount(window.location, window.history) : null
 
 /*
  * Why: a share link's address (/e/<book>/<number>) is read before anything else, and the address goes back to the

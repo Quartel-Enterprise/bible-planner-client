@@ -14,7 +14,6 @@ internal fun LoginUiState.toJs(): JsLoginState = JsLoginState(
     loadingProvider = loadingProvider?.key,
     testAccounts = testAccounts.map { account -> account.key }.toTypedArray(),
     loadingTestAccount = loadingTestAccount?.key,
-    isSigningIn = isSigningIn,
     error = error?.name?.lowercase(),
 )
 

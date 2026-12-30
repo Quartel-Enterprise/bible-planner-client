@@ -14,15 +14,14 @@ import org.koin.mp.KoinPlatform
  * Why: TypeScript can't use the LoginProvider and LoginError enums, so the login sheet's state crosses as their keys:
  * providers lists "google" and "apple" in the order to show them, loadingProvider is the one whose sign-in is starting,
  * and error is "connection", "email_required" or "generic", null when the last try didn't fail. testAccounts lists
- * "free" and "pro" on the dev server that has their secret and is empty everywhere else, loadingTestAccount is the one
- * signing in, and isSigningIn says that any sign-in runs, a provider's or a test account's.
+ * "free" and "pro" on the dev server that has their secret and is empty everywhere else, and loadingTestAccount is the
+ * one signing in. Whether any sign-in runs is the page's to tell from the two loading ones.
  */
 class JsLoginState internal constructor(
     val providers: Array<String>,
     val loadingProvider: String?,
     val testAccounts: Array<String>,
     val loadingTestAccount: String?,
-    val isSigningIn: Boolean,
     val error: String?,
 )
 

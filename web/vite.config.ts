@@ -124,7 +124,7 @@ function readLocalProperty(key: string): string | undefined {
  * unless web/.env.development.local or the shell sets one. Only the dev server: a build never reads them. Returns
  * whether it set the variable.
  */
-function useLocalProperty(key: string, variable: string, env: Record<string, string>): boolean {
+function takeLocalProperty(key: string, variable: string, env: Record<string, string>): boolean {
   if (Object.hasOwn(env, variable)) return false
   const value = readLocalProperty(key)
   if (value === undefined || value === '') return false
@@ -138,7 +138,7 @@ function useLocalProperty(key: string, variable: string, env: Record<string, str
  */
 const LOCAL_PROPERTIES_VARIABLES = 'BIBLE_PLANNER_LOCAL_PROPERTIES_VARIABLES'
 
-function useLocalSecrets(mode: string) {
+function takeLocalSecrets(mode: string) {
   for (const variable of process.env[LOCAL_PROPERTIES_VARIABLES]?.split(',') ?? []) {
     Reflect.deleteProperty(process.env, variable)
   }
@@ -151,7 +151,7 @@ function useLocalSecrets(mode: string) {
       ['DEV_SIGN_IN_SECRET', 'VITE_DEV_SIGN_IN_SECRET'],
     ] as const
   )
-    .filter(([key, variable]) => useLocalProperty(key, variable, env))
+    .filter(([key, variable]) => takeLocalProperty(key, variable, env))
     .map(([, variable]) => variable)
   process.env[LOCAL_PROPERTIES_VARIABLES] = variables.join(',')
 }
@@ -200,6 +200,8 @@ const config: ViteUserConfig = {
 }
 
 export default defineConfig(({ command, mode }) => {
-  if (command === 'serve' && mode === 'development') useLocalSecrets(mode)
-  return config
+  const isDevServer = command === 'serve' && mode === 'development'
+  if (isDevServer) takeLocalSecrets(mode)
+  // Why: import.meta.env.DEV is also true in a build made in development mode, which must carry no secret either.
+  return { ...config, define: { ...config.define, __DEV_SERVER__: JSON.stringify(isDevServer) } }
 })

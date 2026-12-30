@@ -27,7 +27,6 @@ function aState(overrides: Partial<LoginState> = {}): LoginState {
     loadingProvider: null,
     testAccounts: [],
     loadingTestAccount: null,
-    isSigningIn: false,
     error: null,
     ...overrides,
   }
@@ -46,7 +45,7 @@ describe('LoginContent', () => {
   })
 
   it('shows the provider starting as busy and turns every provider off meanwhile', () => {
-    render(<LoginContent state={aState({ loadingProvider: 'google', isSigningIn: true })} links={links} events={fakeEvents()} />)
+    render(<LoginContent state={aState({ loadingProvider: 'google' })} links={links} events={fakeEvents()} />)
 
     const google = screen.getByRole<HTMLButtonElement>('button', { name: 'Continue with Google' })
     expect(google.getAttribute('aria-busy')).toBe('true')
@@ -73,7 +72,7 @@ describe('LoginContent', () => {
   })
 
   it('shows the test account signing in as busy and turns every sign-in off meanwhile', () => {
-    const state = aState({ testAccounts: ['free', 'pro'], loadingTestAccount: 'pro', isSigningIn: true })
+    const state = aState({ testAccounts: ['free', 'pro'], loadingTestAccount: 'pro' })
     render(<LoginContent state={state} links={links} events={fakeEvents()} />)
 
     const pro = screen.getByRole<HTMLButtonElement>('button', { name: 'Test account: Pro' })
@@ -84,7 +83,7 @@ describe('LoginContent', () => {
   })
 
   it('turns the test accounts off while a provider starts', () => {
-    const state = aState({ testAccounts: ['free', 'pro'], loadingProvider: 'google', isSigningIn: true })
+    const state = aState({ testAccounts: ['free', 'pro'], loadingProvider: 'google' })
     render(<LoginContent state={state} links={links} events={fakeEvents()} />)
 
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Test account: Free' }).disabled).toBe(true)

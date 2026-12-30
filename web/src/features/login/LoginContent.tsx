@@ -10,7 +10,7 @@ import { keyedLookup } from '@/lib/keyed'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { loginErrorText, providerButtonClassName } from './format'
-import type { LoginEvents, LoginLinks, LoginState } from './model'
+import { isSigningIn, type LoginEvents, type LoginLinks, type LoginState } from './model'
 import { ProviderLogo } from './ProviderLogo'
 
 /** A provider's button label; a key Kotlin adds later shows as it is. */
@@ -39,7 +39,7 @@ function ProviderButtons({ state, events }: { state: LoginState; events: LoginEv
             key={provider}
             variant="outline"
             className={cn('h-10 w-full gap-2.5', providerButtonClassName(provider))}
-            disabled={state.isSigningIn}
+            disabled={isSigningIn(state)}
             aria-busy={isLoading}
             onClick={() => {
               events.handleProviderClick(provider)
@@ -67,7 +67,7 @@ function TestAccountButtons({ state, events }: { state: LoginState; events: Logi
             key={account}
             variant="secondary"
             className="h-10 w-full gap-2.5"
-            disabled={state.isSigningIn}
+            disabled={isSigningIn(state)}
             aria-busy={isLoading}
             onClick={() => {
               events.handleTestAccountClick(account)
