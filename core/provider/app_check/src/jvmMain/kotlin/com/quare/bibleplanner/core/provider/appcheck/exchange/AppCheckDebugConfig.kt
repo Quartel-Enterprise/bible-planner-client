@@ -10,6 +10,9 @@ data class AppCheckDebugConfig(
     val apiKey: String,
     val debugToken: String,
 ) {
+    // Why: the API key and the debug token are secrets, so a config that reaches a log or an error shows neither.
+    override fun toString(): String = "AppCheckDebugConfig(appId=$appId)"
+
     companion object {
         /*
          * Why: null without the file or one of its values, as in an installed app. A file that can't be read is as good

@@ -74,7 +74,7 @@ functions only log it for now, but as the backend enforces them one by one (for 
 too: studies, the chat, chapter audio and the rest.
 
 Set it all up with one command, run from the checkout (needs `firebase login` and `gcloud auth login`
-with an account that manages the project's App Check):
+with an account that manages the project's App Check and can read its API keys):
 
 ```shell
 scripts/setup-local-app-check.sh
