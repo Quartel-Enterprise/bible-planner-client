@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "Fixed a problem that froze the app when you opened a chapter on an open iPhone Duo.",
+        "pt": "Corrigimos um problema que travava o app ao abrir um capítulo com o iPhone Duo aberto.",
+        "es": "Corregimos un problema que congelaba la app al abrir un capítulo con el iPhone Duo abierto."
+      }
+    }
+  ]
+}
