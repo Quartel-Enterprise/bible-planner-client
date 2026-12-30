@@ -25,6 +25,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private const double RulerSide = 40;
     private const double WideBarWidth = 640;
     private readonly Thickness _padding;
+    private readonly Thickness _barPadding;
+    private readonly double _barSpacing;
     private readonly DispatcherTimer _flash = new() { Interval = FlashTime };
     private IReadOnlyList<VerseModel> _flashing = [];
     private bool _isFocusShown;
@@ -42,6 +44,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         InitializeComponent();
         // Before anything adds to it.
         _padding = Column.Padding;
+        (_barPadding, _barSpacing) = (Bar.Padding, Bar.ColumnSpacing);
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();
@@ -53,6 +56,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
+            if (change.PropertyName == nameof(Model.ReadText)) ShowReadTip();
             if (change.PropertyName == nameof(Model.IsLoaded)) ApplyStyle();
             // Which chapter the button is for.
             if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
@@ -184,10 +188,16 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
     private void FitBar(bool isWide)
     {
-        Bar.Padding = isWide ? new Thickness(24, 12, 24, 12) : new Thickness(12);
-        Bar.ColumnSpacing = isWide ? 8 : 4;
+        // The title stays in line with the text.
+        Bar.Padding = isWide ? _barPadding : new Thickness(_barPadding.Left, _barPadding.Top, 12, _barPadding.Bottom);
+        Bar.ColumnSpacing = isWide ? _barSpacing : 4;
         ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
+        ShowReadTip();
     }
+
+    // Only while the button doesn't say it already.
+    private void ShowReadTip() =>
+        ToolTipService.SetToolTip(ReadButton, ReadLabel.Visibility == Visibility.Visible ? null : Model.ReadText);
 
     private void ApplyReadButton() => ReadButton.Style = (Style)Application.Current.Resources[
         Model.IsRead ? "DefaultButtonStyle" : "AccentButtonStyle"];

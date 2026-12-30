@@ -19,6 +19,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     // Under it, the series goes under the picture.
     private const double WidePage = 900;
     private const double SideWidth = 380;
+    // Of the page without what is beside the picture, its padding included.
     private const double TimeBesideButtonsWidth = 500;
     private const double SideUnderHeight = 480;
     // Leaves the title in view under the picture.
@@ -29,6 +30,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private readonly Action<bool> _setFullScreen;
     private readonly EpisodeStage _stage;
     private readonly SeekSlider _seek;
+    private readonly Thickness _timeMargin;
     private readonly PageDialogs _own;
     private AppTexts _texts;
     private XamlRoot? _root;
@@ -48,6 +50,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         InitializeComponent();
         StageHost.Child = _stage = new EpisodeStage(Model, texts);
         _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
+        _timeMargin = TimeText.Margin;
         ApplyTexts(texts);
         SideBar.SelectedItem = EpisodesItem;
         // The picture takes what they leave of the whole screen, and they are lower with the time beside the buttons.
@@ -272,7 +275,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
             PlayButtons.Children.Remove(TimeText);
             TimeUnderSlider.Child = TimeText;
         }
-        TimeText.Margin = isBesideButtons ? new Thickness(8, 0, 8, 0) : new Thickness(0, 0, 0, 8);
+        TimeText.Margin = isBesideButtons ? _timeMargin : new Thickness(0, 0, 0, 8);
     }
 
     private void MoveSide(Border place)

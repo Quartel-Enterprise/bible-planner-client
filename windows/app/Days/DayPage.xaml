@@ -75,7 +75,7 @@
                         <ColumnDefinition x:Name="DatesColumn" Width="0" />
                     </Grid.ColumnDefinitions>
 
-                    <Grid Grid.ColumnSpan="2" ColumnSpacing="8">
+                    <Grid x:Name="Header" Grid.ColumnSpan="2" ColumnSpacing="8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -84,7 +84,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
+                        <StackPanel x:Name="Titles" Spacing="2">
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Week, Mode=OneWay}" />
                             <TextBlock
                                 AutomationProperties.HeadingLevel="Level1"
