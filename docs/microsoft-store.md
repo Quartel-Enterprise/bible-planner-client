@@ -68,5 +68,5 @@ Testers who need what is behind the account get one there, never here: this repo
 **The first release** goes up with the discoverability "available but not discoverable", "direct link only", since what the
 Store answers about an installed app can only be tested once it is certified. The audience is public: a private one
 only takes the accounts it lists. To launch it, submit again as discoverable.
-Once the Store publishes it, and before the second release, set `FIRST_WINDOWS_VERSION` to its version ([Release notes](release-notes.md#the-platforms-and-the-bundled-files)),
-or the second one hides its own notes.
+It is to be 2.18.0, as `FIRST_WINDOWS_VERSION` says ([Release notes](release-notes.md#the-platforms-and-the-bundled-files)). If the Store
+publishes another version first, change it before the second release, or the notes there start at the wrong one.

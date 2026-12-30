@@ -117,7 +117,7 @@ internal class ObserveReleaseNotesUseCaseTest {
     private fun prepareScenario(
         emissions: List<List<ReleaseNoteModel>>,
         platform: Platform = Platform.Android,
-        firstWindowsVersion: String? = null,
+        firstWindowsVersion: String = "2.20.0",
     ) {
         useCase = ObserveReleaseNotesUseCase(
             releaseNotesRepository = object : ReleaseNotesRepository {
