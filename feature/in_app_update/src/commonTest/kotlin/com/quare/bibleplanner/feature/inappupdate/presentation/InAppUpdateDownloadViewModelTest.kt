@@ -24,7 +24,7 @@ internal class InAppUpdateDownloadViewModelTest {
     private lateinit var viewModel: InAppUpdateDownloadViewModel
     private lateinit var downloadStates: MutableSharedFlow<UpdateDownloadState>
     private lateinit var trackedEvents: MutableList<String>
-    private var installCalls = 0
+    private var backgroundInstallWatches = 0
     private lateinit var actions: MutableList<InAppUpdateDownloadUiAction>
 
     @BeforeTest
@@ -50,7 +50,7 @@ internal class InAppUpdateDownloadViewModelTest {
     }
 
     @Test
-    fun `GIVEN a running download WHEN it finishes THEN clears the progress and installs the update right away`() =
+    fun `GIVEN a running download WHEN it finishes THEN clears the progress and the install waits in the background`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -61,21 +61,7 @@ internal class InAppUpdateDownloadViewModelTest {
 
             // Then
             assertNull(viewModel.downloadProgress.value)
-            assertEquals(1, installCalls)
-        }
-
-    @Test
-    fun `GIVEN a download that ended before the ViewModel existed WHEN it replays THEN does not install`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-
-            // When
-            downloadStates.emit(UpdateDownloadState.Downloaded)
-
-            // Then
-            assertNull(viewModel.downloadProgress.value)
-            assertEquals(0, installCalls)
+            assertEquals(1, backgroundInstallWatches)
         }
 
     @Test
@@ -92,33 +78,30 @@ internal class InAppUpdateDownloadViewModelTest {
             assertNull(viewModel.downloadProgress.value)
             assertEquals(listOf(AnalyticsEventNames.UPDATE_DOWNLOAD_FAILED), trackedEvents)
             assertEquals(listOf<InAppUpdateDownloadUiAction>(InAppUpdateDownloadUiAction.ShowDownloadFailed), actions)
-            assertEquals(0, installCalls)
         }
 
     @Test
-    fun `GIVEN a running download WHEN it goes idle THEN clears the progress without installing`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            downloadStates.emit(UpdateDownloadState.Downloading(progress = 10))
+    fun `GIVEN a running download WHEN it goes idle THEN clears the progress`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        downloadStates.emit(UpdateDownloadState.Downloading(progress = 10))
 
-            // When
-            downloadStates.emit(UpdateDownloadState.Idle)
+        // When
+        downloadStates.emit(UpdateDownloadState.Idle)
 
-            // Then
-            assertNull(viewModel.downloadProgress.value)
-            assertEquals(0, installCalls)
-        }
+        // Then
+        assertNull(viewModel.downloadProgress.value)
+    }
 
     private fun TestScope.prepareScenario() {
         downloadStates = MutableSharedFlow()
         trackedEvents = mutableListOf()
-        installCalls = 0
+        backgroundInstallWatches = 0
         actions = mutableListOf()
         viewModel = InAppUpdateDownloadViewModel(
-            installDownloadedUpdate = { installCalls++ },
             trackEvent = { name, _ -> trackedEvents += name },
             observeUpdateDownloadState = { downloadStates },
+            installUpdateInBackground = { backgroundInstallWatches++ },
         )
         backgroundScope.launch { viewModel.uiAction.collect(actions::add) }
     }

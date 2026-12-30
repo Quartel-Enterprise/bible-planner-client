@@ -36,8 +36,17 @@ internal class AndroidInAppUpdater(
     suspend fun check(): UpdateAvailability = suspendRunCatching {
         val info = appUpdateManager.appUpdateInfo.await()
         when {
-            info.installStatus() == InstallStatus.DOWNLOADED -> UpdateAvailability.Downloaded
-            info.isFlexibleUpdateAvailable() -> UpdateAvailability.Available(versionName = null)
+            info.installStatus() == InstallStatus.DOWNLOADED -> {
+                // Why: the listener only reports a download of this process, and this one may have ended in another.
+                downloadState.value = UpdateDownloadState.Downloaded
+                UpdateAvailability.Downloaded
+            }
+
+            info.isFlexibleUpdateAvailable() -> UpdateAvailability.Available(
+                versionId = info.availableVersionCode().toString(),
+                versionName = null,
+            )
+
             else -> UpdateAvailability.NotAvailable
         }
     }.getOrElse { throwable ->
@@ -70,7 +79,13 @@ internal class AndroidInAppUpdater(
     }
 
     fun complete() {
-        appUpdateManager.completeUpdate()
+        appUpdateManager.completeUpdate().addOnFailureListener { throwable ->
+            Logger.w(
+                tag = TAG,
+                throwable = throwable,
+                messageString = "Failed to install in-app update",
+            )
+        }
     }
 
     private fun onInstallState(state: InstallState) {

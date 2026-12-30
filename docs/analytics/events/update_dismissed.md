@@ -21,4 +21,4 @@ The user dismisses the update sheet without updating — tapping "Agora não" or
 ## Notes
 
 - Both the "Agora não" button and the sheet's close/scrim dismissal route through the same `OnDismiss` event, so they are not distinguished.
-- Dismissing does not disable future prompts permanently — the automatic prompt is throttled to one per hour, so the same user can produce a `startup` `update_dismissed` again an hour later while the update is still pending.
+- Dismissing does not disable future prompts permanently — the automatic prompt comes back 3 days after the first one and then every 7 days while the same version is pending, and right away for a newer version, so the same user can produce a `startup` `update_dismissed` again on each of those. Up to 2.17.0 it came back an hour later, so expect fewer dismissals per user from the next version on: filter by `app_version` when comparing.

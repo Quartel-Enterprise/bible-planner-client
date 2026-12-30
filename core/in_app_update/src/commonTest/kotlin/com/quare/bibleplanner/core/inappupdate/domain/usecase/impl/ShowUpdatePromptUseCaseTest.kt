@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.core.inappupdate.domain.usecase.impl
 
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptSource
+import com.quare.bibleplanner.core.inappupdate.domain.model.PromptedVersionModel
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
+import com.quare.bibleplanner.core.inappupdate.fake.FakePromptedVersionPreferences
 import com.quare.bibleplanner.core.inappupdate.fake.FakeUpdatePromptPreferences
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -24,6 +26,7 @@ internal class ShowUpdatePromptUseCaseTest {
     private val navigator = Navigator()
     private val commands = mutableListOf<NavigationCommand>()
     private val preferences = FakeUpdatePromptPreferences(lastPromptedAt = null)
+    private val promptedVersionPreferences = FakePromptedVersionPreferences(promptedVersion = null)
     private var didStartUpdate = false
     private var didInstallDownloadedUpdate = false
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
@@ -36,7 +39,10 @@ internal class ShowUpdatePromptUseCaseTest {
 
         // When
         useCase(
-            availability = UpdateAvailability.Available(versionName = null),
+            availability = UpdateAvailability.Available(
+                versionId = VERSION_CODE,
+                versionName = null,
+            ),
             source = UpdatePromptSource.STARTUP,
         )
 
@@ -52,7 +58,10 @@ internal class ShowUpdatePromptUseCaseTest {
 
         // When
         useCase(
-            availability = UpdateAvailability.Available(versionName = null),
+            availability = UpdateAvailability.Available(
+                versionId = VERSION_CODE,
+                versionName = null,
+            ),
             source = UpdatePromptSource.MANUAL,
         )
 
@@ -101,7 +110,7 @@ internal class ShowUpdatePromptUseCaseTest {
         // When
         useCase(
             availability = UpdateAvailability.Downloaded,
-            source = UpdatePromptSource.STARTUP,
+            source = UpdatePromptSource.MANUAL,
         )
 
         // Then
@@ -119,7 +128,7 @@ internal class ShowUpdatePromptUseCaseTest {
         // When
         useCase(
             availability = UpdateAvailability.Downloaded,
-            source = UpdatePromptSource.STARTUP,
+            source = UpdatePromptSource.MANUAL,
         )
 
         // Then
@@ -141,6 +150,154 @@ internal class ShowUpdatePromptUseCaseTest {
         assertEquals(NOW, preferences.getLastPromptedAt())
     }
 
+    @Test
+    fun `GIVEN an automatic prompt WHEN showing it THEN records the last prompt time`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+
+        // When
+        useCase(
+            availability = androidUpdate(VERSION_CODE),
+            source = UpdatePromptSource.STARTUP,
+        )
+
+        // Then
+        assertEquals(NOW, preferences.getLastPromptedAt())
+    }
+
+    @Test
+    fun `GIVEN android and no prompted version WHEN showing the prompt THEN records its code as prompted once`() =
+        runTest {
+            // Given
+            prepareScenario(platform = Platform.Android)
+
+            // When
+            useCase(
+                availability = androidUpdate(VERSION_CODE),
+                source = UpdatePromptSource.STARTUP,
+            )
+
+            // Then
+            assertPromptedVersion(
+                versionId = VERSION_CODE,
+                promptCount = 1,
+            )
+        }
+
+    @Test
+    fun `GIVEN ios and no prompted version WHEN showing the prompt THEN records its name as prompted once`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Ios)
+
+        // When
+        useCase(
+            availability = UpdateAvailability.Available(versionName = "2.17.0"),
+            source = UpdatePromptSource.STARTUP,
+        )
+
+        // Then
+        assertPromptedVersion(
+            versionId = "2.17.0",
+            promptCount = 1,
+        )
+    }
+
+    @Test
+    fun `GIVEN a version already prompted WHEN a manual check prompts it again THEN its count goes up`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+        setPromptedVersion(
+            versionId = VERSION_CODE,
+            promptCount = 1,
+        )
+
+        // When
+        useCase(
+            availability = androidUpdate(VERSION_CODE),
+            source = UpdatePromptSource.MANUAL,
+        )
+
+        // Then
+        assertPromptedVersion(
+            versionId = VERSION_CODE,
+            promptCount = 2,
+        )
+    }
+
+    @Test
+    fun `GIVEN an older version prompted many times WHEN showing a newer one THEN its count starts over`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+        setPromptedVersion(
+            versionId = VERSION_CODE,
+            promptCount = 5,
+        )
+
+        // When
+        useCase(
+            availability = androidUpdate("67"),
+            source = UpdatePromptSource.STARTUP,
+        )
+
+        // Then
+        assertPromptedVersion(
+            versionId = "67",
+            promptCount = 1,
+        )
+    }
+
+    @Test
+    fun `GIVEN a downloaded update WHEN showing the prompt THEN does not count as a prompt of the version`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Android)
+        setPromptedVersion(
+            versionId = VERSION_CODE,
+            promptCount = 1,
+        )
+
+        // When
+        useCase(
+            availability = UpdateAvailability.Downloaded,
+            source = UpdatePromptSource.MANUAL,
+        )
+
+        // Then
+        assertPromptedVersion(
+            versionId = VERSION_CODE,
+            promptCount = 1,
+        )
+    }
+
+    private fun androidUpdate(versionCode: String): UpdateAvailability.Available = UpdateAvailability.Available(
+        versionId = versionCode,
+        versionName = null,
+    )
+
+    private suspend fun setPromptedVersion(
+        versionId: String,
+        promptCount: Int,
+    ) {
+        promptedVersionPreferences.setPromptedVersion(
+            PromptedVersionModel(
+                versionId = versionId,
+                promptCount = promptCount,
+            ),
+        )
+    }
+
+    private suspend fun assertPromptedVersion(
+        versionId: String,
+        promptCount: Int,
+    ) {
+        assertEquals(
+            PromptedVersionModel(
+                versionId = versionId,
+                promptCount = promptCount,
+            ),
+            promptedVersionPreferences.getPromptedVersion(),
+        )
+    }
+
     private fun TestScope.prepareScenario(platform: Platform) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             navigator.commands.collect { commands += it }
@@ -151,6 +308,7 @@ internal class ShowUpdatePromptUseCaseTest {
             installDownloadedUpdate = { didInstallDownloadedUpdate = true },
             navigator = navigator,
             updatePromptPreferences = preferences,
+            promptedVersionPreferences = promptedVersionPreferences,
             currentTimestampProvider = { NOW },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
@@ -158,5 +316,6 @@ internal class ShowUpdatePromptUseCaseTest {
 
     private companion object {
         const val NOW = 1_700_000_000_000L
+        const val VERSION_CODE = "66"
     }
 }
