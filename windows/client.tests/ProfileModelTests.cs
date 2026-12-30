@@ -63,7 +63,7 @@ public sealed class ProfileModelTests
         Assert.Equal(("Downloading update\u2026", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
 
         _model.UpdateStep = StoreUpdateStep.Waiting;
-        Assert.Equal(("Downloaded. It installs once nothing is playing.", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+        Assert.Equal(("Downloaded. It installs once nothing is playing or being generated.", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
 
         _model.UpdateStep = StoreUpdateStep.None;
         Assert.Equal(("Version 2.17.0", false), (_model.UpdateStatus, _model.IsBusyWithUpdate));

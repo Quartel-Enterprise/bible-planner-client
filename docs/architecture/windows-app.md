@@ -282,15 +282,17 @@ The same screen carries the updates. `CheckStoreForUpdate` asks whether there is
 both when the app comes to the foreground and from "Check for updates" in the profile; `:core:in_app_update` decides when to
 prompt, in the `inAppUpdate` dialog. The Store looks for one every half an hour at most, ten times a day, and repeats its last
 answer in between. A run without the package can't check, and says so. Microsoft doesn't say whether the package the Store lists
-has the new version or the one installed, so the prompt names a version only when it is above the one running (`StoreUpdate`).
+has the new version or the one installed, so the prompt names a version only when it is above the one running (`StoreUpdate`), and
+an update without one is still offered. `app.log` has both, to settle it once the app is in the Store.
 
-"Update" goes in two steps, with Windows' own question before each:
+"Update" goes in two steps, with Windows' own question before each, and `StartStoreUpdate` between them:
 
 1. `DownloadUpdateAsync` downloads it while the app goes on. The profile's row says so, and a notice says when it failed.
-2. `InstallUpdateAsync` installs that same download, once the window is in view and no voice plays, for which Windows closes the
-   app. It gives the app 30 seconds, and Microsoft doesn't say what happens meanwhile to a process with no window, as the bridge.
-   So the app ends the bridge before it asks, which saves everything as closing the window does. Whoever declines goes back to the
-   main screen, on a new process.
+2. The shared code waits for the window to be in view with nothing playing and no study being generated
+   (`IsBackgroundWorkInProgress`, as on Android), and asks for the install (`StoreRequest.Install`, which has no answer).
+3. `InstallUpdateAsync` installs that same download, for which Windows closes the app. It gives the app 30 seconds, and Microsoft
+   doesn't say what happens meanwhile to a process with no window, as the bridge. So the app ends the bridge before it asks, which
+   saves everything as closing the window does. Whoever declines goes back to the main screen, on a new process.
 
 Windows only opens an app again after an update [when it asked for that](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions#updates)
 (`AppRestart`), and never one that was open for less than a minute.

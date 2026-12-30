@@ -90,7 +90,10 @@ internal static class MicrosoftStore
             // Only one that finds something replaces it: right after a release the Store may answer either way, and a prompt
             // already up would then have nothing to download.
             _found = found;
-            var version = StoreUpdate.VersionOf(ToVersion(found[0].Package), ToVersion(Package.Current));
+            var (offered, running) = (ToVersion(found[0].Package), ToVersion(Package.Current));
+            // Microsoft doesn't say which of the two the Store lists, which only an app it installed can show.
+            AppLog.Write($"The Microsoft Store lists {offered} as an update of {running}");
+            var version = StoreUpdate.VersionOf(offered, running);
             return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.Available, version);
         }
         catch (Exception exception)

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.StartUpdate
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestInAppReview
+import com.quare.bibleplanner.windows.bridge.reporting.ReportingConfig
 import com.quare.bibleplanner.windows.bridge.store.CheckStoreForUpdate
 import com.quare.bibleplanner.windows.bridge.store.RequestStoreKey
 import com.quare.bibleplanner.windows.bridge.store.RequestStoreReview
@@ -19,10 +20,17 @@ internal val windowsStoreModule = module {
     singleOf(::StoreRequestQueue)
     factoryOf(::RequestStoreKey)
     singleOf(::RequestStoreReview).bind<RequestInAppReview>()
-    factoryOf(::CheckStoreForUpdate).bind<CheckForUpdate>()
+    factory<CheckForUpdate> {
+        CheckStoreForUpdate(
+            queue = get(),
+            runningVersion = ReportingConfig.read().appVersion,
+        )
+    }
     single<StartUpdate> {
         StartStoreUpdate(
             queue = get(),
+            isBackgroundWorkInProgress = get(),
+            appForegroundStateHolder = get(),
             trackEvent = get(),
             scope = MainScope(),
         )

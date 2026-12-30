@@ -17,6 +17,7 @@ internal class StoreRequestTest {
             StoreRequest.Review(id = 4),
             StoreRequest.CheckForUpdate(id = 5),
             StoreRequest.Update(id = 6),
+            StoreRequest.Install(id = 7),
         )
 
         // When

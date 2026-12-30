@@ -32,4 +32,11 @@ internal sealed interface StoreRequest {
     data class Update(
         override val id: Int,
     ) : StoreRequest
+
+    // Why: the only one with no answer, since the app ends this process to install.
+    @Serializable
+    @SerialName("install")
+    data class Install(
+        override val id: Int,
+    ) : StoreRequest
 }

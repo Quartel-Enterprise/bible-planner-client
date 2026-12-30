@@ -14,7 +14,7 @@ On Android, right before Play Core's `completeUpdate()` is called, which install
 
 The first two don't happen while a chapter's voice or an episode plays (or waits for a call to end), while an AI study is being generated, while a screen the app opened over itself, such as a rewarded ad or another app's page, is still up, nor when the person only locked the phone. The install then waits for the next time the app goes to the background.
 
-On Windows, right before the app closes the shared code's process and asks the Microsoft Store to install what the person chose to update, as soon as the download ended with the window in view and nothing playing. Windows then asks the person once more, so some of these are declined and install nothing.
+On Windows, right before the app closes the shared code's process and asks the Microsoft Store to install what the person chose to update, once the download ended and the window is in view with nothing playing and no study being generated. Windows then asks the person once more, so some of these are declined and install nothing.
 
 ## Trigger source
 

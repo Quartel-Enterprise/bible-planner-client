@@ -36,8 +36,6 @@ public sealed partial class MainWindow : Window
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
-    // How often it looks whether an update waiting to be installed can be.
-    private static readonly TimeSpan InstallRetry = TimeSpan.FromSeconds(2);
     private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly RouteHost _routes;
@@ -49,7 +47,7 @@ public sealed partial class MainWindow : Window
     private BridgeProcess? _process;
     // The end of the process an update stopped, with what it still saves.
     private Task _lastSaves = Task.CompletedTask;
-    private bool _isUpdating;
+    private bool _isDownloadingUpdate;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
@@ -135,10 +133,7 @@ public sealed partial class MainWindow : Window
             _isWantedAgain = true;
             return;
         }
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
-        {
-            presenter.Restore();
-        }
+        if (IsMinimized) ((OverlappedPresenter)AppWindow.Presenter).Restore();
         Present();
     }
 
@@ -276,10 +271,14 @@ public sealed partial class MainWindow : Window
         var screen = _storeScreen;
         try
         {
-            if (request.Type == StoreRequest.Update)
+            switch (request.Type)
             {
-                await UpdateAsync(screen, request.Id);
-                return;
+                case StoreRequest.Update:
+                    await DownloadUpdateAsync(screen, request.Id);
+                    return;
+                case StoreRequest.Install:
+                    await InstallUpdateAsync();
+                    return;
             }
             // The Store's dialog would take the focus an automated run must leave alone.
             var answer = request.Type == StoreRequest.Review && TestArea is not null
@@ -293,37 +292,23 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task UpdateAsync(Task<BridgeScreen>? screen, int request)
+    // What it downloads waits for the shared code to say when to install it, since that closes the app.
+    private async Task DownloadUpdateAsync(Task<BridgeScreen>? screen, int request)
     {
         // Asked by a process that started meanwhile, while the update the one before asked for is still on its way.
-        if (_isUpdating)
+        if (_isDownloadingUpdate)
         {
             await RouteHost.SendAsync(screen, StoreAnswers.Update(request, StoreUpdateDownload.Declined));
             return;
         }
-        _isUpdating = true;
-        try
-        {
-            ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
-            var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
-            if (download == StoreUpdateDownload.Downloaded)
-            {
-                // Installing closes the app and the download took minutes, so the person may be listening or somewhere else by now.
-                ProfilePage.Model.UpdateStep = StoreUpdateStep.Waiting;
-                while (!_isClosing && (IsMinimized || _audio.IsPlaying)) await Task.Delay(InstallRetry);
-            }
-            // Before the install, which ends the process that hears it. A window closed meanwhile installs nothing.
-            var told = _isClosing && download == StoreUpdateDownload.Downloaded ? StoreUpdateDownload.Declined : download;
-            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, told));
-            if (_isClosing) return;
-            if (download == StoreUpdateDownload.Failed) ShowNotice(_strings.Get("in_app_update_download_failed"));
-            if (download == StoreUpdateDownload.Downloaded) await InstallUpdateAsync();
-        }
-        finally
-        {
-            ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
-            _isUpdating = false;
-        }
+        _isDownloadingUpdate = true;
+        ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
+        var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
+        _isDownloadingUpdate = false;
+        var isWaiting = download == StoreUpdateDownload.Downloaded && screen == _storeScreen;
+        ProfilePage.Model.UpdateStep = isWaiting ? StoreUpdateStep.Waiting : StoreUpdateStep.None;
+        if (download == StoreUpdateDownload.Failed && !_isClosing) ShowNotice(_strings.Get("in_app_update_download_failed"));
+        await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
     }
 
     // Windows closes the app to install and may not wait for the shared code's process, so everything is saved first, as
@@ -718,6 +703,8 @@ public sealed partial class MainWindow : Window
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         EpisodeBar.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);
+        // Nobody is left to say when to install what was downloaded. The next check finds it again.
+        if (ProfilePage.Model.UpdateStep == StoreUpdateStep.Waiting) ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
         CloseNotice();
     }
 

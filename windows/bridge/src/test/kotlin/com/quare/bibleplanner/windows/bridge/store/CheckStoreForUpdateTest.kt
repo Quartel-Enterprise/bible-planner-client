@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -62,43 +61,58 @@ internal class CheckStoreForUpdateTest {
         }
 
     @Test
-    fun `GIVEN a check WHEN the Store has an update without its version THEN it is available with no name`() = runTest {
-        // Given
-        prepareScenario()
-        val availability = check()
+    fun `GIVEN a check WHEN its update comes without a version THEN it has the running one as id and no name`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val availability = check()
 
-        // When
-        answerLast(
-            result = StoreUpdateCheck.Available,
-            version = null,
-        )
+            // When
+            answerLast(
+                result = StoreUpdateCheck.Available,
+                version = null,
+            )
 
-        // Then
-        assertNull(assertIs<UpdateAvailability.Available>(availability.await()).versionName)
-    }
-
-    @Test
-    fun `GIVEN an update without a version WHEN comparing its id THEN every real version is above it`() = runTest {
-        // Given
-        prepareScenario()
-        val availability = check()
-        answerLast(
-            result = StoreUpdateCheck.Available,
-            version = null,
-        )
-        val unknownId = assertIs<UpdateAvailability.Available>(availability.await()).versionId
-        val realVersions = listOf("0.0.1", "1.0.0", "2.18.0", "2.18.0.0", "2.18.0-beta-1")
-
-        // When
-        val comparisons = realVersions.map { version ->
-            VersionComparator.compare(
-                v1 = version,
-                v2 = unknownId,
+            // Then
+            assertEquals<UpdateAvailability>(
+                UpdateAvailability.Available(
+                    versionId = RUNNING_VERSION,
+                    versionName = null,
+                ),
+                availability.await(),
             )
         }
 
+    @Test
+    fun `GIVEN an update without a version WHEN the updated app finds another THEN its id is newer`() = runTest {
+        // Given
+        prepareScenario()
+        val previousId = getIdOfUpdateWithoutVersion()
+        prepareScenario(runningVersion = NEXT_VERSION)
+
+        // When
+        val id = getIdOfUpdateWithoutVersion()
+
         // Then
-        assertTrue(comparisons.all { comparison -> comparison > 0 })
+        assertTrue(
+            VersionComparator.compare(
+                v1 = id,
+                v2 = previousId,
+            ) > 0,
+        )
+    }
+
+    @Test
+    fun `GIVEN an update without a version WHEN the same app finds it again THEN its id is the same`() = runTest {
+        // Given
+        prepareScenario()
+        val previousId = getIdOfUpdateWithoutVersion()
+
+        // When
+        val id = getIdOfUpdateWithoutVersion()
+
+        // Then
+        assertEquals(previousId, id)
     }
 
     @Test
@@ -232,12 +246,32 @@ internal class CheckStoreForUpdateTest {
         )
     }
 
-    private fun TestScope.prepareScenario(isScreenOpen: Boolean = true) {
+    private suspend fun TestScope.getIdOfUpdateWithoutVersion(): String {
+        val availability = check()
+        answerLast(
+            result = StoreUpdateCheck.Available,
+            version = null,
+        )
+        return assertIs<UpdateAvailability.Available>(availability.await()).versionId
+    }
+
+    private fun TestScope.prepareScenario(
+        isScreenOpen: Boolean = true,
+        runningVersion: String = RUNNING_VERSION,
+    ) {
         queue = StoreRequestQueue()
-        checkStoreForUpdate = CheckStoreForUpdate(queue)
+        checkStoreForUpdate = CheckStoreForUpdate(
+            queue = queue,
+            runningVersion = runningVersion,
+        )
         if (isScreenOpen) {
             backgroundScope.launch { queue.requests.collect(shownRequests::add) }
             runCurrent()
         }
+    }
+
+    private companion object {
+        const val RUNNING_VERSION = "2.17.0"
+        const val NEXT_VERSION = "2.18.0"
     }
 }

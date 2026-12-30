@@ -39,7 +39,7 @@
     <string name="windows_report_subject">AI content report</string>
     <string name="windows_report_question">What is wrong, and in which part?</string>
     <string name="windows_update_description">The Microsoft Store downloads the new version. Bible Planner closes to install it, then opens again.</string>
-    <string name="windows_update_waiting">Downloaded. It installs once nothing is playing.</string>
+    <string name="windows_update_waiting">Downloaded. It installs once nothing is playing or being generated.</string>
     <string name="windows_update_installing">Installing the update\u2026</string>
     <string name="windows_update_install_failed">Couldn\u2019t install the update. Try again later.</string>
 </resources>

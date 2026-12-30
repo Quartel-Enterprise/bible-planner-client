@@ -1221,6 +1221,7 @@ public sealed class ContractTests
                 new StoreRequest(StoreRequest.Review, Id: 4),
                 new StoreRequest(StoreRequest.CheckForUpdate, Id: 5),
                 new StoreRequest(StoreRequest.Update, Id: 6),
+                new StoreRequest(StoreRequest.Install, Id: 7),
             ],
             ReadLines<StoreRequest>("store-requests.jsonl"));
 

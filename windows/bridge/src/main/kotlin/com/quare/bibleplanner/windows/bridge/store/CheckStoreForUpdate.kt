@@ -6,8 +6,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/*
+ * Why: an update whose version the Store doesn't tell goes by the version it would replace, so once the person updates,
+ * the next one counts as newer and the prompts start over.
+ */
 internal class CheckStoreForUpdate(
     private val queue: StoreRequestQueue,
+    private val runningVersion: String,
 ) : CheckForUpdate {
     private val timeout: Duration = 30.seconds
 
@@ -16,7 +21,7 @@ internal class CheckStoreForUpdate(
             as? StoreAnswer.CheckForUpdate
         return when (answer?.result) {
             StoreUpdateCheck.Available -> UpdateAvailability.Available(
-                versionId = answer.version ?: UNKNOWN_VERSION_ID,
+                versionId = answer.version ?: runningVersion,
                 versionName = answer.version,
             )
 
@@ -24,10 +29,5 @@ internal class CheckStoreForUpdate(
 
             StoreUpdateCheck.Failed, null -> UpdateAvailability.CheckFailed
         }
-    }
-
-    private companion object {
-        // Why: below every real one, so the first version the Store does tell counts as newer and is prompted for.
-        const val UNKNOWN_VERSION_ID = "0"
     }
 }

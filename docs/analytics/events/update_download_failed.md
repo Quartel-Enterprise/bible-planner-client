@@ -22,6 +22,6 @@ _None._
 ## Notes
 
 - **Android and Windows only**, Windows after 2.17.0. iOS hands off to the App Store and never downloads in-app, and the Mac has no updater.
-- A successful download instead produces [update_install_started](update_install_started.md), once the app is in the background on Android, and once its window is in view with nothing playing on Windows; there is no separate `update_download_completed` event because that one already marks the milestone.
+- A successful download instead produces [update_install_started](update_install_started.md), once the app is in the background on Android, and once its window is in view with nothing playing or being generated on Windows; there is no separate `update_download_completed` event because that one already marks the milestone.
 - Play Core does not expose a typed failure reason here, so no `reason` parameter is logged.
 - An install that fails after its download isn't logged on Windows: only a notice tells it. A download the person declined logs nothing.

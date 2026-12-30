@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.store
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -13,13 +14,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class StartStoreUpdateTest {
     private val longDownload = 3.hours
+    private val longWait = 5.hours
+    private val aFewSeconds = 5.seconds
     private val testScope = TestScope()
     private val shownRequests = mutableListOf<StoreRequest>()
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
+    private val appForegroundStateHolder = AppForegroundStateHolder()
+    private var isWorkInProgress = false
     private lateinit var queue: StoreRequestQueue
     private lateinit var startStoreUpdate: StartStoreUpdate
 
@@ -28,9 +34,12 @@ internal class StartStoreUpdateTest {
         queue = StoreRequestQueue()
         startStoreUpdate = StartStoreUpdate(
             queue = queue,
+            isBackgroundWorkInProgress = { isWorkInProgress },
+            appForegroundStateHolder = appForegroundStateHolder,
             trackEvent = { name, params -> trackedEvents += name to params },
             scope = testScope.backgroundScope,
         )
+        appForegroundStateHolder.onForegrounded()
         testScope.backgroundScope.launch { queue.requests.collect(shownRequests::add) }
         testScope.runCurrent()
     }
@@ -112,41 +121,198 @@ internal class StartStoreUpdateTest {
     }
 
     @Test
-    fun `GIVEN a download WHEN it fails THEN the failure is tracked once`() = testScope.runTest {
-        // Given
-        start()
+    fun `GIVEN a download WHEN it fails THEN the failure is tracked once and nothing is installed`() =
+        testScope.runTest {
+            // Given
+            start()
 
-        // When
-        answerLast(StoreUpdateDownload.Failed)
+            // When
+            answerLast(StoreUpdateDownload.Failed)
+            delay(longWait)
 
-        // Then
-        assertEquals(listOf(DOWNLOAD_FAILED to emptyMap<String, Any>()), trackedEvents.toList())
-    }
+            // Then
+            assertEquals(listOf(DOWNLOAD_FAILED to emptyMap<String, Any>()), trackedEvents.toList())
+            assertOnlyTheUpdateWasAskedFor()
+        }
 
     @Test
-    fun `GIVEN a download WHEN the person declines it THEN nothing is tracked`() = testScope.runTest {
+    fun `GIVEN a download WHEN the person declines it THEN nothing is tracked or installed`() = testScope.runTest {
         // Given
         start()
 
         // When
         answerLast(StoreUpdateDownload.Declined)
+        delay(longWait)
 
         // Then
         assertTrue(trackedEvents.isEmpty())
+        assertOnlyTheUpdateWasAskedFor()
     }
 
     @Test
-    fun `GIVEN a download that finished WHEN starting again THEN the app is asked again`() = testScope.runTest {
+    fun `GIVEN a window in view and no work WHEN the download ends THEN the install is asked for right away`() =
+        testScope.runTest {
+            // Given
+            start()
+
+            // When
+            answerLast(StoreUpdateDownload.Downloaded)
+
+            // Then
+            assertTheInstallWasAskedForOnce()
+            assertEquals(0, currentTime)
+        }
+
+    @Test
+    fun `GIVEN a minimized window WHEN hours go by after the download THEN nothing is asked for or tracked`() =
+        testScope.runTest {
+            // Given
+            start()
+            appForegroundStateHolder.onBackgrounded()
+            answerLast(StoreUpdateDownload.Downloaded)
+
+            // When
+            delay(longWait)
+
+            // Then
+            assertOnlyTheUpdateWasAskedFor()
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN work in progress WHEN hours go by after the download THEN nothing is asked for or tracked`() =
+        testScope.runTest {
+            // Given
+            start()
+            isWorkInProgress = true
+            answerLast(StoreUpdateDownload.Downloaded)
+
+            // When
+            delay(longWait)
+
+            // Then
+            assertOnlyTheUpdateWasAskedFor()
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an update waiting for the window WHEN it comes back to view THEN the install is asked for`() =
+        testScope.runTest {
+            // Given
+            start()
+            appForegroundStateHolder.onBackgrounded()
+            answerLast(StoreUpdateDownload.Downloaded)
+            delay(longWait)
+
+            // When
+            appForegroundStateHolder.onForegrounded()
+            delay(aFewSeconds)
+
+            // Then
+            assertTheInstallWasAskedForOnce()
+        }
+
+    @Test
+    fun `GIVEN an update waiting for work to end WHEN it ends THEN the install is asked for`() = testScope.runTest {
         // Given
         start()
+        isWorkInProgress = true
         answerLast(StoreUpdateDownload.Downloaded)
+        delay(longWait)
 
         // When
-        start()
+        isWorkInProgress = false
+        delay(aFewSeconds)
 
         // Then
-        assertEquals(2, shownRequests.size)
+        assertTheInstallWasAskedForOnce()
     }
+
+    // Waiting for one condition and then for the other would install in the next two.
+    @Test
+    fun `GIVEN an update waiting for work to end WHEN it ends with the window minimized THEN it still waits`() =
+        testScope.runTest {
+            // Given
+            start()
+            isWorkInProgress = true
+            answerLast(StoreUpdateDownload.Downloaded)
+            delay(aFewSeconds)
+
+            // When
+            appForegroundStateHolder.onBackgrounded()
+            isWorkInProgress = false
+            delay(longWait)
+
+            // Then
+            assertOnlyTheUpdateWasAskedFor()
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an update waiting for the window WHEN it comes back with work in progress THEN it still waits`() =
+        testScope.runTest {
+            // Given
+            start()
+            appForegroundStateHolder.onBackgrounded()
+            answerLast(StoreUpdateDownload.Downloaded)
+            delay(aFewSeconds)
+
+            // When
+            isWorkInProgress = true
+            appForegroundStateHolder.onForegrounded()
+            delay(longWait)
+
+            // Then
+            assertOnlyTheUpdateWasAskedFor()
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a downloaded update that waits WHEN starting again THEN the app is not asked again`() =
+        testScope.runTest {
+            // Given
+            start()
+            appForegroundStateHolder.onBackgrounded()
+            answerLast(StoreUpdateDownload.Downloaded)
+
+            // When
+            start()
+
+            // Then
+            assertOnlyTheUpdateWasAskedFor()
+        }
+
+    @Test
+    fun `GIVEN an update started again while it waited WHEN the window is back THEN one install is asked for`() =
+        testScope.runTest {
+            // Given
+            start()
+            appForegroundStateHolder.onBackgrounded()
+            answerLast(StoreUpdateDownload.Downloaded)
+            start()
+
+            // When
+            appForegroundStateHolder.onForegrounded()
+            delay(longWait)
+
+            // Then
+            assertTheInstallWasAskedForOnce()
+        }
+
+    @Test
+    fun `GIVEN an install asked for WHEN starting again hours later THEN nothing else is asked for or tracked`() =
+        testScope.runTest {
+            // Given
+            start()
+            answerLast(StoreUpdateDownload.Downloaded)
+            delay(longWait)
+
+            // When
+            start()
+
+            // Then
+            assertTheInstallWasAskedForOnce()
+        }
 
     @Test
     fun `GIVEN a download that failed WHEN starting again THEN the app is asked again`() = testScope.runTest {
@@ -228,6 +394,18 @@ internal class StartStoreUpdateTest {
             ),
         )
         runCurrent()
+    }
+
+    private fun assertOnlyTheUpdateWasAskedFor() {
+        assertIs<StoreRequest.Update>(shownRequests.single())
+    }
+
+    private fun assertTheInstallWasAskedForOnce() {
+        assertEquals(
+            listOf(StoreRequest.Update::class, StoreRequest.Install::class),
+            shownRequests.map { request -> request::class },
+        )
+        assertEquals(listOf(INSTALL_STARTED to emptyMap<String, Any>()), trackedEvents.toList())
     }
 
     // The names as the analytics docs have them, so a renamed constant fails here.
