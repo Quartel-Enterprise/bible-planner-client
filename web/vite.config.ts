@@ -109,10 +109,11 @@ const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properti
  */
 function readLocalProperty(key: string): string | undefined {
   if (!fs.existsSync(localPropertiesFile)) return undefined
+  const pattern = new RegExp(`^\\s*${key}\\s*[=:]\\s*(.*)$`)
   return fs
     .readFileSync(localPropertiesFile, 'utf8')
     .split(/\r?\n/)
-    .map((entry) => new RegExp(`^\\s*${key}\\s*[=:]\\s*(.*)$`).exec(entry)?.[1]?.trim())
+    .map((entry) => pattern.exec(entry)?.[1]?.trim())
     .filter((value) => value !== undefined)
     .at(-1)
 }
@@ -120,20 +121,39 @@ function readLocalProperty(key: string): string | undefined {
 /*
  * Why: the other platforms read the App Check debug token and the test accounts' secret (docs/getting-started.md)
  * from local.properties, which start-task copies into each worktree, so the dev server takes them from there too
- * unless web/.env.development.local or the shell sets one. Only the dev server: a build never reads them.
+ * unless web/.env.development.local or the shell sets one. Only the dev server: a build never reads them. Returns
+ * whether it set the variable.
  */
-function useLocalProperty(key: string, variable: string, env: Record<string, string>) {
-  if (Object.hasOwn(env, variable)) return
+function useLocalProperty(key: string, variable: string, env: Record<string, string>): boolean {
+  if (Object.hasOwn(env, variable)) return false
   const value = readLocalProperty(key)
-  if (value !== undefined && value !== '') process.env[variable] = value
+  if (value === undefined || value === '') return false
+  process.env[variable] = value
+  return true
 }
 
+/*
+ * Why: a restart of the dev server (an edited .env file) loads this config again in the same process, where a value
+ * set from local.properties would pass for the shell's and hide the edit. This lists the variables set from it.
+ */
+const LOCAL_PROPERTIES_VARIABLES = 'BIBLE_PLANNER_LOCAL_PROPERTIES_VARIABLES'
+
 function useLocalSecrets(mode: string) {
+  for (const variable of process.env[LOCAL_PROPERTIES_VARIABLES]?.split(',') ?? []) {
+    Reflect.deleteProperty(process.env, variable)
+  }
   // Why: Vite reads the .env files only after this config, and the shell's variables win over them there, so one set
   // here would also win over web/.env.development.local. What that file sets is looked up first.
   const env = loadEnv(mode, import.meta.dirname, 'VITE_')
-  useLocalProperty('APP_CHECK_DEBUG_TOKEN', 'VITE_APPCHECK_DEBUG_TOKEN', env)
-  useLocalProperty('DEV_SIGN_IN_SECRET', 'VITE_DEV_SIGN_IN_SECRET', env)
+  const variables = (
+    [
+      ['APP_CHECK_DEBUG_TOKEN', 'VITE_APPCHECK_DEBUG_TOKEN'],
+      ['DEV_SIGN_IN_SECRET', 'VITE_DEV_SIGN_IN_SECRET'],
+    ] as const
+  )
+    .filter(([key, variable]) => useLocalProperty(key, variable, env))
+    .map(([, variable]) => variable)
+  process.env[LOCAL_PROPERTIES_VARIABLES] = variables.join(',')
 }
 
 const config: ViteUserConfig = {

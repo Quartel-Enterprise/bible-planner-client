@@ -22,8 +22,8 @@ internal fun String.toSocialLoginClickOrNull(): LoginUiEvent.SocialLoginClick? =
     .firstOrNull { provider -> provider.key == this }
     ?.let(LoginUiEvent::SocialLoginClick)
 
-internal fun String.toTestAccountClickOrNull(): LoginUiEvent.TestAccountClick? = TestAccount.entries
-    .firstOrNull { account -> account.key == this }
+internal fun String.toTestAccountClickOrNull(): LoginUiEvent.TestAccountClick? = TestAccount
+    .fromNameOrNull(this)
     ?.let(LoginUiEvent::TestAccountClick)
 
 private val TestAccount.key: String

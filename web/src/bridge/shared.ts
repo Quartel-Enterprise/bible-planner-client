@@ -14,7 +14,8 @@ declare global {
  * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
  * calls, where the page reports its errors, the recorder of the ones the library logs and, on the dev server, the
  * test accounts' secret and the test account its address asked to open signed in to. The Kotlin side ignores a second
- * call, so a hot reload of this module needs no flag of its own.
+ * start, and a second sign-in at launch keeps the account already signed in, so a hot reload of this module needs no
+ * flag of its own.
  */
 export function startShared(recordError: ErrorRecorder | null, testAccount: string | null) {
   // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
