@@ -33,6 +33,11 @@ In XAML, don't give an element the name of a property a template of the same pag
 Only one copy of the app runs per data folder, since two would write to the same database: opening it again brings the
 first to the front (`Program.cs`).
 
+The window opens where it was left. `WindowMemory` keeps its place, its size and whether it was maximized in `window.json`, in
+the folder the `APPDATA` variable points to, as the shared code does, and `WindowPlacement` brings it whole into a screen there
+is now. The place is in pixels and the size in the app's units, so it is as large on a screen of another scale. Minimized and
+full screen are never kept.
+
 ### Build and run
 
 On Windows, with JDK 21 (`JAVA_HOME` set) and the .NET 11 SDK:
@@ -49,7 +54,7 @@ dotnet run --project app/BiblePlanner.App.csproj -p:Platform=x64
 `dotnet test --project client.tests/BiblePlanner.Client.Tests.csproj`, from `windows`, runs the client's tests. The
 app keeps its data in `%APPDATA%\com.quare.bibleplanner` and its logs in
 `%LOCALAPPDATA%\com.quare.bibleplanner\Logs`: `bridge.log` from the process, `app.log` with what went wrong in the app. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
-in physical pixels) keeps the window inside that area and opens it without taking the focus.
+in physical pixels) keeps the window inside that area, opens it without taking the focus and leaves `window.json` alone.
 
 ### The installer
 
