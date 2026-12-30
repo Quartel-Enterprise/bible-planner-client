@@ -490,6 +490,11 @@ name:
   removes the principal item too, so it is only for a bar that shows neither.
 - An iPhone on its side (`verticalSizeClass == .compact`) lays out in two columns, whatever its width class, with
   the compact version of a tall card.
+- The columns of a screen meet at the fold of an iPhone Duo held open on its side, flat or half open: the plan's two
+  lists, the two-column Books and Profile, and the chat with its conversations read where the fold crosses them
+  (`readsFoldColumns`, over the root's `verticalFoldFrame`) and leave its room as the gap. The middle of the screen's
+  safe area is not the fold: the system's bar at one side moves it. On the fold the profile's account and legal links
+  go in a column, since across both they would lie on it.
 - A list row doesn't stretch across a wide screen: from 600 points the Books list lays each group out as two cards
   side by side, read down the first and then the second (`BookColumns`), in a scroll view, since two `List`s would
   scroll apart. A card drawn by hand takes `GroupedCard.cornerRadius`, the system's own for a grouped section, and a

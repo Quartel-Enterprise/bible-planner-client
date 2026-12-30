@@ -164,6 +164,17 @@ enum GroupedCard {
         #endif
     }
 
+    /// The fill of the row whose item is open beside the list: selected, not accented. It takes the card's place under
+    /// the row, so on iOS it is the opaque gray of the system's own selected rows, which stands out from the card in
+    /// the dark theme too.
+    static var selectedRowBackground: Color {
+        #if os(iOS)
+        Color(uiColor: .systemGray4)
+        #else
+        Color.primary.opacity(0.1)
+        #endif
+    }
+
     /// The corner radius of a card drawn by hand beside the system's grouped lists, so both look alike: Liquid Glass
     /// rounds a list's sections more than the systems before it.
     static var cornerRadius: CGFloat {

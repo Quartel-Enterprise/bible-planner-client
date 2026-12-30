@@ -17,6 +17,8 @@ struct ChatView: View {
     /// doesn't cross the threshold doesn't redraw the screen. It starts from the screen's or the window's width, so
     /// the first frame already has the layout the first measure confirms.
     @State private var isWideEnoughForHistoryColumn = WideLayout.isLikely(atLeast: ChatLayout.historyColumnMinWidth)
+    /// The two sides of an open iPhone Duo's fold, nil where none runs between the conversations and the thread.
+    @State private var foldColumns: FoldColumns?
     /// Lora's PostScript name for the words the answers quote, loaded while the thread loads so the bubbles open in
     /// it rather than switching from the system serif, which would change their height under the scroll position.
     @State private var quotePostScriptName: String?
@@ -42,8 +44,9 @@ struct ChatView: View {
                 HStack(spacing: 0) {
                     if showsHistoryColumn {
                         ChatHistoryColumn(model: model, history: state.history, strings: strings)
-                            .frame(width: ChatLayout.historyColumnWidth)
+                            .frame(width: foldColumns?.leadingWidth ?? ChatLayout.historyColumnWidth)
                         Divider()
+                            .frame(width: foldColumns?.gap)
                             .ignoresSafeArea(edges: .bottom)
                     }
                     ChatThreadView(
@@ -53,6 +56,7 @@ struct ChatView: View {
                         quotePostScriptName: quotePostScriptName
                     )
                 }
+                .readsFoldColumns($foldColumns)
             } else {
                 ChatSkeleton(label: strings.text("loading"))
             }
@@ -141,6 +145,9 @@ struct ChatView: View {
 /// until the user drags it: reaching the end again takes hold again, so an answer being written never pulls the list
 /// from under someone reading above.
 private struct ChatThreadView: View {
+    /// Longer than the system's animation of a fold or a rotation, during which the text wraps again.
+    private static let reflowDuration = Duration.milliseconds(600)
+
     let model: ChatScreenModel
     let state: ChatUiState
     let strings: ChatText
@@ -149,6 +156,9 @@ private struct ChatThreadView: View {
     @State private var position = ScrollPosition(idType: String.self)
     @State private var isFollowing = true
     @State private var isAtEnd = true
+    /// The width the thread is wrapping its text to again, from a change of width (folding an iPhone Duo, a rotation)
+    /// until its height settles; nil the rest of the time.
+    @State private var reflowingWidth: CGFloat?
 
     var body: some View {
         ScrollView {
@@ -192,9 +202,21 @@ private struct ChatThreadView: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: ChatScrollMetrics.self, of: ChatScrollMetrics.init) { old, new in
             isAtEnd = new.isAtEnd
-            if new.contentHeight != old.contentHeight, isFollowing, state.isAnswering {
+            let isNewWidth = new.width != old.width
+            if isNewWidth { reflowingWidth = new.width }
+            guard isFollowing, isNewWidth || new.contentHeight != old.contentHeight else { return }
+            if state.isAnswering || isNewWidth || reflowingWidth != nil {
                 position.scrollTo(edge: .bottom)
             }
+        }
+        // Why: a thread at its end stays there as its width changes. The lazy stack measures its new height over a few
+        // layouts, and `defaultScrollAnchor` for size changes lands past the end or back at the top meanwhile.
+        .task(id: reflowingWidth) {
+            guard reflowingWidth != nil else { return }
+            try? await Task.sleep(for: Self.reflowDuration)
+            guard !Task.isCancelled else { return }
+            if isFollowing { position.scrollTo(edge: .bottom) }
+            reflowingWidth = nil
         }
         .onScrollPhaseChange { oldPhase, phase in
             switch phase {
@@ -251,16 +273,18 @@ private struct ChatThreadView: View {
     }
 }
 
-/// What the thread needs of its scroll view: whether it shows the end, and the content's height, which grows as an
-/// answer streams.
+/// What the thread needs of its scroll view: whether it shows the end, its width, which wraps the text, and the
+/// content's height, which grows as an answer streams.
 private struct ChatScrollMetrics: Equatable {
     /// How far from the end still counts as the end, so a rounding gap doesn't release the thread.
     private static let endTolerance: CGFloat = 24
 
+    let width: CGFloat
     let contentHeight: CGFloat
     let isAtEnd: Bool
 
     init(_ geometry: ScrollGeometry) {
+        width = geometry.containerSize.width
         contentHeight = geometry.contentSize.height
         let endOffset = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
         isAtEnd = geometry.contentOffset.y >= endOffset - Self.endTolerance

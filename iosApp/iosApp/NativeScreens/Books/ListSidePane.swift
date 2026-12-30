@@ -1,14 +1,16 @@
+import Observation
 import SwiftUI
 
 /// The book beside the Books list, or the series beside the Episodes list, on a wide window instead of over it. One
 /// for the app, since the list and the item are separate screens the root lays out: the list closes the open item
-/// before it opens another.
+/// before it opens another, and marks its row.
+@Observable
 final class ListSidePane {
     static let shared = ListSidePane()
 
     /// Pops the book beside the list; nil with none.
-    var closeOpenItem: (() -> Void)?
-    /// The `BookId` name of the book beside the list, so a tap on its own row leaves it open.
+    @ObservationIgnored var closeOpenItem: (() -> Void)?
+    /// The `BookId` name of the book beside the list, so its row is marked and a tap on it leaves it open.
     var openItemId: String?
 
     /// Before the list opens `bookId`: the book beside it leaves first, unless it is that same book.
