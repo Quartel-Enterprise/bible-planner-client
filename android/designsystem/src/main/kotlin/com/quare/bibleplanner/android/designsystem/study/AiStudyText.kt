@@ -46,6 +46,7 @@ private const val TOGGLE_TAG = "expandable_text_toggle"
 fun AiStudyTitleText(
     text: String,
     modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
         text = text,
@@ -53,6 +54,8 @@ fun AiStudyTitleText(
         style = MaterialTheme.typography.titleLarge,
         fontSize = 20.sp,
         fontWeight = FontWeight.SemiBold,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
     )
 }
 

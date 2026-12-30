@@ -77,9 +77,9 @@ public sealed class ListeningModelTests
     [InlineData(ListeningStatus.PLAYING, 25, "NVI · 2:10 left", "Pause", true)]
     [InlineData(ListeningStatus.PREPARING, 25, "Preparing the voice…", "Pause", true)]
     [InlineData(ListeningStatus.PAUSED, 25, "Paused · 2:10 left", "Play", false)]
-    [InlineData(ListeningStatus.PAUSED, 0, "Paused · tap play to listen", "Play", false)]
+    [InlineData(ListeningStatus.PAUSED, 0, "Paused · click play to listen", "Play", false)]
     [InlineData(ListeningStatus.INTERRUPTED, 25, "Audio interrupted", "Resume", false)]
-    [InlineData(ListeningStatus.FINISHED, 25, "Chapter finished · play to hear it again", "Play", false)]
+    [InlineData(ListeningStatus.FINISHED, 25, "Chapter finished · click play to hear it again", "Play", false)]
     public void Says_how_the_chapter_goes(ListeningStatus status, int verses, string subtitle, string play, bool isPlaying)
     {
         _bar.Update(new MiniPlayerState(Session with { Status = status, VerseCount = verses }));

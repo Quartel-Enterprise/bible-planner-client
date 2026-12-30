@@ -6,4 +6,8 @@ import androidx.compose.ui.unit.Dp
 data class WindowFoldPaneSplit(
     val startPaneWidth: Dp,
     val foldWidth: Dp,
-)
+) {
+    // Why: one place for where the second half starts, for the panes, the sheets, the dialogs and the snackbars.
+    val endPaneStart: Dp
+        get() = startPaneWidth + foldWidth
+}

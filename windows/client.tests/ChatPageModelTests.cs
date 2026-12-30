@@ -44,6 +44,7 @@ public sealed class ChatPageModelTests
     {
         Assert.Equal("Context of Genesis 1-3", _model.Context);
         Assert.Contains("(Genesis 1-3)", _model.Welcome, StringComparison.Ordinal);
+        Assert.EndsWith("click a suggestion.", _model.Welcome, StringComparison.Ordinal);
         Assert.Equal("Ask about Genesis 1-3…", _model.Placeholder);
         Assert.Equal(["Who wrote it?", "What is a day?"], _model.FirstSuggestions);
         Assert.Empty(_model.LaterSuggestions);
