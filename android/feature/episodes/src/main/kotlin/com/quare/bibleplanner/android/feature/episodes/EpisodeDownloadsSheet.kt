@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadsUiModel
@@ -119,6 +120,7 @@ internal fun EpisodeDownloadsSheet(
     }
     if (isConfirmingDeleteAll) {
         AlertDialog(
+            modifier = Modifier.foldHalfDialog(),
             onDismissRequest = { isConfirmingDeleteAll = false },
             title = { Text(text = stringResource(R.string.episodes_downloads_remove_all_title)) },
             text = { Text(text = stringResource(R.string.episodes_downloads_remove_all_message)) },

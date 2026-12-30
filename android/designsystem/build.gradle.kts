@@ -1,5 +1,12 @@
+import com.bibleplanner.buildlogic.configureRobolectricTests
+
 plugins {
     alias(libs.plugins.bibleplanner.android.compose)
+}
+
+android {
+    // Why: the tests that draw a dialog or a list start Compose's empty activity, found in the merged manifest.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -24,4 +31,9 @@ dependencies {
     implementation(libs.androidx.window)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.androidx.compose.ui.testJunit4Android)
+    testImplementation(libs.androidx.compose.ui.testManifest)
+    testImplementation(libs.robolectric)
 }
+
+configureRobolectricTests()
