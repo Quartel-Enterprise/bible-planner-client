@@ -4,6 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ItunesLookupResultDto(
+internal data class ItunesLookupResultDto(
     @SerialName("version") val version: String?,
 )

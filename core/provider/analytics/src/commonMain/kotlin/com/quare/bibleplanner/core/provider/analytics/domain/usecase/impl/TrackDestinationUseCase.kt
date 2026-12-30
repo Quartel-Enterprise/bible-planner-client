@@ -9,7 +9,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsVa
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 
-class TrackDestinationUseCase(
+internal class TrackDestinationUseCase(
     private val mapper: NavRouteToDestinationMapper,
     private val trackEvent: TrackEvent,
 ) : TrackDestination {
