@@ -30,11 +30,12 @@ internal class ReadVersionDownloader(
         // Why: a first run without a connection has no list of versions, and none can be downloaded before it.
         if (missing?.selectedBibleVersionName?.isEmpty() == true) initializeBibleVersions()
         val versionId = getSelectedVersionIdFlow().first()
+        val isStalled = missing?.isDownloadStalled == true
         // Why: asking for a download that is still trying changes nothing, so the stalled one makes room for a new one.
-        if (missing?.isDownloadStalled == true) downloaderFacade.pauseDownload(versionId)
+        if (isStalled) downloaderFacade.pauseDownload(versionId)
         start(
             versionId = versionId,
-            isResume = missing?.downloadStatus is DownloadStatusModel.InProgress,
+            isResume = isStalled || missing?.downloadStatus is DownloadStatusModel.InProgress.Paused,
             source = SOURCE_READER,
         )
         requestDownloadNotificationPermission()

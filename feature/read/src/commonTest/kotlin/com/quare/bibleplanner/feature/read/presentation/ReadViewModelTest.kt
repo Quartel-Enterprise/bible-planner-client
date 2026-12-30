@@ -1180,6 +1180,34 @@ internal class ReadViewModelTest {
         }
 
     @Test
+    fun `GIVEN a first reading of a missing chapter WHEN opening THEN downloads the version without a tap`() =
+        runTest(testDispatcher) {
+            // Given
+            val downloader = RecordingBibleVersionDownloaderFacade()
+            prepareScenario(
+                content = ReadContentUiState.Error.ChapterNotFound(
+                    errorUiEvent = ReadUiEvent.ManageBibleVersions,
+                    selectedBibleVersionName = "Almeida",
+                    downloadStatus = DownloadStatusModel.InProgress.Downloading(progress = 0f),
+                    versionSizeInBytes = null,
+                    isDownloadStalled = false,
+                ),
+                downloaderFacade = downloader,
+                getSelectedVersionIdFlow = { flowOf("ACF") },
+                isFirstReadingDownload = flowOf(true),
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf("ACF"),
+                actual = downloader.downloadedVersionIds,
+            )
+        }
+
+    @Test
     fun `GIVEN the missing chapter error WHEN managing versions THEN opens the version manager`() =
         runTest(testDispatcher) {
             // Given

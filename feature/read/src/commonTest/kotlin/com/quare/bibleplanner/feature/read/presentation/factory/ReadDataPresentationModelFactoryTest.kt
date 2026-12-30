@@ -4,11 +4,12 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChapterIdFlowUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -24,6 +25,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotati
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
+import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveReadingBibleUseCase
 import com.quare.bibleplanner.feature.read.fake.ThrowingChapterDao
 import com.quare.bibleplanner.feature.read.fake.ThrowingVerseDao
 import com.quare.bibleplanner.feature.read.fake.passage
@@ -38,6 +40,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import software.quare.loadable.Loadable
@@ -46,6 +53,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 internal class ReadDataPresentationModelFactoryTest {
     private val versionId = "nvi"
@@ -64,6 +73,7 @@ internal class ReadDataPresentationModelFactoryTest {
         isWaitingForDownload = false,
         hasPendingUpdate = false,
     )
+    private val stallTimeout = 8.seconds
     private lateinit var factory: ReadDataPresentationModelFactory
 
     @Test
@@ -265,6 +275,243 @@ internal class ReadDataPresentationModelFactoryTest {
             )
         }
 
+    @Test
+    fun `GIVEN a first reading WHEN observing a missing chapter THEN shows its version as downloading`() = runTest {
+        // Given
+        prepareScenario(
+            bibleRepository = repositoryWith(DownloadStatusModel.NotStarted),
+            isFirstReadingDownloadAutomatic = true,
+        )
+
+        // When
+        val data = observe(chapterNumber = 3).first { it.content != ReadContentUiState.Loading }
+
+        // Then
+        assertEquals(
+            expected = DownloadStatusModel.InProgress.Downloading(progress = 0f),
+            actual = assertIs<ReadContentUiState.Error.ChapterNotFound>(data.content).downloadStatus,
+        )
+    }
+
+    @Test
+    fun `GIVEN a first reading without a list of versions WHEN it loads THEN never offers the version to download`() =
+        runTest {
+            // Given
+            val bibleRepository = FakeBibleRepository(
+                bibles = emptyList(),
+                selectedVersionId = versionId,
+            )
+            prepareScenario(
+                bibleRepository = bibleRepository,
+                isFirstReadingDownloadAutomatic = true,
+            )
+            val states = collectMissingChapter()
+            states.clear()
+
+            // When
+            bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.NotStarted))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = setOf<DownloadStatusModel>(DownloadStatusModel.InProgress.Downloading(progress = 0f)),
+                actual = states.map { state -> state.downloadStatus }.toSet(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a first reading WHEN its download starts THEN never offers the version to download`() = runTest {
+        // Given
+        val bibleRepository = repositoryWith(DownloadStatusModel.NotStarted)
+        prepareScenario(
+            bibleRepository = bibleRepository,
+            isFirstReadingDownloadAutomatic = true,
+        )
+        val states = collectMissingChapter()
+
+        // When
+        bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.InProgress.Downloading(progress = 0f)))
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = setOf<DownloadStatusModel>(DownloadStatusModel.InProgress.Downloading(progress = 0f)),
+            actual = states.map { state -> state.downloadStatus }.toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a download WHEN 8 seconds pass without progress THEN it is stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f)))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(stallTimeout)
+        runCurrent()
+
+        // Then
+        assertTrue(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a download WHEN less than 8 seconds pass without progress THEN it is not stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f)))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(stallTimeout - 1.milliseconds)
+        runCurrent()
+
+        // Then
+        assertFalse(states.any { state -> state.isDownloadStalled })
+    }
+
+    @Test
+    fun `GIVEN a slow download WHEN it moves every 7 seconds THEN it is never stalled`() = runTest {
+        // Given
+        val bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0f))
+        prepareScenario(bibleRepository = bibleRepository)
+        val states = collectMissingChapter()
+
+        // When
+        listOf(0.1f, 0.2f, 0.3f).forEach { progress ->
+            advanceTimeBy(7.seconds)
+            bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.InProgress.Downloading(progress)))
+            runCurrent()
+        }
+
+        // Then
+        assertFalse(states.any { state -> state.isDownloadStalled })
+    }
+
+    @Test
+    fun `GIVEN a stalled download WHEN it moves THEN it is no longer stalled`() = runTest {
+        // Given
+        val bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f))
+        prepareScenario(bibleRepository = bibleRepository)
+        val states = collectMissingChapter()
+        advanceTimeBy(stallTimeout)
+        runCurrent()
+
+        // When
+        bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.InProgress.Downloading(progress = 0.2f)))
+        runCurrent()
+
+        // Then
+        assertFalse(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a stalled download WHEN it pauses THEN it is no longer stalled`() = runTest {
+        // Given
+        val bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f))
+        prepareScenario(bibleRepository = bibleRepository)
+        val states = collectMissingChapter()
+        advanceTimeBy(stallTimeout)
+        runCurrent()
+
+        // When
+        bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.InProgress.Paused(progress = 0.1f)))
+        runCurrent()
+
+        // Then
+        assertFalse(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a stalled download WHEN it ends THEN it is no longer stalled`() = runTest {
+        // Given
+        val bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Downloading(progress = 0.1f))
+        prepareScenario(bibleRepository = bibleRepository)
+        val states = collectMissingChapter()
+        advanceTimeBy(stallTimeout)
+        runCurrent()
+
+        // When
+        bibleRepository.bibles.value = listOf(bibleWith(DownloadStatusModel.Downloaded))
+        runCurrent()
+
+        // Then
+        assertFalse(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a stalled download WHEN another version starts downloading THEN the new one is not stalled`() = runTest {
+        // Given
+        val stalled = bibleWith(DownloadStatusModel.InProgress.Downloading(progress = 0f))
+        val bibleRepository = FakeBibleRepository(
+            bibles = listOf(stalled),
+            selectedVersionId = versionId,
+        )
+        prepareScenario(bibleRepository = bibleRepository)
+        val states = collectMissingChapter()
+        advanceTimeBy(stallTimeout)
+        runCurrent()
+
+        // When
+        bibleRepository.bibles.value = listOf(
+            stalled.copy(isSelected = false),
+            bibleModel(
+                id = "acf",
+                isSelected = true,
+                downloadStatus = DownloadStatusModel.InProgress.Downloading(progress = 0f),
+            ),
+        )
+        bibleRepository.selectedVersionId.value = "acf"
+        runCurrent()
+
+        // Then
+        assertFalse(states.last().isDownloadStalled)
+    }
+
+    @Test
+    fun `GIVEN a version not started WHEN time passes THEN it is never stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.NotStarted))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(stallTimeout * 2)
+        runCurrent()
+
+        // Then
+        assertFalse(states.any { state -> state.isDownloadStalled })
+    }
+
+    @Test
+    fun `GIVEN a paused download WHEN time passes THEN it is never stalled`() = runTest {
+        // Given
+        prepareScenario(bibleRepository = repositoryWith(DownloadStatusModel.InProgress.Paused(progress = 0.1f)))
+        val states = collectMissingChapter()
+
+        // When
+        advanceTimeBy(stallTimeout * 2)
+        runCurrent()
+
+        // Then
+        assertFalse(states.any { state -> state.isDownloadStalled })
+    }
+
+    private fun bibleWith(status: DownloadStatusModel): BibleModel = selectedBible.copy(downloadStatus = status)
+
+    private fun repositoryWith(status: DownloadStatusModel): FakeBibleRepository = FakeBibleRepository(
+        bibles = listOf(bibleWith(status)),
+        selectedVersionId = versionId,
+    )
+
+    private fun TestScope.collectMissingChapter(): MutableList<ReadContentUiState.Error.ChapterNotFound> {
+        val states = mutableListOf<ReadContentUiState.Error.ChapterNotFound>()
+        backgroundScope.launch {
+            observe(chapterNumber = 3).collect { data ->
+                (data.content as? ReadContentUiState.Error.ChapterNotFound)?.let(states::add)
+            }
+        }
+        runCurrent()
+        return states
+    }
+
     private fun observe(
         chapterNumber: Int,
         isInitiallyRead: Boolean = false,
@@ -309,11 +556,12 @@ internal class ReadDataPresentationModelFactoryTest {
         )
     }
 
-    private fun prepareScenario(
+    private fun TestScope.prepareScenario(
         bibleRepository: BibleRepository = FakeBibleRepository(
             bibles = listOf(selectedBible),
             selectedVersionId = versionId,
         ),
+        isFirstReadingDownloadAutomatic: Boolean = false,
     ) {
         val chapterIds = mapOf(1 to 1L, 2 to 2L, 3 to 3L)
         val versesByChapterId = mapOf(
@@ -394,18 +642,22 @@ internal class ReadDataPresentationModelFactoryTest {
                         flowOf(versesByChapterId.getValue(chapterId))
                 },
             ),
-            getSelectedBibleFlow = GetSelectedBibleFlowUseCase(bibleRepository),
             getReadNavigationSuggestionsModelFlow = GetReadNavigationSuggestionsModelUseCase(
                 getPlansByWeek = GetPlansByWeekUseCase(
                     planRepository = planRepository,
                     booksRepository = booksRepository,
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                     observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
+                    scoringDispatcher = StandardTestDispatcher(testScheduler),
                 ),
                 planRepository = planRepository,
                 booksRepository = booksRepository,
             ),
-            observeFirstReadingDownload = { flowOf(false) },
+            observeReadingBible = ObserveReadingBibleUseCase(
+                isFirstReadingDownloadAutomatic = { isFirstReadingDownloadAutomatic },
+                bibleRepository = bibleRepository,
+                deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
+            ),
             observeChapterAnnotations = {
                 flowOf(
                     ChapterAnnotations(

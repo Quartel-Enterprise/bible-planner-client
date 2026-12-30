@@ -15,14 +15,14 @@ The user taps download on a version in the selector, taps resume on a paused dow
 - `BibleVersionUiEvent.OnDownload(id)` — fresh start (`is_resume=false`)
 - `BibleVersionUiEvent.OnResume(id)` — resuming a paused download (`is_resume=true`)
 
-`feature/read/.../presentation/download/ReadVersionDownloader.kt` — `ReadUiEvent.OnDownloadSelectedVersionClick`, from the chapter-not-downloaded state; downloads the selected version (`source=reader`, `is_resume` reflects whether the download was paused). The first reading's download sends `source=first_reading` and no `UiEvent`.
+`feature/read/.../presentation/download/ReadVersionDownloader.kt` — `ReadUiEvent.OnDownloadSelectedVersionClick`, from the chapter-not-downloaded state; downloads the selected version (`source=reader`, `is_resume` reflects whether the download was paused or had stalled). The first reading's download sends `source=first_reading` and no `UiEvent`.
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `version_id` | string | `nvi` | Bible version identifier |
-| `is_resume` | string | `"false"` | `true` when resuming a paused download, `false` on a fresh start |
+| `is_resume` | string | `"false"` | `true` when resuming a paused or stalled download, `false` on a fresh start |
 | `source` | string | `reader` | Only sent from the reader: `reader` for its button, `first_reading` for the download that starts by itself; absent when fired from the version selector |
 
 ## Notes

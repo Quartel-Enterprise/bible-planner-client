@@ -218,7 +218,7 @@ chapter: to look at the screens, put a made-up session in place of the bridge's.
 Who never downloaded a version and opens a chapter gets the selected one downloaded by itself, with a line that says so. Only
 this app does it (`windowsReaderModule`); the others wait for a tap. A version paused or stopped still has its download in
 progress, and one deleted leaves a mark on the device (`DeletedVersionRepository`), so neither starts again unasked
-(`ObserveFirstReadingDownloadUseCase`).
+(`ObserveReadingBibleUseCase`).
 
 Without a connection a download keeps trying for minutes before it stops, and the network's state says little here, where a
 virtual adapter counts as one. So the page goes by the progress: after eight seconds with none it says the download stopped, and
