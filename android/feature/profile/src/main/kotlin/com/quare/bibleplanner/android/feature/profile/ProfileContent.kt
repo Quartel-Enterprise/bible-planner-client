@@ -177,7 +177,7 @@ internal fun ProfileContent(
                 sectionTops = sectionTops,
                 /*
                  * Why: opening the panel turns two columns into one, and the list goes to what was just picked there:
-                 * the account card or the preferences.
+                 * the account card, the developer section or the preferences.
                  */
                 pickedKey = when (openPanelRoute) {
                     null -> null

@@ -158,7 +158,7 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
-    fun `GIVEN a build that signs in to test accounts WHEN creating the initial state THEN shows the debug row`() =
+    fun `GIVEN a build that signs in to test accounts WHEN creating the initial state THEN offers them`() =
         runTest {
             // Given
             prepareScenario(isTestSignInAvailable = true)
@@ -167,11 +167,11 @@ internal class ProfileUiStateFactoryTest {
             val state = factory.createInitialState()
 
             // Then
-            assertTrue(state.isTesterToolsRowVisible)
+            assertTrue(state.isTestSignInAvailable)
         }
 
     @Test
-    fun `GIVEN a build without test accounts WHEN creating the initial state THEN hides the debug row`() = runTest {
+    fun `GIVEN a build without test accounts WHEN creating the initial state THEN offers no test account`() = runTest {
         // Given
         prepareScenario()
 
@@ -179,7 +179,7 @@ internal class ProfileUiStateFactoryTest {
         val state = factory.createInitialState()
 
         // Then
-        assertFalse(state.isTesterToolsRowVisible)
+        assertFalse(state.isTestSignInAvailable)
     }
 
     @Test

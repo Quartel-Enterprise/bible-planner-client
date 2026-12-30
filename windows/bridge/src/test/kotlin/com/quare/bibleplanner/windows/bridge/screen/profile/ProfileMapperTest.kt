@@ -579,6 +579,6 @@ internal class ProfileMapperTest {
             isPrivacyOptionsVisible = false,
             isRatingStoreChooserVisible = false,
             isMobileAppRowVisible = false,
-            isTesterToolsRowVisible = false,
+            isTestSignInAvailable = false,
         )
 }

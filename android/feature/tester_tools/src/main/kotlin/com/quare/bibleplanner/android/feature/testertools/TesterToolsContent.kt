@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.android.designsystem.sheet.SheetActionButtonText
 import com.quare.bibleplanner.android.designsystem.sheet.sheetActionButtonMinHeight
@@ -30,7 +31,6 @@ import com.quare.bibleplanner.feature.testertools.presentation.model.TesterTools
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiState
 
 private val sectionSpacing = 16.dp
-private val rowSpacing = 2.dp
 private val loadingPadding = 32.dp
 
 @Composable
@@ -82,15 +82,15 @@ private fun QuotaList(
     uiState: TesterToolsUiState,
     onEvent: (TesterToolsUiEvent) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+    Column(verticalArrangement = Arrangement.spacedBy(segmentedListGap)) {
         uiState.quotas.forEachIndexed { index, usage ->
             TesterQuotaRow(
                 usage = usage,
                 isProAccount = uiState.isProAccount,
                 isResetEnabled = uiState.isResetEnabled(usage),
                 isExhaustEnabled = uiState.isExhaustEnabled(usage),
-                isFirst = index == 0,
-                isLast = index == uiState.quotas.lastIndex,
+                index = index,
+                count = uiState.quotas.size,
                 onEvent = onEvent,
             )
         }

@@ -7,6 +7,8 @@ import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionResul
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterQuota
 import com.quare.bibleplanner.feature.testertools.domain.repository.TesterActionsRepository
 import com.quare.bibleplanner.feature.testertools.domain.usecase.RunTesterAction
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 internal class RunTesterActionUseCase(
     private val repository: TesterActionsRepository,
@@ -33,7 +35,9 @@ internal class RunTesterActionUseCase(
             TesterAction.ResetAll -> TesterQuota.entries
             TesterAction.ReadStatus, is TesterAction.Exhaust -> emptyList()
         }
-        if (resetQuotas.any { quota -> quota in dayStudyQuotas }) clearDayStudyLocalData()
-        if (resetQuotas.any { quota -> quota in chapterStudyQuotas }) clearChapterStudyLocalData()
+        coroutineScope {
+            if (resetQuotas.any { quota -> quota in dayStudyQuotas }) launch { clearDayStudyLocalData() }
+            if (resetQuotas.any { quota -> quota in chapterStudyQuotas }) launch { clearChapterStudyLocalData() }
+        }
     }
 }

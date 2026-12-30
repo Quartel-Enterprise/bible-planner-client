@@ -35,7 +35,10 @@ internal val sampleUserProfile = UserProfile(
     provider = null,
 )
 
-internal fun profileUiState(accountStatusModel: AccountStatusModel): ProfileUiState = ProfileUiState(
+internal fun profileUiState(
+    accountStatusModel: AccountStatusModel,
+    isTestSignInAvailable: Boolean = false,
+): ProfileUiState = ProfileUiState(
     accountStatusModel = accountStatusModel,
     subscriptionStatus = Loadable.Loaded(SubscriptionStatus.Free),
     isProCardVisible = Loadable.Loaded(false),
@@ -82,5 +85,5 @@ internal fun profileUiState(accountStatusModel: AccountStatusModel): ProfileUiSt
     isPrivacyOptionsVisible = false,
     isRatingStoreChooserVisible = false,
     isMobileAppRowVisible = false,
-    isTesterToolsRowVisible = false,
+    isTestSignInAvailable = isTestSignInAvailable,
 )

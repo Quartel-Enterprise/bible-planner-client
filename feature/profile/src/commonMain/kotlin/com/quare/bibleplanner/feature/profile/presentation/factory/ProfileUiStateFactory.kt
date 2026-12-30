@@ -100,7 +100,7 @@ internal class ProfileUiStateFactory(
         isRatingStoreChooserVisible = false,
         isMobileAppRowVisible = platform.isMobileAppOffered(),
         // Why: the debug screen changes a test account on the server, which only a build that signs in to one can do.
-        isTesterToolsRowVisible = isTestSignInAvailable(),
+        isTestSignInAvailable = isTestSignInAvailable(),
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(

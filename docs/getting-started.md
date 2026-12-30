@@ -173,7 +173,7 @@ start already signed in:
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.
 
-Where the login offers the test accounts, the Android app's Profile also ends in a **Developer** section whose
+Where the login offers the test accounts, the Android app's Profile, once signed in, also ends in a **Developer** section whose
 **Debug** row opens the debug screen (`TesterToolsNavRoute`, `feature/tester_tools`). It shows the free allowances of
 the test account signed in (day study, chapter study, chapter listening, chat, and the studies a rewarded video
 unlocks), and clears or spends each one through the `tester-actions` function of the `bible-planner-api` repo, which
