@@ -40,6 +40,9 @@ public static class Visible
     /// <summary>The whole of a text that may be cut; null for none, since an empty tip would still show its box.</summary>
     public static string? TipWith(string? text) => HasText(text) ? text : null;
 
+    /// <summary>The same for two that may be cut, each on its line.</summary>
+    public static string? TipWithBoth(string first, string second) => TipWith(string.Join("\n", new[] { first, second }.Where(HasText)));
+
     /// <summary>Every line when expanded, or the first few.</summary>
     public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;
 

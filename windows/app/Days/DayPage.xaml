@@ -50,6 +50,26 @@
                 </Button>
             </Grid>
         </DataTemplate>
+        <!-- One over the other, so they take the room of the largest. -->
+        <ItemsPanelTemplate x:Key="SamePlacePanel">
+            <Grid />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="TitleRoomTemplate" x:DataType="x:String">
+            <TextBlock
+                AutomationProperties.AccessibilityView="Raw"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind}" />
+        </DataTemplate>
+        <DataTemplate x:Key="SubtitleRoomTemplate" x:DataType="x:String">
+            <TextBlock
+                AutomationProperties.AccessibilityView="Raw"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind}"
+                TextWrapping="Wrap" />
+        </DataTemplate>
+        <DataTemplate x:Key="ButtonRoomTemplate" x:DataType="x:String">
+            <TextBlock AutomationProperties.AccessibilityView="Raw" Text="{x:Bind}" />
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -153,25 +173,30 @@
                                     Grid.Column="1"
                                     Opacity="0"
                                     Spacing="2">
-                                    <TextBlock
-                                        AutomationProperties.AccessibilityView="Raw"
-                                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                                        Text="{x:Bind Study.LongestTitle, Mode=OneWay}" />
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource TitleRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Titles, Mode=OneWay}" />
                                     <TextBlock
                                         AutomationProperties.AccessibilityView="Raw"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text=" " />
-                                    <TextBlock
-                                        AutomationProperties.AccessibilityView="Raw"
-                                        Style="{StaticResource SecondaryTextStyle}"
-                                        Text="{x:Bind Study.LongestSubtitle, Mode=OneWay}"
-                                        TextWrapping="Wrap" />
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource SubtitleRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Subtitles, Mode=OneWay}" />
                                 </StackPanel>
                                 <Border
                                     Grid.Column="2"
                                     Padding="12,0"
                                     Opacity="0">
-                                    <TextBlock AutomationProperties.AccessibilityView="Raw" Text="{x:Bind Study.LongestButton, Mode=OneWay}" />
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource ButtonRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Buttons, Mode=OneWay}" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock

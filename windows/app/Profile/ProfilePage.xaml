@@ -69,7 +69,7 @@
                                 AutomationProperties.Name="{x:Bind Model.AccountName, Mode=OneWay}"
                                 Click="OnAccountClick"
                                 Style="{StaticResource RowButtonStyle}"
-                                ToolTipService.ToolTip="{x:Bind app:Visible.TipWith(Model.Email), Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind app:Visible.TipWithBoth(Model.AccountTitle, Model.AccountSubtitle), Mode=OneWay}"
                                 Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                             <Button
                                 x:Name="PhotoButton"

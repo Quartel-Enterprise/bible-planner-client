@@ -60,36 +60,38 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel
-            MaxWidth="728"
-            Padding="24,24,24,4"
-            HorizontalAlignment="Stretch"
-            Spacing="4">
-            <TextBlock
-                x:Name="PageTitle"
-                AutomationProperties.HeadingLevel="Level1"
-                Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock
-                Style="{StaticResource SecondaryTextStyle}"
-                Text="{x:Bind Model.Passages, Mode=OneWay}"
-                TextWrapping="Wrap" />
-            <SelectorBar
-                x:Name="Tabs"
-                Margin="-12,4,0,0"
-                SelectionChanged="OnTabChanged"
-                Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
-                <!-- Selected once the study shows, since the page's panels don't exist yet while this one loads. -->
-                <SelectorBarItem x:Name="SummaryTab" />
-                <SelectorBarItem x:Name="ContextTab" />
-                <SelectorBarItem x:Name="QuestionsTab" />
-            </SelectorBar>
+        <StackPanel>
+            <StackPanel
+                MaxWidth="728"
+                Padding="24,24,24,0"
+                HorizontalAlignment="Stretch"
+                Spacing="4">
+                <TextBlock
+                    x:Name="PageTitle"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock
+                    Style="{StaticResource SecondaryTextStyle}"
+                    Text="{x:Bind Model.Passages, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <SelectorBar
+                    x:Name="Tabs"
+                    Margin="-12,4,0,0"
+                    SelectionChanged="OnTabChanged"
+                    Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
+                    <!-- Selected once the study shows, since the page's panels don't exist yet while this one loads. -->
+                    <SelectorBarItem x:Name="SummaryTab" />
+                    <SelectorBarItem x:Name="ContextTab" />
+                    <SelectorBarItem x:Name="QuestionsTab" />
+                </SelectorBar>
+            </StackPanel>
+            <!-- What was read already ends here, instead of against what is over it. -->
+            <Border
+                Height="1"
+                Margin="0,4,0,0"
+                Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}" />
         </StackPanel>
-        <!-- What was read already ends here, instead of against what is over it. -->
-        <Border
-            Height="1"
-            VerticalAlignment="Bottom"
-            Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-            Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}" />
 
         <ProgressRing
             x:Name="LoadingRing"
