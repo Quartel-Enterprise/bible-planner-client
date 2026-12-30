@@ -182,6 +182,30 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
     }
 
     @Test
+    fun `GIVEN an episode with no count WHEN opening the options THEN they say its number alone`() {
+        // Given
+        prepareScenario(player.copy(episodeCount = null))
+
+        // When
+        tap("More options")
+
+        // Then
+        compose.onNodeWithText("Genesis · Episode 2").assertExists()
+    }
+
+    @Test
+    fun `GIVEN the introduction playing WHEN opening the options THEN they call it by its name`() {
+        // Given
+        prepareScenario(player.copy(episodeNumber = 0))
+
+        // When
+        tap("More options")
+
+        // Then
+        compose.onNodeWithText("Genesis · Introduction").assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN headphones connected WHEN opening the sound THEN names them and asks to change the output`() {
         // Given
         prepareScenario(player)
@@ -231,6 +255,7 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
         clickOn("Open on phone")
 
         // Then
+        compose.onNodeWithText("Only the introductions are free. You subscribe on your phone.").assertExists()
         assertEquals(listOf<WatchEpisodePlayerUiEvent>(WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick), events)
     }
 

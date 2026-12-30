@@ -18,22 +18,23 @@ struct WatchEpisodePlayerView: View {
     var body: some View {
         // Read once: the screen is drawn again on every second of the episode.
         let bookName = WatchScreens.shared.getBookName(bookId: state.bookId)
+        let position = WatchText.episodePosition(state)
         Group {
             if cover == .missing {
-                textPage(bookName: bookName)
+                textPage(bookName: bookName, position: position)
             } else {
-                coverPage(bookName: bookName)
+                coverPage(bookName: bookName, position: position)
             }
         }
         .watchCover($cover, url: state.coverUrl)
     }
 
     /// The caption takes the title's place over the cover, as there is no room for both.
-    private func coverPage(bookName: String) -> some View {
+    private func coverPage(bookName: String, position: String) -> some View {
         let isCaptionShown = state.isCaptionShown && !isLuminanceReduced
         return WatchCoverPlayerPage(
             title: state.title,
-            details: details(bookName: bookName),
+            details: details(bookName: bookName, position: position),
             time: times,
             cover: cover,
             coverOpacity: isCaptionShown ? 0.55 : 1
@@ -58,8 +59,12 @@ struct WatchEpisodePlayerView: View {
         }
     }
 
-    private func textPage(bookName: String) -> some View {
-        WatchPlayerPage(title: state.title, details: details(bookName: bookName), status: position) { _ in
+    private func textPage(bookName: String, position: String) -> some View {
+        WatchPlayerPage(
+            title: state.title,
+            details: details(bookName: bookName, position: position),
+            status: position
+        ) { _ in
             Text(state.title)
                 .font(.headline)
             if state.isCaptionShown { caption }
@@ -95,14 +100,7 @@ struct WatchEpisodePlayerView: View {
         "\(time(state.positionSeconds)) · \(time(state.durationSeconds))"
     }
 
-    /// An episode already playing, opened without a connection, doesn't know how many there are.
-    private var position: String {
-        let number = Int(state.episodeNumber)
-        return state.episodeCount.map { WatchText.text("episode_position", number, $0.intValue) }
-            ?? WatchText.text("episode_number", number)
-    }
-
-    private func details(bookName: String) -> [String] {
+    private func details(bookName: String, position: String) -> [String] {
         ["\(bookName) · \(position)", times]
     }
 
