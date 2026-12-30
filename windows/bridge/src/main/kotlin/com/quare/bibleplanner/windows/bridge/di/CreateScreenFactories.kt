@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
+import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -349,6 +350,13 @@ internal fun createScreenFactories(
             createAudioScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "inAppUpdate" to { route ->
+            createInAppUpdateScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<InAppUpdateNavRoute>(route),
             )
         },
         "store" to {

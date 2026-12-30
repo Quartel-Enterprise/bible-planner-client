@@ -1,5 +1,6 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Profile;
+using BiblePlanner.Client.Store;
 using BiblePlanner.Client.SignIn;
 using Xunit;
 
@@ -22,7 +23,8 @@ public sealed class ProfileModelTests
         new ReminderSummaryState(true, new TimeOnly(8, 30)),
         StudySuggestionSummary.Banner,
         HasInstagram: true,
-        "2.17.0");
+        "2.17.0",
+        IsCheckingForUpdate: false);
 
     private readonly Recorder _shared = new();
     private readonly ProfileModel _model;
@@ -45,6 +47,42 @@ public sealed class ProfileModelTests
         Assert.Equal((true, false, true), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
         _model.Update(Loaded with { CanBecomePro = false, IsPro = true, CanDonate = false });
         Assert.Equal((false, true, false), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
+    }
+
+    [Fact]
+    public void Says_the_version_running_and_what_is_being_done_about_a_newer_one()
+    {
+        _model.Update(Loaded);
+        Assert.Equal(("Version 2.17.0", false), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+
+        _model.Update(Loaded with { IsCheckingForUpdate = true });
+        Assert.Equal(("Checking\u2026", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+
+        _model.Update(Loaded);
+        _model.UpdateStep = StoreUpdateStep.Downloading;
+        Assert.Equal(("Downloading update\u2026", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+
+        _model.UpdateStep = StoreUpdateStep.Waiting;
+        Assert.Equal(("Downloaded. It installs once nothing is playing or being generated.", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+
+        _model.UpdateStep = StoreUpdateStep.None;
+        Assert.Equal(("Version 2.17.0", false), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+    }
+
+    [Fact]
+    public async Task Checks_for_an_update_only_once_at_a_time()
+    {
+        _model.Update(Loaded with { IsCheckingForUpdate = true });
+        await _model.OpenAsync(ProfileItem.CheckForUpdate);
+        Assert.Empty(_shared.Sent);
+
+        // The other rows still open.
+        await _model.OpenAsync(ProfileItem.Theme);
+        _model.Update(Loaded);
+        await _model.OpenAsync(ProfileItem.CheckForUpdate);
+        Assert.Equal(
+            ["""{"type":"open","item":"Theme"}""", """{"type":"open","item":"CheckForUpdate"}"""],
+            _shared.Sent);
     }
 
     [Fact]
@@ -142,6 +180,8 @@ public sealed class ProfileModelTests
     [InlineData(ProfileNotice.LoginRequiresInternet, "You need an internet connection to sign in")]
     [InlineData(ProfileNotice.LogoutRequiresInternet, "You need an internet connection to sign out safely")]
     [InlineData(ProfileNotice.DeleteAccountRequiresInternet, "Connect to the internet to delete your account")]
+    [InlineData(ProfileNotice.UpToDate, "You're already on the latest version")]
+    [InlineData(ProfileNotice.UpdateCheckFailed, "Couldn't check for updates. Check your connection and try again.")]
     public void Says_each_notice(ProfileNotice notice, string text) =>
         Assert.Equal(text, ProfileModel.NoticeText(notice, Recorder.Texts().Strings));
 

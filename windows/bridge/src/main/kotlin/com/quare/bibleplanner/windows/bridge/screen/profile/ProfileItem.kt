@@ -22,6 +22,7 @@ internal enum class ProfileItem {
     Support,
     RateApp,
     ReleaseNotes,
+    CheckForUpdate,
     Privacy,
     Terms,
 }

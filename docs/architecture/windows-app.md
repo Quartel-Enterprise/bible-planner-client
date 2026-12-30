@@ -132,7 +132,7 @@ The main screen's tabs are the app's own state, as on the other UIs. A tab's scr
 the plan, which the app starts on. The app tells the `navigation` screen which tab it shows and each press on one, only for
 the analytics.
 
-The shared code also opens routes only another app draws, such as the one that asks to update it. One of those
+The shared code also opens routes only another app draws, such as the one that asks for the notifications. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Signing in
@@ -275,6 +275,28 @@ automated run gets false.
 "Rate the app", in the profile, never asks for that dialog: it opens the app's review form in the Store
 (`GetAppReviewLinkUseCase`). `OpenableAddress` lets the app open web pages and exactly that address.
 
+### Updates
+
+The same screen carries the updates. `CheckStoreForUpdate` asks whether there is one
+([`GetAppAndOptionalStorePackageUpdatesAsync`](https://learn.microsoft.com/en-us/uwp/api/windows.services.store.storecontext.getappandoptionalstorepackageupdatesasync)),
+both when the app comes to the foreground and from "Check for updates" in the profile; `:core:in_app_update` decides when to
+prompt, in the `inAppUpdate` dialog. The Store looks for one every half an hour at most, ten times a day, and repeats its last
+answer in between. A run without the package can't check, and says so. Microsoft doesn't say whether the package the Store lists
+has the new version or the one installed, so the prompt names a version only when it is above the one running (`StoreUpdate`), and
+an update without one is still offered. `app.log` has both, to settle it once the app is in the Store.
+
+"Update" goes in two steps, with Windows' own question before each, and `StartStoreUpdate` between them:
+
+1. `DownloadUpdateAsync` downloads it while the app goes on. The profile's row says so, and a notice says when it failed.
+2. The shared code waits for the window to be in view with nothing playing and no study being generated
+   (`IsBackgroundWorkInProgress`, as on Android), and asks for the install (`StoreRequest.Install`, which has no answer).
+3. `InstallUpdateAsync` installs that same download, for which Windows closes the app. It gives the app 30 seconds, and Microsoft
+   doesn't say what happens meanwhile to a process with no window, as the bridge. So the app ends the bridge before it asks, which
+   saves everything as closing the window does. Whoever declines goes back to the main screen, on a new process.
+
+Windows only opens an app again after an update [when it asked for that](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions#updates)
+(`AppRestart`), and never one that was open for less than a minute.
+
 ### The subscription
 
 The paywall (`PaywallPage`) is paid for in the browser, as on the website, and not through the Microsoft Store.
@@ -367,7 +389,9 @@ The README's image shows the app on a sample reading, which only a build with a 
 
 Whether the Store gives a key for a free app, and what it answers who isn't signed in, is only known once the app is
 certified: until then no installed app has loaded an episode. The Store's review dialog and the link to the app's review form
-were never seen either: both need the app listed and installed from the Store. The episode
+were never seen either: both need the app listed and installed from the Store. The same goes for the updates: the check, the
+download, the install and the app opening again after it were only written from Microsoft's documentation, and need a second
+version in the Store too. The episode
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's

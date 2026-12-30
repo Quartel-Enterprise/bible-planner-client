@@ -11,7 +11,7 @@ internal class ObserveNavigationState(
     private val routeRegistry: RouteRegistry,
 ) {
     /*
-     * Why: the shared code opens routes only another app draws (such as the one that asks to update it).
+     * Why: the shared code opens routes only another app draws (such as the one that asks for the notifications).
      * One of those leaves the stack at once, or it would cover the screen below with nothing to close it.
      */
     operator fun invoke(): Flow<NavigationState> = backStack.entries.mapNotNull { routes ->

@@ -21,4 +21,20 @@ internal sealed interface StoreAnswer {
         override val id: Int,
         val wasShown: Boolean,
     ) : StoreAnswer
+
+    // Why: the version is null without an update, and when the Store doesn't tell the one it has.
+    @Serializable
+    @SerialName("checkForUpdate")
+    data class CheckForUpdate(
+        override val id: Int,
+        val result: StoreUpdateCheck,
+        val version: String?,
+    ) : StoreAnswer
+
+    @Serializable
+    @SerialName("update")
+    data class Update(
+        override val id: Int,
+        val result: StoreUpdateDownload,
+    ) : StoreAnswer
 }

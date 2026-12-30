@@ -5,8 +5,9 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
-import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.MaterialYouBottomSheetNavRoute
+import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -27,11 +28,8 @@ internal class ObserveNavigationStateTest {
         week = 1,
         day = 2,
     )
-    private val undrawnRoute = InAppUpdateNavRoute(
-        versionName = null,
-        source = "test",
-    )
-    private val otherUndrawnRoute = undrawnRoute.copy(versionName = "2.0")
+    private val undrawnRoute = NotificationPermissionNavRoute
+    private val otherUndrawnRoute = MaterialYouBottomSheetNavRoute
     private val states = mutableListOf<NavigationState>()
     private lateinit var backStack: AppBackStack
     private lateinit var routeRegistry: RouteRegistry

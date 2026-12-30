@@ -8,4 +8,6 @@ internal enum class ProfileNotice {
     LoginRequiresInternet,
     LogoutRequiresInternet,
     DeleteAccountRequiresInternet,
+    UpToDate,
+    UpdateCheckFailed,
 }

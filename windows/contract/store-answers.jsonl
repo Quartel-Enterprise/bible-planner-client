@@ -1,3 +1,6 @@
 {"type":"key","id":3,"key":"the.store.key"}
 {"type":"key","id":4,"key":null}
 {"type":"review","id":5,"wasShown":true}
+{"type":"checkForUpdate","id":6,"result":"Available","version":"2.18.0"}
+{"type":"checkForUpdate","id":7,"result":"UpToDate","version":null}
+{"type":"update","id":8,"result":"Downloaded"}

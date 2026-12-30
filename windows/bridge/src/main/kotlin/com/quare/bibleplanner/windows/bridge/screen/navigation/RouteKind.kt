@@ -30,6 +30,7 @@ import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
+import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
@@ -108,6 +109,7 @@ internal enum class RouteKind {
     DeleteColor,
     EpisodePlayer,
     ExpandedPhoto,
+    InAppUpdate,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -157,6 +159,7 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is EpisodeSeriesNavRoute -> RouteKind.Series
     is EpisodePlayerNavRoute -> RouteKind.EpisodePlayer
     is ExpandedPhotoNavRoute -> RouteKind.ExpandedPhoto
+    is InAppUpdateNavRoute -> RouteKind.InAppUpdate
     is PaywallNavRoute -> RouteKind.Paywall
     is CongratsNavRoute -> RouteKind.Congrats
     is SubscriptionDetailsNavRoute -> RouteKind.Subscription

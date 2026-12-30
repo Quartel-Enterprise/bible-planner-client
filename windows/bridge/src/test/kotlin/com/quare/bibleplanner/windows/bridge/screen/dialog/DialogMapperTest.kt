@@ -10,6 +10,8 @@ import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAl
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiState
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiEvent
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiState
+import com.quare.bibleplanner.feature.inappupdate.presentation.model.InAppUpdateUiEvent
+import com.quare.bibleplanner.feature.inappupdate.presentation.model.InAppUpdateUiState
 import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -211,6 +213,30 @@ internal class DialogMapperTest {
             ),
             states,
         )
+    }
+
+    @Test
+    fun `GIVEN an update with and without a version WHEN mapping the prompt THEN gives the version or none`() {
+        // Given
+        val uiStates = listOf("2.18.0", null).map(::InAppUpdateUiState)
+
+        // When
+        val states = uiStates.map(mapper::mapInAppUpdate)
+
+        // Then
+        assertEquals(listOf("2.18.0", null).map(::InAppUpdateState), states)
+    }
+
+    @Test
+    fun `GIVEN a confirm and a cancel WHEN mapping the answer about the update THEN updates and dismisses`() {
+        // Given
+        val events = listOf(ConfirmationEvent.Confirm, ConfirmationEvent.Cancel)
+
+        // When
+        val uiEvents = events.map(mapper::mapInAppUpdateEvent)
+
+        // Then
+        assertEquals(listOf(InAppUpdateUiEvent.OnUpdateClick, InAppUpdateUiEvent.OnDismiss), uiEvents)
     }
 
     private companion object {

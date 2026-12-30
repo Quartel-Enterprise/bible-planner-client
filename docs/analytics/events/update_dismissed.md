@@ -6,7 +6,7 @@ Captures the user declining the "Atualização disponível" sheet. It is the dro
 
 ## When it fires
 
-The user dismisses the update sheet without updating — tapping "Agora não" or the close control. **iOS only** — Android never shows the sheet, so declining happens inside Google Play's own dialog and is not observable.
+The user dismisses the update sheet without updating — tapping "Agora não" or the close control, or answers "Agora não" (or Escape) in the Windows dialog. **iOS and Windows only** — Android never shows the sheet, so declining happens inside Google Play's own dialog and is not observable.
 
 ## Trigger source
 

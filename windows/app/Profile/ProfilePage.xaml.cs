@@ -70,6 +70,7 @@ public sealed partial class ProfilePage : UserControl
         RateAppRow.Title = strings.Get("profile_rate_app_option");
         ReleaseNotesRow.Title = strings.Get("profile_release_notes_option");
         ReleaseNotesRow.Subtitle = strings.Get("profile_release_notes_subtitle");
+        UpdateRow.Title = strings.Get("profile_check_for_updates_option");
         MobileAppRow.Title = strings.Get("windows_mobile_app_option");
         MobileAppRow.Subtitle = strings.Get("windows_mobile_app_platforms");
         SocialTitle.Text = strings.Get("profile_social_section");
