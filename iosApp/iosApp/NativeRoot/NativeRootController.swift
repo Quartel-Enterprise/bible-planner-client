@@ -318,6 +318,7 @@ final class NativeRootController: PlatformViewController {
         overlays = nil
         ListSidePane.shared.closeOpenItem = nil
         ListSidePane.shared.openItemId = nil
+        ListSidePane.shared.shownBookId = nil
         ProfileSidePane.shared.closeOpenPane = nil
         ProfileSidePane.shared.openKind = nil
         navigation.dispose()
@@ -506,6 +507,11 @@ final class NativeRootController: PlatformViewController {
     private func tellBooksAboutPane(_ bookBeside: (record: RootEntryRecord, width: CGFloat)?, in state: NativeRootState) {
         ListSidePane.shared.closeOpenItem = bookBeside.map { book in { book.record.entry.popRoute() } }
         ListSidePane.shared.openItemId = (bookBeside?.record.screen as? BesideListScreen)?.listItemId
+        let shownBookId = (bookBeside?.record.screen as? SwiftUIBookDetailsScreen)?.listItemId
+        // Only on a change: every render passes here, and each write redraws the observing list.
+        if ListSidePane.shared.shownBookId != shownBookId {
+            ListSidePane.shared.shownBookId = shownBookId
+        }
         for record in records.values {
             (record.screen as? BesideListScreen)?.setBesideList(record === bookBeside?.record)
         }
