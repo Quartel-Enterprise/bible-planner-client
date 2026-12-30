@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.devsignin.domain.repository.DevSignInReposito
 import com.quare.bibleplanner.core.devsignin.domain.usecase.IsTestSignInAvailable
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountIfSignedOut
 import com.quare.bibleplanner.core.devsignin.domain.usecase.impl.IsTestSignInAvailableUseCase
 import com.quare.bibleplanner.core.devsignin.domain.usecase.impl.SignInToTestAccountAtLaunchUseCase
 import com.quare.bibleplanner.core.devsignin.domain.usecase.impl.SignInToTestAccountUseCase
@@ -28,7 +29,8 @@ val devSignInModule = module {
     factoryOf(::DevSignInRemoteDataSourceImpl).bind<DevSignInRemoteDataSource>()
     factoryOf(::DevSignInRepositoryImpl).bind<DevSignInRepository>()
     factoryOf(::IsTestSignInAvailableUseCase).bind<IsTestSignInAvailable>()
-    factoryOf(::SignInToTestAccountUseCase).bind<SignInToTestAccount>()
-    // Why: one for the app, so two launches share the lock that keeps their sign-ins apart.
-    singleOf(::SignInToTestAccountAtLaunchUseCase).bind<SignInToTestAccountAtLaunch>()
+    // Why: one for the app, so the login's button and a launch share the lock that keeps their sign-ins apart.
+    singleOf(::SignInToTestAccountUseCase).bind<SignInToTestAccount>()
+    factory<SignInToTestAccountIfSignedOut> { get<SignInToTestAccountUseCase>().ifSignedOut }
+    factoryOf(::SignInToTestAccountAtLaunchUseCase).bind<SignInToTestAccountAtLaunch>()
 }

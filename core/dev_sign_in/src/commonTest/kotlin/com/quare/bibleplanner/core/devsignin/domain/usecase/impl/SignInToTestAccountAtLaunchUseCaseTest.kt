@@ -216,44 +216,8 @@ internal class SignInToTestAccountAtLaunchUseCaseTest {
         )
     }
 
-    @Test
-    fun `GIVEN an account already signed in WHEN launching with a valid name THEN starts no sign-in`() = runTest {
-        // Given
-        prepareScenario(isSignedOut = false)
-        val accountName = "pro"
-
-        // When
-        useCase(accountName)
-        runCurrent()
-
-        // Then
-        assertEquals(
-            expected = emptyList(),
-            actual = startedSignIns,
-        )
-    }
-
-    @Test
-    fun `GIVEN a launch still signing in WHEN launching again THEN the second waits for the first`() = runTest {
-        // Given
-        prepareScenario(signInGate = CompletableDeferred())
-        useCase("free")
-        runCurrent()
-
-        // When
-        useCase("pro")
-        runCurrent()
-
-        // Then
-        assertEquals(
-            expected = listOf(TestAccount.FREE),
-            actual = startedSignIns,
-        )
-    }
-
     private fun TestScope.prepareScenario(
         isAvailable: Boolean = true,
-        isSignedOut: Boolean = true,
         signInResult: Result<Unit> = Result.success(Unit),
         signInGate: CompletableDeferred<Unit>? = null,
     ) {
@@ -264,13 +228,12 @@ internal class SignInToTestAccountAtLaunchUseCaseTest {
         applicationScope = ApplicationScope(backgroundScope)
         useCase = SignInToTestAccountAtLaunchUseCase(
             isTestSignInAvailable = { isAvailable },
-            signInToTestAccount = { account ->
+            signInToTestAccountIfSignedOut = { account ->
                 started += account
                 signInGate?.await()
                 finished += account
                 signInResult
             },
-            isSignedOut = { isSignedOut },
             applicationScope = applicationScope,
         )
     }

@@ -189,7 +189,7 @@ private fun LoginBodyColumn(
             TestAccountsColumn(
                 accounts = uiState.testAccounts,
                 loadingAccount = uiState.loadingTestAccount,
-                isEnabled = uiState.loadingTestAccount == null && uiState.loadingProvider == null,
+                isEnabled = !uiState.isSigningIn,
                 onAccountClick = onTestAccountClick,
             )
         }

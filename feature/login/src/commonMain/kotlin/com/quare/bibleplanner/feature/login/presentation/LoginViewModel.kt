@@ -139,7 +139,7 @@ class LoginViewModel internal constructor(
     // Why: the session it leaves closes the sheet, as any other sign-in's does.
     private fun startTestAccountSignIn(account: TestAccount) {
         // Why: the buttons only turn off a frame after the click, and two sign-ins at once would race for the session.
-        if (state.value.loadingTestAccount != null || state.value.loadingProvider != null) return
+        if (state.value.isSigningIn) return
         state.update {
             it.copy(
                 loadingTestAccount = account,

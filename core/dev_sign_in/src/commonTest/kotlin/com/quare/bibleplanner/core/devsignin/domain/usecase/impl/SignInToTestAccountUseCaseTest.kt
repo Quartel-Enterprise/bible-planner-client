@@ -5,13 +5,20 @@ import com.quare.bibleplanner.core.devsignin.data.dto.DevSignInRequestDto
 import com.quare.bibleplanner.core.devsignin.data.dto.DevSignInResponseDto
 import com.quare.bibleplanner.core.devsignin.data.repository.DevSignInRepositoryImpl
 import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class SignInToTestAccountUseCaseTest {
     private lateinit var useCase: SignInToTestAccountUseCase
     private lateinit var remoteDataSource: FakeDevSignInRemoteDataSource
@@ -157,8 +164,98 @@ internal class SignInToTestAccountUseCaseTest {
         assertIs<CancellationException>(outcome.exceptionOrNull())
     }
 
-    private fun prepareScenario(
+    @Test
+    fun `GIVEN nobody signed in WHEN signing in only if signed out THEN signs in to the account`() = runTest {
+        // Given
+        prepareScenario(isSignedOut = true)
+
+        // When
+        val result = useCase.ifSignedOut(TestAccount.PRO)
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertEquals(
+            expected = listOf(TOKEN_HASH),
+            actual = remoteDataSource.verifiedTokenHashes,
+        )
+    }
+
+    @Test
+    fun `GIVEN an account signed in WHEN signing in only if signed out THEN asks the backend for nothing`() = runTest {
+        // Given
+        prepareScenario(isSignedOut = false)
+
+        // When
+        val result = useCase.ifSignedOut(TestAccount.PRO)
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertEquals(
+            expected = emptyList(),
+            actual = remoteDataSource.requests,
+        )
+    }
+
+    @Test
+    fun `GIVEN an account signed in WHEN signing in THEN signs in to the test account over it`() = runTest {
+        // Given
+        prepareScenario(isSignedOut = false)
+
+        // When
+        useCase(TestAccount.FREE)
+
+        // Then
+        assertEquals(
+            expected = listOf(TOKEN_HASH),
+            actual = remoteDataSource.verifiedTokenHashes,
+        )
+    }
+
+    @Test
+    fun `GIVEN a sign-in waiting for its token WHEN its caller is cancelled THEN the sign-in still finishes`() =
+        runTest {
+            // Given
+            val fetchGate = CompletableDeferred<Unit>()
+            prepareScenario(fetchGate = fetchGate)
+            val caller = launch { useCase(TestAccount.PRO) }
+            runCurrent()
+
+            // When
+            caller.cancel()
+            fetchGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(TOKEN_HASH),
+                actual = remoteDataSource.verifiedTokenHashes,
+            )
+        }
+
+    @Test
+    fun `GIVEN a sign-in still running WHEN another one is asked for THEN it waits for the first`() = runTest {
+        // Given
+        val fetchGate = CompletableDeferred<Unit>()
+        prepareScenario(fetchGate = fetchGate)
+        launch { useCase(TestAccount.FREE) }
+        runCurrent()
+
+        // When
+        launch { useCase(TestAccount.PRO) }
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf("free"),
+            actual = remoteDataSource.requests.map { it.account },
+        )
+        fetchGate.complete(Unit)
+    }
+
+    private fun TestScope.prepareScenario(
         isAvailable: Boolean = true,
+        isSignedOut: Boolean = true,
+        fetchGate: CompletableDeferred<Unit>? = null,
         fetchError: Throwable? = null,
         signInError: Throwable? = null,
     ) {
@@ -166,12 +263,15 @@ internal class SignInToTestAccountUseCaseTest {
             tokenHash = TOKEN_HASH,
             fetchError = fetchError,
             signInError = signInError,
+            fetchGate = fetchGate,
         )
         useCase = SignInToTestAccountUseCase(
             isTestSignInAvailable = { isAvailable },
             secretProvider = { SECRET },
             // Why: the real repository, so these cases also cover what it asks the data source for.
             repository = DevSignInRepositoryImpl(remoteDataSource),
+            isSignedOut = { isSignedOut },
+            applicationScope = ApplicationScope(backgroundScope),
         )
     }
 
@@ -185,12 +285,14 @@ private class FakeDevSignInRemoteDataSource(
     private val tokenHash: String,
     private val fetchError: Throwable?,
     private val signInError: Throwable?,
+    private val fetchGate: CompletableDeferred<Unit>?,
 ) : DevSignInRemoteDataSource {
     val requests = mutableListOf<DevSignInRequestDto>()
     val verifiedTokenHashes = mutableListOf<String>()
 
     override suspend fun fetchSignIn(request: DevSignInRequestDto): DevSignInResponseDto {
         requests += request
+        fetchGate?.await()
         fetchError?.let { throw it }
         return DevSignInResponseDto(tokenHash)
     }

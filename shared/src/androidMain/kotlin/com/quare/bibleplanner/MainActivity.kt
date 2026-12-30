@@ -158,7 +158,9 @@ class MainActivity : ComponentActivity() {
     // Why: `adb shell am start --es test_account pro` opens a debug build signed in; any other build ignores it.
     private fun handleTestAccount(intent: Intent?) {
         if (intent == null || intent.isReopenedFromRecents()) return
-        signInToTestAccountAtLaunch(intent.getStringExtra(EXTRA_TEST_ACCOUNT))
+        // Why: read first, so a launch without it, as every launch of a shipped app is, builds nothing of the sign-in.
+        val accountName = intent.getStringExtra(EXTRA_TEST_ACCOUNT) ?: return
+        signInToTestAccountAtLaunch(accountName)
     }
 
     private fun Intent.shouldOpenBibleVersionManager(): Boolean =
