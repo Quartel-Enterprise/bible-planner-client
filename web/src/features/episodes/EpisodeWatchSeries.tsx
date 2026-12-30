@@ -5,7 +5,7 @@ import { CheckDot } from '@/components/CheckDot'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
+import { INTRODUCTION, type EpisodePlayerMessages, type EpisodesMessages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
 import { EpisodeTile } from './EpisodeArt'
@@ -14,12 +14,12 @@ import { chaptersText } from './playerFormat'
 import { rowStateText } from './format'
 
 /**
- * "Genesis 3–5 · 15 min", or "Introduction · 4 min" for an episode that covers no chapter. A long book's line wraps in
- * the narrow card, and there the chapters go down whole with the length: left alone, the browser splits "3–5" or
- * "15 min" in two.
+ * "Genesis 3–5 · 15 min", or "Introduction · 4 min". A long book's line wraps in the narrow card, and there the
+ * chapters go down whole with the length: left alone, the browser splits "3–5" or "15 min" in two.
  */
 function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
-  const passage = chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
+  const chapters = row.number === INTRODUCTION ? null : chaptersText(bookName, row.firstChapter, row.lastChapter, player)
+  const passage = chapters ?? episodes.partIntroduction
   const chaptersStart = passage.lastIndexOf(' ') + 1
   return (
     <>
@@ -85,7 +85,9 @@ const SeriesRow = memo(function SeriesRow({
               {kicker}
             </span>
           )}
-          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{`${String(row.number)}. ${row.title}`}</span>
+          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">
+            {row.number === INTRODUCTION ? row.title : `${String(row.number)}. ${row.title}`}
+          </span>
           <span className="text-[13px] wrap-anywhere text-muted-foreground">
             {rowDetails(row, bookName, strings, episodes)}
           </span>

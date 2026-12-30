@@ -352,7 +352,8 @@ describe('EpisodePlayerContent', () => {
   it('says how long each episode of the series is once, after its passage or the introduction', () => {
     renderLoaded({
       episodes: [
-        aRow({ number: 0, title: 'Before we begin', firstChapter: null, lastChapter: null, durationMinutes: 4 }),
+        // The number alone makes it the introduction, whatever it covers.
+        aRow({ number: 0, title: 'Before we begin', firstChapter: 1, lastChapter: 1, durationMinutes: 4 }),
         aRow({ number: 2, title: 'The fall', firstChapter: 3, lastChapter: 5, durationMinutes: 15 }),
       ],
     })

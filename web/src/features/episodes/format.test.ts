@@ -20,6 +20,8 @@ describe('continueLabel', () => {
   it('words the button after what the ViewModel picked', () => {
     expect(continueLabel('continue', 3, strings)).toBe('Continue · Ep. 3')
     expect(continueLabel('start', 1, strings)).toBe('Start · Ep. 1')
+    expect(continueLabel('continue', 0, strings)).toBe('Continue · Introduction')
+    expect(continueLabel('start', 0, strings)).toBe('Start · Introduction')
     expect(continueLabel('listen_again', 1, strings)).toBe('Listen again')
   })
 

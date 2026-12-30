@@ -3,9 +3,10 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.android.designsystem.episode.continueEpisodeLabel
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
-import com.quare.bibleplanner.core.episodes.domain.model.isFreeEpisodeNumber
+import com.quare.bibleplanner.core.episodes.domain.model.isIntroduction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 
@@ -37,7 +38,7 @@ internal fun aboutEpisodes(isIntroductionFree: Boolean): String {
 // Why: every introduction has the same title, so the book beside it says which one it is.
 @Composable
 internal fun suggestionBookLabel(continueListening: EpisodesContinueUiModel): String =
-    if (isFreeEpisodeNumber(continueListening.episodeNumber)) {
+    if (isIntroduction(continueListening.episodeNumber)) {
         stringResource(
             R.string.episodes_book_introduction,
             continueListening.bookName,
@@ -54,7 +55,7 @@ internal fun suggestionActionLabel(continueListening: EpisodesContinueUiModel): 
             continueListening.durationMinutes,
         )
     } else {
-        continueLabel(
+        continueEpisodeLabel(
             kind = continueListening.kind,
             episodeNumber = continueListening.episodeNumber,
         )

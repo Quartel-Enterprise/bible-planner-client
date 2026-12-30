@@ -8,8 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 
 // Why: the series' achievement, shown once when every published episode was heard to the end.
 @Composable
@@ -19,6 +21,7 @@ internal fun EpisodeSeriesCompletedDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.foldHalfDialog(),
         onDismissRequest = onDismiss,
         icon = {
             Icon(

@@ -9,14 +9,18 @@ namespace BiblePlanner.App.ReleaseNotes;
 /// <summary>What changed in each version of the app.</summary>
 public sealed partial class ReleaseNotesPage : UserControl, IRoutePage
 {
+    private readonly TextFocus _textFocus;
+
     public ReleaseNotesPage(Func<object, Task> send, AppTexts texts)
     {
         Model = new ReleaseNotesPageModel(send);
         InitializeComponent();
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => PageTitle.Text);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.Tabs)) FillTabs();
+            if (change.PropertyName == nameof(Model.IsLoading) && !Model.IsLoading) _textFocus.WantOnce();
             if (change.PropertyName != nameof(Model.TabIndex)) return;
             SelectTab();
             Scroller.ChangeView(null, 0, null, disableAnimation: true);
@@ -31,6 +35,7 @@ public sealed partial class ReleaseNotesPage : UserControl, IRoutePage
         PageTitle.Text = texts.Strings.Get("release_notes_title");
         AllButton.Content = texts.Strings.Get("release_notes_view_all_github");
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public void Leave()

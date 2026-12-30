@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -30,6 +27,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
+import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarInsets
+import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarWidth
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
@@ -40,15 +41,13 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
-private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
-private val barSidePadding = 16.dp
 
 @Composable
 internal fun BooksTopBar(
     state: BooksUiState,
     isScrolled: Boolean,
-    foldColumns: BooksFoldColumns?,
+    foldColumns: FoldListColumns?,
     isVoiceSearchAvailable: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
@@ -64,27 +63,20 @@ internal fun BooksTopBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                .foldListTopBarInsets(foldColumns),
             contentAlignment = if (foldColumns == null) Alignment.Center else Alignment.CenterStart,
         ) {
             Column(
-                // Why: across a foldable's hinge the search and its buttons stay on the first half, clear of it.
-                modifier = if (foldColumns == null) {
-                    Modifier
-                        .widthIn(max = topBarMaxWidth)
-                        .fillMaxWidth()
-                } else {
-                    Modifier
-                        .padding(start = foldColumns.startPadding - barSidePadding)
-                        .width(foldColumns.columnWidth + barSidePadding)
-                }.background(MaterialTheme.colorScheme.background)
+                modifier = Modifier
+                    .foldListTopBarWidth(foldColumns)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(
                         top = statusBarTop.coerceAtLeast(topBarMinTopPadding),
                         bottom = 8.dp,
                     ).padding(
-                        start = barSidePadding,
+                        start = foldListSidePadding,
                         // Why: across a hinge the bar ends at the hinge, with no padding running over it.
-                        end = if (foldColumns == null) barSidePadding else 0.dp,
+                        end = if (foldColumns == null) foldListSidePadding else 0.dp,
                     ),
             ) {
                 Row(

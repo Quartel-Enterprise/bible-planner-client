@@ -128,10 +128,9 @@ internal fun EpisodeWatchRow(
             ) {
                 if (isCurrent) CurrentEpisodeKickerRow(row.playback)
                 Text(
-                    text = stringResource(
-                        R.string.episode_player_row_title,
-                        row.number,
-                        row.title,
+                    text = numberedEpisodeTitle(
+                        episodeNumber = row.number,
+                        title = row.title,
                     ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -194,11 +193,10 @@ private fun CurrentEpisodeKickerRow(playback: EpisodeRowPlayback) {
  */
 @Composable
 private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
-    val passage = chaptersText(
+    val passage = episodePassageLabel(
+        row = this,
         bookName = bookName,
-        firstChapter = firstChapter,
-        lastChapter = lastChapter,
-    ) ?: stringResource(R.string.episodes_part_introduction)
+    )
     val duration = stringResource(
         R.string.episodes_duration_minutes,
         durationMinutes,

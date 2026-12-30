@@ -94,7 +94,10 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
 
     private static func macStorePackage(_ package: RevenueCat.Package) -> MacStorePackage {
         let product = package.storeProduct
-        let priceMicros = NSDecimalNumber(decimal: product.price * 1_000_000).int64Value
+        var micros = product.price * 1_000_000
+        var roundedMicros = Decimal()
+        NSDecimalRound(&roundedMicros, &micros, 0, .plain)
+        let priceMicros = NSDecimalNumber(decimal: roundedMicros).int64Value
         return MacStorePackage(
             identifier: package.identifier,
             type: storePackageType(package.packageType),

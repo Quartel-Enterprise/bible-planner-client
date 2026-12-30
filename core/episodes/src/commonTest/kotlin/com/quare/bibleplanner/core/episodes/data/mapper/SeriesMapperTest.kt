@@ -67,6 +67,7 @@ internal class SeriesMapperTest {
                     number = 1,
                     chapters = 1..2,
                     version = 1,
+                    drawingUrl = null,
                     languages = mapOf(
                         Language.PORTUGUESE_BRAZIL to EpisodeLanguageDetailsModel(
                             title = "No princípio",
@@ -563,6 +564,129 @@ internal class SeriesMapperTest {
     }
 
     @Test
+    fun `GIVEN a drawing in another version folder WHEN mapping THEN every language shows it from there`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(episodes = listOf(threeLanguageEpisode(thumbnail = "01/v3/cover.webp")))
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.PORTUGUESE_BRAZIL to DRAWING_URL,
+                Language.ENGLISH to DRAWING_URL,
+                Language.SPANISH to DRAWING_URL,
+            ),
+            thumbnailUrls(model),
+        )
+        assertEquals(DRAWING_URL, model.episodes.single().drawingUrl)
+    }
+
+    @Test
+    fun `GIVEN a drawing path with stray slashes and spaces WHEN mapping THEN its address has none of them`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(episodes = listOf(threeLanguageEpisode(thumbnail = " /01/v3/cover.webp/ ")))
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(setOf<String?>(DRAWING_URL), thumbnailUrls(model).values.toSet())
+    }
+
+    @Test
+    fun `GIVEN a blank drawing WHEN mapping THEN each language keeps its painted thumbnail`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(episodes = listOf(threeLanguageEpisode(thumbnail = "  ")))
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.PORTUGUESE_BRAZIL to "$MEDIA_ORIGIN/podcasts/genesis/01/v2/pt-BR/thumbnail.webp",
+                Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/01/v2/en/thumbnail.webp",
+                Language.SPANISH to "$MEDIA_ORIGIN/podcasts/genesis/01/v2/es/thumbnail.webp",
+            ),
+            thumbnailUrls(model),
+        )
+        assertNull(model.episodes.single().drawingUrl)
+    }
+
+    @Test
+    fun `GIVEN no known origin WHEN mapping an episode with a drawing THEN it has no thumbnail`() {
+        // Given
+        val dto = series(episodes = listOf(threeLanguageEpisode(thumbnail = "01/v3/cover.webp")))
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.PORTUGUESE_BRAZIL to null,
+                Language.ENGLISH to null,
+                Language.SPANISH to null,
+            ),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN only one episode of a series drawn WHEN mapping THEN the other keeps its painted thumbnail`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    chapters = null,
+                    path = "00/v1",
+                    languages = mapOf(
+                        "en" to language(
+                            title = "Before we begin",
+                            seconds = 275,
+                        ),
+                    ),
+                ),
+                threeLanguageEpisode(thumbnail = "01/v3/cover.webp"),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            listOf(
+                "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
+                DRAWING_URL,
+            ),
+            model.episodes.map { episode -> episode.languages[Language.ENGLISH]?.thumbnailUrl },
+        )
+    }
+
+    @Test
     fun `GIVEN a series with a cover and a known origin WHEN mapping THEN points the cover at the media Worker`() {
         // Given
         mediaOrigin.update(MEDIA_ORIGIN)
@@ -597,6 +721,43 @@ internal class SeriesMapperTest {
         assertEquals(null, model.coverUrl)
     }
 
+    @Test
+    fun `GIVEN a series published with a blank cover WHEN mapping THEN has no cover`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = emptyList(),
+            cover = "  ",
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertNull(model.coverUrl)
+    }
+
+    @Test
+    fun `GIVEN no known origin WHEN mapping a series with a cover THEN has no cover`() {
+        // Given
+        val dto = series(
+            episodes = emptyList(),
+            cover = "00/v1/cover.webp",
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertNull(model.coverUrl)
+    }
+
     private fun series(
         parts: List<SeriesPartDto> = emptyList(),
         episodes: List<SeriesEpisodeDto>,
@@ -615,12 +776,37 @@ internal class SeriesMapperTest {
         languages: Map<String, SeriesEpisodeLanguageDto>,
         version: Int = 1,
         path: String? = null,
+        thumbnail: String? = null,
     ): SeriesEpisodeDto = SeriesEpisodeDto(
         number = number,
         chapters = chapters,
         version = version,
         path = path,
+        thumbnail = thumbnail,
         languages = languages,
+    )
+
+    // An episode corrected once, so its files sit in another version's folder than the drawing's.
+    private fun threeLanguageEpisode(thumbnail: String?): SeriesEpisodeDto = episode(
+        number = 1,
+        chapters = null,
+        version = 2,
+        path = "01/v2",
+        thumbnail = thumbnail,
+        languages = mapOf(
+            "pt-BR" to language(
+                title = "No princípio",
+                seconds = 800,
+            ),
+            "en" to language(
+                title = "In the beginning",
+                seconds = 790,
+            ),
+            "es" to language(
+                title = "En el principio",
+                seconds = 795,
+            ),
+        ),
     )
 
     private fun thumbnailUrls(model: EpisodeSeriesModel): Map<Language, String?> = model.episodes
@@ -638,5 +824,6 @@ internal class SeriesMapperTest {
 
     private companion object {
         const val MEDIA_ORIGIN = "https://media.bibleplanner.app"
+        const val DRAWING_URL = "$MEDIA_ORIGIN/podcasts/genesis/01/v3/cover.webp"
     }
 }

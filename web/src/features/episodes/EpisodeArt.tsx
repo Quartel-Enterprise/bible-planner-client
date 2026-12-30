@@ -81,7 +81,7 @@ export function EpisodeTile({
   return (
     <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
       {image}
-      {/* Why: the thumbnail already shows the episode's number, so the seal stands in only without it. */}
+      {/* Why: the row beside it says the episode's number, so the seal only fills a tile with no picture. */}
       {isAbsent && (
         <span className="flex size-8 items-center justify-center rounded-full bg-background text-sm font-bold text-foreground tabular-nums">
           {episodeNumber}

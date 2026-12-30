@@ -20,7 +20,7 @@ public sealed partial class SupportAddress : Grid
     {
         _strings = strings;
         var copy = strings.Get("contact_support_copy_email");
-        var button = new Button
+        var button = CopyButton = new Button
         {
             Style = (Style)Application.Current.Resources["RowButtonStyle"],
             Content = new FontIcon { FontSize = 16, Glyph = "\uE8C8" },
@@ -35,6 +35,9 @@ public sealed partial class SupportAddress : Grid
         Children.Add(_to);
         Children.Add(button);
     }
+
+    /// <summary>Copies it. Its tooltip covers what is above it when it gets the focus.</summary>
+    public Button CopyButton { get; }
 
     public void Show(string email) => _to.Text = $"{_strings.Get("contact_support_email_to_label")}: {email}";
 }

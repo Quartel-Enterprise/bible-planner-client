@@ -69,15 +69,12 @@ struct StudySkeleton: View {
         }
     }
 
-    /// Each line a share of the text column: the scroll view's width, kept to the column's and less its padding, so a
-    /// line never runs past the blocks beside it on an iPad or a Mac.
+    /// Each line a share of the text column, kept to the column's width and less its padding, so a line never runs past
+    /// the blocks beside it on an iPad or a Mac.
     private func lines(widths: [CGFloat]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(widths.enumerated()), id: \.offset) { _, width in
-                SkeletonBlock(height: 14, cornerRadius: 7)
-                    .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
-                        max((min(length, studyContentMaxWidth) - 2 * Self.horizontalPadding) * width, 0)
-                    }
+                SkeletonLine(fraction: width, height: 14, cornerRadius: 7)
             }
         }
     }

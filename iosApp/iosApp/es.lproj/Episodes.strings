@@ -39,7 +39,9 @@
 "close" = "Cerrar";
 "not_published" = "Esta serie aún no está disponible.";
 "continue_episode" = "Continuar · Ep. %ld";
+"continue_introduction" = "Continuar · Introducción";
 "start_episode" = "Empezar · Ep. %ld";
+"start_introduction" = "Empezar · Introducción";
 "listen_again" = "Escuchar de nuevo";
 "progress" = "%1$ld / %2$ld completados · %3$ld%%";
 "playback_failed" = "No se pudo reproducir este episodio.";
@@ -50,6 +52,7 @@
 "download_remove_hint" = "Pregunta si quieres quitar la descarga";
 "download_remove_title" = "¿Quitar la descarga?";
 "download_remove_message" = "El episodio %ld necesitará conexión para volver a reproducirse.";
+"download_remove_introduction_message" = "La introducción necesitará conexión para volver a reproducirse.";
 "download_remove" = "Quitar";
 "download_keep" = "Conservar";
 "download_failed" = "No se pudo descargar el episodio. Inténtalo de nuevo.";
@@ -57,9 +60,9 @@
 "downloads" = "Descargas";
 "downloads_empty" = "Aún no hay episodios descargados. Descarga uno para escucharlo sin conexión.";
 "downloads_total" = "%@ en total";
-"downloads_item" = "%1$@ · Ep. %2$ld";
 "downloads_item_details" = "%1$@ · %2$@";
 "downloads_remove_item" = "Quitar %1$@, episodio %2$ld";
+"downloads_remove_introduction" = "Quitar %@, introducción";
 "downloads_remove_all" = "Quitar todas";
 "downloads_remove_all_title" = "¿Quitar todas las descargas?";
 "downloads_remove_all_message" = "Los episodios descargados necesitarán conexión para volver a reproducirse.";

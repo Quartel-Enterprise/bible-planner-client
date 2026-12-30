@@ -16,6 +16,7 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
     private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
     private readonly Action<AiReport, AiReportStep> _tellReport;
+    private readonly TextFocus _textFocus;
     private AppStrings _strings;
 
     public ChapterStudyPage(
@@ -27,6 +28,7 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         (_own, _tellReport, _strings) = (new PageDialogs(dialogs), tellReport, texts.Strings);
         Model = new ChapterStudyPageModel(send);
         InitializeComponent();
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => PageTitle.Text);
         PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.GenerateAsync, Model.RetryAsync);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
@@ -56,6 +58,7 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         AutomationProperties.SetName(ReportButton, ReportText.Text);
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public void Leave() => _own.Close();
@@ -80,6 +83,7 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         ReferencesPanel.Visibility = Visible.WithItems(study.References.Count);
         Questions.ItemsSource = study.Questions;
         QuestionsPanel.Visibility = Visible.WithItems(study.Questions.Count);
+        _textFocus.WantOnce();
     }
 
     private async void OnSectionClick(object sender, RoutedEventArgs e) =>

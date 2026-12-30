@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 
 // Why: the voice search sheet and the blocked microphone dialog of the Books and Episodes tabs.
@@ -67,6 +68,7 @@ fun VoiceSearchOverlay(
         }
 
         BookVoiceSearchState.MicrophoneDenied -> AlertDialog(
+            modifier = Modifier.foldHalfDialog(),
             onDismissRequest = events::onMicrophoneDeniedDismiss,
             title = { Text(text = stringResource(R.string.search_microphone_denied_title)) },
             text = { Text(text = stringResource(R.string.search_microphone_denied_message)) },
