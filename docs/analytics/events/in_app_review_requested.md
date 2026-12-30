@@ -49,6 +49,6 @@ An achievement that isn't allowed to ask is not saved for later: the next one tr
 - Only fires when the request is actually made; if it can't be (no activity or an API error on Android, no active scene on iOS) nothing is recorded and the prompt can be retried at the next milestone.
 - The store decides whether the dialog appears. Apple shows it at most 3 times in 365 days, and Google has a quota it doesn't disclose.
 - The failures that count are the events in `failureEventsShown` (`core/review/.../domain/ReviewInterruptions.kt`), plus the offline notice of the day's celebration. A new failure event the person sees goes in that list. An error with no event, such as a chapter whose text is missing, is not noticed.
-- This is an automatic, contextual prompt — not the explicit "Rate the app" settings row. That row always opens the store listing and is tracked only by [profile_option_clicked](profile_option_clicked.md) with `option=rate_app`.
+- This is an automatic, contextual prompt — not the explicit "Rate the app" settings row. That row always leaves the app for the store and is tracked only by [profile_option_clicked](profile_option_clicked.md) with `option=rate_app`.
 - Reaching the review flow does **not** mean the user left a review — the OS review APIs never report whether the dialog was shown or acted upon.
 - The achievements that trigger it are themselves tracked by [reading_streak_milestone](reading_streak_milestone.md), [bible_progress_milestone](bible_progress_milestone.md) and [book_completed](book_completed.md).

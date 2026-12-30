@@ -259,7 +259,7 @@ internal class IsReviewMomentCalmUseCaseTest {
     @Test
     fun `GIVEN an update available WHEN deciding THEN it is not calm`() = runTest {
         // Given
-        prepareScenario(checkForUpdate = { UpdateAvailability.Available(versionName = null) })
+        prepareScenario(checkForUpdate = { UpdateAvailability.Available(versionName = "2.18.0") })
 
         // When
         val isCalm = isReviewMomentCalm(shownRoutes)

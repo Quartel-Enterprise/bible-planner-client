@@ -40,7 +40,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
-import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
+import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppReviewLinkUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetInstagramUrlUseCase
 import com.quare.bibleplanner.feature.profile.presentation.factory.ProfileUiStateFactory
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileMessage
@@ -70,7 +70,7 @@ import kotlin.time.Duration.Companion.seconds
 class ProfileViewModel internal constructor(
     private val calculateBibleProgress: CalculateBibleProgressUseCase,
     private val getInstagramUrl: GetInstagramUrlUseCase,
-    private val getAppStoreLink: GetAppStoreLinkUseCase,
+    private val getAppReviewLink: GetAppReviewLinkUseCase,
     private val platform: Platform,
     private val isConnected: IsConnected,
     private val checkForUpdate: CheckForUpdate,
@@ -203,7 +203,7 @@ class ProfileViewModel internal constructor(
         if (platform == Platform.Web) {
             isRatingStoreChooserVisible.value = true
         } else {
-            openLink(ProfileOptionItemType.RATE_APP, getAppStoreLink())
+            openLink(ProfileOptionItemType.RATE_APP, getAppReviewLink())
         }
     }
 
@@ -214,7 +214,7 @@ class ProfileViewModel internal constructor(
             name = AnalyticsEventNames.RATE_APP_STORE_CLICKED,
             params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
         )
-        viewModelScope.launch { uiAction.emit(OpenLink(getAppStoreLink(store))) }
+        viewModelScope.launch { uiAction.emit(OpenLink(getAppReviewLink(store))) }
     }
 
     private fun ratingStoreChooserDismiss() {
