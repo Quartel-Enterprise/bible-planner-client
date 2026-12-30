@@ -173,6 +173,16 @@ start already signed in:
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.
 
+Where the login offers the test accounts, the Android app's Profile also ends in a **Developer** section whose
+**Debug** row opens the debug screen (`TesterToolsNavRoute`, `feature/tester_tools`). It shows the free allowances of
+the test account signed in (day study, chapter study, chapter listening, chat, and the studies a rewarded video
+unlocks), and clears or spends each one through the `tester-actions` function of the `bible-planner-api` repo, which
+writes the ledgers the real functions count. So what follows (the unlock offer, the rewarded video, the paywall) is
+the real thing. Clearing a study allowance locks again the studies the account had opened, on the server and in the copies this device
+keeps; a chapter already listened to today still plays on this device until tomorrow. A Pro account's
+allowances are read by nothing, so the screen only changes them on the free one. The [agent CLI](agent-cli.md) drives
+the same screen: `open TesterToolsNavRoute`, then `event OnExhaustClick '{"quota": "CHAT"}'`.
+
 ## Build and run the Android app
 
 Use the run configuration in your IDE's run widget, or build it from the terminal:

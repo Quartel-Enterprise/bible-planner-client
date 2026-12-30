@@ -61,6 +61,7 @@ import com.quare.bibleplanner.core.model.route.ShareVerseImageNavRoute
 import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -77,6 +78,18 @@ class NavRouteToDestinationMapperImplTest {
     fun `GIVEN MainNavRoute WHEN mapping THEN returns null`() {
         // Given
         val route = MainNavRoute
+
+        // When
+        val destination = mapper.map(route)
+
+        // Then
+        assertNull(destination)
+    }
+
+    @Test
+    fun `GIVEN the debug screen WHEN mapping THEN returns null`() {
+        // Given
+        val route = TesterToolsNavRoute
 
         // When
         val destination = mapper.map(route)

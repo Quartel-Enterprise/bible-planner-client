@@ -41,6 +41,7 @@ import com.quare.bibleplanner.android.designsystem.list.rememberListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
@@ -68,6 +69,7 @@ private const val SUPPORT_KEY = "support"
 private const val APP_KEY = "app"
 private const val SOCIAL_KEY = "social"
 private const val ACCOUNT_DATA_KEY = "account_data"
+private const val DEVELOPER_KEY = "developer"
 private const val LOGOUT_KEY = "logout"
 private const val FOOTER_KEY = "footer"
 
@@ -180,6 +182,7 @@ internal fun ProfileContent(
                 pickedKey = when (openPanelRoute) {
                     null -> null
                     AccountDetailsNavRoute -> ACCOUNT_KEY
+                    TesterToolsNavRoute -> DEVELOPER_KEY
                     else -> PREFERENCES_KEY
                 },
                 content = items,
@@ -260,6 +263,9 @@ private fun LazyListScope.profileSingleColumnItems(
             isLoggedIn = isLoggedIn,
             onEvent = onEvent,
         )
+    }
+    if (state.isTesterToolsRowVisible) {
+        item(key = DEVELOPER_KEY) { ProfileDeveloperSection(onEvent = onEvent) }
     }
     if (isLoggedIn) {
         item(key = LOGOUT_KEY) { ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) }) }
@@ -342,6 +348,12 @@ private fun LazyListScope.profileTwoColumnItems(
                 isLoggedIn = isLoggedIn,
                 onEvent = onEvent,
             )
+        },
+        ProfileColumnSection(
+            key = DEVELOPER_KEY,
+            isShown = state.isTesterToolsRowVisible,
+        ) {
+            ProfileDeveloperSection(onEvent = onEvent)
         },
         ProfileColumnSection(
             key = LOGOUT_KEY,

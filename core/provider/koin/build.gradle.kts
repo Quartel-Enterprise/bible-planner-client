@@ -66,6 +66,7 @@ kotlin {
             implementation(projects.feature.deleteProgress)
             implementation(projects.feature.deleteAccount)
             implementation(projects.feature.connectWatch)
+            implementation(projects.feature.testerTools)
             implementation(projects.feature.deleteVersion)
             implementation(projects.feature.preferences.themeSelection)
             implementation(projects.feature.preferences.readingReminder)

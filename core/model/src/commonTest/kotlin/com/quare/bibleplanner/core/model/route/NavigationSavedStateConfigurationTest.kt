@@ -142,6 +142,7 @@ internal class NavigationSavedStateConfigurationTest {
         ReadingReminderNavRoute,
         StudySuggestionNavRoute,
         SubscriptionDetailsNavRoute,
+        TesterToolsNavRoute,
         ThemeNavRoute,
         ReportAiContentNavRoute(
             source = AiContentSource.DAY_STUDY,

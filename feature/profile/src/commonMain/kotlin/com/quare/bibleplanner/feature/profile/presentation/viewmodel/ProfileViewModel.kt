@@ -31,6 +31,7 @@ import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -188,6 +189,8 @@ class ProfileViewModel internal constructor(
                     offlineMessage = ProfileMessage.LOGIN_REQUIRES_INTERNET,
                 )
             }
+
+            ProfileUiEvent.OnTesterToolsClick -> goToRoute(TesterToolsNavRoute)
 
             ProfileUiEvent.OnLogoutClick -> {
                 navigateIfOnline(
