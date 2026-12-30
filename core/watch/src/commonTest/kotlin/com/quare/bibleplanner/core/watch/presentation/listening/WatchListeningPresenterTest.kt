@@ -751,6 +751,148 @@ internal class WatchListeningPresenterTest {
     }
 
     @Test
+    fun `GIVEN the next chapter refused WHEN the one still playing ends THEN offers to mark it`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED)
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // When
+        controller.updateSession { session ->
+            session.copy(
+                status = ListeningStatusModel.NEXT_LOCKED,
+                finishedChapter = genesis1,
+            )
+        }
+        runCurrent()
+
+        // Then
+        assertEquals("GEN 1", assertIs<WatchListeningUiState.Finished>(presenter.uiState.value).title)
+    }
+
+    @Test
+    fun `GIVEN the next chapter refused WHEN the reading goes on elsewhere THEN shows the chapter playing`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED)
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // When
+        controller.setSession(daySession(genesis2))
+        runCurrent()
+
+        // Then
+        assertEquals("GEN 2", assertIs<WatchListeningUiState.Player>(presenter.uiState.value).title)
+    }
+
+    @Test
+    fun `GIVEN an old refusal WHEN another chapter loses the connection and retrying THEN resumes it`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED)
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+        controller.setSession(daySession(genesis2).copy(status = ListeningStatusModel.NEEDS_CONNECTION))
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        assertEquals(1, controller.playPauseToggles)
+    }
+
+    @Test
+    fun `GIVEN the server asked about the next chapter WHEN stopping before it answers THEN never moves to it`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            controller.adjacentChapter = genesis2
+            isServerAnswering.value = false
+            presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchListeningUiEvent.OnStopClick)
+            runCurrent()
+            isServerAnswering.value = true
+            runCurrent()
+
+            // Then
+            assertTrue(controller.chapterMoves.isEmpty())
+            assertEquals(listOf<WatchListeningUiAction>(WatchListeningUiAction.Close), actions)
+        }
+
+    @Test
+    fun `GIVEN the server asked about the next chapter WHEN the headset stops the player THEN never moves to it`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            controller.adjacentChapter = genesis2
+            isServerAnswering.value = false
+            presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+            runCurrent()
+
+            // When
+            controller.setSession(null)
+            runCurrent()
+            isServerAnswering.value = true
+            runCurrent()
+
+            // Then
+            assertTrue(controller.chapterMoves.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the reading of the day WHEN a chapter plays THEN names the one that next would play`() = runTest {
+        // Given
+        prepareScenario()
+        controller.adjacentChapter = genesis2
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals("GEN 2", assertIs<WatchListeningUiState.Player>(presenter.uiState.value).nextTitle)
+    }
+
+    @Test
+    fun `GIVEN a chapter opened by itself WHEN it plays THEN there is no next one`() = runTest {
+        // Given
+        prepareScenario(rowIndex = 0)
+        controller.adjacentChapter = genesis2
+
+        // When
+        runCurrent()
+
+        // Then
+        assertNull(assertIs<WatchListeningUiState.Player>(presenter.uiState.value).nextTitle)
+    }
+
+    @Test
+    fun `GIVEN a system that never names the device WHEN a chapter plays THEN shows its player`() = runTest {
+        // Given
+        prepareScenario(isDeviceAnswered = false)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertNull(assertIs<WatchListeningUiState.Player>(presenter.uiState.value).outputDevice)
+    }
+
+    @Test
     fun `GIVEN a paused chapter WHEN tapping the next one THEN asks the server and plays it`() = runTest {
         // Given
         prepareScenario()

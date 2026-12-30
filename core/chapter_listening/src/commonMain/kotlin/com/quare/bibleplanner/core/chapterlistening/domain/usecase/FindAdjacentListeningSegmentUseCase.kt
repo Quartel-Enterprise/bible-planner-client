@@ -17,7 +17,10 @@ internal class FindAdjacentListeningSegmentUseCase(
     ): ListeningSegmentModel? {
         val day = current.day
         if (current.mode == ListeningModeModel.DAY_READING && day != null) {
-            val index = day.segments.indexOf(current.segment)
+            // Why: without it, a segment the day doesn't have would be followed by the day's first one.
+            val index = day.segments
+                .indexOf(current.segment)
+                .takeIf { index -> index >= 0 } ?: return null
             val step = if (direction == ChapterDirectionModel.NEXT) 1 else -1
             return day.segments.getOrNull(index + step)
         }

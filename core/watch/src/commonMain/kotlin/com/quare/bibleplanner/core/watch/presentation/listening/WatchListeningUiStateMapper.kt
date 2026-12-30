@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.watch.presentation.listening
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningBlockReason
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
@@ -25,14 +24,15 @@ internal class WatchListeningUiStateMapper(
     private val chapterTitles = mutableMapOf<ChapterLocationModel, String>()
 
     suspend fun map(
-        request: WatchListeningRequest,
+        localState: WatchListeningLocalState,
         listeningState: ChapterListeningStateModel,
         listeningDay: WatchListeningDay,
         versionId: String,
         isOutputReady: Boolean,
         isSpeakerOffered: Boolean,
         outputDevice: WatchAudioDeviceModel?,
-    ): WatchListeningUiState = when (request) {
+        nextChapter: ChapterLocationModel?,
+    ): WatchListeningUiState = when (val request = localState.request) {
         WatchListeningRequest.Loading -> WatchListeningUiState.Loading
 
         WatchListeningRequest.WaitingForOutput -> WatchListeningUiState.NoOutput(isSpeakerOffered)
@@ -50,11 +50,15 @@ internal class WatchListeningUiStateMapper(
                     listeningDay = listeningDay,
                 )
 
+                localState.refusedNext?.isOver(session) == true ->
+                    localState.refusedNext.reason.toUiState(versionId)
+
                 !session.isPlaying && !isOutputReady -> WatchListeningUiState.NoOutput(isSpeakerOffered)
 
                 else -> session.toUiState(
                     listeningState = listeningState,
                     outputDevice = outputDevice,
+                    nextChapter = nextChapter,
                 )
             }
         } ?: createPreparing(request.chapter)
@@ -81,6 +85,7 @@ internal class WatchListeningUiStateMapper(
     private suspend fun ListeningSessionModel.toUiState(
         listeningState: ChapterListeningStateModel,
         outputDevice: WatchAudioDeviceModel?,
+        nextChapter: ChapterLocationModel?,
     ): WatchListeningUiState = when (status) {
         ListeningStatusModel.NEXT_LOCKED,
         ListeningStatusModel.LIMIT_REACHED,
@@ -108,6 +113,7 @@ internal class WatchListeningUiStateMapper(
                 verse = verse,
                 listeningState = listeningState,
                 outputDevice = outputDevice,
+                nextChapter = nextChapter,
             )
         } ?: createPreparing(segment.chapter)
     }
@@ -123,6 +129,7 @@ internal class WatchListeningUiStateMapper(
         verse: ListeningVerseModel,
         listeningState: ChapterListeningStateModel,
         outputDevice: WatchAudioDeviceModel?,
+        nextChapter: ChapterLocationModel?,
     ): WatchListeningUiState {
         val time = getListeningTime(
             verses = verses,
@@ -141,7 +148,7 @@ internal class WatchListeningUiStateMapper(
             isPlaying = isPlaying,
             remainingMinutes = ceil(time.remaining / 1.minutes).toInt().coerceAtLeast(1),
             progress = time.calculateProgress(),
-            nextTitle = findNextChapterOrNull()?.let { chapter -> getTitle(chapter) },
+            nextTitle = nextChapter?.let { chapter -> getTitle(chapter) },
             outputDevice = outputDevice,
             settings = listeningState.settings,
             sleepTimer = listeningState.sleepTimer.selectedOption,
@@ -157,17 +164,6 @@ internal class WatchListeningUiStateMapper(
     } else {
         0f
     }
-
-    private fun ListeningSessionModel.findNextChapterOrNull(): ChapterLocationModel? = day
-        ?.takeIf { mode == ListeningModeModel.DAY_READING }
-        ?.segments
-        ?.let { segments ->
-            segments
-                .indexOf(segment)
-                .takeIf { index -> index >= 0 }
-                ?.let { index -> segments.getOrNull(index + 1) }
-        }
-        ?.chapter
 
     private fun ChapterListeningBlockReason.toUiState(versionId: String): WatchListeningUiState = when (this) {
         ChapterListeningBlockReason.DAILY_LIMIT_REACHED -> WatchListeningUiState.LimitReached(isFreeChapterUsed = true)

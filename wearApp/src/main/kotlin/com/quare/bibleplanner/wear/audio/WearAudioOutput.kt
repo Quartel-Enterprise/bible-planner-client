@@ -50,7 +50,9 @@ internal class WearAudioOutput(
     override val isSpeakerOffered: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT) &&
-            audioManager.hasOutput { type -> type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
+                device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
 
     override fun observeIsReady(): Flow<Boolean> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
         observeSystemRouting { controller -> controller.isReady() }
@@ -164,10 +166,7 @@ internal class WearAudioOutput(
             )
         }
 
-    private fun hasHeadphones(): Boolean = audioManager.hasOutput(headphoneTypes::contains)
-
-    private fun AudioManager.hasOutput(isMatch: (Int) -> Boolean): Boolean =
-        getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device -> isMatch(device.type) }
+    private fun hasHeadphones(): Boolean = findHeadphonesOrNull() != null
 
     private companion object {
         // Why: the Bluetooth settings of Wear OS read these three, which the SDK has no constants for.

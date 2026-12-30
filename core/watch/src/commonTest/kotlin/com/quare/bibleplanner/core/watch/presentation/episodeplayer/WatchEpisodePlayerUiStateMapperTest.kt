@@ -708,6 +708,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             request = request,
             isCaptionShown = isCaptionShown,
             countdownSeconds = countdownSeconds,
+            isNextRefused = false,
         ),
         playback = EpisodePlaybackStateModel(
             session = session,

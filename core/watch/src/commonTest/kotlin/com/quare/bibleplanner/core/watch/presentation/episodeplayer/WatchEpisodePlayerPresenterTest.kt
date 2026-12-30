@@ -1406,6 +1406,103 @@ internal class WatchEpisodePlayerPresenterTest {
         }
 
     @Test
+    fun `GIVEN the next episode refused WHEN the one still playing stops THEN closes the screen`() = runTest {
+        // Given
+        prepareRefusedNextScenario()
+
+        // When
+        player.stop()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchEpisodePlayerUiAction>(WatchEpisodePlayerUiAction.Close), actions)
+    }
+
+    @Test
+    fun `GIVEN the next episode refused WHEN the account turns Pro THEN goes back to the one still playing`() =
+        runTest {
+            // Given
+            prepareRefusedNextScenario()
+
+            // When
+            observer.episodes.value = genesisEpisodes(isPro = true)
+            runCurrent()
+
+            // Then
+            assertEquals(0, playerState().episodeNumber)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the next episode refused WHEN the one still playing fails THEN shows why`() = runTest {
+        // Given
+        prepareRefusedNextScenario()
+
+        // When
+        controller.setSession(
+            genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                failure = EpisodeFailureModel.NO_CONNECTION,
+            ),
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(unavailable(WatchEpisodesUnavailableReason.NO_CONNECTION), presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a server that takes long WHEN tapping next twice THEN stays on this episode and asks once`() = runTest {
+        // Given
+        prepareFreeScenario()
+        watchProStatusRepository.isAnswering.value = false
+
+        // When
+        repeat(2) {
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+        }
+
+        // Then
+        assertEquals(0, playerState().episodeNumber)
+        assertEquals(1, watchProStatusRepository.fetchCount)
+    }
+
+    @Test
+    fun `GIVEN the server asked about the next episode WHEN stopping before it answers THEN never plays it`() =
+        runTest {
+            // Given
+            prepareFreeScenario(isProOnServer = true)
+            watchProStatusRepository.isAnswering.value = false
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnDismissClick)
+            runCurrent()
+            watchProStatusRepository.isAnswering.value = true
+            runCurrent()
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(listOf<WatchEpisodePlayerUiAction>(WatchEpisodePlayerUiAction.Close), actions)
+        }
+
+    @Test
+    fun `GIVEN an old answer that says not Pro WHEN tapping next and the server says it is THEN plays it`() = runTest {
+        // Given
+        prepareFreeScenario(isProOnServer = true)
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1), startedEpisodes())
+    }
+
+    @Test
     fun `GIVEN an episode playing in another language WHEN tapping next THEN goes on in that language`() = runTest {
         // Given
         prepareScenario(
@@ -1474,6 +1571,21 @@ internal class WatchEpisodePlayerPresenterTest {
             // Then
             assertEquals(listOf(1), startedEpisodes())
         }
+
+    @Test
+    fun `GIVEN a system that never names the device WHEN an episode plays THEN shows its player`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            isDeviceAnswered = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertNull(playerState().outputDevice)
+    }
 
     @Test
     fun `GIVEN an episode playing WHEN tapping its output THEN opens the list of the system and tracks it`() = runTest {
@@ -1798,6 +1910,27 @@ internal class WatchEpisodePlayerPresenterTest {
     private fun TestScope.preparePlayingScenario() {
         prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
         runCurrent()
+    }
+
+    // The introduction plays, and the watch takes the account for a free one, which can't play episode 1.
+    private fun TestScope.prepareFreeScenario(isProOnServer: Boolean = false) {
+        prepareScenario(
+            episodeNumber = 0,
+            session = genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+            episodes = genesisEpisodes(isPro = false),
+            isProOnServer = isProOnServer,
+        )
+        runCurrent()
+    }
+
+    private fun TestScope.prepareRefusedNextScenario() {
+        prepareFreeScenario()
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+        assertEquals(WatchEpisodePlayerUiState.Locked, presenter.uiState.value)
     }
 
     private fun TestScope.prepareScenario(

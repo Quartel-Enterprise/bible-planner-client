@@ -52,6 +52,10 @@ internal class WatchEpisodePlayerUiStateMapper(
                             episodes = episodes,
                         )
 
+                        // Why: a subscription made meanwhile gives the episode playing its screen back.
+                        localState.isNextRefused && episodes?.isNextLocked(session) == true ->
+                            WatchEpisodePlayerUiState.Locked
+
                         !session.isPlaying && !isOutputReady -> WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered)
 
                         session.isPlaying && session.media == null -> WatchEpisodePlayerUiState.Preparing(session.title)
@@ -84,20 +88,20 @@ internal class WatchEpisodePlayerUiStateMapper(
         session: EpisodePlaybackSessionModel,
         localState: WatchEpisodePlayerLocalState,
         episodes: WatchEpisodesModel?,
-    ): WatchEpisodePlayerUiState {
-        val nextEpisode = episodes
-            ?.findSeriesOrNull(session.bookId)
+    ): WatchEpisodePlayerUiState = if (episodes?.isNextLocked(session) == true) {
+        WatchEpisodePlayerUiState.Locked
+    } else {
+        WatchEpisodePlayerUiState.Finished(
+            nextEpisode = episodes?.findNextEpisodeOrNull(session),
+            countdownSeconds = localState.countdownSeconds,
+        )
+    }
+
+    private fun WatchEpisodesModel.isNextLocked(session: EpisodePlaybackSessionModel): Boolean =
+        findSeriesOrNull(session.bookId)
             ?.series
             ?.findEpisodeAfterOrNull(session.episode)
-        return if (nextEpisode?.isLocked(episodes.isPro) == true) {
-            WatchEpisodePlayerUiState.Locked
-        } else {
-            WatchEpisodePlayerUiState.Finished(
-                nextEpisode = episodes?.findNextEpisodeOrNull(session),
-                countdownSeconds = localState.countdownSeconds,
-            )
-        }
-    }
+            ?.isLocked(isPro) == true
 
     private fun createPlayer(
         session: EpisodePlaybackSessionModel,

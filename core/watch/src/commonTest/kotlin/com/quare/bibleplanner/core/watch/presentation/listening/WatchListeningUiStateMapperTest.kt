@@ -3,7 +3,6 @@ package com.quare.bibleplanner.core.watch.presentation.listening
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningBlockReason
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -27,7 +26,6 @@ import com.quare.bibleplanner.core.watch.fake.listeningVerses
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.storedBook
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
-import com.quare.bibleplanner.core.watch.fake.wholeChapterSegment
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -538,85 +536,20 @@ internal class WatchListeningUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN the reading of the day WHEN a chapter in the middle plays THEN names the next one`() = runTest {
+    fun `GIVEN a next chapter WHEN mapping the player THEN names it`() = runTest {
         // Given
-        val session = daySession(genesis2)
+        val nextChapters = listOf(jonah(1), null)
 
         // When
-        val player = mapPlayer(listeningState(session))
-
-        // Then
-        assertEquals("JON 1", player.nextTitle)
-    }
-
-    @Test
-    fun `GIVEN the reading of the day WHEN its last chapter plays THEN there is no next one`() = runTest {
-        // Given
-        val session = daySession(jonah(4))
-
-        // When
-        val player = mapPlayer(listeningState(session))
-
-        // Then
-        assertNull(player.nextTitle)
-    }
-
-    @Test
-    fun `GIVEN a chapter the day reads in two parts WHEN each one plays THEN names what comes after it`() = runTest {
-        // Given
-        val parts = listOf(1..10, 11..25).map { verses ->
-            ListeningSegmentModel(
-                chapter = genesis2,
-                startVerse = verses.first,
-                endVerse = verses.last,
-            )
-        }
-        val day = listeningDay.listeningDay.copy(segments = parts + wholeChapterSegment(jonah(1)))
-
-        // When
-        val nextTitles = parts.map { part ->
+        val nextTitles = nextChapters.map { chapter ->
             mapPlayer(
-                listeningState(
-                    daySession(genesis2).copy(
-                        day = day,
-                        segment = part,
-                    ),
-                ),
+                listeningState = listeningState(daySession(genesis2)),
+                nextChapter = chapter,
             ).nextTitle
         }
 
         // Then
-        assertEquals(listOf<String?>("GEN 2", "JON 1"), nextTitles)
-    }
-
-    @Test
-    fun `GIVEN a chapter opened by itself WHEN it plays THEN there is no next one`() = runTest {
-        // Given
-        val session = genesis2Session(ListeningStatusModel.PLAYING)
-
-        // When
-        val player = mapPlayer(listeningState(session))
-
-        // Then
-        assertNull(player.nextTitle)
-    }
-
-    @Test
-    fun `GIVEN a part of a chapter the day does not read WHEN it plays THEN there is no next one`() = runTest {
-        // Given
-        val session = daySession(genesis2).copy(
-            segment = ListeningSegmentModel(
-                chapter = genesis2,
-                startVerse = 1,
-                endVerse = 10,
-            ),
-        )
-
-        // When
-        val player = mapPlayer(listeningState(session))
-
-        // Then
-        assertNull(player.nextTitle)
+        assertEquals(listOf("JON 1", null), nextTitles)
     }
 
     @Test
@@ -805,8 +738,15 @@ internal class WatchListeningUiStateMapperTest {
         wordIndex = wordIndex,
     )
 
-    private suspend fun mapPlayer(listeningState: ChapterListeningStateModel): WatchListeningUiState.Player =
-        assertIs<WatchListeningUiState.Player>(map(listeningState = listeningState))
+    private suspend fun mapPlayer(
+        listeningState: ChapterListeningStateModel,
+        nextChapter: ChapterLocationModel? = null,
+    ): WatchListeningUiState.Player = assertIs<WatchListeningUiState.Player>(
+        map(
+            listeningState = listeningState,
+            nextChapter = nextChapter,
+        ),
+    )
 
     private suspend fun map(
         session: ListeningSessionModel?,
@@ -822,14 +762,19 @@ internal class WatchListeningUiStateMapperTest {
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
         outputDevice: WatchAudioDeviceModel? = null,
+        nextChapter: ChapterLocationModel? = null,
     ): WatchListeningUiState = mapper.map(
-        request = request,
+        localState = WatchListeningLocalState(
+            request = request,
+            refusedNext = null,
+        ),
         listeningState = listeningState,
         listeningDay = listeningDay,
         versionId = SELECTED_VERSION_ID,
         isOutputReady = isOutputReady,
         isSpeakerOffered = isSpeakerOffered,
         outputDevice = outputDevice,
+        nextChapter = nextChapter,
     )
 
     private companion object {

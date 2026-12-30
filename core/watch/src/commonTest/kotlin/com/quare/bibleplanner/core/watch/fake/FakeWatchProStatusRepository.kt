@@ -3,11 +3,13 @@ package com.quare.bibleplanner.core.watch.fake
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 
 internal class FakeWatchProStatusRepository(
     isPro: Boolean,
 ) : WatchProStatusRepository {
     val isProState: MutableStateFlow<Boolean> = MutableStateFlow(isPro)
+    val isAnswering = MutableStateFlow(true)
     var fetchCount = 0
         private set
 
@@ -17,6 +19,7 @@ internal class FakeWatchProStatusRepository(
 
     override suspend fun fetchIsPro(): Boolean {
         fetchCount++
+        isAnswering.first { isAnswering -> isAnswering }
         return isProState.value
     }
 
