@@ -12,7 +12,7 @@ struct StudySkeleton: View {
     let label: String
 
     var body: some View {
-        StudyFoldSide {
+        StudyFoldSide(maxWidth: studyTextMaxWidth) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     switch kind {
@@ -20,13 +20,11 @@ struct StudySkeleton: View {
                     case .chapter: chapter
                     }
                 }
-                .padding(.horizontal, studyHorizontalPadding)
                 .padding(.top, 8)
-                .frame(maxWidth: studyContentMaxWidth)
-                .frame(maxWidth: .infinity)
             }
             .scrollDisabled(true)
         }
+        .padding(.horizontal, studyHorizontalPadding)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
@@ -69,14 +67,14 @@ struct StudySkeleton: View {
         }
     }
 
-    /// Each line a share of the text column: the scroll view's width, kept to the column's and less its padding, so a
-    /// line never runs past the blocks beside it on an iPad or a Mac.
+    /// Each line a share of the scroll view, which is as wide as the text column, so a line never runs past the blocks
+    /// beside it on an iPad or a Mac.
     private func lines(widths: [CGFloat]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(widths.enumerated()), id: \.offset) { _, width in
                 SkeletonBlock(height: 14, cornerRadius: 7)
                     .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
-                        max((min(length, studyContentMaxWidth) - 2 * studyHorizontalPadding) * width, 0)
+                        length * width
                     }
             }
         }
