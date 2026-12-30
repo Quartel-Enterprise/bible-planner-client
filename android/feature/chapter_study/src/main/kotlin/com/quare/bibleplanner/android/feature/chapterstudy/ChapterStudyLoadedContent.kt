@@ -104,7 +104,10 @@ internal fun ChapterStudyLoadedContent(
     }
 }
 
-// Why: the two texts of the study, what the upright half of a foldable standing like a laptop shows on its own.
+/*
+ * Why: the two texts of the study, what one half of a foldable shows on its own: the upright one of a laptop, the first
+ * of a book.
+ */
 @Composable
 internal fun ChapterStudyLeadSection(
     study: ChapterStudyModel,

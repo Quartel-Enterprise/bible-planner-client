@@ -72,13 +72,19 @@ internal fun ChapterStudyContent(
     val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
         ?.takeUnless { isBesideReader }
     // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
+    val topBarInsets = TopAppBarDefaults.windowInsets.asStable()
     Scaffold(
         topBar = {
             // Why: beside the reader the chapter is already in sight and back leaves both panes.
             if (!isBesideReader) {
                 TopAppBar(
                     title = {
-                        Column(modifier = Modifier.bookStartHalfTitle(bookSplit)) {
+                        Column(
+                            modifier = Modifier.bookStartHalfTitle(
+                                split = bookSplit,
+                                windowInsets = topBarInsets,
+                            ),
+                        ) {
                             AiStudyTitleText(text = stringResource(R.string.chapter_study_title))
                             Text(
                                 text = chapterLabel,
@@ -95,7 +101,7 @@ internal fun ChapterStudyContent(
                             )
                         }
                     },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+                    windowInsets = topBarInsets,
                 )
             }
         },

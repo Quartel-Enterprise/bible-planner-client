@@ -3,6 +3,9 @@ package com.quare.bibleplanner.android.designsystem.fold
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -55,9 +59,17 @@ fun Modifier.bookEndHalf(split: WindowFoldPaneSplit?): Modifier = if (split == n
     padding(start = split.startPaneWidth + split.foldWidth)
 }
 
-// Why: a top bar runs across both halves, and a long title in it would cross the hinge.
-fun Modifier.bookStartHalfTitle(split: WindowFoldPaneSplit?): Modifier = if (split == null) {
+/*
+ * Why: a top bar runs across both halves, and a long title in it would cross the hinge. The bar starts after its own
+ * side insets, so they are taken from the title's room.
+ */
+@Composable
+fun Modifier.bookStartHalfTitle(
+    split: WindowFoldPaneSplit?,
+    windowInsets: WindowInsets,
+): Modifier = if (split == null) {
     this
 } else {
-    widthIn(max = split.startPaneWidth - topBarNavigationWidth)
+    val startInset = windowInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    widthIn(max = (split.startPaneWidth - startInset - topBarNavigationWidth).coerceAtLeast(0.dp))
 }

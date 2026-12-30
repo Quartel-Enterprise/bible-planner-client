@@ -119,6 +119,7 @@ internal fun DayStudyContent(
         }
     } else {
         // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
+        val topBarInsets = TopAppBarDefaults.windowInsets.asStable()
         Scaffold(
             snackbarHost = {
                 SnackbarHost(
@@ -132,7 +133,10 @@ internal fun DayStudyContent(
                         DayStudyHeader(
                             passageLabel = state.passageLabel,
                             showIcon = false,
-                            modifier = Modifier.bookStartHalfTitle(bookSplit),
+                            modifier = Modifier.bookStartHalfTitle(
+                                split = bookSplit,
+                                windowInsets = topBarInsets,
+                            ),
                         )
                     },
                     navigationIcon = {
@@ -143,7 +147,7 @@ internal fun DayStudyContent(
                             )
                         }
                     },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+                    windowInsets = topBarInsets,
                 )
             },
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
