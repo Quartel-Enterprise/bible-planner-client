@@ -86,5 +86,5 @@
     <string name="subscription_details_message_switched_monthly">Pronto! Agora você está no plano mensal.</string>
     <string name="subscription_details_message_undone_annual">Troca desfeita. Você segue no plano anual.</string>
     <string name="subscription_details_message_undone_monthly">Troca desfeita. Você segue no plano mensal.</string>
-    <string name="subscription_details_message_failed">Não foi possível trocar o plano. Tente de novo.</string>
+    <string name="subscription_details_message_failed">Não foi possível trocar o plano. Tente novamente.</string>
 </resources>

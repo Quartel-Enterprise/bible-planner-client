@@ -62,7 +62,7 @@
     <string name="read_unknown_error_occurred">Ocorreu um erro desconhecido.</string>
     <string name="read_listening_no_connection_title">Sem conexão</string>
     <string name="read_listening_no_connection_body">Conecte-se à internet para ouvir este capítulo</string>
-    <string name="read_listening_retry">Tentar de novo</string>
+    <string name="read_listening_retry">Tentar novamente</string>
     <string name="read_listening_sign_in_title">Entre para ouvir</string>
     <string name="read_listening_sign_in_body">Os capítulos narrados precisam de uma conta</string>
     <string name="read_listening_sign_in">Entrar</string>

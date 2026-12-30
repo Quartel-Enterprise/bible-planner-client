@@ -34,7 +34,7 @@
 "sleep_timer_ended" = "Timer encerrado · boa noite";
 "no_connection_title" = "Sem conexão";
 "no_connection_body" = "Conecte-se à internet para ouvir este capítulo";
-"retry" = "Tentar de Novo";
+"retry" = "Tentar Novamente";
 "sign_in_title" = "Entre para ouvir";
 "sign_in_body" = "Os capítulos narrados precisam de uma conta";
 "sign_in_action" = "Entrar";

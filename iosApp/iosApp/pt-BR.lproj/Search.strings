@@ -8,9 +8,9 @@
 "voice_search" = "Buscar por Voz";
 "voice_listening" = "Ouvindo…";
 "voice_not_understood" = "Não Entendi";
-"voice_not_understood_message" = "Tente de novo, falando com clareza.";
+"voice_not_understood_message" = "Tente novamente, falando com clareza.";
 "voice_cancel" = "Cancelar";
-"voice_retry" = "Tentar de Novo";
+"voice_retry" = "Tentar Novamente";
 "microphone" = "Microfone";
 "microphone_denied_title" = "Microfone Bloqueado";
 "microphone_denied_message" = "Para buscar por voz, permita o acesso ao microfone e ao reconhecimento de fala nos Ajustes.";

@@ -31,7 +31,7 @@
     <string name="episodes_state_paused">Pausado</string>
     <string name="episodes_empty_search">Nenhuma série encontrada</string>
     <string name="episodes_failed">Não foi possível carregar os episódios. Verifique sua conexão.</string>
-    <string name="episodes_app_check_failed">Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.</string>
+    <string name="episodes_app_check_failed">Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente novamente.</string>
     <string name="episodes_partial_failed">Algumas séries não puderam ser carregadas.</string>
     <string name="episodes_retry">Tentar novamente</string>
     <string name="episodes_back">Voltar</string>
@@ -70,9 +70,9 @@
     <string name="episode_player_offline_title">Sem conexão</string>
     <string name="episode_player_offline_body">Conecte-se à internet para ouvir este episódio.</string>
     <string name="episode_player_failed_title">Não foi possível carregar o episódio</string>
-    <string name="episode_player_failed_body">Tente de novo daqui a pouco.</string>
+    <string name="episode_player_failed_body">Tente novamente daqui a pouco.</string>
     <string name="episode_player_stopped">Este episódio não está tocando agora.</string>
-    <string name="episode_player_retry">Tentar de novo</string>
+    <string name="episode_player_retry">Tentar novamente</string>
     <string name="episode_player_finished">Episódio concluído</string>
     <string name="episode_player_next_countdown">Episódio %1$d · começa em %2$d s</string>
     <string name="episode_player_next_pro">Episódio %d · Pro</string>
@@ -88,7 +88,7 @@
     <string name="episodes_download_remove_message">O episódio %d vai precisar de conexão para tocar de novo.</string>
     <string name="episodes_download_remove">Remover</string>
     <string name="episodes_download_keep">Manter</string>
-    <string name="episodes_download_failed">Não foi possível baixar o episódio. Tente de novo.</string>
+    <string name="episodes_download_failed">Não foi possível baixar o episódio. Tente novamente.</string>
     <string name="episodes_download_no_storage">Não há espaço suficiente para baixar o episódio.</string>
     <string name="episodes_downloads">Downloads</string>
     <string name="episodes_downloads_empty">Nenhum episódio baixado ainda. Baixe um para ouvir sem internet.</string>

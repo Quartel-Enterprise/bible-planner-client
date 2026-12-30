@@ -181,4 +181,4 @@
 "subscription_message_switched_monthly" = "Pronto! Agora você está no plano mensal.";
 "subscription_message_undone_annual" = "Troca desfeita. Você segue no plano anual.";
 "subscription_message_undone_monthly" = "Troca desfeita. Você segue no plano mensal.";
-"subscription_message_failed" = "Não foi possível trocar o plano. Tente de novo.";
+"subscription_message_failed" = "Não foi possível trocar o plano. Tente novamente.";

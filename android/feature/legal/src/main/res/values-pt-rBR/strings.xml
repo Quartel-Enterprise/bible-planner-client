@@ -4,7 +4,7 @@
     <string name="legal_terms_of_service">Termos de Serviço</string>
     <string name="legal_last_updated">Última atualização: %1$s</string>
     <string name="legal_load_failed_title">Não foi possível carregar esta página</string>
-    <string name="legal_load_failed_body">Confira sua conexão e tente de novo.</string>
-    <string name="legal_retry">Tentar de novo</string>
+    <string name="legal_load_failed_body">Confira sua conexão e tente novamente.</string>
+    <string name="legal_retry">Tentar novamente</string>
     <string name="legal_back">Voltar</string>
 </resources>

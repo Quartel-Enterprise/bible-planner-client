@@ -69,5 +69,5 @@
 "logout_requires_internet" = "Você precisa de internet para sair com segurança";
 "delete_account_requires_internet" = "Conecte-se à internet para excluir sua conta";
 "up_to_date" = "Você já está na versão mais recente";
-"update_check_failed" = "Não foi possível buscar atualizações. Verifique sua conexão e tente de novo.";
+"update_check_failed" = "Não foi possível buscar atualizações. Verifique sua conexão e tente novamente.";
 "ok" = "OK";
