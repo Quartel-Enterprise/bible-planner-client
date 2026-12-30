@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.data.dto.ChapterReadDto
 import com.quare.bibleplanner.core.books.data.mapper.ChapterReadMapper
 import com.quare.bibleplanner.core.books.fake.ThrowingChapterDao
 import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class ChapterReadLocalStoreTest {
@@ -34,6 +36,7 @@ internal class ChapterReadLocalStoreTest {
     private lateinit var store: ChapterReadLocalStore
     private lateinit var chapterDao: RecordingChapterDao
     private lateinit var verseDao: CascadeRecordingVerseDao
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
 
     @Test
     fun `GIVEN pending chapter reads WHEN reading them THEN returns the dao rows for both the flow and the snapshot`() =
@@ -100,6 +103,30 @@ internal class ChapterReadLocalStoreTest {
     }
 
     @Test
+    fun `GIVEN a mark made here WHEN a sync changes a chapter THEN what changed is no longer that mark`() = runTest {
+        // Given
+        prepareScenario(changedRows = 1)
+
+        // When
+        store.applyRemote(remoteRead)
+
+        // Then
+        assertFalse(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
+    fun `GIVEN a mark made here WHEN the sync brings that same mark back THEN it is still that mark`() = runTest {
+        // Given
+        prepareScenario(changedRows = 0)
+
+        // When
+        store.applyRemote(remoteRead)
+
+        // Then
+        assertTrue(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
     fun `GIVEN a pending chapter WHEN converting it THEN builds the remote row for the user`() = runTest {
         // Given
         prepareScenario()
@@ -142,10 +169,12 @@ internal class ChapterReadLocalStoreTest {
             changedRows = changedRows,
         )
         verseDao = CascadeRecordingVerseDao()
+        ownReadingMarks = FakeOwnReadingMarks(hasMarked = true)
         store = ChapterReadLocalStore(
             chapterDao = chapterDao,
             verseDao = verseDao,
             chapterReadMapper = ChapterReadMapper(),
+            ownReadingMarks = ownReadingMarks,
         )
     }
 }

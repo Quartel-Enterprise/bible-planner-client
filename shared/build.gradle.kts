@@ -354,6 +354,7 @@ kotlin {
             api(projects.core.utils)
             api(projects.core.devices)
             implementation(projects.core.installAttribution)
+            implementation(projects.core.review)
             implementation(projects.core.mobileApp)
 
             // Koin

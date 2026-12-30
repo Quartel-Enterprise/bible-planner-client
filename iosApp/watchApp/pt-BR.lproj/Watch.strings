@@ -130,3 +130,13 @@
 "episode_cancel" = "Cancelar";
 "episode_listen_now" = "Ouvir agora";
 "chapter_title" = "%1$@ %2$ld";
+"bible_version" = "Versão da Bíblia";
+"versions_sync_title" = "Sincronizar entre dispositivos";
+"versions_sync_on" = "Em todos os aparelhos";
+"versions_sync_off" = "Só neste relógio";
+"versions_no_connection_note" = "Conecte-se à internet para ver as versões da Bíblia.";
+"versions_failed_title" = "Não foi possível carregar as versões";
+"language_english" = "Inglês";
+"language_portuguese" = "Português (Brasil)";
+"language_spanish" = "Espanhol";
+"versions_open_hint" = "Abre as versões da Bíblia";

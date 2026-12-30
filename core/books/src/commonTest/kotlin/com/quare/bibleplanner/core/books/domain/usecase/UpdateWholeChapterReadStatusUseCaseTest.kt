@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -13,11 +14,13 @@ import kotlin.test.assertTrue
 
 internal class UpdateWholeChapterReadStatusUseCaseTest {
     private lateinit var database: FakeReadingDatabase
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var useCase: UpdateWholeChapterReadStatusUseCase
 
     @BeforeTest
     fun setUp() {
         database = FakeReadingDatabase()
+        ownReadingMarks = FakeOwnReadingMarks()
         database.seedBook(
             bookId = BookId.JUD,
             versesPerChapter = listOf(3),
@@ -38,6 +41,7 @@ internal class UpdateWholeChapterReadStatusUseCaseTest {
                 trackEvent = TrackEvent { _, _ -> },
             ),
             currentTimestampProvider = CurrentTimestampProvider { TIMESTAMP },
+            ownReadingMarks = ownReadingMarks,
         )
     }
 
@@ -111,6 +115,32 @@ internal class UpdateWholeChapterReadStatusUseCaseTest {
 
         // Then
         assertTrue(database.chapterReadUpdates.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN something unread WHEN marking it read THEN tells the person just marked it`() = runTest {
+        // When
+        useCase(
+            chapterNumber = 1,
+            isRead = true,
+            bookId = BookId.JUD,
+        )
+
+        // Then
+        assertTrue(ownReadingMarks.hasMarked)
+    }
+
+    @Test
+    fun `GIVEN something read WHEN unmarking it THEN does not tell a mark`() = runTest {
+        // When
+        useCase(
+            chapterNumber = 2,
+            isRead = false,
+            bookId = BookId.RUT,
+        )
+
+        // Then
+        assertFalse(ownReadingMarks.hasMarked)
     }
 
     private companion object {
