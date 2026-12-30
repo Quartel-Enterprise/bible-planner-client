@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.factory.DayReadingCompleteCtaResolver
@@ -45,6 +46,7 @@ class DayReadingCompleteViewModel internal constructor(
     private val setStudySuggestionEnabled: SetStudySuggestionEnabled,
     private val navigator: Navigator,
     private val studyUnlockResultStore: StudyUnlockResultStore,
+    private val reviewSession: ReviewSession,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<DayReadingCompleteUiEvent>(trackEvent) {
     private val readingPlanType = ReadingPlanType.valueOf(route.readingPlanType)
@@ -144,6 +146,7 @@ class DayReadingCompleteViewModel internal constructor(
     ) {
         viewModelScope.launch {
             if (!isConnected()) {
+                reviewSession.onInterrupted()
                 emitAction(
                     DayReadingCompleteUiAction.ShowSnackBar(DayReadingCompleteMessage.OFFLINE),
                 )

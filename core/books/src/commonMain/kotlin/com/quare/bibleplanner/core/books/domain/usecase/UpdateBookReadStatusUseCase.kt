@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
@@ -19,6 +20,7 @@ class UpdateBookReadStatusUseCase(
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val trackEvent: TrackEvent,
     private val ownReadingMarks: OwnReadingMarks,
+    private val bookCompletionNotifier: BookCompletionNotifier,
 ) {
     suspend operator fun invoke(
         bookId: BookId,
@@ -61,6 +63,7 @@ class UpdateBookReadStatusUseCase(
                     AnalyticsParams.SOURCE to SOURCE_TOGGLE_ALL,
                 ),
             )
+            bookCompletionNotifier.onBookCompleted(bookId)
         }
     }
 

@@ -15,7 +15,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.books)
             implementation(projects.core.date)
+            implementation(projects.core.inAppUpdate)
+            implementation(projects.core.model)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.dataStore)

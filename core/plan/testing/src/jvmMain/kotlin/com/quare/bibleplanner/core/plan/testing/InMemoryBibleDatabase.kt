@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.plan.testing
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.books.data.mapper.BooksWithChapterMapper
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdatePassageReadStatusUseCase
@@ -87,6 +88,7 @@ class InMemoryBibleDatabase(
             bookDao = bookDao,
             chapterDao = chapterDao,
             trackEvent = trackEvent,
+            bookCompletionNotifier = BookCompletionNotifier(),
         )
         return UpdatePassageReadStatusUseCase(
             updateBookReadStatus = UpdateBookReadStatusUseCase(
@@ -96,6 +98,7 @@ class InMemoryBibleDatabase(
                 currentTimestampProvider = currentTimestampProvider,
                 trackEvent = trackEvent,
                 ownReadingMarks = FakeOwnReadingMarks(),
+                bookCompletionNotifier = BookCompletionNotifier(),
             ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = chapterDao,

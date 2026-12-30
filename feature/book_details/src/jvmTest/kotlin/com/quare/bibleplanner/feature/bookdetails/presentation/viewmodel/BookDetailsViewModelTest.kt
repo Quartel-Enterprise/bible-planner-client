@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
@@ -22,7 +23,6 @@ import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
-import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import kotlinx.coroutines.Dispatchers
@@ -52,10 +52,8 @@ internal class BookDetailsViewModelTest {
     private lateinit var database: AppDatabase
     private lateinit var viewModel: BookDetailsViewModel
     private lateinit var repository: FakeBooksRepository
-    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
-    private lateinit var reviewTriggers: MutableStateFlow<List<ReviewTrigger>>
     private lateinit var loginNudgeRequests: MutableStateFlow<Int>
 
     private val genesis = BookDataModel(
@@ -202,47 +200,6 @@ internal class BookDetailsViewModelTest {
         assertTrue(trackedEvents.isEmpty())
         assertTrue(repository.favoriteUpdates.isEmpty())
         assertEquals(BookDetailsUiState.Loading, viewModel.uiState.value)
-    }
-
-    @Test
-    fun `GIVEN an unfinished book WHEN its last chapter is read THEN requests a review`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-        ownReadingMarks.hasMarked = true
-
-        // When
-        repository.books.value = listOf(genesis.copy(chapters = genesis.chapters.map { it.copy(isRead = true) }))
-        val triggers = reviewTriggers.first(List<ReviewTrigger>::isNotEmpty)
-
-        // Then
-        assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), triggers)
-    }
-
-    @Test
-    fun `GIVEN an unfinished book WHEN a sync completes it THEN does not request a review`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-
-        // When
-        repository.books.value = listOf(genesis.copy(chapters = genesis.chapters.map { it.copy(isRead = true) }))
-        viewModel.uiState.first { (it as? BookDetailsUiState.Success)?.areAllChaptersRead == true }
-        runCurrent()
-
-        // Then
-        assertTrue(reviewTriggers.value.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN an already finished book WHEN opening THEN does not request a review`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(book = genesis.copy(chapters = genesis.chapters.map { it.copy(isRead = true) }))
-
-        // When
-        val state = successState()
-
-        // Then
-        assertTrue(state.areAllChaptersRead)
-        assertTrue(reviewTriggers.value.isEmpty())
     }
 
     @Test
@@ -860,8 +817,6 @@ internal class BookDetailsViewModelTest {
         val navigator = Navigator()
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
-        reviewTriggers = MutableStateFlow(emptyList())
-        ownReadingMarks = FakeOwnReadingMarks()
         loginNudgeRequests = MutableStateFlow(0)
         repository = FakeBooksRepository(listOfNotNull(book))
         commands = mutableListOf<NavigationCommand>().also { collected ->
@@ -875,7 +830,8 @@ internal class BookDetailsViewModelTest {
                 verseDao = database.verseDao(),
                 currentTimestampProvider = { TIMESTAMP },
                 trackEvent = { _, _ -> },
-                ownReadingMarks = ownReadingMarks,
+                ownReadingMarks = FakeOwnReadingMarks(),
+                bookCompletionNotifier = BookCompletionNotifier(),
             ),
             requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
             navigator = navigator,
@@ -883,8 +839,6 @@ internal class BookDetailsViewModelTest {
             platform = Platform.Android,
             route = BookDetailsNavRoute(BookId.GEN.name),
             bookGroupMapper = BookGroupMapper(),
-            requestReviewIfNeeded = { trigger -> reviewTriggers.value += trigger },
-            ownReadingMarks = ownReadingMarks,
             trackEvent = { name, params -> recordedEvents += name to params },
             getBookByIdFlow = GetBookByIdFlowUseCase(repository),
         )

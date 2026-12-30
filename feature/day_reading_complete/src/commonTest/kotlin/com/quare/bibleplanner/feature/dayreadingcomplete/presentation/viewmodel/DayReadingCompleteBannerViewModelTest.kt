@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.model.route.StudyUnlockSurface
 import com.quare.bibleplanner.core.plan.domain.usecase.ClassifyDayTimingUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemoteConfig
+import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.StudyCtaState
@@ -62,6 +63,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DayReadingCompleteBannerViewModelTest {
+    private val reviewSession = ReviewSession(currentTimestampProvider = { 0L })
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testLocation = PlanDayLocationModel(
         weekNumber = 2,
@@ -415,6 +417,7 @@ internal class DayReadingCompleteBannerViewModelTest {
             assertIs<DayReadingCompleteBannerUiAction.ShowSnackBar>(actions.single())
             assertTrue(coordinator.startedJobs.isEmpty())
             assertTrue(commands.isEmpty())
+            assertTrue(reviewSession.isInterrupted)
         }
 
     @Test
@@ -541,6 +544,7 @@ internal class DayReadingCompleteBannerViewModelTest {
             ),
             navigator = navigator,
             studyUnlockResultStore = studyUnlockResultStore,
+            reviewSession = reviewSession,
             trackEvent = trackEvent,
         )
         actions = mutableListOf<DayReadingCompleteBannerUiAction>().also { collected ->

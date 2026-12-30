@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -205,6 +206,11 @@ internal class ReadDayCompletionTest {
                 completedDayForChapter
             },
             observeStudySuggestionSettings = { studySuggestionSettings },
+            reviewRequester = DayCompletionReviewRequester(
+                appBackStack = AppBackStack(),
+                observeReadDaysCount = { flowOf(0) },
+                requestReviewIfNeeded = {},
+            ),
         ).create(backgroundScope)
         commands = mutableListOf<NavigationCommand>().also { collected ->
             backgroundScope.launch { navigator.commands.collect { command -> collected += command } }

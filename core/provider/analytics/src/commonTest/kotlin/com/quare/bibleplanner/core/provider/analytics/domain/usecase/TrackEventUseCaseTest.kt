@@ -1,19 +1,30 @@
 package com.quare.bibleplanner.core.provider.analytics.domain.usecase
 
+import com.quare.bibleplanner.core.provider.analytics.domain.TrackedEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.impl.TrackEventUseCase
 import com.quare.bibleplanner.core.provider.analytics.fake.RecordingAnalyticsService
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TrackEventUseCaseTest {
     private lateinit var analyticsService: RecordingAnalyticsService
+    private lateinit var trackedEventNames: TrackedEventNames
     private lateinit var useCase: TrackEventUseCase
 
     @BeforeTest
     fun setUp() {
         analyticsService = RecordingAnalyticsService(appInstanceId = null)
-        useCase = TrackEventUseCase(analyticsService)
+        trackedEventNames = TrackedEventNames()
+        useCase = TrackEventUseCase(
+            analyticsService = analyticsService,
+            trackedEventNames = trackedEventNames,
+        )
     }
 
     @Test
@@ -42,6 +53,27 @@ class TrackEventUseCaseTest {
                 ),
             ),
             actual = analyticsService.loggedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN someone following the events WHEN tracking THEN tells them the name`() = runTest {
+        // Given
+        val names = mutableListOf<String>()
+        backgroundScope.launch { trackedEventNames.names.collect { names += it } }
+        runCurrent()
+
+        // When
+        useCase(
+            name = "login_failed",
+            params = emptyMap(),
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf("login_failed"),
+            actual = names,
         )
     }
 

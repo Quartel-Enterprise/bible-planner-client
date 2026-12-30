@@ -9,10 +9,12 @@ internal class ReadDayCompletionFactory(
     private val navigator: Navigator,
     private val getCompletedDayForChapter: GetCompletedDayForChapter,
     private val observeStudySuggestionSettings: ObserveStudySuggestionSettings,
+    private val reviewRequester: DayCompletionReviewRequester,
 ) {
     fun create(scope: CoroutineScope): ReadDayCompletion = ReadDayCompletion(
         navigator = navigator,
         getCompletedDayForChapter = getCompletedDayForChapter,
+        reviewRequester = reviewRequester,
         scope = scope,
         observeStudySuggestionSettings = observeStudySuggestionSettings,
     )

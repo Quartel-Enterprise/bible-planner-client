@@ -1,32 +1,47 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestInAppReview
 import com.quare.bibleplanner.core.review.domain.ReviewPreferences
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
+import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
 import com.quare.bibleplanner.core.review.domain.usecase.RequestReviewIfNeeded
 import com.quare.bibleplanner.core.review.domain.usecase.ShouldRequestReview
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal class RequestReviewIfNeededUseCase(
     private val shouldRequestReview: ShouldRequestReview,
+    private val isReviewMomentCalm: IsReviewMomentCalm,
     private val requestInAppReview: RequestInAppReview,
     private val reviewPreferences: ReviewPreferences,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val appBackStack: AppBackStack,
     private val trackEvent: TrackEvent,
     private val appVersion: String,
 ) : RequestReviewIfNeeded {
-    // Why: two milestones reached by the same chapter would both find no prompt recorded yet and ask twice.
+    // Why: one chapter can finish a day, a book and a streak at once, and each would find no prompt recorded yet.
     private val requestMutex = Mutex()
 
     override suspend fun invoke(trigger: ReviewTrigger) {
+        val shownRoutes = appBackStack.entries.value
         requestMutex.withLock {
-            if (!shouldRequestReview()) return
-            if (!requestInAppReview()) return
+            if (shouldRequestReview() && isReviewMomentCalm(shownRoutes)) {
+                requestReview(trigger)
+            }
+        }
+    }
+
+    // Why: the screen may close while the store answers, and a prompt that was shown must still be recorded.
+    private suspend fun requestReview(trigger: ReviewTrigger) {
+        withContext(NonCancellable) {
+            if (!requestInAppReview()) return@withContext
             reviewPreferences.setLastPromptedVersion(appVersion)
             reviewPreferences.setLastPromptedAt(currentTimestampProvider.getCurrentTimestamp())
             trackEvent(

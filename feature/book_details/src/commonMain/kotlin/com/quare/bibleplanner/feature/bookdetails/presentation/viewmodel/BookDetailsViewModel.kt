@@ -2,7 +2,6 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
@@ -19,8 +18,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
-import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
-import com.quare.bibleplanner.core.review.domain.usecase.RequestReviewIfNeeded
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,8 +34,6 @@ class BookDetailsViewModel internal constructor(
     val platform: Platform,
     route: BookDetailsNavRoute,
     bookGroupMapper: BookGroupMapper,
-    requestReviewIfNeeded: RequestReviewIfNeeded,
-    ownReadingMarks: OwnReadingMarks,
     trackEvent: TrackEvent,
     getBookByIdFlow: GetBookByIdFlowUseCase,
 ) : TrackedViewModel<BookDetailsUiEvent>(trackEvent) {
@@ -51,8 +46,6 @@ class BookDetailsViewModel internal constructor(
     val stateWatcher: FlowWatcher<BookDetailsUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
 
     private val successState get() = uiState.value as? BookDetailsUiState.Success
-
-    private var previousAllChaptersRead: Boolean? = null
 
     // Why: the question is on screen, so it comes back with the screen after the system kills the process.
     private var isConfirmingUnmarkAllSaved: Boolean
@@ -69,8 +62,6 @@ class BookDetailsViewModel internal constructor(
             val progress = if (totalChapters > 0) readChapters.toFloat() / totalChapters else 0f
             val readPercentage = if (totalChapters > 0) readChapters * PERCENT / totalChapters else 0
             val areAllChaptersRead = totalChapters > 0 && readChapters == totalChapters
-            val justCompletedBook = previousAllChaptersRead == false && areAllChaptersRead
-            previousAllChaptersRead = areAllChaptersRead
 
             val bookGroup = bookGroupMapper.fromBookId(book.id)
 
@@ -95,12 +86,6 @@ class BookDetailsViewModel internal constructor(
                 )
             }
             isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
-
-            // Why: a sync can complete the book while its screen is open, and that is no achievement of this moment.
-            if (justCompletedBook && ownReadingMarks.hasJustMarked()) {
-                // Why: the store takes its time to answer, and the book must not wait for it to show the next change.
-                viewModelScope.launch { requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED) }
-            }
         }
     }
 

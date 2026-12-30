@@ -26,6 +26,7 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.billing)
             implementation(projects.core.provider.platform)
+            implementation(projects.core.review)
             implementation(projects.core.studyUnlock)
 
             // Connectivity

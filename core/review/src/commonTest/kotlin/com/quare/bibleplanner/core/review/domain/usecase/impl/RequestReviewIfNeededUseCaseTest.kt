@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
@@ -85,6 +86,7 @@ internal class RequestReviewIfNeededUseCaseTest {
         var requests = 0
         val requestReview = RequestReviewIfNeededUseCase(
             shouldRequestReview = { preferences.getLastPromptedVersion() == null },
+            isReviewMomentCalm = { true },
             requestInAppReview = {
                 requests++
                 yield()
@@ -92,6 +94,7 @@ internal class RequestReviewIfNeededUseCaseTest {
             },
             reviewPreferences = preferences,
             currentTimestampProvider = { NOW },
+            appBackStack = AppBackStack(),
             trackEvent = { name, params -> trackedEvents += name to params },
             appVersion = APP_VERSION,
         )
@@ -118,9 +121,11 @@ internal class RequestReviewIfNeededUseCaseTest {
         preferences: FakeReviewPreferences,
     ): RequestReviewIfNeededUseCase = RequestReviewIfNeededUseCase(
         shouldRequestReview = { shouldRequest },
+        isReviewMomentCalm = { true },
         requestInAppReview = { reviewLaunched },
         reviewPreferences = preferences,
         currentTimestampProvider = { NOW },
+        appBackStack = AppBackStack(),
         trackEvent = { name, params -> trackedEvents += name to params },
         appVersion = APP_VERSION,
     )
