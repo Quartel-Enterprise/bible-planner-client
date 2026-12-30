@@ -17,6 +17,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
     private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
     private readonly Action<AiReport, AiReportStep> _tellReport;
+    private readonly TextFocus _textFocus;
     private AppStrings _strings;
 
     public DayStudyPage(
@@ -29,6 +30,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         (_own, _showNotice, _tellReport, _strings) = (new PageDialogs(dialogs), showNotice, tellReport, texts.Strings);
         Model = new DayStudyPageModel(send);
         InitializeComponent();
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => PageTitle.Text);
         PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.OpenAsync, Model.RetryAsync);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
@@ -82,6 +84,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         FactsCard.Visibility = Visible.WithItems(study.Facts.Count);
         Questions.ItemsSource = study.Questions;
         Tabs.SelectedItem = SummaryTab;
+        _textFocus.WantOnce();
     }
 
     private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();

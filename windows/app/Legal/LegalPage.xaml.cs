@@ -13,11 +13,13 @@ public sealed partial class LegalPage : UserControl, IRoutePage
     private const double SectionMargin = 16;
     // Once: a newer text taking the place of the saved one keeps the reader where they are.
     private bool _isFocusShown;
+    private readonly TextFocus _textFocus;
 
     public LegalPage(Func<object, Task> send, AppTexts texts)
     {
         Model = new LegalPageModel(send);
         InitializeComponent();
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => Model.Title);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
         {
@@ -55,6 +57,7 @@ public sealed partial class LegalPage : UserControl, IRoutePage
         Body.Children.Clear();
         foreach (var block in Model.Blocks) Body.Children.Add(LegalBlocks.Create(block, link => _ = Model.OpenLinkAsync(link)));
         ShowFocus();
+        if (Model.Blocks.Count > 0) _textFocus.WantOnce();
     }
 
     // Again once the page has a size, before which there is no place to scroll to.
