@@ -206,10 +206,7 @@ internal class ShowUpdatePromptUseCaseTest {
     fun `GIVEN a version already prompted WHEN a manual check prompts it again THEN its count goes up`() = runTest {
         // Given
         prepareScenario(platform = Platform.Android)
-        setPromptedVersion(
-            versionId = VERSION_CODE,
-            promptCount = 1,
-        )
+        setPromptedVersion(promptCount = 1)
 
         // When
         useCase(
@@ -228,10 +225,7 @@ internal class ShowUpdatePromptUseCaseTest {
     fun `GIVEN an older version prompted many times WHEN showing a newer one THEN its count starts over`() = runTest {
         // Given
         prepareScenario(platform = Platform.Android)
-        setPromptedVersion(
-            versionId = VERSION_CODE,
-            promptCount = 5,
-        )
+        setPromptedVersion(promptCount = 5)
 
         // When
         useCase(
@@ -250,10 +244,7 @@ internal class ShowUpdatePromptUseCaseTest {
     fun `GIVEN a downloaded update WHEN showing the prompt THEN does not count as a prompt of the version`() = runTest {
         // Given
         prepareScenario(platform = Platform.Android)
-        setPromptedVersion(
-            versionId = VERSION_CODE,
-            promptCount = 1,
-        )
+        setPromptedVersion(promptCount = 1)
 
         // When
         useCase(
@@ -273,13 +264,10 @@ internal class ShowUpdatePromptUseCaseTest {
         versionName = null,
     )
 
-    private suspend fun setPromptedVersion(
-        versionId: String,
-        promptCount: Int,
-    ) {
+    private suspend fun setPromptedVersion(promptCount: Int) {
         promptedVersionPreferences.setPromptedVersion(
             PromptedVersionModel(
-                versionId = versionId,
+                versionId = VERSION_CODE,
                 promptCount = promptCount,
             ),
         )
