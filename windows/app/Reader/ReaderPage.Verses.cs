@@ -102,6 +102,7 @@ public sealed partial class ReaderPage
         var block = (RichTextBlock)sender;
         // Once: it may enter the window again with what is set here still on it.
         block.Loaded -= OnVerseLoaded;
+        VerseInk.DrawNumber(block);
         if (block.Tag is not VerseModel verse || VerseInk.NumberOf(block) is not { } number) return;
         void ShowName() => AutomationProperties.SetName(number, verse.Name);
         ShowName();
