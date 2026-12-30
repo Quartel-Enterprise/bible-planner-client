@@ -233,7 +233,10 @@
                                 Modifiers="Control" />
                         </AutoSuggestBox.KeyboardAccelerators>
                     </AutoSuggestBox>
-                    <DropDownButton x:Name="FilterButton" Grid.Column="1">
+                    <DropDownButton
+                        x:Name="FilterButton"
+                        Grid.Column="1"
+                        MinHeight="32">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE71C;" />
                             <!-- Says the books aren't the whole Bible in its order. -->
@@ -251,7 +254,10 @@
                             </MenuFlyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
-                    <DropDownButton x:Name="ViewButton" Grid.Column="2">
+                    <DropDownButton
+                        x:Name="ViewButton"
+                        Grid.Column="2"
+                        MinHeight="32">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE8CB;" />
                             <!-- Says the books aren't the whole Bible in its order. -->

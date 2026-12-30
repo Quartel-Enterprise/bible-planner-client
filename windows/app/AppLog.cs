@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using BiblePlanner.Client.App;
 
 namespace BiblePlanner.App;
 
@@ -12,7 +13,7 @@ public static class AppLog
 
     public static string PathOf(string name) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "com.quare.bibleplanner",
+        AppFolder.Name,
         "Logs",
         name);
 
