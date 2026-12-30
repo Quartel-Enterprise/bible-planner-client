@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 
 /*
@@ -14,6 +15,22 @@ const ALIAS = '@/'
 const ROOT_FILES = new Set(['main.tsx', 'main.ts', 'main'])
 /** Vitest's calls that name a module to load or replace, by the method of `vi`. */
 const VITEST_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
+/** The extensions an import may leave out, as Vite resolves them. */
+const MODULE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.js', '.jsx', '.mjs', '.json']
+
+/** Whether an import that leaves out the extension names a file, rather than a folder's index. */
+function isModuleFile(file) {
+  return MODULE_EXTENSIONS.some((extension) => fs.existsSync(file + extension))
+}
+
+/** The path with its links followed, so it compares with src however either was reached; as given when it doesn't exist. */
+function realPath(file) {
+  try {
+    return fs.realpathSync(file)
+  } catch {
+    return file
+  }
+}
 
 /**
  * Where a path of src stands: a feature (by its folder's name), the composition root, or a shared folder; null for a
@@ -23,12 +40,20 @@ export function layerOf(file, src) {
   const relative = path.relative(src, file)
   if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) return null
   const [top, second, ...rest] = relative.split(path.sep)
-  // Why: a file standing loose in src/features belongs to no feature, so it is held to the shared folders' rule.
-  if (top === 'features' && second !== undefined && (rest.length > 0 || path.extname(second) === '')) {
+  // Why: a file standing loose in src/features belongs to no feature, so it is held to the shared folders' rule, also
+  // when an import leaves out its extension.
+  if (top === 'features' && second !== undefined && (rest.length > 0 || (path.extname(second) === '' && !isModuleFile(file)))) {
     return { kind: 'feature', name: second }
   }
   if (top === 'app' || (second === undefined && ROOT_FILES.has(top))) return { kind: 'root' }
   return { kind: 'shared' }
+}
+
+/** The text an import names: a string, or a template without placeholders (`import(\`…\`)`); null for anything else. */
+function specifierOf(source) {
+  if (source?.type === 'Literal' && typeof source.value === 'string') return source.value
+  if (source?.type === 'TemplateLiteral' && source.expressions.length === 0) return source.quasis[0]?.value.cooked ?? null
+  return null
 }
 
 /** The file an import names, null for a package (`react`, `bibleplanner-shared`). */
@@ -81,12 +106,15 @@ export default {
     },
   },
   create(context) {
-    const [{ src }] = context.options
-    const from = layerOf(context.filename, src)
+    // Why: a path reached through a link would stand outside src, and the rule would pass every import of the file.
+    const src = realPath(context.options[0].src)
+    const filename = realPath(context.filename)
+    const from = layerOf(filename, src)
 
     function check(source) {
-      if (source?.type !== 'Literal' || typeof source.value !== 'string') return
-      const target = resolveImport(source.value, context.filename, src)
+      const specifier = specifierOf(source)
+      if (specifier === null) return
+      const target = resolveImport(specifier, filename, src)
       if (target === null) return
       const to = layerOf(target, src)
       const messageId = violation(from, to)
@@ -101,6 +129,8 @@ export default {
       ImportExpression: (node) => check(node.source),
       // Why: `type State = import('…').State`, which the parser gives a node of its own.
       TSImportType: (node) => check(node.source ?? node.argument?.literal),
+      // Why: `import read = require('…')`.
+      TSExternalModuleReference: (node) => check(node.expression),
       CallExpression: (node) => {
         if (isVitestModuleCall(node)) check(node.arguments[0])
       },

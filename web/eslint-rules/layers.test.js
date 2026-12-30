@@ -1,3 +1,7 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
 import { RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -32,6 +36,18 @@ describe('layerOf', () => {
 
   it('leaves a path outside src alone', () => {
     expect(layerOf('/repo/feature/verse/share/logo.png', src)).toBeNull()
+  })
+
+  it('holds a loose file to the shared rule also when an import leaves out its extension', () => {
+    const tempSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'layers-'))
+    try {
+      fs.mkdirSync(path.join(tempSrc, 'features'))
+      fs.writeFileSync(path.join(tempSrc, 'features', 'loose.ts'), '')
+      expect(layerOf(path.join(tempSrc, 'features', 'loose'), tempSrc)).toEqual({ kind: 'shared' })
+      expect(layerOf(path.join(tempSrc, 'features', 'day'), tempSrc)).toEqual({ kind: 'feature', name: 'day' })
+    } finally {
+      fs.rmSync(tempSrc, { recursive: true, force: true })
+    }
   })
 })
 
@@ -78,6 +94,14 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('layers', l
       code: "vi.mock('@/features/read/revealPhrase', () => ({})); const actual = await vi.importActual('../read/format')",
       errors: [sideways('day', 'read'), sideways('day', 'read')],
     },
+    {
+      name: 'by a template without placeholders',
+      filename: `${src}/features/day/DayContent.test.tsx`,
+      options,
+      code: "const load = () => import(`@/features/read/ReadScreen`); vi.mock(`../read/format`)",
+      errors: [sideways('day', 'read'), sideways('day', 'read')],
+    },
+    { name: 'by import = require()', filename: inDay, options, code: "import read = require('../read/model')", errors: [sideways('day', 'read')] },
     { name: 'a feature imports the app', filename: inDay, options, code: "import { App } from '@/app/App'", errors: [{ messageId: 'featureToApp', data: { from: 'day' } }] },
     { name: 'a shared folder imports a feature', filename: inComponents, options, code: "import { a } from '@/features/read/model'", errors: [{ messageId: 'sharedToFeature' }] },
     { name: 'a shared folder imports the app', filename: `${src}/lib/format.ts`, options, code: "import { App } from '../app/App'", errors: [{ messageId: 'sharedToFeature' }] },
