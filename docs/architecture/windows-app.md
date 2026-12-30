@@ -222,16 +222,16 @@ turned on in the reader's appearance menu and off there or from its buttons; the
 
 ### The keyboard and the controls
 
-A page whose text scrolls gives it the focus once it loads, as `ReaderPage` does, or the keys go to the first button of its bar. The
-text draws no outline around itself (`UseSystemFocusVisuals`) and takes the space bar only while it has the focus itself, so the
-numbers, the sliders and the ruler keep their keys.
+The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
+draws no outline around itself (`UseSystemFocusVisuals`) and takes the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a long text (the studies, the legal texts, the release
+notes) don't do it yet.
 
 `ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
 keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
 
 A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
-least 32x32, which `RowButtonStyle` sees to. What is read is only softened where its text has the main color (`Visible.DimWhen`):
-the secondary color is as soft as 4.5:1 allows.
+least 32x32, which `RowButtonStyle` sees to: with another style it sets `MinHeight` itself.
+What is read is only softened where its text has the main color (`Visible.DimWhen`): the secondary color is as soft as 4.5:1 allows.
 
 ### The contrast
 

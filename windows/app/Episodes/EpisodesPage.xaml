@@ -25,7 +25,7 @@
                     IsEnabled="{x:Bind app:Visible.Not(IsComingSoon), Mode=OneWay}"
                     Style="{StaticResource RowButtonStyle}"
                     Tag="{x:Bind}">
-                    <Grid ColumnSpacing="12" Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}">
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -33,12 +33,14 @@
                         <local:EpisodePicture
                             Width="112"
                             Height="63"
-                            Address="{x:Bind ImageUrl, Mode=OneWay}" />
+                            Address="{x:Bind ImageUrl, Mode=OneWay}"
+                            Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}" />
                         <StackPanel
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Spacing="4">
                             <TextBlock
+                                Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="{x:Bind Name, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"

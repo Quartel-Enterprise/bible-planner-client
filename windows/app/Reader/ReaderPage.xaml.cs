@@ -206,7 +206,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     private void FocusText()
     {
-        if (!_wantsFocus || Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
+        if (!_wantsFocus || XamlRoot is null || Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
         _wantsFocus = false;
         _hasFocused = true;
         // A dialog or a menu over the text keeps it.
