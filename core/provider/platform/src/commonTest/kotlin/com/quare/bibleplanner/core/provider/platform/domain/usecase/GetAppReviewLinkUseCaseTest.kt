@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.platform.domain.usecase
 
-import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -15,7 +14,7 @@ internal class GetAppReviewLinkUseCaseTest {
     )
     private lateinit var useCase: GetAppReviewLinkUseCase
     private lateinit var getAppStoreLink: GetAppStoreLinkUseCase
-    private lateinit var languageProvider: ReviewLinkLanguageProvider
+    private lateinit var languageProvider: MutableLanguageProvider
 
     @Test
     fun `GIVEN an iPhone in each language WHEN getting the review link THEN opens the same App Store review form`() {
@@ -182,7 +181,7 @@ internal class GetAppReviewLinkUseCaseTest {
     private fun sameLinkInEachLanguage(link: String): Map<Language, String> = Language.entries.associateWith { link }
 
     private fun prepareScenario(platform: Platform) {
-        languageProvider = ReviewLinkLanguageProvider(language = Language.ENGLISH)
+        languageProvider = MutableLanguageProvider(language = Language.ENGLISH)
         getAppStoreLink = GetAppStoreLinkUseCase(
             platform = platform,
             languageProvider = languageProvider,
@@ -192,12 +191,4 @@ internal class GetAppReviewLinkUseCaseTest {
             getAppStoreLink = getAppStoreLink,
         )
     }
-}
-
-private class ReviewLinkLanguageProvider(
-    var language: Language,
-) : LanguageProvider {
-    override fun getDeviceLanguage(): Language = error("unused")
-
-    override fun getAppLanguage(): Language = language
 }
