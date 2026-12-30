@@ -18,7 +18,6 @@ kotlin {
             api(projects.core.presentation)
             implementation(projects.core.chapterListening)
             implementation(projects.core.clear)
-            implementation(projects.core.proStatus)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.supabase)
             implementation(projects.core.user)
@@ -39,6 +38,9 @@ kotlin {
 
             // Serialization
             implementation(libs.kotlinx.serialization.json)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

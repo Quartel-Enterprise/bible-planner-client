@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.testertools.domain.usecase.impl
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.clear.domain.ClearChapterStudyLocalData
 import com.quare.bibleplanner.core.clear.domain.ClearDayStudyLocalData
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterAction
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionResult
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterQuota
@@ -18,6 +20,7 @@ internal class RunTesterActionUseCase(
     // Why: a rewarded video unlocks either kind of study, so its reset locks both again.
     private val dayStudyQuotas = setOf(TesterQuota.DAY_STUDY, TesterQuota.REWARDED_STUDY)
     private val chapterStudyQuotas = setOf(TesterQuota.CHAPTER_STUDY, TesterQuota.REWARDED_STUDY)
+    private val logger = Logger.withTag("TesterTools")
 
     override suspend fun invoke(action: TesterAction): TesterActionResult {
         val result = repository.run(action)
@@ -35,9 +38,17 @@ internal class RunTesterActionUseCase(
             TesterAction.ResetAll -> TesterQuota.entries
             TesterAction.ReadStatus, is TesterAction.Exhaust -> emptyList()
         }
-        coroutineScope {
-            if (resetQuotas.any { quota -> quota in dayStudyQuotas }) launch { clearDayStudyLocalData() }
-            if (resetQuotas.any { quota -> quota in chapterStudyQuotas }) launch { clearChapterStudyLocalData() }
+        /*
+         * Why: the server already applied the reset, so a copy that couldn't be cleared is no failure of the action:
+         * the screen still shows what the server answered.
+         */
+        suspendRunCatching {
+            coroutineScope {
+                if (resetQuotas.any { quota -> quota in dayStudyQuotas }) launch { clearDayStudyLocalData() }
+                if (resetQuotas.any { quota -> quota in chapterStudyQuotas }) launch { clearChapterStudyLocalData() }
+            }
+        }.onFailure { failure ->
+            logger.w(failure) { "The studies kept on the device weren't cleared after the reset" }
         }
     }
 }

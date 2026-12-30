@@ -44,7 +44,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
         runTest {
             // Given
             prepareScenario(
-                body = """{"quotas":[]}""",
+                body = """{"is_pro":false,"quotas":[]}""",
                 status = HttpStatusCode.OK,
             )
 
@@ -77,7 +77,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
     fun `GIVEN a test account WHEN asking to spend an allowance THEN posts its name and the offset`() = runTest {
         // Given
         prepareScenario(
-            body = """{"quotas":[]}""",
+            body = """{"is_pro":false,"quotas":[]}""",
             status = HttpStatusCode.OK,
         )
 
@@ -104,7 +104,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
         runTest {
             // Given
             prepareScenario(
-                body = """{"quotas":[{"quota":"day_study","used":1,"limit":3},""" +
+                body = """{"is_pro":false,"quotas":[{"quota":"day_study","used":1,"limit":3},""" +
                     """{"quota":"chat","used":10,"limit":10},{"quota":"rewarded_study","used":0,"limit":0}]}""",
                 status = HttpStatusCode.OK,
             )
@@ -121,7 +121,8 @@ internal class TesterActionsRemoteDataSourceImplTest {
             // Then
             assertEquals(
                 expected = TesterActionsResponseDto(
-                    listOf(
+                    isPro = false,
+                    quotas = listOf(
                         TesterQuotaUsageDto(
                             quota = "day_study",
                             used = 1,
@@ -144,11 +145,75 @@ internal class TesterActionsRemoteDataSourceImplTest {
         }
 
     @Test
+    fun `GIVEN the server answers a Pro account WHEN running an action THEN reads it as Pro with its allowances`() =
+        runTest {
+            // Given
+            prepareScenario(
+                body = """{"is_pro":true,"quotas":[{"quota":"chat","used":4,"limit":10}]}""",
+                status = HttpStatusCode.OK,
+            )
+
+            // When
+            val response = dataSource.run(
+                TesterActionsRequestDto(
+                    action = "status",
+                    quota = null,
+                    utcOffsetMinutes = 0,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                expected = TesterActionsResponseDto(
+                    isPro = true,
+                    quotas = listOf(
+                        TesterQuotaUsageDto(
+                            quota = "chat",
+                            used = 4,
+                            limit = 10,
+                        ),
+                    ),
+                ),
+                actual = response,
+            )
+        }
+
+    @Test
+    fun `GIVEN an access token that ran out on a Pro account WHEN running an action THEN reads the second answer`() =
+        runTest {
+            // Given
+            prepareScenario(
+                body = unauthorizedBody,
+                status = HttpStatusCode.Unauthorized,
+                bodyAfterRenewal = """{"is_pro":true,"quotas":[]}""",
+                statusAfterRenewal = HttpStatusCode.OK,
+            )
+
+            // When
+            val response = dataSource.run(
+                TesterActionsRequestDto(
+                    action = "status",
+                    quota = null,
+                    utcOffsetMinutes = 0,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                expected = TesterActionsResponseDto(
+                    isPro = true,
+                    quotas = emptyList(),
+                ),
+                actual = response,
+            )
+        }
+
+    @Test
     fun `GIVEN a newer server that answers more fields WHEN running an action THEN still reads the allowances`() =
         runTest {
             // Given
             prepareScenario(
-                body = """{"account":"free","quotas":[{"quota":"chat","used":2,"limit":10,""" +
+                body = """{"account":"free","is_pro":false,"quotas":[{"quota":"chat","used":2,"limit":10,""" +
                     """"resets_at":"2026-12-31"}]}""",
                 status = HttpStatusCode.OK,
             )
@@ -165,7 +230,8 @@ internal class TesterActionsRemoteDataSourceImplTest {
             // Then
             assertEquals(
                 expected = TesterActionsResponseDto(
-                    listOf(
+                    isPro = false,
+                    quotas = listOf(
                         TesterQuotaUsageDto(
                             quota = "chat",
                             used = 2,
@@ -303,7 +369,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
         runTest {
             // Given
             prepareScenario(
-                body = """{"quotas":[]}""",
+                body = """{"is_pro":false,"quotas":[]}""",
                 status = HttpStatusCode.OK,
             )
 
@@ -333,7 +399,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
         prepareScenario(
             body = unauthorizedBody,
             status = HttpStatusCode.Unauthorized,
-            bodyAfterRenewal = """{"quotas":[{"quota":"chat","used":0,"limit":10}]}""",
+            bodyAfterRenewal = """{"is_pro":false,"quotas":[{"quota":"chat","used":0,"limit":10}]}""",
             statusAfterRenewal = HttpStatusCode.OK,
         )
 
@@ -365,7 +431,7 @@ internal class TesterActionsRemoteDataSourceImplTest {
         prepareScenario(
             body = unauthorizedBody,
             status = HttpStatusCode.Unauthorized,
-            bodyAfterRenewal = """{"quotas":[{"quota":"chat","used":0,"limit":10}]}""",
+            bodyAfterRenewal = """{"is_pro":false,"quotas":[{"quota":"chat","used":0,"limit":10}]}""",
             statusAfterRenewal = HttpStatusCode.OK,
         )
 
@@ -381,7 +447,8 @@ internal class TesterActionsRemoteDataSourceImplTest {
         // Then
         assertEquals(
             expected = TesterActionsResponseDto(
-                listOf(
+                isPro = false,
+                quotas = listOf(
                     TesterQuotaUsageDto(
                         quota = "chat",
                         used = 0,

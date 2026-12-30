@@ -13,9 +13,11 @@ import com.quare.bibleplanner.feature.testertools.presentation.model.TesterTools
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiAction
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiEvent
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +37,9 @@ internal class TesterToolsViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val sentActions = mutableListOf<TesterAction>()
     private val answers = Channel<TesterActionResult>(Channel.UNLIMITED)
+
+    // The answer of the call prepareScenario holds: it arrives when a test completes it, whatever was asked since.
+    private val heldAnswer = CompletableDeferred<TesterActionResult>()
     private val tracked = mutableListOf<Pair<String, Map<String, Any>>>()
     private val commands = mutableListOf<NavigationCommand>()
     private val actions = mutableListOf<TesterToolsUiAction>()
@@ -63,7 +68,9 @@ internal class TesterToolsViewModelTest {
         ),
     )
     private lateinit var isOnline: MutableStateFlow<Boolean>
-    private lateinit var isPro: MutableStateFlow<Boolean>
+
+    // Not a StateFlow: the same id can be emitted twice in a row, as a session that is renewed does.
+    private lateinit var userId: MutableSharedFlow<String?>
     private lateinit var viewModel: TesterToolsViewModel
 
     @BeforeTest
@@ -104,7 +111,7 @@ internal class TesterToolsViewModelTest {
             prepareScenario(loadAnswer = null)
 
             // When
-            answers.trySend(TesterActionResult.Done(loadedQuotas))
+            answers.trySend(done(loadedQuotas))
 
             // Then
             assertState(
@@ -209,7 +216,7 @@ internal class TesterToolsViewModelTest {
             viewModel.onEvent(TesterToolsUiEvent.OnRetryClick)
 
             // When
-            answers.trySend(TesterActionResult.Done(loadedQuotas))
+            answers.trySend(done(loadedQuotas))
 
             // Then
             assertState(
@@ -292,7 +299,7 @@ internal class TesterToolsViewModelTest {
             viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
 
             // When
-            answers.trySend(TesterActionResult.Done(changedQuotas))
+            answers.trySend(done(changedQuotas))
 
             // Then
             assertState(
@@ -330,7 +337,7 @@ internal class TesterToolsViewModelTest {
             viewModel.onEvent(TesterToolsUiEvent.OnExhaustClick(TesterQuota.DAY_STUDY))
 
             // When
-            answers.trySend(TesterActionResult.Done(changedQuotas))
+            answers.trySend(done(changedQuotas))
 
             // Then
             assertState(
@@ -370,7 +377,7 @@ internal class TesterToolsViewModelTest {
             viewModel.onEvent(TesterToolsUiEvent.OnResetAllClick)
 
             // When
-            answers.trySend(TesterActionResult.Done(changedQuotas))
+            answers.trySend(done(changedQuotas))
 
             // Then
             assertState(
@@ -529,25 +536,6 @@ internal class TesterToolsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a Pro account whose change was on its way WHEN the account is no longer a test one THEN removes them`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
-            isPro.value = true
-
-            // When
-            answers.trySend(TesterActionResult.Refused(TesterActionFailure.NOT_A_TEST_ACCOUNT))
-
-            // Then
-            assertState(
-                status = TesterToolsStatus.NOT_A_TEST_ACCOUNT,
-                quotas = emptyList(),
-                isProAccount = true,
-            )
-        }
-
-    @Test
     fun `GIVEN a change that failed WHEN clicking again THEN asks the server again`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -621,7 +609,7 @@ internal class TesterToolsViewModelTest {
     fun `GIVEN a Pro test account WHEN reading the screen THEN still shows the allowances with the actions disabled`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(isInitiallyPro = true)
+            prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
 
             // When
             val state = viewModel.uiState.value
@@ -641,7 +629,7 @@ internal class TesterToolsViewModelTest {
     @Test
     fun `GIVEN a Pro test account WHEN clicking every action THEN no change is sent`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(isInitiallyPro = true)
+        prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
 
         // When
         viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
@@ -664,7 +652,7 @@ internal class TesterToolsViewModelTest {
     @Test
     fun `GIVEN a free test account WHEN reading the screen THEN the actions are enabled`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(isInitiallyPro = false)
+        prepareScenario()
 
         // When
         val state = viewModel.uiState.value
@@ -682,30 +670,50 @@ internal class TesterToolsViewModelTest {
     }
 
     @Test
-    fun `GIVEN a Pro account on screen WHEN it becomes free THEN the actions are enabled`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(isInitiallyPro = true)
-
-        // When
-        isPro.value = false
-
-        // Then
-        assertState(
-            status = TesterToolsStatus.READY,
-            quotas = loadedQuotas,
-            isProAccount = false,
-        )
-        assertTrue(viewModel.uiState.value.areActionsEnabled)
-    }
-
-    @Test
-    fun `GIVEN a free account on screen WHEN it becomes Pro THEN the actions are disabled and the allowances stay`() =
+    fun `GIVEN a reset on its way WHEN the server answers that the account is Pro THEN the actions are disabled`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
+            viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
 
             // When
-            isPro.value = true
+            answers.trySend(doneAsPro(changedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+                isProAccount = true,
+            )
+            assertFalse(viewModel.uiState.value.areActionsEnabled)
+        }
+
+    @Test
+    fun `GIVEN an account found to be Pro after a change WHEN clicking every action THEN no change is sent`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(TesterToolsUiEvent.OnExhaustClick(TesterQuota.DAY_STUDY))
+            answers.trySend(doneAsPro(changedQuotas))
+
+            // When
+            viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
+            viewModel.onEvent(TesterToolsUiEvent.OnExhaustClick(TesterQuota.CHAT))
+            viewModel.onEvent(TesterToolsUiEvent.OnResetAllClick)
+
+            // Then
+            assertSent(TesterAction.ReadStatus, TesterAction.Exhaust(TesterQuota.DAY_STUDY))
+        }
+
+    @Test
+    fun `GIVEN a retry on its way WHEN the server answers a Pro account THEN shows it as Pro with the actions off`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = TesterActionResult.Refused(TesterActionFailure.UNAVAILABLE))
+            viewModel.onEvent(TesterToolsUiEvent.OnRetryClick)
+
+            // When
+            answers.trySend(doneAsPro(loadedQuotas))
 
             // Then
             assertState(
@@ -714,6 +722,355 @@ internal class TesterToolsViewModelTest {
                 isProAccount = true,
             )
             assertFalse(viewModel.uiState.value.areActionsEnabled)
+        }
+
+    @Test
+    fun `GIVEN the allowances of an account on screen WHEN another account signs in THEN removes them and reloads`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            userId.emit(OTHER_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN a Pro account on screen WHEN another account signs in THEN it is not shown as Pro while it loads`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
+
+            // When
+            userId.emit(OTHER_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+                isProAccount = false,
+            )
+        }
+
+    @Test
+    fun `GIVEN another account signed in WHEN the server answers its allowances THEN it is ready and shows its own`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            answers.trySend(doneAsPro(changedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+                isProAccount = true,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a Pro account replaced by another WHEN the server answers a free account THEN the actions are on`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            answers.trySend(done(changedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+                isProAccount = false,
+            )
+            assertTrue(viewModel.uiState.value.areActionsEnabled)
+        }
+
+    @Test
+    fun `GIVEN a Pro account replaced by another WHEN the server says it is not a test one THEN nothing is left`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            answers.trySend(TesterActionResult.Refused(TesterActionFailure.NOT_A_TEST_ACCOUNT))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.NOT_A_TEST_ACCOUNT,
+                quotas = emptyList(),
+                isProAccount = false,
+            )
+        }
+
+    @Test
+    fun `GIVEN the allowances of an account on screen WHEN the same account is emitted again THEN loads nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            userId.emit(FREE_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = loadedQuotas,
+            )
+            assertSent(TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN another account signed in WHEN it is emitted again THEN loads only once for it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            userId.emit(OTHER_TESTER_ID)
+            answers.trySend(done(changedQuotas))
+
+            // When
+            userId.emit(OTHER_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN another account signed in WHEN the first account signs in again THEN loads again for it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            userId.emit(OTHER_TESTER_ID)
+            answers.trySend(done(changedQuotas))
+
+            // When
+            userId.emit(FREE_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus, TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN the opening load replaced by the one of another account WHEN its answer arrives THEN it is not shown`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                loadAnswer = null,
+                heldCall = 0,
+            )
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            heldAnswer.complete(doneAsPro(loadedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+                isProAccount = false,
+            )
+        }
+
+    @Test
+    fun `GIVEN another account already answered WHEN the answer for the first account arrives THEN keeps its own`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                loadAnswer = null,
+                heldCall = 0,
+            )
+            userId.emit(OTHER_TESTER_ID)
+            answers.trySend(done(changedQuotas))
+
+            // When
+            heldAnswer.complete(doneAsPro(loadedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+                isProAccount = false,
+            )
+        }
+
+    @Test
+    fun `GIVEN a change replaced by the load of another account WHEN its answer arrives THEN shows no part of it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(heldCall = 1)
+            viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            heldAnswer.complete(done(changedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = actions,
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.Reset(TesterQuota.CHAT), TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN a change refused after another account signed in WHEN the refusal arrives THEN says nothing failed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(heldCall = 1)
+            viewModel.onEvent(TesterToolsUiEvent.OnExhaustClick(TesterQuota.DAY_STUDY))
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            heldAnswer.complete(TesterActionResult.Refused(TesterActionFailure.UNAVAILABLE))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a change on its way when another account signed in WHEN the new allowances arrive THEN it is ready`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(TesterToolsUiEvent.OnResetAllClick)
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            answers.trySend(done(changedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = changedQuotas,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the allowances of an account on screen WHEN it signs out THEN removes them and asks the server again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            userId.emit(null)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN an account that signed out beside the screen WHEN the server refuses the load THEN it failed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = doneAsPro(loadedQuotas))
+            userId.emit(null)
+
+            // When
+            answers.trySend(TesterActionResult.Refused(TesterActionFailure.UNAVAILABLE))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.FAILED,
+                quotas = emptyList(),
+                isProAccount = false,
+            )
+        }
+
+    @Test
+    fun `GIVEN a screen opened signed out WHEN an account signs in THEN loads again for it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                loadAnswer = TesterActionResult.Refused(TesterActionFailure.UNAVAILABLE),
+                initialUserId = null,
+            )
+
+            // When
+            userId.emit(FREE_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus)
+        }
+
+    @Test
+    fun `GIVEN an account that is not a test one on screen WHEN a test account signs in THEN shows its allowances`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadAnswer = TesterActionResult.Refused(TesterActionFailure.NOT_A_TEST_ACCOUNT))
+            userId.emit(OTHER_TESTER_ID)
+
+            // When
+            answers.trySend(done(loadedQuotas))
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.READY,
+                quotas = loadedQuotas,
+            )
+            assertTrue(viewModel.uiState.value.areActionsEnabled)
+        }
+
+    @Test
+    fun `GIVEN the device offline WHEN another account signs in THEN removes the allowances and asks the server`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            isOnline.value = false
+
+            // When
+            userId.emit(OTHER_TESTER_ID)
+
+            // Then
+            assertState(
+                status = TesterToolsStatus.LOADING,
+                quotas = emptyList(),
+            )
+            assertSent(TesterAction.ReadStatus, TesterAction.ReadStatus)
         }
 
     @Test
@@ -799,7 +1156,7 @@ internal class TesterToolsViewModelTest {
             isOnline.value = false
 
             // When
-            answers.trySend(TesterActionResult.Done(changedQuotas))
+            answers.trySend(done(changedQuotas))
 
             // Then
             assertState(
@@ -819,7 +1176,7 @@ internal class TesterToolsViewModelTest {
             prepareScenario()
             viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
             isOnline.value = false
-            answers.trySend(TesterActionResult.Done(changedQuotas))
+            answers.trySend(done(changedQuotas))
 
             // When
             isOnline.value = true
@@ -855,7 +1212,7 @@ internal class TesterToolsViewModelTest {
             isOnline.value = false
 
             // When
-            answers.trySend(TesterActionResult.Done(loadedQuotas))
+            answers.trySend(done(loadedQuotas))
 
             // Then
             assertState(
@@ -926,7 +1283,7 @@ internal class TesterToolsViewModelTest {
             isOnline.value = true
 
             // When
-            answers.trySend(TesterActionResult.Done(loadedQuotas))
+            answers.trySend(done(loadedQuotas))
 
             // Then
             assertState(
@@ -1098,13 +1455,13 @@ internal class TesterToolsViewModelTest {
 
         // When
         viewModel.onEvent(TesterToolsUiEvent.OnRetryClick)
-        answers.trySend(TesterActionResult.Done(loadedQuotas))
+        answers.trySend(done(loadedQuotas))
         viewModel.onEvent(TesterToolsUiEvent.OnResetClick(TesterQuota.CHAT))
-        answers.trySend(TesterActionResult.Done(changedQuotas))
+        answers.trySend(done(changedQuotas))
         viewModel.onEvent(TesterToolsUiEvent.OnExhaustClick(TesterQuota.DAY_STUDY))
-        answers.trySend(TesterActionResult.Done(changedQuotas))
+        answers.trySend(done(changedQuotas))
         viewModel.onEvent(TesterToolsUiEvent.OnResetAllClick)
-        answers.trySend(TesterActionResult.Done(changedQuotas))
+        answers.trySend(done(changedQuotas))
         viewModel.onEvent(TesterToolsUiEvent.OnDismiss)
 
         // Then
@@ -1136,27 +1493,47 @@ internal class TesterToolsViewModelTest {
         )
     }
 
-    // A null loadAnswer leaves the load of the opening on its way.
+    private fun done(quotas: List<TesterQuotaUsageModel>): TesterActionResult = TesterActionResult.Done(
+        isProAccount = false,
+        quotas = quotas,
+    )
+
+    private fun doneAsPro(quotas: List<TesterQuotaUsageModel>): TesterActionResult = TesterActionResult.Done(
+        isProAccount = true,
+        quotas = quotas,
+    )
+
+    /*
+     * A null loadAnswer leaves the load of the opening on its way. heldCall is the call, counted from zero, that
+     * waits for heldAnswer instead of the next answer in line.
+     */
     private fun TestScope.prepareScenario(
-        loadAnswer: TesterActionResult? = TesterActionResult.Done(loadedQuotas),
+        loadAnswer: TesterActionResult? = done(loadedQuotas),
         isInitiallyOnline: Boolean = true,
-        isInitiallyPro: Boolean = false,
+        initialUserId: String? = FREE_TESTER_ID,
+        heldCall: Int? = null,
     ) {
         isOnline = MutableStateFlow(isInitiallyOnline)
-        isPro = MutableStateFlow(isInitiallyPro)
+        userId = MutableSharedFlow(replay = 1)
+        userId.tryEmit(initialUserId)
         loadAnswer?.let(answers::trySend)
         val navigator = Navigator()
         backgroundScope.launch { navigator.commands.collect(commands::add) }
         viewModel = TesterToolsViewModel(
             runTesterAction = { action ->
                 sentActions += action
-                answers.receive()
+                if (sentActions.lastIndex == heldCall) heldAnswer.await() else answers.receive()
             },
             navigator = navigator,
-            observeIsProUser = { isPro },
+            observeSettledUserId = { userId },
             networkConnectivityObserver = { isOnline },
             trackEvent = { name, params -> tracked += name to params },
         )
         backgroundScope.launch { viewModel.uiAction.collect(actions::add) }
+    }
+
+    private companion object {
+        const val FREE_TESTER_ID = "free-tester"
+        const val OTHER_TESTER_ID = "other-tester"
     }
 }

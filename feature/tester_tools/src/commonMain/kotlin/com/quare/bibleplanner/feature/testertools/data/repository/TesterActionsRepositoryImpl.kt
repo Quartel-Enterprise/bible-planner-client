@@ -21,7 +21,12 @@ internal class TesterActionsRepositoryImpl(
             ),
         )
     }.fold(
-        onSuccess = { response -> TesterActionResult.Done(mapper.toModels(response)) },
+        onSuccess = { response ->
+            TesterActionResult.Done(
+                isProAccount = response.isPro,
+                quotas = mapper.toModels(response),
+            )
+        },
         onFailure = { throwable -> TesterActionResult.Refused(mapper.toFailure(throwable)) },
     )
 }

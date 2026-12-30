@@ -5,5 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class TesterActionsResponseDto(
+    @SerialName("is_pro") val isPro: Boolean,
     @SerialName("quotas") val quotas: List<TesterQuotaUsageDto>,
 )

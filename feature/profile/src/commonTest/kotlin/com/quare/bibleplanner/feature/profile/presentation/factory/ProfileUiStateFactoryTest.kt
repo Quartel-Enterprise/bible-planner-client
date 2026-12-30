@@ -158,17 +158,16 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
-    fun `GIVEN a build that signs in to test accounts WHEN creating the initial state THEN offers them`() =
-        runTest {
-            // Given
-            prepareScenario(isTestSignInAvailable = true)
+    fun `GIVEN a build that signs in to test accounts WHEN creating the initial state THEN offers them`() = runTest {
+        // Given
+        prepareScenario(isTestSignInAvailable = true)
 
-            // When
-            val state = factory.createInitialState()
+        // When
+        val state = factory.createInitialState()
 
-            // Then
-            assertTrue(state.isTestSignInAvailable)
-        }
+        // Then
+        assertTrue(state.isTestSignInAvailable)
+    }
 
     @Test
     fun `GIVEN a build without test accounts WHEN creating the initial state THEN offers no test account`() = runTest {

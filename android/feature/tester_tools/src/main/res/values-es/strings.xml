@@ -24,6 +24,7 @@
     <string name="tester_tools_not_a_test_account">Esta cuenta no es una cuenta de prueba. Cierra sesión y entra en una de ellas en la pantalla de inicio de sesión.</string>
     <string name="tester_tools_failed">No se pudieron cargar las cuotas.</string>
     <string name="tester_tools_offline">Sin conexión. Estas acciones necesitan internet.</string>
+    <string name="tester_tools_no_quotas">No hay cuotas que mostrar.</string>
     <string name="tester_tools_message_reset">Cuota restablecida</string>
     <string name="tester_tools_message_exhausted">Cuota agotada</string>
     <string name="tester_tools_message_all_reset">Todas las cuotas restablecidas</string>

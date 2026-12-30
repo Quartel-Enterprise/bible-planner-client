@@ -6,8 +6,8 @@ import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
-import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveSettledUserId
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterAction
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionFailure
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionResult
@@ -17,10 +17,13 @@ import com.quare.bibleplanner.feature.testertools.presentation.model.TesterTools
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiAction
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiEvent
 import com.quare.bibleplanner.feature.testertools.presentation.model.TesterToolsUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.NetworkConnectivityObserver
@@ -28,7 +31,7 @@ import software.quare.connectivity.NetworkConnectivityObserver
 class TesterToolsViewModel internal constructor(
     private val runTesterAction: RunTesterAction,
     private val navigator: Navigator,
-    observeIsProUser: ObserveIsProUser,
+    observeSettledUserId: ObserveSettledUserId,
     networkConnectivityObserver: NetworkConnectivityObserver,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<TesterToolsUiEvent>(trackEvent) {
@@ -36,6 +39,7 @@ class TesterToolsViewModel internal constructor(
 
     // Why: what the screen says while online, so it is still there after the connection is lost and returns.
     private var onlineStatus = TesterToolsStatus.LOADING
+    private var serverCall: Job? = null
 
     val uiState: StateFlow<TesterToolsUiState>
         field = MutableStateFlow<TesterToolsUiState>(
@@ -54,9 +58,13 @@ class TesterToolsViewModel internal constructor(
             flow = networkConnectivityObserver.observe(),
             collector = ::updateConnectivity,
         )
+        /*
+         * Why: the first account is the one the opening load asks about. Every later one is another account, signed
+         * in beside a screen that stays open on a wide window, and the allowances on screen aren't its own.
+         */
         observe(
-            flow = observeIsProUser(),
-            collector = ::updateProAccount,
+            flow = observeSettledUserId().distinctUntilChanged().drop(FIRST_ACCOUNT_COUNT),
+            collector = { loadForAnotherAccount() },
         )
         load()
     }
@@ -100,8 +108,14 @@ class TesterToolsViewModel internal constructor(
         }
     }
 
-    private fun updateProAccount(isPro: Boolean) {
-        uiState.update { it.copy(isProAccount = isPro) }
+    private fun loadForAnotherAccount() {
+        uiState.update {
+            it.copy(
+                isProAccount = false,
+                quotas = emptyList(),
+            )
+        }
+        load()
     }
 
     // Why: without a connection the load would only fail again, and it is tried by itself once the connection returns.
@@ -109,9 +123,11 @@ class TesterToolsViewModel internal constructor(
         if (isOnline && onlineStatus == TesterToolsStatus.FAILED) load()
     }
 
+    // Why: an answer still on its way is about the account or the allowances this call replaces.
     private fun load() {
         showStatus(TesterToolsStatus.LOADING)
-        viewModelScope.launch {
+        serverCall?.cancel()
+        serverCall = viewModelScope.launch {
             when (val result = runTesterAction(TesterAction.ReadStatus)) {
                 is TesterActionResult.Done -> showQuotas(result)
 
@@ -132,7 +148,7 @@ class TesterToolsViewModel internal constructor(
         // Why: the buttons only turn off a frame after the click, and two changes at once would answer out of order.
         if (!uiState.value.areActionsEnabled) return
         showStatus(TesterToolsStatus.WORKING)
-        viewModelScope.launch {
+        serverCall = viewModelScope.launch {
             when (val result = runTesterAction(action)) {
                 is TesterActionResult.Done -> {
                     showQuotas(result)
@@ -170,6 +186,7 @@ class TesterToolsViewModel internal constructor(
         uiState.update {
             it.copy(
                 status = getVisibleStatus(),
+                isProAccount = result.isProAccount,
                 quotas = result.quotas,
             )
         }
@@ -184,5 +201,9 @@ class TesterToolsViewModel internal constructor(
     private fun getVisibleStatus(): TesterToolsStatus {
         val isBusy = onlineStatus == TesterToolsStatus.LOADING || onlineStatus == TesterToolsStatus.WORKING
         return if (isOnline || isBusy) onlineStatus else TesterToolsStatus.OFFLINE
+    }
+
+    private companion object {
+        const val FIRST_ACCOUNT_COUNT = 1
     }
 }

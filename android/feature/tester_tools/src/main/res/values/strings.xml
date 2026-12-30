@@ -24,6 +24,7 @@
     <string name="tester_tools_not_a_test_account">This account isn\'t a test account. Sign out and sign in to one on the sign-in screen.</string>
     <string name="tester_tools_failed">Couldn\'t load the allowances.</string>
     <string name="tester_tools_offline">No connection. These actions need the internet.</string>
+    <string name="tester_tools_no_quotas">No allowances to show.</string>
     <string name="tester_tools_message_reset">Allowance reset</string>
     <string name="tester_tools_message_exhausted">Allowance used up</string>
     <string name="tester_tools_message_all_reset">All allowances reset</string>

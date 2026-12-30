@@ -46,7 +46,7 @@ internal fun TesterToolsContent(
         snackbarHostState = snackbarHostState,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
-            uiState.status.toNotice()?.let { notice ->
+            uiState.toNotice()?.let { notice ->
                 StatusMessage(
                     text = notice,
                     isRetryOffered = uiState.status == TesterToolsStatus.FAILED,
@@ -134,9 +134,15 @@ private fun LoadingIndicator() {
 }
 
 @StringRes
-private fun TesterToolsStatus.toNotice(): Int? = when (this) {
-    TesterToolsStatus.LOADING, TesterToolsStatus.READY, TesterToolsStatus.WORKING -> null
+private fun TesterToolsUiState.toNotice(): Int? = when (status) {
+    // Why: a newer server may answer only allowances this build has no row for, and a blank sheet would say nothing.
+    TesterToolsStatus.READY -> R.string.tester_tools_no_quotas.takeIf { quotas.isEmpty() }
+
+    TesterToolsStatus.LOADING, TesterToolsStatus.WORKING -> null
+
     TesterToolsStatus.NOT_A_TEST_ACCOUNT -> R.string.tester_tools_not_a_test_account
+
     TesterToolsStatus.FAILED -> R.string.tester_tools_failed
+
     TesterToolsStatus.OFFLINE -> R.string.tester_tools_offline
 }

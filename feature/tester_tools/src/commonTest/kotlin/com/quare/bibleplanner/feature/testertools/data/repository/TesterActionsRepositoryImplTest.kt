@@ -99,7 +99,8 @@ internal class TesterActionsRepositoryImplTest {
             prepareScenario(
                 answer = {
                     TesterActionsResponseDto(
-                        listOf(
+                        isPro = false,
+                        quotas = listOf(
                             TesterQuotaUsageDto(
                                 quota = "day_study",
                                 used = 1,
@@ -121,7 +122,8 @@ internal class TesterActionsRepositoryImplTest {
             // Then
             assertEquals(
                 expected = TesterActionResult.Done(
-                    listOf(
+                    isProAccount = false,
+                    quotas = listOf(
                         TesterQuotaUsageModel(
                             quota = TesterQuota.DAY_STUDY,
                             used = 1,
@@ -139,12 +141,77 @@ internal class TesterActionsRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN the server says the account is Pro WHEN reading the allowances THEN it is done as a Pro account`() =
+        runTest {
+            // Given
+            prepareScenario(
+                answer = {
+                    TesterActionsResponseDto(
+                        isPro = true,
+                        quotas = listOf(
+                            TesterQuotaUsageDto(
+                                quota = "chapter_study",
+                                used = 2,
+                                limit = 2,
+                            ),
+                        ),
+                    )
+                },
+            )
+
+            // When
+            val result = repository.run(TesterAction.ReadStatus)
+
+            // Then
+            assertEquals(
+                expected = TesterActionResult.Done(
+                    isProAccount = true,
+                    quotas = listOf(
+                        TesterQuotaUsageModel(
+                            quota = TesterQuota.CHAPTER_STUDY,
+                            used = 2,
+                            limit = 2,
+                        ),
+                    ),
+                ),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN the server says a Pro account has no allowance WHEN running an action THEN it is still done as Pro`() =
+        runTest {
+            // Given
+            prepareScenario(
+                answer = {
+                    TesterActionsResponseDto(
+                        isPro = true,
+                        quotas = emptyList(),
+                    )
+                },
+            )
+
+            // When
+            val result = repository.run(TesterAction.ResetAll)
+
+            // Then
+            assertEquals(
+                expected = TesterActionResult.Done(
+                    isProAccount = true,
+                    quotas = emptyList(),
+                ),
+                actual = result,
+            )
+        }
+
+    @Test
     fun `GIVEN a newer server with an allowance this build ignores WHEN reading THEN the rest still shows`() = runTest {
         // Given
         prepareScenario(
             answer = {
                 TesterActionsResponseDto(
-                    listOf(
+                    isPro = false,
+                    quotas = listOf(
                         TesterQuotaUsageDto(
                             quota = "sermon_notes",
                             used = 1,
@@ -166,7 +233,8 @@ internal class TesterActionsRepositoryImplTest {
         // Then
         assertEquals(
             expected = TesterActionResult.Done(
-                listOf(
+                isProAccount = false,
+                quotas = listOf(
                     TesterQuotaUsageModel(
                         quota = TesterQuota.REWARDED_STUDY,
                         used = 0,
@@ -272,7 +340,12 @@ internal class TesterActionsRepositoryImplTest {
 
     private fun prepareScenario(
         utcOffsetMinutes: Int = 0,
-        answer: () -> TesterActionsResponseDto = { TesterActionsResponseDto(emptyList()) },
+        answer: () -> TesterActionsResponseDto = {
+            TesterActionsResponseDto(
+                isPro = false,
+                quotas = emptyList(),
+            )
+        },
     ) {
         requests = mutableListOf()
         val recorded = requests

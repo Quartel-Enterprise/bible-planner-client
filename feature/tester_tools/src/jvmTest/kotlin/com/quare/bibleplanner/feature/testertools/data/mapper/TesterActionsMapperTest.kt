@@ -132,7 +132,8 @@ internal class TesterActionsMapperTest {
     fun `GIVEN an answer with every allowance WHEN mapping it THEN each shows what it used and its limit`() {
         // Given
         val response = TesterActionsResponseDto(
-            TesterQuota.entries.mapIndexed { index, quota ->
+            isPro = false,
+            quotas = TesterQuota.entries.mapIndexed { index, quota ->
                 TesterQuotaUsageDto(
                     quota = wireNames.getValue(quota),
                     used = index,
@@ -161,7 +162,8 @@ internal class TesterActionsMapperTest {
     fun `GIVEN an answer with an allowance this build does not know WHEN mapping it THEN leaves only that one out`() {
         // Given
         val response = TesterActionsResponseDto(
-            listOf(
+            isPro = false,
+            quotas = listOf(
                 TesterQuotaUsageDto(
                     quota = "chat",
                     used = 2,
@@ -209,7 +211,10 @@ internal class TesterActionsMapperTest {
     @Test
     fun `GIVEN an answer with no allowance WHEN mapping it THEN there is none`() {
         // Given
-        val response = TesterActionsResponseDto(emptyList())
+        val response = TesterActionsResponseDto(
+            isPro = false,
+            quotas = emptyList(),
+        )
 
         // When
         val models = mapper.toModels(response)

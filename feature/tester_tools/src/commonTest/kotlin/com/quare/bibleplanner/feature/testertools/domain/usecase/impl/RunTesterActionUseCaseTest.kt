@@ -5,15 +5,22 @@ import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionFailu
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterActionResult
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterQuota
 import com.quare.bibleplanner.feature.testertools.domain.model.TesterQuotaUsageModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class RunTesterActionUseCaseTest {
     private lateinit var useCase: RunTesterActionUseCase
     private lateinit var sentActions: MutableList<TesterAction>
     private val done = TesterActionResult.Done(
-        listOf(
+        isProAccount = false,
+        quotas = listOf(
             TesterQuotaUsageModel(
                 quota = TesterQuota.DAY_STUDY,
                 used = 0,
@@ -31,7 +38,8 @@ internal class RunTesterActionUseCaseTest {
     fun `GIVEN a server that answers the allowances WHEN running an action THEN sends it and answers them`() = runTest {
         // Given
         val done = TesterActionResult.Done(
-            listOf(
+            isProAccount = true,
+            quotas = listOf(
                 TesterQuotaUsageModel(
                     quota = TesterQuota.CHAT,
                     used = 5,
@@ -302,6 +310,124 @@ internal class RunTesterActionUseCaseTest {
             )
         }
 
+    @Test
+    fun `GIVEN day studies that fail to clear WHEN resetting them THEN still answers what the server answered`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = done,
+                clearDayStudies = { throw IllegalStateException("The database is locked") },
+            )
+
+            // When
+            val result = runCatching { useCase(TesterAction.Reset(TesterQuota.DAY_STUDY)) }
+
+            // Then
+            assertEquals(
+                expected = Result.success<TesterActionResult>(done),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN chapter studies that fail to clear WHEN resetting them THEN still answers what the server answered`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = done,
+                clearChapterStudies = { throw IllegalStateException("The database is locked") },
+            )
+
+            // When
+            val result = runCatching { useCase(TesterAction.Reset(TesterQuota.CHAPTER_STUDY)) }
+
+            // Then
+            assertEquals(
+                expected = Result.success<TesterActionResult>(done),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN day studies that fail to clear WHEN resetting every allowance THEN still answers the server answer`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = done,
+                clearDayStudies = { throw IllegalStateException("The database is locked") },
+            )
+
+            // When
+            val result = runCatching { useCase(TesterAction.ResetAll) }
+
+            // Then
+            assertEquals(
+                expected = Result.success<TesterActionResult>(done),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN chapter studies that fail to clear WHEN resetting the rewarded studies THEN still answers the server`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = done,
+                clearChapterStudies = { throw IllegalStateException("The database is locked") },
+            )
+
+            // When
+            val result = runCatching { useCase(TesterAction.Reset(TesterQuota.REWARDED_STUDY)) }
+
+            // Then
+            assertEquals(
+                expected = Result.success<TesterActionResult>(done),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN both kinds of study that fail to clear WHEN resetting every allowance THEN still answers the server`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = done,
+                clearDayStudies = { throw IllegalStateException("The day studies are locked") },
+                clearChapterStudies = { throw IllegalArgumentException("The chapter studies are locked") },
+            )
+
+            // When
+            val result = runCatching { useCase(TesterAction.ResetAll) }
+
+            // Then
+            assertEquals(
+                expected = Result.success<TesterActionResult>(done),
+                actual = result,
+            )
+        }
+
+    @Test
+    fun `GIVEN a reset whose studies are still being cleared WHEN it is cancelled THEN the cancellation is kept`() =
+        runTest {
+            // Given
+            val neverCleared = CompletableDeferred<Unit>()
+            prepareScenario(
+                result = done,
+                clearDayStudies = { neverCleared.await() },
+            )
+            var result: TesterActionResult? = null
+            val reset = launch(start = CoroutineStart.UNDISPATCHED) {
+                result = useCase(TesterAction.Reset(TesterQuota.DAY_STUDY))
+            }
+
+            // When
+            reset.cancelAndJoin()
+
+            // Then
+            assertTrue(reset.isCancelled)
+            assertNull(result)
+        }
+
     private fun assertCleared(
         dayStudies: Int,
         chapterStudies: Int,
@@ -318,7 +444,12 @@ internal class RunTesterActionUseCaseTest {
         )
     }
 
-    private fun prepareScenario(result: TesterActionResult) {
+    // Each clear is counted before it runs, so one that fails still counts as tried.
+    private fun prepareScenario(
+        result: TesterActionResult,
+        clearDayStudies: suspend () -> Unit = {},
+        clearChapterStudies: suspend () -> Unit = {},
+    ) {
         sentActions = mutableListOf()
         val sent = sentActions
         dayStudyClears = 0
@@ -329,8 +460,14 @@ internal class RunTesterActionUseCaseTest {
                 clearsSeenByServer = listOf(dayStudyClears, chapterStudyClears)
                 result
             },
-            clearDayStudyLocalData = { dayStudyClears++ },
-            clearChapterStudyLocalData = { chapterStudyClears++ },
+            clearDayStudyLocalData = {
+                dayStudyClears++
+                clearDayStudies()
+            },
+            clearChapterStudyLocalData = {
+                chapterStudyClears++
+                clearChapterStudies()
+            },
         )
     }
 }

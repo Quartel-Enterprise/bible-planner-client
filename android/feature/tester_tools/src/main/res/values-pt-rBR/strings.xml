@@ -24,6 +24,7 @@
     <string name="tester_tools_not_a_test_account">Esta conta não é uma conta de teste. Saia e entre em uma delas na tela de login.</string>
     <string name="tester_tools_failed">Não foi possível carregar as cotas.</string>
     <string name="tester_tools_offline">Sem conexão. Estas ações precisam de internet.</string>
+    <string name="tester_tools_no_quotas">Nenhuma cota para mostrar.</string>
     <string name="tester_tools_message_reset">Cota zerada</string>
     <string name="tester_tools_message_exhausted">Cota esgotada</string>
     <string name="tester_tools_message_all_reset">Todas as cotas zeradas</string>
