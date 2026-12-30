@@ -17,7 +17,6 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
  * Why: the lead starts as low as the title of the other half's first section, and the sections end above the chat
  * button, which floats over them.
  */
-private val halfPadding = 24.dp
 private val leadTopPadding = 20.dp
 private val sectionsBottomPadding = 96.dp
 

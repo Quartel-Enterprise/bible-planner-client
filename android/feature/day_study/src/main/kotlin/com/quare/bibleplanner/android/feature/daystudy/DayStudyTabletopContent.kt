@@ -75,14 +75,10 @@ internal fun DayStudyTabletopContent(
                         .weight(1f),
                 ) {
                     if (openStudy != null) {
-                        val tab = DayStudyTab.entries[pagerState.currentPage]
-                        // Why: each tab's text starts at its top instead of where the previous one was scrolled to.
-                        key(tab) {
-                            DayStudyReadingColumn(
-                                study = openStudy,
-                                tab = tab,
-                            )
-                        }
+                        DayStudyTabReading(
+                            study = openStudy,
+                            pagerState = pagerState,
+                        )
                     } else if (isPendingRead) {
                         pendingContent()
                     }
@@ -125,7 +121,22 @@ internal fun DayStudyTabletopContent(
 
 // Why: the text of the tab in view, for the upright half of a laptop and for the first page of a book.
 @Composable
-internal fun DayStudyReadingColumn(
+internal fun DayStudyTabReading(
+    study: DayStudyModel,
+    pagerState: PagerState,
+) {
+    val tab = DayStudyTab.entries[pagerState.currentPage]
+    // Why: each tab's text starts at its top instead of where the previous one was scrolled to.
+    key(tab) {
+        DayStudyReadingColumn(
+            study = study,
+            tab = tab,
+        )
+    }
+}
+
+@Composable
+private fun DayStudyReadingColumn(
     study: DayStudyModel,
     tab: DayStudyTab,
 ) {
