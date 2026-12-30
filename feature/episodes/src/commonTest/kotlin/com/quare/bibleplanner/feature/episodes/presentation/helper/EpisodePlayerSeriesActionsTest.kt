@@ -14,8 +14,6 @@ import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
-import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -145,29 +143,27 @@ internal class EpisodePlayerSeriesActionsTest {
         }
 
     @Test
-    fun `GIVEN signed out WHEN downloading a row THEN opens the paywall and the login warning`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(userId = null)
-            val input = input(isPro = false)
+    fun `GIVEN signed out WHEN downloading a row THEN opens the paywall`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(userId = null)
+        val input = input(isPro = false)
 
-            // When
-            actions.handle(
-                event = EpisodePlayerUiEvent.OnDownloadClick(episodeNumber = 2),
-                input = input,
-                bookId = BookId.GEN,
-            )
+        // When
+        actions.handle(
+            event = EpisodePlayerUiEvent.OnDownloadClick(episodeNumber = 2),
+            input = input,
+            bookId = BookId.GEN,
+        )
 
-            // Then
-            assertTrue(startedDownloads.isEmpty())
-            assertEquals<List<NavigationCommand>>(
-                listOf(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertTrue(startedDownloads.isEmpty())
+        assertEquals<List<NavigationCommand>>(
+            listOf(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN a number not in the series WHEN downloading it THEN neither downloads nor tracks anything`() =

@@ -1335,7 +1335,6 @@ export const messages: Record<Locale, Messages> = {
         chapter_study: 'Log in first so your free AI analyses stay linked to your account across all your devices.',
         ai_chat: 'Log in first so your conversations with the AI stay saved in your account across all your devices.',
         chapter_listening: 'Log in to listen to the chapters narrated with natural voices.',
-        episodes: 'Log in and subscribe to Pro to listen to every episode.',
         preferences_theme: 'Log in first to keep your theme synced across all your devices.',
         preferences_language: 'Log in first to keep your language synced across all your devices.',
         preferences_study_suggestion: 'Log in first to keep your study suggestion setting synced across all your devices.',
@@ -2980,7 +2979,6 @@ export const messages: Record<Locale, Messages> = {
         ai_chat:
           'Faça login primeiro para que suas conversas com a IA fiquem salvas na sua conta em todos os seus dispositivos.',
         chapter_listening: 'Faça login para ouvir os capítulos narrados com vozes naturais.',
-        episodes: 'Entre e assine o Pro para ouvir todos os episódios.',
         preferences_theme: 'Faça login primeiro para manter seu tema sincronizado em todos os seus dispositivos.',
         preferences_language: 'Faça login primeiro para manter seu idioma sincronizado em todos os seus dispositivos.',
         preferences_study_suggestion:
@@ -4638,7 +4636,6 @@ export const messages: Record<Locale, Messages> = {
         ai_chat:
           'Inicia sesión primero para que tus conversaciones con la IA queden guardadas en tu cuenta en todos tus dispositivos.',
         chapter_listening: 'Inicia sesión para escuchar los capítulos narrados con voces naturales.',
-        episodes: 'Inicia sesión y suscríbete a Pro para escuchar todos los episodios.',
         preferences_theme: 'Inicia sesión primero para mantener tu tema sincronizado en todos tus dispositivos.',
         preferences_language: 'Inicia sesión primero para mantener tu idioma sincronizado en todos tus dispositivos.',
         preferences_study_suggestion:
@@ -6297,7 +6294,6 @@ export type LoginWarningReasonKey =
   | 'chapter_study'
   | 'ai_chat'
   | 'chapter_listening'
-  | 'episodes'
   | 'preferences_theme'
   | 'preferences_language'
   | 'preferences_study_suggestion'
