@@ -86,7 +86,7 @@ private struct ChapterStudyLoadedView: View {
     var body: some View {
         let study = loaded.study
         ScrollView {
-            StudyColumns(spacing: 8, trailingTopInset: StudySectionLabel.topSpacing) {
+            StudyColumns(spacing: 8) {
                 if isWide {
                     StudyPaneHeader(
                         title: strings.text("chapter_title"),
@@ -146,7 +146,7 @@ private struct ChapterStudyLoadedView: View {
                     reflectionCard(study.reflectionQuestions)
                 }
                 StudyDisclaimer(strings: strings)
-                    .padding(.top, StudySectionLabel.topSpacing)
+                    .padding(.top, 12)
                 AiReportButton(
                     isReported: loaded.isReported,
                     strings: ReportText(localization: strings.localization),

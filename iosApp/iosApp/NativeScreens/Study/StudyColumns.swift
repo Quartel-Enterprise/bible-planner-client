@@ -4,8 +4,6 @@ import SwiftUI
 /// of its fold, so no text crosses it.
 struct StudyColumns<Leading: View, Trailing: View>: View {
     let spacing: CGFloat
-    /// The room the trailing sections open with under the others, which they don't need at the top of a column.
-    var trailingTopInset: CGFloat = 0
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
@@ -18,7 +16,6 @@ struct StudyColumns<Leading: View, Trailing: View>: View {
                 VStack(alignment: .leading, spacing: spacing) { leading }
                     .leadingColumn(foldColumns)
                 VStack(alignment: .leading, spacing: spacing) { trailing }
-                    .padding(.top, foldColumns == nil ? 0 : -trailingTopInset)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: foldColumns == nil ? studyTextMaxWidth : .infinity)
