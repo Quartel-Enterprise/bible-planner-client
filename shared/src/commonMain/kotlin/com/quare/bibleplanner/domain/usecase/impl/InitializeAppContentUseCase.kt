@@ -54,8 +54,10 @@ internal class InitializeAppContentUseCase(
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
     override operator fun invoke(coroutineScope: CoroutineScope) {
-        // Why: on its own and first, so a step below that stalls or fails doesn't keep the first opening from being
-        // recorded, nor an early paywall or error from being noticed.
+        /*
+         * Why: on its own and first, so a step below that stalls or fails doesn't keep the first opening from being
+         * recorded, nor an early paywall or error from being noticed.
+         */
         coroutineScope.launch { observeReviewMoments() }
         coroutineScope.launch {
             // Why: legacy DataStore plan preferences must reach the synced store before anything reads them.
