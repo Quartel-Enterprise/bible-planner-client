@@ -34,7 +34,7 @@ struct WatchReadVerseText: View {
                     .offset(y: -offset)
                     .animation(.default, value: offset)
             } else {
-                // A verse that fits leaves the drag to the player's own scroll, which reaches the options.
+                // A verse that fits leaves the drag to the player's own scroll, which very large text needs.
                 ScrollView { verse(font: font) }
                     .scrollBounceBehavior(.basedOnSize)
                     .onScrollEnd(onScrollEnd)

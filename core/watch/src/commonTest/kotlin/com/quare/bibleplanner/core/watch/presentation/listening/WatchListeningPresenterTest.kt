@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.watch.presentation.listening
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningBlockReason
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayModel
@@ -25,14 +26,17 @@ import com.quare.bibleplanner.core.watch.fake.FakeWatchAudioOutput
 import com.quare.bibleplanner.core.watch.fake.FakeWatchListeningController
 import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
 import com.quare.bibleplanner.core.watch.fake.MarkRequest
+import com.quare.bibleplanner.core.watch.fake.UnansweredDeviceAudioOutput
 import com.quare.bibleplanner.core.watch.fake.chapterLocation
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
+import com.quare.bibleplanner.core.watch.fake.headphones
 import com.quare.bibleplanner.core.watch.fake.listeningSession
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.storedBook
 import com.quare.bibleplanner.core.watch.fake.watchPlan
+import com.quare.bibleplanner.core.watch.fake.watchSpeaker
 import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.fake.wholeChapterSegment
@@ -650,6 +654,194 @@ internal class WatchListeningPresenterTest {
     }
 
     @Test
+    fun `GIVEN a chapter playing WHEN tapping the next one THEN asks the server and plays it`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(genesis1, genesis2), requestedChapters)
+        assertEquals(listOf(moveToGenesis2(shouldPlay = true)), controller.chapterMoves)
+        assertEquals(listOf(controlEvent("next_chapter")), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN a server that takes long WHEN tapping the next chapter THEN stays on this one until it answers`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            controller.adjacentChapter = genesis2
+            isServerAnswering.value = false
+
+            // When
+            presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+            runCurrent()
+
+            // Then
+            assertTrue(controller.chapterMoves.isEmpty())
+            assertEquals("GEN 1", assertIs<WatchListeningUiState.Player>(presenter.uiState.value).title)
+        }
+
+    @Test
+    fun `GIVEN the free chapter playing WHEN tapping the next one THEN shows the limit and it goes on playing`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            controller.adjacentChapter = genesis2
+            permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.DAILY_LIMIT_REACHED)
+            val playingState = controller.state.value
+
+            // When
+            presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+            runCurrent()
+
+            // Then
+            assertEquals(WatchListeningUiState.LimitReached(isFreeChapterUsed = true), presenter.uiState.value)
+            assertTrue(controller.chapterMoves.isEmpty())
+            assertEquals(true, playingState.session?.isPlaying)
+            assertEquals(playingState, controller.state.value)
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the next chapter refused WHEN retrying THEN goes back to the one still playing`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        permission = ChapterListeningPermissionModel.Blocked(ChapterListeningBlockReason.NARRATION_SWITCHED_OFF)
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        val player = assertIs<WatchListeningUiState.Player>(presenter.uiState.value)
+        assertEquals("GEN 1", player.title)
+        assertEquals(true, player.isPlaying)
+        assertEquals(1, controller.startedDayReadings.size)
+        assertEquals(0, controller.playPauseToggles)
+    }
+
+    @Test
+    fun `GIVEN a paused chapter WHEN tapping the next one THEN asks the server and plays it`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = genesis2
+        controller.togglePlayPause()
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(moveToGenesis2(shouldPlay = true)), controller.chapterMoves)
+        assertEquals(listOf(genesis1, genesis2), requestedChapters)
+    }
+
+    @Test
+    fun `GIVEN no chapter after this one WHEN tapping the next one THEN does nothing`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+        controller.adjacentChapter = null
+        val stateBefore = presenter.uiState.value
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+        runCurrent()
+
+        // Then
+        assertTrue(controller.chapterMoves.isEmpty())
+        assertEquals(listOf(genesis1), requestedChapters)
+        assertEquals(stateBefore, presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN tapping the next one twice before the server answers THEN moves once`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+            controller.adjacentChapter = genesis2
+            isServerAnswering.value = false
+
+            // When
+            repeat(2) {
+                presenter.onEvent(WatchListeningUiEvent.OnNextChapterClick)
+                runCurrent()
+            }
+            isServerAnswering.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(moveToGenesis2(shouldPlay = true)), controller.chapterMoves)
+        }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN the sound goes to another device THEN shows each one by itself`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        val shownDevices = listOf(headphones, watchSpeaker, null).map { device ->
+            audioOutput.device.value = device
+            runCurrent()
+            assertIs<WatchListeningUiState.Player>(presenter.uiState.value).outputDevice
+        }
+
+        // Then
+        assertEquals(listOf(headphones, watchSpeaker, null), shownDevices)
+    }
+
+    @Test
+    fun `GIVEN a system that never names the device WHEN an output connects THEN plays without waiting for it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isOutputReady = false,
+                isDeviceAnswered = false,
+            )
+            runCurrent()
+
+            // When
+            audioOutput.isReady.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(dayReading to genesis1), controller.startedDayReadings)
+        }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN tapping its output THEN opens the list of the system and tracks it`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchListeningUiEvent.OnOutputClick)
+
+        // Then
+        assertEquals(1, audioOutput.outputPickerOpenings)
+        assertEquals(
+            listOf("watch_audio_output_clicked" to mapOf<String, Any>("output" to "picker")),
+            trackedEvents,
+        )
+    }
+
+    @Test
     fun `GIVEN a chapter playing WHEN switching its settings off THEN saves and tracks each`() = runTest {
         // Given
         prepareScenario()
@@ -1156,6 +1348,13 @@ internal class WatchListeningPresenterTest {
             "surface" to "watch_player",
         )
 
+    private fun moveToGenesis2(shouldPlay: Boolean): FakeWatchListeningController.ChapterMove =
+        FakeWatchListeningController.ChapterMove(
+            direction = ChapterDirectionModel.NEXT,
+            chapter = genesis2,
+            shouldPlay = shouldPlay,
+        )
+
     // With no blockReason the server lets every chapter play.
     private fun TestScope.prepareScenario(
         openedDay: PlanDayLocationModel = day,
@@ -1165,6 +1364,7 @@ internal class WatchListeningPresenterTest {
         session: ListeningSessionModel? = null,
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
+        isDeviceAnswered: Boolean = true,
         blockReason: ChapterListeningBlockReason? = null,
         openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
         isDayCompletedByMark: Boolean = false,
@@ -1211,7 +1411,7 @@ internal class WatchListeningPresenterTest {
             rowIndex = rowIndex,
             coroutineScope = backgroundScope,
             controller = controller,
-            watchAudioOutput = audioOutput,
+            watchAudioOutput = if (isDeviceAnswered) audioOutput else UnansweredDeviceAudioOutput(audioOutput),
             isWatchListeningActive = IsWatchListeningActiveUseCase(controller),
             requestChapterListening = { chapter ->
                 requestedChapters += chapter

@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
+import com.quare.bibleplanner.core.watch.domain.model.WatchOutputModel
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
@@ -106,6 +107,13 @@ class WatchEpisodePlayerPresenter internal constructor(
             started = SharingStarted.WhileSubscribed(),
             replay = 1,
         )
+
+    // Why: only for the screen. What waits for an output reads isOutputReady, which answers without waiting for a name.
+    private val output: Flow<WatchOutputModel> = combine(
+        isOutputReady,
+        watchAudioOutput.observeDevice(),
+        ::WatchOutputModel,
+    )
     private var loadJob: Job? = null
     private var startJob: Job? = null
 
@@ -132,6 +140,8 @@ class WatchEpisodePlayerPresenter internal constructor(
             WatchEpisodePlayerUiEvent.OnSkipBackwardClick -> controller.skipBackward()
 
             WatchEpisodePlayerUiEvent.OnSkipForwardClick -> controller.skipForward()
+
+            WatchEpisodePlayerUiEvent.OnOutputClick -> watchAudioOutput.openOutputPicker()
 
             WatchEpisodePlayerUiEvent.OnRetryClick -> retry()
 
@@ -162,18 +172,19 @@ class WatchEpisodePlayerPresenter internal constructor(
             localState,
             controller.state,
             episodes,
-            isOutputReady,
+            output,
             // Why: read apart from the series, which are missing without a connection.
             episodeProgressRepository.observeBookProgress(bookId),
-        ) { localState, playback, episodes, isOutputReady, bookProgress ->
+        ) { localState, playback, episodes, output, bookProgress ->
             watchEpisodePlayerUiStateMapper.map(
                 bookId = bookId,
                 localState = localState,
                 playback = playback,
                 episodes = episodes,
                 bookProgress = bookProgress,
-                isOutputReady = isOutputReady,
+                isOutputReady = output.isReady,
                 isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
+                outputDevice = output.device,
             )
         }.collect { state -> uiState.value = state }
     }
@@ -409,7 +420,9 @@ class WatchEpisodePlayerPresenter internal constructor(
         }
     }
 
+    // Why: a second quick tap comes while the next episode is still loading, and would skip it.
     private fun openNext() {
+        if (localState.value.request != WatchEpisodeRequest.Started) return
         val nextEpisode = findNextEpisodeOrNull() ?: return
         trackEvent(
             name = AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED,

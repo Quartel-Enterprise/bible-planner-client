@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.watch.presentation.listening
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -18,6 +19,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
+import com.quare.bibleplanner.core.watch.domain.model.WatchOutputModel
 import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
@@ -105,7 +107,15 @@ class WatchListeningPresenter internal constructor(
             started = SharingStarted.WhileSubscribed(),
             replay = 1,
         )
+
+    // Why: only for the screen. What waits for an output reads isOutputReady, which answers without waiting for a name.
+    private val output: Flow<WatchOutputModel> = combine(
+        isOutputReady,
+        watchAudioOutput.observeDevice(),
+        ::WatchOutputModel,
+    )
     private var startJob: Job? = null
+    private var nextChapterJob: Job? = null
 
     init {
         coroutineScope.launch { observeUiState() }
@@ -123,6 +133,8 @@ class WatchListeningPresenter internal constructor(
             WatchListeningUiEvent.OnPlayPauseClick -> togglePlayPause()
             WatchListeningUiEvent.OnPreviousVerseClick -> controller.previousVerse()
             WatchListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
+            WatchListeningUiEvent.OnNextChapterClick -> openNextChapter()
+            WatchListeningUiEvent.OnOutputClick -> watchAudioOutput.openOutputPicker()
             WatchListeningUiEvent.OnRetryClick -> retry()
             WatchListeningUiEvent.OnSpeedClick -> changeSpeed()
             WatchListeningUiEvent.OnSleepTimerClick -> changeSleepTimer()
@@ -141,15 +153,16 @@ class WatchListeningPresenter internal constructor(
             controller.state,
             listeningDay.filterNotNull(),
             getSelectedVersionId(),
-            isOutputReady,
-        ) { request, listeningState, listeningDay, versionId, isOutputReady ->
+            output,
+        ) { request, listeningState, listeningDay, versionId, output ->
             watchListeningUiStateMapper.map(
                 request = request,
                 listeningState = listeningState,
                 listeningDay = listeningDay,
                 versionId = versionId,
-                isOutputReady = isOutputReady,
+                isOutputReady = output.isReady,
                 isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
+                outputDevice = output.device,
             )
         }.collect { state -> uiState.value = state }
     }
@@ -269,6 +282,28 @@ class WatchListeningPresenter internal constructor(
             ),
         )
         controller.togglePlayPause()
+    }
+
+    /*
+     * Why: as on the phone, the server is asked before moving, so a chapter that turns out locked leaves this one alone. A
+     * paused player goes on to play too: the phone only looks ahead there, which leaves a chapter that isn't loaded, and the
+     * watch has no screen to unlock it from.
+     */
+    private fun openNextChapter() {
+        nextChapterJob?.cancel()
+        nextChapterJob = coroutineScope.launch {
+            val chapter = controller.getAdjacentChapter(ChapterDirectionModel.NEXT) ?: return@launch
+            val permission = requestChapterListening(chapter)
+            if (permission is ChapterListeningPermissionModel.Blocked) {
+                request.value = WatchListeningRequest.Blocked(permission.reason)
+                return@launch
+            }
+            controller.moveToAdjacentChapter(
+                direction = ChapterDirectionModel.NEXT,
+                chapter = chapter,
+                shouldPlay = true,
+            )
+        }
     }
 
     // Why: before the player has a session, the request is what failed.

@@ -69,7 +69,11 @@
 "now_playing_open" = "Opens the player";
 "listen_to_chapter" = "Listen to chapter";
 "dismiss" = "Dismiss";
-"listening_verse" = "Verse %1$ld of %2$ld";
+"player_more" = "More options";
+"player_next" = "Next";
+"player_output" = "Output";
+"player_this_watch" = "This watch";
+"listening_position" = "%1$@ · %2$ld of %3$ld";
 "listening_previous_verse" = "Previous verse";
 "listening_next_verse" = "Next verse";
 "listening_play" = "Play";

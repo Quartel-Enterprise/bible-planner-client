@@ -69,7 +69,11 @@
 "now_playing_open" = "Abre el reproductor";
 "listen_to_chapter" = "Escuchar capítulo";
 "dismiss" = "Descartar";
-"listening_verse" = "Versículo %1$ld de %2$ld";
+"player_more" = "Más opciones";
+"player_next" = "Siguiente";
+"player_output" = "Salida";
+"player_this_watch" = "Este reloj";
+"listening_position" = "%1$@ · %2$ld de %3$ld";
 "listening_previous_verse" = "Versículo anterior";
 "listening_next_verse" = "Versículo siguiente";
 "listening_play" = "Reproducir";

@@ -17,6 +17,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -52,10 +53,17 @@ internal class WearAudioOutput(
             audioManager.hasOutput { type -> type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
 
     override fun observeIsReady(): Flow<Boolean> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-        observeSelectedRoute()
+        observeSystemRouting { controller -> controller.isReady() }
     } else {
-        observeHeadphones()
+        observeAudioDevices(::hasHeadphones)
     }.distinctUntilChanged()
+
+    override fun observeDevice(): Flow<WatchAudioDeviceModel?> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            observeSystemRouting { controller -> controller.findDeviceOrNull() }
+        } else {
+            observeAudioDevices(::findHeadphonesOrNull)
+        }.distinctUntilChanged()
 
     override fun openHeadphoneSettings() {
         val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
@@ -77,13 +85,22 @@ internal class WearAudioOutput(
         }
     }
 
+    // Why: the system's own list of outputs is from Android 15 on; before it, the Bluetooth settings change the headphones.
+    override fun openOutputPicker() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            openSpeakerPicker()
+        } else {
+            openHeadphoneSettings()
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    private fun observeSelectedRoute(): Flow<Boolean> = callbackFlow {
+    private fun <T> observeSystemRouting(readValue: (MediaRouter2.RoutingController) -> T): Flow<T> = callbackFlow {
         val router = MediaRouter2.getInstance(context)
         val routeCallback = object : MediaRouter2.RouteCallback() {}
         val controllerCallback = object : MediaRouter2.ControllerCallback() {
             override fun onControllerUpdated(controller: MediaRouter2.RoutingController) {
-                trySend(router.systemController.isReady())
+                trySend(readValue(router.systemController))
             }
         }
         // Why: the router only follows the system's routes while a route callback is registered, even an empty one.
@@ -93,7 +110,7 @@ internal class WearAudioOutput(
             RouteDiscoveryPreference.Builder(emptyList(), false).build(),
         )
         router.registerControllerCallback(Runnable::run, controllerCallback)
-        trySend(router.systemController.isReady())
+        trySend(readValue(router.systemController))
         awaitClose {
             router.unregisterControllerCallback(controllerCallback)
             router.unregisterRouteCallback(routeCallback)
@@ -113,20 +130,39 @@ internal class WearAudioOutput(
         }
     }
 
-    private fun observeHeadphones(): Flow<Boolean> = callbackFlow {
+    private fun <T> observeAudioDevices(readValue: () -> T): Flow<T> = callbackFlow {
         val callback = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
-                trySend(hasHeadphones())
+                trySend(readValue())
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
-                trySend(hasHeadphones())
+                trySend(readValue())
             }
         }
         audioManager.registerAudioDeviceCallback(callback, null)
-        trySend(hasHeadphones())
+        trySend(readValue())
         awaitClose { audioManager.unregisterAudioDeviceCallback(callback) }
     }.flowOn(Dispatchers.Main)
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun MediaRouter2.RoutingController.findDeviceOrNull(): WatchAudioDeviceModel? =
+        selectedRoutes.firstOrNull()?.let { route ->
+            WatchAudioDeviceModel(
+                name = route.name.toString(),
+                isWatchSpeaker = route.type == MediaRoute2Info.TYPE_BUILTIN_SPEAKER,
+            )
+        }
+
+    private fun findHeadphonesOrNull(): WatchAudioDeviceModel? = audioManager
+        .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        .firstOrNull { device -> device.type in headphoneTypes }
+        ?.let { device ->
+            WatchAudioDeviceModel(
+                name = device.productName.toString(),
+                isWatchSpeaker = false,
+            )
+        }
 
     private fun hasHeadphones(): Boolean = audioManager.hasOutput(headphoneTypes::contains)
 

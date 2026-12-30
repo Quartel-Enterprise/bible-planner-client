@@ -1,7 +1,7 @@
 import SwiftUI
 import WatchShared
 
-/// The episode and its controls, with the options under them. The crown is the volume, as in every player of the watch.
+/// The episode and its controls, with the options on a screen of their own.
 struct WatchEpisodePlayerView: View {
     let state: WatchEpisodePlayerUiStatePlayer
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
@@ -32,7 +32,8 @@ struct WatchEpisodePlayerView: View {
     private func coverPage(bookName: String) -> some View {
         let isCaptionShown = state.isCaptionShown && !isLuminanceReduced
         return WatchCoverPlayerPage(
-            title: bookName,
+            title: state.title,
+            details: details(bookName: bookName),
             time: times,
             cover: cover,
             coverOpacity: isCaptionShown ? 0.55 : 1
@@ -51,25 +52,21 @@ struct WatchEpisodePlayerView: View {
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
-            controls(progress: progress)
-        } options: {
-            options(bookName: bookName)
+            controls
+        } options: { close in
+            options(bookName: bookName, close: close)
         }
     }
 
     private func textPage(bookName: String) -> some View {
-        WatchPlayerPage(title: bookName, status: position) { _ in
+        WatchPlayerPage(title: state.title, details: details(bookName: bookName), status: position) { _ in
             Text(state.title)
                 .font(.headline)
             if state.isCaptionShown { caption }
-            controls(progress: nil)
-            Text(times)
-                .font(.caption2)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-        } options: {
-            options(bookName: bookName)
+            Spacer(minLength: 0)
+            controls
+        } options: { close in
+            options(bookName: bookName, close: close)
         }
     }
 
@@ -80,7 +77,7 @@ struct WatchEpisodePlayerView: View {
             .lineLimit(2, reservesSpace: true)
     }
 
-    private func controls(progress: Double?) -> some View {
+    private var controls: some View {
         WatchPlaybackControls(
             isPlaying: state.isPlaying,
             progress: progress,
@@ -110,7 +107,19 @@ struct WatchEpisodePlayerView: View {
             ?? WatchText.text("episode_number", number)
     }
 
-    @ViewBuilder private func options(bookName: String) -> some View {
+    private func details(bookName: String) -> [String] {
+        ["\(bookName) · \(position)", times]
+    }
+
+    /// `close` is for what is shown elsewhere: the next episode in the player, and the passage over it.
+    @ViewBuilder private func options(bookName: String, close: @escaping () -> Void) -> some View {
+        if let next = state.nextEpisode {
+            WatchValueButton(text: WatchText.text("player_next"), value: next.title) {
+                close()
+                onEvent(WatchEpisodePlayerUiEventOnNextClick.shared)
+            }
+        }
+        WatchOutputRow(device: state.outputDevice) { onEvent(WatchEpisodePlayerUiEventOnOutputClick.shared) }
         WatchValueButton(text: WatchText.text("listening_speed"), value: WatchText.speed(state.speed)) {
             onEvent(WatchEpisodePlayerUiEventOnSpeedClick.shared)
         }
@@ -128,6 +137,7 @@ struct WatchEpisodePlayerView: View {
         .buttonBorderShape(.roundedRectangle)
         if let chapterNumber = state.chapterNumber?.intValue {
             Button(WatchText.text("episode_read_chapter", bookName, chapterNumber)) {
+                close()
                 onEvent(WatchEpisodePlayerUiEventOnReadChapterClick.shared)
             }
             .buttonBorderShape(.roundedRectangle)

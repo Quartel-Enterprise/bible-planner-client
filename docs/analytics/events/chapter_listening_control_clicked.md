@@ -12,7 +12,7 @@ Play/pause, resume after an interruption, previous/next verse, previous/next cha
 
 `feature/read/.../presentation/listening/ReadListeningViewModel.kt` and `miniplayer/ListeningMiniPlayerViewModel.kt` — `OnPlayPauseClick` (manual), `OnUnavailableActionClick` (manual, `retry`) and `OnNextVerseClick`; `feature/read/.../presentation/listening/player/ChapterListeningPlayerViewModel.kt` — `OnPlayPauseClick` (manual), `OnUnavailableActionClick` (manual, `retry`), `OnPreviousVerseClick`, `OnNextVerseClick`, `OnPreviousChapterClick`, `OnNextChapterClick`, `OnSeek`.
 
-On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnPlayPauseClick` (manual), `OnPreviousVerseClick`, `OnNextVerseClick` and `OnRetryClick`.
+On the Wear OS app: `core/watch/.../presentation/listening/WatchListeningPresenter.kt` — `OnPlayPauseClick` (manual), `OnPreviousVerseClick`, `OnNextVerseClick`, `OnNextChapterClick` and `OnRetryClick`.
 
 ## Parameters
 

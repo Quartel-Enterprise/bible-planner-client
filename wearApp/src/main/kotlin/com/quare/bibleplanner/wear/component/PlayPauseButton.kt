@@ -19,8 +19,10 @@ import androidx.wear.compose.material3.OutlinedIconButton
 import androidx.wear.compose.material3.touchTargetAwareSize
 import com.quare.bibleplanner.wear.R
 
-private val ringSize = 60.dp
-private val ringWidth = 3.dp
+// Why: Google's sizes for the play button of a player, below and above its limit for a large screen.
+private val smallScreenRingSize = 60.dp
+private val largeScreenRingSize = 72.dp
+private val ringWidth = 4.dp
 
 @Composable
 internal fun PlayPauseButton(
@@ -28,52 +30,38 @@ internal fun PlayPauseButton(
     style: PlayPauseStyle,
     onClick: () -> Unit,
 ) {
-    when (style) {
-        PlayPauseStyle.Filled -> FilledButton(
-            isPlaying = isPlaying,
-            onClick = onClick,
-        )
+    val ringSize = if (isLargeScreen()) largeScreenRingSize else smallScreenRingSize
+    val buttonModifier = Modifier.touchTargetAwareSize(
+        if (isLargeScreen()) IconButtonDefaults.LargeButtonSize else IconButtonDefaults.SmallButtonSize,
+    )
+    val onTap = withTapHaptics(onClick)
+    Box(
+        modifier = Modifier.size(ringSize),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (style) {
+            is PlayPauseStyle.WithProgress -> {
+                // Why: the options already say the time to a screen reader.
+                CircularProgressIndicator(
+                    progress = { style.fraction },
+                    modifier = Modifier.size(ringSize).clearAndSetSemantics {},
+                    strokeWidth = ringWidth,
+                )
+                FilledIconButton(
+                    onClick = onTap,
+                    modifier = buttonModifier,
+                ) {
+                    PlayPauseIcon(isPlaying)
+                }
+            }
 
-        is PlayPauseStyle.WithProgress -> Box(
-            modifier = Modifier.size(ringSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Why: the time under the controls already says it to a screen reader.
-            CircularProgressIndicator(
-                progress = { style.fraction },
-                modifier = Modifier.size(ringSize).clearAndSetSemantics {},
-                strokeWidth = ringWidth,
-            )
-            FilledButton(
-                isPlaying = isPlaying,
-                onClick = onClick,
-            )
-        }
-
-        PlayPauseStyle.Outlined -> Box(
-            modifier = Modifier.size(ringSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            OutlinedIconButton(
-                onClick = onClick,
-                modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.DefaultButtonSize),
+            PlayPauseStyle.Outlined -> OutlinedIconButton(
+                onClick = onTap,
+                modifier = buttonModifier,
             ) {
                 PlayPauseIcon(isPlaying)
             }
         }
-    }
-}
-
-@Composable
-private fun FilledButton(
-    isPlaying: Boolean,
-    onClick: () -> Unit,
-) {
-    FilledIconButton(
-        onClick = onClick,
-        modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.DefaultButtonSize),
-    ) {
-        PlayPauseIcon(isPlaying)
     }
 }
 

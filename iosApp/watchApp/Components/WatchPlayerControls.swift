@@ -26,6 +26,18 @@ struct WatchVolumeControl: WKInterfaceObjectRepresentable {
     }
 }
 
+/// The volume control as a small icon. The system draws it 40 points wide whatever its frame, and the edge of the screen
+/// would cut that.
+struct WatchVolumeIndicator: View {
+    let focusRequests: Int
+
+    var body: some View {
+        WatchVolumeControl(focusRequests: focusRequests)
+            .scaleEffect(0.5)
+            .frame(width: 20, height: 20)
+    }
+}
+
 /// Gives the crown to the volume when the player appears, when the app comes back, and after a scroll with the finger,
 /// which hands it to the scrolled view.
 private struct WatchVolumeCrown: ViewModifier {
@@ -53,14 +65,28 @@ struct WatchValueButton: View {
 
     var body: some View {
         Button(action: onClick) {
-            HStack {
-                Text(text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(value)
-                    .foregroundStyle(.secondary)
+            // The name of an episode or of the headphones may not fit beside the text, and goes under it.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(text)
+                    Spacer(minLength: 8)
+                    valueText
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(text)
+                    valueText
+                        .font(.footnote)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .buttonBorderShape(.roundedRectangle)
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .lineLimit(1)
+            .foregroundStyle(.secondary)
     }
 }
 

@@ -80,7 +80,14 @@
     <string name="wear_mark_as_unread">Marcar como não lido</string>
     <string name="wear_listen">Ouvir</string>
     <string name="wear_listen_to_chapter">Ouvir capítulo</string>
-    <string name="wear_listening_position">%1$s · versículo %2$d de %3$d</string>
+    <string name="wear_listening_position">%1$s · %2$d de %3$d</string>
+    <string name="wear_player_next">Próximo</string>
+    <string name="wear_player_more">Mais opções</string>
+    <string name="wear_player_sound">Som</string>
+    <string name="wear_player_output">Saída</string>
+    <string name="wear_player_this_watch">Este relógio</string>
+    <string name="wear_player_volume_up">Aumentar o volume</string>
+    <string name="wear_player_volume_down">Diminuir o volume</string>
     <string name="wear_listening_previous_verse">Versículo anterior</string>
     <string name="wear_listening_next_verse">Próximo versículo</string>
     <string name="wear_listening_play">Tocar</string>

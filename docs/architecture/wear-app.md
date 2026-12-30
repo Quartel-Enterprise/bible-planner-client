@@ -95,6 +95,18 @@ The player is the phone's: `ChapterListeningController` and its media service, f
 reader plays only that chapter, or only today's verses of one the plan splits between two days: the watch's
 `GetAdjacentListeningChapter` answers `null`.
 
+**The screen** follows [Google's rules for a player](https://developer.android.com/design/ui/wear/guides/patterns/media) and
+never scrolls: `PlayerScaffold` keeps the controls at their size, and the text takes what is left between the clock and them.
+Under the controls go the sound, the next chapter and the options. A screen under 225 dp only fits two of them, so there the
+next chapter is the first of the options. The crown is the volume on the player and scrolls the list of the options, which
+is why they are apart (`PlayerOptionsDialog`). The sound (`PlayerSoundDialog`) has the volume for the finger, says where the
+audio comes out and opens the system's list of outputs. Below Android 15 there is no such list, and the Bluetooth settings
+open instead. Both players use these.
+
+**The next chapter** asks the server first, as on the phone, so one the account can't hear shows the limit and leaves the one
+playing alone. Paused, it plays too, while the phone only looks ahead: the watch has no screen to unlock a chapter from. It is the next one of the day's reading, so a chapter opened from the
+reader has none.
+
 **The output.** `WearAudioOutput` answers whether something suitable is connected, by the same rules ExoPlayer applies with
 `setSuppressPlaybackOnUnsuitableOutput`. Headphones always are. The watch's speaker is from Android 15 on, once the
 person picks it in the system's list, which is the only way Wear OS gives; below that the app offers only headphones.
@@ -126,8 +138,8 @@ is no screen to cancel the countdown on. If the next episode looks locked, the s
 
 The player and the list show the server's pictures, the phone's own ones and never bundled: the episode's in the language
 it plays in (`coverUrl` of `WatchEpisodePlayerUiState.Player`) and the series' (`WatchEpisodeSeriesModel`). They are 16:9,
-so they cross the whole screen and fade out under the text, and only the corners of a round screen are cut. Over a cover,
-the caption takes the title's place and the progress is a ring around the play button. A picture that is missing or fails
+so they cross the whole screen, darkened under the text and the controls, and only the corners of a round screen are cut.
+Over a cover, the caption takes the title's place, and the options have the title. A picture that is missing or fails
 to load leaves the text-only layout. The always-on screen draws none. Coil keeps up to 10 MB of them (`WearApplication`).
 
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only
