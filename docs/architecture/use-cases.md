@@ -9,7 +9,7 @@ fun interface GetSomethingFlow {
 }
 
 // domain/usecase/impl/GetSomethingFlowUseCase.kt
-class GetSomethingFlowUseCase(
+internal class GetSomethingFlowUseCase(
     private val repository: SomeRepository,
 ) : GetSomethingFlow {
     override fun invoke(): Flow<Something> = repository.getSomethingFlow()
@@ -60,7 +60,7 @@ interface SomeRepository {
 }
 
 // data/repository/SomeRepositoryImpl.kt
-class SomeRepositoryImpl(
+internal class SomeRepositoryImpl(
     private val dao: SomeDao,
     private val mapper: SomeMapper,
 ) : SomeRepository {

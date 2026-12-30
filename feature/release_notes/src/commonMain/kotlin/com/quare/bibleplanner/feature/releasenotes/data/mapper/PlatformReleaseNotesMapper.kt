@@ -2,7 +2,7 @@ package com.quare.bibleplanner.feature.releasenotes.data.mapper
 
 import com.quare.bibleplanner.core.provider.platform.Platform
 
-class PlatformReleaseNotesMapper(
+internal class PlatformReleaseNotesMapper(
     platform: Platform,
 ) {
     private val platformBucket: String = when (platform) {

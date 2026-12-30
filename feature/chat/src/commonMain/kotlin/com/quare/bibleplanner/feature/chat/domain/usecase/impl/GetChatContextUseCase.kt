@@ -16,7 +16,7 @@ import com.quare.bibleplanner.feature.chat.domain.usecase.GetChatContext
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-class GetChatContextUseCase(
+internal class GetChatContextUseCase(
     private val getDayPassages: GetDayPassagesForDayStudyUseCase,
 ) : GetChatContext {
     override suspend fun invoke(route: ChatNavRoute): ChatContextModel? {

@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class BooksRepositoryImpl(
+internal class BooksRepositoryImpl(
     private val booksLocalDataSource: BooksLocalDataSource,
     private val bookDao: BookDao,
     private val chapterDao: ChapterDao,
