@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.feature.read.presentation.factory
 
-import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChapterIdFlowUseCase
 import com.quare.bibleplanner.core.model.book.BookId
@@ -10,7 +8,9 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveChapterAnnotations
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
+import com.quare.bibleplanner.feature.read.domain.model.ReadingBibleModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
+import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReadingBible
 import com.quare.bibleplanner.feature.read.presentation.mapper.ChapterVersesUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterLoadResult
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadDataUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,20 +28,28 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import software.quare.loadable.Loadable
 import software.quare.loadable.loadedOrNull
 import software.quare.loadable.toLoaded
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadDataPresentationModelFactory(
     private val getSelectedVersionIdFlow: GetSelectedVersionIdFlowUseCase,
     private val getChapterId: GetChapterIdUseCase,
     private val getVersesWithTextsByChapterIdFlow: GetVersesWithTextsByChapterIdFlowUseCase,
-    private val getSelectedBibleFlow: GetSelectedBibleFlowUseCase,
     private val getReadNavigationSuggestionsModelFlow: GetReadNavigationSuggestionsModelUseCase,
     private val observeChapterAnnotations: ObserveChapterAnnotations,
+    private val observeReadingBible: ObserveReadingBible,
     private val chapterVersesUiModelMapper: ChapterVersesUiModelMapper,
 ) : ObserveReadData {
+    private val downloadStallTimeout: Duration = 8.seconds
+
+    // Why: before its first chapter a download prepares the books and asks for several at once, which shows no progress.
+    private val downloadStartStallTimeout: Duration = 20.seconds
+
     override fun invoke(
         bookId: BookId,
         chapterNumber: Int,
@@ -64,8 +73,8 @@ internal class ReadDataPresentationModelFactory(
                 combine(
                     combine(chapterFlows) { results -> results.toList() },
                     getSelectedVersionIdFlow(),
-                    observeSelectedBible(),
-                ) { chapterResults, versionId, selectedBible ->
+                    observeReadingDownload(),
+                ) { chapterResults, versionId, readingDownload ->
                     val chapterResult = chapterResults[prependedChapters.size]
                     val chapter = (chapterResult as? ChapterLoadResult.Loaded)?.chapter
                     ReadDataUiModel(
@@ -84,7 +93,7 @@ internal class ReadDataPresentationModelFactory(
                             followingChapters = chapterResults
                                 .drop(prependedChapters.size + 1)
                                 .mapNotNull { (it as? ChapterLoadResult.Loaded)?.chapter },
-                            selectedBible = selectedBible,
+                            readingDownload = readingDownload,
                         ),
                     )
                 },
@@ -92,27 +101,51 @@ internal class ReadDataPresentationModelFactory(
         }
     }
 
-    private fun observeSelectedBible(): Flow<Loadable<BibleModel?>> = getSelectedBibleFlow()
-        .map<BibleModel?, Loadable<BibleModel?>>(BibleModel?::toLoaded)
-        .onStart { emit(Loadable.Loading) }
+    private fun observeReadingDownload(): Flow<Loadable<ReadingDownload>> = observeReadingBible()
+        .distinctUntilChanged()
+        .transformLatest { reading ->
+            emit(
+                ReadingDownload(
+                    reading = reading,
+                    isStalled = false,
+                ).toLoaded(),
+            )
+            val status = reading.bible?.downloadStatus
+            if (status is DownloadStatusModel.InProgress.Downloading) {
+                delay(if (status.progress > 0f) downloadStallTimeout else downloadStartStallTimeout)
+                emit(
+                    ReadingDownload(
+                        reading = reading,
+                        isStalled = true,
+                    ).toLoaded(),
+                )
+            }
+        }.onStart<Loadable<ReadingDownload>> { emit(Loadable.Loading) }
 
     private fun toContent(
         chapterResult: ChapterLoadResult,
         precedingChapters: List<ReadChapterUiModel>,
         followingChapters: List<ReadChapterUiModel>,
-        selectedBible: Loadable<BibleModel?>,
+        readingDownload: Loadable<ReadingDownload>,
     ): ReadContentUiState = when (chapterResult) {
         ChapterLoadResult.ChapterMissing -> ReadContentUiState.Error.Unknown(
             errorUiEvent = ReadUiEvent.OnRetryClick,
         )
 
-        ChapterLoadResult.TextMissing -> selectedBible.loadedOrNull()?.let { loaded ->
-            val bible = loaded.value
+        ChapterLoadResult.TextMissing -> readingDownload.loadedOrNull()?.let { loaded ->
+            val (reading, isDownloadStalled) = loaded.value
+            val (bible, isFirstReadingDownload) = reading
             ReadContentUiState.Error.ChapterNotFound(
                 errorUiEvent = ReadUiEvent.ManageBibleVersions,
                 selectedBibleVersionName = bible?.version?.name.orEmpty(),
-                downloadStatus = bible?.downloadStatus ?: DownloadStatusModel.NotStarted,
+                downloadStatus = if (isFirstReadingDownload) {
+                    // Why: it is about to start by itself, so the screen never offers it as if it had to be asked for.
+                    DownloadStatusModel.InProgress.Downloading(progress = 0f)
+                } else {
+                    bible?.downloadStatus ?: DownloadStatusModel.NotStarted
+                },
                 versionSizeInBytes = bible?.version?.size,
+                isDownloadStalled = isDownloadStalled,
             )
         } ?: ReadContentUiState.Loading
 
@@ -179,4 +212,9 @@ internal class ReadDataPresentationModelFactory(
             },
         )
     }
+
+    private data class ReadingDownload(
+        val reading: ReadingBibleModel,
+        val isStalled: Boolean,
+    )
 }

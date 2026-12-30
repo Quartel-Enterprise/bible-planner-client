@@ -249,6 +249,20 @@ The text goes along with the voice while its verse is in view. A scroll that lea
 An automated run (`BIBLE_PLANNER_TEST_AREA`) is muted and leaves the media controls alone. It still spends the account's free
 chapter: to look at the screens, put a made-up session in place of the bridge's.
 
+### The first reading
+
+Who never downloaded a version and opens a chapter gets the selected one downloaded by itself, with a line that says so. Only
+this app does it (`windowsReaderModule`); the others wait for a tap. A version paused or stopped still has its download in
+progress, and one deleted leaves a mark on the device (`DeletedVersionRepository`), so neither starts again unasked
+(`ObserveReadingBibleUseCase`). Right after a sign-in it waits up to 15 seconds for the account's data, which may bring another
+version.
+
+Without a connection a download keeps trying for minutes before it stops, and the network's state says little here, where a
+virtual adapter counts as one. So the page goes by the progress: after eight seconds with none, or twenty before
+the first chapter, which takes longer to prepare, it says the download stopped, and offers to try again, which starts it over,
+or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first
+(`ReadVersionDownloader`).
+
 ### The reading ruler
 
 `ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,

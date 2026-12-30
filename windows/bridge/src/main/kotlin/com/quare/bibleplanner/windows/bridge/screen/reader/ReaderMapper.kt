@@ -276,6 +276,7 @@ internal class ReaderMapper(
             versionName = error.selectedBibleVersionName,
             download = error.downloadStatus.toState(),
             sizeInBytes = error.versionSizeInBytes,
+            isStalled = error.isDownloadStalled,
         )
 
     private fun mapSettings(settings: ReaderSettingsModel): ReaderSettingsState = ReaderSettingsState(

@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.supabase.testing.StorageServer
@@ -92,6 +93,7 @@ internal class InProcessBibleVersionDownloaderFacadeTest {
                 bibleVersionDao = bibleVersionDao,
                 verseDao = verseDao,
                 notifier = notifier,
+                deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
             ),
         )
     }
