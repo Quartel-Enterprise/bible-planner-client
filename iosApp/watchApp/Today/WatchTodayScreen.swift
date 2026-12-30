@@ -148,7 +148,8 @@ private struct WatchTodayView: View {
                 .foregroundStyle(.secondary)
             if hasQueuedMarks(state.queuedMarks) {
                 queuedMarksLabel(state.queuedMarks)
-            } else if state.streakDays > 0 {
+            } else if state.streakDays > 0, nowPlaying == nil {
+                // With a large text, both make the page scroll, and the crown then scrolls it instead of changing the page.
                 WatchStreakLabel(days: Int(state.streakDays))
                     .padding(.top, 8)
             }

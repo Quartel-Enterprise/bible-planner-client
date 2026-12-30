@@ -24,18 +24,19 @@ struct WatchHomeView: View {
     @State private var routes: [Route] = []
     @State private var completedDay: CompletedDay?
     @State private var trackedScreen: WatchScreen?
+    @State private var nowPlayingModel: WatchPresenterModel<
+        WatchNowPlayingPresenter,
+        WatchNowPlayingState,
+        WatchNowPlayingUiAction
+    >?
 
     var body: some View {
         NavigationStack(path: $routes) {
-            WatchPresenterView(
-                createHolder: { try WatchScreens.shared.createNowPlaying() },
-                onAction: openPlayer
-            ) { state, presenter in
-                pages(
-                    nowPlaying: state.nowPlaying,
-                    onOpenNowPlaying: { presenter.onEvent(event: WatchNowPlayingUiEventOnClick.shared) }
-                )
-            }
+            // Not inside a WatchPresenterView: without what is playing, the pages only lose its button.
+            pages(
+                nowPlaying: nowPlayingModel?.uiState?.nowPlaying,
+                onOpenNowPlaying: { nowPlayingModel?.presenter?.onEvent(event: WatchNowPlayingUiEventOnClick.shared) }
+            )
             .navigationDestination(for: Route.self) { route in
                 // With its own identity, the next chapter gets a presenter of its own and starts from the top.
                 destination(of: route).id(route)
@@ -43,6 +44,9 @@ struct WatchHomeView: View {
         }
         .fullScreenCover(item: $completedDay) { completedDay in
             WatchDayCompleteScreen(day: completedDay.day, onClose: { self.completedDay = nil })
+        }
+        .onChange(of: scenePhase == .background, initial: true) { _, isInBackground in
+            followNowPlaying(!isInBackground)
         }
         .onChange(of: visibleScreen, initial: true) { _, screen in
             guard let screen, screen != trackedScreen else { return }
@@ -132,6 +136,17 @@ struct WatchHomeView: View {
     private func open(_ route: Route) {
         guard !routes.contains(route) else { return }
         routes.append(route)
+    }
+
+    /// Not in the background, where the audio may go on for an hour and the home never leaves the stack.
+    private func followNowPlaying(_ isFollowing: Bool) {
+        let model = nowPlayingModel ?? WatchPresenterModel(
+            createHolder: { try WatchScreens.shared.createNowPlaying() },
+            onAction: openPlayer
+        )
+        nowPlayingModel = model
+        model.followState(isFollowing)
+        model.followActions(isFollowing)
     }
 
     private func openPlayer(_ action: any WatchNowPlayingUiAction) {

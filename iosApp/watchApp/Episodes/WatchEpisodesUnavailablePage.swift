@@ -14,26 +14,15 @@ struct WatchEpisodesUnavailablePage: View {
         reason == .noConnection
     }
 
-    /// What is playing takes its place, for lack of room.
-    private var symbol: String? {
-        if nowPlaying != nil { return nil }
-        return isOffline ? "wifi.slash" : "exclamationmark.circle"
-    }
-
     var body: some View {
-        WatchButtonPage(
+        WatchMessagePage(
+            symbol: isOffline ? "wifi.slash" : "exclamationmark.circle",
+            title: WatchText.text(isOffline ? "no_connection_title" : unavailableTitle),
+            note: WatchText.text(isOffline ? noConnectionNote : "connect_failed_note"),
+            nowPlaying: nowPlaying,
+            onOpenNowPlaying: onOpenNowPlaying,
             buttonText: WatchText.text("try_again"),
-            emphasis: .primary,
             onButtonClick: onRetryClick
-        ) {
-            if let nowPlaying {
-                WatchNowPlayingButton(nowPlaying: nowPlaying, onClick: onOpenNowPlaying)
-            }
-            WatchMessage(
-                symbol: symbol,
-                title: WatchText.text(isOffline ? "no_connection_title" : unavailableTitle),
-                note: WatchText.text(isOffline ? noConnectionNote : "connect_failed_note")
-            )
-        }
+        )
     }
 }

@@ -75,7 +75,8 @@ Leaving the player doesn't stop it: the system's Now Playing controls it too.
 does: Now Playing shows the session the app publishes, chapter or episode, with its controls. Inside, `WatchNowPlayingButton`
 takes the place of the first line of Today and Episodes, with Wear OS's presenter and rules. It is hardly taller than that
 line, and goes into the gap under the clock: on a 42 mm watch a taller one makes the page scroll, and the crown then scrolls
-it instead of changing the page.
+it instead of changing the page. The home follows the presenter itself, without a `WatchPresenterView`: the pages don't wait
+for it, and nothing is followed in the background, where the audio goes on.
 
 A pull request that adds a screen binds what only it needs, and adds its presenter to the ones `WatchModulesTest` reads.
 
