@@ -40,7 +40,12 @@ struct WatchStoreScreenshotsView: View {
             WatchHomePages(page: .constant(.episodes)) {
                 Color.clear
             } episodes: {
-                WatchEpisodesView(uiState: samples.createEpisodes(languageTag: run.languageTag), onEvent: { _ in })
+                WatchEpisodesView(
+                    uiState: samples.createEpisodes(languageTag: run.languageTag),
+                    nowPlaying: nil,
+                    onOpenNowPlaying: {},
+                    onEvent: { _ in }
+                )
             }
         }
     }

@@ -521,6 +521,8 @@ Before the first release, in order:
 
 What to try on a real watch. Screens were seen on the simulator with sample data, and nothing below was:
 
+- Leaving the player while it plays: the button on Today and Episodes, and what the system shows on the watch face and in
+  Now Playing with the wrist down and up. Nothing is left once it stops.
 - Connecting: with the iPhone app open, closed, signed out and not installed, with the iPhone far away or restarted and
   still locked; then with a code.
 - "Read on iPhone", at the end of a plan, with the iPhone app closed: its cold start has to answer within 10 seconds.

@@ -64,6 +64,9 @@
 "next_chapter" = "Next · %1$@";
 "mark_as_unread" = "Mark as unread";
 "listen" = "Listen";
+"now_playing" = "Playing";
+"now_playing_paused" = "Paused";
+"now_playing_open" = "Opens the player";
 "listen_to_chapter" = "Listen to chapter";
 "dismiss" = "Dismiss";
 "listening_verse" = "Verse %1$ld of %2$ld";

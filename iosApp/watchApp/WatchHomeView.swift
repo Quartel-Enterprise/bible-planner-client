@@ -24,20 +24,19 @@ struct WatchHomeView: View {
     @State private var routes: [Route] = []
     @State private var completedDay: CompletedDay?
     @State private var trackedScreen: WatchScreen?
+    @State private var nowPlayingModel: WatchPresenterModel<
+        WatchNowPlayingPresenter,
+        WatchNowPlayingState,
+        WatchNowPlayingUiAction
+    >?
 
     var body: some View {
         NavigationStack(path: $routes) {
-            WatchHomePages(page: $page) {
-                WatchTodayScreen(
-                    isVisible: visibleScreen == .today,
-                    onOpenDay: { open(.day($0)) },
-                    onOpenReader: { open(.reader(WatchReadingRoute(day: $0, rowIndex: nil))) },
-                    onOpenListening: { open(.listening(WatchReadingRoute(day: $0, rowIndex: nil))) },
-                    onDayComplete: showCompleted
-                )
-            } episodes: {
-                WatchEpisodesScreen(onOpenList: { open(.episodeList) }, onOpenPlayer: { open(.episode($0)) })
-            }
+            // Not inside a WatchPresenterView: without what is playing, the pages only lose its button.
+            pages(
+                nowPlaying: nowPlayingModel?.uiState?.nowPlaying,
+                onOpenNowPlaying: { nowPlayingModel?.presenter?.onEvent(event: WatchNowPlayingUiEventOnClick.shared) }
+            )
             .navigationDestination(for: Route.self) { route in
                 // With its own identity, the next chapter gets a presenter of its own and starts from the top.
                 destination(of: route).id(route)
@@ -46,10 +45,37 @@ struct WatchHomeView: View {
         .fullScreenCover(item: $completedDay) { completedDay in
             WatchDayCompleteScreen(day: completedDay.day, onClose: { self.completedDay = nil })
         }
+        .onChange(of: scenePhase == .background, initial: true) { _, isInBackground in
+            followNowPlaying(!isInBackground)
+        }
         .onChange(of: visibleScreen, initial: true) { _, screen in
             guard let screen, screen != trackedScreen else { return }
             trackedScreen = screen
             try? WatchScreens.shared.trackScreen(screen: screen)
+        }
+    }
+
+    private func pages(
+        nowPlaying: (any WatchNowPlayingModel)?,
+        onOpenNowPlaying: @escaping () -> Void
+    ) -> some View {
+        WatchHomePages(page: $page) {
+            WatchTodayScreen(
+                isVisible: visibleScreen == .today,
+                nowPlaying: nowPlaying,
+                onOpenNowPlaying: onOpenNowPlaying,
+                onOpenDay: { open(.day($0)) },
+                onOpenReader: { open(.reader(WatchReadingRoute(day: $0, rowIndex: nil))) },
+                onOpenListening: { open(.listening(WatchReadingRoute(day: $0, rowIndex: nil))) },
+                onDayComplete: showCompleted
+            )
+        } episodes: {
+            WatchEpisodesScreen(
+                nowPlaying: nowPlaying,
+                onOpenNowPlaying: onOpenNowPlaying,
+                onOpenList: { open(.episodeList) },
+                onOpenPlayer: { open(.episode($0)) }
+            )
         }
     }
 
@@ -110,6 +136,36 @@ struct WatchHomeView: View {
     private func open(_ route: Route) {
         guard !routes.contains(route) else { return }
         routes.append(route)
+    }
+
+    /// Not in the background, where the audio may go on for an hour and the home never leaves the stack.
+    private func followNowPlaying(_ isFollowing: Bool) {
+        let model = nowPlayingModel ?? WatchPresenterModel(
+            createHolder: { try WatchScreens.shared.createNowPlaying() },
+            onAction: openPlayer
+        )
+        nowPlayingModel = model
+        model.followState(isFollowing)
+        model.followActions(isFollowing)
+    }
+
+    private func openPlayer(_ action: any WatchNowPlayingUiAction) {
+        guard let action = action as? WatchNowPlayingUiActionOpenPlayer else { return }
+        switch action.nowPlaying {
+        case let chapter as WatchNowPlayingModelListening:
+            open(.listening(WatchReadingRoute(day: chapter.day, rowIndex: chapter.rowIndex.map { Int($0.intValue) })))
+        case let episode as WatchNowPlayingModelEpisode:
+            open(
+                .episode(
+                    WatchEpisodeRoute(
+                        bookId: episode.bookId,
+                        episodeNumber: Int(episode.episodeNumber),
+                        shouldResume: false
+                    )
+                )
+            )
+        default: break
+        }
     }
 
     private func close(_ route: Route) {

@@ -4,6 +4,8 @@ import WatchShared
 struct WatchTodayScreen: View {
     /// A reading marked on this page may only be saved once another one is shown. "Day complete" waits for this one.
     let isVisible: Bool
+    let nowPlaying: (any WatchNowPlayingModel)?
+    let onOpenNowPlaying: () -> Void
     let onOpenDay: (PlanDayLocationModel) -> Void
     let onOpenReader: (PlanDayLocationModel) -> Void
     let onOpenListening: (PlanDayLocationModel) -> Void
@@ -17,7 +19,12 @@ struct WatchTodayScreen: View {
             createHolder: { try WatchScreens.shared.createToday() },
             onAction: handle
         ) { uiState, presenter in
-            WatchTodayView(uiState: uiState, onEvent: presenter.onEvent)
+            WatchTodayView(
+                uiState: uiState,
+                nowPlaying: nowPlaying,
+                onOpenNowPlaying: onOpenNowPlaying,
+                onEvent: presenter.onEvent
+            )
         }
         .openOnIphoneResult($openOnIphoneResult)
     }
@@ -37,6 +44,8 @@ struct WatchTodayScreen: View {
 
 private struct WatchTodayView: View {
     let uiState: any WatchTodayUiState
+    let nowPlaying: (any WatchNowPlayingModel)?
+    let onOpenNowPlaying: () -> Void
     let onEvent: (any WatchTodayUiEvent) -> Void
 
     var body: some View {
@@ -54,8 +63,10 @@ private struct WatchTodayView: View {
             emphasis: .primary,
             onButtonClick: { onEvent(WatchTodayUiEventOnMarkAsReadClick.shared) }
         ) {
-            offlineLabel(queuedMarks: state.queuedMarks)
-            WatchKicker(text: WatchText.kicker(of: state.mode))
+            WatchNowPlayingLine(nowPlaying: nowPlaying, onClick: onOpenNowPlaying) {
+                offlineLabel(queuedMarks: state.queuedMarks)
+                WatchKicker(text: WatchText.kicker(of: state.mode))
+            }
             readingTitle(WatchScreens.shared.getReadingLabel(passages: state.passages))
             HStack(spacing: 6) {
                 dayButton(state)
@@ -126,8 +137,10 @@ private struct WatchTodayView: View {
             emphasis: .secondary,
             onButtonClick: { onEvent(WatchTodayUiEventOnReadAheadClick.shared) }
         ) {
-            offlineLabel(queuedMarks: state.queuedMarks)
-            WatchKicker(text: WatchText.kicker(of: state.mode))
+            WatchNowPlayingLine(nowPlaying: nowPlaying, onClick: onOpenNowPlaying) {
+                offlineLabel(queuedMarks: state.queuedMarks)
+                WatchKicker(text: WatchText.kicker(of: state.mode))
+            }
             Text(WatchText.nextDayLabel(of: state))
                 .font(.title3.bold())
             Text(WatchScreens.shared.getReadingLabel(passages: state.nextPassages))
@@ -135,7 +148,8 @@ private struct WatchTodayView: View {
                 .foregroundStyle(.secondary)
             if hasQueuedMarks(state.queuedMarks) {
                 queuedMarksLabel(state.queuedMarks)
-            } else if state.streakDays > 0 {
+            } else if state.streakDays > 0, nowPlaying == nil {
+                // With a large text, both make the page scroll, and the crown then scrolls it instead of changing the page.
                 WatchStreakLabel(days: Int(state.streakDays))
                     .padding(.top, 8)
             }
@@ -148,11 +162,13 @@ private struct WatchTodayView: View {
             emphasis: .secondary,
             onButtonClick: { onEvent(WatchTodayUiEventOnOpenOnPhoneClick.shared) }
         ) {
-            offlineLabel(queuedMarks: state.queuedMarks)
-            Image(systemName: "trophy")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+            WatchNowPlayingLine(nowPlaying: nowPlaying, onClick: onOpenNowPlaying) {
+                offlineLabel(queuedMarks: state.queuedMarks)
+                Image(systemName: "trophy")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
             Text(WatchText.text("plan_done_title"))
                 .font(.title3.bold())
             Text(WatchText.text("plan_done_days", Int(state.totalDays), Int(state.totalDays)))

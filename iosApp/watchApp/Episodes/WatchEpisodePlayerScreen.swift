@@ -15,7 +15,8 @@ struct WatchEpisodePlayerScreen: View {
             createHolder: {
                 try WatchScreens.shared.createEpisodePlayer(
                     bookId: route.bookId,
-                    episodeNumber: Int32(route.episodeNumber)
+                    episodeNumber: Int32(route.episodeNumber),
+                    shouldResume: route.shouldResume
                 )
             },
             onAction: handle

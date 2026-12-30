@@ -26,18 +26,21 @@ struct WatchPresenterView<Presenter: AnyObject, UiState: AnyObject, UiAction: An
             guard model == nil else { return }
             let model = WatchPresenterModel(createHolder: createHolder, onAction: onAction)
             self.model = model
+            model.followState(true)
             model.followActions(isVisible)
         }
         .onChange(of: isVisible) { _, isVisible in model?.followActions(isVisible) }
     }
 }
 
+/// What a view reads from a presenter. It follows nothing until told to.
 @Observable
-private final class WatchPresenterModel<Presenter: AnyObject, UiState: AnyObject, UiAction: AnyObject> {
+final class WatchPresenterModel<Presenter: AnyObject, UiState: AnyObject, UiAction: AnyObject> {
     private(set) var uiState: UiState?
 
     @ObservationIgnored private let holder: WatchPresenterHolder<Presenter, UiState, UiAction>?
     @ObservationIgnored private let onAction: (UiAction) -> Void
+    @ObservationIgnored private var stateWatch: (any Watch)?
     @ObservationIgnored private var actionWatch: (any Watch)?
 
     var presenter: Presenter? {
@@ -50,7 +53,12 @@ private final class WatchPresenterModel<Presenter: AnyObject, UiState: AnyObject
     ) {
         holder = try? createHolder()
         self.onAction = onAction
-        _ = holder?.stateWatcher.observe { [weak self] uiState in self?.uiState = uiState }
+    }
+
+    /// The last state stays while it isn't followed.
+    func followState(_ isFollowing: Bool) {
+        stateWatch?.cancel()
+        stateWatch = isFollowing ? holder?.stateWatcher.observe { [weak self] uiState in self?.uiState = uiState } : nil
     }
 
     func followActions(_ isFollowing: Bool) {
