@@ -295,6 +295,17 @@ describe('SubscriptionDetailsContent', () => {
     expect(listed().slice(0, -1)).toEqual(perks)
   })
 
+  it('lists no ads where the app has them', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ status: 'free', perks: ['ad_free'] })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.getByRole('listitem').textContent).toBe('No ads')
+  })
+
   it('closes once, from Close or Escape', () => {
     const events = fakeEvents()
     render(<SubscriptionDetailsContent state={null} events={events} />)

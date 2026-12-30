@@ -251,7 +251,8 @@ public sealed class SubscriptionPageModel(Func<object, Task> send) : Observable
         ProPerk.DAY_STUDY => "subscription_details_perk_day_study",
         ProPerk.CHAT => "subscription_details_perk_chat",
         ProPerk.LISTENING => "subscription_details_perk_listening",
-        _ => "subscription_details_perk_ad_free",
+        ProPerk.AD_FREE => "subscription_details_perk_ad_free",
+        _ => throw new ArgumentOutOfRangeException(nameof(perk), perk, null),
     };
 
     private static string PlanName(SubscriptionPlan plan, AppStrings strings) =>
