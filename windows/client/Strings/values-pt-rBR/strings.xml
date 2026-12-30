@@ -3,7 +3,7 @@
     <string name="windows_plan_order">Ordem do plano</string>
     <string name="windows_bridge_stopped_title">O Bible Planner parou de responder</string>
     <string name="windows_bridge_stopped_message">Seu progresso está salvo neste PC. Tente abrir de novo.</string>
-    <string name="windows_try_again">Tentar de novo</string>
+    <string name="windows_try_again">Tentar novamente</string>
     <string name="windows_loading">Carregando</string>
     <string name="windows_version_downloading">Baixando a versão \"%1$s\" para você ler aqui, até sem internet.</string>
     <string name="windows_version_download_stopped">O download da versão \"%1$s\" parou. Verifique sua conexão e tente de novo, ou escolha outra versão.</string>

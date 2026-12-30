@@ -286,11 +286,12 @@ const toRegExp = (pattern) =>
       .join("")}$`,
   );
 
-/** The `paths` list of the event of this name. */
+/** The `paths` list of the event of this name, empty when it has none. */
 const pathsOf = (event) => {
   const lines = WORKFLOW.split("\n");
   const from = lines.indexOf(`  ${event}:`);
-  const declared = lines.findIndex((line, index) => index > from && /^\s+paths:\s*$/.test(line));
+  const next = lines.findIndex((line, index) => index > from && /^ {0,2}\S/.test(line));
+  const declared = lines.findIndex((line, index) => index > from && index < next && /^\s+paths:\s*$/.test(line));
   const patterns = [];
   for (const line of from < 0 || declared < 0 ? [] : lines.slice(declared + 1)) {
     const item = line.match(/^\s+- '(.*)'\s*$/);
@@ -299,25 +300,26 @@ const pathsOf = (event) => {
   }
   return patterns;
 };
-const PATHS = pathsOf("pull_request").map((pattern) => {
+const PATHS = pathsOf("push").map((pattern) => {
   const negative = pattern.startsWith("!");
   return { pattern, negative, regExp: toRegExp(negative ? pattern.slice(1) : pattern) };
 });
 
-/** Whether a change to this path alone starts the workflow: the last pattern that matches it decides. */
+/** Whether a push to main of a change to this path alone starts the workflow: the last pattern that matches it decides. */
 const starts = (path) => PATHS.reduce((started, { negative, regExp }) => (regExp.test(path) ? !negative : started), false);
 
-// watch-app never runs on main, and a push that reaches nothing else would take two Macs for what the pull request built.
-test("main starts the workflow on the paths pull requests do, but for the watch app's, its Info.plists aside", () => {
-  const expected = pathsOf("pull_request")
-    .filter((pattern) => pattern !== "watchShared/**")
-    .flatMap((pattern) => (pattern === "!**/*.md" ? ["!iosApp/watchApp/**", "!iosApp/watchWidgets/**", "iosApp/watchApp/Info.plist", "iosApp/watchWidgets/Info.plist", pattern] : [pattern]));
-
+// A labeled pull request always gets a run, which merge-when-green waits for, and the script leaves out what its change
+// doesn't reach. watch-app never runs on main, where xcode-build builds the watch app inside the iPhone's: a change to
+// the watch app alone has to start that run, since no job built it on an unlabeled pull request.
+test("a pull request starts the workflow whatever it changes, and main on the watch app too", () => {
+  assert.deepEqual(pathsOf("pull_request"), []);
   assert.ok(PATHS.length > 0);
-  assert.deepEqual(pathsOf("push"), expected);
+  assert.ok(pathsOf("push").includes("watchShared/**"));
+  assert.deepEqual(pathsOf("push").filter((pattern) => pattern.startsWith("!")), ["!**/*.md"]);
+  assert.match(WORKFLOW, /\n {2}xcode-build:\n/);
 });
 
-test("the workflow starts on what the Apple apps are built from, and on nothing else", () => {
+test("main starts the workflow on what the Apple apps are built from, and on nothing else", () => {
   const starting = [
     SWIFT,
     WATCH_SWIFT,
@@ -345,7 +347,8 @@ test("the workflow starts on what the Apple apps are built from, and on nothing 
   assert.deepEqual(skipped.filter(starts), []);
 });
 
-// A path the workflow started on and the script didn't know would skip every macOS job without failing anything.
+// A path main starts the workflow on and the script didn't know would skip every macOS job of a labeled pull request
+// without failing anything.
 for (const { pattern } of PATHS.filter(({ negative }) => !negative)) {
   test(`a change under ${pattern} starts the workflow and asks for a Mac`, () => {
     const path = pattern.replaceAll("**", "any/folder").replaceAll("*", "any");
@@ -357,15 +360,16 @@ for (const { pattern } of PATHS.filter(({ negative }) => !negative)) {
 }
 
 test("the macOS jobs and macos-app's Gradle steps follow the script's answers", () => {
-  assert.match(WORKFLOW, /\n  changes:\n    if: github\.event_name == 'pull_request'\n/);
+  const labeled = "contains(github.event.pull_request.labels.*.name, 'run-apple-builds')";
+  assert.ok(WORKFLOW.includes(`\n  changes:\n    if: >-\n      (github.event_name == 'pull_request' && ${labeled})\n      || inputs.pr\n`));
   assert.match(WORKFLOW, /\n        id: reach\n        run: scripts\/ci\/ios-app-look-at-what-the-change-reaches\.sh\n/);
   for (const answer of Object.keys(EVERYTHING)) {
     assert.ok(WORKFLOW.includes(`\n      ${answer}: \${{ steps.reach.outputs.${answer} }}\n`), `the changes job hands ${answer} on`);
   }
-  const asked = "!cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false'";
-  assert.equal(WORKFLOW.split(`\n    needs: [review-gate, changes]\n    if: \${{ ${asked} }}\n`).length - 1, 2);
-  const watch = "github.event_name == 'pull_request' && !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false'";
-  assert.ok(WORKFLOW.includes(`\n  watch-app:\n    needs: [review-gate, changes]\n    if: \${{ ${watch} }}\n`));
+  const requested = `(github.event_name != 'pull_request' || ${labeled})`;
+  const asked = (answer) => `&& needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.${answer} != 'false' }}`;
+  assert.equal(WORKFLOW.split(`\n    needs: [review-gate, changes]\n    if: >-\n      \${{ !cancelled() && ${requested}\n      ${asked("apple")}\n`).length - 1, 2);
+  assert.ok(WORKFLOW.includes(`\n  watch-app:\n    needs: [review-gate, changes]\n    if: >-\n      \${{ github.event_name != 'push' && !cancelled() && ${requested}\n      ${asked("watch")}\n`));
   for (const [step, answer] of [
     ["Compile every module for macOS", "kotlin"],
     ["Run the Apple-only tests", "tests"],

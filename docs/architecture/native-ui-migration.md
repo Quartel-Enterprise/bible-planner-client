@@ -1551,8 +1551,8 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   layout that crosses a width class or the width of the pane beside a list schedules the render for the next turn
   (`renderAfterLayout`), and until then `layoutPages` places the pages by the window's new size.
 
-The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
-[CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
+The `macos-app` job of the `ios-app` workflow builds it on every push to `main` and on a pull request labeled
+`run-apple-builds`, Debug and unsigned (see [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
 `:core:chapter_listening`, which both media sessions share) and StoreKit's review prompt (`StoreKitReviewRequester`,
 handed to `initializeKoinForMacos`) work on the Mac as on iOS, and so do crash reports, analytics and remote config:
 the target links Firebase's `FirebaseCore`, `FirebaseCrashlytics`, `FirebaseAnalyticsCore` and `FirebaseRemoteConfig`

@@ -14,11 +14,11 @@
     <string name="report_ai_content_note">O texto da IA vai junto com a denúncia, para nossa equipe ler.</string>
     <string name="report_ai_content_send">Enviar denúncia</string>
     <string name="report_ai_content_sending">Enviando…</string>
-    <string name="report_ai_content_retry">Tentar de novo</string>
+    <string name="report_ai_content_retry">Tentar novamente</string>
     <string name="report_ai_content_login">Entrar</string>
     <string name="report_ai_content_close">Fechar</string>
-    <string name="report_ai_content_offline">Sem internet. A denúncia não foi enviada, mas o que você escreveu continua aqui. Conecte e tente de novo.</string>
-    <string name="report_ai_content_unavailable">Não foi possível enviar agora. O que você escreveu continua aqui. Tente de novo em alguns minutos.</string>
+    <string name="report_ai_content_offline">Sem internet. A denúncia não foi enviada, mas o que você escreveu continua aqui. Conecte e tente novamente.</string>
+    <string name="report_ai_content_unavailable">Não foi possível enviar agora. O que você escreveu continua aqui. Tente novamente em alguns minutos.</string>
     <string name="report_ai_content_session_ended">Sua sessão terminou. Entre de novo para enviar. O que você escreveu continua aqui.</string>
     <string name="report_ai_content_limit">Você chegou a %1$d denúncias hoje, e esta não foi enviada. Tente amanhã ou, se for urgente,</string>
     <string name="report_ai_content_limit_support_link">escreva para o suporte</string>

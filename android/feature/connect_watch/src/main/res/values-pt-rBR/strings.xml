@@ -7,8 +7,8 @@
     <string name="connect_watch_connecting">Conectando</string>
     <string name="connect_watch_connected">%1$s conectado à sua conta</string>
     <string name="connect_watch_invalid_code">Código errado ou vencido. Confira o código no relógio.</string>
-    <string name="connect_watch_too_many_attempts">Muitas tentativas. Espere alguns minutos e tente de novo.</string>
+    <string name="connect_watch_too_many_attempts">Muitas tentativas. Espere alguns minutos e tente novamente.</string>
     <string name="connect_watch_account_without_email">Sua conta não tem e-mail, então não dá para conectá-la a um relógio.</string>
-    <string name="connect_watch_failed">Não foi possível conectar o relógio. Tente de novo.</string>
+    <string name="connect_watch_failed">Não foi possível conectar o relógio. Tente novamente.</string>
     <string name="connect_watch_offline">Sem internet. Conecte-se para continuar.</string>
 </resources>

@@ -1,10 +1,19 @@
 name: ios-app
 
 # Builds the iOS app (iosApp/iosApp.xcodeproj) for the simulator, unsigned, so a Swift compile error
-# in the SwiftUI screens, or a Kotlin API change Swift no longer compiles against, fails the pull
-# request instead of the release. Nothing else compiles the Swift code before release.yml does.
-# See docs/ci.md, "iOS app build".
+# in the SwiftUI screens, or a Kotlin API change Swift no longer compiles against, fails before the
+# release. Nothing else compiles the Swift code before release.yml does.
+#
+# GitHub hands out too few macOS runners to hold every pull request for them, so these jobs run off the
+# pull request path: on every push to main, from the Actions tab, and on a pull request labeled
+# run-apple-builds. The label stays on, and every push to a labeled pull request runs them on its merge
+# commit; the jobs of an unlabeled one are skipped. A label added to a pull request starts no run here,
+# since a skipped run of each other label would stand in for these checks: run-apple-builds.yml
+# dispatches this workflow for the head the label was added on, with the pull request's number, and the
+# jobs check out its merge commit. See docs/ci.md, "iOS app build".
 on:
+  # No `paths` here: a labeled pull request always gets a run, which merge-when-green waits for, and the
+  # `changes` job below asks for no Mac on a change the Apple apps aren't built from.
   pull_request:
     # The defaults, plus a draft marked ready, which ai-review reviews then (see review-gate below).
     types:
@@ -12,9 +21,19 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-    # What the Apple apps are built from. The Android, JVM and web side of the modules starts a run too: on a pull
-    # request the `changes` job below asks for no Mac then, and GitHub doesn't say whether a filter here would see
-    # the path a file was moved from. See docs/ci.md, "What a change reaches".
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request whose merge commit to build (run-apple-builds sets it); empty builds the branch'
+        type: string
+        default: ''
+  push:
+    branches:
+      - main
+    # What the Apple apps are built from, the watch app included: its own job never runs here, but xcode-build builds
+    # it inside the iPhone app, and no pull request built it unless it was labeled. The Android, JVM and web side of
+    # the modules starts a run too: GitHub doesn't say whether a filter here would see the path a file was moved
+    # from. See docs/ci.md, "What a change reaches".
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
@@ -33,67 +52,51 @@ on:
       # Config.xcconfig includes it.
       - 'version.xcconfig'
       - '!**/*.md'
-  push:
-    branches:
-      - main
-    # The same list, without the watch app, whose job never runs here, but for what xcode-build checks as it embeds it.
-    paths:
-      - '.github/workflows/ios-app.yml'
-      - '.github/actions/gradle/**'
-      - '.github/actions/select-xcode/**'
-      - 'scripts/ci/ios-app-*.sh'
-      - 'iosApp/**'
-      - 'shared/**'
-      - 'feature/**'
-      - 'core/**'
-      - 'build-logic/**'
-      - 'gradle/**'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'gradlew'
-      # Config.xcconfig includes it.
-      - 'version.xcconfig'
-      - '!iosApp/watchApp/**'
-      - '!iosApp/watchWidgets/**'
-      - 'iosApp/watchApp/Info.plist'
-      - 'iosApp/watchWidgets/Info.plist'
-      - '!**/*.md'
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run of the previous one. On main a run always finishes, since
-# pull requests restore main's Gradle cache and a cancelled run saves none, but a newer push replaces the
-# run still waiting. A re-run on main gets a group of its own, so it never replaces the newest push.
+# One run per pull request, or per branch. A newer run cancels the one in progress, except on main: there
+# a run always finishes, since pull requests restore main's Gradle cache and a cancelled run saves none,
+# and so that a break is seen even while merges keep coming, but a newer push replaces the run still
+# waiting. A re-run on main gets a group of its own, so it never replaces the newest push, and so does a run
+# dispatched by hand with no `pr`: main-apple-builds only reads the runs of main's pushes. A run dispatched on main
+# for a pull request (`pr`) is that pull request's, not main's: it is cancelled like one, and saves no ~/.konan or
+# Swift package entry below. setup-gradle still writes main's entry there, so dispatch a pull request on its branch.
 # See docs/ci.md, "Concurrency on main".
 concurrency:
   group: >-
-    ${{ github.workflow }}-${{ github.event.pull_request.number ||
-    (github.run_attempt == 1 && github.ref) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr ||
+    (github.event_name == 'push' && github.run_attempt == 1 && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' || inputs.pr != '' }}
 
 jobs:
   # Waits for the opening review on the commit a pull request opened with, or was marked ready for
   # review on, since that review may push a commit of its fixes, and on that fix commit; on all of
   # them, it holds the jobs below while a thread the review opened is unresolved. Every other event
-  # skips it, and the jobs below run on a skipped gate too. See .github/workflows/review-gate.yml.
+  # skips it, and the jobs below run on a skipped gate too: an unlabeled pull request, whose jobs are
+  # skipped, and the run run-apple-builds dispatches, which so builds next to the review.
+  # See .github/workflows/review-gate.yml.
   review-gate:
     if: >-
-      github.event.action == 'opened' || github.event.action == 'ready_for_review' ||
-      (github.event.action == 'synchronize' && github.event.sender.login == 'claude[bot]')
+      contains(github.event.pull_request.labels.*.name, 'run-apple-builds') &&
+      (github.event.action == 'opened' || github.event.action == 'ready_for_review' ||
+      (github.event.action == 'synchronize' && github.event.sender.login == 'claude[bot]'))
     uses: ./.github/workflows/review-gate.yml
     permissions:
       actions: read
       pull-requests: read
 
-  # On a pull request, reads what its change reaches from the paths it touches (see the script, and docs/ci.md, "What a
-  # change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether xcode-build and macos-app
-  # have anything to build, `kotlin` and `tests` whether two Gradle steps of macos-app do, and `watch` whether watch-app
-  # does. An answer other than "false" runs the job or the step, so all of it runs when this job fails, and on main,
-  # watch-app aside, where it is skipped: a run of main also stands for the pushes it replaced in the queue (see
-  # `concurrency` above), which its own diff wouldn't list.
+  # On a labeled pull request, reads what its change reaches from the paths it touches (see the script, and docs/ci.md,
+  # "What a change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether xcode-build and
+  # macos-app have anything to build, `kotlin` and `tests` whether two Gradle steps of macos-app do, and `watch` whether
+  # watch-app does. An answer other than "false" runs the job or the step, so all of it runs when this job fails, on a
+  # branch built from the Actions tab, and on main, watch-app aside, where it is skipped: a run of main also stands for
+  # the pushes it replaced in the queue (see `concurrency` above), which its own diff wouldn't list.
   changes:
-    if: github.event_name == 'pull_request'
+    if: >-
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-apple-builds'))
+      || inputs.pr
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -108,6 +111,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
 
       - name: Look at what the change reaches
         id: reach
@@ -118,7 +122,9 @@ jobs:
   # needed and pull requests from forks build too.
   xcode-build:
     needs: [review-gate, changes]
-    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-apple-builds'))
+      && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
     # The Xcode release.yml's ios-build ships with: App Store Connect takes only iOS 27 SDK builds from
     # April 2027, and macos-latest has Xcode 26. See docs/ci.md, "macOS runners".
     runs-on: xcode-27
@@ -128,6 +134,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -175,7 +182,7 @@ jobs:
       # The key names the repository: the cached folder holds absolute paths into the workspace, which a
       # rename moves, and a build that restores the old ones finds no XCFramework.
       - name: Cache the Swift packages
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && !inputs.pr
         uses: actions/cache@v6
         with:
           path: iosApp/build/DerivedData/SourcePackages
@@ -183,7 +190,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
 
       - name: Restore the Swift packages
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' || inputs.pr
         uses: actions/cache/restore@v6
         with:
           path: iosApp/build/DerivedData/SourcePackages
@@ -209,7 +216,7 @@ jobs:
           build-for-testing
 
       - name: Save the Kotlin/Native toolchain and library caches
-        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && !inputs.pr && steps.konan.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.konan
@@ -223,7 +230,9 @@ jobs:
   # docs/ci.md, "iOS app build".
   macos-app:
     needs: [review-gate, changes]
-    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-apple-builds'))
+      && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
     # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
     # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols.
     runs-on: xcode-27
@@ -233,6 +242,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -324,19 +334,22 @@ jobs:
       # After the link, which compiled what the restored entry lacked. Only when it did: a key that
       # already exists is never overwritten.
       - name: Save the Kotlin/Native toolchain and macOS library caches
-        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && !inputs.pr && steps.konan.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.konan
           key: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
   # The Apple Watch app and its widgets (the watchApp target of iosApp/iosApp.xcodeproj), Debug and unsigned, for the
-  # simulator. Only on a pull request that reaches it, and never on main: a third macOS job on every push would hold
-  # one of the few runners. xcode-build builds it there inside the iPhone app, on a push that starts this workflow for
-  # something else too, and build-and-test's watchos job compiles its Kotlin on Linux. See docs/ci.md, "iOS app build".
+  # simulator. Only on a labeled pull request that reaches it or from the Actions tab, and never on a push to main: a
+  # third macOS job on every push would hold one of the few runners. xcode-build builds it there inside the iPhone app,
+  # on a push that changes the watch app alone too, and build-and-test's watchos job compiles its Kotlin on Linux. See
+  # docs/ci.md, "iOS app build".
   watch-app:
     needs: [review-gate, changes]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false' }}
+    if: >-
+      ${{ github.event_name != 'push' && !cancelled() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-apple-builds'))
+      && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.watch != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 60
     # Never saves: main has no run of this job to restore an entry from.
@@ -347,6 +360,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
