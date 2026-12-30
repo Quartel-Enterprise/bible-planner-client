@@ -121,15 +121,15 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
 
     public Task OpenSubscriptionAsync() => send(ProfileEvents.OpenSubscription);
 
-    public static string NoticeText(ProfileNotice notice, AppStrings strings) => strings.Get(notice switch
+    public static AppNotice NoticeOf(ProfileNotice notice, AppStrings strings) => notice switch
     {
-        ProfileNotice.LoginRequiresInternet => "profile_login_requires_internet",
-        ProfileNotice.LogoutRequiresInternet => "profile_logout_requires_internet",
-        ProfileNotice.DeleteAccountRequiresInternet => "profile_delete_account_requires_internet",
-        ProfileNotice.UpToDate => "profile_up_to_date_message",
-        ProfileNotice.UpdateCheckFailed => "profile_update_check_failed_message",
-        _ => "profile_no_progress_to_delete_message",
-    });
+        ProfileNotice.LoginRequiresInternet => AppNotice.Error(strings.Get("profile_login_requires_internet")),
+        ProfileNotice.LogoutRequiresInternet => AppNotice.Error(strings.Get("profile_logout_requires_internet")),
+        ProfileNotice.DeleteAccountRequiresInternet => AppNotice.Error(strings.Get("profile_delete_account_requires_internet")),
+        ProfileNotice.UpToDate => AppNotice.Success(strings.Get("profile_up_to_date_message")),
+        ProfileNotice.UpdateCheckFailed => AppNotice.Error(strings.Get("profile_update_check_failed_message")),
+        _ => AppNotice.Information(strings.Get("profile_no_progress_to_delete_message")),
+    };
 
     private void Draw()
     {

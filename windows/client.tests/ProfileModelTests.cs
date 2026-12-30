@@ -176,14 +176,14 @@ public sealed class ProfileModelTests
     }
 
     [Theory]
-    [InlineData(ProfileNotice.NoProgressToDelete, "No progress to delete")]
-    [InlineData(ProfileNotice.LoginRequiresInternet, "You need an internet connection to sign in")]
-    [InlineData(ProfileNotice.LogoutRequiresInternet, "You need an internet connection to sign out safely")]
-    [InlineData(ProfileNotice.DeleteAccountRequiresInternet, "Connect to the internet to delete your account")]
-    [InlineData(ProfileNotice.UpToDate, "You're already on the latest version")]
-    [InlineData(ProfileNotice.UpdateCheckFailed, "Couldn't check for updates. Check your connection and try again.")]
-    public void Says_each_notice(ProfileNotice notice, string text) =>
-        Assert.Equal(text, ProfileModel.NoticeText(notice, Recorder.Texts().Strings));
+    [InlineData(ProfileNotice.NoProgressToDelete, "No progress to delete", NoticeKind.Information)]
+    [InlineData(ProfileNotice.LoginRequiresInternet, "You need an internet connection to sign in", NoticeKind.Error)]
+    [InlineData(ProfileNotice.LogoutRequiresInternet, "You need an internet connection to sign out safely", NoticeKind.Error)]
+    [InlineData(ProfileNotice.DeleteAccountRequiresInternet, "Connect to the internet to delete your account", NoticeKind.Error)]
+    [InlineData(ProfileNotice.UpToDate, "You're already on the latest version", NoticeKind.Success)]
+    [InlineData(ProfileNotice.UpdateCheckFailed, "Couldn't check for updates. Check your connection and try again.", NoticeKind.Error)]
+    public void Says_each_notice(ProfileNotice notice, string text, NoticeKind kind) =>
+        Assert.Equal(new AppNotice(kind, text), ProfileModel.NoticeOf(notice, Recorder.Texts().Strings));
 
     [Theory]
     [InlineData("purchase")]

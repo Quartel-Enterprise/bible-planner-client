@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Completion;
 using Xunit;
 
@@ -77,5 +78,15 @@ public sealed class CompletionModelTests
         Assert.Equal(
             ["""{"type":"openStudy"}""", """{"type":"neverShowAgain"}""", """{"type":"close"}"""],
             _shared.Sent);
+    }
+
+    [Fact]
+    public void Shows_as_an_error_only_what_went_wrong()
+    {
+        var strings = Recorder.Texts().Strings;
+
+        Assert.Equal(NoticeKind.Error, new CompletionAction("notify", CompletionMessage.OFFLINE).ToNotice(strings)?.Kind);
+        Assert.Equal(NoticeKind.Success, new CompletionAction("notify", CompletionMessage.NEVER_SHOW_CONFIRMATION).ToNotice(strings)?.Kind);
+        Assert.Null(new CompletionAction(CompletionAction.Dismiss).ToNotice(strings));
     }
 }

@@ -185,12 +185,12 @@ public sealed class DayPageModelTests
     [Fact]
     public void Has_the_text_of_each_message()
     {
-        Assert.Equal("There's nothing to delete yet", _model.MessageOf(new("message", Key: "NOTHING_TO_DELETE")));
+        Assert.Equal(AppNotice.Information("There's nothing to delete yet"), _model.NoticeOf(new("message", Key: "NOTHING_TO_DELETE")));
         Assert.Equal(
-            "Failed to toggle chapter read status",
-            _model.MessageOf(new("message", Key: "FAILED_TO_TOGGLE_CHAPTER")));
-        Assert.Equal("As it came", _model.MessageOf(new("text", Text: "As it came")));
-        Assert.Null(_model.MessageOf(new("message", Key: "ADDED_LATER")));
+            AppNotice.Error("Failed to toggle chapter read status"),
+            _model.NoticeOf(new("message", Key: "FAILED_TO_TOGGLE_CHAPTER")));
+        Assert.Equal(AppNotice.Information("As it came"), _model.NoticeOf(new("text", Text: "As it came")));
+        Assert.Null(_model.NoticeOf(new("message", Key: "ADDED_LATER")));
     }
 
     private void Show(LoadedDayState day) => _model.Update(new DayScreenState(day));

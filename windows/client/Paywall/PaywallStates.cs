@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Paywall;
@@ -69,15 +70,16 @@ public sealed record PaywallState(
 public sealed record PaywallAction(string Type, string? Url = null, PaywallError? Error = null, string? StoreName = null)
 {
     /// <summary>Null when there is nothing to say.</summary>
-    public string? Text(AppStrings strings) => Error switch
+    public AppNotice? ToNotice(AppStrings strings) => Error switch
     {
         null => null,
-        PaywallError.PURCHASE_CANCELLED => strings.Get("paywall_error_purchase_cancelled"),
-        PaywallError.NETWORK => strings.Get("paywall_error_network"),
-        PaywallError.PAYMENT_PENDING => strings.Get("paywall_error_payment_pending"),
-        PaywallError.RESTORE_PURCHASE_FAILED => strings.Get("paywall_error_restore_purchase", StoreName ?? ""),
-        PaywallError.BROWSER_CHECKOUT_NOT_CONFIRMED => strings.Get("paywall_error_browser_checkout_not_confirmed"),
-        _ => strings.Get("paywall_error_unknown"),
+        PaywallError.PURCHASE_CANCELLED => AppNotice.Information(strings.Get("paywall_error_purchase_cancelled")),
+        PaywallError.NETWORK => AppNotice.Error(strings.Get("paywall_error_network")),
+        PaywallError.PAYMENT_PENDING => AppNotice.Information(strings.Get("paywall_error_payment_pending")),
+        PaywallError.RESTORE_PURCHASE_FAILED => AppNotice.Error(strings.Get("paywall_error_restore_purchase", StoreName ?? "")),
+        PaywallError.BROWSER_CHECKOUT_NOT_CONFIRMED =>
+            AppNotice.Information(strings.Get("paywall_error_browser_checkout_not_confirmed")),
+        _ => AppNotice.Error(strings.Get("paywall_error_unknown")),
     };
 }
 

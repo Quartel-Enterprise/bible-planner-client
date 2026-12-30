@@ -11,11 +11,11 @@ namespace BiblePlanner.App.Episodes;
 public sealed partial class SeriesPage : UserControl, IRoutePage
 {
     private readonly PageDialogs _own;
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private AppTexts _texts;
     private DownloadsDialog? _downloads;
 
-    public SeriesPage(Func<object, Task> send, DialogQueue dialogs, Action<string> showNotice, AppTexts texts)
+    public SeriesPage(Func<object, Task> send, DialogQueue dialogs, Action<AppNotice> showNotice, AppTexts texts)
     {
         (_own, _showNotice, _texts) = (new PageDialogs(dialogs), showNotice, texts);
         Model = new SeriesPageModel(send);
@@ -42,7 +42,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
         Model.UpdateTexts(texts);
     }
 
-    public void Handle(EpisodeNotice notice) => _showNotice(notice.TextOf(_texts.Strings));
+    public void Handle(EpisodeNotice notice) => _showNotice(notice.ToNotice(_texts.Strings));
 
     public void Leave()
     {
