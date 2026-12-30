@@ -140,21 +140,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
-                                    FontSize="20"
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                    Glyph="&#xE72E;"
-                                    Visibility="{x:Bind app:Visible.When(Study.Study.IsLocked), Mode=OneWay}" />
-                                <Viewbox
+                                <studies:StudyOfferIcon
                                     Width="20"
                                     Height="20"
-                                    Visibility="{x:Bind app:Visible.WhenNot(Study.Study.IsLocked), Mode=OneWay}">
-                                    <PathIcon
-                                        Width="24"
-                                        Height="24"
-                                        Data="{x:Bind app:Drawings.Sparkle}"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                </Viewbox>
+                                    IsLocked="{x:Bind Study.Study.IsLocked, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock
                                         AutomationProperties.HeadingLevel="Level2"

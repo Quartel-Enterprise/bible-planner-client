@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.DrawnIcon"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    IsTabStop="False">
+    <!-- In the color of the text around it, as a FontIcon, and in the size given to the control. -->
+    <Viewbox>
+        <PathIcon Width="24" Height="24" Data="{x:Bind app:Drawings.Of(Drawing)}" />
+    </Viewbox>
+</UserControl>

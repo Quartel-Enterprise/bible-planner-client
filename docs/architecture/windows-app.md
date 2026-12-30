@@ -28,7 +28,7 @@ focus. A `Hyperlink` in a template takes no event, name or `x:Bind` of its own: 
 text around it loads.
 
 Icons come from Windows' own font (`FontIcon`). What it doesn't have, such as the sparkle of what the AI makes, is in `Drawings`, drawn
-as Android does.
+as Android does, and shown with `DrawnIcon`.
 
 In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
