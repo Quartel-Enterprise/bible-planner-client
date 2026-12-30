@@ -31,6 +31,7 @@ internal sealed class TextFocus
     public TextFocus(UserControl page, ScrollViewer text, Border line, Func<string> nameOf)
     {
         (_page, _text, _line, _nameOf) = (page, text, line, nameOf);
+        Offset = () => text.VerticalOffset;
         text.UseSystemFocusVisuals = false;
         text.KeyDown += OnKeyDown;
         // A text that comes under another page has no size until that one goes.
@@ -54,7 +55,7 @@ internal sealed class TextFocus
     public Func<double> Covered { get; init; } = () => 0;
 
     /// <summary>Where the text is, or where a scroll still on its way takes it.</summary>
-    public Func<double>? Offset { get; init; }
+    public Func<double> Offset { get; init; }
 
     /// <summary>How tall a line of the text is.</summary>
     public Func<double> LineHeight { get; init; } = () => DefaultLine;
@@ -103,7 +104,7 @@ internal sealed class TextFocus
         if (e.KeyStatus.IsMenuKeyDown || IsHeld(VirtualKey.Control)) return;
         e.Handled = true;
         var page = Math.Max(LineHeight(), _text.ViewportHeight - Covered() - LineHeight());
-        var top = (Offset?.Invoke() ?? _text.VerticalOffset) + (IsHeld(VirtualKey.Shift) ? -page : page);
+        var top = Offset() + (IsHeld(VirtualKey.Shift) ? -page : page);
         _text.ChangeView(null, Math.Clamp(top, 0, _text.ScrollableHeight), null);
     }
 
