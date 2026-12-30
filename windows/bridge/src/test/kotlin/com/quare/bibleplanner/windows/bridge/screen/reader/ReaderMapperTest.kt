@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRang
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
@@ -1061,6 +1062,7 @@ internal class ReaderMapperTest {
                 bookId = BookId.LEV,
                 chapterNumber = 1,
                 verseNumber = 2,
+                pick = null,
             ),
             state = state,
         )
@@ -1076,6 +1078,61 @@ internal class ReaderMapperTest {
     }
 
     @Test
+    fun `GIVEN each pick WHEN clicking the number and the text of a verse THEN both send it`() {
+        // Given
+        val state = state(content = loadedContent)
+
+        // When
+        val events = VersePick.entries
+            .flatMap { pick ->
+                listOf(
+                    ReaderEvent.ClickVerse(
+                        bookId = BookId.LEV,
+                        chapterNumber = 1,
+                        verseNumber = 2,
+                        pick = pick,
+                    ),
+                    ReaderEvent.ClickWord(
+                        bookId = BookId.LEV,
+                        chapterNumber = 1,
+                        position = WordPosition(
+                            verseNumber = 1,
+                            offset = 3,
+                        ),
+                        pick = pick,
+                    ),
+                )
+            }.map { event ->
+                mapper.mapEventOrNull(
+                    event = event,
+                    state = state,
+                )
+            }
+
+        // Then
+        assertEquals(
+            VersePick.entries.flatMap<VersePick, ReadUiEvent?> { pick ->
+                listOf(
+                    ReadUiEvent.OnVersePick(
+                        chapter = chapterRef(1),
+                        verseNumber = 2,
+                        pick = pick,
+                    ),
+                    ReadPhraseUiEvent.OnVerseTextPick(
+                        chapter = chapterRef(1),
+                        position = VersePosition(
+                            verseNumber = 1,
+                            offset = 3,
+                        ),
+                        pick = pick,
+                    ),
+                )
+            },
+            events,
+        )
+    }
+
+    @Test
     fun `GIVEN a verse or a chapter that is not on screen WHEN clicking the verse THEN there is no event`() {
         // Given
         val state = state(content = loadedContent)
@@ -1084,21 +1141,25 @@ internal class ReaderMapperTest {
                 bookId = BookId.LEV,
                 chapterNumber = 1,
                 verseNumber = 3,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.LEV,
                 chapterNumber = 2,
                 verseNumber = 1,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.LEV,
                 chapterNumber = 3,
                 verseNumber = 1,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.EXO,
                 chapterNumber = 1,
                 verseNumber = 1,
+                pick = null,
             ),
         )
 
@@ -1309,6 +1370,7 @@ internal class ReaderMapperTest {
                 bookId = bookId,
                 chapterNumber = chapterNumber,
                 position = start,
+                pick = null,
             ),
             ReaderEvent.HoldWord(
                 bookId = bookId,

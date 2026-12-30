@@ -281,6 +281,13 @@ the first chapter, which takes longer to prepare, it says the download stopped, 
 or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first
 (`ReadVersionDownloader`).
 
+### Selecting verses
+
+Only here a click leaves the clicked verse alone in the selection, as in the lists of Windows, instead of adding it as a tap does on
+the other apps. Ctrl adds it or takes it out, Shift selects from the last verse clicked without it (or takes the phrase being selected
+up to the word), and the only verse selected goes away with another click. A verse's number does the same from the keyboard. A finger
+or a pen, with no keys to hold, still adds. The click says which one (`VersePick`), and the shared code does it.
+
 ### The reading ruler
 
 `ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,

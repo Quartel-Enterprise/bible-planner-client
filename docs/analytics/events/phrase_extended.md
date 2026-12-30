@@ -6,11 +6,11 @@ The open phrase was taken up to another word with a tap.
 
 ## When it fires
 
-The user taps a word while a phrase is selected. A word inside the phrase makes it shorter, and counts too.
+The user taps a word while a phrase is selected (on Windows, clicks it with Shift). A word inside the phrase makes it shorter, and counts too.
 
 ## Trigger source
 
-`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadPhraseUiEvent.OnVerseTextClick`
+`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadPhraseUiEvent.OnVerseTextClick`, and `ReadPhraseUiEvent.OnVerseTextPick` on Windows
 
 ## Parameters
 

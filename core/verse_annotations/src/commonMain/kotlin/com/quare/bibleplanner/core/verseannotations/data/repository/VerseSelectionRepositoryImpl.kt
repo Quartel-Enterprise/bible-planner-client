@@ -40,6 +40,19 @@ internal class VerseSelectionRepositoryImpl : VerseSelectionRepository {
         return selection.value
     }
 
+    override fun selectVerses(
+        chapter: ChapterRef,
+        verseNumbers: List<Int>,
+    ) {
+        selection.update {
+            VerseSelection(
+                chapter = chapter,
+                verseNumbers = verseNumbers.sorted(),
+                phrase = emptyList(),
+            )
+        }
+    }
+
     override fun selectPhrase(phrase: List<PhraseFragment>) {
         selection.update {
             VerseSelection(

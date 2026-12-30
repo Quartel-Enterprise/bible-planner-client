@@ -6,12 +6,14 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.GetPhraseFrag
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.LoadLastHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ObserveVerseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectPhrase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectVerses
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ToggleVerseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.UndoPhraseHighlight
 
 data class ReadSelectionUseCases(
     val observeVerseSelection: ObserveVerseSelection,
     val toggleVerseSelection: ToggleVerseSelection,
+    val selectVerses: SelectVerses,
     val clearVerseSelection: ClearVerseSelection,
     val getPhraseFragments: GetPhraseFragments,
     val selectPhrase: SelectPhrase,
