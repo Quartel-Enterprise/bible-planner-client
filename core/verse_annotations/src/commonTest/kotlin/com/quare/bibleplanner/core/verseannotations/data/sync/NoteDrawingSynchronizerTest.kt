@@ -327,7 +327,7 @@ internal class NoteDrawingSynchronizerTest {
 
         // When
         synchronizer.seed(now = 5_000L)
-        synchronizer.fetchSnapshot().apply()
+        synchronizer.fetchSnapshot().apply { block -> block() }
 
         // Then
         assertEquals(

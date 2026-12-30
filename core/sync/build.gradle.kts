@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.core.date)
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
+            implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
 
             // Connectivity, api because OfflineFirstSynchronizer's public constructor takes the observer
