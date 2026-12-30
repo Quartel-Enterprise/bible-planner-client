@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.subscription
 
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionManagement
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
@@ -32,6 +33,7 @@ internal class SubscriptionStateTest {
                 isOffline = false,
                 dialog = SubscriptionDetailsDialog.CONFIRM_PLAN_SWITCH,
             ),
+            perks = ProPerk.entries,
         )
 
         // When

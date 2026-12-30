@@ -47,8 +47,8 @@ struct SubscriptionDetailsView: View {
             Group {
                 if let loaded = model.state as? SubscriptionDetailsUiStateLoaded {
                     details(loaded, strings: strings)
-                } else if model.state is SubscriptionDetailsUiStateFree {
-                    freeContent(strings: strings)
+                } else if let free = model.state as? SubscriptionDetailsUiStateFree {
+                    freeContent(free, strings: strings)
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -384,7 +384,7 @@ struct SubscriptionDetailsView: View {
 
     // MARK: Free
 
-    private func freeContent(strings: ProText) -> some View {
+    private func freeContent(_ free: SubscriptionDetailsUiStateFree, strings: ProText) -> some View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
@@ -395,7 +395,7 @@ struct SubscriptionDetailsView: View {
                         .font(.title.bold())
                     Text(strings.text("subscription_free_subtitle"))
                         .foregroundStyle(.secondary)
-                    ForEach(strings.proPerks, id: \.self) { perk in
+                    ForEach(strings.proPerks(free.perks), id: \.self) { perk in
                         Label(perk, systemImage: "checkmark")
                             .font(.subheadline)
                     }
