@@ -175,6 +175,7 @@ internal class ReadDataPresentationModelFactoryTest {
                 selectedBibleVersionName = "Nova Versão Internacional",
                 downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.4f),
                 versionSizeInBytes = 4_000_000L,
+                isOffline = false,
             ),
             actual = data.content,
         )
@@ -201,6 +202,7 @@ internal class ReadDataPresentationModelFactoryTest {
                     selectedBibleVersionName = "",
                     downloadStatus = DownloadStatusModel.NotStarted,
                     versionSizeInBytes = null,
+                    isOffline = false,
                 ),
                 actual = data.content,
             )
@@ -404,6 +406,7 @@ internal class ReadDataPresentationModelFactoryTest {
                 booksRepository = booksRepository,
             ),
             observeFirstReadingDownload = { flowOf(false) },
+            networkConnectivityObserver = { flowOf(true) },
             observeChapterAnnotations = {
                 flowOf(
                     ChapterAnnotations(

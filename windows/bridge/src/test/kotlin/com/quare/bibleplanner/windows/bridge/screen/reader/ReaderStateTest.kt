@@ -126,6 +126,7 @@ internal class ReaderStateTest {
                     progressText = "50",
                 ),
                 sizeInBytes = 4_300_000,
+                isOffline = true,
             ),
             settings = ReaderSettingsState(
                 fontSize = 14f,

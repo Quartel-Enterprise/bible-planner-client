@@ -97,6 +97,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -1156,6 +1157,7 @@ internal class ReadViewModelTest {
                     selectedBibleVersionName = "Almeida",
                     downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
                     versionSizeInBytes = null,
+                    isOffline = false,
                 ),
                 downloaderFacade = downloader,
                 getSelectedVersionIdFlow = { flowOf("ACF") },

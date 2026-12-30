@@ -9,4 +9,5 @@ internal data class MissingChapterState(
     val versionName: String,
     val download: DownloadState,
     val sizeInBytes: Long?,
+    val isOffline: Boolean,
 )

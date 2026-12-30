@@ -70,7 +70,8 @@ public enum NoteIcon
     Handwritten,
 }
 
-public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes);
+/// <param name="VersionName">Empty while the versions couldn't be loaded.</param>
+public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes, bool IsOffline);
 
 /// <param name="Ruler">Null while the reading ruler is off.</param>
 public sealed record ReaderSettingsState(

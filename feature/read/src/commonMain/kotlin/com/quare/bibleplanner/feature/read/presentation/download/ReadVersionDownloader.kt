@@ -36,12 +36,12 @@ internal class ReadVersionDownloader(
         requestDownloadNotificationPermission()
     }
 
-    // Why: collected for as long as the reader is open, since the list of versions may only load later.
+    // Why: collected for as long as the reader is open, since the connection and the list of versions may only come later.
     suspend fun downloadForFirstReading(content: Flow<ReadContentUiState>) {
         combine(
-            content.map { state -> state is ReadContentUiState.Error.ChapterNotFound }.distinctUntilChanged(),
+            content.map { state -> (state as? ReadContentUiState.Error.ChapterNotFound)?.isOffline == false },
             observeFirstReadingDownload(),
-        ) { isMissing, isFirstReading -> isMissing && isFirstReading }
+        ) { canDownload, isFirstReading -> canDownload && isFirstReading }
             .distinctUntilChanged()
             .collect { shouldDownload ->
                 // Why: read again, since a version deleted meanwhile may reach one of the flows before the other.

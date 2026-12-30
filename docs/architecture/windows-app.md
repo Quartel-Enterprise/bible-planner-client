@@ -218,8 +218,8 @@ chapter: to look at the screens, put a made-up session in place of the bridge's.
 Who never downloaded a version and opens a chapter gets the selected one downloaded by itself, with a line that says so. Only
 this app does it (`windowsReaderModule`); the others wait for a tap. A version paused or stopped still has its download in
 progress, and one deleted leaves a mark on the device (`DeletedVersionRepository`), so neither starts again unasked
-(`ObserveFirstReadingDownloadUseCase`). A download that stops, as without a connection, offers to try again or to choose another
-version. A first run offline doesn't even have the list of versions: trying again loads it first (`ReadVersionDownloader`).
+(`ObserveFirstReadingDownloadUseCase`). Without a connection the page says so at once, since a download keeps trying for minutes before it
+stops, and the first reading's starts once there is one. Either way it offers to try again or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first (`ReadVersionDownloader`).
 
 ### The reading ruler
 
