@@ -92,6 +92,23 @@ struct ReaderBarsDrop: ViewModifier {
     }
 }
 
+/// Leaves hiding the navigation bar to the reader alone. On an iPhone Duo iOS 27 also minimizes it by itself as the text
+/// scrolls down, and only a scroll back up undoes that: showing the bar doesn't, so a Duo unfolded with the bars away kept
+/// the items at the top out of sight.
+struct ReaderBarsWithoutSystemMinimization: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 27.0, *) {
+            content.toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 /// Tells the page when the bars come and go. With the navigation bar away the status bar keeps a backing, so the time
 /// doesn't sit on the text.
 struct ReaderBarsFollower: View {

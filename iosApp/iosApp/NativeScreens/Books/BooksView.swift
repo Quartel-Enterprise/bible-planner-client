@@ -106,6 +106,7 @@ private struct BooksContent: View {
 
     /// Whether the books have a wide screen's room: two columns in the list, and a grid that fits what it can.
     @State private var isWide = false
+    private let sidePane = ListSidePane.shared
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
     /// The magnification at the pinch's last step, so each further spread or close steps once more.
@@ -236,23 +237,28 @@ private struct BooksContent: View {
     /// second, so a row stays short enough to read its name and its progress together.
     private func twoColumnList(state: BooksUiStateSuccess) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                if state.shouldShowTestamentToggle {
-                    testamentPicker(state: state)
-                        .frame(maxWidth: 420)
-                        .id(RowID.top)
-                    ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
-                        gridHeader(strings.groupTitle(presentationGroup.group))
-                        BookColumns(books: presentationGroup.books, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+            FoldColumnsReader { foldColumns in
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if state.shouldShowTestamentToggle {
+                        testamentPicker(state: state)
+                            .frame(maxWidth: foldColumns?.leadingWidth ?? 420)
+                            .id(RowID.top)
+                        ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
+                            gridHeader(strings.groupTitle(presentationGroup.group))
+                            bookColumns(presentationGroup.books, state: state, foldColumns: foldColumns)
+                        }
+                    } else {
+                        Group {
+                            searchCorrection(state: state)
+                            reference(state: state)
+                        }
+                        .leadingColumn(foldColumns)
+                        if !state.filteredBooks.isEmpty {
+                            gridHeader(strings.booksCount(state.filteredBooks.count))
+                                .id(resultsHeaderID(state))
+                        }
+                        bookColumns(state.filteredBooks, state: state, foldColumns: foldColumns)
                     }
-                } else {
-                    searchCorrection(state: state)
-                    reference(state: state)
-                    if !state.filteredBooks.isEmpty {
-                        gridHeader(strings.booksCount(state.filteredBooks.count))
-                            .id(resultsHeaderID(state))
-                    }
-                    BookColumns(books: state.filteredBooks, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
                 }
             }
             .padding()
@@ -260,6 +266,20 @@ private struct BooksContent: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private func bookColumns(
+        _ books: [BookPresentationModel],
+        state: BooksUiStateSuccess,
+        foldColumns: FoldColumns?
+    ) -> some View {
+        BookColumns(
+            books: books,
+            searchQuery: state.highlightQuery,
+            strings: strings,
+            foldColumns: foldColumns,
+            onEvent: onEvent
+        )
     }
 
     // MARK: List
@@ -314,7 +334,15 @@ private struct BooksContent: View {
 
     private func bookRows(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
         ForEach(books, id: \.id) { book in
-            BookRow(book: book, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+            let isOpen = sidePane.shownBookId == book.id.name
+            BookRow(
+                book: book,
+                searchQuery: state.highlightQuery,
+                strings: strings,
+                isOpen: isOpen,
+                onEvent: onEvent
+            )
+            .listRowBackground(isOpen ? GroupedCard.selectedRowBackground : nil)
         }
     }
 
@@ -361,7 +389,14 @@ private struct BooksContent: View {
 
     private func bookCards(_ books: [BookPresentationModel], state: BooksUiStateSuccess, density: BookLayoutKind) -> some View {
         ForEach(books, id: \.id) { book in
-            BookCard(book: book, density: density, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+            BookCard(
+                book: book,
+                density: density,
+                searchQuery: state.highlightQuery,
+                strings: strings,
+                isOpen: sidePane.shownBookId == book.id.name,
+                onEvent: onEvent
+            )
         }
     }
 

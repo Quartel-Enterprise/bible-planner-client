@@ -1,0 +1,31 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On an open iPhone Duo, Plans, Books, Profile and the chat now keep each column on its own side of the fold.",
+        "pt": "No iPhone Duo aberto, Planos, Livros, Perfil e o chat agora mantêm cada coluna do seu lado da dobra.",
+        "es": "En el iPhone Duo abierto, Planes, Libros, Perfil y el chat ahora mantienen cada columna en su lado del pliegue."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "Fixed a problem that moved a chat away from its last message when you folded the iPhone Duo.",
+        "pt": "Corrigimos um problema que tirava a conversa da última mensagem ao dobrar o iPhone Duo.",
+        "es": "Corregimos un problema que alejaba la conversación del último mensaje al plegar el iPhone Duo."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "The book open beside the list is now highlighted in the list.",
+        "pt": "O livro aberto ao lado da lista agora fica destacado nela.",
+        "es": "El libro abierto junto a la lista ahora aparece resaltado en ella."
+      }
+    }
+  ]
+}

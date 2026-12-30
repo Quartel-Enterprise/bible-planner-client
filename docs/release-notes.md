@@ -96,10 +96,10 @@ own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who c
 
 The Windows app reads the notes for `all` alone: a `windows` platform joins when it has notes of its own. And it reads only the
 versions after the first one published on Windows, since the older ones, and what the first one changed on the other apps, tell of
-changes to an app nobody had there. `FIRST_WINDOWS_VERSION` (`PlatformVersionsFilter`) is that version. It is null until the
-Microsoft Store publishes one, and until then a build takes itself for the first: the page says this is the first version for
-Windows, or shows what came out after it. A later version with no note to tell says nothing changed. Set it before the second
-release on Windows, or that build takes itself for the first too and hides its own notes.
+changes to an app nobody had there. `FIRST_WINDOWS_VERSION` (`PlatformVersionsFilter`) is that version, 2.18.0. Up to it, the
+page says this is the first version for Windows, or shows what came out after it. A later version with no note to tell says
+nothing changed. It is changed by hand: if another version goes up to the Microsoft Store first, set it to that one in the
+same build, which already reads it (see [the first release](microsoft-store.md)).
 
 A note for two platforms is written into both buckets. Within a bucket the notes come in the order `new`, `improved`,
 `fixed`, and within a kind in the order of their fragments' names.

@@ -17,7 +17,7 @@ struct ProfileAccountSection: View {
             case let loggedIn as AccountStatusModelLoggedIn:
                 loggedInRow(profile: loggedIn.profile)
                     .profileCardRowInsets()
-                    .listRowBackground(isAccountDetailsOpen ? ProfileRow.selectedBackground : nil)
+                    .listRowBackground(isAccountDetailsOpen ? GroupedCard.selectedRowBackground : nil)
             case is AccountStatusModelLoading:
                 statusRow(symbol: "person", tint: .secondary)
                     .profileCardRowInsets()
