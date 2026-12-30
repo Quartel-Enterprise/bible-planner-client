@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.store
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -15,11 +16,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class RequestStoreReviewTest {
-    private val timeout = 5.minutes
+    private val timeout = 20.seconds
     private val shownRequests = mutableListOf<StoreRequest>()
     private lateinit var queue: StoreRequestQueue
     private lateinit var requestStoreReview: RequestStoreReview
@@ -138,51 +139,18 @@ internal class RequestStoreReviewTest {
     }
 
     @Test
-    fun `GIVEN a review waiting WHEN asking for another THEN it is refused right away without asking the app again`() =
-        runTest {
-            // Given
-            prepareScenario()
-            ask()
-
-            // When
-            val wasAskedAgain = requestStoreReview()
-            runCurrent()
-
-            // Then
-            assertFalse(wasAskedAgain)
-            assertEquals(0, currentTime)
-            assertEquals(1, shownRequests.size)
-        }
-
-    @Test
-    fun `GIVEN a second review refused WHEN asking for a third while the first waits THEN it is refused too`() =
-        runTest {
-            // Given
-            prepareScenario()
-            ask()
-            requestStoreReview()
-
-            // When
-            val wasAskedAgain = requestStoreReview()
-            runCurrent()
-
-            // Then
-            assertFalse(wasAskedAgain)
-            assertEquals(1, shownRequests.size)
-        }
-
-    @Test
-    fun `GIVEN a second review refused WHEN the app answers the first THEN the first was asked for`() = runTest {
+    fun `GIVEN the app in the background WHEN asking for a review THEN it is not without asking the app`() = runTest {
         // Given
-        prepareScenario()
-        val wasAsked = ask()
-        requestStoreReview()
+        prepareScenario(isForeground = false)
 
         // When
-        answerLast(wasShown = true)
+        val wasAsked = requestStoreReview()
+        runCurrent()
 
         // Then
-        assertTrue(wasAsked.await())
+        assertFalse(wasAsked)
+        assertEquals(0, currentTime)
+        assertEquals(emptyList(), shownRequests)
     }
 
     @Test
@@ -256,9 +224,17 @@ internal class RequestStoreReviewTest {
         runCurrent()
     }
 
-    private fun TestScope.prepareScenario(isScreenOpen: Boolean = true) {
+    private fun TestScope.prepareScenario(
+        isScreenOpen: Boolean = true,
+        isForeground: Boolean = true,
+    ) {
         queue = StoreRequestQueue()
-        requestStoreReview = RequestStoreReview(queue)
+        val appForegroundStateHolder = AppForegroundStateHolder()
+        if (isForeground) appForegroundStateHolder.onForegrounded()
+        requestStoreReview = RequestStoreReview(
+            queue = queue,
+            appForegroundStateHolder = appForegroundStateHolder,
+        )
         if (isScreenOpen) openScreen()
     }
 }

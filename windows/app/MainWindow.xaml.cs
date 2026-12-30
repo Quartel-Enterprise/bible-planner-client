@@ -281,8 +281,8 @@ public sealed partial class MainWindow : Window
                 await UpdateAsync(screen, request.Id);
                 return;
             }
-            // A day read on another device can reach a milestone with nobody looking at this one, and the next one asks again.
-            var answer = request.Type == StoreRequest.Review && (IsMinimized || TestArea is not null)
+            // The Store's dialog would take the focus an automated run must leave alone.
+            var answer = request.Type == StoreRequest.Review && TestArea is not null
                 ? StoreAnswers.Review(request.Id, wasShown: false)
                 : await MicrosoftStore.AnswerAsync(WindowNative.GetWindowHandle(this), request);
             await RouteHost.SendAsync(screen, answer);

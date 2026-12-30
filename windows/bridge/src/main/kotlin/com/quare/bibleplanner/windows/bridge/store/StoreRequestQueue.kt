@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.store
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -11,7 +12,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 // Why: what the shared code asks the app before its screen opens waits for it, as the player's commands do.
 internal class StoreRequestQueue {
-    private val channel = Channel<StoreRequest>(Channel.UNLIMITED)
+    // Why: a screen that never opens would otherwise leave every request here for as long as the app runs.
+    private val channel = Channel<StoreRequest>(
+        capacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
     private val lastId = AtomicInteger()
     private val pendingRequests = ConcurrentHashMap<Int, PendingStoreRequest>()
 
