@@ -190,6 +190,7 @@ internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState = Wat
     series = listOf(
         WatchEpisodeSeriesModel(
             bookId = BookId.GEN,
+            coverUrl = null,
             completedCount = sampleGenesisEpisodes.size,
             episodeCount = sampleGenesisEpisodes.size,
             rows = sampleGenesisEpisodes.mapIndexed { number, episode ->
@@ -214,6 +215,7 @@ internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState =
     episodeNumber = 0,
     episodeCount = sampleGenesisEpisodes.size,
     title = sampleGenesisEpisodes.first().getTitle(tag),
+    coverUrl = null,
     caption = texts.getValue(tag).introductionCaption,
     isPlaying = true,
     positionSeconds = 96,

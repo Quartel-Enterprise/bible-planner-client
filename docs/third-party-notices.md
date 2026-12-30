@@ -42,3 +42,6 @@ The Wear OS app draws Scripture in [Lora](https://github.com/cyrealtype/Lora-Cyr
 and the Apple Watch app in the iPhone app's copy of it (`iosApp/iosApp/Fonts/lora.ttf`), unmodified, under the SIL Open Font License 1.1: Copyright 2011 The Lora Project Authors
 (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora". The font file carries the copyright and a
 link to the license in its own metadata.
+
+The Apple Watch app opens the server's WebP pictures with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause,
+copyright 2010 Google Inc.), unmodified, from the [libwebp-Xcode](https://github.com/SDWebImage/libwebp-Xcode) Swift package.

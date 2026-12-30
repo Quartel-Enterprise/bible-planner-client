@@ -6,8 +6,10 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
 import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.seriesProgress
+import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
@@ -81,6 +83,28 @@ internal class WatchEpisodeListUiStateMapperTest {
         assertEquals(listOf(BookId.GEN, BookId.OBA), series.map(WatchEpisodeSeriesModel::bookId))
         assertEquals(listOf(2, 0), series.map(WatchEpisodeSeriesModel::completedCount))
         assertEquals(listOf(3, 1), series.map(WatchEpisodeSeriesModel::episodeCount))
+    }
+
+    @Test
+    fun `GIVEN a series without its own cover WHEN mapping THEN takes the first episode cover`() {
+        // Given
+        val episodes = genesisEpisodes(
+            episodes = listOf(illustratedEpisode(0), illustratedEpisode(1)),
+            language = Language.PORTUGUESE_BRAZIL,
+            isPro = true,
+        )
+
+        // When
+        val series = mapToSeries(episodes).single()
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 0,
+                language = Language.PORTUGUESE_BRAZIL,
+            ),
+            series.coverUrl,
+        )
     }
 
     @Test

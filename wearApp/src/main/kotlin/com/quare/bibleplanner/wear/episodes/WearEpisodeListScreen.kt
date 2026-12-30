@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -36,6 +37,8 @@ import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeSe
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.SecondaryText
+import com.quare.bibleplanner.wear.component.isAmbient
+import com.quare.bibleplanner.wear.component.withoutTop
 
 @Composable
 internal fun WearEpisodeListScreen(
@@ -68,16 +71,20 @@ private fun SeriesScreen(
 ) {
     val columnState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
+    val isTopEdgeToEdge = series.firstOrNull()?.coverUrl != null
+    val isAmbient = isAmbient()
     ScreenScaffold(scrollState = columnState) { contentPadding ->
         TransformingLazyColumn(
             state = columnState,
-            contentPadding = contentPadding,
+            contentPadding = if (isTopEdgeToEdge) contentPadding.withoutTop() else contentPadding,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            series.forEach { bookSeries ->
+            series.forEachIndexed { index, bookSeries ->
                 seriesItems(
                     series = bookSeries,
+                    topPadding = if (index == 0) contentPadding.calculateTopPadding() else null,
+                    isAmbient = isAmbient,
                     transformationSpec = transformationSpec,
                     onEvent = onEvent,
                 )
@@ -88,29 +95,24 @@ private fun SeriesScreen(
 
 private fun TransformingLazyColumnScope.seriesItems(
     series: WatchEpisodeSeriesModel,
+    topPadding: Dp?,
+    isAmbient: Boolean,
     transformationSpec: TransformationSpec,
     onEvent: (WatchEpisodeListUiEvent) -> Unit,
 ) {
-    item {
-        ListHeader(
-            modifier = Modifier
-                .fillMaxWidth()
-                .transformedHeight(this, transformationSpec)
-                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
-            transformation = SurfaceTransformation(transformationSpec),
-        ) {
-            Text(text = series.bookId.getBookName())
-        }
-    }
-    item {
-        SecondaryText(
-            text = pluralStringResource(
-                R.plurals.wear_episodes_completed,
-                series.completedCount,
-                series.completedCount,
-                series.episodeCount,
-            ),
+    if (series.coverUrl == null) {
+        headerItems(
+            series = series,
+            transformationSpec = transformationSpec,
         )
+    } else {
+        item {
+            SeriesCoverHeader(
+                series = series,
+                topPadding = topPadding,
+                isAmbient = isAmbient,
+            )
+        }
     }
     items(
         items = series.rows,
@@ -146,6 +148,34 @@ private fun TransformingLazyColumnScope.seriesItems(
         }
     }
 }
+
+private fun TransformingLazyColumnScope.headerItems(
+    series: WatchEpisodeSeriesModel,
+    transformationSpec: TransformationSpec,
+) {
+    item {
+        ListHeader(
+            modifier = Modifier
+                .fillMaxWidth()
+                .transformedHeight(this, transformationSpec)
+                .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
+            transformation = SurfaceTransformation(transformationSpec),
+        ) {
+            Text(text = series.bookId.getBookName())
+        }
+    }
+    item {
+        SecondaryText(text = series.getCompletedLabel())
+    }
+}
+
+@Composable
+internal fun WatchEpisodeSeriesModel.getCompletedLabel(): String = pluralStringResource(
+    R.plurals.wear_episodes_completed,
+    completedCount,
+    completedCount,
+    episodeCount,
+)
 
 private fun WatchEpisodeRowStatus.toIconOrNull(): ImageVector? = when (this) {
     WatchEpisodeRowStatus.TO_LISTEN -> null

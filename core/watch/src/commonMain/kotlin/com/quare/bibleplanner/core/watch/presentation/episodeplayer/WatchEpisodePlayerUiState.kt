@@ -17,13 +17,15 @@ sealed interface WatchEpisodePlayerUiState {
 
     /*
      * Why: whole seconds, so the screen isn't redrawn on every tick of the player. episodeCount and chapterNumber are
-     * null when the series couldn't be read, as with an episode already playing opened without a connection.
+     * null when the series couldn't be read, as with an episode already playing opened without a connection, and so is
+     * coverUrl, the episode's picture on the server.
      */
     data class Player(
         val bookId: BookId,
         val episodeNumber: Int,
         val episodeCount: Int?,
         val title: String,
+        val coverUrl: String?,
         val caption: String?,
         val isPlaying: Boolean,
         val positionSeconds: Long,

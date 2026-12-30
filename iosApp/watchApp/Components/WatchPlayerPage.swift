@@ -48,6 +48,8 @@ struct WatchPlaybackControls: View {
     }
 
     let isPlaying: Bool
+    /// How much was heard, from 0 to 1, as a ring around the play button. Nil draws no ring.
+    let progress: Double?
     let back: Step
     let forward: Step
     let onPlayPause: () -> Void
@@ -61,6 +63,7 @@ struct WatchPlaybackControls: View {
                     .font(.title2)
                     .frame(width: 54, height: 54)
                     .background(.quaternary, in: .circle)
+                    .overlay { progressRing }
             }
             .accessibilityLabel(WatchText.text(isPlaying ? "listening_pause" : "listening_play"))
             .watchPrimaryGesture()
@@ -68,6 +71,19 @@ struct WatchPlaybackControls: View {
             stepButton(forward)
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var progressRing: some View {
+        if let progress {
+            ZStack {
+                Circle().stroke(.quaternary, lineWidth: 3)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(.tint, style: .init(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private func stepButton(_ step: Step) -> some View {

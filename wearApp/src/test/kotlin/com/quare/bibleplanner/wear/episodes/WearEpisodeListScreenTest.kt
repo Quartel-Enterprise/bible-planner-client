@@ -27,6 +27,7 @@ class WearEpisodeListScreenTest : WearScreenTest() {
                 listOf(
                     WatchEpisodeSeriesModel(
                         bookId = BookId.GEN,
+                        coverUrl = null,
                         completedCount = 2,
                         episodeCount = 16,
                         rows = listOf(row),

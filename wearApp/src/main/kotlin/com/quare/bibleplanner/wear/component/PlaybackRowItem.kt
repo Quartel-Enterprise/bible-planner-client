@@ -2,25 +2,20 @@ package com.quare.bibleplanner.wear.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.FilledIconButton
-import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.touchTargetAwareSize
-import com.quare.bibleplanner.wear.R
 
 @Composable
 internal fun PlaybackRowItem(
     isPlaying: Boolean,
+    playPauseStyle: PlayPauseStyle,
     backwardIcon: ImageVector,
     backwardDescription: String,
     forwardIcon: ImageVector,
@@ -29,6 +24,8 @@ internal fun PlaybackRowItem(
     onPlayPauseClick: () -> Unit,
     onForwardClick: () -> Unit,
 ) {
+    // Why: at the bottom of a round screen, where the rows with a progress ring are, the edge would cut their background.
+    val hasStepBackground = playPauseStyle == PlayPauseStyle.Filled
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -36,22 +33,18 @@ internal fun PlaybackRowItem(
         StepButton(
             icon = backwardIcon,
             description = backwardDescription,
+            hasBackground = hasStepBackground,
             onClick = onBackwardClick,
         )
-        FilledIconButton(
+        PlayPauseButton(
+            isPlaying = isPlaying,
+            style = playPauseStyle,
             onClick = onPlayPauseClick,
-            modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.DefaultButtonSize),
-        ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = stringResource(
-                    if (isPlaying) R.string.wear_listening_pause else R.string.wear_listening_play,
-                ),
-            )
-        }
+        )
         StepButton(
             icon = forwardIcon,
             description = forwardDescription,
+            hasBackground = hasStepBackground,
             onClick = onForwardClick,
         )
     }
@@ -61,11 +54,17 @@ internal fun PlaybackRowItem(
 private fun StepButton(
     icon: ImageVector,
     description: String,
+    hasBackground: Boolean,
     onClick: () -> Unit,
 ) {
-    FilledTonalIconButton(
+    IconButton(
         onClick = onClick,
         modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.SmallButtonSize),
+        colors = if (hasBackground) {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        } else {
+            IconButtonDefaults.iconButtonColors()
+        },
     ) {
         Icon(
             imageVector = icon,

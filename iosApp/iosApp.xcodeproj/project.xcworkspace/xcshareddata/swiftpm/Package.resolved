@@ -1,5 +1,5 @@
 {
-  "originHash" : "ce8b9b59ea4d84adc80c73303cc37ebc2081c451c2272eba0bc50e0ee8bd2d1a",
+  "originHash" : "87c0d4eadc38a9bc7ecfd87efa9429f128df79e4cd7db230dd67adbffe89e201",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -128,6 +128,15 @@
       }
     },
     {
+      "identity" : "libwebp-xcode",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/libwebp-Xcode.git",
+      "state" : {
+        "revision" : "2b5256c29ff4e20f2a0d5ee863b62b1a22144434",
+        "version" : "1.6.0"
+      }
+    },
+    {
       "identity" : "nanopb",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/firebase/nanopb.git",
@@ -150,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-ios-spm.git",
       "state" : {
-        "revision" : "f745267fbb8bc105f55f78585bcfd9d288b29c83",
-        "version" : "5.114.0"
+        "revision" : "05f403dd140e3b2abf32582038b3293f200bfded",
+        "version" : "5.116.0"
       }
     },
     {

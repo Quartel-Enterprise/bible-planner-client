@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,14 +34,18 @@ import kotlin.time.Duration.Companion.seconds
 
 // Why: the crown is the volume here, as in every player of Wear OS, so the options below scroll by touch.
 @Composable
-internal fun VolumePlayerScreen(content: TransformingLazyColumnScope.(TransformationSpec) -> Unit) {
-    val columnState = rememberTransformingLazyColumnState()
+internal fun VolumePlayerScreen(
+    isTopEdgeToEdge: Boolean,
+    content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
+) {
+    // Why: a cover that fails to load gives its place to a shorter text, which the old position would leave off the top.
+    val columnState = key(isTopEdgeToEdge) { rememberTransformingLazyColumnState() }
     val transformationSpec = rememberTransformationSpec()
     VolumeCrownItem {
         ScreenScaffold(scrollState = columnState) { contentPadding ->
             TransformingLazyColumn(
                 state = columnState,
-                contentPadding = contentPadding,
+                contentPadding = if (isTopEdgeToEdge) contentPadding.withoutTop() else contentPadding,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 rotaryScrollableBehavior = null,
                 content = { content(transformationSpec) },

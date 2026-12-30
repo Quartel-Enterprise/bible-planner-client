@@ -116,11 +116,13 @@ internal class WatchEpisodePlayerUiStateMapper(
         bookProgress: List<EpisodeProgressModel>,
     ): WatchEpisodePlayerUiState {
         val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
+        val episode = seriesProgress?.findEpisodeOrNull(session.episode)
         return WatchEpisodePlayerUiState.Player(
             bookId = session.bookId,
             episodeNumber = session.episode,
             episodeCount = seriesProgress?.series?.episodeCount,
             title = session.title,
+            coverUrl = episode?.languages?.get(session.language)?.thumbnailUrl,
             caption = session.media
                 ?.takeIf { localState.isCaptionShown }
                 ?.let { media ->
@@ -138,10 +140,7 @@ internal class WatchEpisodePlayerUiStateMapper(
             isCompleted = bookProgress.any { progress ->
                 progress.episode == session.episode && progress.isFinished
             },
-            chapterNumber = seriesProgress
-                ?.findEpisodeOrNull(session.episode)
-                ?.chapters
-                ?.first,
+            chapterNumber = episode?.chapters?.first,
         )
     }
 }

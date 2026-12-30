@@ -12,9 +12,11 @@ import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicke
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.testing.cue
 import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
 import com.quare.bibleplanner.core.episodes.testing.media
 import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.seriesProgress
+import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -234,6 +236,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
                 episodeNumber = 1,
                 episodeCount = 3,
                 title = "Episode 1",
+                coverUrl = null,
                 caption = "Cue at 60.0",
                 isPlaying = true,
                 positionSeconds = 61,
@@ -245,6 +248,37 @@ internal class WatchEpisodePlayerUiStateMapperTest {
                 chapterNumber = 1,
             ),
             state,
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode heard in another language than the app WHEN mapping THEN its cover is in the one heard`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+            .copy(language = Language.PORTUGUESE_BRAZIL)
+        val episodes = watchEpisodes(
+            series = listOf(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(illustratedEpisode(1)),
+                ),
+            ),
+            language = Language.ENGLISH,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            episodes = episodes,
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            ),
+            state.coverUrl,
         )
     }
 
@@ -352,6 +386,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         // Then
         assertEquals("Episode 1", state.title)
         assertNull(state.episodeCount)
+        assertNull(state.coverUrl)
         assertNull(state.chapterNumber)
         assertEquals(false, state.isCompleted)
     }
