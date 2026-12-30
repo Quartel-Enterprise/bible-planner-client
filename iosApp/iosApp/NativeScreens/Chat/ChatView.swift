@@ -155,6 +155,7 @@ private struct ChatThreadView: View {
     @State private var position = ScrollPosition(idType: String.self)
     @State private var isFollowing = true
     @State private var isAtEnd = true
+    @State private var isAtTop = false
     /// The width the thread is wrapping its text to again, from a change of width (folding an iPhone Duo, a rotation)
     /// until its height settles; nil the rest of the time.
     @State private var reflowingWidth: CGFloat?
@@ -201,6 +202,7 @@ private struct ChatThreadView: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: ChatScrollMetrics.self, of: ChatScrollMetrics.init) { old, new in
             isAtEnd = new.isAtEnd
+            isAtTop = new.isAtTop
             if new.width != old.width {
                 reflowingWidth = new.width
             } else if new.contentHeight == old.contentHeight {
@@ -223,11 +225,10 @@ private struct ChatThreadView: View {
         .onScrollPhaseChange { oldPhase, phase in
             switch phase {
             case .tracking, .interacting: isFollowing = false
-            // Only a scroll the user drove decides while an answer is written; an animated scroll to the end that the
-            // streamed answer outgrew must not release a thread the user never touched. With no answer under way, the
-            // animated scroll is the user's too: a tap on the status bar goes to the top.
-            case .idle where oldPhase != .animating || !(state.isAnswering || reflowingWidth != nil):
-                isFollowing = isAtEnd
+            // Only a scroll the user drove decides; an animated scroll to the end that the streamed answer outgrew
+            // must not release a thread the user never touched. One that ends at the top is the user's too: a tap on
+            // the status bar.
+            case .idle where oldPhase != .animating || isAtTop: isFollowing = isAtEnd
             default: break
             }
         }
@@ -277,21 +278,24 @@ private struct ChatThreadView: View {
     }
 }
 
-/// What the thread needs of its scroll view: whether it shows the end, its width, which wraps the text, and the
+/// What the thread needs of its scroll view: whether it shows the end or the top, its width, which wraps the text, and the
 /// content's height, which grows as an answer streams.
 private struct ChatScrollMetrics: Equatable {
-    /// How far from the end still counts as the end, so a rounding gap doesn't release the thread.
+    /// How far from the end still counts as the end, and from the top as the top, so a rounding gap doesn't release
+    /// the thread.
     private static let endTolerance: CGFloat = 24
 
     let width: CGFloat
     let contentHeight: CGFloat
     let isAtEnd: Bool
+    let isAtTop: Bool
 
     init(_ geometry: ScrollGeometry) {
         width = geometry.containerSize.width
         contentHeight = geometry.contentSize.height
         let endOffset = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
         isAtEnd = geometry.contentOffset.y >= endOffset - Self.endTolerance
+        isAtTop = geometry.contentOffset.y <= Self.endTolerance - geometry.contentInsets.top
     }
 }
 

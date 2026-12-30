@@ -6,10 +6,13 @@ struct FoldColumns: Equatable {
     let leadingWidth: CGFloat
     let gap: CGFloat
 
+    /// The least room between two cards, for a fold that takes less.
+    private static let minGap: CGFloat = 16
+
     init?(fold: CGRect?) {
         guard let fold else { return nil }
-        leadingWidth = fold.minX
-        gap = fold.width
+        gap = max(fold.width, Self.minGap)
+        leadingWidth = max(fold.midX - gap / 2, 0)
     }
 }
 
