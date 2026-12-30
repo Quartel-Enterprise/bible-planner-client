@@ -153,6 +153,22 @@ public sealed class WindowMemoryTests : IDisposable
         Assert.Null(memory.Window);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Keeps_what_it_had_when_the_scale_is_unknown(double scale)
+    {
+        var memory = Open();
+        memory.Observe(WindowState.Restored, Place, 1);
+        memory.Observe(WindowState.Restored, Place with { X = 300 }, scale);
+        memory.Observe(WindowState.Maximized, MaximizedPlace, scale);
+        memory.Save();
+
+        Assert.Equal(Left, Open().Load());
+    }
+
     [Fact]
     public void Writes_only_what_changed()
     {

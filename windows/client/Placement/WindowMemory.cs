@@ -38,6 +38,8 @@ public sealed class WindowMemory(string dataFolder)
     /// <summary>The window is like this now. Minimized or in full screen, it is still remembered as it was before.</summary>
     public void Observe(WindowState state, PixelRect place, double scale)
     {
+        // Windows answers 0 for a window it can't tell the scale of, and JSON can't hold the endless size that would make.
+        if (!double.IsFinite(scale) || scale <= 0) return;
         switch (state)
         {
             case WindowState.Restored:
