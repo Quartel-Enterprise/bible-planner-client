@@ -719,6 +719,14 @@ function introducedBy(introduction: string, numbered: (episode: number) => strin
   return (episode) => (episode === INTRODUCTION ? introduction : numbered(episode))
 }
 
+function introducedInBookBy(
+  introduction: string,
+  numbered: (episode: number) => string,
+): (book: string, episode: number) => string {
+  const name = introducedBy(introduction, numbered)
+  return (book, episode) => `${book} · ${name(episode)}`
+}
+
 function plural(locale: Locale, one: (count: number) => string, other: (count: number) => string): Plural {
   const rules = new Intl.PluralRules(locale)
   return (count) => (rules.select(count) === 'one' ? one(count) : other(count))
@@ -1783,11 +1791,10 @@ export const messages: Record<Locale, Messages> = {
       show: 'Show the mini player',
     },
     episodePlayer: {
-      title: (book, episode) =>
-        episode === INTRODUCTION ? `${book} · Introduction` : `${book} · Episode ${String(episode)}`,
+      title: introducedInBookBy('Introduction', (episode) => `Episode ${String(episode)}`),
       episode: introducedBy('Introduction', (episode) => `Episode ${String(episode)}`),
       episodeOf: (episode, count) =>
-        episode === INTRODUCTION ? 'Introduction' : `Episode ${String(episode)} of ${String(count)}`,
+        introducedBy('Introduction', (number) => `Episode ${String(number)} of ${String(count)}`)(episode),
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Position',
@@ -3439,11 +3446,10 @@ export const messages: Record<Locale, Messages> = {
       show: 'Mostrar o mini player',
     },
     episodePlayer: {
-      title: (book, episode) =>
-        episode === INTRODUCTION ? `${book} · Introdução` : `${book} · Episódio ${String(episode)}`,
+      title: introducedInBookBy('Introdução', (episode) => `Episódio ${String(episode)}`),
       episode: introducedBy('Introdução', (episode) => `Episódio ${String(episode)}`),
       episodeOf: (episode, count) =>
-        episode === INTRODUCTION ? 'Introdução' : `Episódio ${String(episode)} de ${String(count)}`,
+        introducedBy('Introdução', (number) => `Episódio ${String(number)} de ${String(count)}`)(episode),
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posição',
@@ -5099,11 +5105,10 @@ export const messages: Record<Locale, Messages> = {
       show: 'Mostrar el minirreproductor',
     },
     episodePlayer: {
-      title: (book, episode) =>
-        episode === INTRODUCTION ? `${book} · Introducción` : `${book} · Episodio ${String(episode)}`,
+      title: introducedInBookBy('Introducción', (episode) => `Episodio ${String(episode)}`),
       episode: introducedBy('Introducción', (episode) => `Episodio ${String(episode)}`),
       episodeOf: (episode, count) =>
-        episode === INTRODUCTION ? 'Introducción' : `Episodio ${String(episode)} de ${String(count)}`,
+        introducedBy('Introducción', (number) => `Episodio ${String(number)} de ${String(count)}`)(episode),
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posición',

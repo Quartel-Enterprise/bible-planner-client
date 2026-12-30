@@ -112,7 +112,7 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     func title(_ state: EpisodePlayerUiStateLoaded) -> String {
         isIntroduction(state.episodeNumber)
-            ? format("full_screen_subtitle", state.bookName, text("introduction"))
+            ? format("introduction_title", state.bookName)
             : format("title", state.bookName, Int(state.episodeNumber))
     }
 
@@ -154,9 +154,10 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         isIntroduction(row.number) ? row.title : format("row_title", Int(row.number), row.title)
     }
 
-    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.
+    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction says it is one.
     func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
-        chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
+        if isIntroduction(row.number) { return text("introduction") }
+        return chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
     }
 
     /// "Genesis 1–2", or "Genesis 1" for an episode of one chapter; nil for one that covers none.

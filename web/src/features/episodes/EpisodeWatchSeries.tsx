@@ -15,6 +15,7 @@ import { rowStateText } from './format'
 
 /** What a row says under its title: the chapters it covers, or that it introduces the book. */
 function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
+  if (row.number === INTRODUCTION) return episodes.partIntroduction
   return chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
 }
 

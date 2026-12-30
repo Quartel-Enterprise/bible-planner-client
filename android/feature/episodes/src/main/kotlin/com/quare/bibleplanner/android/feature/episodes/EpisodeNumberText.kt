@@ -2,7 +2,8 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.quare.bibleplanner.android.designsystem.episode.isIntroduction
+import com.quare.bibleplanner.core.episodes.domain.model.isIntroduction
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
 @Composable
 internal fun episodeNumberLabel(episodeNumber: Int): String = if (isIntroduction(episodeNumber)) {
@@ -47,6 +48,16 @@ internal fun numberedEpisodeTitle(
         title,
     )
 }
+
+@Composable
+internal fun episodePassageLabel(
+    row: EpisodeRowUiModel,
+    bookName: String,
+): String = chaptersText(
+    bookName = bookName,
+    firstChapter = row.firstChapter,
+    lastChapter = row.lastChapter,
+).takeUnless { isIntroduction(row.number) } ?: stringResource(R.string.episodes_part_introduction)
 
 @Composable
 internal fun episodeOfBookLabel(

@@ -232,15 +232,17 @@ struct EpisodesText: Equatable, LocalizedStringTable {
 
     /// "Genesis · Ep. 3", an episode a reference in the Episodes tab's search points at.
     func searchEpisodeCaption(_ episode: EpisodeSearchEpisodeUiModel) -> String {
-        isIntroduction(episode.row.number)
-            ? format("book_introduction", episode.bookName)
-            : format("search_episode", episode.bookName, Int(episode.row.number))
+        episodeOfBook(episode.bookName, number: episode.row.number)
     }
 
     /// "Genesis · Ep. 3", a download in the list of every series' downloads.
     func downloadTitle(_ item: EpisodeDownloadItemUiModel) -> String {
-        isIntroduction(item.episodeNumber)
-            ? format("book_introduction", item.bookName) : format("downloads_item", item.bookName, Int(item.episodeNumber))
+        episodeOfBook(item.bookName, number: item.episodeNumber)
+    }
+
+    private func episodeOfBook(_ bookName: String, number: Int32) -> String {
+        isIntroduction(number)
+            ? format("book_introduction", bookName) : format("search_episode", bookName, Int(number))
     }
 
     /// The download's language and what it takes: "English · 24 MB".

@@ -151,11 +151,10 @@ internal fun EpisodeWatchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = chaptersText(
+                    text = episodePassageLabel(
+                        row = row,
                         bookName = bookName,
-                        firstChapter = row.firstChapter,
-                        lastChapter = row.lastChapter,
-                    ) ?: stringResource(R.string.episodes_part_introduction),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isCurrent) {
                         MaterialTheme.colorScheme.onSecondaryContainer

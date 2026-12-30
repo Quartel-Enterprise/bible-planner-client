@@ -60,7 +60,6 @@
 "downloads" = "Downloads";
 "downloads_empty" = "No episodes downloaded yet. Download one to listen offline.";
 "downloads_total" = "%@ in total";
-"downloads_item" = "%1$@ · Ep. %2$ld";
 "downloads_item_details" = "%1$@ · %2$@";
 "downloads_remove_item" = "Remove %1$@, episode %2$ld";
 "downloads_remove_introduction" = "Remove %@, introduction";

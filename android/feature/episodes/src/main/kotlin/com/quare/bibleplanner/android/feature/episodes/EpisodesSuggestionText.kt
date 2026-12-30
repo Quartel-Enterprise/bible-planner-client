@@ -3,9 +3,10 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.quare.bibleplanner.android.designsystem.episode.isIntroduction
+import com.quare.bibleplanner.android.designsystem.episode.continueEpisodeLabel
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
+import com.quare.bibleplanner.core.episodes.domain.model.isIntroduction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookAccess
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 
@@ -54,7 +55,7 @@ internal fun suggestionActionLabel(continueListening: EpisodesContinueUiModel): 
             continueListening.durationMinutes,
         )
     } else {
-        continueLabel(
+        continueEpisodeLabel(
             kind = continueListening.kind,
             episodeNumber = continueListening.episodeNumber,
         )
