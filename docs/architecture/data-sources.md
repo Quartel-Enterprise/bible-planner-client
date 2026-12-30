@@ -153,7 +153,9 @@ token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so 
 shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
 own provider over that one, which finds the secret only in a debug build made on a machine that has
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
-type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs. With a secret,
+type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs, and the Windows
+bridge from the file Gradle writes beside its runtime (`createWindowsDevSignInModule`). With a secret,
 `LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick` signs in, and
-`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android). Nothing in the
+`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android, the
+`BIBLE_PLANNER_TEST_ACCOUNT` environment variable on Windows). Nothing in the
 app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

@@ -111,35 +111,24 @@ public sealed partial class LoginDialog : RouteDialog
 
     private void ShowReopen() => _reopen.Visibility = Visible.When(_page.Address is not null);
 
-    private Button CreateButton(LoginProvider provider)
-    {
-        var name = _strings.Get(provider == LoginProvider.APPLE ? "login_continue_with_apple" : "login_continue_with_google");
-        var button = new Button
-        {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(16, 10, 16, 10),
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 12,
-                Children = { ProviderLogo.Of(provider), new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
-            },
-        };
-        AutomationProperties.SetName(button, name);
-        button.Click += async (_, _) =>
-        {
-            // Before the shared code answers, or a double click would open two pages.
-            SetSignInEnabled(false);
-            await _send(LoginEvents.SignIn(provider));
-        };
-        return button;
-    }
+    private Button CreateButton(LoginProvider provider) => CreateSignInButton(
+        _strings.Get(provider == LoginProvider.APPLE ? "login_continue_with_apple" : "login_continue_with_google"),
+        ProviderLogo.Of(provider),
+        LoginEvents.SignIn(provider));
 
     private Button CreateButton(TestAccount account)
     {
-        var name = _strings.Get(account == TestAccount.PRO ? "login_test_account_pro" : "login_test_account_free");
         // Shown on the account that is signing in, which has no page in the browser to wait for.
         var ring = new ProgressRing { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
+        _testAccountRings[account] = ring;
+        return CreateSignInButton(
+            _strings.Get(account == TestAccount.PRO ? "login_test_account_pro" : "login_test_account_free"),
+            ring,
+            LoginEvents.SignInToTestAccount(account));
+    }
+
+    private Button CreateSignInButton(string name, UIElement icon, object signIn)
+    {
         var button = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -148,16 +137,15 @@ public sealed partial class LoginDialog : RouteDialog
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 12,
-                Children = { ring, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
+                Children = { icon, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
             },
         };
         AutomationProperties.SetName(button, name);
-        _testAccountRings[account] = ring;
         button.Click += async (_, _) =>
         {
-            // Before the shared code answers, or a double click would ask for two sign-ins.
+            // Before the shared code answers, or a double click would start two sign-ins.
             SetSignInEnabled(false);
-            await _send(LoginEvents.SignInToTestAccount(account));
+            await _send(signIn);
         };
         return button;
     }
