@@ -1,7 +1,13 @@
 import SwiftUI
 
-/// The width a study's text column keeps on an iPad or in landscape.
+/// The width a study's page keeps on an iPad or in landscape, its horizontal padding included.
 let studyContentMaxWidth: CGFloat = 680
+
+/// The room at both ends of a study's page, inside `studyContentMaxWidth`.
+let studyHorizontalPadding: CGFloat = 16
+
+/// The width the text itself keeps in that column.
+let studyTextMaxWidth: CGFloat = studyContentMaxWidth - 2 * studyHorizontalPadding
 
 /// The corner radius of a study's cards.
 let studyCardCornerRadius: CGFloat = 20
@@ -106,12 +112,14 @@ struct StudyCenteredScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                content
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+        StudyFoldSide {
+            GeometryReader { proxy in
+                ScrollView {
+                    content
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
     }
 }

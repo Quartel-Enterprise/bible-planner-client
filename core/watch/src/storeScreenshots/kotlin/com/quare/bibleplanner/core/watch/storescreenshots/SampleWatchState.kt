@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.data.datasource.PlanLocalDataSource
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
 import com.quare.bibleplanner.core.plan.data.mapper.WeekPlanDtoToModelMapper
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiState
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiState
@@ -27,6 +28,7 @@ import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRo
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeRowStatus
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeSeriesModel
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
+import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchNextEpisodeModel
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiState
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderContent
@@ -52,6 +54,10 @@ private val emptyDataStore = object : DataStore<Preferences> {
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
         error("Unexpected call")
 }
+private val sampleOutputDevice = WatchAudioDeviceModel(
+    name = "Headphones",
+    isWatchSpeaker = false,
+)
 private val texts = mapOf(
     "en-US" to SampleTexts(
         versionId = "WEB",
@@ -161,6 +167,9 @@ internal fun createSampleListening(tag: String): WatchListeningUiState {
         readRange = wordStart until wordStart + sample.spokenWord.length,
         isPlaying = true,
         remainingMinutes = 4,
+        progress = 0.1f,
+        nextTitle = "${BookId.GEN.getBookName()} 2",
+        outputDevice = sampleOutputDevice,
         settings = ChapterListeningSettingsModel(
             speed = ChapterListeningSettingsModel.DEFAULT_SPEED,
             isAutoNextEnabled = true,
@@ -226,6 +235,11 @@ internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState =
     isCaptionShown = true,
     isCompleted = false,
     chapterNumber = null,
+    nextEpisode = WatchNextEpisodeModel(
+        number = 1,
+        title = sampleGenesisEpisodes[1].getTitle(tag),
+    ),
+    outputDevice = sampleOutputDevice,
 )
 
 private fun createStartingEpisode(

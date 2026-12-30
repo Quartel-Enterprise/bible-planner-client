@@ -52,7 +52,12 @@ fun main(arguments: Array<String>) {
 
     val log = SessionLog(TimeSource.Monotonic)
     Logger.setLogWriters(SessionLogWriter(log), platformLogWriter())
-    initializeKoin(platformModules = createAgentCliModules(log))
+    initializeKoin(
+        platformModules = createAgentCliModules(
+            log = log,
+            readVariable = System::getenv,
+        ),
+    )
     val koin = GlobalContext.get()
     runBlocking {
         initAppLocale(

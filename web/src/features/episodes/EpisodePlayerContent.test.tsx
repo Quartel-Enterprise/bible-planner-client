@@ -349,6 +349,21 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleEpisodeRowClick).toHaveBeenCalledWith(2)
   })
 
+  it('says how long each episode of the series is once, after its passage or the introduction', () => {
+    renderLoaded({
+      episodes: [
+        // The number alone makes it the introduction, whatever it covers.
+        aRow({ number: 0, title: 'Before we begin', firstChapter: 1, lastChapter: 1, durationMinutes: 4 }),
+        aRow({ number: 2, title: 'The fall', firstChapter: 3, lastChapter: 5, durationMinutes: 15 }),
+      ],
+    })
+
+    const textOf = (name: RegExp) => screen.getByRole('button', { name }).textContent
+    expect(textOf(/Before we begin/)).toMatch(/Introduction · 4 min$/)
+    expect(textOf(/The fall/)).toMatch(/Genesis 3–5 · 15 min$/)
+    expect(textOf(/The fall/).match(/min/g)).toHaveLength(1)
+  })
+
   it('opens the transcript and marks the episode as completed, or not, from the actions under the title', () => {
     const events = renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Transcript' }))

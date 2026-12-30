@@ -460,7 +460,7 @@ Google Play serves the watch from a release track of its own, on the phone's own
    typed in the Profile of the phone, the web and the Mac.
 
 What to try with the debug builds. Both have to carry the same signing key, or the watch doesn't find the phone, and the
-[App Check debug token](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web)
+[App Check debug token](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web-windows-agent-cli)
 has to be registered, or every episode is refused:
 
 - Connecting: with the phone app open, closed, signed out, and not installed; then with a code.
@@ -469,6 +469,9 @@ has to be registered, or every episode is refused:
 - The Tile and the complications: adding them, marking from the Tile, and how they look the next day.
 - Listening to a chapter and to an episode: on headphones, on the watch's speaker (Android 15 on), with the headphones
   taken away, with the screen off, and the volume on the crown.
+- The player's other buttons: the volume and the output in Sound, changed while it plays (below Android 15, in the Bluetooth
+  settings), and the crown back on the volume once Sound or the options close.
+- The next chapter and the next episode: playing, paused, and refused to a free account, which leaves the first one alone.
 - Leaving the player while it plays: its icon on the watch face and in the recents, and the button on Today and Episodes. Each
   opens the player again, and none is left once it stops or the account signs out.
 - Changing the Bible version, with "Sync across devices" on and off, and whether the phone follows.
@@ -530,7 +533,9 @@ What to try on a real watch. Screens were seen on the simulator with sample data
 - Marking a reading in airplane mode, then turning the connection on with the app closed.
 - The Smart Stack widget and each complication: adding them, marking from the Smart Stack, and how they look the next day.
 - Listening to a chapter and to an episode: choosing the headphones, taking them away, with the wrist down until the next
-  one starts, from Now Playing, and the volume on the crown, also after scrolling the player's options.
+  one starts, from Now Playing, and the volume on the crown, also after closing the player's options.
+- The output in the player's options: whether the system's player it opens lets another one be chosen while it plays.
+- The next chapter and the next episode: playing, paused, and refused to a free account, which leaves the first one alone.
 - Changing the Bible version, with "Sync across devices" on and off, and whether the iPhone follows.
 - A Pro episode with and without Pro.
 - Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.

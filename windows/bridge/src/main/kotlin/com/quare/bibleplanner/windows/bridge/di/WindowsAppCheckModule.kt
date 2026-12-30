@@ -1,15 +1,14 @@
 package com.quare.bibleplanner.windows.bridge.di
 
+import com.quare.bibleplanner.core.provider.appcheck.CachedAppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.appcheck.di.createDebugTokenAppCheckModule
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
-import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
-import com.quare.bibleplanner.windows.bridge.appcheck.CachedAppCheckTokenProvider
-import com.quare.bibleplanner.windows.bridge.appcheck.FirebaseExchangeDebugToken
 import com.quare.bibleplanner.windows.bridge.appcheck.LoadStoreAppCheckToken
 import com.quare.bibleplanner.windows.bridge.appcheck.WindowsAppCheckDataSourceImpl
 import com.quare.bibleplanner.windows.bridge.store.RequestStoreKey
 import org.koin.core.module.Module
 import org.koin.dsl.module
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
 
@@ -20,35 +19,26 @@ import kotlin.time.TimeSource
 internal fun createWindowsAppCheckModule(
     debugConfig: AppCheckDebugConfig?,
     isDevelopment: Boolean,
-): Module = module {
-    if (debugConfig != null) {
-        single<AppCheckTokenProvider> {
-            CachedAppCheckTokenProvider(
-                loadToken = FirebaseExchangeDebugToken(
-                    config = debugConfig,
-                    httpClient = get(),
-                    json = get(),
-                ),
-                retryDelay = Duration.ZERO,
-                timeSource = TimeSource.Monotonic,
-                applicationScope = get(),
-            )
-        }
-    } else if (!isDevelopment) {
-        single<AppCheckTokenProvider> {
-            CachedAppCheckTokenProvider(
-                loadToken = LoadStoreAppCheckToken(
-                    dataSource = WindowsAppCheckDataSourceImpl(
-                        // Why: the Supabase client itself needs this provider to be created.
-                        functions = inject(),
-                        json = get(),
+): Module = if (debugConfig != null) {
+    createDebugTokenAppCheckModule(debugConfig)
+} else {
+    module {
+        if (!isDevelopment) {
+            single<AppCheckTokenProvider> {
+                CachedAppCheckTokenProvider(
+                    loadToken = LoadStoreAppCheckToken(
+                        dataSource = WindowsAppCheckDataSourceImpl(
+                            // Why: the Supabase client itself needs this provider to be created.
+                            functions = inject(),
+                            json = get(),
+                        ),
+                        requestStoreKey = get<RequestStoreKey>()::invoke,
                     ),
-                    requestStoreKey = get<RequestStoreKey>()::invoke,
-                ),
-                retryDelay = 1.minutes,
-                timeSource = TimeSource.Monotonic,
-                applicationScope = get(),
-            )
+                    retryDelay = 1.minutes,
+                    timeSource = TimeSource.Monotonic,
+                    applicationScope = get(),
+                )
+            }
         }
     }
 }

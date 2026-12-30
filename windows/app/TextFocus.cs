@@ -1,3 +1,4 @@
+using BiblePlanner.App.Studies;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -73,6 +74,14 @@ internal sealed class TextFocus
         if (!HasTaken) Want();
     }
 
+    /// <summary>What had the focus is gone, and the text takes it back. False while there is none to read.</summary>
+    public bool TakeBack()
+    {
+        if (!HasTaken || _text.Visibility != Visibility.Visible) return false;
+        Want();
+        return true;
+    }
+
     /// <summary>The app changed language with the page open. Not for the reader, whose title follows the scroll.</summary>
     public void Rename()
     {
@@ -109,11 +118,11 @@ internal sealed class TextFocus
         // Alt with it opens the window's menu, and Ctrl with it is another shortcut.
         if (e.KeyStatus.IsMenuKeyDown || IsHeld(VirtualKey.Control)) return;
         e.Handled = true;
-        var page = Math.Max(LineHeight(), _text.ViewportHeight - Covered() - LineHeight());
+        var page = Math.Max(LineHeight(), _text.ViewportHeight - Covered() - NoticePlace.RoomIn(_text) - LineHeight());
         var top = Offset() + (IsHeld(VirtualKey.Shift) ? -page : page);
         _text.ChangeView(null, Math.Clamp(top, 0, _text.ScrollableHeight), null);
     }
 
-    private static bool IsHeld(VirtualKey key) =>
+    public static bool IsHeld(VirtualKey key) =>
         InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 }

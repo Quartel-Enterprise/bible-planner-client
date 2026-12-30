@@ -30,6 +30,10 @@ sealed interface WatchEpisodePlayerUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics("skip_forward")
     }
 
+    data object OnOutputClick : WatchEpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createOutputAnalytics("picker")
+    }
+
     data object OnRetryClick : WatchEpisodePlayerUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics("retry")
     }

@@ -68,6 +68,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(ReadingReminderNavRoute::class, ReadingReminderNavRoute.serializer())
             subclass(StudySuggestionNavRoute::class, StudySuggestionNavRoute.serializer())
             subclass(SubscriptionDetailsNavRoute::class, SubscriptionDetailsNavRoute.serializer())
+            subclass(TesterToolsNavRoute::class, TesterToolsNavRoute.serializer())
             subclass(ThemeNavRoute::class, ThemeNavRoute.serializer())
         }
     }

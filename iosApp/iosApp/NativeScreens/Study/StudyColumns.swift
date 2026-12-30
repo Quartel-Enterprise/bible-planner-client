@@ -1,0 +1,42 @@
+import SwiftUI
+
+/// A study's sections in the one readable column, or on an open iPhone Duo held on its side in two, one on either side
+/// of its fold, so no text crosses it.
+struct StudyColumns<Leading: View, Trailing: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        FoldColumnsReader { foldColumns in
+            // Why: one layout that changes, not two, so a text left open stays open as the device folds.
+            let layout = foldColumns.map { AnyLayout(HStackLayout(alignment: .top, spacing: $0.gap)) }
+                ?? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            layout {
+                VStack(alignment: .leading, spacing: spacing) { leading }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .leadingColumn(foldColumns)
+                VStack(alignment: .leading, spacing: spacing) { trailing }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: foldColumns == nil ? studyTextMaxWidth : .infinity)
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, studyHorizontalPadding)
+    }
+}
+
+/// What a study shows in one piece (its tabs, its offer, its progress, its skeleton): centered, or on the leading side
+/// of the fold of an open iPhone Duo held on its side.
+struct StudyFoldSide<Content: View>: View {
+    var maxWidth: CGFloat = .infinity
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        FoldColumnsReader { foldColumns in
+            content
+                .frame(maxWidth: foldColumns?.leadingWidth ?? maxWidth)
+                .frame(maxWidth: .infinity, alignment: foldColumns == nil ? .center : .leading)
+        }
+    }
+}

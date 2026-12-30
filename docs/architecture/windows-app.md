@@ -153,7 +153,8 @@ leaves the stack at once (`ObserveNavigationState`). Don't draw a button that on
 
 The window goes down to 480 units, and Windows breaks a word when its column is narrower than it. So where a title shares
 its row with buttons, `SideBySide` measures both, whatever the language and the size of text, and the page moves the buttons
-under the title when they don't fit: the day's and the series' on a book's page. The episode player moves its time under the
+under the title when they don't fit: the day's and the series' on a book's page. The two buttons of today's reading, on Plans, go one
+under the other the same way. The episode player moves its time under the
 slider, and the reader's bar keeps the picture of its read button and gives up the words.
 
 ### Buttons and brushes of its own
@@ -209,17 +210,27 @@ text field.
 
 ### The AI studies
 
-The day's page has a card with its own screen (`dayStudyCard`), opened with the day's route, which loads apart from the day: the
-day opens without it when it fails. `PendingStudyModel` draws a study that isn't there to read (offered, being generated or
+The day's page has a card with its own screen (`dayStudyCard`), opened with the day's route, which loads apart from the day.
+The card is there from the start, with the room of the longest text it may show, so nothing under it moves when it loads. The day
+goes on without it when its screen can't open. `PendingStudyModel` draws a study that isn't there to read (offered, being generated or
 failed) for the card and for both study pages, which only differ in the prefix of their texts (`StudyWording`). A day's study that
 exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
 the backend), so studies are generated here too.
 
+Both buttons of the reader that open a chapter's study start it at once, so before the click they say how many are left for free:
+the chapter's `freeStudiesLeft`, from the shared badge, which is null for Pro and for a study already generated.
+
 A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
 (`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
-(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
+(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws over every page
 the studies whose own page was left, except the one of a day whose page is still under the page in view: that day's card has it,
-and the shared code leaves it out, as on the other apps.
+and the shared code leaves it out, as on the other apps. Only here, a day's page that is in view with its study ready takes the
+notice away for good (`seen`, `dismissReadyNotice`), since the person already knows. A chapter's study has no such notice.
+
+The notice has no row of its own: `NoticePlace` stands it over the corner where the text of the page in view ends, above what the
+page keeps under its text (the chat's box, the reader's banner), and gives that text the room to scroll past it. It stays out of
+a video on the whole screen and of the page that cuts a photo, whose buttons are at the bottom. `TextFocus` leaves that room out of
+what the space bar scrolls.
 
 ### The AI chat
 
@@ -270,6 +281,13 @@ the first chapter, which takes longer to prepare, it says the download stopped, 
 or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first
 (`ReadVersionDownloader`).
 
+### Selecting verses
+
+Only here a click leaves the clicked verse alone in the selection, as in the lists of Windows, instead of adding it as a tap does on
+the other apps. Ctrl adds it or takes it out, Shift selects from the last verse clicked without it (or takes the phrase being selected
+up to the word), and the only verse selected goes away with another click. A verse's number does the same from the keyboard. A finger
+or a pen, with no keys to hold, still adds. The click says which one (`VersePick`), and the shared code does it.
+
 ### The reading ruler
 
 `ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,
@@ -283,7 +301,8 @@ A page with a long text (the reader, the studies, the legal texts, the release n
 `TextFocus`, or the keys that scroll would go to the page's first button. The text draws a line at its top for who uses the keyboard,
 instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes the space bar only while it has the focus itself, so
 the numbers, the sliders and the ruler keep their keys. The reader takes it again with each chapter it loads in view; the other pages
-only the first time, so a text that comes again leaves the focus where it is.
+only the first time, so a text that comes again leaves the focus where it is. The bar of the chapter being listened to goes away
+when the voice stops: if it had the focus, the text of the page in view takes it back, or the page's first control.
 
 `ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. A `RouteDialog` with a link or a button in
 its content that must not be pressed as it opens names it in `PassFirstFocusOver`, which keeps it out of the tab order until something
@@ -333,7 +352,9 @@ an app it installed, and only once it is certified: a package installed by hand 
 A development build passes with the project's debug token: `:windows:bridge:bridgeRuntime` also writes
 `build/app-check-debug.properties`, from the `APP_CHECK_WINDOWS_APP_ID` and `APP_CHECK_WINDOWS_API_KEY` of
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
-`FirebaseExchangeDebugToken` trades it for a real token. The file is beside the runtime and not in it, so an installer
+`FirebaseExchangeDebugToken` trades it for a real token. That class, the cache around it (`CachedAppCheckTokenProvider`) and
+`createDebugTokenAppCheckModule` live in `core/provider/app_check`'s `jvmMain`, since the
+[agent CLI](../agent-cli.md) passes App Check the same way. The file is beside the runtime and not in it, so an installer
 never takes it. A development build without it sends no token.
 
 ### The Microsoft Store

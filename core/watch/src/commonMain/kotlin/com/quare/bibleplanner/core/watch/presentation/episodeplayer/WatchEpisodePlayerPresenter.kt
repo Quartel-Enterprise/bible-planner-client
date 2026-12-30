@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.presentation.WatchOutputFlows
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 import com.quare.bibleplanner.core.watch.presentation.episodes.toUnavailableReason
 import com.quare.bibleplanner.core.watch.presentation.getNextAfter
@@ -38,7 +39,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -48,7 +48,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,6 +88,7 @@ class WatchEpisodePlayerPresenter internal constructor(
             request = WatchEpisodeRequest.Loading,
             isCaptionShown = true,
             countdownSeconds = null,
+            isNextRefused = false,
         ),
     )
 
@@ -98,16 +98,13 @@ class WatchEpisodePlayerPresenter internal constructor(
         localState.update { state -> state.copy(countdownSeconds = secondsLeft) }
     }
 
-    // Why: shared, since each collector registers its own callbacks with the system.
-    private val isOutputReady: Flow<Boolean> = watchAudioOutput
-        .observeIsReady()
-        .shareIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(),
-            replay = 1,
-        )
+    private val outputFlows = WatchOutputFlows(
+        watchAudioOutput = watchAudioOutput,
+        coroutineScope = coroutineScope,
+    )
     private var loadJob: Job? = null
     private var startJob: Job? = null
+    private var nextJob: Job? = null
 
     // Why: the next episode follows in the language of the one that ended, which may not be the app's.
     private var followedLanguage: Language? = null
@@ -133,6 +130,8 @@ class WatchEpisodePlayerPresenter internal constructor(
 
             WatchEpisodePlayerUiEvent.OnSkipForwardClick -> controller.skipForward()
 
+            WatchEpisodePlayerUiEvent.OnOutputClick -> watchAudioOutput.openOutputPicker()
+
             WatchEpisodePlayerUiEvent.OnRetryClick -> retry()
 
             WatchEpisodePlayerUiEvent.OnSpeedClick -> changeSpeed()
@@ -151,7 +150,7 @@ class WatchEpisodePlayerPresenter internal constructor(
 
             WatchEpisodePlayerUiEvent.OnCountdownCancelClick -> countdown.cancel()
 
-            WatchEpisodePlayerUiEvent.OnDismissClick -> controller.stop()
+            WatchEpisodePlayerUiEvent.OnDismissClick -> stop()
 
             WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick -> openProOnPhone()
         }
@@ -162,18 +161,19 @@ class WatchEpisodePlayerPresenter internal constructor(
             localState,
             controller.state,
             episodes,
-            isOutputReady,
+            outputFlows.output,
             // Why: read apart from the series, which are missing without a connection.
             episodeProgressRepository.observeBookProgress(bookId),
-        ) { localState, playback, episodes, isOutputReady, bookProgress ->
+        ) { localState, playback, episodes, output, bookProgress ->
             watchEpisodePlayerUiStateMapper.map(
                 bookId = bookId,
                 localState = localState,
                 playback = playback,
                 episodes = episodes,
                 bookProgress = bookProgress,
-                isOutputReady = isOutputReady,
+                isOutputReady = output.isReady,
                 isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
+                outputDevice = output.device,
             )
         }.collect { state -> uiState.value = state }
     }
@@ -190,6 +190,7 @@ class WatchEpisodePlayerPresenter internal constructor(
                     .distinctUntilChanged()
                     .dropWhile { hasSession -> !hasSession }
                     .first { hasSession -> !hasSession }
+                nextJob?.cancel()
                 emit(WatchEpisodePlayerUiAction.Close)
             }
     }
@@ -254,6 +255,7 @@ class WatchEpisodePlayerPresenter internal constructor(
             state.copy(
                 episodeNumber = episodeNumber,
                 request = WatchEpisodeRequest.Loading,
+                isNextRefused = false,
             )
         }
         start(shouldResume = true)
@@ -275,7 +277,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     // Why: it needs no series, so an episode already loaded goes on without a connection.
     private suspend fun resume() {
         if (findLoadedSessionOrNull()?.isPlaying == true) return
-        isOutputReady.first { isReady -> isReady }
+        outputFlows.isReady.first { isReady -> isReady }
         val session = findLoadedSessionOrNull()?.takeUnless(EpisodePlaybackSessionModel::isPlaying) ?: return
         controller.togglePlayPause()
         trackEvent(
@@ -298,14 +300,11 @@ class WatchEpisodePlayerPresenter internal constructor(
          * One the watch already knows is Pro plays at once: the server refuses the episode itself if that changed.
          */
         if (episode.isLocked(episodes.isPro) && !watchProStatusRepository.fetchIsPro()) {
-            trackEvent(
-                name = AnalyticsEventNames.EPISODE_LOCKED,
-                params = createEpisodeParams(episodeNumber) + mapOf(AnalyticsParams.REASON to NOT_PRO_REASON),
-            )
+            trackLocked(episodeNumber)
             return WatchEpisodeRequest.Locked
         }
         setRequest(WatchEpisodeRequest.WaitingForOutput)
-        isOutputReady.first { isReady -> isReady }
+        outputFlows.isReady.first { isReady -> isReady }
         val isStarted = episodePlaybackStarter.startAt(
             bookId = bookId,
             seriesTitle = bookId.getBookName(),
@@ -409,14 +408,48 @@ class WatchEpisodePlayerPresenter internal constructor(
         }
     }
 
+    /*
+     * Why: a second quick tap comes while the next episode is still loading, and would skip it. One that looks locked is
+     * asked about before moving, so a refusal leaves the episode playing with its controls.
+     */
     private fun openNext() {
+        if (localState.value.request != WatchEpisodeRequest.Started || nextJob?.isActive == true) return
         val nextEpisode = findNextEpisodeOrNull() ?: return
+        val isLocked = isLockedAsKnown(nextEpisode)
         trackEvent(
             name = AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED,
             params = createEpisodeParams(nextEpisode.number) +
-                mapOf(AnalyticsParams.IS_LOCKED to isLockedAsKnown(nextEpisode)),
+                mapOf(AnalyticsParams.IS_LOCKED to isLocked),
         )
-        play(nextEpisode.number)
+        if (isLocked) playIfAllowed(nextEpisode.number) else play(nextEpisode.number)
+    }
+
+    private fun playIfAllowed(nextNumber: Int) {
+        val currentNumber = localState.value.episodeNumber
+        nextJob = coroutineScope.launch {
+            val isPro = watchProStatusRepository.fetchIsPro()
+            // Why: the countdown may have gone on to the next one while the server was asked.
+            if (localState.value.episodeNumber != currentNumber) return@launch
+            if (isPro) {
+                play(nextNumber)
+            } else {
+                trackLocked(nextNumber)
+                localState.update { state -> state.copy(isNextRefused = true) }
+            }
+        }
+    }
+
+    // Why: a next episode still being asked about must not start after the player was stopped.
+    private fun stop() {
+        nextJob?.cancel()
+        controller.stop()
+    }
+
+    private fun trackLocked(episodeNumber: Int) {
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_LOCKED,
+            params = createEpisodeParams(episodeNumber) + mapOf(AnalyticsParams.REASON to NOT_PRO_REASON),
+        )
     }
 
     private fun openProOnPhone() {

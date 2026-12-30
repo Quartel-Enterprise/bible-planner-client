@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.episodeplayer
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 
 sealed interface WatchEpisodePlayerUiState {
@@ -36,6 +37,8 @@ sealed interface WatchEpisodePlayerUiState {
         val isCaptionShown: Boolean,
         val isCompleted: Boolean,
         val chapterNumber: Int?,
+        val nextEpisode: WatchNextEpisodeModel?,
+        val outputDevice: WatchAudioDeviceModel?,
     ) : WatchEpisodePlayerUiState
 
     // Why: no countdown when it was cancelled or when the sleep timer ended this episode.

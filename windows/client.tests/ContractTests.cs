@@ -236,7 +236,7 @@ public sealed class ContractTests
         Assert.Equal(("GEN", 2, true, "NVI"), (reader.BookId, reader.ChapterNumber, reader.IsChapterRead, reader.VersionAbbreviation));
         Assert.Equal((new ChapterLinkState("GEN", 1), new ChapterLinkState("GEN", 3)), (reader.Previous, reader.Next));
         var chapter = Assert.Single(reader.Chapters);
-        Assert.Equal("NVI", chapter.VersionId);
+        Assert.Equal(("NVI", 2), (chapter.VersionId, chapter.FreeStudiesLeft));
         var yellow = new HighlightColorState("yellow", null, null, null);
         var custom = new HighlightColorState("c:200:60", 200, 80, 60);
         var (first, second) = (chapter.Verses[0], chapter.Verses[1]);
@@ -304,8 +304,8 @@ public sealed class ContractTests
             ReaderEvents.ReachStart,
             ReaderEvents.ReachEnd,
             ReaderEvents.FinishFocus,
-            ReaderEvents.ClickVerse("GEN", 2, 4),
-            ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3)),
+            ReaderEvents.ClickVerse("GEN", 2, 4, VersePick.TOGGLE),
+            ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3), pick: null),
             ReaderEvents.HoldWord("GEN", 2, new WordPosition(4, 3)),
             ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
             ReaderEvents.OpenNote("GEN", 2, 4),
@@ -696,7 +696,7 @@ public sealed class ContractTests
     [Fact]
     public void Writes_the_study_events_the_bridge_reads()
     {
-        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open);
+        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open, StudyEvents.Seen);
         AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back, StudyEvents.AskAi);
         AssertWrites(
             "chapter-study-events.jsonl",
@@ -1122,7 +1122,7 @@ public sealed class ContractTests
         Assert.Equal("paywall_teaser_chapter_listening_limit_dismiss", limit.TextNames.Dismiss);
         // What is only a style of its own offers the free one instead.
         Assert.Equal(
-            ["Not now", "Not now", "Not now", "Not now", "Use the default palette", "Use the free styles"],
+            ["Not now", "Not now", "Not now", "Not now", "Use the free colors", "Use the free styles"],
             Enum.GetValues<ProLimitReason>().Select(reason => strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
     }
 

@@ -71,7 +71,12 @@ public sealed partial class VerseNoteDialog : RouteDialog
         _reference.Text = state.IsPhraseQuote ? strings.Get("verse_note_phrase_reference", reference) : reference;
         _quote.Text = AppTexts.Quoted(state.Quote);
         _echoedText.Sync(state.Text);
-        if (LineBreaks.Normalize(_box.Text) != LineBreaks.Normalize(_echoedText.Text)) _box.Text = _echoedText.Text;
+        if (LineBreaks.Normalize(_box.Text) != LineBreaks.Normalize(_echoedText.Text))
+        {
+            _box.Text = _echoedText.Text;
+            // To go on writing: a new text leaves the cursor at its start.
+            _box.SelectionStart = _box.Text.Length;
+        }
         // Asking and going back to the note are answers this dialog stays open after.
         if (_isConfirming != state.IsConfirmingDelete) AskAgain();
         _isConfirming = state.IsConfirmingDelete;

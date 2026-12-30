@@ -13,10 +13,22 @@ import type { EpisodePlayer, EpisodePlayerEvents, EpisodeRow } from './model'
 import { chaptersText } from './playerFormat'
 import { rowStateText } from './format'
 
-/** What a row says under its title: the chapters it covers, or that it introduces the book. */
+/**
+ * "Genesis 3–5 · 15 min", or "Introduction · 4 min". A long book's line wraps in the narrow card, and there the
+ * chapters go down whole with the length: left alone, the browser splits "3–5" or "15 min" in two.
+ */
 function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
-  if (row.number === INTRODUCTION) return episodes.partIntroduction
-  return chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
+  const chapters = row.number === INTRODUCTION ? null : chaptersText(bookName, row.firstChapter, row.lastChapter, player)
+  const passage = chapters ?? episodes.partIntroduction
+  const chaptersStart = passage.lastIndexOf(' ') + 1
+  return (
+    <>
+      {passage.slice(0, chaptersStart)}
+      <span className="inline-block">
+        {`${passage.slice(chaptersStart)} · ${episodes.durationMinutes(row.durationMinutes)}`}
+      </span>
+    </>
+  )
 }
 
 /** The three bars of the row that plays, as the board draws "Playing". */
@@ -58,19 +70,14 @@ const SeriesRow = memo(function SeriesRow({
           events.handleEpisodeRowClick(row.number)
         }}
       >
-        <span className="relative flex-none">
-          <EpisodeTile
-            episodeNumber={row.number}
-            progressPercent={row.isFinished ? 0 : row.progressPercent}
-            isFinished={false}
-            isLocked={row.isLocked}
-            imageUrl={row.thumbnailUrl}
-            className="aspect-video w-26 rounded-md"
-          />
-          <span className="absolute right-1 bottom-1.5 rounded bg-black/70 px-1.5 text-[11px] leading-[14px] font-semibold text-white">
-            {episodes.durationMinutes(row.durationMinutes)}
-          </span>
-        </span>
+        <EpisodeTile
+          episodeNumber={row.number}
+          progressPercent={row.isFinished ? 0 : row.progressPercent}
+          isFinished={false}
+          isLocked={row.isLocked}
+          imageUrl={row.thumbnailUrl}
+          className="w-26 rounded-md"
+        />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {kicker !== null && (
             <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
@@ -81,7 +88,7 @@ const SeriesRow = memo(function SeriesRow({
           <span className="line-clamp-2 text-[15px] leading-5 font-semibold">
             {row.number === INTRODUCTION ? row.title : `${String(row.number)}. ${row.title}`}
           </span>
-          <span className="truncate text-[13px] text-muted-foreground">
+          <span className="text-[13px] wrap-anywhere text-muted-foreground">
             {rowDetails(row, bookName, strings, episodes)}
           </span>
           {state !== '' && <span className="sr-only">{state}</span>}

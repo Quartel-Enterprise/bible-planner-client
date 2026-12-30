@@ -55,9 +55,9 @@
 
 /* Paywall teaser */
 "teaser_subscribe" = "Assinar o Pro";
-"teaser_highlight_custom_color_title" = "Cores personalizadas são Pro";
-"teaser_highlight_custom_color_body" = "A paleta padrão continua livre. Com o Pro você cria cores próprias para separar temas, promessas e orações.";
-"teaser_highlight_custom_color_dismiss" = "Usar a paleta padrão";
+"teaser_highlight_custom_color_title" = "Mais cores com o Pro";
+"teaser_highlight_custom_color_body" = "As primeiras cores continuam grátis. Com o Pro você usa a paleta inteira e cria cores próprias para separar temas, promessas e orações.";
+"teaser_highlight_custom_color_dismiss" = "Usar as cores grátis";
 "teaser_chapter_study_limit_title" = "Seus estudos grátis acabaram";
 "teaser_chapter_study_limit_body" = "Você já usou seus estudos de capítulo grátis. Com o Pro você estuda qualquer capítulo com IA, quantas vezes quiser — além do estudo do dia e do chat sem limites.";
 "teaser_chapter_listening_limit_title" = "Você já usou a escuta grátis de hoje";

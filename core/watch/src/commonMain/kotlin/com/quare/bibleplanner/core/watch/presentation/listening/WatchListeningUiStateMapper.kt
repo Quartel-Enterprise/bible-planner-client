@@ -4,13 +4,16 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningVerseModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import kotlin.math.ceil
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 internal class WatchListeningUiStateMapper(
@@ -21,13 +24,15 @@ internal class WatchListeningUiStateMapper(
     private val chapterTitles = mutableMapOf<ChapterLocationModel, String>()
 
     suspend fun map(
-        request: WatchListeningRequest,
+        localState: WatchListeningLocalState,
         listeningState: ChapterListeningStateModel,
         listeningDay: WatchListeningDay,
         versionId: String,
         isOutputReady: Boolean,
         isSpeakerOffered: Boolean,
-    ): WatchListeningUiState = when (request) {
+        outputDevice: WatchAudioDeviceModel?,
+        nextChapter: ChapterLocationModel?,
+    ): WatchListeningUiState = when (val request = localState.request) {
         WatchListeningRequest.Loading -> WatchListeningUiState.Loading
 
         WatchListeningRequest.WaitingForOutput -> WatchListeningUiState.NoOutput(isSpeakerOffered)
@@ -45,9 +50,16 @@ internal class WatchListeningUiStateMapper(
                     listeningDay = listeningDay,
                 )
 
+                localState.refusedNext?.isOver(session) == true ->
+                    localState.refusedNext.reason.toUiState(versionId)
+
                 !session.isPlaying && !isOutputReady -> WatchListeningUiState.NoOutput(isSpeakerOffered)
 
-                else -> session.toUiState(listeningState)
+                else -> session.toUiState(
+                    listeningState = listeningState,
+                    outputDevice = outputDevice,
+                    nextChapter = nextChapter,
+                )
             }
         } ?: createPreparing(request.chapter)
     }
@@ -72,6 +84,8 @@ internal class WatchListeningUiStateMapper(
 
     private suspend fun ListeningSessionModel.toUiState(
         listeningState: ChapterListeningStateModel,
+        outputDevice: WatchAudioDeviceModel?,
+        nextChapter: ChapterLocationModel?,
     ): WatchListeningUiState = when (status) {
         ListeningStatusModel.NEXT_LOCKED,
         ListeningStatusModel.LIMIT_REACHED,
@@ -98,6 +112,8 @@ internal class WatchListeningUiStateMapper(
             createPlayer(
                 verse = verse,
                 listeningState = listeningState,
+                outputDevice = outputDevice,
+                nextChapter = nextChapter,
             )
         } ?: createPreparing(segment.chapter)
     }
@@ -112,28 +128,41 @@ internal class WatchListeningUiStateMapper(
     private suspend fun ListeningSessionModel.createPlayer(
         verse: ListeningVerseModel,
         listeningState: ChapterListeningStateModel,
-    ): WatchListeningUiState = WatchListeningUiState.Player(
-        title = getTitle(segment.chapter),
-        verseNumber = verse.number,
-        lastVerseNumber = verses.last().number,
-        verseText = verse.text,
-        readRange = wordIndex
-            ?.let { index -> verse.words.getOrNull(index)?.target as? ListeningWordTargetModel.Verse }
-            ?.range,
-        isPlaying = isPlaying,
-        remainingMinutes = getRemainingMinutes(listeningState.settings.speed),
-        settings = listeningState.settings,
-        sleepTimer = listeningState.sleepTimer.selectedOption,
-    )
-
-    private fun ListeningSessionModel.getRemainingMinutes(speed: Float): Int {
-        val remaining = getListeningTime(
+        outputDevice: WatchAudioDeviceModel?,
+        nextChapter: ChapterLocationModel?,
+    ): WatchListeningUiState {
+        val time = getListeningTime(
             verses = verses,
             verseIndex = verseIndex,
             verseProgress = verseProgress,
-            speed = speed,
-        ).remaining
-        return ceil(remaining / 1.minutes).toInt().coerceAtLeast(1)
+            speed = listeningState.settings.speed,
+        )
+        return WatchListeningUiState.Player(
+            title = getTitle(segment.chapter),
+            verseNumber = verse.number,
+            lastVerseNumber = verses.last().number,
+            verseText = verse.text,
+            readRange = wordIndex
+                ?.let { index -> verse.words.getOrNull(index)?.target as? ListeningWordTargetModel.Verse }
+                ?.range,
+            isPlaying = isPlaying,
+            remainingMinutes = ceil(time.remaining / 1.minutes).toInt().coerceAtLeast(1),
+            progress = time.calculateProgress(),
+            nextTitle = nextChapter?.let { chapter -> getTitle(chapter) },
+            outputDevice = outputDevice,
+            settings = listeningState.settings,
+            sleepTimer = listeningState.sleepTimer.selectedOption,
+        )
+    }
+
+    /*
+     * Why: in whole hundredths, so the screen isn't drawn again on every tick of the player. Both times were already rounded
+     * by the speed, so an exact half may come out a hair under it, and the tolerance keeps it from losing a hundredth.
+     */
+    private fun ListeningTimeModel.calculateProgress(): Float = if (total > Duration.ZERO) {
+        (elapsed / total * PROGRESS_STEPS + ROUNDING_TOLERANCE).toInt() / PROGRESS_STEPS
+    } else {
+        0f
     }
 
     private fun ChapterListeningBlockReason.toUiState(versionId: String): WatchListeningUiState = when (this) {
@@ -152,5 +181,10 @@ internal class WatchListeningUiStateMapper(
             reason = WatchListeningUnavailableReason.AUDIO_UNAVAILABLE,
             versionId = versionId,
         )
+    }
+
+    private companion object {
+        const val PROGRESS_STEPS = 100f
+        const val ROUNDING_TOLERANCE = 0.0001
     }
 }

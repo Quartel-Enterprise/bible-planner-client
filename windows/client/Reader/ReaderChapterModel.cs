@@ -10,6 +10,8 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     private bool _isRead;
     private string _readText = "";
     private string _studyText = "";
+    private string _freeStudies = "";
+    private string _studyName = "";
     private bool _isOpeningStudy;
     private bool _hasReadButton;
 
@@ -31,6 +33,12 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
     /// <summary>What opens the chapter's study.</summary>
     public string StudyText { get => _studyText; private set => Set(ref _studyText, value); }
 
+    /// <summary>How many studies are left for free, empty when this one takes none of them.</summary>
+    public string FreeStudies { get => _freeStudies; private set => Set(ref _freeStudies, value); }
+
+    /// <summary>What a screen reader says for the button that opens the study, with what is left for free.</summary>
+    public string StudyName { get => _studyName; private set => Set(ref _studyName, value); }
+
     /// <summary>Whether a study, of any chapter, was asked for and is still on its way.</summary>
     public bool IsOpeningStudy { get => _isOpeningStudy; private set => Set(ref _isOpeningStudy, value); }
 
@@ -50,6 +58,8 @@ public sealed class ReaderChapterModel(ChapterLinkState chapter, ReaderStyle sty
         IsRead = state.IsRead;
         ReadText = texts.Strings.Get(state.IsRead ? "read_status_read" : "read_mark_as_read");
         StudyText = texts.Strings.Get("read_chapter_study_card_title");
+        FreeStudies = state.FreeStudiesLeft is { } left ? texts.Strings.Get("read_study_badge_free", left) : "";
+        StudyName = FreeStudies == "" ? StudyText : $"{StudyText}, {FreeStudies}";
         HasReadButton = settings.IsVerticalReadingEnabled;
         var isSameText = Verses.Count == state.Verses.Count
                          && Verses.Zip(state.Verses).All(pair => pair.First.HasTextOf(pair.Second));

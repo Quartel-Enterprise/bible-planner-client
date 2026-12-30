@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -77,22 +78,24 @@ internal sealed interface ReaderEvent {
     @SerialName("finishFocus")
     data object FinishFocus : ReaderEvent
 
-    // Why: a click on a verse's number, which names the verse and no word.
+    // Why: a click on a verse's number, which names the verse and no word. A finger's has no pick: it adds, as on a phone.
     @Serializable
     @SerialName("clickVerse")
     data class ClickVerse(
         val bookId: BookId,
         val chapterNumber: Int,
         val verseNumber: Int,
+        val pick: VersePick?,
     ) : ReaderEvent
 
-    // Why: a click on the text, which selects the verse, or moves the end of the phrase being selected.
+    // Why: a click on the text, for the verse or for the phrase being selected, with the pick of ClickVerse.
     @Serializable
     @SerialName("clickWord")
     data class ClickWord(
         val bookId: BookId,
         val chapterNumber: Int,
         val position: WordPosition,
+        val pick: VersePick?,
     ) : ReaderEvent
 
     // Why: a double click, which selects the word alone.

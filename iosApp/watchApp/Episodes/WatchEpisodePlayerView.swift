@@ -1,7 +1,7 @@
 import SwiftUI
 import WatchShared
 
-/// The episode and its controls, with the options under them. The crown is the volume, as in every player of the watch.
+/// The episode and its controls, with the options on a screen of their own.
 struct WatchEpisodePlayerView: View {
     let state: WatchEpisodePlayerUiStatePlayer
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
@@ -18,21 +18,23 @@ struct WatchEpisodePlayerView: View {
     var body: some View {
         // Read once: the screen is drawn again on every second of the episode.
         let bookName = WatchScreens.shared.getBookName(bookId: state.bookId)
+        let position = WatchText.episodePosition(state)
         Group {
             if cover == .missing {
-                textPage(bookName: bookName)
+                textPage(bookName: bookName, position: position)
             } else {
-                coverPage(bookName: bookName)
+                coverPage(bookName: bookName, position: position)
             }
         }
         .watchCover($cover, url: state.coverUrl)
     }
 
     /// The caption takes the title's place over the cover, as there is no room for both.
-    private func coverPage(bookName: String) -> some View {
+    private func coverPage(bookName: String, position: String) -> some View {
         let isCaptionShown = state.isCaptionShown && !isLuminanceReduced
         return WatchCoverPlayerPage(
-            title: bookName,
+            title: state.title,
+            details: details(bookName: bookName, position: position),
             time: times,
             cover: cover,
             coverOpacity: isCaptionShown ? 0.55 : 1
@@ -51,25 +53,25 @@ struct WatchEpisodePlayerView: View {
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
-            controls(progress: isLuminanceReduced ? nil : Double(state.progress))
-        } options: {
-            options(bookName: bookName)
+            controls
+        } options: { close in
+            options(bookName: bookName, close: close)
         }
     }
 
-    private func textPage(bookName: String) -> some View {
-        WatchPlayerPage(title: bookName, status: position) { _ in
+    private func textPage(bookName: String, position: String) -> some View {
+        WatchPlayerPage(
+            title: state.title,
+            details: details(bookName: bookName, position: position),
+            status: position
+        ) { _ in
             Text(state.title)
                 .font(.headline)
             if state.isCaptionShown { caption }
-            controls(progress: nil)
-            Text(times)
-                .font(.caption2)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-        } options: {
-            options(bookName: bookName)
+            Spacer(minLength: 0)
+            controls
+        } options: { close in
+            options(bookName: bookName, close: close)
         }
     }
 
@@ -80,11 +82,10 @@ struct WatchEpisodePlayerView: View {
             .lineLimit(2, reservesSpace: true)
     }
 
-    private func controls(progress: Double?) -> some View {
+    private var controls: some View {
         WatchPlaybackControls(
             isPlaying: state.isPlaying,
-            progress: progress,
-            isOutlined: isLuminanceReduced,
+            progress: Double(state.progress),
             back: .init(symbol: "gobackward.10", label: "episode_skip_backward") {
                 onEvent(WatchEpisodePlayerUiEventOnSkipBackwardClick.shared)
             },
@@ -99,14 +100,19 @@ struct WatchEpisodePlayerView: View {
         "\(time(state.positionSeconds)) · \(time(state.durationSeconds))"
     }
 
-    /// An episode already playing, opened without a connection, doesn't know how many there are.
-    private var position: String {
-        let number = Int(state.episodeNumber)
-        return state.episodeCount.map { WatchText.text("episode_position", number, $0.intValue) }
-            ?? WatchText.text("episode_number", number)
+    private func details(bookName: String, position: String) -> [String] {
+        ["\(bookName) · \(position)", times]
     }
 
-    @ViewBuilder private func options(bookName: String) -> some View {
+    /// `close` is for what is shown elsewhere: the next episode in the player, and the passage over it.
+    @ViewBuilder private func options(bookName: String, close: @escaping () -> Void) -> some View {
+        if let next = state.nextEpisode {
+            WatchValueButton(text: WatchText.text("player_next"), value: next.title) {
+                close()
+                onEvent(WatchEpisodePlayerUiEventOnNextClick.shared)
+            }
+        }
+        WatchOutputRow(device: state.outputDevice) { onEvent(WatchEpisodePlayerUiEventOnOutputClick.shared) }
         WatchValueButton(text: WatchText.text("listening_speed"), value: WatchText.speed(state.speed)) {
             onEvent(WatchEpisodePlayerUiEventOnSpeedClick.shared)
         }
@@ -124,6 +130,7 @@ struct WatchEpisodePlayerView: View {
         .buttonBorderShape(.roundedRectangle)
         if let chapterNumber = state.chapterNumber?.intValue {
             Button(WatchText.text("episode_read_chapter", bookName, chapterNumber)) {
+                close()
                 onEvent(WatchEpisodePlayerUiEventOnReadChapterClick.shared)
             }
             .buttonBorderShape(.roundedRectangle)

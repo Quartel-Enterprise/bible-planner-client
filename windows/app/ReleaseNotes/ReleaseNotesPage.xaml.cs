@@ -42,6 +42,8 @@ public sealed partial class ReleaseNotesPage : UserControl, IRoutePage
     {
     }
 
+    public bool FocusText() => _textFocus.TakeBack();
+
     public Task GoBackAsync() => Model.GoBackAsync();
 
     private void FillTabs()

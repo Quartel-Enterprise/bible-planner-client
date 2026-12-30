@@ -24,6 +24,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     private string _version = "";
     private string _versionName = "";
     private string _readText = "";
+    private string _studyName = "";
     private string _previous = "";
     private string _next = "";
     private string _error = "";
@@ -50,6 +51,9 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     public bool IsRead { get => _isRead; private set => Set(ref _isRead, value); }
     public string ReadText { get => _readText; private set => Set(ref _readText, value); }
+
+    /// <summary>What the bar says for the study of the chapter being read, with what is left for free.</summary>
+    public string StudyName { get => _studyName; private set => Set(ref _studyName, value); }
 
     /// <summary>Not while reading vertically, where each chapter ends with its own.</summary>
     public bool HasReadButton { get => _hasReadButton; private set => Set(ref _hasReadButton, value); }
@@ -112,6 +116,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         if (chapter.Chapter == _visible) return Task.CompletedTask;
         _visible = chapter.Chapter;
         Title = chapter.Title;
+        StudyName = chapter.StudyName;
         return send(ReaderEvents.ShowChapter(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber));
     }
 
@@ -141,12 +146,20 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task MarkHeardAsync(ChapterLinkState chapter) =>
         send(ReaderEvents.MarkHeard(chapter.BookId, chapter.ChapterNumber));
 
-    /// <summary>Selects a verse, or takes it out of the selection.</summary>
-    public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber) =>
-        send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber));
+    /// <summary>What a click does to the selection, as in the lists of Windows; null for a finger, which has no keys to hold.</summary>
+    public static VersePick? PickOf(bool isTouch, bool isControlHeld, bool isShiftHeld) => (isTouch, isShiftHeld, isControlHeld) switch
+    {
+        (true, _, _) => null,
+        (_, true, _) => VersePick.RANGE,
+        (_, _, true) => VersePick.TOGGLE,
+        _ => VersePick.ONLY,
+    };
 
-    public Task ClickWordAsync(ReaderChapterModel chapter, WordPosition position) =>
-        send(ReaderEvents.ClickWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));
+    public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber, VersePick? pick) =>
+        send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber, pick));
+
+    public Task ClickWordAsync(ReaderChapterModel chapter, WordPosition position, VersePick? pick) =>
+        send(ReaderEvents.ClickWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position, pick));
 
     public Task HoldWordAsync(ReaderChapterModel chapter, WordPosition position) =>
         send(ReaderEvents.HoldWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));
@@ -229,7 +242,11 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         IsLoaded = state.Content == ReaderContent.Loaded;
         // The chapters added are gone with it, so their neighbors can be asked for again.
         if (!CanGrow) (_startReachedAt, _endReachedAt) = (null, null);
-        Title = Shown()?.Title ?? NameOf(new ChapterLinkState(state.BookId, state.ChapterNumber), texts);
+        var opened = new ChapterLinkState(state.BookId, state.ChapterNumber);
+        var shown = Shown();
+        Title = shown?.Title ?? NameOf(opened, texts);
+        StudyName = (shown ?? Chapters.FirstOrDefault(chapter => chapter.Chapter == opened))?.StudyName
+            ?? strings.Get("read_chapter_study_card_title");
     }
 
     private void DrawChapters(ReaderState state, AppTexts texts)

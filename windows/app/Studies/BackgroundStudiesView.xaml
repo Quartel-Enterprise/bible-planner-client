@@ -19,11 +19,16 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="studies:BackgroundStudyModel">
+                    <!-- Solid, since the page under it would show through a card. -->
                     <Border
-                        Width="360"
-                        Margin="8,8,8,16"
-                        Padding="16,12"
-                        Style="{StaticResource CardStyle}">
+                        MaxWidth="360"
+                        Margin="8,8,16,16"
+                        BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
+                        Style="{StaticResource FloatingCardStyle}"
+                        Translation="0,0,24">
+                        <Border.Shadow>
+                            <ThemeShadow />
+                        </Border.Shadow>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

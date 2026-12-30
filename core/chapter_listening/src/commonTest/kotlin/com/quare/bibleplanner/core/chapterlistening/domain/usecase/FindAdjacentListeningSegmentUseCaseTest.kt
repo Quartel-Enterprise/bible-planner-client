@@ -102,6 +102,25 @@ internal class FindAdjacentListeningSegmentUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a segment the day does not read WHEN finding the next segment THEN there is none`() = runTest {
+        // Given
+        prepareScenario(adjacentChapter = genesisThree)
+
+        // When
+        val segment = useCase(
+            current = createSession(
+                mode = ListeningModeModel.DAY_READING,
+                day = day,
+                segment = secondSegment.copy(chapter = genesisThree),
+            ),
+            direction = ChapterDirectionModel.NEXT,
+        )
+
+        // Then
+        assertNull(segment)
+    }
+
+    @Test
     fun `GIVEN a single chapter WHEN finding the next segment THEN returns the whole adjacent chapter`() = runTest {
         // Given
         prepareScenario(adjacentChapter = genesisTwo)

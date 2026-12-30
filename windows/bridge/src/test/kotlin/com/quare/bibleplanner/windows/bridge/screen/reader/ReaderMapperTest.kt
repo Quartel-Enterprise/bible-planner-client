@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
+import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.font.ReaderFont
@@ -16,6 +18,7 @@ import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
@@ -28,6 +31,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRang
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
@@ -122,6 +126,7 @@ internal class ReaderMapperTest {
                     chapterNumber = 1,
                     versionId = "NVI",
                     isRead = true,
+                    freeStudiesLeft = null,
                     verses = listOf(
                         VerseState(
                             number = 1,
@@ -150,6 +155,7 @@ internal class ReaderMapperTest {
                     chapterNumber = 2,
                     versionId = "NVI",
                     isRead = false,
+                    freeStudiesLeft = null,
                     verses = emptyList(),
                 ),
             ),
@@ -396,6 +402,55 @@ internal class ReaderMapperTest {
 
         // Then
         assertEquals(listOf(true, false), flags)
+    }
+
+    @Test
+    fun `GIVEN a study badge of a chapter WHEN mapping the state THEN only that chapter says how many are left`() {
+        // Given
+        val state = state(
+            content = loadedContent,
+            chapterStudyBadges = listOf(
+                studyBadge(
+                    chapterNumber = 2,
+                    badge = ChapterStudyBadgeModel.Free(3),
+                ),
+                studyBadge(
+                    bookId = BookId.NUM,
+                    chapterNumber = 1,
+                    badge = ChapterStudyBadgeModel.Free(3),
+                ),
+            ),
+        )
+
+        // When
+        val freeStudiesLeft = mapper.mapState(state).chapters.map(ReaderChapterState::freeStudiesLeft)
+
+        // Then
+        assertEquals(listOf(null, 3), freeStudiesLeft)
+    }
+
+    @Test
+    fun `GIVEN studies that take no free one WHEN mapping the state THEN no chapter says how many are left`() {
+        // Given
+        val state = state(
+            content = loadedContent,
+            chapterStudyBadges = listOf(
+                studyBadge(
+                    chapterNumber = 1,
+                    badge = ChapterStudyBadgeModel.Pro,
+                ),
+                studyBadge(
+                    chapterNumber = 2,
+                    badge = ChapterStudyBadgeModel.Generated,
+                ),
+            ),
+        )
+
+        // When
+        val freeStudiesLeft = mapper.mapState(state).chapters.map(ReaderChapterState::freeStudiesLeft)
+
+        // Then
+        assertEquals(listOf(null, null), freeStudiesLeft)
     }
 
     @Test
@@ -1007,6 +1062,7 @@ internal class ReaderMapperTest {
                 bookId = BookId.LEV,
                 chapterNumber = 1,
                 verseNumber = 2,
+                pick = null,
             ),
             state = state,
         )
@@ -1022,6 +1078,61 @@ internal class ReaderMapperTest {
     }
 
     @Test
+    fun `GIVEN each pick WHEN clicking the number and the text of a verse THEN both send it`() {
+        // Given
+        val state = state(content = loadedContent)
+
+        // When
+        val events = VersePick.entries
+            .flatMap { pick ->
+                listOf(
+                    ReaderEvent.ClickVerse(
+                        bookId = BookId.LEV,
+                        chapterNumber = 1,
+                        verseNumber = 2,
+                        pick = pick,
+                    ),
+                    ReaderEvent.ClickWord(
+                        bookId = BookId.LEV,
+                        chapterNumber = 1,
+                        position = WordPosition(
+                            verseNumber = 1,
+                            offset = 3,
+                        ),
+                        pick = pick,
+                    ),
+                )
+            }.map { event ->
+                mapper.mapEventOrNull(
+                    event = event,
+                    state = state,
+                )
+            }
+
+        // Then
+        assertEquals(
+            VersePick.entries.flatMap<VersePick, ReadUiEvent?> { pick ->
+                listOf(
+                    ReadUiEvent.OnVersePick(
+                        chapter = chapterRef(1),
+                        verseNumber = 2,
+                        pick = pick,
+                    ),
+                    ReadPhraseUiEvent.OnVerseTextPick(
+                        chapter = chapterRef(1),
+                        position = VersePosition(
+                            verseNumber = 1,
+                            offset = 3,
+                        ),
+                        pick = pick,
+                    ),
+                )
+            },
+            events,
+        )
+    }
+
+    @Test
     fun `GIVEN a verse or a chapter that is not on screen WHEN clicking the verse THEN there is no event`() {
         // Given
         val state = state(content = loadedContent)
@@ -1030,21 +1141,25 @@ internal class ReaderMapperTest {
                 bookId = BookId.LEV,
                 chapterNumber = 1,
                 verseNumber = 3,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.LEV,
                 chapterNumber = 2,
                 verseNumber = 1,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.LEV,
                 chapterNumber = 3,
                 verseNumber = 1,
+                pick = null,
             ),
             ReaderEvent.ClickVerse(
                 bookId = BookId.EXO,
                 chapterNumber = 1,
                 verseNumber = 1,
+                pick = null,
             ),
         )
 
@@ -1255,6 +1370,7 @@ internal class ReaderMapperTest {
                 bookId = bookId,
                 chapterNumber = chapterNumber,
                 position = start,
+                pick = null,
             ),
             ReaderEvent.HoldWord(
                 bookId = bookId,
@@ -1347,6 +1463,18 @@ internal class ReaderMapperTest {
         isNoteIconEnabled = isNoteIconEnabled,
     )
 
+    private fun studyBadge(
+        chapterNumber: Int,
+        badge: ChapterStudyBadgeModel,
+        bookId: BookId = BookId.LEV,
+    ): ReadChapterStudyBadgeUiModel = ReadChapterStudyBadgeUiModel(
+        chapter = ChapterLocationModel(
+            bookId = bookId,
+            chapterNumber = chapterNumber,
+        ),
+        badge = badge,
+    )
+
     private fun state(
         content: ReadContentUiState = ReadContentUiState.Loading,
         isChapterRead: Boolean = false,
@@ -1359,6 +1487,7 @@ internal class ReaderMapperTest {
         dayCompletionBanner: PlanDayLocationModel? = null,
         verseFocus: VerseFocusUiModel? = null,
         isOpeningChapterStudy: Boolean = false,
+        chapterStudyBadges: List<ReadChapterStudyBadgeUiModel> = emptyList(),
     ): ReadUiState = ReadUiState(
         header = ReadHeaderUiModel(
             bookId = BookId.LEV,
@@ -1380,7 +1509,7 @@ internal class ReaderMapperTest {
         isChapterStudyBeside = false,
         isStudyPaneToggleShown = false,
         chapterStudyBadge = null,
-        chapterStudyBadges = emptyList(),
+        chapterStudyBadges = chapterStudyBadges,
         phraseSelection = null,
         phraseHighlightNotice = null,
         isPhraseHintShown = false,

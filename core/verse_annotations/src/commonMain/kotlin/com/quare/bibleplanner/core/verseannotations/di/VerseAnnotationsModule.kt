@@ -68,6 +68,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.RemovePhraseH
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveLastHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectPhrase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectVerses
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SelectWholeVerses
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.ShouldBlockAddVerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.TogglePhraseHighlight
@@ -96,6 +97,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemovePh
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SaveLastHighlightColorUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SaveVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SelectPhraseUseCase
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SelectVersesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.SelectWholeVersesUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ShouldBlockAddVerseNoteUseCase
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.TogglePhraseHighlightUseCase
@@ -165,6 +167,7 @@ val verseAnnotationsModule = module {
     factoryOf(::ObserveVerseSelectionUseCase).bind<ObserveVerseSelection>()
     factoryOf(::ToggleVerseSelectionUseCase).bind<ToggleVerseSelection>()
     factoryOf(::SelectPhraseUseCase).bind<SelectPhrase>()
+    factoryOf(::SelectVersesUseCase).bind<SelectVerses>()
     factoryOf(::SelectWholeVersesUseCase).bind<SelectWholeVerses>()
     factoryOf(::LoadLastHighlightColorUseCase).bind<LoadLastHighlightColor>()
     factoryOf(::SaveLastHighlightColorUseCase).bind<SaveLastHighlightColor>()

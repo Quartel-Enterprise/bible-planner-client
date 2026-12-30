@@ -70,6 +70,42 @@ public sealed class ReaderPageModelTests
     }
 
     [Fact]
+    public void Says_how_many_studies_are_left_for_free_only_for_a_chapter_that_takes_one()
+    {
+        _model.Update(Loaded with { Chapters = [Chapter(2) with { FreeStudiesLeft = 2 }] });
+
+        Assert.Equal("Study this chapter, 2 free", _model.StudyName);
+        var chapter = _model.Chapters[0];
+        Assert.Equal(("Study this chapter", "2 free", "Study this chapter, 2 free"), (chapter.StudyText, chapter.FreeStudies, chapter.StudyName));
+
+        _model.Update(Loaded);
+
+        Assert.Equal("Study this chapter", _model.StudyName);
+        Assert.Equal(("", "Study this chapter"), (chapter.FreeStudies, chapter.StudyName));
+    }
+
+    [Fact]
+    public async Task Says_in_the_bar_what_is_left_for_the_chapter_at_the_top_of_the_text()
+    {
+        _model.Update(Vertical with { Chapters = [Chapter(2), Chapter(3) with { FreeStudiesLeft = 1 }] });
+        Assert.Equal("Study this chapter", _model.StudyName);
+
+        await _model.ShowChapterAsync(_model.Chapters[1]);
+
+        Assert.Equal("Study this chapter, 1 free", _model.StudyName);
+    }
+
+    [Theory]
+    [InlineData(false, false, false, VersePick.ONLY)]
+    [InlineData(false, true, false, VersePick.TOGGLE)]
+    [InlineData(false, false, true, VersePick.RANGE)]
+    [InlineData(false, true, true, VersePick.RANGE)]
+    [InlineData(true, false, false, null)]
+    [InlineData(true, true, true, null)]
+    public void Picks_verses_by_the_keys_held_except_with_a_finger(bool isTouch, bool isControlHeld, bool isShiftHeld, VersePick? pick) =>
+        Assert.Equal(pick, ReaderPageModel.PickOf(isTouch, isControlHeld, isShiftHeld));
+
+    [Fact]
     public void Ends_with_no_chapter_past_the_last_one()
     {
         _model.Update(Loaded with { Next = null });
@@ -191,7 +227,7 @@ public sealed class ReaderPageModelTests
         {
             Chapters =
             [
-                new("GEN", 2, "nvi", false,
+                new("GEN", 2, "nvi", false, null,
                 [
                     Verse(1, "A heading", "A verse") with
                     {
@@ -216,7 +252,7 @@ public sealed class ReaderPageModelTests
     [Fact]
     public void Shows_the_icon_of_a_note_while_the_setting_is_on()
     {
-        ReaderChapterState[] chapters = [new("GEN", 2, "nvi", false, [Verse(1, null, "A verse") with { NoteIcon = NoteIcon.Text }])];
+        ReaderChapterState[] chapters = [new("GEN", 2, "nvi", false, null, [Verse(1, null, "A verse") with { NoteIcon = NoteIcon.Text }])];
         _model.Update(Loaded with { Chapters = chapters });
         var verse = _model.Chapters[0].Verses[0];
         Assert.Equal((NoteIcon.Text, "Open note, 1"), (verse.NoteIcon, verse.NoteName));
@@ -320,7 +356,7 @@ public sealed class ReaderPageModelTests
     }
 
     internal static ReaderChapterState Chapter(int number) =>
-        new("GEN", number, "nvi", false, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
+        new("GEN", number, "nvi", false, null, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
 
     private static VerseState Verse(int number, string? heading, string text) =>
         new(number, heading, text, IsSelected: false, null, [], null, NoteIcon.None);

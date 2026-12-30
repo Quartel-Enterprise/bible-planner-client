@@ -58,7 +58,7 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
-### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web)
+### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web, Windows, agent CLI)
 
 Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
 in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the
@@ -74,7 +74,7 @@ functions only log it for now, but as the backend enforces them one by one (for 
 too: studies, the chat, chapter audio and the rest.
 
 Set it all up with one command, run from the checkout (needs `firebase login` and `gcloud auth login`
-with an account that manages the project's App Check):
+with an account that manages the project's App Check and can read its API keys):
 
 ```shell
 scripts/setup-local-app-check.sh
@@ -83,8 +83,9 @@ scripts/setup-local-app-check.sh
 It puts a token in `local.properties` when there is none, downloads the gitignored Firebase config
 files a fresh checkout lacks, the Mac's `iosApp/macosApp/GoogleService-Info.plist` included (without
 it the Mac app runs with Firebase off, so it sends no App Check token and every episode fails with
-"Couldn't verify this copy of the app"), and registers the token with the Android, iOS, macOS,
-Apple Watch and web Firebase apps, skipping those that already have it under the name `local-<hash>`. A step that
+"Couldn't verify this copy of the app"), puts the Windows Firebase app's id and API key in `local.properties` when they are missing, and registers the token
+with the Android, iOS, macOS, Apple Watch, web and Windows Firebase apps, skipping those that already have it under the
+name `local-<hash>`. A step that
 fails doesn't stop the others. Run it again any time, then rebuild and restart `npm run dev`. When
 App Check refuses an episode request, the app's log says so and names the script, and so does the web console on the dev server.
 
@@ -114,10 +115,12 @@ D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this 
 On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
 token: '<token>'`. Each one has to be registered as above before the edge functions accept it.
 
-Firebase has no App Check for Windows, so a development build of the Windows app trades the same token
-itself, as the "Bible Planner Windows" Firebase app (register it there too). It takes that app's id and
-an API key that may only call the App Check API from `local.properties`, and without them the Episodes tab
-says it couldn't verify the app:
+Firebase has no App Check for Windows nor for the JVM, so a development build of the Windows app and the
+[agent CLI](agent-cli.md) trade the same token themselves, as the "Bible Planner Windows" Firebase app (register it
+there too). They take that app's id and an API key that may only call the App Check API from `local.properties`
+(`scripts/agent-cli.sh` reads them when a session starts, and an environment variable of the same name overrides each).
+The script above writes both; without them the Episodes tab says it couldn't verify the app, and the agent CLI's
+episodes fail the same way:
 
 ```text
 APP_CHECK_WINDOWS_APP_ID=<the Firebase app's id>
@@ -171,6 +174,16 @@ start already signed in:
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.
+
+Where the login offers the test accounts, the Android app's Profile, once signed in, also ends in a **Developer** section whose
+**Debug** row opens the debug screen (`TesterToolsNavRoute`, `feature/tester_tools`). It shows the free allowances of
+the test account signed in (day study, chapter study, chapter listening, chat, and the studies a rewarded video
+unlocks), and clears or spends each one through the `tester-actions` function of the `bible-planner-api` repo, which
+writes the ledgers the real functions count. So what follows (the unlock offer, the rewarded video, the paywall) is
+the real thing. Clearing a study allowance locks again the studies the account had opened, on the server and in the copies this device
+keeps; a chapter already listened to today still plays on this device until tomorrow. A Pro account's
+allowances are read by nothing, so the screen only changes them on the free one. The [agent CLI](agent-cli.md) drives
+the same screen: `open TesterToolsNavRoute`, then `event OnExhaustClick '{"quota": "CHAT"}'`.
 
 ## Build and run the Android app
 

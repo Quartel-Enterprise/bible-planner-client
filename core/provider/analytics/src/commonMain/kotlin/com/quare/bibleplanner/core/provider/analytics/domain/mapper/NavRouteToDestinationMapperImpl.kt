@@ -56,6 +56,7 @@ import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
@@ -67,6 +68,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toPlanTypeAna
 internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
     override fun map(route: NavRoute): Destination? = when (route) {
         is MainNavRoute -> null
+
+        // Why: only a debug build with the developers' secret opens it, so no view of it is one of the app's users.
+        is TesterToolsNavRoute -> null
 
         is MainNavRouteDestination.Plans -> createScreenDestination("plans")
 

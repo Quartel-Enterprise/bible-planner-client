@@ -36,9 +36,19 @@ kotlin {
             implementation(libs.androidx.core.ktx)
         }
 
+        jvmMain.dependencies {
+            // The debug token's exchange, where Firebase has no App Check SDK
+            implementation(libs.ktor.client.core)
+            implementation(libs.kotlinx.serialization.json)
+        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+
+        jvmTest.dependencies {
+            implementation(libs.ktor.client.mock)
         }
     }
 }

@@ -90,6 +90,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
@@ -346,6 +347,131 @@ internal class ReadViewModelTest {
             actual = commands.last(),
         )
     }
+
+    @Test
+    fun `GIVEN no selection WHEN clicking a verse alone THEN marks it and opens the selection panel`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 2,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(2),
+                actual = selectedVerseNumbers(),
+            )
+            assertEquals(
+                expected = listOf<NavigationCommand>(NavigationCommand.Navigate(VerseSelectionNavRoute)),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse picked WHEN clicking another alone THEN marks only it and leaves the panel open`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 1,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 3,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(3),
+                actual = selectedVerseNumbers(),
+            )
+            assertEquals(
+                expected = listOf<NavigationCommand>(NavigationCommand.Navigate(VerseSelectionNavRoute)),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse picked WHEN clicking it again alone THEN empties the selection and closes the panel`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 2,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 2,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertNull(selectionStore.selection.value)
+            assertEquals(
+                expected = listOf(
+                    NavigationCommand.Navigate(VerseSelectionNavRoute),
+                    NavigationCommand.NavigateBack,
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse picked WHEN clicking a later one with a range THEN marks the loaded verses up to it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 1,
+                    pick = VersePick.ONLY,
+                ),
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(
+                versePick(
+                    verseNumber = 3,
+                    pick = VersePick.RANGE,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(1, 2, 3),
+                actual = selectedVerseNumbers(),
+            )
+            assertEquals(
+                expected = listOf<NavigationCommand>(NavigationCommand.Navigate(VerseSelectionNavRoute)),
+                actual = commands,
+            )
+        }
 
     @Test
     fun `GIVEN an open chapter WHEN tapping appearance THEN opens the appearance sheet`() = runTest(testDispatcher) {
@@ -703,6 +829,15 @@ internal class ReadViewModelTest {
         .verses
         .filter { it.isSelected }
         .map { it.number }
+
+    private fun versePick(
+        verseNumber: Int,
+        pick: VersePick,
+    ): ReadUiEvent.OnVersePick = ReadUiEvent.OnVersePick(
+        chapter = testChapter,
+        verseNumber = verseNumber,
+        pick = pick,
+    )
 
     private fun verseClick(verseNumber: Int): ReadUiEvent.OnVerseClick = ReadUiEvent.OnVerseClick(
         chapter = testChapter,

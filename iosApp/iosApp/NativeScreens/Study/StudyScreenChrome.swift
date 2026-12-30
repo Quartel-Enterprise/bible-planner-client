@@ -14,6 +14,8 @@ struct StudyScreenChrome<Content: View>: View {
     @ViewBuilder let content: () -> Content
     /// Missing where the study is hosted outside `SwiftUIStudyScreen`, which always shows the bar.
     @Environment(StudyBarVisibility.self) private var bar: StudyBarVisibility?
+    /// Puts the title over the first column where a fold would run through it.
+    @State private var titlePlacement: FoldTitlePlacement?
 
     var body: some View {
         #if os(macOS)
@@ -29,6 +31,7 @@ struct StudyScreenChrome<Content: View>: View {
         .environment(\.locale, locale)
         #else
         framedContent
+            .readsFoldTitle($titlePlacement, side: .leading)
             .inlineNavigationTitle()
             .toolbar {
                 if bar?.isHidden != true {
@@ -102,6 +105,7 @@ struct StudyScreenChrome<Content: View>: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .foldTitle(titlePlacement)
         }
     }
     #endif

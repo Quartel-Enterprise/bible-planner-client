@@ -3,8 +3,11 @@ package com.quare.bibleplanner.core.watch.presentation.listening
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningPermissionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningModeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSegmentModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
@@ -25,6 +28,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
+import com.quare.bibleplanner.core.watch.presentation.WatchOutputFlows
 import com.quare.bibleplanner.core.watch.presentation.getNextAfter
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +38,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
@@ -43,6 +46,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /*
@@ -76,7 +80,12 @@ class WatchListeningPresenter internal constructor(
     private val actionChannel = Channel<WatchListeningUiAction>(Channel.BUFFERED)
     val uiAction: Flow<WatchListeningUiAction> = actionChannel.receiveAsFlow()
 
-    private val request = MutableStateFlow<WatchListeningRequest>(WatchListeningRequest.Loading)
+    private val localState = MutableStateFlow(
+        WatchListeningLocalState(
+            request = WatchListeningRequest.Loading,
+            refusedNext = null,
+        ),
+    )
 
     // Why: shared, since several flows of the screen read it and each one would map the whole plan again.
     private val listeningDay: Flow<WatchListeningDay?> = combine(
@@ -97,15 +106,12 @@ class WatchListeningPresenter internal constructor(
             replay = 1,
         )
 
-    // Why: shared, since each collector registers its own callbacks with the system.
-    private val isOutputReady: Flow<Boolean> = watchAudioOutput
-        .observeIsReady()
-        .shareIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(),
-            replay = 1,
-        )
+    private val outputFlows = WatchOutputFlows(
+        watchAudioOutput = watchAudioOutput,
+        coroutineScope = coroutineScope,
+    )
     private var startJob: Job? = null
+    private var nextChapterJob: Job? = null
 
     init {
         coroutineScope.launch { observeUiState() }
@@ -123,12 +129,14 @@ class WatchListeningPresenter internal constructor(
             WatchListeningUiEvent.OnPlayPauseClick -> togglePlayPause()
             WatchListeningUiEvent.OnPreviousVerseClick -> controller.previousVerse()
             WatchListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
+            WatchListeningUiEvent.OnNextChapterClick -> openNextChapter()
+            WatchListeningUiEvent.OnOutputClick -> watchAudioOutput.openOutputPicker()
             WatchListeningUiEvent.OnRetryClick -> retry()
             WatchListeningUiEvent.OnSpeedClick -> changeSpeed()
             WatchListeningUiEvent.OnSleepTimerClick -> changeSleepTimer()
             is WatchListeningUiEvent.OnAutoNextToggle -> controller.setAutoNextEnabled(event.isEnabled)
             is WatchListeningUiEvent.OnWordHighlightToggle -> controller.setWordHighlightEnabled(event.isEnabled)
-            WatchListeningUiEvent.OnStopClick -> controller.stop()
+            WatchListeningUiEvent.OnStopClick -> stop()
             WatchListeningUiEvent.OnMarkAsReadClick -> markFinishedAsRead()
             WatchListeningUiEvent.OnDismissClick -> leaveFinishedChapter()
             WatchListeningUiEvent.OnOpenOnPhoneClick -> openProOnPhone()
@@ -137,34 +145,35 @@ class WatchListeningPresenter internal constructor(
 
     private suspend fun observeUiState() {
         combine(
-            request,
+            localState,
             controller.state,
             listeningDay.filterNotNull(),
             getSelectedVersionId(),
-            isOutputReady,
-        ) { request, listeningState, listeningDay, versionId, isOutputReady ->
+            outputFlows.output,
+        ) { localState, listeningState, listeningDay, versionId, output ->
             watchListeningUiStateMapper.map(
-                request = request,
+                localState = localState,
                 listeningState = listeningState,
                 listeningDay = listeningDay,
                 versionId = versionId,
-                isOutputReady = isOutputReady,
+                isOutputReady = output.isReady,
                 isSpeakerOffered = watchAudioOutput.isSpeakerOffered,
+                outputDevice = output.device,
+                nextChapter = listeningState.session?.let { session -> findNextChapterOrNull(session) },
             )
         }.collect { state -> uiState.value = state }
     }
 
     // Why: the notification, the headset and the sign-out stop the player too, not only this screen.
     private suspend fun closeWhenStopped() {
-        request.collectLatest { currentRequest ->
-            if (currentRequest !is WatchListeningRequest.Started) return@collectLatest
-            controller.state
-                .map { state -> state.session != null }
-                .distinctUntilChanged()
-                .dropWhile { hasSession -> !hasSession }
-                .first { hasSession -> !hasSession }
-            actionChannel.send(WatchListeningUiAction.Close)
-        }
+        localState.first { state -> state.request is WatchListeningRequest.Started }
+        controller.state
+            .map { state -> state.session != null }
+            .distinctUntilChanged()
+            .dropWhile { hasSession -> !hasSession }
+            .first { hasSession -> !hasSession }
+        nextChapterJob?.cancel()
+        actionChannel.send(WatchListeningUiAction.Close)
     }
 
     private fun start() {
@@ -216,12 +225,12 @@ class WatchListeningPresenter internal constructor(
             segment = rowSegment,
         )
         if (!isActive) {
-            request.value = WatchListeningRequest.WaitingForOutput
-            isOutputReady.first { isReady -> isReady }
-            request.value = WatchListeningRequest.Requesting(chapter)
+            setRequest(WatchListeningRequest.WaitingForOutput)
+            outputFlows.isReady.first { isReady -> isReady }
+            setRequest(WatchListeningRequest.Requesting(chapter))
             val permission = requestChapterListening(chapter)
             if (permission is ChapterListeningPermissionModel.Blocked) {
-                request.value = WatchListeningRequest.Blocked(permission.reason)
+                setRequest(WatchListeningRequest.Blocked(permission.reason))
                 return
             }
             play(
@@ -230,7 +239,7 @@ class WatchListeningPresenter internal constructor(
                 rowSegment = rowSegment,
             )
         }
-        request.value = WatchListeningRequest.Started(chapter)
+        setRequest(WatchListeningRequest.Started(chapter))
     }
 
     private fun play(
@@ -271,9 +280,64 @@ class WatchListeningPresenter internal constructor(
         controller.togglePlayPause()
     }
 
-    // Why: before the player has a session, the request is what failed.
+    /*
+     * Why: as on the phone, the server is asked before moving, so a chapter that turns out locked leaves this one alone. A
+     * paused player goes on to play too: the phone only looks ahead there, which leaves a chapter that isn't loaded, and the
+     * watch has no screen to unlock it from.
+     */
+    private fun openNextChapter() {
+        nextChapterJob?.cancel()
+        nextChapterJob = coroutineScope.launch {
+            val session = controller.state.value.session ?: return@launch
+            val chapter = findNextChapterOrNull(session) ?: return@launch
+            val permission = requestChapterListening(chapter)
+            if (permission is ChapterListeningPermissionModel.Blocked) {
+                setRefusedNext(
+                    WatchRefusedNextChapterModel(
+                        playingSegment = session.segment,
+                        reason = permission.reason,
+                    ),
+                )
+                return@launch
+            }
+            controller.moveToAdjacentChapter(
+                direction = ChapterDirectionModel.NEXT,
+                chapter = chapter,
+                shouldPlay = true,
+            )
+        }
+    }
+
+    // Why: the player finds the chapter, so the one shown as next is the one it plays. One opened by itself has no next.
+    private suspend fun findNextChapterOrNull(session: ListeningSessionModel): ChapterLocationModel? = session
+        .takeIf { it.mode == ListeningModeModel.DAY_READING && it.day != null }
+        ?.let { controller.getAdjacentChapter(ChapterDirectionModel.NEXT) }
+
+    /*
+     * Why: before the player has a session, the request is what failed. A refused next chapter leaves the one playing alone,
+     * so trying again goes back to it.
+     */
     private fun retry() {
-        if (request.value is WatchListeningRequest.Blocked) start() else controller.togglePlayPause()
+        val state = localState.value
+        when {
+            state.request is WatchListeningRequest.Blocked -> start()
+            state.refusedNext?.isOver(controller.state.value.session) == true -> setRefusedNext(null)
+            else -> controller.togglePlayPause()
+        }
+    }
+
+    // Why: a next chapter still being asked about must not start after the player was stopped.
+    private fun stop() {
+        nextChapterJob?.cancel()
+        controller.stop()
+    }
+
+    private fun setRequest(request: WatchListeningRequest) {
+        localState.update { state -> state.copy(request = request) }
+    }
+
+    private fun setRefusedNext(refusedNext: WatchRefusedNextChapterModel?) {
+        localState.update { state -> state.copy(refusedNext = refusedNext) }
     }
 
     private fun changeSpeed() {
@@ -328,7 +392,7 @@ class WatchListeningPresenter internal constructor(
         if (controller.state.value.session
                 ?.status == ListeningStatusModel.FINISHED
         ) {
-            controller.stop()
+            stop()
         } else {
             controller.dismissFinishOffer()
         }
