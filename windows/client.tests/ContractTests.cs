@@ -696,7 +696,7 @@ public sealed class ContractTests
     [Fact]
     public void Writes_the_study_events_the_bridge_reads()
     {
-        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open);
+        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open, StudyEvents.Seen);
         AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back, StudyEvents.AskAi);
         AssertWrites(
             "chapter-study-events.jsonl",

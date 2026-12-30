@@ -125,6 +125,45 @@ public sealed class StudyModelTests
     }
 
     [Fact]
+    public void Tells_once_that_the_person_saw_the_study_of_the_day_ready()
+    {
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Free, 3, false));
+        Assert.Empty(_shared.Sent);
+
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.Update(new DayStudyCardState(Existing, null, true));
+        _card.ShowInView(false);
+        _card.ShowInView(true);
+
+        Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Waits_for_the_day_to_be_in_view_to_tell_that_its_study_was_seen()
+    {
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.ShowInView(false);
+        Assert.Empty(_shared.Sent);
+
+        _card.ShowInView(true);
+
+        Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Tells_again_of_a_study_generated_once_more()
+    {
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Existing, null, false));
+
+        _card.Update(new DayStudyCardState(Existing, 0, false));
+        _card.Update(new DayStudyCardState(Existing, null, false));
+
+        Assert.Equal(["""{"type":"seen"}""", """{"type":"seen"}"""], _shared.Sent);
+    }
+
+    [Fact]
     public async Task Opens_a_study_that_exists_by_itself_once()
     {
         await _day.UpdateAsync(Day with { Offer = null });

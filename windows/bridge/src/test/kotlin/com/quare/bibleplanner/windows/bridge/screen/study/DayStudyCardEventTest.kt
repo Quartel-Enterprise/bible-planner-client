@@ -18,6 +18,7 @@ internal class DayStudyCardEventTest {
         assertEquals(
             listOf<DayStudyCardEvent>(
                 DayStudyCardEvent.Open,
+                DayStudyCardEvent.Seen,
             ),
             events,
         )

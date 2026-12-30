@@ -24,8 +24,10 @@ internal class StudyMapper {
         isOpening = state.isOpeningStudy,
     )
 
-    fun mapCardEvent(event: DayStudyCardEvent): DayStudyUiEvent = when (event) {
+    // Why: null for a study that was seen, which no ViewModel follows: see dismissReadyNotice.
+    fun mapCardEventOrNull(event: DayStudyCardEvent): DayStudyUiEvent? = when (event) {
         DayStudyCardEvent.Open -> DayStudyUiEvent.OnCardClick
+        DayStudyCardEvent.Seen -> null
     }
 
     // Why: null for what only navigates, which Navigator.follow does.

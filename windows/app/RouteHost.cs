@@ -72,6 +72,8 @@ public sealed class RouteHost(
     private AppTexts? _texts;
     private NavigationState? _state;
     private RouteStack _shown = RouteStack.Empty;
+    // Closed one by one, so each is in view for a moment while those over it go, and nobody sees what it shows.
+    private readonly HashSet<int> _leaving = [];
     private IRouteOverlay? _overlay;
     private Task<BridgeScreen>? _dialogScreen;
     private VersePanel? _panel;
@@ -83,6 +85,7 @@ public sealed class RouteHost(
         _bridge = bridge;
         _state = null;
         _shown = RouteStack.Empty;
+        _leaving.Clear();
         _dialogScreen = null;
         LeaveOverlay();
         _panelScreen = null;
@@ -132,6 +135,12 @@ public sealed class RouteHost(
 
     private ReaderPage? ReaderInView => _pages.LastOrDefault()?.Page as ReaderPage;
 
+    /// <summary>The page in view, over the main screen; null without one.</summary>
+    public FrameworkElement? PageInView => _pages.LastOrDefault()?.View;
+
+    /// <summary>How much of the end of the page in view something of its own stands over.</summary>
+    public double CoveredHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.CoveredHeight ?? 0;
+
     /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
     public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
 
@@ -162,7 +171,11 @@ public sealed class RouteHost(
     {
         if (_overlay?.Close() != true && _shown.Dialog is not null && !CancelWaitingDialog()) return;
         if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
-        foreach (var page in _shown.Pages.Reverse()) CloseRequested?.Invoke(page.Id);
+        foreach (var page in _shown.Pages.Reverse())
+        {
+            _leaving.Add(page.Id);
+            CloseRequested?.Invoke(page.Id);
+        }
     }
 
     private void Draw()
@@ -215,6 +228,7 @@ public sealed class RouteHost(
             var isTop = page == top;
             if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusWithin.Find(page.View);
             page.View.Visibility = isTop ? Visibility.Visible : Visibility.Collapsed;
+            if (page.Page is DayPage day) day.Study.ShowInView(isTop && !_leaving.Contains(page.Route.Id));
         }
         onPageChanged(top is not null);
         if (top?.Focused is not { } focused) return;
@@ -868,6 +882,7 @@ public sealed class RouteHost(
     private void Leave(OpenPage page)
     {
         page.Page.Leave();
+        _leaving.Remove(page.Route.Id);
         _pages.Remove(page);
         pages.Children.Remove(page.View);
     }

@@ -222,9 +222,15 @@ the chapter's `freeStudiesLeft`, from the shared badge, which is null for Pro an
 
 A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
 (`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
-(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
+(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws over every page
 the studies whose own page was left, except the one of a day whose page is still under the page in view: that day's card has it,
-and the shared code leaves it out, as on the other apps.
+and the shared code leaves it out, as on the other apps. Only here, a day's page that is in view with its study ready takes the
+notice away for good (`seen`, `dismissReadyNotice`), since the person already knows. A chapter's study has no such notice.
+
+The notice has no row of its own: `NoticePlace` stands it over the corner where the text of the page in view ends, above what the
+page keeps under its text (the chat's box, the reader's banner), and gives that text the room to scroll past it. It stays out of
+a video on the whole screen and of the page that cuts a photo, whose buttons are at the bottom. `TextFocus` leaves that room out of
+what the space bar scrolls.
 
 ### The AI chat
 

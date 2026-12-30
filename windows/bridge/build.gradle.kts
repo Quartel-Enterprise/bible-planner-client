@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.supabase.auth)
     implementation(libs.supabase.functions)
 
+    testImplementation(projects.core.dayStudy.testing)
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)

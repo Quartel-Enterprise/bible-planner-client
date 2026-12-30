@@ -73,7 +73,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- They stay under the page over them, so they keep their scroll position. -->
                 <plan:ReadingPlanPage x:Name="PlanPage" />
@@ -87,14 +86,14 @@
                     Notified="ShowNotice"
                     Visibility="Collapsed" />
                 <Grid x:Name="PageHost" />
-                <!-- Under the page, which gets shorter: over it, it would cover what the page has at its bottom. -->
+                <!-- Over the end of the page, where NoticePlace puts it. -->
                 <studies:BackgroundStudiesView
                     x:Name="BackgroundStudies"
-                    Grid.Row="1"
-                    HorizontalAlignment="Right" />
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom" />
                 <!-- Only one of the two has something to play. -->
-                <listening:MiniPlayerBar x:Name="MiniPlayer" Grid.Row="2" />
-                <episodes:EpisodeBar x:Name="EpisodeBar" Grid.Row="2" />
+                <listening:MiniPlayerBar x:Name="MiniPlayer" Grid.Row="1" />
+                <episodes:EpisodeBar x:Name="EpisodeBar" Grid.Row="1" />
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"
