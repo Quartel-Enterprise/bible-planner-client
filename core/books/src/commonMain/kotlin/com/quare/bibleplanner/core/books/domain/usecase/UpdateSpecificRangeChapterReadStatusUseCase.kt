@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.dao.ChapterDao
@@ -10,6 +11,7 @@ class UpdateSpecificRangeChapterReadStatusUseCase(
     private val verseDao: VerseDao,
     private val updateWholeBookReadStatusIfNeeded: UpdateWholeBookReadStatusIfNeededUseCase,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val ownReadingMarks: OwnReadingMarks,
 ) {
     suspend operator fun invoke(
         chapterNumber: Int,
@@ -23,6 +25,9 @@ class UpdateSpecificRangeChapterReadStatusUseCase(
             chapterNumber = chapterNumber,
         ) ?: return
         val updatedAt = currentTimestampProvider.getCurrentTimestamp()
+        if (isRead) {
+            ownReadingMarks.onMarkedRead()
+        }
         verseDao.updateVerseReadStatusRange(
             chapterId = chapterEntity.id,
             startVerse = startVerse,

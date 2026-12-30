@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.inappupdate.data.DeviceRegionProvider
 import com.quare.bibleplanner.core.inappupdate.data.ItunesCheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CompleteUpdateInstall
+import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveHasLeftApp
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveUpdateDownloadState
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.StartUpdate
 import kotlinx.coroutines.flow.emptyFlow
@@ -21,5 +22,6 @@ internal actual val platformInAppUpdateModule: Module = module {
     factoryOf(::ItunesCheckForUpdate).bind<CheckForUpdate>()
     factoryOf(::IosStartUpdate).bind<StartUpdate>()
     factory<ObserveUpdateDownloadState> { ObserveUpdateDownloadState { emptyFlow() } }
+    factory<ObserveHasLeftApp> { ObserveHasLeftApp { emptyFlow() } }
     factory<CompleteUpdateInstall> { CompleteUpdateInstall { } }
 }

@@ -1,0 +1,66 @@
+package com.quare.bibleplanner.core.books.data
+
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+
+internal class InMemoryOwnReadingMarksTest {
+    private lateinit var timeSource: TestTimeSource
+    private lateinit var ownReadingMarks: InMemoryOwnReadingMarks
+
+    @BeforeTest
+    fun setUp() {
+        timeSource = TestTimeSource()
+        ownReadingMarks = InMemoryOwnReadingMarks(timeSource)
+    }
+
+    @Test
+    fun `GIVEN nothing marked WHEN asking for a recent mark THEN there is none`() {
+        // When
+        val hasJustMarked = ownReadingMarks.hasJustMarked()
+
+        // Then
+        assertFalse(hasJustMarked)
+    }
+
+    @Test
+    fun `GIVEN a mark a moment ago WHEN asking for a recent mark THEN there is one`() {
+        // Given
+        ownReadingMarks.onMarkedRead()
+        timeSource += 9.seconds
+
+        // When
+        val hasJustMarked = ownReadingMarks.hasJustMarked()
+
+        // Then
+        assertTrue(hasJustMarked)
+    }
+
+    @Test
+    fun `GIVEN a mark a moment ago WHEN a sync is applied THEN there is no recent mark`() {
+        // Given
+        ownReadingMarks.onMarkedRead()
+
+        // When
+        ownReadingMarks.onSyncApplied()
+
+        // Then
+        assertFalse(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
+    fun `GIVEN an old mark WHEN asking for a recent mark THEN there is none`() {
+        // Given
+        ownReadingMarks.onMarkedRead()
+        timeSource += 10.seconds
+
+        // When
+        val hasJustMarked = ownReadingMarks.hasJustMarked()
+
+        // Then
+        assertFalse(hasJustMarked)
+    }
+}
