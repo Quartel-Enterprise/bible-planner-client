@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
 import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarWidth
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
@@ -43,9 +44,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterT
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 
-private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
-private val barSidePadding = 16.dp
 
 // Why: the tab has no title, like Books: the search field is its top bar.
 @Composable
@@ -73,15 +72,12 @@ internal fun EpisodesTopBar(
             val loaded = state as? EpisodesUiState.Loaded
             Row(
                 modifier = Modifier
-                    .foldListTopBarWidth(
-                        foldColumns = foldColumns,
-                        maxWidth = topBarMaxWidth,
-                        sidePadding = barSidePadding,
-                    ).background(MaterialTheme.colorScheme.background)
+                    .foldListTopBarWidth(foldColumns)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(
-                        start = barSidePadding,
+                        start = foldListSidePadding,
                         top = statusBarTop.coerceAtLeast(topBarMinTopPadding),
-                        end = if (foldColumns == null) barSidePadding else 0.dp,
+                        end = if (foldColumns == null) foldListSidePadding else 0.dp,
                         bottom = 8.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,

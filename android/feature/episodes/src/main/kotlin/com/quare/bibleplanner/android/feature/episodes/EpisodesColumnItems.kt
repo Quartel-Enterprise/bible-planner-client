@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -15,12 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.list.columnRowTraversal
 import com.quare.bibleplanner.android.designsystem.list.createColumnPlacements
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 
 internal const val FOLD_COLUMN_COUNT = 2
-private val columnSpacing = 12.dp
+internal val listColumnSpacing = 12.dp
 
 /*
  * Why: across a hinge the rows fill two columns, read like the Books list. The two rows of a line share one item, so
@@ -57,16 +57,17 @@ internal fun <T> LazyListScope.columnRows(
         items = rows,
         columnCount = FOLD_COLUMN_COUNT,
     ).chunked(FOLD_COLUMN_COUNT)
+    val lineKeys = lines.map { line -> line.mapTo(ArrayList()) { placement -> key(placement.item) } }
     items(
         count = lines.size,
-        key = { index -> lines[index].mapTo(ArrayList()) { placement -> key(placement.item) } },
+        key = lineKeys::get,
     ) { index ->
         val line = lines[index]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
-            horizontalArrangement = foldColumns.toArrangement(),
+            horizontalArrangement = foldColumns.toArrangement(listColumnSpacing),
         ) {
             line.forEach { placement ->
                 Box(
@@ -104,7 +105,7 @@ internal fun LazyListScope.firstColumnItem(
         if (foldColumns == null) {
             content()
         } else {
-            Row(horizontalArrangement = foldColumns.toArrangement()) {
+            Row(horizontalArrangement = foldColumns.toArrangement(listColumnSpacing)) {
                 Box(modifier = Modifier.weight(1f)) {
                     content()
                 }
@@ -113,6 +114,3 @@ internal fun LazyListScope.firstColumnItem(
         }
     }
 }
-
-// Why: the middle gap is never narrower than a hinge that takes room.
-internal fun FoldListColumns.toArrangement(): Arrangement.Horizontal = Arrangement.spacedBy(maxOf(columnSpacing, gap))

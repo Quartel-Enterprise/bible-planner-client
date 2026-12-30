@@ -32,7 +32,8 @@ fun rememberListPlaceKeeper(
 
 /*
  * Why: called where the list is, with the content it shows in this layout. The position is asked for once the layout
- * changed and before the list is measured, so no frame shows the list anywhere else.
+ * changed and before the list is measured, so no frame shows the list anywhere else. A picked item (what a panel beside
+ * the list was opened from) takes the list to itself when it is picked, instead of the place the list had.
  */
 @Composable
 fun KeepListPlaceEffect(
@@ -40,21 +41,30 @@ fun KeepListPlaceEffect(
     keeper: ListPlaceKeeper,
     listState: LazyListState,
     sectionTops: ListSectionTops? = null,
+    pickedKey: Any? = null,
     content: LazyListScope.() -> Unit,
 ) {
     SideEffect {
-        val previousLayoutName = keeper.layoutName
-        when (previousLayoutName) {
-            layoutName -> Unit
+        val isPicked = pickedKey != null && pickedKey != keeper.pickedKey
+        keeper.pickedKey = pickedKey
+        when {
+            keeper.layoutName == layoutName && !isPicked -> Unit
 
-            null -> keeper.startAt(layoutName)
+            keeper.layoutName == null && !isPicked -> keeper.startAt(layoutName)
 
             // Why: read while the screen is being measured, the scroll would measure it again on every scrolled pixel.
             else -> Snapshot.withoutReadObservation {
-                val place = keeper.getPlace(
-                    listState = listState,
-                    sectionTops = sectionTops,
-                )
+                val place = if (isPicked) {
+                    ListPlace(
+                        itemKey = pickedKey,
+                        offset = 0,
+                    )
+                } else {
+                    keeper.getPlace(
+                        listState = listState,
+                        sectionTops = sectionTops,
+                    )
+                }
                 val position = keeper.findPosition(
                     place = place,
                     itemKeys = collectListItemKeys(content),
@@ -72,7 +82,7 @@ fun KeepListPlaceEffect(
             }
         }
     }
-    LaunchedEffect(keeper, layoutName) {
+    LaunchedEffect(keeper, layoutName, pickedKey) {
         // Why: the sections are where this layout puts them only after its first frame.
         withFrameNanos {}
         val place = keeper.getPlaceToSettle()

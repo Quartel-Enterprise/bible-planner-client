@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
 import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarWidth
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
@@ -40,9 +41,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
-private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
-private val barSidePadding = 16.dp
 
 @Composable
 internal fun BooksTopBar(
@@ -69,18 +68,15 @@ internal fun BooksTopBar(
         ) {
             Column(
                 modifier = Modifier
-                    .foldListTopBarWidth(
-                        foldColumns = foldColumns,
-                        maxWidth = topBarMaxWidth,
-                        sidePadding = barSidePadding,
-                    ).background(MaterialTheme.colorScheme.background)
+                    .foldListTopBarWidth(foldColumns)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(
                         top = statusBarTop.coerceAtLeast(topBarMinTopPadding),
                         bottom = 8.dp,
                     ).padding(
-                        start = barSidePadding,
+                        start = foldListSidePadding,
                         // Why: across a hinge the bar ends at the hinge, with no padding running over it.
-                        end = if (foldColumns == null) barSidePadding else 0.dp,
+                        end = if (foldColumns == null) foldListSidePadding else 0.dp,
                     ),
             ) {
                 Row(

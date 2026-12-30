@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.skeleton.SkeletonBox
@@ -68,7 +69,7 @@ internal fun EpisodesListSkeleton(
                 thumbnailWidth = seriesThumbnailWidth,
             )
         } else {
-            Row(horizontalArrangement = foldColumns.toArrangement()) {
+            Row(horizontalArrangement = foldColumns.toArrangement(listColumnSpacing)) {
                 repeat(FOLD_COLUMN_COUNT) {
                     SkeletonRowsColumn(
                         modifier = Modifier.weight(1f),

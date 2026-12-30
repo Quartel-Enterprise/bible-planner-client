@@ -5,7 +5,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 
-private const val SECTION_TRAVERSAL_STEP = 1000f
+// Why: far more than the rows a section can have, and small enough for a Float to count every row of every section.
+private const val SECTION_TRAVERSAL_STEP = 100_000f
 
 fun Modifier.columnSectionTitleTraversal(sectionIndex: Int): Modifier = semantics {
     traversalIndex = getSectionTraversalIndex(sectionIndex)

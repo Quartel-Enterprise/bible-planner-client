@@ -39,6 +39,7 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBa
 import com.quare.bibleplanner.android.designsystem.list.KeepListPlaceEffect
 import com.quare.bibleplanner.android.designsystem.list.ListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.list.rememberListPlaceKeeper
+import com.quare.bibleplanner.android.designsystem.list.repeatOnLayoutChange
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
@@ -168,6 +169,7 @@ private fun ReadingPlanScrollEffect(
 private fun ScrollToWeekEffect(
     state: ReadingPlanUiState,
     skipsAutomaticScroll: Boolean,
+    layoutName: String,
     onEvent: (ReadingPlanUiEvent) -> Unit,
     scrollToWeek: suspend (ReadingPlanUiState.Loaded, Int) -> Unit,
 ) {
@@ -175,6 +177,7 @@ private fun ScrollToWeekEffect(
     val currentLoadedState by rememberUpdatedState(state as? ReadingPlanUiState.Loaded)
     val currentScrollToWeek by rememberUpdatedState(scrollToWeek)
     val currentSkipsAutomaticScroll by rememberUpdatedState(skipsAutomaticScroll)
+    val currentLayoutName by rememberUpdatedState(layoutName)
     val scrollToWeekNumber = state.scrollToWeekNumber
     val isLoaded = state is ReadingPlanUiState.Loaded
     /*
@@ -183,11 +186,13 @@ private fun ScrollToWeekEffect(
      */
     LaunchedEffect(scrollToWeekNumber, isLoaded) {
         if (scrollToWeekNumber <= 0 || !isLoaded) return@LaunchedEffect
-        // Why: the layout is read after the pause, once the window's fold and size have been reported.
-        delay(SCROLL_LAYOUT_SETTLE_MILLIS)
-        if (!(state.scrollToWeekIsAutomatic && currentSkipsAutomaticScroll)) {
-            currentLoadedState?.let { loadedState ->
-                currentScrollToWeek(loadedState, scrollToWeekNumber)
+        repeatOnLayoutChange(getLayoutName = { currentLayoutName }) {
+            // Why: the layout is read after the pause, once the window's fold and size have been reported.
+            delay(SCROLL_LAYOUT_SETTLE_MILLIS)
+            if (!(state.scrollToWeekIsAutomatic && currentSkipsAutomaticScroll)) {
+                currentLoadedState?.let { loadedState ->
+                    currentScrollToWeek(loadedState, scrollToWeekNumber)
+                }
             }
         }
         currentOnEvent(ReadingPlanUiEvent.OnScrollToWeekCompleted)
@@ -224,9 +229,15 @@ private fun ReadingPlanList(
         val isSplit = bookFold?.isHalfOpened == true ||
             windowSize.width >= twoColumnWindowWidth ||
             (maxWidth >= landscapePhoneMinContentWidth && windowSize.height < compactWindowHeight)
+        val layoutName = when {
+            isTabletop -> TABLETOP_LAYOUT
+            isSplit -> SPLIT_LAYOUT
+            else -> SINGLE_LAYOUT
+        }
         ScrollToWeekEffect(
             state = state,
             skipsAutomaticScroll = !isSplit && !isTabletop,
+            layoutName = layoutName,
             onEvent = onEvent,
         ) { targetState, weekNumber ->
             if (isTabletop) {
@@ -283,36 +294,33 @@ private fun ReadingPlanList(
                 onEvent = onEvent,
             )
         }
-        // Why: standing like a laptop the current week has a list of its own beside this one.
-        val otherWeeks: LazyListScope.(Dp) -> Unit = { itemWidth ->
-            weekItems(
-                loadedState = loadedState,
-                shimmer = shimmer,
-                itemWidth = itemWidth,
-                transitionScopes = transitionScopes,
-                includesGroup = { group -> group != WeekGroup.Current },
-                onEvent = onEvent,
-            )
+        // Why: one content for the list and for what keeps its place, so both always hold the same items.
+        val listItems: LazyListScope.(Dp) -> Unit = when {
+            // Why: standing like a laptop the current week has a list of its own beside this one.
+            isTabletop -> { itemWidth ->
+                weekItems(
+                    loadedState = loadedState,
+                    shimmer = shimmer,
+                    itemWidth = itemWidth,
+                    transitionScopes = transitionScopes,
+                    includesGroup = { group -> group != WeekGroup.Current },
+                    onEvent = onEvent,
+                )
+            }
+
+            isSplit -> weeks
+
+            else -> { itemWidth ->
+                sidePanel(itemWidth)
+                weeks(itemWidth)
+            }
         }
         KeepListPlaceEffect(
-            layoutName = when {
-                isTabletop -> TABLETOP_LAYOUT
-                isSplit -> SPLIT_LAYOUT
-                else -> SINGLE_LAYOUT
-            },
+            layoutName = layoutName,
             keeper = placeKeeper,
             listState = lazyListState,
         ) {
-            when {
-                isTabletop -> otherWeeks(maxWidth)
-
-                isSplit -> weeks(maxWidth)
-
-                else -> {
-                    sidePanel(maxWidth)
-                    weeks(maxWidth)
-                }
-            }
+            listItems(maxWidth)
         }
         when {
             tabletopFold != null -> ReadingPlanTabletopLayout(
@@ -328,7 +336,7 @@ private fun ReadingPlanList(
                 currentWeekListState = currentWeekListState,
                 lazyListState = lazyListState,
                 header = header,
-                otherWeeks = otherWeeks,
+                otherWeeks = listItems,
                 onEvent = onEvent,
             )
 
@@ -372,7 +380,7 @@ private fun ReadingPlanList(
                     lazyListState = lazyListState,
                     header = header,
                     leftContent = sidePanel,
-                    rightContent = weeks,
+                    rightContent = listItems,
                 )
             }
 
@@ -384,8 +392,7 @@ private fun ReadingPlanList(
                     lazyListState = lazyListState,
                     header = header,
                 ) {
-                    sidePanel(contentWidth)
-                    weeks(contentWidth)
+                    listItems(contentWidth)
                 }
             }
         }

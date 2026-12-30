@@ -21,13 +21,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -37,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.fold.toInsideInsets
 import com.quare.bibleplanner.android.designsystem.list.columnRowTraversal
 import com.quare.bibleplanner.android.designsystem.list.columnSectionTitleTraversal
@@ -74,54 +71,55 @@ internal fun BooksContent(
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    var screenWidthPx by remember { mutableIntStateOf(0) }
-    val foldColumns = rememberFoldListColumns(screenWidthPx)
-    Scaffold(
-        modifier = Modifier.onSizeChanged { size -> screenWidthPx = size.width },
-        topBar = {
-            BooksTopBar(
-                state = state,
-                isScrolled = isScrolled,
-                foldColumns = foldColumns,
-                isVoiceSearchAvailable = isVoiceSearchAvailable,
-                onEvent = onEvent,
-            )
-        },
-        // Why: BooksTopBar pads for side display cutouts, so the body does too and the books stay aligned under it.
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
-    ) { innerPadding ->
-        // Why: the books scroll under the main screen's bar, so the last one clears it while it shows.
-        val bottomPadding = innerPadding.calculateBottomPadding() + hostedTabBarHeight
-        val bodyStartPadding = innerPadding.calculateStartPadding(layoutDirection)
-        val bodyEndPadding = innerPadding.calculateEndPadding(layoutDirection)
-        val bodyModifier = Modifier
-            .padding(
-                start = bodyStartPadding,
-                top = innerPadding.calculateTopPadding(),
-                end = bodyEndPadding,
-            ).fillMaxSize()
-        // Why: on a first launch the state is already Success while the books are still being seeded, with none yet.
-        val loadedState = (state as? BooksUiState.Success)?.takeIf { it.books.isNotEmpty() }
-        if (loadedState == null) {
-            Box(
-                modifier = bodyModifier.padding(bottom = bottomPadding),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                BooksSkeleton()
+    // Why: the screen's width is known on the first frame, so the list never opens in one layout to change to the other.
+    BoxWithConstraints {
+        val foldColumns = rememberFoldListColumns(constraints.maxWidth)
+        Scaffold(
+            topBar = {
+                BooksTopBar(
+                    state = state,
+                    isScrolled = isScrolled,
+                    foldColumns = foldColumns,
+                    isVoiceSearchAvailable = isVoiceSearchAvailable,
+                    onEvent = onEvent,
+                )
+            },
+            // Why: BooksTopBar pads for side display cutouts, so the body does too and the books stay aligned under it.
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
+        ) { innerPadding ->
+            // Why: the books scroll under the main screen's bar, so the last one clears it while it shows.
+            val bottomPadding = innerPadding.calculateBottomPadding() + hostedTabBarHeight
+            val bodyStartPadding = innerPadding.calculateStartPadding(layoutDirection)
+            val bodyEndPadding = innerPadding.calculateEndPadding(layoutDirection)
+            val bodyModifier = Modifier
+                .padding(
+                    start = bodyStartPadding,
+                    top = innerPadding.calculateTopPadding(),
+                    end = bodyEndPadding,
+                ).fillMaxSize()
+            // Why: on a first launch the state is already Success while the books are still being seeded, with none yet.
+            val loadedState = (state as? BooksUiState.Success)?.takeIf { it.books.isNotEmpty() }
+            if (loadedState == null) {
+                Box(
+                    modifier = bodyModifier.padding(bottom = bottomPadding),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    BooksSkeleton()
+                }
+            } else {
+                BooksGrid(
+                    state = loadedState,
+                    foldColumns = foldColumns?.toInsideInsets(
+                        startInset = bodyStartPadding,
+                        endInset = bodyEndPadding,
+                    ),
+                    lazyGridState = lazyGridState,
+                    bottomPadding = bottomPadding,
+                    transitionScopes = transitionScopes,
+                    onEvent = onEvent,
+                    modifier = bodyModifier,
+                )
             }
-        } else {
-            BooksGrid(
-                state = loadedState,
-                foldColumns = foldColumns?.toInsideInsets(
-                    startInset = bodyStartPadding,
-                    endInset = bodyEndPadding,
-                ),
-                lazyGridState = lazyGridState,
-                bottomPadding = bottomPadding,
-                transitionScopes = transitionScopes,
-                onEvent = onEvent,
-                modifier = bodyModifier,
-            )
         }
     }
 }
@@ -173,8 +171,7 @@ private fun BooksGrid(
                 end = foldColumns?.endPadding ?: (listSidePadding + centeringPadding),
                 bottom = listBottomPadding + bottomPadding,
             ),
-            // Why: the middle gap is never narrower than a hinge that takes room.
-            horizontalArrangement = Arrangement.spacedBy(maxOf(columnSpacing, foldColumns?.gap ?: 0.dp)),
+            horizontalArrangement = foldColumns.toArrangement(columnSpacing),
             verticalArrangement = Arrangement.spacedBy(if (isGrid) gridSpacing else segmentedListGap),
         ) {
             booksGridItems(

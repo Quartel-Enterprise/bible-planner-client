@@ -27,12 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -41,6 +38,7 @@ import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.toInsideInsets
 import com.quare.bibleplanner.android.designsystem.list.KeepListPlaceEffect
+import com.quare.bibleplanner.android.designsystem.list.ListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.list.columnSectionTitleTraversal
 import com.quare.bibleplanner.android.designsystem.list.rememberListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
@@ -72,69 +70,72 @@ internal fun EpisodesContent(
     val isScrolled by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
     }
-    var screenWidthPx by remember { mutableIntStateOf(0) }
-    val foldColumns = rememberFoldListColumns(screenWidthPx)
-    Scaffold(
-        modifier = Modifier.onSizeChanged { size -> screenWidthPx = size.width },
-        topBar = {
-            EpisodesTopBar(
-                state = state,
-                isScrolled = isScrolled,
-                foldColumns = foldColumns,
-                isVoiceSearchAvailable = isVoiceSearchAvailable,
-                onEvent = onEvent,
+    val placeKeeper = rememberListPlaceKeeper(listState)
+    // Why: the screen's width is known on the first frame, so the list never opens in one layout to change to the other.
+    BoxWithConstraints {
+        val foldColumns = rememberFoldListColumns(constraints.maxWidth)
+        Scaffold(
+            topBar = {
+                EpisodesTopBar(
+                    state = state,
+                    isScrolled = isScrolled,
+                    foldColumns = foldColumns,
+                    isVoiceSearchAvailable = isVoiceSearchAvailable,
+                    onEvent = onEvent,
+                )
+            },
+            // Why: the top bar pads for side display cutouts, so the body does too and the series stay aligned under it.
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
+        ) { innerPadding ->
+            // Why: the list scrolls under the main screen's bar, so its last row clears it while it shows.
+            val bottomPadding = innerPadding.calculateBottomPadding() + hostedTabBarHeight
+            val bodyStartPadding = innerPadding.calculateStartPadding(layoutDirection)
+            val bodyEndPadding = innerPadding.calculateEndPadding(layoutDirection)
+            val bodyModifier = Modifier
+                .padding(
+                    start = bodyStartPadding,
+                    top = innerPadding.calculateTopPadding(),
+                    end = bodyEndPadding,
+                ).fillMaxSize()
+            val bodyFoldColumns = foldColumns?.toInsideInsets(
+                startInset = bodyStartPadding,
+                endInset = bodyEndPadding,
             )
-        },
-        // Why: the top bar pads for side display cutouts, so the body does too and the series stay aligned under it.
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
-    ) { innerPadding ->
-        // Why: the list scrolls under the main screen's bar, so its last row clears it while it shows.
-        val bottomPadding = innerPadding.calculateBottomPadding() + hostedTabBarHeight
-        val bodyStartPadding = innerPadding.calculateStartPadding(layoutDirection)
-        val bodyEndPadding = innerPadding.calculateEndPadding(layoutDirection)
-        val bodyModifier = Modifier
-            .padding(
-                start = bodyStartPadding,
-                top = innerPadding.calculateTopPadding(),
-                end = bodyEndPadding,
-            ).fillMaxSize()
-        val bodyFoldColumns = foldColumns?.toInsideInsets(
-            startInset = bodyStartPadding,
-            endInset = bodyEndPadding,
-        )
-        when (state) {
-            EpisodesUiState.Loading -> EpisodesListSkeleton(
-                foldColumns = bodyFoldColumns,
-                modifier = bodyModifier.padding(bottom = bottomPadding),
-            )
+            when (state) {
+                EpisodesUiState.Loading -> EpisodesListSkeleton(
+                    foldColumns = bodyFoldColumns,
+                    modifier = bodyModifier.padding(bottom = bottomPadding),
+                )
 
-            is EpisodesUiState.Failed -> EpisodesFailedContent(
-                isAppCheckRejected = state.isAppCheckRejected,
-                onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
-                modifier = bodyModifier
-                    .padding(bottom = bottomPadding)
-                    // Why: across a hinge the message and its button stay on the first half.
-                    .then(
-                        if (bodyFoldColumns == null) {
-                            Modifier
-                        } else {
-                            Modifier
-                                .padding(start = bodyFoldColumns.startPadding)
-                                .wrapContentWidth(Alignment.Start)
-                                .width(bodyFoldColumns.columnWidth)
-                        },
-                    ),
-            )
+                is EpisodesUiState.Failed -> EpisodesFailedContent(
+                    isAppCheckRejected = state.isAppCheckRejected,
+                    onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
+                    modifier = bodyModifier
+                        .padding(bottom = bottomPadding)
+                        // Why: across a hinge the message and its button stay on the first half.
+                        .then(
+                            if (bodyFoldColumns == null) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .padding(start = bodyFoldColumns.startPadding)
+                                    .wrapContentWidth(Alignment.Start)
+                                    .width(bodyFoldColumns.columnWidth)
+                            },
+                        ),
+                )
 
-            is EpisodesUiState.Loaded -> EpisodesList(
-                state = state,
-                listState = listState,
-                openBookId = openBookId,
-                foldColumns = bodyFoldColumns,
-                bottomPadding = bottomPadding,
-                onEvent = onEvent,
-                modifier = bodyModifier,
-            )
+                is EpisodesUiState.Loaded -> EpisodesList(
+                    state = state,
+                    listState = listState,
+                    placeKeeper = placeKeeper,
+                    openBookId = openBookId,
+                    foldColumns = bodyFoldColumns,
+                    bottomPadding = bottomPadding,
+                    onEvent = onEvent,
+                    modifier = bodyModifier,
+                )
+            }
         }
     }
 }
@@ -143,13 +144,13 @@ internal fun EpisodesContent(
 private fun EpisodesList(
     state: EpisodesUiState.Loaded,
     listState: LazyListState,
+    placeKeeper: ListPlaceKeeper,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
     bottomPadding: Dp,
     onEvent: (EpisodesUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val placeKeeper = rememberListPlaceKeeper(listState)
     val items: LazyListScope.() -> Unit = {
         episodesItems(
             state = state,

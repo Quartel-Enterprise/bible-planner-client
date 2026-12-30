@@ -227,6 +227,45 @@ internal class KeepListPlaceEffectTest {
         )
     }
 
+    @Test
+    fun `GIVEN a scrolled list WHEN an item is picked as the layout changes THEN the list goes to it`() {
+        // Given
+        showList(initialLayout = COLUMNS)
+        scrollTo(
+            index = 0,
+            offset = 2 * ROW_HEIGHT,
+        )
+
+        // When
+        pickedKey = "row-8"
+        changeLayout(SPLIT)
+
+        // Then
+        assertPosition(
+            index = 8,
+            offset = 0,
+        )
+    }
+
+    @Test
+    fun `GIVEN a picked item WHEN it is let go and the layout changes back THEN the list stays at it`() {
+        // Given
+        showList(initialLayout = COLUMNS)
+        pickedKey = "row-8"
+        changeLayout(SPLIT)
+
+        // When
+        pickedKey = null
+        changeLayout(COLUMNS)
+
+        // Then
+        assertPosition(
+            index = 0,
+            offset = 8 * ROW_HEIGHT,
+        )
+    }
+
+    private var pickedKey by mutableStateOf<String?>(null)
     private var layoutOnRestore: String? = null
 
     private fun showList(initialLayout: String) {
@@ -250,6 +289,7 @@ internal class KeepListPlaceEffectTest {
                     keeper = keeper,
                     listState = state,
                     sectionTops = sectionTops.takeIf { usesSections },
+                    pickedKey = pickedKey,
                     content = content,
                 )
                 LazyColumn(

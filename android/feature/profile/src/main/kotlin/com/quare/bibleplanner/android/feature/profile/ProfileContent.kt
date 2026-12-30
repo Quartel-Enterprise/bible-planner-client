@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -76,8 +75,6 @@ private const val LOGOUT_KEY = "logout"
 private const val FOOTER_KEY = "footer"
 private val startColumnKeys = listOf(ACCOUNT_KEY, ANNOTATIONS_KEY, PRO_AND_DONATE_KEY, PREFERENCES_KEY)
 private val endColumnKeys = listOf(SUPPORT_KEY, APP_KEY, SOCIAL_KEY, ACCOUNT_DATA_KEY, LOGOUT_KEY)
-private const val ACCOUNT_ITEM_INDEX = 0
-private const val PREFERENCES_ITEM_INDEX = 3
 
 @Composable
 internal fun ProfileContent(
@@ -181,20 +178,17 @@ internal fun ProfileContent(
                 keeper = placeKeeper,
                 listState = listState,
                 sectionTops = sectionTops,
+                /*
+                 * Why: opening the panel turns two columns into one, and the list goes to what was just picked there:
+                 * the account card or the preferences.
+                 */
+                pickedKey = when (openPanelRoute) {
+                    null -> null
+                    AccountDetailsNavRoute -> ACCOUNT_KEY
+                    else -> PREFERENCES_KEY
+                },
                 content = items,
             )
-            /*
-             * Why: opening the panel turns two columns into one, whose items are others, so the list would land
-             * somewhere else. It goes to what was just picked instead: the account card or the preferences, by
-             * their place in the single column (account, annotations, Pro and donate, preferences).
-             */
-            LaunchedEffect(openPanelRoute) {
-                when (openPanelRoute) {
-                    null -> Unit
-                    AccountDetailsNavRoute -> listState.scrollToItem(ACCOUNT_ITEM_INDEX)
-                    else -> listState.scrollToItem(PREFERENCES_ITEM_INDEX)
-                }
-            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,

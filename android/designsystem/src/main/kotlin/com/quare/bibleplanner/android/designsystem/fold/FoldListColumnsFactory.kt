@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-private val sidePadding = 16.dp
 private val minScreenWidth = 600.dp
 private val minColumnWidth = 200.dp
 private val flatFoldMinWindowWidth = 840.dp
@@ -34,7 +33,7 @@ internal fun createFoldListColumns(
         val screenWidth = screenWidthPx.toDp()
         val hingeStart = hingeStartPx.toDp()
         val hingeEnd = hingeEndPx.toDp()
-        val columnWidth = minOf(hingeStart, screenWidth - hingeEnd) - sidePadding
+        val columnWidth = minOf(hingeStart, screenWidth - hingeEnd) - foldListSidePadding
         val dividesWindow = fold.isHalfOpened || windowWidthPx.toDp() >= flatFoldMinWindowWidth
         if (!dividesWindow || screenWidth < minScreenWidth || columnWidth < minColumnWidth) {
             null

@@ -27,6 +27,7 @@ class ListPlaceKeeper internal constructor(
     internal var layoutName: String? = layoutName
         private set
 
+    internal var pickedKey: Any? = null
     private var place: ListPlace? = place
     private var keptPosition: ListPosition? = keptPosition
     private var isSettling = false
