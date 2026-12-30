@@ -9,6 +9,13 @@ Never store serialized JSON in a column. Model a parent entity plus one child en
 with `@Relation` POJOs from a `@Transaction` query, and replace them in a `@Transaction` DAO method that upserts the
 parent and deletes and reinserts the children.
 
+A new table goes in `AppDatabase` (`:core:provider:room`), the app's one database. Room generates the check of the
+whole schema, `onValidateSchema`, as suspend functions that the JVM limits to 64 KB each, and splits it by a count of
+statements whose default (300) left all 32 tables in one function: a 33rd failed `compileKotlinJvm` with "Method too
+large". `room.validationSplitSize` in the module's `build.gradle.kts` lowers the count to 100, so each part checks about
+ten tables and a new table adds a part. If the error comes back (a table with very many columns), lower that number
+before keeping the state anywhere else.
+
 ### Bundled files
 
 Place files in `src/commonMain/bundledFiles/` and apply the `bibleplanner.kotlin.bundledFiles` plugin. Its
@@ -98,8 +105,8 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
 
 Highlights are two parallel stores (`core/verse_annotations`), each with a table on the backend: `verse_highlights` (a
 whole verse) and `verse_highlight_ranges` (a phrase inside it). In Room both live in `verse_highlights`, where a
-`startOffset` of `WHOLE_VERSE` marks the first kind, because one more entity takes the generated `onValidateSchema` over
-the JVM's method size limit; each DAO reads and writes its own kind only. A range is keyed by its start offset, in
+`startOffset` of `WHOLE_VERSE` marks the first kind, because when they were added one more entity took the generated
+`onValidateSchema` over the JVM's method size limit (see Room above); each DAO reads and writes its own kind only. A range is keyed by its start offset, in
 UTF-16 code units of the verse text exactly as stored, so a range whose start moves is a new row plus a tombstone of the
 old one. `HighlightRangePainter` holds the rules (a new colour takes the part it covers, the same colour merges with a
 range it overlaps or touches) for both a write and a read: rows of two devices may overlap, and painting them from the

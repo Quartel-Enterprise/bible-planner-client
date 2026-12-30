@@ -78,6 +78,16 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+/*
+ * Why: Room splits the generated onValidateSchema every 300 statements, which kept the 32 tables of AppDatabase in one
+ * suspend function, at the JVM's 64 KB method limit: a 33rd failed the jvm and Android compile with "Method too
+ * large". At 100 statements a part checks about ten tables in some 12 KB, and a new table adds a part instead of
+ * growing one.
+ */
+ksp {
+    arg("room.validationSplitSize", "100")
+}
+
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)

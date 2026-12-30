@@ -7,9 +7,10 @@ import androidx.room3.Entity
  * Why: keyed by canonical verse coordinates, not VerseEntity.id, to survive version re-downloads
  * and match the backend PK; version is part of it since translations differ. A null color is
  * a removal tombstone with a fresh updatedAtEpochMillis: the sync engine never deletes rows.
- * It also holds the ranges inside a verse (VerseHighlightRangeRow), a table of their own on the backend: one more
- * entity takes Room's generated onValidateSchema over the JVM's method size limit. startOffset tells them apart: it is
- * WHOLE_VERSE for a highlight of the whole verse, whose endOffset and quote are null. A query has to filter by it.
+ * It also holds the ranges inside a verse (VerseHighlightRangeRow), a table of their own on the backend: when they
+ * were added, one more entity took Room's generated onValidateSchema over the JVM's method size limit, which the
+ * module's room.validationSplitSize has lifted since. startOffset tells them apart: it is WHOLE_VERSE for a highlight
+ * of the whole verse, whose endOffset and quote are null. A query has to filter by it.
  */
 @Entity(
     tableName = "verse_highlights",
