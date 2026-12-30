@@ -155,9 +155,11 @@ own provider over that one, which finds the secret only in a debug build made on
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
 type fills (`androidDevSignInModule`), the iOS and the Mac app from an Info.plist key only their Debug build gets
 (`appleDevSignInModule`, written by `scripts/add-dev-sign-in-secret.sh`), the agent CLI from the variable its script
-sets when it runs, and the Windows bridge from the file Gradle writes beside its runtime
-(`createWindowsDevSignInModule`). With a secret, `LoginUiState.testAccounts` lists the accounts for the login to draw,
-`LoginUiEvent.TestAccountClick` signs in, and `SignInToTestAccountAtLaunch` does it for the account a launch names (an
-intent extra on Android, the `-TestAccount` launch argument on iOS and on the Mac, the `BIBLE_PLANNER_TEST_ACCOUNT`
-environment variable on Windows). Nothing in the app makes an account Pro: the `PRO` one has a promotional entitlement
-in RevenueCat.
+sets when it runs, the Windows bridge from the file Gradle writes beside its runtime
+(`createWindowsDevSignInModule`), and the web from what only its dev server hands to `startBiblePlanner` (no build of
+the site reads the key; and the web counts as a debug build only on `localhost` or `127.0.0.1`, so a dev server opened
+at another address offers no test account). With a secret, `LoginUiState.testAccounts` lists the accounts for the
+login to draw, `LoginUiEvent.TestAccountClick` signs in, and `SignInToTestAccountAtLaunch` does it for the account a
+launch names (an intent extra on Android, the `-TestAccount` launch argument on iOS and on the Mac, the
+`BIBLE_PLANNER_TEST_ACCOUNT` environment variable on Windows, the `test_account` parameter of the dev server's address
+on the web). Nothing in the app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

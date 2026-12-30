@@ -1330,6 +1330,7 @@ export const messages: Record<Locale, Messages> = {
     login: {
       title: 'Log in',
       continueWith: { google: 'Continue with Google', apple: 'Continue with Apple' },
+      testAccount: { free: 'Test account: Free', pro: 'Test account: Pro' },
       notNow: 'Not now',
       errors: {
         connection: 'Connection timed out. Check your internet and try again.',
@@ -2971,6 +2972,7 @@ export const messages: Record<Locale, Messages> = {
     login: {
       title: 'Fazer login',
       continueWith: { google: 'Continuar com Google', apple: 'Continuar com Apple' },
+      testAccount: { free: 'Conta de teste: Free', pro: 'Conta de teste: Pro' },
       notNow: 'Agora não',
       errors: {
         connection: 'Tempo de conexão esgotado. Verifique sua internet e tente novamente.',
@@ -4628,6 +4630,7 @@ export const messages: Record<Locale, Messages> = {
     login: {
       title: 'Iniciar sesión',
       continueWith: { google: 'Continuar con Google', apple: 'Continuar con Apple' },
+      testAccount: { free: 'Cuenta de prueba: Free', pro: 'Cuenta de prueba: Pro' },
       notNow: 'Ahora no',
       errors: {
         connection: 'Se agotó el tiempo de conexión. Verifica tu internet e inténtalo de nuevo.',
@@ -6286,6 +6289,9 @@ export interface ChatMessages {
 /** A LoginProvider key, as LoginPresenter gives it. */
 export type LoginProviderKey = 'google' | 'apple'
 
+/** A TestAccount key, as LoginPresenter gives it. */
+export type TestAccountKey = 'free' | 'pro'
+
 /** A LoginError key, as LoginPresenter gives it. */
 export type LoginErrorKey = 'connection' | 'email_required' | 'generic'
 
@@ -6296,6 +6302,7 @@ export type LoginErrorKey = 'connection' | 'email_required' | 'generic'
 export interface LoginMessages {
   title: string
   continueWith: Record<LoginProviderKey, string>
+  testAccount: Record<TestAccountKey, string>
   notNow: string
   errors: Record<LoginErrorKey, string>
   termsBefore: string
