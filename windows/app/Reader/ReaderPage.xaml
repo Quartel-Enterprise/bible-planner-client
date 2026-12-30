@@ -112,7 +112,7 @@
                 <Button
                     Margin="0,24,0,16"
                     HorizontalAlignment="Center"
-                    AutomationProperties.Name="{x:Bind StudyText, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind StudyName, Mode=OneWay}"
                     Click="OnChapterStudyClick"
                     FontFamily="Segoe UI Variable Text"
                     FontSize="14"
@@ -121,6 +121,11 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <app:DrawnIcon Width="16" Height="16" Drawing="Sparkle" />
                         <TextBlock Text="{x:Bind StudyText, Mode=OneWay}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind FreeStudies, Mode=OneWay}"
+                            Visibility="{x:Bind app:Visible.WithText(FreeStudies), Mode=OneWay}" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -197,11 +202,12 @@
                 <FontIcon FontSize="16" Glyph="&#xE7F6;" />
             </Button>
             <Button
-                x:Name="StudyButton"
                 Grid.Column="3"
                 MinHeight="{StaticResource ClickableSize}"
+                AutomationProperties.Name="{x:Bind Model.StudyName, Mode=OneWay}"
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind Model.StudyName, Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
                 <app:DrawnIcon Width="16" Height="16" Drawing="Sparkle" />
             </Button>

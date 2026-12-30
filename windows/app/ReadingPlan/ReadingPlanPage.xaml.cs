@@ -24,6 +24,7 @@ public sealed partial class ReadingPlanPage : UserControl
         InitializeComponent();
         _options = new MenuReporter(OptionsButton.Flyout, () => Model.OpenOptionsAsync(), () => Model.DismissOptionsAsync());
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
+        SideBySide.Follow(HeroButtons, ReadButton, MarkAsReadButton, PlaceHeroButtons);
         Model.ScrollRequested += number => DispatcherQueue.TryEnqueue(() => ScrollToWeek(number));
         Model.FlashStarted += _flash.Start;
         Model.PropertyChanged += (_, change) =>
@@ -77,6 +78,15 @@ public sealed partial class ReadingPlanPage : UserControl
         Grid.SetRow(WeekList, hasTwoColumns ? 0 : 1);
         Grid.SetRowSpan(WeekList, hasTwoColumns ? 2 : 1);
         Grid.SetRowSpan(Overview, hasTwoColumns ? 2 : 1);
+    }
+
+    private void PlaceHeroButtons(bool isBeside)
+    {
+        Grid.SetColumnSpan(ReadButton, isBeside ? 1 : 2);
+        Grid.SetRow(MarkAsReadButton, isBeside ? 0 : 1);
+        Grid.SetColumn(MarkAsReadButton, isBeside ? 1 : 0);
+        Grid.SetColumnSpan(MarkAsReadButton, isBeside ? 1 : 2);
+        MarkAsReadButton.Margin = new Thickness(0, isBeside ? 0 : 8, 0, 0);
     }
 
     private void ScrollToWeek(int number)

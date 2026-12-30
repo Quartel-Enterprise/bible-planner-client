@@ -91,6 +91,8 @@ public sealed partial class MainWindow : Window
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
+        // Once the bar is gone, so nothing takes it from there.
+        MiniPlayer.FocusLost += () => DispatcherQueue.TryEnqueue(FocusView);
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
         ProfilePage.Model.PropertyChanged += (_, change) =>
@@ -420,6 +422,16 @@ public sealed partial class MainWindow : Window
         if (isBooks) OpenBooks();
         if (isEpisodes) OpenEpisodes();
         if (isProfile) OpenProfile();
+    }
+
+    // The text of the page in view, if it has a long one, or its first control.
+    private void FocusView()
+    {
+        if (_routes.FocusText()) return;
+        UIElement view = PageHost.Children.Count > 0
+            ? PageHost
+            : new UIElement[] { PlanPage, BooksPage, EpisodesPage, ProfilePage }.First(tab => tab.Visibility == Visibility.Visible);
+        (FocusManager.FindFirstFocusableElement(view) as Control)?.Focus(FocusState.Programmatic);
     }
 
     private void OpenProfile()

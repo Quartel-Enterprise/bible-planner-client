@@ -132,7 +132,7 @@ private struct WatchEpisodeRow: View {
     var body: some View {
         HStack(spacing: 6) {
             VStack(alignment: .leading) {
-                Text(WatchText.text("episode_row_details", Int(row.number), Int(row.minutes)))
+                Text(WatchText.episodeRowDetails(row))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Text(row.title)

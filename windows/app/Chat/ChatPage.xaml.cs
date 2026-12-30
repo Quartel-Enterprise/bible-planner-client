@@ -37,6 +37,8 @@ public sealed partial class ChatPage : UserControl, IRoutePage
         InitializeComponent();
         ApplyTexts(texts);
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= PaneBesideWidth);
+        // One left open over the chat closes by itself once it is beside it, where nothing could open it again.
+        Split.PaneClosing += (_, closing) => closing.Cancel = Split.DisplayMode == SplitViewDisplayMode.Inline;
         Model.PropertyChanged += (_, change) =>
         {
             switch (change.PropertyName)

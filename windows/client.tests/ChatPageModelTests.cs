@@ -235,6 +235,30 @@ public sealed class ChatPageModelTests
         Assert.Equal("The\ncreation", conversation.Title);
     }
 
+    [Theory]
+    [InlineData("en", "Now")]
+    [InlineData("pt-BR", "Agora")]
+    [InlineData("es", "Ahora")]
+    public void Says_now_for_a_conversation_of_this_minute_not_active_now(string language, string time)
+    {
+        _model.UpdateTexts(Recorder.Texts(language));
+
+        _model.Update(Empty with
+        {
+            HasConversations = true,
+            ConversationGroups =
+            [
+                new ConversationGroupState(
+                    ConversationGroupKind.Today,
+                    null,
+                    null,
+                    [Today with { LastActive = new RelativeTimeState(RelativeTimeKind.Now, null, null) }]),
+            ],
+        });
+
+        Assert.Equal(time, _model.Groups[0].Conversations[0].Time);
+    }
+
     [Fact]
     public void Lists_the_conversations_by_when_they_were()
     {

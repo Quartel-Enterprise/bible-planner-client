@@ -1432,9 +1432,9 @@ export const messages: Record<Locale, Messages> = {
       subscribe: 'Subscribe to Pro',
       reasons: {
         highlight_custom_color: {
-          title: 'Custom colors are Pro',
-          body: 'The default palette stays free. With Pro you can mix your own colors to tell topics, promises and prayers apart.',
-          dismiss: 'Use the default palette',
+          title: 'More colors with Pro',
+          body: 'The first colors stay free. With Pro you get the whole palette and can mix your own colors to tell topics, promises and prayers apart.',
+          dismiss: 'Use the free colors',
         },
         chapter_study_limit: {
           title: 'Your free studies are used up',
@@ -3081,9 +3081,9 @@ export const messages: Record<Locale, Messages> = {
       subscribe: 'Assinar o Pro',
       reasons: {
         highlight_custom_color: {
-          title: 'Cores personalizadas são Pro',
-          body: 'A paleta padrão continua livre. Com o Pro você cria cores próprias para separar temas, promessas e orações.',
-          dismiss: 'Usar a paleta padrão',
+          title: 'Mais cores com o Pro',
+          body: 'As primeiras cores continuam grátis. Com o Pro você usa a paleta inteira e cria cores próprias para separar temas, promessas e orações.',
+          dismiss: 'Usar as cores grátis',
         },
         chapter_study_limit: {
           title: 'Seus estudos grátis acabaram',
@@ -4745,9 +4745,9 @@ export const messages: Record<Locale, Messages> = {
       subscribe: 'Suscribirse a Pro',
       reasons: {
         highlight_custom_color: {
-          title: 'Los colores personalizados son Pro',
-          body: 'La paleta predeterminada sigue siendo gratis. Con Pro puedes crear tus propios colores para diferenciar temas, promesas y oraciones.',
-          dismiss: 'Usar la paleta predeterminada',
+          title: 'Más colores con Pro',
+          body: 'Los primeros colores siguen siendo gratis. Con Pro puedes usar toda la paleta y crear tus propios colores para diferenciar temas, promesas y oraciones.',
+          dismiss: 'Usar los colores gratis',
         },
         chapter_study_limit: {
           title: 'Tus estudios gratis se acabaron',

@@ -8,5 +8,6 @@ internal data class ReaderChapterState(
     val chapterNumber: Int,
     val versionId: String,
     val isRead: Boolean,
+    val freeStudiesLeft: Int?,
     val verses: List<VerseState>,
 )

@@ -63,6 +63,8 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
 
     public void Leave() => _own.Close();
 
+    public bool FocusText() => _textFocus.TakeBack();
+
     public Task GoBackAsync() => Model.GoBackAsync();
 
     private void ShowStudy()

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
+import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.font.ReaderFont
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
@@ -20,6 +22,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.findStudyBadgeOrNull
 import com.quare.bibleplanner.windows.bridge.screen.verses.toState
 import com.quare.bibleplanner.windows.bridge.screen.versions.toState
 
@@ -42,7 +45,12 @@ internal class ReaderMapper(
                 is ReadContentUiState.Error.Unknown -> ReaderContent.Failed
                 is ReadContentUiState.Error.ChapterNotFound -> ReaderContent.ChapterMissing
             },
-            chapters = (content as? ReadContentUiState.Success)?.chapters.orEmpty().map(::mapChapter),
+            chapters = (content as? ReadContentUiState.Success)?.chapters.orEmpty().map { chapter ->
+                mapChapter(
+                    chapter = chapter,
+                    studyBadges = state.chapterStudyBadges,
+                )
+            },
             missingChapter = (content as? ReadContentUiState.Error.ChapterNotFound)?.let(::mapMissingChapter),
             settings = mapSettings(state.settings),
             isLoadingPreviousChapter = state.isLoadingPreviousChapter,
@@ -235,11 +243,19 @@ internal class ReaderMapper(
         chapterNumber = suggestion.chapterNumber,
     )
 
-    private fun mapChapter(chapter: ReadChapterUiModel): ReaderChapterState = ReaderChapterState(
+    private fun mapChapter(
+        chapter: ReadChapterUiModel,
+        studyBadges: List<ReadChapterStudyBadgeUiModel>,
+    ): ReaderChapterState = ReaderChapterState(
         bookId = chapter.chapter.bookId.name,
         chapterNumber = chapter.chapter.chapterNumber,
         versionId = chapter.chapter.bibleVersionId,
         isRead = chapter.isRead,
+        freeStudiesLeft = (
+            studyBadges.findStudyBadgeOrNull(
+                chapter.chapter,
+            ) as? ChapterStudyBadgeModel.Free
+        )?.remaining,
         verses = chapter.verses.map(::mapVerse),
     )
 

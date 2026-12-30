@@ -36,15 +36,58 @@ public sealed class StudyModelTests
     public async Task Offers_the_study_of_the_day()
     {
         _card.Update(new DayStudyCardState(null, null, false));
-        Assert.False(_card.IsLoaded);
+        Assert.Equal(("Daily study", "Overview of this day's passages"), (_card.Study.Title, _card.Study.Subtitle));
+        Assert.Equal((true, "", ""), (_card.IsShown, _card.Study.Badge, _card.Button));
 
         _card.Update(new DayStudyCardState(Free, null, false));
         await _card.OpenAsync();
 
-        Assert.True(_card.IsLoaded);
         Assert.Equal(("Daily study", "2 free", "Generate"), (_card.Study.Title, _card.Study.Badge, _card.Button));
         Assert.Equal("Generating uses 1 free analysis", _card.Study.Subtitle);
         Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Has_no_button_on_the_card_of_a_generation_whose_offer_is_not_known()
+    {
+        _card.Update(new DayStudyCardState(null, 1, false));
+
+        Assert.Equal(("Generating your study…", true, ""), (_card.Study.Title, _card.Study.IsGenerating, _card.Button));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("pt-BR")]
+    [InlineData("es")]
+    public void Keeps_room_for_all_the_card_may_say(string language)
+    {
+        _card.UpdateTexts(Recorder.Texts(language));
+
+        foreach (var offer in new[] { Free, Existing, Locked, Free with { IsPro = true } })
+        {
+            _card.Update(new DayStudyCardState(offer, null, false));
+
+            Assert.Contains(_card.Study.Title, _card.Titles);
+            Assert.Contains(_card.Study.Subtitle.Replace("3", "99"), _card.Subtitles);
+            Assert.Contains(_card.Button, _card.Buttons);
+        }
+        for (var phase = 0; phase < 4; phase++)
+        {
+            _card.Update(new DayStudyCardState(Free, phase, false));
+
+            Assert.Contains(_card.Study.Title, _card.Titles);
+            Assert.Contains(_card.Study.Subtitle.Replace("3", "99"), _card.Subtitles);
+        }
+    }
+
+    [Fact]
+    public void Leaves_the_day_without_a_card_that_does_not_open()
+    {
+        Assert.True(_card.IsShown);
+
+        _card.Fail();
+
+        Assert.False(_card.IsShown);
     }
 
     [Fact]

@@ -33,6 +33,7 @@ internal class ReaderStateTest {
                     chapterNumber = 2,
                     versionId = "NVI",
                     isRead = true,
+                    freeStudiesLeft = 2,
                     verses = listOf(
                         VerseState(
                             number = 4,
