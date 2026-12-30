@@ -7,5 +7,8 @@ package com.quare.bibleplanner.core.books.domain
 interface OwnReadingMarks {
     fun onMarkedRead()
 
+    // Why: what a sync brings right after a mark is not part of it.
+    fun onSyncApplied()
+
     fun hasJustMarked(): Boolean
 }

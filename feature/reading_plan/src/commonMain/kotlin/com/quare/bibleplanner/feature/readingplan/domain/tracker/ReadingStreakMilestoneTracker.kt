@@ -27,15 +27,21 @@ internal class ReadingStreakMilestoneTracker(
         days: List<DayModel>,
     ): Boolean {
         val readDays = days.count { it.isRead }
-        val hasReadOneDay = plan == previousPlan && readDays - previousReadDays == 1
+        val isSamePlan = plan == previousPlan
+        val hasReadOneDay = isSamePlan && readDays - previousReadDays == 1
         previousPlan = plan
         previousReadDays = readDays
+
+        /*
+         * Why: only deleting the progress, which empties every plan, starts over; unmarking a day and marking it
+         * again earns nothing new.
+         */
+        if (isSamePlan && readDays == 0) highestReachedThresholds.clear()
 
         val streakDays = days.readingStreak
         val reached = thresholds.lastOrNull { streakDays >= it } ?: 0
         val highest = highestReachedThresholds[plan] ?: 0
-        // Why: only deleting the progress starts over; unmarking a day and marking it again earns nothing new.
-        highestReachedThresholds[plan] = if (readDays == 0) 0 else maxOf(highest, reached)
+        highestReachedThresholds[plan] = maxOf(highest, reached)
         if (reached <= highest || !hasReadOneDay || !ownReadingMarks.hasJustMarked()) return false
 
         thresholds.filter { it in (highest + 1)..reached }.forEach(::trackMilestone)

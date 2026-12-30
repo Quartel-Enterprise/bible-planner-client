@@ -40,6 +40,18 @@ internal class InMemoryOwnReadingMarksTest {
     }
 
     @Test
+    fun `GIVEN a mark a moment ago WHEN a sync is applied THEN there is no recent mark`() {
+        // Given
+        ownReadingMarks.onMarkedRead()
+
+        // When
+        ownReadingMarks.onSyncApplied()
+
+        // Then
+        assertFalse(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
     fun `GIVEN an old mark WHEN asking for a recent mark THEN there is none`() {
         // Given
         ownReadingMarks.onMarkedRead()

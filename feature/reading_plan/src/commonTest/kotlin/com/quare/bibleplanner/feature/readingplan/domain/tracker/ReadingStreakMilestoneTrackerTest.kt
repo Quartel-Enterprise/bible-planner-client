@@ -231,6 +231,30 @@ internal class ReadingStreakMilestoneTrackerTest {
         )
     }
 
+    @Test
+    fun `GIVEN the progress was deleted in another plan WHEN reaching 7 days again THEN is the 7 day milestone`() {
+        // Given
+        onDaysRead(1..40)
+        onDaysRead(
+            days = 1..40,
+            plan = ReadingPlanType.BOOKS,
+        )
+        onDaysRead(
+            days = IntRange.EMPTY,
+            plan = ReadingPlanType.BOOKS,
+        )
+        onDaysRead(1..6)
+
+        // When
+        val isMilestone = onDaysRead(1..7)
+
+        // Then
+        assertMilestones(
+            isMilestone = isMilestone,
+            7,
+        )
+    }
+
     private fun onDaysRead(
         days: IntRange,
         plan: ReadingPlanType = ReadingPlanType.CHRONOLOGICAL,

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.books.data.sync
 
 import com.quare.bibleplanner.core.books.data.dto.ChapterReadDto
 import com.quare.bibleplanner.core.books.data.mapper.ChapterReadMapper
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.provider.room.dao.ChapterDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
@@ -16,6 +17,7 @@ internal class ChapterReadLocalStore(
     private val chapterDao: ChapterDao,
     private val verseDao: VerseDao,
     private val chapterReadMapper: ChapterReadMapper,
+    private val ownReadingMarks: OwnReadingMarks,
 ) : SyncLocalStore<ChapterEntity, ChapterReadDto> {
     override fun observePending(): Flow<List<ChapterEntity>> = chapterDao.getPendingReadSyncChaptersFlow()
 
@@ -39,6 +41,7 @@ internal class ChapterReadLocalStore(
             remoteUpdatedAt = chapterReadMapper.toEpochMillis(dto.updatedAt),
         )
         if (changed > 0) {
+            ownReadingMarks.onSyncApplied()
             verseDao.cascadeChapterReadToVerses(
                 bookId = dto.bookId,
                 chapterNumber = dto.chapterNumber,

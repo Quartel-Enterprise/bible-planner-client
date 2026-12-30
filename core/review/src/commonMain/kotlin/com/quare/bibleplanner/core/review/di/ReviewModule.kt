@@ -25,7 +25,7 @@ val reviewModule = module {
             appVersion = ReviewBuildKonfig.APP_VERSION,
         )
     }
-    factory<RequestReviewIfNeeded> {
+    single<RequestReviewIfNeeded> {
         RequestReviewIfNeededUseCase(
             shouldRequestReview = get(),
             requestInAppReview = get(),

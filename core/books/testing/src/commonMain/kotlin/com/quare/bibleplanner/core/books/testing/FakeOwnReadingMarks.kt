@@ -9,5 +9,9 @@ class FakeOwnReadingMarks(
         hasMarked = true
     }
 
+    override fun onSyncApplied() {
+        hasMarked = false
+    }
+
     override fun hasJustMarked(): Boolean = hasMarked
 }

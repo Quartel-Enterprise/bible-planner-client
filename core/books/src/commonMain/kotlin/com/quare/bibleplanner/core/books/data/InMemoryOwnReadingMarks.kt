@@ -18,5 +18,9 @@ internal class InMemoryOwnReadingMarks(
         lastMarkedAt.value = timeSource.markNow()
     }
 
+    override fun onSyncApplied() {
+        lastMarkedAt.value = null
+    }
+
     override fun hasJustMarked(): Boolean = lastMarkedAt.value?.let { it.elapsedNow() < recentMarkWindow } ?: false
 }
