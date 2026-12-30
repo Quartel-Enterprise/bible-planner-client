@@ -1,14 +1,6 @@
-import { initializeApp } from 'firebase/app'
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check'
 
-// Why: the public identifiers of the "Bible Planner Web" Firebase app, which every page that runs it ships anyway.
-const firebaseConfig = {
-  apiKey: 'AIzaSyDGt2ts8R6bl82ulr-z5jLzTOO-XvlJJEw',
-  authDomain: 'bible-planner-98ad6.firebaseapp.com',
-  projectId: 'bible-planner-98ad6',
-  messagingSenderId: '169733566422',
-  appId: '1:169733566422:web:3542938d5ec11a004a7e77',
-}
+import { getFirebaseApp } from './firebaseApp'
 
 // Why: the key allows only web.bibleplanner.app, bible-planner-web.pages.dev and localhost.
 const reCaptchaEnterpriseSiteKey = '6Ldd4UEuAAAAACi5RZ1UGM_tBXrdDi4VvXTxwnB_'
@@ -59,7 +51,7 @@ export function startAppCheck(env: AppCheckEnv): AppCheckTokenSource {
     try {
       const debugToken = findDebugToken(env)
       if (debugToken !== undefined) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
-      return initializeAppCheck(initializeApp(firebaseConfig), {
+      return initializeAppCheck(getFirebaseApp(), {
         provider: new ReCaptchaEnterpriseProvider(reCaptchaEnterpriseSiteKey),
         isTokenAutoRefreshEnabled: true,
       })

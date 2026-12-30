@@ -166,6 +166,7 @@ start already signed in:
 | Wear OS | yes, on Connect | `adb -s <device> shell am start -n com.quare.bibleplanner/com.quare.bibleplanner.wear.WearActivity --es test_account pro` |
 | Apple Watch | yes, on Connect | `xcrun simctl launch <simulator> com.quare.bibleplanner.BiblePlanner.watchkitapp -TestAccount pro` |
 | [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
+| [Windows](architecture/windows-app.md#signing-in) | yes, in a run from the checkout | start the app with the `BIBLE_PLANNER_TEST_ACCOUNT` environment variable set to `free` or `pro` |
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.

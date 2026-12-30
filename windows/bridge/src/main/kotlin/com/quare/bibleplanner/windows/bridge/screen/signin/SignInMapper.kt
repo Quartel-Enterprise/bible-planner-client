@@ -16,6 +16,8 @@ internal class SignInMapper {
     fun mapLogin(state: LoginUiState): LoginState = LoginState(
         providers = state.enabledProviders,
         loadingProvider = state.loadingProvider,
+        testAccounts = state.testAccounts,
+        loadingTestAccount = state.loadingTestAccount,
         error = state.error,
         privacyUrl = LegalUrl.PRIVACY_POLICY,
         termsUrl = LegalUrl.TERMS_OF_SERVICE,
@@ -23,6 +25,7 @@ internal class SignInMapper {
 
     fun mapLoginEvent(event: LoginEvent): LoginUiEvent = when (event) {
         is LoginEvent.SignIn -> LoginUiEvent.SocialLoginClick(event.provider)
+        is LoginEvent.SignInToTestAccount -> LoginUiEvent.TestAccountClick(event.account)
         LoginEvent.Dismiss -> LoginUiEvent.NotNowClick
     }
 

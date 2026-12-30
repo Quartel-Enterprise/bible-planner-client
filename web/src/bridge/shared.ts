@@ -1,15 +1,17 @@
 import { startBiblePlanner, startStoreScreenshots } from 'bibleplanner-shared'
 
 import { noToken, startAppCheck } from './appCheck'
+import type { ErrorRecorder } from './crashReporting'
 
 /**
  * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
- * calls. The Kotlin side ignores a second call, so a hot reload of this module needs no flag of its own.
+ * calls and, where the page reports its errors, the recorder of the ones the library logs. The Kotlin side ignores a
+ * second call, so a hot reload of this module needs no flag of its own.
  */
-export function startShared() {
+export function startShared(recordError: ErrorRecorder | null) {
   // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
   if (window.__storeScreenshots !== undefined) {
-    startBiblePlanner(noToken)
+    startBiblePlanner(noToken, null)
     return
   }
   // Why: only these two fields, so a production build drops the debug token literal instead of inlining all the env.
@@ -18,6 +20,7 @@ export function startShared() {
       DEV: import.meta.env.DEV,
       VITE_APPCHECK_DEBUG_TOKEN: import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined,
     }),
+    recordError,
   )
 }
 
