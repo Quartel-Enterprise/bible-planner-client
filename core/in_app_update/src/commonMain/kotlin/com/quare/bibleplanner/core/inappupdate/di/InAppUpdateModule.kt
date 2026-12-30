@@ -28,7 +28,7 @@ val inAppUpdateModule = module {
     singleOf(::InstallUpdateInBackgroundUseCase).bind<InstallUpdateInBackground>()
     factoryOf(::IsUpdatePromptDueUseCase).bind<IsUpdatePromptDue>()
     factoryOf(::ShowUpdatePromptUseCase).bind<ShowUpdatePrompt>()
-    factoryOf(::RequestUpdatePromptIfNeededUseCase).bind<RequestUpdatePromptIfNeeded>()
+    singleOf(::RequestUpdatePromptIfNeededUseCase).bind<RequestUpdatePromptIfNeeded>()
 }
 
 internal expect val platformInAppUpdateModule: Module

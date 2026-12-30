@@ -35,12 +35,10 @@ internal class AndroidInAppUpdater(
 
     suspend fun check(): UpdateAvailability = suspendRunCatching {
         val info = appUpdateManager.appUpdateInfo.await()
+        val isDownloaded = info.installStatus() == InstallStatus.DOWNLOADED
+        syncDownloadState(isDownloaded)
         when {
-            info.installStatus() == InstallStatus.DOWNLOADED -> {
-                // Why: the listener only reports a download of this process, and this one may have ended in another.
-                downloadState.value = UpdateDownloadState.Downloaded
-                UpdateAvailability.Downloaded
-            }
+            isDownloaded -> UpdateAvailability.Downloaded
 
             info.isFlexibleUpdateAvailable() -> UpdateAvailability.Available(
                 versionId = info.availableVersionCode().toString(),
@@ -84,6 +82,21 @@ internal class AndroidInAppUpdater(
                 tag = TAG,
                 throwable = throwable,
                 messageString = "Failed to install in-app update",
+            )
+        }
+    }
+
+    /*
+     * Why: the listener misses a download that ended in another process, and one Google Play dropped since, for a newer
+     * version, which would be installed in vain each time the person leaves the app.
+     */
+    private fun syncDownloadState(isDownloaded: Boolean) {
+        if (isDownloaded) {
+            downloadState.value = UpdateDownloadState.Downloaded
+        } else {
+            downloadState.compareAndSet(
+                expect = UpdateDownloadState.Downloaded,
+                update = UpdateDownloadState.Idle,
             )
         }
     }
