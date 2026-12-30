@@ -1,5 +1,5 @@
 {
-  "originHash" : "ba9d834b6ed6ccfc598a43eba7c41d4f780d18e673988c21c81d4110f84e4f37",
+  "originHash" : "87c0d4eadc38a9bc7ecfd87efa9429f128df79e4cd7db230dd67adbffe89e201",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -125,6 +125,15 @@
       "state" : {
         "revision" : "a0bc79961d7be727d258d33d5a6b2f1023270ba1",
         "version" : "1.22.5"
+      }
+    },
+    {
+      "identity" : "libwebp-xcode",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/libwebp-Xcode.git",
+      "state" : {
+        "revision" : "2b5256c29ff4e20f2a0d5ee863b62b1a22144434",
+        "version" : "1.6.0"
       }
     },
     {

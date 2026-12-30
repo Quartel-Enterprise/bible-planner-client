@@ -116,11 +116,13 @@ internal class WatchEpisodePlayerUiStateMapper(
         bookProgress: List<EpisodeProgressModel>,
     ): WatchEpisodePlayerUiState {
         val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
+        val episode = seriesProgress?.findEpisodeOrNull(session.episode)
         return WatchEpisodePlayerUiState.Player(
             bookId = session.bookId,
             episodeNumber = session.episode,
             episodeCount = seriesProgress?.series?.episodeCount,
             title = session.title,
+            coverUrl = episode?.languages?.get(session.language)?.thumbnailUrl,
             caption = session.media
                 ?.takeIf { localState.isCaptionShown }
                 ?.let { media ->
@@ -132,16 +134,24 @@ internal class WatchEpisodePlayerUiStateMapper(
             isPlaying = session.isPlaying,
             positionSeconds = session.position.inWholeSeconds,
             durationSeconds = session.duration.inWholeSeconds,
+            progress = session.calculateProgress(),
             speed = playback.speed,
             sleepTimer = playback.sleepTimer.selectedOption,
             isCaptionShown = localState.isCaptionShown,
             isCompleted = bookProgress.any { progress ->
                 progress.episode == session.episode && progress.isFinished
             },
-            chapterNumber = seriesProgress
-                ?.findEpisodeOrNull(session.episode)
-                ?.chapters
-                ?.first,
+            chapterNumber = episode?.chapters?.first,
         )
+    }
+
+    // Why: from whole seconds, as the state's position, or it would change on every tick of the player.
+    private fun EpisodePlaybackSessionModel.calculateProgress(): Float {
+        val durationSeconds = duration.inWholeSeconds
+        return if (durationSeconds > 0) {
+            (position.inWholeSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     }
 }

@@ -124,6 +124,14 @@ When an episode ends, the player counts 5 seconds down and plays the next one. T
 stack, as on the phone: someone who swiped back to Today hears the episode to its end and nothing after it, since there
 is no screen to cancel the countdown on. If the next episode looks locked, the server is asked again first.
 
+The player and the list show the server's pictures, the phone's own ones and never bundled: the episode's in the language
+it plays in (`coverUrl` of `WatchEpisodePlayerUiState.Player`) and the series' (`WatchEpisodeSeriesModel`). They are 16:9,
+so they cross the whole screen and fade out under the text, and only the corners of a round screen are cut. Over a cover,
+the caption takes the title's place and the progress is a ring around the play button. A picture that is missing or fails
+to load leaves the text-only layout. Over a cover the episode's number is left out, as one
+more line would hide more of the picture on a round screen; the Apple Watch, with more room, keeps it. The always-on
+screen draws none. Coil keeps up to 10 MB of them (`WearApplication`).
+
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only
 (`WatchChapterPresenter`), with no mark, since it isn't a day of the plan.
 
