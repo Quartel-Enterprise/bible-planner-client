@@ -20,7 +20,16 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon FontSize="18" Glyph="{x:Bind Glyph}" />
+                <FontIcon
+                    FontSize="18"
+                    Glyph="{x:Bind Glyph}"
+                    Visibility="{x:Bind app:Visible.WithText(Glyph)}" />
+                <Viewbox
+                    Width="18"
+                    Height="18"
+                    Visibility="{x:Bind app:Visible.WithoutText(Glyph)}">
+                    <PathIcon Width="24" Height="24" Data="{x:Bind app:Drawings.Of(Drawing)}" />
+                </Viewbox>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextWrapping="Wrap" />
                     <TextBlock

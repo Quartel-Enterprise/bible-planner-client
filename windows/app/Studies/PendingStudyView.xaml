@@ -44,7 +44,18 @@
             <FontIcon
                 FontSize="32"
                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                Glyph="{x:Bind local:PendingStudyView.OfferGlyph(Model.IsLocked), Mode=OneWay}" />
+                Glyph="&#xE72E;"
+                Visibility="{x:Bind app:Visible.When(Model.IsLocked), Mode=OneWay}" />
+            <Viewbox
+                Width="32"
+                Height="32"
+                Visibility="{x:Bind app:Visible.WhenNot(Model.IsLocked), Mode=OneWay}">
+                <PathIcon
+                    Width="24"
+                    Height="24"
+                    Data="{x:Bind app:Drawings.Sparkle}"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Viewbox>
             <TextBlock
                 HorizontalAlignment="Center"
                 AutomationProperties.HeadingLevel="Level2"

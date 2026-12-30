@@ -27,6 +27,9 @@ A model updates the rows it already has instead of making new ones, so a marked 
 focus. A `Hyperlink` in a template takes no event, name or `x:Bind` of its own: the page fails to load. `ReaderPage` sets them once the
 text around it loads.
 
+Icons come from Windows' own font (`FontIcon`). What it doesn't have, such as the sparkle of what the AI makes, is in `Drawings`, drawn
+as Android does.
+
 In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
 
@@ -72,7 +75,8 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
   Partner Center gave the app, on its "Product identity" page: the Store takes no package with others. Its Store ID is
   `9PLK9PWG0G7W`. For a test package that installs beside the Store's, pass others with `-p:StoreIdentityName=...`: an
   environment variable of that name changes nothing.
-- `Package/draw-images.ps1` draws the icons from the shared logo.
+- `Package/draw-images.ps1` draws the icons from the shared logo: the package's, the program's (`Assets/AppIcon.ico`) and the title
+  bar's (`Assets/TitleIcon.png`, since the bar takes the smallest picture of an `.ico` and stretches it).
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
 

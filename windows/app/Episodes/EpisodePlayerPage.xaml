@@ -156,7 +156,7 @@
                                 AutomationProperties.Name="{x:Bind Model.FinishedName, Mode=OneWay}"
                                 Click="OnFinishedClick"
                                 ToolTipService.ToolTip="{x:Bind Model.FinishedName, Mode=OneWay}">
-                                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Model.IsFinished), Mode=OneWay}" />
+                                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.FinishedGlyph(Model.IsFinished), Mode=OneWay}" />
                             </Button>
                             <Button
                                 AutomationProperties.Name="{x:Bind Model.DownloadName, Mode=OneWay}"

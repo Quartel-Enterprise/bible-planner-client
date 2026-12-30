@@ -118,7 +118,9 @@
                     IsEnabled="{x:Bind app:Visible.Not(IsOpeningStudy), Mode=OneWay}"
                     Tag="{x:Bind}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="&#xE945;" />
+                        <Viewbox Width="16" Height="16">
+                            <PathIcon Width="24" Height="24" Data="{x:Bind app:Drawings.Sparkle}" />
+                        </Viewbox>
                         <TextBlock Text="{x:Bind StudyText, Mode=OneWay}" />
                     </StackPanel>
                 </Button>
@@ -198,7 +200,9 @@
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
-                <FontIcon FontSize="16" Glyph="&#xE945;" />
+                <Viewbox Width="16" Height="16">
+                    <PathIcon Width="24" Height="24" Data="{x:Bind app:Drawings.Sparkle}" />
+                </Viewbox>
             </Button>
             <Button
                 Grid.Column="4"

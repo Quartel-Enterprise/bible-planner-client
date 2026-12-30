@@ -107,7 +107,7 @@
                 Style="{StaticResource RowButtonStyle}"
                 ToolTipService.ToolTip="{x:Bind Episode.FinishedName, Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(HasActions), Mode=OneWay}">
-                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Episode.IsFinished), Mode=OneWay}" />
+                <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.FinishedGlyph(Episode.IsFinished), Mode=OneWay}" />
             </Button>
         </Grid>
     </Border>
