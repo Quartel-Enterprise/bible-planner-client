@@ -632,7 +632,7 @@ describe('BooksContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('searchbox', { name: 'Pesquisar' }).getAttribute('placeholder')).toBe('Pesquisar livro...')
+    expect(screen.getByRole('searchbox', { name: 'Buscar' }).getAttribute('placeholder')).toBe('Buscar livro...')
     expect(sectionTitles()).toEqual(['1 livro'])
     expect(screen.getByText('3 / 50 capítulos, 6%')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Favorito' })).toBeTruthy()

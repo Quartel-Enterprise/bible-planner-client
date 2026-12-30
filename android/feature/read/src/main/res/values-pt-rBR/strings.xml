@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="read_change_bible_version">Mudar Versão da Bíblia</string>
+    <string name="read_change_bible_version">Mudar versão da Bíblia</string>
     <string name="read_chapter_not_downloaded_error">Você ainda não baixou \"%1$s %2$d\" na versão \"%3$s\".</string>
     <string name="read_chapter_study_card_subtitle">Resumo, contexto e reflexões · IA</string>
     <string name="read_chapter_study_card_subtitle_with_chapter">%1$s · Resumo, contexto e reflexões · IA</string>
@@ -36,8 +36,8 @@
     <string name="read_listening_preparing">Preparando a voz…</string>
     <string name="read_listening_resume">Retomar</string>
     <string name="read_listening_unlock">Liberar</string>
-    <string name="read_manage_bible_versions">Gerenciar Versões da Bíblia</string>
-    <string name="read_mark_as_read">Marcar como Lido</string>
+    <string name="read_manage_bible_versions">Gerenciar versões da Bíblia</string>
+    <string name="read_mark_as_read">Marcar como lido</string>
     <string name="read_next_chapter">Próximo</string>
     <string name="read_open_verse_note">Abrir anotação</string>
     <string name="read_open_handwritten_verse_note">Abrir anotação escrita à mão</string>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="episodes_search">Pesquisar série…</string>
-    <string name="episodes_search_icon">Pesquisar</string>
-    <string name="episodes_clear_search">Limpar pesquisa</string>
+    <string name="episodes_search">Buscar série…</string>
+    <string name="episodes_search_icon">Buscar</string>
+    <string name="episodes_clear_search">Limpar busca</string>
     <string name="episodes_continue_listening">Continue ouvindo</string>
     <string name="episodes_start_here">Comece por aqui</string>
     <string name="episodes_for_your_reading">Para a sua leitura de %s</string>

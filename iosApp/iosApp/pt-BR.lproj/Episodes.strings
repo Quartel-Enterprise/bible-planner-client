@@ -2,7 +2,7 @@
 
 "title" = "Episódios";
 "loading" = "Carregando…";
-"search_prompt" = "Pesquisar série…";
+"search_prompt" = "Buscar série…";
 "continue_listening" = "Continue ouvindo";
 "start_here" = "Comece por aqui";
 "for_your_reading" = "Para a sua leitura de %@";

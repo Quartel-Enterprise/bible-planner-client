@@ -19,8 +19,8 @@
 "feature_episodes_subtext" = "Ouça a série completa de cada livro da Bíblia e baixe para ouvir sem internet.";
 "feature_ad_free" = "Sem anúncios";
 "feature_ad_free_subtext" = "Leia e estude sem interrupções.";
-"feature_unlimited_notes" = "Criar Notas Ilimitadas";
-"feature_unlimited_notes_subtext" = "Plano gratuito limitado a %ld notas.";
+"feature_unlimited_notes" = "Criar Anotações Ilimitadas";
+"feature_unlimited_notes_subtext" = "Plano gratuito limitado a %ld anotações.";
 "feature_highlight_colors" = "Paleta de destaques completa";
 "feature_highlight_colors_subtext" = "Libere todas as cores prontas e crie as suas próprias.";
 "feature_share_image_style" = "Cards de versículo do seu jeito";
@@ -72,7 +72,7 @@
 
 /* Congrats */
 "congrats_title" = "Pro Desbloqueado";
-"congrats_message" = "Aproveite o acesso total a todos os recursos e conteúdos exclusivos. Obrigado por atualizar!";
+"congrats_message" = "Aproveite o acesso total a todos os recursos e conteúdos exclusivos. Obrigado por assinar!";
 "congrats_button" = "Começar a Explorar";
 
 /* Study unlock; the videos left today are in Pro.stringsdict */
@@ -87,9 +87,9 @@
 "study_unlock_listen_free" = "Ouvir grátis hoje";
 
 /* Free notes limit */
-"add_notes_title" = "Atualizar para Pro";
-"add_notes_day_message" = "Usuários gratuitos podem adicionar notas em até %ld dias. Assine o Pro para adicionar notas ilimitadas.";
-"add_notes_verse_message" = "Usuários gratuitos podem adicionar até %ld notas em versículos. Assine o Pro para adicionar notas ilimitadas.";
+"add_notes_title" = "Assine o Pro";
+"add_notes_day_message" = "Usuários gratuitos podem adicionar anotações em até %ld dias. Assine o Pro para adicionar anotações ilimitadas.";
+"add_notes_verse_message" = "Usuários gratuitos podem adicionar até %ld anotações em versículos. Assine o Pro para adicionar anotações ilimitadas.";
 "add_notes_see_plans" = "Ver Planos";
 "cancel" = "Cancelar";
 
@@ -167,7 +167,7 @@
 "subscription_not_now" = "Agora não";
 "subscription_cancel_title" = "Cancelar a assinatura?";
 "subscription_cancel_body" = "Você continua Pro até %1$@. Depois disso, deixa de ter:";
-"subscription_cancel_kept" = "Suas notas, destaques e progresso continuam salvos.";
+"subscription_cancel_kept" = "Suas anotações, destaques e progresso continuam salvos.";
 "subscription_keep_pro" = "Manter o Pro";
 "subscription_cancel_on_google_play" = "Cancelar na Google Play";
 "subscription_cancel_on_app_store" = "Cancelar na App Store";

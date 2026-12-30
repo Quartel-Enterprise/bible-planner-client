@@ -71,10 +71,10 @@
     <string name="search_voice_cancel">Cancelar</string>
     <string name="search_voice_retry">Tentar de novo</string>
     <string name="search_microphone_denied_title">Microfone bloqueado</string>
-    <string name="search_microphone_denied_message">Para pesquisar por voz, permita o acesso ao microfone nas configurações do aparelho.</string>
+    <string name="search_microphone_denied_message">Para buscar por voz, permita o acesso ao microfone nas configurações do aparelho.</string>
     <string name="search_microphone_not_now">Agora não</string>
     <string name="search_microphone_open_settings">Abrir configurações</string>
-    <string name="search_voice_search">Pesquisar por voz</string>
+    <string name="search_voice_search">Buscar por voz</string>
     <string name="search_sort_alphabetical_ascending">Alfabética (A-Z)</string>
     <string name="search_sort_alphabetical_descending">Alfabética (Z-A)</string>
     <string name="search_sort">Ordenar</string>

@@ -2,9 +2,9 @@
 <resources>
     <string name="subscription_details_active">Ativo</string>
     <string name="subscription_details_plan_pro">Plano Pro</string>
-    <string name="subscription_details_plan_pro_monthly">Pro / Plano Mensal</string>
-    <string name="subscription_details_plan_pro_annual">Pro / Plano Anual</string>
-    <string name="subscription_details_purchase_date">Data da Compra</string>
+    <string name="subscription_details_plan_pro_monthly">Pro / Plano mensal</string>
+    <string name="subscription_details_plan_pro_annual">Pro / Plano anual</string>
+    <string name="subscription_details_purchase_date">Data da compra</string>
     <string name="subscription_details_renews">Renova em</string>
     <string name="subscription_details_origin">Origem</string>
     <string name="subscription_details_store_google_play">Google Play</string>
@@ -72,7 +72,7 @@
     <string name="subscription_details_not_now">Agora não</string>
     <string name="subscription_details_cancel_title">Cancelar a assinatura?</string>
     <string name="subscription_details_cancel_body">Você continua Pro até %1$s. Depois disso, deixa de ter:</string>
-    <string name="subscription_details_cancel_kept">Suas notas, destaques e progresso continuam salvos.</string>
+    <string name="subscription_details_cancel_kept">Suas anotações, destaques e progresso continuam salvos.</string>
     <string name="subscription_details_keep_pro">Manter o Pro</string>
     <string name="subscription_details_cancel_on_google_play">Cancelar na Google Play</string>
     <string name="subscription_details_cancel_on_app_store">Cancelar na App Store</string>
