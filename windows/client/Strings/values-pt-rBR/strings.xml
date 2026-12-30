@@ -5,9 +5,12 @@
     <string name="windows_bridge_stopped_message">Seu progresso está salvo neste PC. Tente abrir de novo.</string>
     <string name="windows_try_again">Tentar de novo</string>
     <string name="windows_loading">Carregando</string>
+    <string name="windows_listening_not_loaded">Pausado · clique em play para ouvir</string>
+    <string name="windows_listening_finished">Capítulo concluído · clique em play para ouvir de novo</string>
     <string name="windows_release_notes_first_version">Esta é a primeira versão do Bible Planner para Windows. O que mudar nas próximas aparecerá aqui.</string>
     <string name="windows_release_notes_empty">Nada mudou no Bible Planner para Windows desde a primeira versão.</string>
     <string name="windows_view_options">Opções de exibição</string>
+    <string name="windows_click_to_download">Clique para baixar</string>
     <string name="windows_sort_bible_order">Ordem da Bíblia</string>
     <string name="windows_card_background_violet">Violeta</string>
     <string name="windows_card_background_midnight">Meia-noite</string>
@@ -20,7 +23,9 @@
     <string name="windows_range_start">De</string>
     <string name="windows_range_end">Até (opcional)</string>
     <string name="windows_login_in_browser">Termine de entrar no navegador e volte para cá.</string>
+    <string name="windows_this_pc">ESTE PC</string>
     <string name="windows_zoom">Zoom</string>
+    <string name="windows_photo_from_pc">Escolher um arquivo deste PC</string>
     <string name="windows_mobile_app_option">Baixar o app no celular</string>
     <string name="windows_mobile_app_platforms">Android e iPhone</string>
     <string name="windows_mobile_app_title">Baixe o app no celular</string>
@@ -28,9 +33,12 @@
     <string name="windows_mobile_app_code">QR Code para baixar o Planner Bíblico</string>
     <string name="windows_mobile_app_instruction">Aponte a câmera do celular para o código e abra a loja.</string>
     <string name="windows_reading_reminder_description">Só avisa se a leitura de hoje ainda não estiver marcada, mesmo com o app fechado.</string>
+    <string name="windows_reading_reminder_blocked">As notificações estão desativadas neste PC. Ative para receber o lembrete.</string>
     <string name="windows_checkout_waiting">Conclua o pagamento na aba que abriu no navegador. O Pro é liberado aqui sozinho.</string>
     <string name="windows_reopen_page">Abrir de novo</string>
     <string name="windows_custom_color_hint">Clique com o botão direito em uma cor personalizada para tirá-la da paleta</string>
+    <string name="windows_note_icon_description">Marca os versículos anotados; clique para abrir</string>
+    <string name="windows_annotations_empty_body">Durante a leitura, clique em um versículo para destacar, salvar ou anotar. Tudo aparece aqui.</string>
     <string name="windows_color_hue">Matiz</string>
     <string name="windows_color_saturation">Saturação</string>
     <string name="windows_color_lightness">Brilho</string>
@@ -41,6 +49,7 @@
     <string name="windows_report_description">Vamos abrir seu app de e-mail com o texto já na mensagem. Conte o que há de errado nele e envie.</string>
     <string name="windows_report_subject">Denúncia de conteúdo da IA</string>
     <string name="windows_report_question">O que há de errado, e em qual parte?</string>
+    <string name="windows_chat_welcome">Olá! Posso ajudar você a entender a leitura de hoje (%1$s). Pergunte o que quiser ou clique em uma sugestão.</string>
     <string name="windows_update_description">A Microsoft Store baixa a nova versão. O Bible Planner fecha para instalá-la e depois abre de novo.</string>
     <string name="windows_update_waiting">Baixada. Ela será instalada quando nada estiver tocando nem sendo gerado.</string>
     <string name="windows_update_installing">Instalando a atualização\u2026</string>

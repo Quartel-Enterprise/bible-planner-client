@@ -185,7 +185,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
         ConversationId = state.ConversationId;
         Context = state.ContextLabel is { } about ? strings.Get("chat_context_chip", about) : strings.Get("chat_context_empty");
         Welcome = state.ContextLabel is { } reading
-            ? strings.Get("chat_welcome_with_context", reading)
+            ? strings.Get("windows_chat_welcome", reading)
             : strings.Get("chat_welcome_generic");
         Placeholder = state.ContextLabel is { } asked
             ? strings.Get("chat_input_placeholder_with_context", asked)
