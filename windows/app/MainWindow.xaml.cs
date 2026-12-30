@@ -36,6 +36,8 @@ public sealed partial class MainWindow : Window
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
+    // How often it looks whether an update waiting to be installed can be.
+    private static readonly TimeSpan InstallRetry = TimeSpan.FromSeconds(2);
     private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly RouteHost _routes;
@@ -289,9 +291,15 @@ public sealed partial class MainWindow : Window
 
     private async Task UpdateAsync(Task<BridgeScreen>? screen, int request)
     {
-        ProfilePage.Model.IsDownloadingUpdate = true;
+        ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
         var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
-        ProfilePage.Model.IsDownloadingUpdate = false;
+        if (download == StoreUpdateDownload.Downloaded)
+        {
+            // Installing closes the app and the download took minutes, so the person may be listening or somewhere else by now.
+            ProfilePage.Model.UpdateStep = StoreUpdateStep.Waiting;
+            while (!_isClosing && (IsMinimized || _audio.IsPlaying)) await Task.Delay(InstallRetry);
+        }
+        ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
         // Before the install, which ends the process that hears it.
         await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
         if (_isClosing) return;

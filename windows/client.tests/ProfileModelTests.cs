@@ -1,5 +1,6 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Profile;
+using BiblePlanner.Client.Store;
 using BiblePlanner.Client.SignIn;
 using Xunit;
 
@@ -58,10 +59,13 @@ public sealed class ProfileModelTests
         Assert.Equal(("Checking\u2026", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
 
         _model.Update(Loaded);
-        _model.IsDownloadingUpdate = true;
+        _model.UpdateStep = StoreUpdateStep.Downloading;
         Assert.Equal(("Downloading update\u2026", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
 
-        _model.IsDownloadingUpdate = false;
+        _model.UpdateStep = StoreUpdateStep.Waiting;
+        Assert.Equal(("Downloaded. It installs once nothing is playing.", true), (_model.UpdateStatus, _model.IsBusyWithUpdate));
+
+        _model.UpdateStep = StoreUpdateStep.None;
         Assert.Equal(("Version 2.17.0", false), (_model.UpdateStatus, _model.IsBusyWithUpdate));
     }
 

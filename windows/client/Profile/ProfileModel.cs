@@ -1,5 +1,6 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
+using BiblePlanner.Client.Store;
 
 namespace BiblePlanner.Client.Profile;
 
@@ -34,7 +35,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _version = "";
     private string _updateStatus = "";
     private bool _isBusyWithUpdate;
-    private bool _isDownloadingUpdate;
+    private StoreUpdateStep _updateStep;
 
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
     public bool IsLoggedIn { get => _isLoggedIn; private set => Set(ref _isLoggedIn, value); }
@@ -75,12 +76,12 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public bool IsBusyWithUpdate { get => _isBusyWithUpdate; private set => Set(ref _isBusyWithUpdate, value); }
 
     /// <summary>Told by the app, which downloads it: the shared code only hears how it ended.</summary>
-    public bool IsDownloadingUpdate
+    public StoreUpdateStep UpdateStep
     {
-        get => _isDownloadingUpdate;
+        get => _updateStep;
         set
         {
-            _isDownloadingUpdate = value;
+            _updateStep = value;
             Draw();
         }
     }
@@ -160,10 +161,14 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         HasInstagram = state.HasInstagram;
         (CanBecomePro, IsPro, CanDonate) = (state.CanBecomePro, state.IsPro, state.CanDonate);
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
-        UpdateStatus = IsDownloadingUpdate ? strings.Get("in_app_update_downloading")
-            : state.IsCheckingForUpdate ? strings.Get("profile_check_for_updates_checking")
-            : strings.Get("profile_check_for_updates_subtitle", state.AppVersion);
-        IsBusyWithUpdate = IsDownloadingUpdate || state.IsCheckingForUpdate;
+        UpdateStatus = UpdateStep switch
+        {
+            StoreUpdateStep.Downloading => strings.Get("in_app_update_downloading"),
+            StoreUpdateStep.Waiting => strings.Get("windows_update_waiting"),
+            _ when state.IsCheckingForUpdate => strings.Get("profile_check_for_updates_checking"),
+            _ => strings.Get("profile_check_for_updates_subtitle", state.AppVersion),
+        };
+        IsBusyWithUpdate = UpdateStep != StoreUpdateStep.None || state.IsCheckingForUpdate;
         IsLoaded = true;
     }
 

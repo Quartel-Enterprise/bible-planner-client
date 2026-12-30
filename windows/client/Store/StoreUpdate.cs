@@ -15,6 +15,16 @@ public enum StoreUpdateDownload
     Failed,
 }
 
+/// <summary>What the app is doing about an update the person asked for.</summary>
+public enum StoreUpdateStep
+{
+    None,
+    Downloading,
+
+    /// <summary>Downloaded, and waiting for a moment to close the app in.</summary>
+    Waiting,
+}
+
 public static class StoreUpdate
 {
     /// <summary>

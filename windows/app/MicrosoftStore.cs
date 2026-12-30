@@ -16,8 +16,11 @@ internal static class MicrosoftStore
 
     private static bool _isAskingForReview;
 
-    // Kept from the download for the install, which then downloads nothing.
-    private static IReadOnlyList<StorePackageUpdate> _updates = [];
+    // What the last check found.
+    private static IReadOnlyList<StorePackageUpdate> _found = [];
+
+    // What was downloaded, which the install then takes: a check made meanwhile may find something else, or nothing.
+    private static IReadOnlyList<StorePackageUpdate> _downloaded = [];
 
     /// <summary>
     /// What to answer the shared code, always something: whoever asked waits for it. An update isn't here, since the app has
@@ -82,9 +85,9 @@ internal static class MicrosoftStore
         if (!PackageIdentity.IsPackaged) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.Failed, null);
         try
         {
-            _updates = await GetStore(window).GetAppAndOptionalStorePackageUpdatesAsync();
-            if (_updates.Count == 0) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.UpToDate, null);
-            var version = StoreUpdate.VersionOf(ToVersion(_updates[0].Package), ToVersion(Package.Current));
+            _found = await GetStore(window).GetAppAndOptionalStorePackageUpdatesAsync();
+            if (_found.Count == 0) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.UpToDate, null);
+            var version = StoreUpdate.VersionOf(ToVersion(_found[0].Package), ToVersion(Package.Current));
             return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.Available, version);
         }
         catch (Exception exception)
@@ -97,9 +100,11 @@ internal static class MicrosoftStore
     /// <summary>Downloads the update last found. Windows asks the person first, and the app goes on meanwhile.</summary>
     public static async Task<StoreUpdateDownload> DownloadUpdateAsync(nint window)
     {
+        _downloaded = _found;
+        if (_downloaded.Count == 0) return StoreUpdateDownload.Failed;
         try
         {
-            var result = await GetStore(window).RequestDownloadStorePackageUpdatesAsync(_updates);
+            var result = await GetStore(window).RequestDownloadStorePackageUpdatesAsync(_downloaded);
             return DownloadOf(result.OverallState);
         }
         catch (Exception exception)
@@ -118,7 +123,7 @@ internal static class MicrosoftStore
     {
         try
         {
-            var result = await GetStore(window).RequestDownloadAndInstallStorePackageUpdatesAsync(_updates);
+            var result = await GetStore(window).RequestDownloadAndInstallStorePackageUpdatesAsync(_downloaded);
             return DownloadOf(result.OverallState) == StoreUpdateDownload.Failed;
         }
         catch (Exception exception)

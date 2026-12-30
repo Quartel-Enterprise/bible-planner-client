@@ -47,6 +47,9 @@ internal sealed class WindowsAudio
         _reports.Tick += (_, _) => Report();
     }
 
+    /// <summary>Whether a voice is meant to be heard now, also while it loads.</summary>
+    public bool IsPlaying => _isWanted;
+
     public void Handle(AudioCommand command)
     {
         try
