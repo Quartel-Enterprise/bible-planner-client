@@ -14,6 +14,7 @@ struct StudyColumns<Leading: View, Trailing: View>: View {
                 ?? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
             layout {
                 VStack(alignment: .leading, spacing: spacing) { leading }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .leadingColumn(foldColumns)
                 VStack(alignment: .leading, spacing: spacing) { trailing }
                     .frame(maxWidth: .infinity, alignment: .leading)
