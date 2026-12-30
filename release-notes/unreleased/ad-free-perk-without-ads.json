@@ -4,7 +4,7 @@
       "kind": "fixed",
       "platforms": ["mac", "web"],
       "text": {
-        "en": "The Pro and Subscription screens no longer list \"No ads\" as a benefit here, where there were never any ads.",
+        "en": "The Pro and Subscription screens no longer list having no ads as a benefit here, where there were never any ads.",
         "pt": "As telas Pro e Assinatura não listam mais \"Sem anúncios\" como vantagem aqui, onde nunca houve anúncios.",
         "es": "Las pantallas Pro y Suscripción ya no muestran \"Sin anuncios\" como beneficio aquí, donde nunca hubo anuncios."
       }
