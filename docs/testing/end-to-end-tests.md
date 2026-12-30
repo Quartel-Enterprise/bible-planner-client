@@ -47,7 +47,9 @@ overrides what reaches outside the process:
 
 The Bible text is not bundled: the app downloads it from Supabase Storage. `FakeSupabaseServer`
 serves every chapter of two English versions, `WEB` and `KJV`, with verses that read like
-`WEB Gn 1:3`, so a test can tell which version and chapter is on screen.
+`WEB Gn 1:3`, so a test can tell which version and chapter is on screen. Every flow downloads a whole
+version before it starts, so what Storage serves decides how long each one takes: each book comes in
+one file, as in production, and each chapter has only the verses the app seeds it with.
 
 Before the app is shown, `E2eApp` does what a first launch does: it seeds the books, lists the Bible
 versions, sets the language to English and downloads `WEB`. A test adds its own state in the
