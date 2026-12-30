@@ -4,19 +4,18 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
+    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
     IsTabStop="False">
     <Viewbox>
         <Grid>
             <FontIcon
                 FontSize="24"
-                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                 Glyph="&#xE72E;"
                 Visibility="{x:Bind app:Visible.When(IsLocked), Mode=OneWay}" />
             <app:DrawnIcon
                 Width="24"
                 Height="24"
                 Drawing="Sparkle"
-                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                 Visibility="{x:Bind app:Visible.WhenNot(IsLocked), Mode=OneWay}" />
         </Grid>
     </Viewbox>
