@@ -314,7 +314,9 @@ internal class EpisodesRepositoryImpl(
     }.onFailure { throwable -> Logger.w(throwable) { "Could not read the downloaded episode, streaming it" } }
         .getOrNull()
 
-    private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel {
+    private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel = coroutineScope {
+        // Why: read beside the grant and the timeline, so the saved plan's disk read adds nothing to the wait.
+        val listedThumbnail = async { findListedThumbnailOrNull(key) }
         val grant = fetchGrant(key)
         val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = grant.baseUrl,
@@ -344,7 +346,7 @@ internal class EpisodesRepositoryImpl(
             audioFilePath = null,
             signUrl = signUrl,
         )
-        return media.copy(thumbnail = findListedThumbnailOrNull(key) ?: media.thumbnail)
+        media.copy(thumbnail = listedThumbnail.await() ?: media.thumbnail)
     }
 
     // Why: read from what the device already has, so an episode never waits on the published plan to play.

@@ -414,6 +414,7 @@ internal class EpisodeDownloadRepositoryImpl(
                         episode = key.episode,
                         language = key.language,
                     ),
+                languageTag = languageTag,
                 baseUrl = baseUrl,
                 basePath = basePath,
                 grant = grant,

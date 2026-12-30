@@ -22,6 +22,7 @@ internal class EpisodeFilesDownloader(
     suspend fun downloadAll(
         files: EpisodeFileUrlsModel,
         listedThumbnailUrl: String?,
+        languageTag: String,
         baseUrl: String,
         basePath: String,
         grant: EpisodeGrant,
@@ -31,6 +32,7 @@ internal class EpisodeFilesDownloader(
         var sizeBytes = downloadListedThumbnail(
             listedThumbnailUrl = listedThumbnailUrl,
             thumbnailUrl = files.thumbnail,
+            languageTag = languageTag,
             baseUrl = baseUrl,
             basePath = basePath,
         )
@@ -94,20 +96,23 @@ internal class EpisodeFilesDownloader(
     /*
      * Why: the picture the lists show may sit outside the episode's folder, public, so it is fetched with no grant and
      * kept in the place of the one the timeline names, which is then on the device already: the system player shows it
-     * offline too. When it can't be fetched, the timeline's own is downloaded next.
+     * offline too. When it can't be fetched, the timeline's own is downloaded next. One the timeline names outside the
+     * language's folder is shared with the other languages or the scenes, so it is left as the timeline names it.
      */
     private suspend fun downloadListedThumbnail(
         listedThumbnailUrl: String?,
         thumbnailUrl: String?,
+        languageTag: String,
         baseUrl: String,
         basePath: String,
     ): Long {
-        val relativePath = thumbnailUrl?.let { url ->
-            toRelativePathOrNull(
-                url = url,
-                baseUrl = baseUrl,
-            )
-        }
+        val relativePath = thumbnailUrl
+            ?.let { url ->
+                toRelativePathOrNull(
+                    url = url,
+                    baseUrl = baseUrl,
+                )
+            }?.takeIf { path -> path.startsWith("$languageTag/") }
         if (listedThumbnailUrl == null || relativePath == null) return 0L
         val path = "$basePath/$relativePath"
         // Why: the picture is the language's own, so one a stopped download already brought still counts.
