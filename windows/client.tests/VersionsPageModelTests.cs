@@ -83,7 +83,7 @@ public sealed class VersionsPageModelTests
     {
         _model.Update(With(Nvi with { SizeInBytes = null, Download = new(DownloadStatus.NotStarted, 0, "") }));
 
-        Assert.Equal("Tap to download", _model.Groups[0].Versions[0].Status);
+        Assert.Equal("Click to download", _model.Groups[0].Versions[0].Status);
     }
 
     [Fact]

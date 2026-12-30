@@ -70,7 +70,7 @@ public sealed class AccountDetailsModelTests
 
         Assert.Equal("2 active", _model.DeviceCount);
         Assert.Equal(["PC", "Phone"], _model.Devices.Select(device => device.Name));
-        Assert.Equal(["THIS DEVICE", ""], _model.Devices.Select(device => device.Current));
+        Assert.Equal(["THIS PC", ""], _model.Devices.Select(device => device.Current));
         Assert.Equal(["Active now", "Recife, Brazil · Active now"], _model.Devices.Select(device => device.Detail));
         Assert.Equal("Device options, Phone", _model.Devices[1].MoreName);
     }
