@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.fold.toInsideInsets
@@ -56,7 +57,6 @@ private val listSidePadding = 16.dp
 private val listBottomPadding = 16.dp
 private val listTopPadding = 4.dp
 private val gridSpacing = 8.dp
-private val listColumnSpacing = 12.dp
 private val groupTopSpacing = 12.dp
 private const val BOOKS_CONTENT_TAG = "books_content"
 
@@ -145,7 +145,7 @@ private fun BooksGrid(
         val isGrid = state.layoutFormat.isGrid
         val currentOnEvent by rememberUpdatedState(onEvent)
         val centeringPadding = ((maxWidth - maxWidth.coerceAtMost(contentMaxWidth)) / 2).coerceAtLeast(0.dp)
-        val columnSpacing = if (isGrid) gridSpacing else listColumnSpacing
+        val columnSpacing = if (isGrid) gridSpacing else foldListColumnSpacing
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnCount),
             state = lazyGridState,

@@ -228,6 +228,32 @@ internal class KeepListPlaceEffectTest {
     }
 
     @Test
+    fun `GIVEN a kept place WHEN a search puts another row there THEN the next layout shows that row`() {
+        // Given
+        showList(initialLayout = SINGLE)
+        scrollTo(
+            index = 1,
+            offset = 0,
+        )
+        changeLayout(SPLIT)
+        rowPrefix = "found"
+        compose.waitForIdle()
+        scrollTo(
+            index = 0,
+            offset = 0,
+        )
+
+        // When
+        changeLayout(SINGLE)
+
+        // Then
+        assertPosition(
+            index = 0,
+            offset = 0,
+        )
+    }
+
+    @Test
     fun `GIVEN a scrolled list WHEN an item is picked as the layout changes THEN the list goes to it`() {
         // Given
         showList(initialLayout = COLUMNS)
@@ -265,6 +291,7 @@ internal class KeepListPlaceEffectTest {
         )
     }
 
+    private var rowPrefix by mutableStateOf("row")
     private var pickedKey by mutableStateOf<String?>(null)
     private var layoutOnRestore: String? = null
 
@@ -274,7 +301,7 @@ internal class KeepListPlaceEffectTest {
             val shownLayout = remember { layoutOnRestore } ?: layout
             val state = rememberLazyListState()
             listState = state
-            val sectionTops = remember { ListSectionTops(leadingKeys = List(20) { index -> "row-$index" }) }
+            val sectionTops = remember { ListSectionTops() }
             val keeper = rememberListPlaceKeeper(
                 listState = state,
                 sectionTops = sectionTops.takeIf { usesSections },
@@ -313,7 +340,14 @@ internal class KeepListPlaceEffectTest {
         when (layout) {
             COLUMNS -> item(key = List(20) { index -> "row-$index" }.toCollection(ArrayList())) {
                 Column {
-                    repeat(20) { index -> RowBox(modifier = sectionTops.track("row-$index")) }
+                    repeat(20) { index ->
+                        RowBox(
+                            modifier = sectionTops.track(
+                                key = "row-$index",
+                                isLeading = true,
+                            ),
+                        )
+                    }
                 }
             }
 
@@ -331,7 +365,7 @@ internal class KeepListPlaceEffectTest {
                 }
                 items(
                     count = 20,
-                    key = { index -> "row-$index" },
+                    key = { index -> "$rowPrefix-$index" },
                 ) {
                     RowBox()
                 }

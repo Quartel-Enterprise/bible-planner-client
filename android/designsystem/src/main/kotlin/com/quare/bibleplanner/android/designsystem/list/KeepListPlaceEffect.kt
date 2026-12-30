@@ -27,6 +27,7 @@ fun rememberListPlaceKeeper(
         layoutName = null,
         place = null,
         keptPosition = null,
+        keptItemKey = null,
     )
 }
 
@@ -85,8 +86,11 @@ fun KeepListPlaceEffect(
     LaunchedEffect(keeper, layoutName, pickedKey) {
         // Why: the sections are where this layout puts them only after its first frame.
         withFrameNanos {}
-        val place = keeper.getPlaceToSettle()
-        if (place == null || listState.isScrollInProgress) return@LaunchedEffect
+        val place = keeper.getPlaceToSettle() ?: return@LaunchedEffect
+        if (listState.isScrollInProgress) {
+            keeper.forgetPlace()
+            return@LaunchedEffect
+        }
         val isInsideItem = listState.getFirstItemKey() is List<*>
         val sectionTop = place.itemKey?.takeIf { isInsideItem }?.let { key -> sectionTops?.getTop(key) }
         if (sectionTop != null) {
@@ -95,7 +99,10 @@ fun KeepListPlaceEffect(
                 scrollOffset = sectionTop + place.offset,
             )
         }
-        keeper.onSettled(listState.toPosition())
+        keeper.onSettled(
+            position = listState.toPosition(),
+            itemKey = listState.getFirstItemKey(),
+        )
     }
 }
 
@@ -109,9 +116,17 @@ private fun createListPlaceKeeperSaver(
             sectionTops = sectionTops,
         )
         val position = listState.toPosition()
-        listOf(keeper.layoutName, place.itemKey, place.offset, position.index, position.offset)
+        listOf(
+            keeper.layoutName,
+            place.itemKey,
+            place.offset,
+            position.index,
+            position.offset,
+            listState.getFirstItemKey(),
+        )
     },
-    restore = { (layoutName, itemKey, placeOffset, positionIndex, positionOffset) ->
+    restore = { saved ->
+        val (layoutName, itemKey, placeOffset, positionIndex, positionOffset) = saved
         ListPlaceKeeper(
             layoutName = layoutName as String?,
             place = ListPlace(
@@ -122,6 +137,7 @@ private fun createListPlaceKeeperSaver(
                 index = positionIndex as Int,
                 offset = positionOffset as Int,
             ),
+            keptItemKey = saved.last(),
         )
     },
 )

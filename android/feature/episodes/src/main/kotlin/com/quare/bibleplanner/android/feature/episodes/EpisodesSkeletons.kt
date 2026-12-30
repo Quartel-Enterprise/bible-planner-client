@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
 import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
@@ -34,7 +36,6 @@ private const val ART_ASPECT_RATIO = 16f / 9f
 private const val SERIES_ROW_COUNT = 6
 private const val EPISODE_ROW_COUNT = 5
 private val skeletonMaxWidth = 800.dp
-private val skeletonSidePadding = 16.dp
 private val seriesThumbnailWidth = 88.dp
 private val artShape = RoundedCornerShape(12.dp)
 private val lineShape = RoundedCornerShape(4.dp)
@@ -53,8 +54,8 @@ internal fun EpisodesListSkeleton(
         } else {
             modifier
         },
-        startPadding = foldColumns?.startPadding ?: skeletonSidePadding,
-        endPadding = foldColumns?.endPadding ?: skeletonSidePadding,
+        startPadding = foldColumns?.startPadding ?: foldListSidePadding,
+        endPadding = foldColumns?.endPadding ?: foldListSidePadding,
     ) {
         SkeletonBox(
             shape = lineShape,
@@ -69,7 +70,7 @@ internal fun EpisodesListSkeleton(
                 thumbnailWidth = seriesThumbnailWidth,
             )
         } else {
-            Row(horizontalArrangement = foldColumns.toArrangement(listColumnSpacing)) {
+            Row(horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing)) {
                 repeat(FOLD_COLUMN_COUNT) {
                     SkeletonRowsColumn(
                         modifier = Modifier.weight(1f),
@@ -87,8 +88,8 @@ internal fun EpisodesListSkeleton(
 internal fun EpisodeSeriesSkeleton(modifier: Modifier = Modifier) {
     EpisodesSkeletonColumn(
         modifier = modifier.widthIn(max = skeletonMaxWidth),
-        startPadding = skeletonSidePadding,
-        endPadding = skeletonSidePadding,
+        startPadding = foldListSidePadding,
+        endPadding = foldListSidePadding,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

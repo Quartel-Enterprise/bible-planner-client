@@ -12,15 +12,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
 import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.list.columnRowTraversal
 import com.quare.bibleplanner.android.designsystem.list.createColumnPlacements
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 
 internal const val FOLD_COLUMN_COUNT = 2
-internal val listColumnSpacing = 12.dp
 
 /*
  * Why: across a hinge the rows fill two columns, read like the Books list. The two rows of a line share one item, so
@@ -67,7 +66,7 @@ internal fun <T> LazyListScope.columnRows(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
-            horizontalArrangement = foldColumns.toArrangement(listColumnSpacing),
+            horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing),
         ) {
             line.forEach { placement ->
                 Box(
@@ -105,7 +104,7 @@ internal fun LazyListScope.firstColumnItem(
         if (foldColumns == null) {
             content()
         } else {
-            Row(horizontalArrangement = foldColumns.toArrangement(listColumnSpacing)) {
+            Row(horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing)) {
                 Box(modifier = Modifier.weight(1f)) {
                     content()
                 }

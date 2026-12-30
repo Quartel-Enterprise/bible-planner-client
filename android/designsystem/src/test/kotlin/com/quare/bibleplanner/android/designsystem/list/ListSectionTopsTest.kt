@@ -6,21 +6,25 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class ListSectionTopsTest {
-    private val sectionTops = ListSectionTops(leadingKeys = listOf("account", "preferences"))
+    private val sectionTops = ListSectionTops()
+    private val shownKeys = listOf("account", "preferences", "support")
 
     @BeforeTest
     fun setUp() {
         sectionTops.setTop(
             key = "account",
             top = 0,
+            isLeading = true,
         )
         sectionTops.setTop(
             key = "preferences",
             top = 300,
+            isLeading = true,
         )
         sectionTops.setTop(
             key = "support",
             top = 100,
+            isLeading = false,
         )
     }
 
@@ -30,7 +34,10 @@ internal class ListSectionTopsTest {
         val offset = 340
 
         // When
-        val place = sectionTops.findPlace(offset)
+        val place = sectionTops.findPlace(
+            offset = offset,
+            shownKeys = shownKeys,
+        )
 
         // Then
         assertEquals(
@@ -48,7 +55,25 @@ internal class ListSectionTopsTest {
         val offset = 150
 
         // When
-        val place = sectionTops.findPlace(offset)
+        val place = sectionTops.findPlace(
+            offset = offset,
+            shownKeys = shownKeys,
+        )
+
+        // Then
+        assertEquals("account", place?.itemKey)
+    }
+
+    @Test
+    fun `GIVEN a section only another layout shows WHEN finding the place THEN it is ignored`() {
+        // Given
+        val shownKeys = listOf("account", "support")
+
+        // When
+        val place = sectionTops.findPlace(
+            offset = 340,
+            shownKeys = shownKeys,
+        )
 
         // Then
         assertEquals("account", place?.itemKey)
@@ -57,10 +82,13 @@ internal class ListSectionTopsTest {
     @Test
     fun `GIVEN no section placed yet WHEN finding the place THEN there is none`() {
         // Given
-        val emptyTops = ListSectionTops(leadingKeys = listOf("account"))
+        val emptyTops = ListSectionTops()
 
         // When
-        val place = emptyTops.findPlace(offset = 10)
+        val place = emptyTops.findPlace(
+            offset = 10,
+            shownKeys = shownKeys,
+        )
 
         // Then
         assertNull(place)

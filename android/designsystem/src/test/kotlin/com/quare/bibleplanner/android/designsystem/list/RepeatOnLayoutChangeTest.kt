@@ -28,6 +28,7 @@ internal class RepeatOnLayoutChangeTest {
             // When
             repeatOnLayoutChange(
                 getLayoutName = { layoutName },
+                awaitLayout = {},
                 scroll = scroll,
             )
 
@@ -47,6 +48,7 @@ internal class RepeatOnLayoutChangeTest {
             // When
             repeatOnLayoutChange(
                 getLayoutName = { layoutName },
+                awaitLayout = {},
                 scroll = scroll,
             )
 
@@ -55,11 +57,32 @@ internal class RepeatOnLayoutChangeTest {
         }
 
     @Test
+    fun `GIVEN a layout that changed before the scroll WHEN the reader stops it THEN it stays stopped`() = runBlocking {
+        // Given
+        val awaitLayout: suspend () -> Unit = { layoutName = "split" }
+
+        // When
+        repeatOnLayoutChange(
+            getLayoutName = { layoutName },
+            awaitLayout = awaitLayout,
+        ) {
+            scrollCount++
+            throw CancellationException()
+        }
+
+        // Then
+        assertEquals(1, scrollCount)
+    }
+
+    @Test
     fun `GIVEN the caller leaves WHEN the scroll is cancelled THEN nothing after it runs`() = runBlocking {
         // Given
         var hasGoneOn = false
         val caller = launch {
-            repeatOnLayoutChange(getLayoutName = { layoutName }) { Job().join() }
+            repeatOnLayoutChange(
+                getLayoutName = { layoutName },
+                awaitLayout = {},
+            ) { Job().join() }
             hasGoneOn = true
         }
         yield()

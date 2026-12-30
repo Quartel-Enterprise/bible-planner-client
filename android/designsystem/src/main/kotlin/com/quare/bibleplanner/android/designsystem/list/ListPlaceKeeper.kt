@@ -14,6 +14,7 @@ class ListPlaceKeeper internal constructor(
     layoutName: String?,
     place: ListPlace?,
     keptPosition: ListPosition?,
+    keptItemKey: Any?,
 ) {
     private val topPosition = ListPosition(
         index = 0,
@@ -30,6 +31,7 @@ class ListPlaceKeeper internal constructor(
     internal var pickedKey: Any? = null
     private var place: ListPlace? = place
     private var keptPosition: ListPosition? = keptPosition
+    private var keptItemKey: Any? = keptItemKey
     private var isSettling = false
 
     internal fun getPlace(
@@ -37,13 +39,21 @@ class ListPlaceKeeper internal constructor(
         itemKey: Any?,
         sectionTops: ListSectionTops?,
     ): ListPlace {
-        val keptPlace = place?.takeIf { position == keptPosition }
+        /*
+         * Why: a search can put another item at the same position, which is not the place kept anymore. Until the list
+         * is laid out again it still reports the items of the layout before.
+         */
+        val isSameItem = isSettling || itemKey == null || itemKey == keptItemKey
+        val keptPlace = place?.takeIf { position == keptPosition && isSameItem }
         return when {
             keptPlace != null -> keptPlace
 
             itemKey == null || position == topPosition -> topPlace
 
-            itemKey is List<*> -> sectionTops?.findPlace(position.offset) ?: ListPlace(
+            itemKey is List<*> -> sectionTops?.findPlace(
+                offset = position.offset,
+                shownKeys = itemKey,
+            ) ?: ListPlace(
                 itemKey = itemKey.firstOrNull(),
                 offset = position.offset,
             )
@@ -93,8 +103,18 @@ class ListPlaceKeeper internal constructor(
     internal fun getPlaceToSettle(): ListPlace? = place.takeIf { isSettling }
 
     // Why: the end of a list may stop it short of the place asked for, which is not the reader scrolling it.
-    internal fun onSettled(position: ListPosition) {
+    internal fun onSettled(
+        position: ListPosition,
+        itemKey: Any?,
+    ) {
         keptPosition = position
+        keptItemKey = itemKey
+        isSettling = false
+    }
+
+    // Why: a list scrolled before it settled is at a place of its own, which the one kept must not replace.
+    internal fun forgetPlace() {
+        place = null
         isSettling = false
     }
 

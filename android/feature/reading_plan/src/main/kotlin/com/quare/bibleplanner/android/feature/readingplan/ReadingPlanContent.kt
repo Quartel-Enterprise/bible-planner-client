@@ -186,9 +186,11 @@ private fun ScrollToWeekEffect(
      */
     LaunchedEffect(scrollToWeekNumber, isLoaded) {
         if (scrollToWeekNumber <= 0 || !isLoaded) return@LaunchedEffect
-        repeatOnLayoutChange(getLayoutName = { currentLayoutName }) {
+        repeatOnLayoutChange(
+            getLayoutName = { currentLayoutName },
             // Why: the layout is read after the pause, once the window's fold and size have been reported.
-            delay(SCROLL_LAYOUT_SETTLE_MILLIS)
+            awaitLayout = { delay(SCROLL_LAYOUT_SETTLE_MILLIS) },
+        ) {
             if (!(state.scrollToWeekIsAutomatic && currentSkipsAutomaticScroll)) {
                 currentLoadedState?.let { loadedState ->
                     currentScrollToWeek(loadedState, scrollToWeekNumber)

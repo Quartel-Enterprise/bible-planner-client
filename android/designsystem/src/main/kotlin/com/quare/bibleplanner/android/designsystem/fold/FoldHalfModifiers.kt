@@ -60,7 +60,9 @@ fun getFoldHalfSheetInsets(): WindowInsets {
 fun Modifier.foldHalfDialog(): Modifier = composed {
     val half = rememberWindowFoldHalf()
     val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-    val defaultWindowWidthPx = remember(dialogWindow) { dialogWindow?.attributes?.width ?: WRAP_CONTENT }
+    val defaultWindowWidthPx = remember(dialogWindow) {
+        toDefaultWindowWidth(dialogWindow?.attributes?.width ?: WRAP_CONTENT)
+    }
     val windowWidthPx = getDialogWindowWidthPx(
         half = half,
         defaultWindowWidthPx = defaultWindowWidthPx,

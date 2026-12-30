@@ -21,3 +21,9 @@ internal fun getDialogWindowWidthPx(
 } else {
     with(density) { maxOf(half.width, dialogWindowMinWidth).roundToPx() }
 }
+
+/*
+ * Why: only a window as wide as the screen is ever given a width of its own, so a window that has one had the full width
+ * before, even when it is first seen here (the modifier composed again over a window it already sized).
+ */
+internal fun toDefaultWindowWidth(windowWidthPx: Int): Int = if (windowWidthPx > 0) MATCH_PARENT else windowWidthPx
