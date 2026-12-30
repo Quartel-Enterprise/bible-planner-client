@@ -69,6 +69,10 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         (Badge, Button, Error) = ("", "", "");
     }
 
+    /// <summary>All that <see cref="Title"/> may say.</summary>
+    internal static IEnumerable<string> CardTitles(StudyWording wording, AppStrings strings) =>
+        [strings.Get(wording.Name(wording.Title)), strings.Get(wording.GeneratingTitle)];
+
     /// <summary>All that <see cref="Subtitle"/> may say on a card.</summary>
     internal static IEnumerable<string> CardSubtitles(StudyWording wording, AppStrings strings) =>
     [

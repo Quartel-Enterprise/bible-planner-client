@@ -67,6 +67,7 @@ public sealed class StudyModelTests
         {
             _card.Update(new DayStudyCardState(offer, null, false));
 
+            Assert.True(_card.LongestTitle.Length >= _card.Study.Title.Length, _card.Study.Title);
             Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
             Assert.True(_card.LongestButton.Length >= _card.Button.Length, _card.Button);
         }
@@ -74,6 +75,7 @@ public sealed class StudyModelTests
         {
             _card.Update(new DayStudyCardState(Free, phase, false));
 
+            Assert.True(_card.LongestTitle.Length >= _card.Study.Title.Length, _card.Study.Title);
             Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
         }
     }

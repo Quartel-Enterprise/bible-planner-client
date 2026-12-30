@@ -11,6 +11,7 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
     private AppTexts? _texts;
     private bool _isShown = true;
     private string _button = "";
+    private string _longestTitle = "";
     private string _longestSubtitle = "";
     private string _longestButton = "";
 
@@ -22,7 +23,9 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
     /// <summary>Also there while the study is generated, which its page shows; empty until there is something to do.</summary>
     public string Button { get => _button; private set => Set(ref _button, value); }
 
-    /// <summary>The longest it may say, whose room the card keeps whatever it says.</summary>
+    /// <summary>The longest it may say, whose room the card keeps whatever it says: a title may wrap too.</summary>
+    public string LongestTitle { get => _longestTitle; private set => Set(ref _longestTitle, value); }
+
     public string LongestSubtitle { get => _longestSubtitle; private set => Set(ref _longestSubtitle, value); }
 
     public string LongestButton { get => _longestButton; private set => Set(ref _longestButton, value); }
@@ -30,6 +33,7 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
+        LongestTitle = Longest(PendingStudyModel.CardTitles(Wording, texts.Strings));
         LongestSubtitle = Longest(PendingStudyModel.CardSubtitles(Wording, texts.Strings));
         LongestButton = Longest(PendingStudyModel.CardButtons(Wording, texts.Strings));
         Draw();

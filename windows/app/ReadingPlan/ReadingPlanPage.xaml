@@ -253,7 +253,10 @@
                                         <TextBlock Text="{x:Bind Model.Hero.ReadText, Mode=OneWay}" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="MarkAsReadButton" Click="OnHeroClick">
+                                <Button
+                                    x:Name="MarkAsReadButton"
+                                    Grid.Column="1"
+                                    Click="OnHeroClick">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontSize="16" Glyph="&#xE73E;" />
                                         <TextBlock x:Name="MarkAsReadText" />
