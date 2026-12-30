@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.presentation.connect
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.devsignin.domain.usecase.IsTestSignInAvailable
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
@@ -77,6 +78,8 @@ class WatchConnectPresenter internal constructor(
 
     // Why: "Try again" repeats the test sign-in that failed, and it is null once a real connection is asked for.
     private var lastTestAccount: TestAccount? = null
+
+    private val logger = Logger.withTag(LOG_TAG)
 
     init {
         observeState()
@@ -284,8 +287,14 @@ class WatchConnectPresenter internal constructor(
         connectionState.value = WatchConnectUiState.Connecting
         connectionJob = coroutineScope.launch {
             signInToTestAccount(account)
-                .onSuccess { downloadPlan() }
-                .onFailure { connectionState.value = WatchConnectUiState.Failed }
+                .onSuccess {
+                    // Why: the sign-in is over, so a later "Try again" or swipe back belongs to a watch link again.
+                    lastTestAccount = null
+                    downloadPlan()
+                }.onFailure { error ->
+                    logger.w(error) { "The sign-in to the ${account.name} test account failed" }
+                    connectionState.value = WatchConnectUiState.Failed
+                }
         }
     }
 
@@ -372,5 +381,6 @@ class WatchConnectPresenter internal constructor(
     private companion object {
         const val CODE_GROUP_SIZE = 3
         const val CONNECTED_RESULT = "connected"
+        const val LOG_TAG = "WatchConnect"
     }
 }

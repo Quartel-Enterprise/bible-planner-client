@@ -94,8 +94,6 @@ internal fun WearConnectScreen(
             messageRes = R.string.wear_code_expired_message,
             buttonRes = R.string.wear_new_code,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
-            testAccounts = emptyList(),
-            onTestAccountClick = {},
         )
 
         // Why: the phone would refuse the same account again, and a code can be typed on a device with another one.
@@ -105,8 +103,6 @@ internal fun WearConnectScreen(
             messageRes = R.string.wear_no_email_message,
             buttonRes = R.string.wear_use_code,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnUseCodeClick) },
-            testAccounts = emptyList(),
-            onTestAccountClick = {},
         )
 
         WatchConnectUiState.NoConnection -> MessageScreen(
@@ -115,8 +111,6 @@ internal fun WearConnectScreen(
             messageRes = R.string.wear_connect_no_connection_message,
             buttonRes = R.string.wear_try_again,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnRetryClick) },
-            testAccounts = emptyList(),
-            onTestAccountClick = {},
         )
 
         WatchConnectUiState.Failed -> CodeFallbackScreen(
@@ -146,8 +140,6 @@ private fun PhoneSignedOutScreen(
                 if (isOpenedOnPhone) WatchConnectUiEvent.OnRetryClick else WatchConnectUiEvent.OnLogInOnPhoneClick,
             )
         },
-        testAccounts = emptyList(),
-        onTestAccountClick = {},
     )
 }
 
@@ -178,8 +170,8 @@ private fun MessageScreen(
     @StringRes messageRes: Int,
     @StringRes buttonRes: Int,
     onButtonClick: () -> Unit,
-    testAccounts: List<TestAccount>,
-    onTestAccountClick: (TestAccount) -> Unit,
+    testAccounts: List<TestAccount> = emptyList(),
+    onTestAccountClick: (TestAccount) -> Unit = {},
 ) {
     val testAccountTexts = testAccounts.map { account -> account to stringResource(account.toText()) }
     EdgeButtonScreen(

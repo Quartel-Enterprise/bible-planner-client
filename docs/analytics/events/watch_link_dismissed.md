@@ -19,3 +19,4 @@ None.
 ## Notes
 
 - It also fires on a screen that explains a failure, after its [watch_link_finished](watch_link_finished.md).
+- Not after a test sign-in (a debug build's test accounts on Connect), which is no watch link.

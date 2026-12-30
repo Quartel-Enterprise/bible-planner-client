@@ -1,11 +1,11 @@
 #!/bin/sh
-# Writes the test accounts' secret (docs/getting-started.md) into the built Info.plist of a Debug build of the iOS or
-# Mac app. Run by each app's "Add debug secrets" build phase, after add-app-check-debug-token.sh.
+# Writes the test accounts' secret (docs/getting-started.md) into the built Info.plist of a Debug build of the watch
+# app. Run by its "Add debug secrets" build phase, after add-app-check-debug-token.sh.
 #
 # Why: the secret lives in local.properties, which no xcconfig can read. Only a Debug build gets it, and a secret left by
 # an earlier build is removed first, in every configuration: a Release build made over a Debug one in the same folder
 # must not keep it. DEV_SIGN_IN_SECRET in the environment, when not empty, takes the file's place. Without a secret the
-# key is absent, and the login then offers no test account.
+# key is absent, and Connect then offers no test account.
 plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
 /usr/libexec/PlistBuddy -c "Delete :DevSignInSecret" "$plist" > /dev/null 2>&1 || true
 [ "$CONFIGURATION" = "Debug" ] || exit 0

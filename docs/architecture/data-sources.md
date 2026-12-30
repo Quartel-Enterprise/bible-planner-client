@@ -153,7 +153,10 @@ token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so 
 shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
 own provider over that one, which finds the secret only in a debug build made on a machine that has
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
-type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs. With a secret,
-`LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick` signs in, and
-`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android). Nothing in the
+type fills (`androidDevSignInModule`), the Wear OS app the same way (`wearAppModule`), the Apple Watch app from an
+`Info.plist` key only its Debug build gets (`watchPlatformModule`), the agent CLI from the variable its script sets when
+it runs. With a secret, `LoginUiState.testAccounts` lists the accounts for the login to draw (on the watches,
+`WatchConnectUiState.Welcome` and `SessionEnded` list them on Connect), `LoginUiEvent.TestAccountClick` signs in, and
+`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android and Wear OS, a launch
+argument on the Apple Watch). Nothing in the
 app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

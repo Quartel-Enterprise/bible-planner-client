@@ -51,5 +51,10 @@ fun initializeKoinForWatch(firebaseServices: WatchFirebaseServices?) {
  */
 fun signInToTestAccountAtLaunch(accountName: String) {
     val koin = KoinPlatform.getKoinOrNull() ?: return
-    koin.get<SignInToTestAccountAtLaunch>()(accountName)
+    // Why: an exception that reaches Swift ends the app with nothing in the log.
+    try {
+        koin.get<SignInToTestAccountAtLaunch>()(accountName)
+    } catch (e: Exception) {
+        Logger.e(e) { "Failed to sign in to the test account at launch" }
+    }
 }

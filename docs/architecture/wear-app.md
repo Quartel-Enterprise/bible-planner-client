@@ -54,9 +54,10 @@ The watch checks the code while it asks the phone, not after, since the phone's 
 **A test account.** A debug build made with `DEV_SIGN_IN_SECRET` ([Test accounts](../getting-started.md#test-accounts))
 also lists the two test accounts on Connect and where it says the session ended (`WatchConnectUiState.Welcome` and
 `SessionEnded` carry them, empty in any other build), and signs in to the one its launch names in the `test_account`
-extra. Neither needs a phone. The session it leaves is one like any other: `KeepWatchAccount` saves it as connected,
-and the presenter then downloads the plan as it does after the phone's approval. The secret is a string resource only
-the debug build type fills, bound in `wearAppModule`.
+extra. Neither needs a phone. The session it leaves is one like any other: `KeepWatchAccount` saves it as connected.
+After a tap on a test account the presenter then downloads the plan as it does after the phone's approval; a launch
+signs in outside the presenter, so the reading opens at once and the sync brings the plan. The secret is a string
+resource only the debug build type fills, bound in `wearAppModule`.
 
 **The session ending.** `KeepWatchAccount` runs for as long as the process does. When someone signs out, it erases the
 watch's data (`ClearWatchData`), trying again until it works, and the app says so. It remembers the last state, so an end
