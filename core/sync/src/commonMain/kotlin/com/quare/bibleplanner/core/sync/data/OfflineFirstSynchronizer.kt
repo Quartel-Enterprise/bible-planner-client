@@ -85,7 +85,7 @@ class OfflineFirstSynchronizer<E, D>(
         val userId = getAuthenticatedUserId() ?: return FetchedSnapshot {}
         val dtos = remoteStore.fetch(userId)
         return FetchedSnapshot {
-            dtos.forEach { localStore.applyRemote(it) }
+            localStore.applyRemoteSnapshot(dtos)
             localStore.adoptProvisionalDefaults(currentTimestampProvider.getCurrentTimestamp())
         }
     }

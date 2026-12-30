@@ -19,6 +19,11 @@ interface SyncLocalStore<E, D> {
      */
     suspend fun applyRemote(dto: D)
 
+    // Why: for a store whose rows only make sense together, so nobody reads one of them without the others.
+    suspend fun applyRemoteSnapshot(dtos: List<D>) {
+        dtos.forEach { dto -> applyRemote(dto) }
+    }
+
     fun toDto(
         userId: String,
         entity: E,

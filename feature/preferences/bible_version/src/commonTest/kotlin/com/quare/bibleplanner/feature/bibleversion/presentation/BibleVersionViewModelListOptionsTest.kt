@@ -743,7 +743,7 @@ internal class BibleVersionViewModelListOptionsTest {
         states = mutableListOf()
         viewModel = BibleVersionViewModel(
             setSelectedVersion = SetSelectedVersionUseCase(bibleRepository),
-            setSyncEnabled = bibleRepository::setSyncEnabled,
+            setSyncEnabled = bibleRepository::updateSyncEnabled,
             downloaderFacade = downloaderFacade,
             initializeBibleVersions = {},
             updateBibleVersion = UpdateBibleVersionUseCase(

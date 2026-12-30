@@ -23,7 +23,9 @@ internal class NeverLoadingBibleRepository : BibleRepository {
 
     override fun observeSyncEnabled(): Flow<Boolean> = flowOf(true)
 
-    override suspend fun setSyncEnabled(isEnabled: Boolean) = error("Unexpected call")
+    override fun observeFollowedVersionId(): Flow<String?> = error("Unexpected call")
+
+    override suspend fun updateSyncEnabled(isEnabled: Boolean) = error("Unexpected call")
 
     override suspend fun clearSelectedVersionId() = error("Unexpected call")
 }

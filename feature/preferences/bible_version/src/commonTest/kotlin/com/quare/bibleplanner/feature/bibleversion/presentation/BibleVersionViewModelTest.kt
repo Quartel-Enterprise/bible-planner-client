@@ -487,7 +487,7 @@ internal class BibleVersionViewModelTest {
             setSelectedVersion = SetSelectedVersionUseCase(bibleRepository),
             setSyncEnabled = { isEnabled ->
                 syncChoices += isEnabled
-                bibleRepository.setSyncEnabled(isEnabled)
+                bibleRepository.updateSyncEnabled(isEnabled)
             },
             downloaderFacade = downloaderFacade,
             initializeBibleVersions = { initializeCalls++ },

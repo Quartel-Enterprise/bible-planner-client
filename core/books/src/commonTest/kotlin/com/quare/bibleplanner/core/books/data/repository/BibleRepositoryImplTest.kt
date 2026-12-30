@@ -598,7 +598,7 @@ internal class BibleRepositoryImplTest {
             )
 
             // When
-            repository.setSyncEnabled(false)
+            repository.updateSyncEnabled(false)
 
             // Then
             assertEquals(listOf(syncSwitch(isEnabled = false)), syncedPreferenceDao.localWrites)
@@ -618,7 +618,7 @@ internal class BibleRepositoryImplTest {
             )
 
             // When
-            repository.setSyncEnabled(true)
+            repository.updateSyncEnabled(true)
 
             // Then
             assertEquals(
@@ -636,21 +636,22 @@ internal class BibleRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN only the default of the language WHEN turning the sync on THEN queues only the switch`() = runTest {
-        // Given
-        prepareScenario(
-            appLanguage = Language.ENGLISH,
-            syncedVersionId = "KJV",
-            syncEnabledValue = "false",
-        )
+    fun `GIVEN only the default of the language WHEN turning the sync on THEN it becomes the one of the account`() =
+        runTest {
+            // Given
+            prepareScenario(
+                appLanguage = Language.ENGLISH,
+                syncedVersionId = "KJV",
+                syncEnabledValue = "false",
+            )
 
-        // When
-        repository.setSyncEnabled(true)
+            // When
+            repository.updateSyncEnabled(true)
 
-        // Then
-        assertEquals(listOf(syncSwitch(isEnabled = true)), syncedPreferenceDao.localWrites)
-        assertEquals("KJV", repository.observeSyncedVersionId().first())
-    }
+            // Then
+            assertEquals(listOf("NIV", "true"), syncedPreferenceDao.localWrites.map(SyncedPreferenceEntity::value))
+            assertEquals("NIV", repository.observeSyncedVersionId().first())
+        }
 
     @Test
     fun `GIVEN a screen that closes right after the tap WHEN turning the sync on THEN still queues both writes`() =
@@ -665,7 +666,7 @@ internal class BibleRepositoryImplTest {
             // When
             launch {
                 cancel()
-                repository.setSyncEnabled(true)
+                repository.updateSyncEnabled(true)
             }
             runCurrent()
 
@@ -702,7 +703,7 @@ internal class BibleRepositoryImplTest {
         val waitingBefore = repository.getBiblesFlow().first().count { it.isWaitingForDownload }
 
         // When
-        repository.setSyncEnabled(false)
+        repository.updateSyncEnabled(false)
         runCurrent()
 
         // Then
@@ -721,7 +722,7 @@ internal class BibleRepositoryImplTest {
             )
 
             // When
-            repository.setSyncEnabled(true)
+            repository.updateSyncEnabled(true)
 
             // Then
             assertEquals("KJV", repository.observeSyncedVersionId().first())

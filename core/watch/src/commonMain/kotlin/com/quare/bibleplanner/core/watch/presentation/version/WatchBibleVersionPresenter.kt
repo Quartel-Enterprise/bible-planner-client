@@ -102,6 +102,8 @@ class WatchBibleVersionPresenter internal constructor(
 
     // Why: a list that did come shows by itself, whatever is set here.
     private suspend fun downloadList() {
+        // Why: the app's start already refreshes the list the watch has.
+        if (getBibleVersionsByLanguage().first().isNotEmpty()) return
         missingListState.value = WatchBibleVersionUiState.Loading
         // Why: a failure thrown out of the screen's scope would close the app instead of offering "Try again".
         suspendRunCatching { initializeBibleVersions() }
@@ -136,8 +138,7 @@ class WatchBibleVersionPresenter internal constructor(
     private fun toggleSync(isNewValueOn: Boolean) {
         coroutineScope.launch {
             withContext(NonCancellable) {
-                setSyncEnabled(isNewValueOn)
-                scheduleWatchSync()
+                if (setSyncEnabled(isNewValueOn)) scheduleWatchSync()
             }
         }
     }
