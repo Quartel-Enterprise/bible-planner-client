@@ -43,7 +43,7 @@ afterEach(() => gh.remove());
  */
 const tell = (jobs, { merged = { [HEAD]: PR }, comments = {}, before = [], since = {} } = {}) => {
   const answers = {
-    [`repos/${REPO}/actions/runs/900/jobs?per_page=100`]: { jobs },
+    [`repos/${REPO}/actions/runs/900/attempts/2/jobs?per_page=100`]: { jobs },
     [`repos/${REPO}/actions/workflows/77/runs?branch=main&event=push&per_page=30`]: {
       workflow_runs: [{ id: 950, head_sha: "f".repeat(40) }, { id: 900, head_sha: HEAD }, ...before.map(({ id, head }) => ({ id, head_sha: head }))],
     },
@@ -60,7 +60,7 @@ const tell = (jobs, { merged = { [HEAD]: PR }, comments = {}, before = [], since
   for (const number of Object.values(merged)) {
     answers[`repos/${REPO}/issues/${number}/comments?per_page=100`] = (comments[number] ?? []).map((body) => ({ body }));
   }
-  const { status, stderr } = gh.run(TELL, answers, { HEAD_SHA: HEAD, RUN_ID: "900", WORKFLOW_ID: "77" });
+  const { status, stderr } = gh.run(TELL, answers, { HEAD_SHA: HEAD, RUN_ID: "900", RUN_ATTEMPT: "2", WORKFLOW_ID: "77" });
   assert.equal(status, 0, stderr);
   return gh.calls().filter((call) => call.startsWith("pr comment"));
 };
@@ -84,6 +84,21 @@ test("a run whose jobs all passed or were skipped tells nobody, and asks nothing
 
 test("a job no runner took is not a break", () => {
   assert.deepEqual(tell([passed("xcode-build"), untaken("macos-app")]), []);
+});
+
+test("a job its runner's timeout cancelled is a break", () => {
+  const timedOut = { name: "xcode-build", conclusion: "cancelled", runner_name: "GitHub Actions 3", steps: [{ name: BUILD, conclusion: "cancelled" }] };
+  const comments = tell([timedOut, passed("macos-app")]);
+
+  assert.deepEqual(told(comments), ["pr comment 7"]);
+  assert.ok(comments[0].includes(`failed in \`xcode-build\`, at "${BUILD}"`));
+});
+
+// rerun-unassigned-jobs starts on the same event and may have started the next attempt, whose jobs wait for a runner.
+test("the jobs read are those of the attempt that completed", () => {
+  tell([failed("macos-app")]);
+
+  assert.equal(gh.calls()[0], `api repos/${REPO}/actions/runs/900/attempts/2/jobs?per_page=100`);
 });
 
 test("a pull request is told once per job", () => {
@@ -157,6 +172,8 @@ test("the workflow runs on a failed run of main alone, with main's own script, a
   assert.match(MAIN_APPLE_BUILDS, /\n {4}workflows:\n {6}- ios-app\n {4}types:\n {6}- completed\n/);
   assert.match(MAIN_APPLE_BUILDS, /\n {6}actions: read\n {6}contents: read\n {6}pull-requests: write\n/);
   assert.doesNotMatch(MAIN_APPLE_BUILDS, /actions\/checkout/);
+  assert.match(MAIN_APPLE_BUILDS, /\nconcurrency:\n {2}group: main-apple-builds\n {2}cancel-in-progress: false\n/);
+  assert.ok(MAIN_APPLE_BUILDS.includes("          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}\n"));
 });
 
 test("the workflow reads its script at its own commit and runs it", () => {
@@ -164,13 +181,13 @@ test("the workflow reads its script at its own commit and runs it", () => {
   writeFileSync(script, stepScript(MAIN_APPLE_BUILDS, "Tell the pull requests merged since the job passed"));
   const answers = {
     [`repos/${REPO}/contents/scripts/ci/${NAME}?ref=${MERGE}`]: readFileSync(TELL, "utf8"),
-    [`repos/${REPO}/actions/runs/900/jobs?per_page=100`]: { jobs: [failed("macos-app")] },
+    [`repos/${REPO}/actions/runs/900/attempts/2/jobs?per_page=100`]: { jobs: [failed("macos-app")] },
     [`repos/${REPO}/actions/workflows/77/runs?branch=main&event=push&per_page=30`]: { workflow_runs: [{ id: 900, head_sha: HEAD }] },
     [`repos/${REPO}/commits/${HEAD}/pulls`]: [mergedAs(PR)],
     [`repos/${REPO}/issues/${PR}/comments?per_page=100`]: [],
   };
 
-  const { status, stderr } = gh.run(script, answers, { GITHUB_SHA: MERGE, RUNNER_TEMP: gh.folder, HEAD_SHA: HEAD, RUN_ID: "900", WORKFLOW_ID: "77" });
+  const { status, stderr } = gh.run(script, answers, { GITHUB_SHA: MERGE, RUNNER_TEMP: gh.folder, HEAD_SHA: HEAD, RUN_ID: "900", RUN_ATTEMPT: "2", WORKFLOW_ID: "77" });
 
   assert.equal(status, 0, stderr);
   assert.equal(gh.calls().filter((call) => call.startsWith("pr comment 7 --body ")).length, 1);

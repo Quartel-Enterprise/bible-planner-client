@@ -7,6 +7,10 @@ name: run-apple-builds
 # it builds its merge commit as a push would, and its checks land on its head commit. The label stays
 # on, so the next pushes run them too; remove it to stop.
 #
+# A pull request opened with the label already on needs no dispatch: its `opened` run reads the
+# label. A dispatched run would cancel that one, which shares its concurrency group, and leave its
+# cancelled checks on the head, which merge-when-green takes for unfinished.
+#
 # A workflow of its own, like run-ui-tests, because every label added to a pull request starts it:
 # the skipped dispatch check other labels leave never stands in for a build.
 on:
@@ -25,6 +29,7 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # actions: write also reads the runs and their jobs.
     permissions:
       actions: write
       contents: read
@@ -35,7 +40,26 @@ jobs:
           GH_REPO: ${{ github.repository }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # The run of the push or the opening this head already has builds it when it read the label:
+          # its changes job then runs, where an unlabeled run skips every job and completes at once.
+          # The wait gives a run of the same instant time to show up and an unlabeled one to end.
+          sleep 20
+          covered=false
+          runs=$(gh api --method GET "repos/$GH_REPO/actions/workflows/ios-app.yml/runs" \
+            -f head_sha="$HEAD_SHA" -f event=pull_request -F per_page=100 --jq '.workflow_runs[].id')
+          for run in $runs; do
+            labeled=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" \
+              --jq 'any(.jobs[]; .name == "changes" and .conclusion != "skipped" and .conclusion != "cancelled")')
+            if [ "$labeled" = true ]; then
+              covered=true
+            fi
+          done
+          if [ "$covered" = true ]; then
+            echo "A run of ios-app on $HEAD_SHA already read the label: nothing to dispatch."
+            exit 0
+          fi
           # A branch cut before ios-app took the pr input refuses the dispatch: update it with main,
           # whose push runs the jobs through the label anyway.
           gh workflow run ios-app.yml --ref "$HEAD_REF" -f pr="$PR_NUMBER"

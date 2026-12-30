@@ -59,13 +59,15 @@ permissions:
 # One run per pull request, or per branch. A newer run cancels the one in progress, except on main: there
 # a run always finishes, since pull requests restore main's Gradle cache and a cancelled run saves none,
 # and so that a break is seen even while merges keep coming, but a newer push replaces the run still
-# waiting. A re-run on main gets a group of its own, so it never replaces the newest push. A run dispatched on main
-# for a pull request (`pr`) is that pull request's, not main's: it is cancelled like one, and saves no cache below.
+# waiting. A re-run on main gets a group of its own, so it never replaces the newest push, and so does a run
+# dispatched by hand with no `pr`: main-apple-builds only reads the runs of main's pushes. A run dispatched on main
+# for a pull request (`pr`) is that pull request's, not main's: it is cancelled like one, and saves no ~/.konan or
+# Swift package entry below. setup-gradle still writes main's entry there, so dispatch a pull request on its branch.
 # See docs/ci.md, "Concurrency on main".
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr ||
-    (github.run_attempt == 1 && github.ref) || github.run_id }}
+    (github.event_name == 'push' && github.run_attempt == 1 && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' || inputs.pr != '' }}
 
 jobs:
@@ -341,8 +343,8 @@ jobs:
   # The Apple Watch app and its widgets (the watchApp target of iosApp/iosApp.xcodeproj), Debug and unsigned, for the
   # simulator. Only on a labeled pull request that reaches it or from the Actions tab, and never on a push to main: a
   # third macOS job on every push would hold one of the few runners. xcode-build builds it there inside the iPhone app,
-  # on a push that starts this workflow for something else too, and build-and-test's watchos job compiles its Kotlin on
-  # Linux. See docs/ci.md, "iOS app build".
+  # on a push that changes the watch app alone too, and build-and-test's watchos job compiles its Kotlin on Linux. See
+  # docs/ci.md, "iOS app build".
   watch-app:
     needs: [review-gate, changes]
     if: >-

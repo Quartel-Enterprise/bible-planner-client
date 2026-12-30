@@ -6,23 +6,27 @@
 # (docs/ci.md, "A break on main"): a job that fails here was broken by a pull request that already
 # merged, and this comment is how its author hears of it.
 #
-# Only a job that failed on a runner counts. One no runner took was cancelled, though its run completes
-# failed too: rerun-unassigned-jobs.yml re-runs it, and the next run of main builds what it missed.
+# Only a job that failed on a runner counts, one a runner's timeout cancelled included: on main no newer
+# push cancels a run in progress. One no runner took was cancelled without a runner's name, though its
+# run completes failed too: rerun-unassigned-jobs.yml re-runs it, and the next run of main builds what
+# it missed. The jobs read are those of the attempt that completed: that workflow starts on the same
+# event, and may already have started the next attempt, whose jobs have no conclusion yet.
 #
 # A run of main also stands for the pushes it replaced in the queue (docs/ci.md, "Concurrency on
 # main"), and the runs before it may have ended without the job, or failed in it too. So for each job,
 # every commit since the last run of main in which that job passed is looked at, and each of their
 # pull requests is told once per job, with the others named: any of them may have broken it.
 #
-# Environment: GH_REPO, GH_TOKEN (GITHUB_TOKEN: actions read, pull requests write), HEAD_SHA, RUN_ID
-# and WORKFLOW_ID.
+# Environment: GH_REPO, GH_TOKEN (GITHUB_TOKEN: actions read, pull requests write), HEAD_SHA, RUN_ID,
+# RUN_ATTEMPT and WORKFLOW_ID.
 #
 set -euo pipefail
 
 # The jobs that failed on a runner, each with the step it failed at.
-failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
-  | jq -c '.jobs[] | select(.conclusion == "failure" and (.runner_name // "") != "")
-    | {name, step: ([.steps[]? | select(.conclusion == "failure") | .name] | first // "")}')
+failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" \
+  | jq -c '.jobs[] | select((.runner_name // "") != "")
+    | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+    | {name, step: ([.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled") | .name] | first // "")}')
 if [ -z "$failed" ]; then
   echo "No job of run $RUN_ID failed on a runner."
   exit 0

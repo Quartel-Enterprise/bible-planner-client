@@ -110,7 +110,9 @@ jobs:
 
           # Nothing reads the checks of a pull request that was closed or merged, nor of a commit that
           # is no longer its head. An open pull request whose head is this commit rules out both.
-          if [ "$RUN_EVENT" = pull_request ]; then
+          # A run run-apple-builds dispatched is a pull request's too. One dispatched by hand on a
+          # branch with no open pull request is left to whoever started it.
+          if [ "$RUN_EVENT" = pull_request ] || { [ "$RUN_EVENT" = workflow_dispatch ] && [ "$HEAD_BRANCH" != main ]; }; then
             open=$(gh api --method GET "repos/$GH_REPO/pulls" \
               -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" -F per_page=100 \
               --jq '[.[] | select(.head.sha == env.HEAD_SHA)] | length')

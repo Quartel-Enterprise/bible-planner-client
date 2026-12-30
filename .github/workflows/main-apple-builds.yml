@@ -13,6 +13,11 @@ on:
 
 permissions: {}
 
+# One at a time: two runs that read a pull request's comments together would both find no marker and both post.
+concurrency:
+  group: main-apple-builds
+  cancel-in-progress: false
+
 jobs:
   tell:
     if: >-
@@ -33,6 +38,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
         run: |
           script="$RUNNER_TEMP/tell-the-pull-requests-merged-since-the-job-passed.sh"
