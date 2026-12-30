@@ -148,13 +148,25 @@ value as the secret of that name in Supabase:
 DEV_SIGN_IN_SECRET=<the secret>
 ```
 
-Without it, or in a release build, nothing offers the test accounts. The secret is never compiled into an app, where
-whoever has the build could read it: what signs in reads it when it runs. The login by email and password stays off on
-the backend, so this opens nothing to the people who use the app. How the backend
-answers is in the `dev-sign-in` function's README, in the `bible-planner-api` repo.
+Keep the secret to letters and digits (it is 64 hexadecimal ones): the Android build writes it into a string resource
+as it is.
 
-For now only the [agent CLI](agent-cli.md) signs in with it (`sign-in free`, `sign-in pro`): `scripts/agent-cli.sh`
-hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it.
+Without it, or in a release build, nothing offers the test accounts. Only a debug build made on a machine that has
+the key carries the secret, as it carries the App Check debug token: a release build never does, and the builds of CI
+have no such key. So don't hand a debug build of yours to someone else. The login by email and password stays off on
+the backend, so this opens nothing to the people who use the app. How the backend answers is in the `dev-sign-in`
+function's README, in the `bible-planner-api` repo.
+
+Where a debug build has the key, the login offers a **Test account** button for each of the two, and the app can
+start already signed in:
+
+| Where | The login's buttons | Starting signed in |
+| --- | --- | --- |
+| Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
+| [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
+
+An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
+don't offer it yet.
 
 ## Build and run the Android app
 

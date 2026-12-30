@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +55,7 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffec
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.theme.isDark
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.feature.login.presentation.model.LoginError
@@ -78,6 +80,7 @@ internal fun LoginContent(
     val onDismiss = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } }
     val onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } }
     val onLegalLinkClick = { page: LegalPage -> onEvent(LoginUiEvent.LegalLinkClick(page)) }
+    val onTestAccountClick = { account: TestAccount -> onEvent(LoginUiEvent.TestAccountClick(account)) }
     // Why: the configuration knows the width on the first frame, so the login never opens as the wrong one first.
     val windowWidth = LocalConfiguration.current.screenWidthDp.dp
     if (windowWidth >= cardMinWindowWidth) {
@@ -99,6 +102,7 @@ internal fun LoginContent(
                     onProviderClick = onProviderClick,
                     onNotNowClick = onNotNowClick,
                     onLegalLinkClick = onLegalLinkClick,
+                    onTestAccountClick = onTestAccountClick,
                     modifier = Modifier
                         .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                         .padding(
@@ -127,6 +131,7 @@ internal fun LoginContent(
                 onProviderClick = onProviderClick,
                 onNotNowClick = onNotNowClick,
                 onLegalLinkClick = onLegalLinkClick,
+                onTestAccountClick = onTestAccountClick,
                 modifier = Modifier
                     .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                     .padding(
@@ -155,6 +160,7 @@ private fun LoginBodyColumn(
     onProviderClick: (LoginProvider) -> Unit,
     onNotNowClick: () -> Unit,
     onLegalLinkClick: (LegalPage) -> Unit,
+    onTestAccountClick: (TestAccount) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -175,8 +181,18 @@ private fun LoginBodyColumn(
         LoginProvidersColumn(
             providers = uiState.enabledProviders,
             loadingProvider = uiState.loadingProvider,
+            isEnabled = uiState.loadingTestAccount == null,
             onProviderClick = onProviderClick,
         )
+        if (uiState.testAccounts.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            TestAccountsColumn(
+                accounts = uiState.testAccounts,
+                loadingAccount = uiState.loadingTestAccount,
+                isEnabled = uiState.loadingTestAccount == null && uiState.loadingProvider == null,
+                onAccountClick = onTestAccountClick,
+            )
+        }
         uiState.error?.let { error ->
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -210,6 +226,7 @@ private fun LoginBodyColumn(
 private fun LoginProvidersColumn(
     providers: List<LoginProvider>,
     loadingProvider: LoginProvider?,
+    isEnabled: Boolean,
     onProviderClick: (LoginProvider) -> Unit,
 ) {
     Column(
@@ -220,8 +237,42 @@ private fun LoginProvidersColumn(
             SocialLoginButton(
                 provider = provider,
                 isLoading = loadingProvider == provider,
+                isEnabled = isEnabled,
                 onClick = { onProviderClick(provider) },
             )
+        }
+    }
+}
+
+// Why: only a debug build with the secret lists accounts here, for whoever tests the app without a real account.
+@Composable
+private fun TestAccountsColumn(
+    accounts: List<TestAccount>,
+    loadingAccount: TestAccount?,
+    isEnabled: Boolean,
+    onAccountClick: (TestAccount) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        accounts.forEach { account ->
+            OutlinedButton(
+                onClick = { onAccountClick(account) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = buttonMinHeight),
+                enabled = isEnabled,
+            ) {
+                if (loadingAccount == account) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(progressSize),
+                        strokeWidth = progressStrokeWidth,
+                    )
+                } else {
+                    Text(text = stringResource(account.toText()))
+                }
+            }
         }
     }
 }
@@ -234,6 +285,7 @@ private fun LoginProvidersColumn(
 private fun SocialLoginButton(
     provider: LoginProvider,
     isLoading: Boolean,
+    isEnabled: Boolean,
     onClick: () -> Unit,
 ) {
     val isApple = provider == LoginProvider.APPLE
@@ -253,7 +305,7 @@ private fun SocialLoginButton(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = buttonMinHeight),
-        enabled = !isLoading,
+        enabled = isEnabled && !isLoading,
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,
@@ -337,6 +389,12 @@ private fun termsText(onLegalLinkClick: (LegalPage) -> Unit): AnnotatedString {
 private fun LoginProvider.toText(): Int = when (this) {
     LoginProvider.GOOGLE -> R.string.login_continue_with_google
     LoginProvider.APPLE -> R.string.login_continue_with_apple
+}
+
+@StringRes
+private fun TestAccount.toText(): Int = when (this) {
+    TestAccount.FREE -> R.string.login_test_account_free
+    TestAccount.PRO -> R.string.login_test_account_pro
 }
 
 @DrawableRes

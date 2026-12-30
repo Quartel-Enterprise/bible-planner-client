@@ -15,6 +15,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.provider.supabase)
+            implementation(projects.core.user)
             implementation(projects.core.utils)
 
             // Coroutines
@@ -27,6 +28,9 @@ kotlin {
 
             // Serialization
             implementation(libs.kotlinx.serialization.json)
+
+            // Logging
+            implementation(libs.kermit)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

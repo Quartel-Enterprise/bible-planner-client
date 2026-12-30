@@ -48,7 +48,8 @@ internal fun LoginNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
                  * Why: the ViewModel marks the provider as loading as soon as it gets the click, while the collected
                  * state only disables its button a frame later, so a double tap would start sign-in twice.
                  */
-                val isAlreadyStarting = viewModel.state.value.loadingProvider == provider
+                val state = viewModel.state.value
+                val isAlreadyStarting = state.loadingProvider == provider || state.loadingTestAccount != null
                 if (!isAlreadyStarting) {
                     viewModel.onEvent(LoginUiEvent.SocialLoginClick(provider))
                 }

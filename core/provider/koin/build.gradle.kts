@@ -46,6 +46,7 @@ kotlin {
             implementation(projects.core.profile)
             implementation(projects.feature.editProfile)
             implementation(projects.core.model)
+            implementation(projects.core.devSignIn)
             implementation(projects.core.loginNudge)
             implementation(projects.core.review)
 

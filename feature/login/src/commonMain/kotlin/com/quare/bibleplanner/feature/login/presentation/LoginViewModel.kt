@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.feature.login.presentation
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
@@ -35,6 +37,7 @@ class LoginViewModel internal constructor(
     private val isGoogleCredentialUnavailable: IsGoogleCredentialUnavailable,
     private val addGoogleAccountLauncher: AddGoogleAccountLauncher,
     private val isNewAccount: IsNewAccount,
+    private val signInToTestAccount: SignInToTestAccount,
     private val navigator: Navigator,
     private val route: LoginNavRoute,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
@@ -71,6 +74,7 @@ class LoginViewModel internal constructor(
             LoginUiEvent.DismissClick -> close()
 
             is LoginUiEvent.SocialLoginClick -> {
+                if (state.value.loadingTestAccount != null) return
                 state.update {
                     it.copy(
                         loadingProvider = uiEvent.provider,
@@ -127,6 +131,32 @@ class LoginViewModel internal constructor(
 
             LoginUiEvent.DismissAddGoogleAccountDialog ->
                 state.update { it.copy(showGoogleSignInUnavailableDialog = false) }
+
+            is LoginUiEvent.TestAccountClick -> signInToTestAccount(uiEvent.account)
+        }
+    }
+
+    // Why: the session it leaves closes the sheet, as any other sign-in's does.
+    private fun signInToTestAccount(account: TestAccount) {
+        // Why: the buttons only turn off a frame after the click, and two sign-ins at once would race for the session.
+        if (state.value.loadingTestAccount != null || state.value.loadingProvider != null) return
+        state.update {
+            it.copy(
+                loadingTestAccount = account,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            signInToTestAccount
+                .invoke(account)
+                .onFailure { throwable ->
+                    state.update {
+                        it.copy(
+                            loadingTestAccount = null,
+                            error = throwableToLoginErrorMapper(throwable),
+                        )
+                    }
+                }
         }
     }
 

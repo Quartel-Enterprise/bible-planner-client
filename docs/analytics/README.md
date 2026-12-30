@@ -792,6 +792,8 @@ no click to attribute (see "Every click gets its own event" above for what *is* 
 menu open/close, retries, and picker steps, which all have dedicated events despite also being
 low-signal-sounding names):
 
+- The login's test accounts (`LoginUiEvent.TestAccountClick`) — only a debug build with the developers' secret
+  draws those buttons, so the click is never one of a person who uses the app.
 - Scroll bookkeeping (`OnScrollStateChange`, `OnActiveRowVisibilityChange`, etc.) — continuous
   signals fired during a gesture, not a discrete action.
 - Animation/scroll-completion callbacks (`OnScrollToWeekCompleted`, `OnScrollToTopCompleted`,
