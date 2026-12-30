@@ -6,6 +6,9 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdAvailability
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdResult
+import com.quare.bibleplanner.core.provider.ads.testing.FakeRewardedAdService
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -27,6 +30,7 @@ import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.Pen
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchUiModel
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiAction
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiEvent
@@ -184,7 +188,7 @@ internal class SubscriptionDetailsViewModelTest {
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(SubscriptionDetailsUiState.Free, state)
+        assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), state)
     }
 
     @Test
@@ -200,7 +204,7 @@ internal class SubscriptionDetailsViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(SubscriptionDetailsUiState.Free, state)
+            assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), state)
         }
 
     @Test
@@ -245,6 +249,7 @@ internal class SubscriptionDetailsViewModelTest {
                     isOffline = false,
                     isBusy = false,
                     dialog = null,
+                    perks = ProPerk.entries,
                 ),
                 state,
             )
@@ -260,7 +265,26 @@ internal class SubscriptionDetailsViewModelTest {
             statusFlow.value = SubscriptionStatus.Free
 
             // Then
-            assertEquals(SubscriptionDetailsUiState.Free, viewModel.uiState.value)
+            assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN an app without ads WHEN observing the details THEN never lists being ad-free`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playMonthly,
+                hasAds = false,
+            )
+            val whilePro = assertIs<SubscriptionDetailsUiState.Loaded>(viewModel.uiState.value)
+
+            // When
+            statusFlow.value = SubscriptionStatus.Free
+
+            // Then
+            val whileFree = assertIs<SubscriptionDetailsUiState.Free>(viewModel.uiState.value)
+            val perks = listOf(ProPerk.DAY_STUDY, ProPerk.CHAT, ProPerk.LISTENING)
+            assertEquals(listOf(perks, perks), listOf(whilePro.perks, whileFree.perks))
         }
 
     @Test
@@ -2011,6 +2035,7 @@ internal class SubscriptionDetailsViewModelTest {
         status: SubscriptionStatus?,
         catalog: AppSubscriptionCatalog = androidCatalog,
         isBillingAvailable: Boolean = true,
+        hasAds: Boolean = true,
         pendingChange: PendingPlanChange? = null,
         offerings: Result<List<StorePackage>> = Result.success(listOf(monthlyPackage, annualPackage)),
         connectivity: Flow<Boolean> = isOnline,
@@ -2039,6 +2064,11 @@ internal class SubscriptionDetailsViewModelTest {
             localDateTimeProvider = { timestamp ->
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
+            rewardedAdService = FakeRewardedAdService(
+                isSupported = hasAds,
+                showResult = RewardedAdResult.Dismissed,
+                availability = RewardedAdAvailability.IDLE,
+            ),
             getSubscriptionStatusFlow = GetSubscriptionStatusFlowUseCase { statusFlow }.takeIf { isBillingAvailable },
             getOfferings = GetOfferingsResultUseCase { offerings },
             observePendingPlanChange = ObservePendingPlanChange {

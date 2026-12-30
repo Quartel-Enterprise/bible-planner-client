@@ -10,10 +10,15 @@ internal class SubscriptionMapper {
     fun mapState(state: SubscriptionDetailsUiState): SubscriptionState = SubscriptionState(
         content = when (state) {
             SubscriptionDetailsUiState.Loading -> SubscriptionContent.Loading
-            SubscriptionDetailsUiState.Free -> SubscriptionContent.Free
+            is SubscriptionDetailsUiState.Free -> SubscriptionContent.Free
             is SubscriptionDetailsUiState.Loaded -> SubscriptionContent.Loaded
         },
         loaded = (state as? SubscriptionDetailsUiState.Loaded)?.let(::mapLoaded),
+        perks = when (state) {
+            SubscriptionDetailsUiState.Loading -> emptyList()
+            is SubscriptionDetailsUiState.Free -> state.perks
+            is SubscriptionDetailsUiState.Loaded -> state.perks
+        },
     )
 
     /*

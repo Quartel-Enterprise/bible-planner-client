@@ -2,6 +2,9 @@ package com.quare.bibleplanner.feature.paywall.presentation.factory
 
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdAvailability
+import com.quare.bibleplanner.core.provider.ads.domain.model.RewardedAdResult
+import com.quare.bibleplanner.core.provider.ads.testing.FakeRewardedAdService
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.GetIntRemoteConfig
@@ -153,6 +156,37 @@ internal class PaywallUiStateFactoryTest {
         }
 
     @Test
+    fun `GIVEN an app without ads WHEN creating THEN leaves being ad-free out of the premium features`() = runTest {
+        // Given
+        prepareScenario(
+            offerings = Result.success(listOf(monthlyPackage, annualPackage)),
+            hasAds = false,
+        )
+
+        // When
+        val result = factory.create(
+            storeName = STORE_NAME,
+            source = PaywallEntrySource.PROFILE_MENU,
+        )
+
+        // Then
+        val state = assertIs<PaywallUiState.Success>(result.uiState)
+        assertEquals(
+            expected = listOf(
+                FixedPremiumFeature.AI_DAY_STUDY,
+                FixedPremiumFeature.AI_CHAPTER_STUDY,
+                FixedPremiumFeature.AI_CHAT,
+                FixedPremiumFeature.CHAPTER_LISTENING,
+                FixedPremiumFeature.EPISODES,
+                UnlimitedNotesPremiumFeature(MAX_FREE_NOTES),
+                FixedPremiumFeature.HIGHLIGHT_COLORS,
+                FixedPremiumFeature.SHARE_IMAGE_STYLE,
+            ),
+            actual = state.premiumFeatures,
+        )
+    }
+
+    @Test
     fun `GIVEN only a monthly package WHEN creating THEN selects the first plan`() = runTest {
         // Given
         prepareScenario(offerings = Result.success(listOf(monthlyPackage)))
@@ -244,11 +278,17 @@ internal class PaywallUiStateFactoryTest {
     private fun prepareScenario(
         offerings: Result<List<StorePackage>>,
         isChapterListeningEnabled: Boolean = true,
+        hasAds: Boolean = true,
     ) {
         factory = PaywallUiStateFactory(
             getOfferingsResult = { offerings },
             getMaxFreeNotesAmount = GetMaxFreeNotesAmountUseCase(FakeGetIntRemoteConfig(MAX_FREE_NOTES)),
             observeIsChapterListeningEnabled = { flowOf(isChapterListeningEnabled) },
+            rewardedAdService = FakeRewardedAdService(
+                isSupported = hasAds,
+                showResult = RewardedAdResult.Dismissed,
+                availability = RewardedAdAvailability.IDLE,
+            ),
         )
     }
 

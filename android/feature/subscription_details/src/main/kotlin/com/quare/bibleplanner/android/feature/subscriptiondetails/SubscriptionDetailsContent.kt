@@ -76,7 +76,8 @@ internal fun SubscriptionDetailsContent(
                     CircularProgressIndicator()
                 }
 
-                SubscriptionDetailsUiState.Free -> FreeProCard(
+                is SubscriptionDetailsUiState.Free -> FreeProCard(
+                    perks = uiState.perks,
                     onSeeProClick = { sheetCloseGuard.close { onEvent(SubscriptionDetailsUiEvent.OnSeeProClick) } },
                 )
 
