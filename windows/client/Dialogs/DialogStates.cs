@@ -21,6 +21,9 @@ public enum NotesLimitType
     VERSE,
 }
 
+/// <summary>Version is null when the Microsoft Store doesn't tell the one it has.</summary>
+public sealed record InAppUpdateState(string? Version);
+
 /// <summary>A dialog that only asks says it opened with a state of nothing.</summary>
 public sealed record EmptyState;
 

@@ -38,4 +38,7 @@
     <string name="windows_report_description">Abriremos tu app de correo con el texto ya en el mensaje. Cuenta qué tiene de malo y envíalo.</string>
     <string name="windows_report_subject">Denuncia de contenido de la IA</string>
     <string name="windows_report_question">¿Qué tiene de malo y en qué parte?</string>
+    <string name="windows_update_description">Microsoft Store descarga la nueva versión. Bible Planner se cierra para instalarla y luego se vuelve a abrir.</string>
+    <string name="windows_update_installing">Instalando la actualización\u2026</string>
+    <string name="windows_update_install_failed">No se pudo instalar la actualización. Inténtalo de nuevo más tarde.</string>
 </resources>

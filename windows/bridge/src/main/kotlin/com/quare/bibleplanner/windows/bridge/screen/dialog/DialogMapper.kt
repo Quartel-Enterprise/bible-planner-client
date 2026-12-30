@@ -11,6 +11,8 @@ import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAl
 import com.quare.bibleplanner.feature.deleteprogress.presentation.model.DeleteAllProgressUiState
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiEvent
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.model.EditPlanStartDateUiState
+import com.quare.bibleplanner.feature.inappupdate.presentation.model.InAppUpdateUiEvent
+import com.quare.bibleplanner.feature.inappupdate.presentation.model.InAppUpdateUiState
 import com.quare.bibleplanner.feature.paywallteaser.presentation.model.PaywallTeaserUiEvent
 
 internal class DialogMapper {
@@ -55,6 +57,13 @@ internal class DialogMapper {
     fun mapCongratsEvent(event: ConfirmationEvent): CongratsUiEvent = when (event) {
         ConfirmationEvent.Confirm -> CongratsUiEvent.OnStartExploring
         ConfirmationEvent.Cancel -> CongratsUiEvent.OnDismiss
+    }
+
+    fun mapInAppUpdate(state: InAppUpdateUiState): InAppUpdateState = InAppUpdateState(version = state.versionName)
+
+    fun mapInAppUpdateEvent(event: ConfirmationEvent): InAppUpdateUiEvent = when (event) {
+        ConfirmationEvent.Confirm -> InAppUpdateUiEvent.OnUpdateClick
+        ConfirmationEvent.Cancel -> InAppUpdateUiEvent.OnDismiss
     }
 
     fun mapDeleteProgress(state: DeleteAllProgressUiState): DeleteProgressState = DeleteProgressState(

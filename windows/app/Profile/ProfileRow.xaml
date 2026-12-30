@@ -40,7 +40,17 @@
                     Grid.Column="2"
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Glyph="{x:Bind local:ProfileRow.EndGlyph(IsLink)}" />
+                    Glyph="{x:Bind local:ProfileRow.EndGlyph(IsLink)}"
+                    Visibility="{x:Bind app:Visible.WhenNot(OpensNothing)}" />
+                <ProgressRing
+                    Grid.Column="2"
+                    Width="16"
+                    Height="16"
+                    MinWidth="16"
+                    MinHeight="16"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsActive="{x:Bind IsBusy, Mode=OneWay}"
+                    Visibility="{x:Bind app:Visible.When(IsBusy), Mode=OneWay}" />
             </Grid>
         </Button>
     </Border>

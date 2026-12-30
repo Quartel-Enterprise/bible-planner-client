@@ -32,6 +32,9 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _readingReminder = "";
     private string _studySuggestion = "";
     private string _version = "";
+    private string _updateStatus = "";
+    private bool _isBusyWithUpdate;
+    private bool _isDownloadingUpdate;
 
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
     public bool IsLoggedIn { get => _isLoggedIn; private set => Set(ref _isLoggedIn, value); }
@@ -66,6 +69,22 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public string StudySuggestion { get => _studySuggestion; private set => Set(ref _studySuggestion, value); }
     public string Version { get => _version; private set => Set(ref _version, value); }
 
+    /// <summary>The version running, or what is being done about a newer one.</summary>
+    public string UpdateStatus { get => _updateStatus; private set => Set(ref _updateStatus, value); }
+
+    public bool IsBusyWithUpdate { get => _isBusyWithUpdate; private set => Set(ref _isBusyWithUpdate, value); }
+
+    /// <summary>Told by the app, which downloads it: the shared code only hears how it ended.</summary>
+    public bool IsDownloadingUpdate
+    {
+        get => _isDownloadingUpdate;
+        set
+        {
+            _isDownloadingUpdate = value;
+            Draw();
+        }
+    }
+
     /// <summary>Starts over on another process, which hasn't told anything yet.</summary>
     public void Reset()
     {
@@ -85,7 +104,9 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         Draw();
     }
 
-    public Task OpenAsync(ProfileItem item) => send(ProfileEvents.Open(item));
+    // Another check while one runs, or while its update downloads, would only ask again for what is on its way.
+    public Task OpenAsync(ProfileItem item) =>
+        item == ProfileItem.CheckForUpdate && IsBusyWithUpdate ? Task.CompletedTask : send(ProfileEvents.Open(item));
 
     public Task LoginAsync() => send(ProfileEvents.Login);
 
@@ -104,6 +125,8 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         ProfileNotice.LoginRequiresInternet => "profile_login_requires_internet",
         ProfileNotice.LogoutRequiresInternet => "profile_logout_requires_internet",
         ProfileNotice.DeleteAccountRequiresInternet => "profile_delete_account_requires_internet",
+        ProfileNotice.UpToDate => "profile_up_to_date_message",
+        ProfileNotice.UpdateCheckFailed => "profile_updateStatus_check_failed_message",
         _ => "profile_no_progress_to_delete_message",
     });
 
@@ -137,6 +160,10 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         HasInstagram = state.HasInstagram;
         (CanBecomePro, IsPro, CanDonate) = (state.CanBecomePro, state.IsPro, state.CanDonate);
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
+        UpdateStatus = IsDownloadingUpdate ? strings.Get("in_app_updateStatus_downloading")
+            : state.IsCheckingForUpdate ? strings.Get("profile_check_for_updateStatuss_checking")
+            : strings.Get("profile_check_for_updateStatuss_subtitle", state.AppVersion);
+        IsBusyWithUpdate = IsDownloadingUpdate || state.IsCheckingForUpdate;
         IsLoaded = true;
     }
 

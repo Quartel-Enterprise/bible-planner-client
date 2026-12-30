@@ -25,4 +25,5 @@ internal data class ProfileState(
     val studySuggestion: StudySuggestionSummary?,
     val hasInstagram: Boolean,
     val appVersion: String,
+    val isCheckingForUpdate: Boolean,
 )

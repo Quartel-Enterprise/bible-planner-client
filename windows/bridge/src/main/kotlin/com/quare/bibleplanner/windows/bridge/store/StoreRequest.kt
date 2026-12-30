@@ -20,4 +20,16 @@ internal sealed interface StoreRequest {
     data class Review(
         override val id: Int,
     ) : StoreRequest
+
+    @Serializable
+    @SerialName("checkForUpdate")
+    data class CheckForUpdate(
+        override val id: Int,
+    ) : StoreRequest
+
+    @Serializable
+    @SerialName("update")
+    data class Update(
+        override val id: Int,
+    ) : StoreRequest
 }

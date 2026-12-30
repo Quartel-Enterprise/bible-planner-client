@@ -29,6 +29,20 @@ internal class StoreAnswerTest {
                     id = 5,
                     wasShown = true,
                 ),
+                StoreAnswer.CheckForUpdate(
+                    id = 6,
+                    result = StoreUpdateCheck.Available,
+                    version = "2.18.0",
+                ),
+                StoreAnswer.CheckForUpdate(
+                    id = 7,
+                    result = StoreUpdateCheck.UpToDate,
+                    version = null,
+                ),
+                StoreAnswer.Update(
+                    id = 8,
+                    result = StoreUpdateDownload.Downloaded,
+                ),
             ),
             answers,
         )

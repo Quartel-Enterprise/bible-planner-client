@@ -64,6 +64,7 @@ internal class ProfileMapperTest {
                 studySuggestion = null,
                 hasInstagram = false,
                 appVersion = "2.17.0",
+                isCheckingForUpdate = false,
             ),
             mapped,
         )
@@ -143,6 +144,7 @@ internal class ProfileMapperTest {
                 studySuggestion = StudySuggestionSummary.Dialog,
                 hasInstagram = true,
                 appVersion = "2.17.0",
+                isCheckingForUpdate = false,
             ),
             mapped,
         )
@@ -423,6 +425,7 @@ internal class ProfileMapperTest {
                 ProfileItem.Support to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONTACT_SUPPORT),
                 ProfileItem.RateApp to ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP),
                 ProfileItem.ReleaseNotes to ProfileUiEvent.OnItemClick(ProfileOptionItemType.RELEASE_NOTES),
+                ProfileItem.CheckForUpdate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CHECK_FOR_UPDATE),
                 ProfileItem.Privacy to ProfileUiEvent.OnItemClick(ProfileOptionItemType.PRIVACY_POLICY),
                 ProfileItem.Terms to ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS),
             ),
@@ -493,6 +496,8 @@ internal class ProfileMapperTest {
             ProfileUiAction.ShowSnackbar(ProfileMessage.LOGIN_REQUIRES_INTERNET),
             ProfileUiAction.ShowSnackbar(ProfileMessage.LOGOUT_REQUIRES_INTERNET),
             ProfileUiAction.ShowSnackbar(ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.UP_TO_DATE),
+            ProfileUiAction.ShowSnackbar(ProfileMessage.UPDATE_CHECK_FAILED),
         )
 
         // When
@@ -505,25 +510,23 @@ internal class ProfileMapperTest {
                 ProfileAction.Notify(ProfileNotice.LoginRequiresInternet),
                 ProfileAction.Notify(ProfileNotice.LogoutRequiresInternet),
                 ProfileAction.Notify(ProfileNotice.DeleteAccountRequiresInternet),
+                ProfileAction.Notify(ProfileNotice.UpToDate),
+                ProfileAction.Notify(ProfileNotice.UpdateCheckFailed),
             ),
             mapped,
         )
     }
 
     @Test
-    fun `GIVEN the actions of rows this app does not have WHEN mapping them THEN give nothing`() {
+    fun `GIVEN the action of a row this app does not have WHEN mapping it THEN gives nothing`() {
         // Given
-        val actions = listOf(
-            ProfileUiAction.ShowSnackbar(ProfileMessage.UP_TO_DATE),
-            ProfileUiAction.ShowSnackbar(ProfileMessage.UPDATE_CHECK_FAILED),
-            ProfileUiAction.Copy("2.17.0"),
-        )
+        val action = ProfileUiAction.Copy("2.17.0")
 
         // When
-        val mapped = actions.mapNotNull(mapper::mapActionOrNull)
+        val mapped = mapper.mapActionOrNull(action)
 
         // Then
-        assertEquals(emptyList(), mapped)
+        assertEquals(null, mapped)
     }
 
     private fun mapAccount(account: AccountStatusModel): AccountState =

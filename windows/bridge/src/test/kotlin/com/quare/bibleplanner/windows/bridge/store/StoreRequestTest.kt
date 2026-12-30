@@ -15,6 +15,8 @@ internal class StoreRequestTest {
                 ticket = "the.store.ticket",
             ),
             StoreRequest.Review(id = 4),
+            StoreRequest.CheckForUpdate(id = 5),
+            StoreRequest.Update(id = 6),
         )
 
         // When

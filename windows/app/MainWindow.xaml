@@ -118,6 +118,16 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center" />
 
+        <!-- Under the ring, which stays in the middle. -->
+        <TextBlock
+            x:Name="InstallingText"
+            Grid.Row="1"
+            Margin="24,96,24,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.LiveSetting="Polite"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
         <StackPanel
             x:Name="StoppedPanel"
             Grid.Row="1"

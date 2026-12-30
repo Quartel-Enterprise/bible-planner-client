@@ -44,6 +44,7 @@ public sealed partial class MainWindow : Window
     private readonly IconElement _profileIcon;
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
+    private BridgeProcess? _process;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
@@ -168,8 +169,9 @@ public sealed partial class MainWindow : Window
         BridgeClient? bridge = null;
         try
         {
+            _process = BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"));
             bridge = new BridgeClient(
-                BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log")),
+                _process,
                 action => DispatcherQueue.TryEnqueue(() => action()));
             _bridge = bridge;
             bridge.Stopped += async exception =>
@@ -268,6 +270,11 @@ public sealed partial class MainWindow : Window
         var screen = _storeScreen;
         try
         {
+            if (request.Type == StoreRequest.Update)
+            {
+                await UpdateAsync(screen, request.Id);
+                return;
+            }
             // A day read on another device can reach a milestone with nobody looking at this one, and the next one asks again.
             var answer = request.Type == StoreRequest.Review && (IsMinimized || TestArea is not null)
                 ? StoreAnswers.Review(request.Id, wasShown: false)
@@ -278,6 +285,41 @@ public sealed partial class MainWindow : Window
         {
             AppLog.Write($"The Microsoft Store's answer didn't reach the shared code: {exception.Message}");
         }
+    }
+
+    private async Task UpdateAsync(Task<BridgeScreen>? screen, int request)
+    {
+        ProfilePage.Model.IsDownloadingUpdate = true;
+        var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
+        ProfilePage.Model.IsDownloadingUpdate = false;
+        // Before the install, which ends the process that hears it.
+        await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
+        if (_isClosing) return;
+        if (download == StoreUpdateDownload.Failed) ShowNotice(_strings.Get("in_app_update_download_failed"));
+        if (download == StoreUpdateDownload.Downloaded) await InstallUpdateAsync();
+    }
+
+    // Windows closes the app to install and may not wait for the shared code's process, so everything is saved first, as
+    // when the window closes. Whoever declines the install, which Windows asks about, starts over from the main screen.
+    private async Task InstallUpdateAsync()
+    {
+        var bridge = _bridge;
+        if (_process is { } process) process.IsBeingReplaced = true;
+        ForgetBridge();
+        StoppedPanel.Visibility = Visibility.Collapsed;
+        Navigation.Visibility = Visibility.Collapsed;
+        Loading.IsActive = true;
+        InstallingText.Visibility = Visibility.Visible;
+        if (bridge is not null) await bridge.DisposeAsync();
+        if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
+        // Its window was closed meanwhile, so the app is ending.
+        if (_isClosing) return;
+        AppRestart.Register();
+        var hasFailed = await MicrosoftStore.InstallUpdateAsync(WindowNative.GetWindowHandle(this));
+        InstallingText.Visibility = Visibility.Collapsed;
+        if (_isClosing) return;
+        await StartAsync();
+        if (hasFailed) ShowNotice(_strings.Get("windows_update_install_failed"));
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
@@ -577,6 +619,7 @@ public sealed partial class MainWindow : Window
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
+        InstallingText.Text = _strings.Get("windows_update_installing");
         AutomationProperties.SetName(Loading, _strings.Get("windows_loading"));
     }
 

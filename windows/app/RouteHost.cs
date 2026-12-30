@@ -696,6 +696,17 @@ public sealed class RouteHost(
                     action => showNotice(action.Deserialize<DeleteColorAction>(BridgeJson.Options)!.Text(strings)),
                     Fail);
                 break;
+            case RouteKind.InAppUpdate:
+                screen = bridge.OpenAsync<InAppUpdateState>("inAppUpdate", route.Id, update => Show(new QuestionDialog(
+                    strings.Get("in_app_update_title"),
+                    update.Version is { } version
+                        ? $"{strings.Get("in_app_update_version", version)}\n\n{strings.Get("windows_update_description")}"
+                        : strings.Get("windows_update_description"),
+                    strings.Get("in_app_update_action"),
+                    strings.Get("in_app_update_dismiss"),
+                    () => Send(DialogEvents.Confirm),
+                    () => Send(DialogEvents.Cancel)) { DefaultButton = ContentDialogButton.Primary }), _ => { }, Fail);
+                break;
             case RouteKind.EditProfile:
                 screen = bridge.OpenAsync<EmptyState>(
                     "editProfile",

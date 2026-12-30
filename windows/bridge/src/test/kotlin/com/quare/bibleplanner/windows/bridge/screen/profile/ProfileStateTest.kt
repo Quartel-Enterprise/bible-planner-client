@@ -46,6 +46,7 @@ internal class ProfileStateTest {
             studySuggestion = StudySuggestionSummary.Banner,
             hasInstagram = true,
             appVersion = "2.17.0",
+            isCheckingForUpdate = true,
         )
 
         // When

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.di
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
+import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
@@ -11,6 +12,7 @@ import com.quare.bibleplanner.feature.congrats.presentation.viewmodel.CongratsVi
 import com.quare.bibleplanner.feature.deletenotes.presentation.viewmodel.DeleteNotesViewModel
 import com.quare.bibleplanner.feature.deleteprogress.presentation.viewmodel.DeleteAllProgressViewModel
 import com.quare.bibleplanner.feature.editplanstartdate.presentation.viewmodel.EditPlanStartDateViewModel
+import com.quare.bibleplanner.feature.inappupdate.presentation.InAppUpdateViewModel
 import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
@@ -18,6 +20,7 @@ import com.quare.bibleplanner.windows.bridge.screen.dialog.ConfirmationEvent
 import com.quare.bibleplanner.windows.bridge.screen.dialog.DeleteProgressState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.DialogMapper
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ErrorAction
+import com.quare.bibleplanner.windows.bridge.screen.dialog.InAppUpdateState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.NotesLimitState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ProLimitState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.StartDateEvent
@@ -162,6 +165,27 @@ internal fun createCongratsScreen(
         handleEvent = { event ->
             holder.viewModel.onEvent(
                 mapper.mapCongratsEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
+            )
+        },
+        clear = holder::clear,
+    )
+}
+
+internal fun createInAppUpdateScreen(
+    koin: Koin,
+    json: Json,
+    route: InAppUpdateNavRoute,
+): BridgeScreen {
+    val holder = ViewModelHolder(InAppUpdateViewModel::class) { koin.get { parametersOf(route) } }
+    return ViewModelBridgeScreen(
+        stateWatcher = holder.viewModel.stateWatcher,
+        encodeState = { state ->
+            json.encodeToJsonElement(InAppUpdateState.serializer(), mapper.mapInAppUpdate(state))
+        },
+        watchActions = {},
+        handleEvent = { event ->
+            holder.viewModel.onEvent(
+                mapper.mapInAppUpdateEvent(json.decodeFromJsonElement(ConfirmationEvent.serializer(), event)),
             )
         },
         clear = holder::clear,

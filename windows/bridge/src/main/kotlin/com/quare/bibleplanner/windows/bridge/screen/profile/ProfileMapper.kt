@@ -43,6 +43,7 @@ internal class ProfileMapper {
         studySuggestion = state.studySuggestion.valueOrNull()?.let(::mapStudySuggestion),
         hasInstagram = state.isInstagramLinkVisible.valueOrNull() == true,
         appVersion = state.appVersion,
+        isCheckingForUpdate = state.isCheckingForUpdate,
     )
 
     fun mapEvent(event: ProfileEvent): ProfileUiEvent = when (event) {
@@ -59,7 +60,7 @@ internal class ProfileMapper {
     fun mapActionOrNull(action: ProfileUiAction): ProfileAction? = when (action) {
         is ProfileUiAction.OpenLink -> ProfileAction.OpenLink(action.url)
         ProfileUiAction.ShowNoProgressToDelete -> ProfileAction.Notify(ProfileNotice.NoProgressToDelete)
-        is ProfileUiAction.ShowSnackbar -> action.message.toNoticeOrNull()?.let(ProfileAction::Notify)
+        is ProfileUiAction.ShowSnackbar -> ProfileAction.Notify(action.message.toNotice())
         is ProfileUiAction.Copy -> null
     }
 
@@ -114,19 +115,16 @@ internal class ProfileMapper {
         ProfileItem.Support -> ProfileOptionItemType.CONTACT_SUPPORT
         ProfileItem.RateApp -> ProfileOptionItemType.RATE_APP
         ProfileItem.ReleaseNotes -> ProfileOptionItemType.RELEASE_NOTES
+        ProfileItem.CheckForUpdate -> ProfileOptionItemType.CHECK_FOR_UPDATE
         ProfileItem.Privacy -> ProfileOptionItemType.PRIVACY_POLICY
         ProfileItem.Terms -> ProfileOptionItemType.TERMS
     }
 
-    private fun ProfileMessage.toNoticeOrNull(): ProfileNotice? = when (this) {
+    private fun ProfileMessage.toNotice(): ProfileNotice = when (this) {
         ProfileMessage.LOGIN_REQUIRES_INTERNET -> ProfileNotice.LoginRequiresInternet
-
         ProfileMessage.LOGOUT_REQUIRES_INTERNET -> ProfileNotice.LogoutRequiresInternet
-
         ProfileMessage.DELETE_ACCOUNT_REQUIRES_INTERNET -> ProfileNotice.DeleteAccountRequiresInternet
-
-        ProfileMessage.UP_TO_DATE,
-        ProfileMessage.UPDATE_CHECK_FAILED,
-        -> null
+        ProfileMessage.UP_TO_DATE -> ProfileNotice.UpToDate
+        ProfileMessage.UPDATE_CHECK_FAILED -> ProfileNotice.UpdateCheckFailed
     }
 }

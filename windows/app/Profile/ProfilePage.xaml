@@ -179,6 +179,14 @@
                         Item="ReleaseNotes"
                         Opened="OnOpened" />
                     <local:ProfileRow
+                        x:Name="UpdateRow"
+                        Glyph="&#xE777;"
+                        IsBusy="{x:Bind Model.IsBusyWithUpdate, Mode=OneWay}"
+                        Item="CheckForUpdate"
+                        Opened="OnOpened"
+                        OpensNothing="True"
+                        Subtitle="{x:Bind Model.UpdateStatus, Mode=OneWay}" />
+                    <local:ProfileRow
                         x:Name="MobileAppRow"
                         Glyph="&#xE8EA;"
                         Item="MobileApp"
