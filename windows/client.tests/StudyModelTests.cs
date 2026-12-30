@@ -67,14 +67,16 @@ public sealed class StudyModelTests
         {
             _card.Update(new DayStudyCardState(offer, null, false));
 
-            Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
-            Assert.True(_card.LongestButton.Length >= _card.Button.Length, _card.Button);
+            Assert.Contains(_card.Study.Title, _card.Titles);
+            Assert.Contains(_card.Study.Subtitle.Replace("3", "99"), _card.Subtitles);
+            Assert.Contains(_card.Button, _card.Buttons);
         }
         for (var phase = 0; phase < 4; phase++)
         {
             _card.Update(new DayStudyCardState(Free, phase, false));
 
-            Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
+            Assert.Contains(_card.Study.Title, _card.Titles);
+            Assert.Contains(_card.Study.Subtitle.Replace("3", "99"), _card.Subtitles);
         }
     }
 

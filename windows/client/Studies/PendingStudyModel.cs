@@ -7,6 +7,9 @@ namespace BiblePlanner.Client.Studies;
 /// <summary>A study that isn't there to read: offered, being generated or failed.</summary>
 public sealed class PendingStudyModel(StudyWording wording) : Observable
 {
+    // No free plan gives this many, so the text has room for any count.
+    private const int LargestLimit = 99;
+
     private bool _isOffered;
     private bool _isGenerating;
     private bool _isLocked;
@@ -69,13 +72,17 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         (Badge, Button, Error) = ("", "", "");
     }
 
+    /// <summary>All that <see cref="Title"/> may say.</summary>
+    internal static IEnumerable<string> CardTitles(StudyWording wording, AppStrings strings) =>
+        [strings.Get(wording.Name(wording.Title)), strings.Get(wording.GeneratingTitle)];
+
     /// <summary>All that <see cref="Subtitle"/> may say on a card.</summary>
     internal static IEnumerable<string> CardSubtitles(StudyWording wording, AppStrings strings) =>
     [
         strings.Get(wording.Name("view_hint")),
         strings.Get(wording.Name("generate_hint")),
         strings.Get(wording.Name("generate_hint_pro")),
-        strings.Get(wording.Name("exhausted_subtitle"), 0),
+        strings.Get(wording.Name("exhausted_subtitle"), LargestLimit),
         .. wording.Phases.Select(phase => strings.Get(wording.Name(phase))),
     ];
 
