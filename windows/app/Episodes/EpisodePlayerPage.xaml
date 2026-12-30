@@ -82,6 +82,7 @@
                             </Button>
                             <Button
                                 x:Name="PlayButton"
+                                MinHeight="32"
                                 AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
                                 Click="OnPlayClick"
                                 Style="{StaticResource AccentButtonStyle}"
