@@ -127,11 +127,15 @@ private fun ContinueEpisodeScreen(
 // Why: the largest text of the screen already. Growing with the rest, it takes a second line and leaves the bottom button no room.
 @Composable
 private fun TextStyle.withoutLargerText(): TextStyle {
-    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    return copy(
-        fontSize = fontSize / scale,
-        lineHeight = lineHeight / scale,
-    )
+    val density = LocalDensity.current
+    if (density.fontScale <= 1f) return this
+    // Why: from Android 14 the text grows by a curve, not by fontScale, and only Dp.toSp undoes that curve.
+    return with(density) {
+        copy(
+            fontSize = fontSize.value.dp.toSp(),
+            lineHeight = lineHeight.value.dp.toSp(),
+        )
+    }
 }
 
 @Composable
